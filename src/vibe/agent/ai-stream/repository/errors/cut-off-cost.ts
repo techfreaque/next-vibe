@@ -9,23 +9,33 @@
  * - OpenRouter: GET /api/v1/generation?id=<gen-id> reports the generation's
  *   `total_cost` (cancelled streams included). The stats appear a moment
  *   after the stream closes, so the lookup retries briefly (404 = not yet).
- * - OpenUncensored: no per-request usage or cost endpoint (only an account
- *   balance that settles every ~30 s), so the estimate is the bill.
+ * - NanoGPT: GET /api/v1/usage/requests/<id> reports the request's charge,
+ *   cut streams included (prod 2026-12-27: 21 of 21 cut requests, accounted
+ *   within a second of the stop).
+ * - OpenUncensored, Venice and the flat-price providers: no per-request cost
+ *   endpoint. The chat's own measured numbers price the step
+ *   (loop/cut-off-prompt.ts).
  *
  * Only when the lookup cannot answer does the caller fall back to the
  * estimate, logging WHY (the `reason` below) as its own error class. Stats
- * that are not written yet get a second, longer lookup off the stop path.
+ * that are not written yet get a second, longer lookup off the stop path, and
+ * the step is charged once, after it.
  */
 
 import "server-only";
 
 import type { TextStreamPart, ToolSet } from "ai";
 import { coreEnv } from "next-vibe/core/env";
+import { isDatabaseClosing } from "next-vibe/database";
 import { Environment } from "next-vibe/env/env-util";
 import { z } from "zod";
 
-import { agentEnv } from "../../../env";
+import { agentEnv, resolveWalletProviderApiKey } from "../../../env";
 import { ApiProvider } from "../../../models/models";
+import {
+  lookupNanoGptReceipt,
+  readNanoGptRequestId,
+} from "../../provider-costs/nano-gpt-receipts";
 
 const OPENROUTER_GENERATION_URL = "https://openrouter.ai/api/v1/generation";
 
@@ -46,6 +56,20 @@ export const CUT_OFF_COST_RETRY_DELAYS_MS: readonly number[] = [
 export const CUT_OFF_COST_LATE_RETRY_DELAYS_MS: readonly number[] = [
   5000, 10_000, 15_000, 40_000,
 ];
+
+/** Sleep that ends early once the process closes its database, so the bill is still written. */
+export async function sleepWhileOpen(ms: number): Promise<void> {
+  const until = Date.now() + ms;
+  while (!isDatabaseClosing()) {
+    const rest = until - Date.now();
+    if (rest <= 0) {
+      return;
+    }
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, Math.min(rest, 500));
+    });
+  }
+}
 
 /** OpenRouter generation ids ("gen-<digits>-<alnum>"). Bounded for logs/URLs. */
 const OPENROUTER_GENERATION_ID = /^gen-[a-z0-9_-]{1,120}$/i;
@@ -83,9 +107,121 @@ const generationStatsSchema = z.object({
   }),
 });
 
+const RECEIPT_PROVIDERS: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.OPENROUTER,
+  ApiProvider.NANO_GPT,
+]);
+
+type ReceiptRead =
+  | {
+      kind: "cost";
+      costUsd: number;
+      upstreamProvider: string | null;
+      nativePromptTokens: number | null;
+      nativeCompletionTokens: number | null;
+      providerCancelled: boolean | null;
+    }
+  | {
+      kind: "miss";
+      failure: string;
+      status: number | null;
+      /** The provider knows no such request yet. */
+      pending: boolean;
+      /** Asking again cannot help. */
+      final: boolean;
+    };
+
+type FetchImpl = (url: string, init?: RequestInit) => Promise<Response>;
+
+async function readNanoGptCost(
+  id: string,
+  apiKey: string,
+  fetchImpl: FetchImpl,
+): Promise<ReceiptRead> {
+  const receipt = await lookupNanoGptReceipt(id, { apiKey, fetchImpl });
+  if (receipt.kind === "receipt") {
+    return {
+      kind: "cost",
+      costUsd: receipt.usd,
+      upstreamProvider: null,
+      nativePromptTokens: null,
+      nativeCompletionTokens: null,
+      providerCancelled: null,
+    };
+  }
+  const status =
+    receipt.kind === "disabled"
+      ? null
+      : (receipt.lookupReceipt?.status ?? null);
+  return {
+    kind: "miss",
+    failure: receipt.kind === "disabled" ? receipt.kind : receipt.reason,
+    status,
+    pending: status === 404,
+    final: receipt.kind !== "retry",
+  };
+}
+
+async function readOpenRouterCost(
+  generationId: string,
+  apiKey: string,
+  fetchImpl: FetchImpl,
+): Promise<ReceiptRead> {
+  let status: number | null = null;
+  const miss = (
+    failure: string,
+    pending = false,
+    final = false,
+  ): ReceiptRead => ({ kind: "miss", failure, status, pending, final });
+  try {
+    // oxlint-disable-next-line restricted/no-raw-fetch -- external OpenRouter generation-stats API
+    const response = await fetchImpl(
+      `${OPENROUTER_GENERATION_URL}?id=${encodeURIComponent(generationId)}`,
+      {
+        headers: {
+          // eslint-disable-next-line i18next/no-literal-string
+          Authorization: `Bearer ${apiKey}`,
+        },
+        signal: AbortSignal.timeout(3000),
+      },
+    );
+    status = response.status;
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+      // Auth/permission errors will not heal within the deadline.
+      return miss(
+        `HTTP ${status}`,
+        status === 404,
+        status === 401 || status === 403,
+      );
+    }
+    const parsed = generationStatsSchema.safeParse(await response.json());
+    if (!parsed.success) {
+      return miss("unexpected body");
+    }
+    const stats = parsed.data.data;
+    return {
+      kind: "cost",
+      costUsd: stats.total_cost,
+      upstreamProvider: stats.provider_name ?? null,
+      nativePromptTokens: stats.native_tokens_prompt ?? null,
+      nativeCompletionTokens: stats.native_tokens_completion ?? null,
+      providerCancelled: stats.cancelled ?? null,
+    };
+  } catch (error) {
+    return miss(
+      status !== null
+        ? "invalid generation response"
+        : error instanceof Error && error.name === "TimeoutError"
+          ? "request timed out"
+          : "request failed before headers",
+    );
+  }
+}
+
 /** Why the cut step could not be priced from the provider's own record. */
 export type CutOffCostUnavailableReason =
-  /** The provider has no per-request usage/cost lookup (OpenUncensored, ...). */
+  /** The provider has no per-request usage/cost lookup (OpenUncensored, Venice, ...). */
   | "provider-has-no-cost-lookup"
   /** The step was cut before its first chunk carried a generation id. */
   | "no-generation-id"
@@ -128,7 +264,7 @@ export type CutOffCostResult =
 export async function reconcileCutOffStepCost(params: {
   apiProvider: ApiProvider;
   generationId: string | null;
-  fetchImpl?: (url: string, init?: RequestInit) => Promise<Response>;
+  fetchImpl?: FetchImpl;
   sleep?: (ms: number) => Promise<void>;
   production?: boolean;
   apiKey?: string | undefined;
@@ -152,10 +288,16 @@ export async function reconcileCutOffStepCost(params: {
     responseStatuses,
   });
 
-  if (params.apiProvider !== ApiProvider.OPENROUTER) {
+  if (!RECEIPT_PROVIDERS.has(params.apiProvider)) {
     return unavailable("provider-has-no-cost-lookup");
   }
-  if (!generationId || !OPENROUTER_GENERATION_ID.test(generationId)) {
+  const nanoGpt = params.apiProvider === ApiProvider.NANO_GPT;
+  if (
+    !generationId ||
+    !(nanoGpt
+      ? readNanoGptRequestId(generationId)
+      : OPENROUTER_GENERATION_ID.test(generationId))
+  ) {
     return unavailable("no-generation-id");
   }
   const production =
@@ -164,11 +306,15 @@ export async function reconcileCutOffStepCost(params: {
     return unavailable("lookup-disabled-outside-production");
   }
   const apiKey =
-    "apiKey" in params ? params.apiKey : agentEnv.OPENROUTER_API_KEY;
+    "apiKey" in params
+      ? params.apiKey
+      : nanoGpt
+        ? resolveWalletProviderApiKey("nanoGPT")
+        : agentEnv.OPENROUTER_API_KEY;
   if (!apiKey) {
     return unavailable("no-api-key");
   }
-  // oxlint-disable-next-line restricted/restricted-syntax -- external OpenRouter generation-stats API
+  // oxlint-disable-next-line restricted/restricted-syntax -- external provider billing APIs
   const fetchImpl = params.fetchImpl ?? fetch;
   const sleep =
     params.sleep ??
@@ -185,62 +331,25 @@ export async function reconcileCutOffStepCost(params: {
       await sleep(delay);
     }
     attempts += 1;
-    let responseStatus: number | null = null;
-    try {
-      // oxlint-disable-next-line restricted/no-raw-fetch -- external OpenRouter generation-stats API
-      const response = await fetchImpl(
-        `${OPENROUTER_GENERATION_URL}?id=${encodeURIComponent(generationId)}`,
-        {
-          headers: {
-            // eslint-disable-next-line i18next/no-literal-string
-            Authorization: `Bearer ${apiKey}`,
-          },
-          signal: AbortSignal.timeout(3000),
-        },
-      );
-      responseStatus = response.status;
-      if (response.status === 404) {
-        void response.body?.cancel().catch(() => undefined);
-        lastFailure = "HTTP 404";
-        continue;
-      }
-      onlyNotFound = false;
-      if (!response.ok) {
-        void response.body?.cancel().catch(() => undefined);
-        lastFailure = `HTTP ${response.status}`;
-        // Auth/permission errors will not heal within the deadline.
-        if (response.status === 401 || response.status === 403) {
-          break;
-        }
-        continue;
-      }
-      const parsed = generationStatsSchema.safeParse(await response.json());
-      if (!parsed.success) {
-        lastFailure = "unexpected body";
-        continue;
-      }
-      const stats = parsed.data.data;
+    const read = await (nanoGpt ? readNanoGptCost : readOpenRouterCost)(
+      generationId,
+      apiKey,
+      fetchImpl,
+    );
+    if (read.kind === "cost") {
       return {
+        ...read,
         kind: "reconciled",
-        costUsd: stats.total_cost,
         generationId,
-        upstreamProvider: stats.provider_name ?? null,
-        nativePromptTokens: stats.native_tokens_prompt ?? null,
-        nativeCompletionTokens: stats.native_tokens_completion ?? null,
-        providerCancelled: stats.cancelled ?? null,
         attempts,
         elapsedMs: Date.now() - startedAt,
       };
-    } catch (error) {
-      onlyNotFound = false;
-      lastFailure =
-        responseStatus !== null
-          ? "invalid generation response"
-          : error instanceof Error && error.name === "TimeoutError"
-            ? "request timed out"
-            : "request failed before headers";
-    } finally {
-      responseStatuses.push(responseStatus);
+    }
+    responseStatuses.push(read.status);
+    lastFailure = read.failure;
+    onlyNotFound &&= read.pending;
+    if (read.final) {
+      break;
     }
   }
   return unavailable(

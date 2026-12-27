@@ -587,10 +587,6 @@ export async function runAbortHandler(
     userId: state.p.userId,
     model: state.p.model,
     modelConfig: state.p.modelConfig,
-    systemPrompt: state.p.systemPrompt,
-    trailingSystemMessage: state.p.trailingSystemMessage,
-    messages: state.p.messages,
-    tools: state.p.tools,
     user: state.p.user,
     t: state.p.t,
   });

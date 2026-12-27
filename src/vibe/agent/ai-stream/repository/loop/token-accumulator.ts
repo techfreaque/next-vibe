@@ -30,6 +30,11 @@ import { activeTokenRates } from "../../../models/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import type { ToolExecutionContextImpl } from "../core/stream";
+import {
+  chargedOutputTokens,
+  estimateCompletionTokens,
+} from "../core/token-estimator";
+import type { CutOffPrompt } from "./cut-off-prompt";
 
 /** The per-step token counters these ops read and write on the stream context. */
 export type TokenCounters = Pick<
@@ -244,13 +249,12 @@ export function producedImageFile(
 /** Estimated charge of a step cut off before the provider reported usage. */
 export interface CutOffStepEstimate {
   credits: number;
-  /** Raw USD cost behind `credits` (buffered fallback or flat tariff; 0 for flat-plan Gab). */
+  /** Raw USD cost behind `credits` (listed or flat tariff; 0 for flat-plan Gab). */
   estimatedUsd: number;
   /** Text estimate + the estimated image tokens. */
   completionTokens: number;
   /** IMAGE part of completionTokens. */
   imageOutputTokens: number;
-  fallbackPricing?: OpenRouterFallbackPrice;
 }
 
 interface OpenRouterFallbackPrice {
@@ -314,15 +318,18 @@ function openRouterFallbackPrice(
 
 /**
  * Credits for an in-flight step that was cut off (user stop, disconnect):
- * no usage arrives, so the prompt and the streamed text are estimated from
- * context. Images the step already delivered never show up in that text
- * estimate, so each adds the model's estimated image tokens, priced at its
- * imageOutputTokenCost (models without one fall back to the output rate).
+ * no usage arrives, so the prompt (cut-off-prompt.ts) and the streamed text
+ * are estimated. `credits` is the low end, with the cache discount and at the
+ * listed price, never above `estimatedUsd` x markup; `estimatedUsd` is the
+ * likeliest provider cost and goes to the books. Images the step already
+ * delivered never show up in the text, so each adds the model's estimated
+ * image tokens, priced at its imageOutputTokenCost (models without one fall
+ * back to the output rate).
  */
 export function estimateCutOffStepCost(
   modelConfig: ChatModelOption,
-  promptTokens: number,
-  textCompletionTokens: number,
+  prompt: CutOffPrompt,
+  outputChars: number,
   imageCount: number,
   requestStartedAt?: number,
 ): CutOffStepEstimate {
@@ -331,35 +338,43 @@ export function estimateCutOffStepCost(
     (modelConfig.estimatedImageOutputTokens ??
       DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS);
   const completionTokens =
-    Math.max(0, textCompletionTokens) + imageOutputTokens;
-  const step = {
-    inputTokens: promptTokens,
-    outputTokens: completionTokens,
-    cachedInputTokens: 0,
+    estimateCompletionTokens(outputChars) + imageOutputTokens;
+  const shared = {
     cacheWriteTokens: 0,
     imageOutputTokens,
     requestStartedAt,
-    promptCountKnown: false,
+  };
+  const step = {
+    ...prompt.cost,
+    ...shared,
+    outputTokens: completionTokens,
   };
   const listedUsd = tokenCostUsd(modelConfig, step);
-  const fallbackPricing = openRouterFallbackPrice(modelConfig, step, listedUsd);
+  // The listed price, without the worst-case endpoint premium of a step whose
+  // invoice is missing: five cut OpenRouter steps of 2026-12 had been booked
+  // at $0.42 with it and cost $0.06.
   const estimatedUsd =
     typeof modelConfig.creditCost === "number"
       ? modelConfig.apiProvider === ApiProvider.GAB_AI
         ? 0
         : modelConfig.creditCost * CREDIT_VALUE_USD
-      : (fallbackPricing?.fallbackUsd ?? listedUsd);
+      : listedUsd;
+  const chargedUsd = Math.min(
+    listedUsd,
+    tokenCostUsd(modelConfig, {
+      ...prompt.charge,
+      ...shared,
+      outputTokens: chargedOutputTokens(outputChars) + imageOutputTokens,
+    }),
+  );
   return {
     credits:
       typeof modelConfig.creditCost === "number"
         ? calculateCreditCost(modelConfig, 0, 0)
-        : fallbackPricing
-          ? upstreamCostToCredits(fallbackPricing.fallbackUsd, modelConfig)
-          : listedCostToCredits(listedUsd, modelConfig),
+        : listedCostToCredits(chargedUsd, modelConfig),
     estimatedUsd,
     completionTokens,
     imageOutputTokens,
-    fallbackPricing,
   };
 }
 

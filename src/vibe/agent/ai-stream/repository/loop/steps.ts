@@ -24,6 +24,7 @@ import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
 import { capModelMessageImages } from "../context/attachments";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { truncateToContextWindow } from "../context/token-budget";
+import { isJsonRecord } from "../../providers/openrouter/routing";
 import {
   AbortReason,
   getModelCompactTriggerCap,
@@ -1058,6 +1059,20 @@ export function onStepFinish(
     stepResult.providerMetadata,
     modelConfig.apiProvider,
   );
+  const { reportedUsage } = upstream;
+  // Only the provider's own count: a stream that ended without a usage frame
+  // carries our estimate instead.
+  if (
+    inputTokens > 0 &&
+    ctx.estimatedInputTokens > 0 &&
+    !(isJsonRecord(reportedUsage) && reportedUsage.estimatedInput === true)
+  ) {
+    ctx.measuredPrompt = {
+      inputTokens,
+      cachedInputTokens,
+      estimate: ctx.estimatedInputTokens,
+    };
+  }
   // A completed continuation consumed the tool results even if it returned
   // no visible answer. Meter that request with the preceding tool step;
   // refusals and provider faults keep their own rules.

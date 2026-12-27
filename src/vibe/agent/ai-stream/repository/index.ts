@@ -184,6 +184,7 @@ import { isDuplicateIncognitoSend } from "./intake/incognito-send-claim";
 import { runAutoQueueBranch } from "./intake/queue";
 import { shouldDrainQueueAfterTurn } from "./intake/queue-action";
 import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
+import { measuredPromptOfHistory } from "./loop/cut-off-prompt";
 import { StreamLoop } from "./loop/loop";
 import { runRelayBranch } from "./relay/caller";
 import { drainHandoffTaskId, parkDrainHandoff } from "./revival/drain-handoff";
@@ -2422,6 +2423,14 @@ export class AiStreamRepository {
           // Store estimated input tokens from compacting check so streaming token
           // pushes include promptTokens without recalculating.
           ctx.estimatedInputTokens = compactingCheck.totalTokens;
+          // An incognito history comes from the client: never a price input.
+          ctx.measuredPrompt =
+            isIncognito || shouldCompact
+              ? null
+              : measuredPromptOfHistory(
+                  compactingCheck.branchMessages,
+                  modelConfig.id,
+                );
 
           // Emit USER MESSAGE_CREATED AFTER the compacting check so ordering is always correct:
           // - Non-compacting: user message emitted here with original parentId

@@ -207,3 +207,53 @@ describe("reconcileCutOffStepCost", () => {
     expect(fetchImpl.calls).toHaveLength(0);
   });
 });
+
+describe("NanoGPT receipt of a cut request", () => {
+  const REQUEST_ID = "req_0f3b2c1a-fixture";
+  // Shape of a real receipt for a stopped answer (prod 2026-12-27).
+  const receipt = (id = REQUEST_ID): Response =>
+    Response.json({
+      object: "request_billing",
+      request_id: id,
+      created_at: "2026-12-27T06:20:31.000000Z",
+      cost: "0.00112746",
+      currency: "USD",
+      cost_scope: "primary_charge",
+    });
+  const read = (
+    responses: Array<() => Response>,
+  ): ReturnType<typeof reconcileCutOffStepCost> =>
+    reconcileCutOffStepCost({
+      apiProvider: ApiProvider.NANO_GPT,
+      generationId: REQUEST_ID,
+      fetchImpl: fetchSequence(responses),
+      sleep: noSleep,
+      production: true,
+      apiKey: "fixture",
+    });
+
+  it("reads the charge, also when it appears a moment later", async () => {
+    expect(
+      await read([
+        (): Response => new Response(null, { status: 404 }),
+        (): Response => receipt(),
+      ]),
+    ).toMatchObject({ kind: "reconciled", costUsd: 0.00112746, attempts: 2 });
+  });
+
+  it("tells a missing receipt from a refused lookup", async () => {
+    expect(
+      await read([(): Response => new Response(null, { status: 404 })]),
+    ).toMatchObject({ kind: "unavailable", reason: "stats-not-ready" });
+    expect(
+      await read([(): Response => new Response(null, { status: 401 })]),
+    ).toMatchObject({ kind: "unavailable", reason: "lookup-failed", attempts: 1 });
+  });
+
+  it("never takes another request's receipt", async () => {
+    expect(await read([(): Response => receipt("req_other")])).toMatchObject({
+      kind: "unavailable",
+      reason: "lookup-failed",
+    });
+  });
+});

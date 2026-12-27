@@ -29,16 +29,19 @@ import {
 } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import type { CacheControl } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
 import { withSdkImageFileParts } from "next-vibe/agent/ai-stream/providers/shared/sdk-image-parts";
+import { readNanoGptStreamReceiptId } from "next-vibe/agent/ai-stream/providers/shared/upstream-cost";
 import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
   splitInlineThink,
 } from "next-vibe/agent/ai-stream/repository/core/inline-think-splitter";
+import { readOpenRouterGenerationId } from "next-vibe/agent/ai-stream/repository/errors/cut-off-cost";
 import {
   readCacheUsage,
   readImageOutputTokens,
 } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
+import { ApiProvider } from "next-vibe/agent/models/models";
 import { createFixtureDownload } from "next-vibe/agent/shared/fixture-download";
 import { extractLanguageModelRequestId } from "next-vibe/agent/shared/provider-job-id";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
@@ -91,6 +94,11 @@ export interface InferenceRequest {
   registerOpenUncensoredUsage?: (
     take: () => Promise<OpenUncensoredCharge | null>,
   ) => void;
+  /**
+   * The provider's id of a running stream, as soon as a chunk names it: a
+   * caller who hangs up gets no finish event, and the receipt needs the id.
+   */
+  onProviderRequestId?: (id: string) => void;
 }
 
 export interface InferenceUsage {
@@ -423,7 +431,10 @@ export const aiSdkRunner: InferenceRunner = {
   },
 
   async *stream(request) {
-    const result = streamText(buildCall(request));
+    const result = streamText({
+      ...buildCall(request),
+      includeRawChunks: request.onProviderRequestId !== undefined,
+    });
     // Providers differ: some stream argument deltas, some only emit the final call.
     const streamedCalls = new Set<string>();
     let replay: ReasoningReplay | undefined;
@@ -436,6 +447,18 @@ export const aiSdkRunner: InferenceRunner = {
     // Inline <think>…</think> in text deltas is reasoning, not answer text.
     const inlineThink = new InlineThinkSplitter();
     for await (const part of result.fullStream) {
+      if (part.type === "raw") {
+        const requestId =
+          request.model.apiProvider === ApiProvider.NANO_GPT
+            ? readNanoGptStreamReceiptId(part.rawValue)
+            : request.model.apiProvider === ApiProvider.OPENROUTER
+              ? readOpenRouterGenerationId(part)
+              : null;
+        if (requestId) {
+          request.onProviderRequestId?.(requestId);
+        }
+        continue;
+      }
       if (part.type === "text-end") {
         yield* inlineEvents(inlineThink.flushBuffer());
       } else if (part.type !== "text-delta" && part.type !== "text-start") {

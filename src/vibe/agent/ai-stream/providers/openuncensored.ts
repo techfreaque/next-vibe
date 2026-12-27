@@ -55,6 +55,11 @@ import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import type { ChatModelOption } from "../models";
 import type { AbsorbedChargeRecorder } from "../provider-costs/recorder";
 import { AbortReason } from "../repository/core/constants";
+import { chargedOutputTokens } from "../repository/core/token-estimator";
+import {
+  cutOffPrompt,
+  type MeasuredPrompt,
+} from "../repository/loop/cut-off-prompt";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { createNanoGPT } from "./nano-gpt";
 import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
@@ -195,9 +200,10 @@ export function openUncensoredRouteFailoverCredits(
 export async function takeOpenUncensoredCharge(
   model: string | { provider: string },
   operation: UsageRequestType,
+  measuredPrompt?: MeasuredPrompt | null,
 ): Promise<OpenUncensoredCharge | null> {
   return model instanceof OpenUncensoredChatModel
-    ? model.takeCharge(operation)
+    ? model.takeCharge(operation, measuredPrompt)
     : null;
 }
 
@@ -450,10 +456,17 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     return this.failover?.finishedCredits(operation) ?? 0;
   }
 
-  async takeCharge(operation: UsageRequestType): Promise<OpenUncensoredCharge> {
+  /**
+   * `measuredPrompt`: what the provider counted for this chat's latest finished
+   * request. It prices an attempt that was cut before its usage frame.
+   */
+  async takeCharge(
+    operation: UsageRequestType,
+    measuredPrompt?: MeasuredPrompt | null,
+  ): Promise<OpenUncensoredCharge> {
     const taken = this.attempts.take();
     const priced = await Promise.all(
-      taken.map((attempt) => this.priceAttempt(attempt, operation)),
+      taken.map((attempt) => this.priceAttempt(attempt, operation, measuredPrompt)),
     );
     // An attempt the provider cut (its error event, a body it ended without
     // [DONE] or failed, a stall or first-token timeout) is never billed to
@@ -505,8 +518,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     let cacheWriteTokens = 0;
     const providerRequests: UsageProviderRequest[] = [];
     const billedRequestIds: string[] = [];
-    // USD the user pays for: a loop-stopped attempt with a delivered answer
-    // bills only that share; the rest of its receipt is ours.
+    // USD the user pays for: a cut attempt without a usage frame bills the
+    // low end of its estimate; the rest of its receipt is ours.
     let billedUsd = 0;
     let userStoppedUsd = 0;
     for (const [index, charge] of charges.entries()) {
@@ -522,7 +535,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         upstreamCostUsd += charge.receipt.usd;
       }
       const attempt = attempts[index];
-      const billedAttemptUsd = charge.receipt.usd;
+      const billedAttemptUsd = charge.billedUsd;
       billedUsd += billedAttemptUsd;
       if (billedAttemptUsd > 0 && charge.receipt.id) {
         billedRequestIds.push(charge.receipt.id);
@@ -532,7 +545,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           attempt?.abortReason === AbortReason.SUPERSEDED) &&
         attempt.wireFinishReason === undefined
       ) {
-        userStoppedUsd += charge.receipt.usd;
+        userStoppedUsd += billedAttemptUsd;
       }
       upstreamProvider = charge.host ?? upstreamProvider;
       cachedInputTokens += charge.cachedInputTokens;
@@ -569,9 +582,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   private async priceAttempt(
     attempt: OpenUncensoredAttempt,
     operation: UsageRequestType,
+    measuredPrompt?: MeasuredPrompt | null,
   ): Promise<
     UsageCacheTokens & {
       receipt: UsageProviderRequest;
+      /** What the person pays for: at most `receipt.usd`. */
+      billedUsd: number;
       host: string | null;
       /** The provider cut this attempt: absorbed, never billed. */
       providerCut: boolean;
@@ -702,6 +718,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           usd: 0,
           billingBasis: "no-charge-evidence",
         },
+        billedUsd: 0,
         host,
         cachedInputTokens: 0,
         cacheWriteTokens: 0,
@@ -717,9 +734,18 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       rawInput === undefined || rawInput === 0 ? derivedInput : rawInput;
     const estimatedInput =
       observedInput === undefined || attempt.usageEstimated;
-    const inputTokens = estimatedInput
-      ? Math.max(attempt.estimatedInputTokens, observedInput ?? 0)
-      : observedInput;
+    // Nothing reported (a stop cuts the stream before its usage frame): the
+    // chat's own measured numbers price it.
+    const cutPrompt =
+      observedInput === undefined
+        ? cutOffPrompt(attempt.estimatedInputTokens, measuredPrompt)
+        : undefined;
+    const inputTokens =
+      observedInput === undefined
+        ? (cutPrompt?.cost.inputTokens ?? 0)
+        : attempt.usageEstimated
+          ? Math.max(attempt.estimatedInputTokens, observedInput)
+          : observedInput;
     const outputEstimate = Math.ceil(attempt.outputBytes / 3);
     const derivedOutput =
       observedInput !== undefined &&
@@ -743,11 +769,21 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       costUsd === null && attempt.maxOutputTokens !== undefined
         ? Math.min(observedOrEstimatedOutput, attempt.maxOutputTokens)
         : observedOrEstimatedOutput;
+    const billedOutputTokens = estimatedOutput
+      ? Math.min(
+          outputTokens,
+          Math.max(
+            observedOutput,
+            reasoningTokens ?? 0,
+            chargedOutputTokens(attempt.outputBytes),
+          ),
+        )
+      : outputTokens;
     const usageEstimated = estimatedInput || estimatedOutput;
     const cache = readCacheUsage({ raw: usage });
-    const cachedInputTokens = !estimatedInput
-      ? Math.min(inputTokens, cache.cachedInputTokens)
-      : 0;
+    const cachedInputTokens =
+      cutPrompt?.cost.cachedInputTokens ??
+      (estimatedInput ? 0 : Math.min(inputTokens, cache.cachedInputTokens));
     const cacheWriteTokens = Math.min(
       inputTokens - cachedInputTokens,
       cache.cacheWriteTokens,
@@ -766,8 +802,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const estimated = costUsd === null && (usageEstimated || !rates);
     const settlementMultiplier =
       costUsd === null ? OPENUNCENSORED_SETTLEMENT_MULTIPLIER : 1;
-    const usd =
-      costUsd ??
+    const tariffUsd = (input: number, cached: number, output: number): number =>
       calculateTokenCostUsd(
         rates
           ? {
@@ -776,15 +811,27 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               cacheReadTokenCost: rates.cacheRead,
             }
           : (this.listedRoute ?? {}),
-        inputTokens,
-        outputTokens,
-        cachedInputTokens,
+        input,
+        output,
+        cached,
         cacheWriteTokens,
         0,
         0,
         attempt.startedAt,
-        !estimatedInput,
+        !estimatedInput || cutPrompt !== undefined,
       ) * settlementMultiplier;
+    const usd =
+      costUsd ?? tariffUsd(inputTokens, cachedInputTokens, outputTokens);
+    const billedUsd =
+      costUsd ??
+      Math.min(
+        usd,
+        tariffUsd(
+          cutPrompt?.charge.inputTokens ?? inputTokens,
+          cutPrompt?.charge.cachedInputTokens ?? cachedInputTokens,
+          billedOutputTokens,
+        ),
+      );
     const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
     // The provider itself ended the response with an error: its own in-band
     // error event, a body it closed without [DONE], or a body it terminated
@@ -859,6 +906,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         reportedOutputTokens: rawOutput,
         reportedTotalTokens: rawTotal,
         upstreamCostUsd: usd,
+        billedUsd,
+        measuredPrompt: measuredPrompt ? { ...measuredPrompt } : null,
         billingBasis,
         settlementMultiplier,
         ...(estimated && {
@@ -930,6 +979,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           },
         }),
       },
+      billedUsd,
       host: resolvedHost,
       cachedInputTokens,
       cacheWriteTokens,

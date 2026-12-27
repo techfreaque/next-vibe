@@ -383,7 +383,10 @@ type NanoGptReceiptResult =
 
 export async function lookupNanoGptReceipt(
   id: string,
-  options?: { apiKey: string; fetchImpl: typeof globalThis.fetch },
+  options?: {
+    apiKey: string;
+    fetchImpl: (url: string, init?: RequestInit) => Promise<Response>;
+  },
 ): Promise<NanoGptReceiptResult> {
   if (!options && coreEnv.NODE_ENV !== Environment.PRODUCTION) {
     return { kind: "disabled" };

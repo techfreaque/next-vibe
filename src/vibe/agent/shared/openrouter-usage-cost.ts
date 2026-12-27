@@ -1,12 +1,12 @@
 import "server-only";
 
-import { isDatabaseClosing } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
   CUT_OFF_COST_LATE_RETRY_DELAYS_MS,
   CUT_OFF_COST_RETRY_DELAYS_MS,
   reconcileCutOffStepCost,
+  sleepWhileOpen,
 } from "../ai-stream/repository/errors/cut-off-cost";
 import { FIXTURE_REPLAY_HEADER } from "../ai-stream/testing/fetch-cache";
 import { ApiProvider } from "../models/models";
@@ -20,20 +20,6 @@ const AFTER_DELIVERY_DELAYS_MS: readonly number[] = [
   ...CUT_OFF_COST_RETRY_DELAYS_MS,
   ...CUT_OFF_COST_LATE_RETRY_DELAYS_MS,
 ];
-
-/** Sleep that ends early once the process closes its database, so the bill is still written. */
-async function sleepWhileOpen(ms: number): Promise<void> {
-  const until = Date.now() + ms;
-  while (!isDatabaseClosing()) {
-    const rest = until - Date.now();
-    if (rest <= 0) {
-      return;
-    }
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, Math.min(rest, 500));
-    });
-  }
-}
 
 /** Use inline usage when supplied, otherwise ask for the provider's receipt. */
 export async function resolveOpenRouterUsageCost({

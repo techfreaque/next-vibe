@@ -157,6 +157,11 @@ const STEPS = [
 // uncached: 20000 + 2000 + 2000 = 24000; cached: 42000; output: 1400
 const STEPS_USD = (24_000 * 2 + 42_000 * 0.1 + 1_400 * 10) / 1_000_000;
 
+const PROMPT = {
+  charge: { inputTokens: 1_000, cachedInputTokens: 0 },
+  cost: { inputTokens: 1_000, cachedInputTokens: 0 },
+};
+
 describe("calculateCreditCost cache handling", () => {
   it("bills uncached input at the input rate and cache hits at the cache rate", () => {
     // 10k input of which 8k cached, 1k output
@@ -1160,7 +1165,7 @@ describe("image output tokens", () => {
 
   it("cut-off step bills delivered images at the image rate", () => {
     const model = imageModel();
-    const estimate = estimateCutOffStepCost(model, 1_000, 200, 1);
+    const estimate = estimateCutOffStepCost(model, PROMPT, 700, 1);
     expect(estimate.imageOutputTokens).toBe(
       DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS,
     );
@@ -1169,33 +1174,32 @@ describe("image output tokens", () => {
     );
     expect(estimate.credits).toBe(
       upstreamCostToCredits(
-        (1.5 *
-          (1_000 * 1.5 + 200 * 7.5 + DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS * 30)) /
+        (1_000 * 1.5 + 140 * 7.5 + DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS * 30) /
           1_000_000,
         ApiProvider.OPENROUTER,
       ),
     );
     // Two images, no text (image-only step): both billed.
-    const two = estimateCutOffStepCost(model, 1_000, 0, 2);
+    const two = estimateCutOffStepCost(model, PROMPT, 0, 2);
     expect(two.imageOutputTokens).toBe(
       2 * DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS,
     );
     expect(two.credits).toBe(
       upstreamCostToCredits(
-        (1.5 * (1_000 * 1.5 + 2 * DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS * 30)) /
+        (1_000 * 1.5 + 2 * DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS * 30) /
           1_000_000,
         ApiProvider.OPENROUTER,
       ),
     );
   });
 
-  it("cut-off step without images keeps the text estimate", () => {
-    const estimate = estimateCutOffStepCost(imageModel(), 1_000, 200, 0);
+  it("cut-off step charges and books the listed price", () => {
+    const estimate = estimateCutOffStepCost(imageModel(), PROMPT, 700, 0);
     expect(estimate).toMatchObject({
-      credits: upstreamCostToCredits(0.003 * 1.5, ApiProvider.OPENROUTER),
+      credits: upstreamCostToCredits(0.00255, ApiProvider.OPENROUTER),
+      estimatedUsd: expect.closeTo(0.003, 9),
       completionTokens: 200,
       imageOutputTokens: 0,
-      fallbackPricing: { fallbackMultiplier: 1.5 },
     });
   });
 });
@@ -1351,10 +1355,10 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
       billingBasis: "token_price",
     });
 
-    const cutOffFlat = estimateCutOffStepCost(freedomModel, 1_000, 200, 0);
+    const cutOffFlat = estimateCutOffStepCost(freedomModel, PROMPT, 700, 0);
     expect(cutOffFlat.credits).toBe(freedomCharge.credits);
     expect(cutOffFlat.estimatedUsd).toBe(0.08);
-    expect(estimateCutOffStepCost(gabModel, 1_000, 200, 0).estimatedUsd).toBe(
+    expect(estimateCutOffStepCost(gabModel, PROMPT, 700, 0).estimatedUsd).toBe(
       0,
     );
   });

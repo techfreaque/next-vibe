@@ -16,7 +16,12 @@ import {
 } from "next-vibe/agent/ai-stream/repository/core/constants";
 import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
 import { readStepUpstreamCost } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
-import { ApiProvider } from "next-vibe/agent/models/models";
+import {
+  ApiProvider,
+  calculateTokenCostUsd,
+  listedCostToCredits,
+  upstreamCostToCredits,
+} from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -30,8 +35,11 @@ import {
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { CreditRepository } from "@/credits/repository";
+
 import { scopedTranslation } from "../i18n";
 import {
+  billCutOffCall,
   prepareV1Call,
   runV1Generate,
   runV1Stream,
@@ -1061,5 +1069,148 @@ it.each([ApiProvider.NANO_GPT, ApiProvider.OPENROUTER])(
       OperationalOutcome.V1_CALLER_DISCONNECTED,
       expect.objectContaining({ source: "v1/fixture" }),
     );
+  },
+);
+
+it("names a running NanoGPT /v1 stream so a hang-up can read its receipt", async () => {
+  const model = chatModelOptionsPool.find(
+    (route) => route.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!model) {
+    expect.unreachable("missing NanoGPT chat model route");
+  }
+  const logger = createEndpointLogger(false, defaultLocale);
+  const upstream = mock(
+    async () =>
+      new Response(
+        'data: {"id":"chat-1","choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":null}]}\n\ndata: [DONE]\n\n',
+        {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-request-id": "req_fixture_v1_running",
+          },
+        },
+      ),
+  );
+  const factory = spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+    createNanoGPT(
+      logger,
+      Object.assign(upstream, { preconnect: fetch.preconnect }),
+      undefined,
+      model.id,
+    ),
+  );
+  const ids: string[] = [];
+  try {
+    for await (const event of aiSdkRunner.stream({
+      model,
+      messages: [{ role: "user", content: "fixture" }],
+      logger,
+      toolExecutionContext: rootlessToolExecutionContext(),
+      temperature: undefined,
+      topP: undefined,
+      maxOutputTokens: 128,
+      stopSequences: undefined,
+      abortSignal: undefined,
+      tools: undefined,
+      toolChoice: undefined,
+      onProviderRequestId: (id) => ids.push(id),
+    })) {
+      if (event.type === "text") {
+        expect(ids).toEqual(["req_fixture_v1_running"]);
+      }
+    }
+    expect(ids).toEqual(["req_fixture_v1_running"]);
+  } finally {
+    factory.mockRestore();
+  }
+});
+
+it.each([
+  { settled: "receipt", costUsd: 0.001 },
+  { settled: "estimate", costUsd: null },
+])(
+  "charges a /v1 stream the caller left once, from its $settled",
+  async ({ costUsd }) => {
+    const model = chatModelOptionsPool.find(
+      (route) =>
+        route.apiProvider === ApiProvider.NANO_GPT &&
+        typeof route.creditCost === "function",
+    );
+    if (!model) {
+      expect.unreachable("missing NanoGPT chat model route");
+    }
+    const deduct = spyOn(
+      CreditRepository,
+      "deductCreditsForModelUsage",
+    ).mockResolvedValue(
+      fail({
+        message: scopedTranslation.scopedT(defaultLocale).t(
+          "openai.insufficientCredits",
+          { cost: "1", balance: "0" },
+        ),
+        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      }),
+    );
+    try {
+      await billCutOffCall({
+        request: undefined,
+        requestStartedAt: Date.now(),
+        user: {
+          isPublic: false,
+          id: crypto.randomUUID(),
+          leadId: crypto.randomUUID(),
+          roles: [UserRole.CUSTOMER],
+        },
+        model,
+        estimatedInputTokens: 10_000,
+        outputChars: 700,
+        providerRequestId: "req_fixture_v1_running",
+        locale: defaultLocale,
+        logger: createEndpointLogger(false, defaultLocale),
+        logTag: "v1/fixture",
+        costLookup: async () =>
+          costUsd === null
+            ? {
+                kind: "unavailable",
+                reason: "no-api-key",
+                generationId: null,
+                attempts: 0,
+                elapsedMs: 0,
+                lastFailure: null,
+                responseStatuses: [],
+              }
+            : {
+                kind: "reconciled",
+                costUsd,
+                generationId: "req_fixture_v1_running",
+                upstreamProvider: null,
+                nativePromptTokens: null,
+                nativeCompletionTokens: null,
+                providerCancelled: null,
+                attempts: 1,
+                elapsedMs: 80,
+              },
+      });
+      expect(deduct).toHaveBeenCalledTimes(1);
+      const [, credits, , , , , upstreamCost, , , providerJob] =
+        deduct.mock.calls[0] ?? [];
+      expect(providerJob).toEqual({ providerJobId: "req_fixture_v1_running" });
+      if (costUsd === null) {
+        // 8,000 tokens is the typical count of a 10,000 token estimate.
+        expect(credits).toBeLessThan(
+          listedCostToCredits(calculateTokenCostUsd(model, 8_000, 200), model),
+        );
+        expect(upstreamCost?.billingBasis).toBe("token_price");
+      } else {
+        expect(credits).toBeCloseTo(upstreamCostToCredits(costUsd, model), 9);
+        expect(upstreamCost).toMatchObject({
+          upstreamCostUsd: costUsd,
+          billingBasis: "upstream_cost",
+        });
+      }
+    } finally {
+      deduct.mockRestore();
+    }
   },
 );

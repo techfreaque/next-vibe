@@ -38,7 +38,15 @@ import { stepOutputTokenLimit } from "next-vibe/agent/ai-stream/repository/core/
 import { PROVIDER_REQUEST_CONTEXT_CODE } from "next-vibe/agent/ai-stream/repository/core/provider-request-budget";
 import { estimateRequestInputTokens } from "next-vibe/agent/ai-stream/repository/core/request-input";
 import { nextRouteAfter } from "next-vibe/agent/ai-stream/repository/core/route-refusal-failover";
-import { resolveCutOffUpstreamCost } from "next-vibe/agent/ai-stream/repository/errors/errors";
+import {
+  type CutOffCostResult,
+  reconcileCutOffStepCost,
+} from "next-vibe/agent/ai-stream/repository/errors/cut-off-cost";
+import {
+  lateCutOffCostLookup,
+  resolveCutOffUpstreamCost,
+} from "next-vibe/agent/ai-stream/repository/errors/errors";
+import { cutOffPrompt } from "next-vibe/agent/ai-stream/repository/loop/cut-off-prompt";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
@@ -54,6 +62,7 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   ApiProvider,
   calculateCreditCost,
+  upstreamCostToCredits,
 } from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { aimlapiSafetyIdentifier } from "next-vibe/agent/shared/aimlapi-safety-identifier";
@@ -65,6 +74,7 @@ import {
 } from "next-vibe/core/i18n/core/config";
 import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { trackPendingDbWork } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -544,6 +554,7 @@ export async function prepareV1Call(
   let takeOpenUncensoredUsage:
     | (() => Promise<OpenUncensoredCharge | null>)
     | undefined;
+  let activeProviderRequestId: string | null = null;
   const inference: InferenceRequest = {
     cacheControl: input.cacheControl,
     model,
@@ -564,6 +575,9 @@ export async function prepareV1Call(
     },
     registerOpenUncensoredUsage: (take) => {
       takeOpenUncensoredUsage = take;
+    },
+    onProviderRequestId: (id) => {
+      activeProviderRequestId = id;
     },
   };
   const holdCost = requestHoldCredits({
@@ -780,11 +794,13 @@ export async function prepareV1Call(
                 wireCharge,
                 noCharge: undefined,
               })
-            : billCutOffEstimate({
+            : billCutOffCall({
                 request: input.request,
                 user: payer,
                 model,
                 estimatedInputTokens,
+                outputChars: 0,
+                providerRequestId: activeProviderRequestId,
                 requestStartedAt,
                 holdIds,
                 capId,
@@ -810,7 +826,32 @@ export async function prepareV1Call(
         const take = takeOpenUncensoredUsage;
         takeOpenUncensoredUsage = undefined;
         const wireCharge = await take?.();
+        // The caller hung up mid-stream: no usage frame arrived, so the call
+        // settles like a chat answer the person stopped.
+        const cutByCaller =
+          streamOutcome?.clientDisconnected === true &&
+          !streamOutcome.providerCut &&
+          usage === undefined &&
+          !wireCharge &&
+          !noCharge &&
+          outputChars > 0;
         const totals = await runWithApiKeyUsageChannel(apiKeyId, () =>
+          cutByCaller
+            ? billCutOffCall({
+                request: input.request,
+                user: payer,
+                model,
+                estimatedInputTokens,
+                outputChars,
+                providerRequestId: providerJobId ?? activeProviderRequestId,
+                requestStartedAt,
+                holdIds,
+                capId,
+                locale,
+                logger,
+                logTag: input.logTag,
+              })
+            :
           bill({
             request: input.request,
             user: payer,
@@ -1065,12 +1106,12 @@ async function bill(params: {
 }
 
 /**
- * The cut-off estimate of the AI stream (errors.ts) for a non-streaming call
- * the caller hung up on: the provider already charged the prompt and whatever
- * it generated before the stop. No generation id reached us, so there is no
- * provider cost lookup; the ledger row says "token_price" estimate.
+ * Charge a call the HTTP caller hung up on, by the rules of a stopped chat
+ * answer (errors.ts): the provider's receipt where a chunk named the request,
+ * else the low end of the estimate. A receipt that is not written yet settles
+ * after the response, once.
  */
-async function billCutOffEstimate(params: {
+export async function billCutOffCall(params: {
   request: Request | undefined;
   requestStartedAt: number;
   holdIds?: readonly string[] | undefined;
@@ -1078,79 +1119,128 @@ async function billCutOffEstimate(params: {
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
   estimatedInputTokens: number;
+  outputChars: number;
+  providerRequestId: string | null;
   locale: CountryLanguage;
   logger: EndpointLogger;
   logTag: string;
+  /** Injectable for tests. */
+  costLookup?: typeof reconcileCutOffStepCost;
 }): Promise<V1Totals> {
   const { user, model, locale, logger } = params;
-  const inputTokens = params.estimatedInputTokens;
+  const lookup = params.costLookup ?? reconcileCutOffStepCost;
+  const prompt = cutOffPrompt(params.estimatedInputTokens);
   const stepEstimate = estimateCutOffStepCost(
     model,
-    inputTokens,
-    0,
+    prompt,
+    params.outputChars,
     0,
     params.requestStartedAt,
   );
   const totals: V1Totals = {
-    inputTokens,
+    inputTokens: prompt.cost.inputTokens,
     outputTokens: stepEstimate.completionTokens,
     cachedInputTokens: 0,
     cacheWriteTokens: 0,
     reasoningTokens: 0,
     credits: 0,
   };
-  logger.info(
-    `[${params.logTag}] Caller hung up - cut-off call billed by estimate`,
-    {
+  const settle = async (costResult: CutOffCostResult): Promise<V1Totals> => {
+    const credits =
+      costResult.kind === "reconciled" && typeof model.creditCost !== "number"
+        ? upstreamCostToCredits(costResult.costUsd, model)
+        : stepEstimate.credits;
+    logger.info(`[${params.logTag}] Caller hung up - cut-off call billed`, {
       model: model.id,
       apiProvider: model.apiProvider,
-      promptTokens: inputTokens,
-      completionTokens: stepEstimate.completionTokens,
-      creditCost: stepEstimate.credits,
+      promptTokens: totals.inputTokens,
+      completionTokens: totals.outputTokens,
+      creditCost: credits,
+      upstreamCostUsd:
+        costResult.kind === "reconciled" ? costResult.costUsd : null,
+      costLookup: costResult.kind === "unavailable" ? costResult.reason : null,
       estimatedUsd: stepEstimate.estimatedUsd,
       elapsedMs: Date.now() - params.requestStartedAt,
-      ...stepEstimate.fallbackPricing,
-    },
-  );
-  if (stepEstimate.credits <= 0 && !isOwnerMetered(params.user)) {
-    return totals;
-  }
-  const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
-  const deducted = await CreditRepository.deductCreditsForModelUsage(
-    user,
-    stepEstimate.credits,
-    model.id,
-    logger,
-    creditsT,
-    locale,
-    resolveCutOffUpstreamCost({
-      modelConfig: model,
-      costResult: null,
-      stepEstimate,
-      billsCutOffStep: true,
-    }),
-    model.apiProvider,
-    { cachedInputTokens: 0, cacheWriteTokens: 0 },
-    undefined,
-    params.holdIds,
-    undefined,
-    params.capId,
-    undefined,
-    undefined,
-    { id: crypto.randomUUID() },
-  );
-  if (!deducted.success) {
-    logger.error(`[${params.logTag}] Credit deduction failed after cut-off`, {
-      userId: user.id,
-      model: model.id,
-      cost: stepEstimate.credits,
     });
-    return totals;
+    if (credits <= 0 && !isOwnerMetered(user)) {
+      return totals;
+    }
+    const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
+    const deducted = await CreditRepository.deductCreditsForModelUsage(
+      user,
+      credits,
+      model.id,
+      logger,
+      creditsT,
+      locale,
+      resolveCutOffUpstreamCost({
+        modelConfig: model,
+        costResult,
+        stepEstimate,
+        billsCutOffStep: true,
+      }),
+      model.apiProvider,
+      { cachedInputTokens: 0, cacheWriteTokens: 0 },
+      params.providerRequestId
+        ? { providerJobId: params.providerRequestId }
+        : undefined,
+      params.holdIds,
+      undefined,
+      params.capId,
+      undefined,
+      undefined,
+      { id: crypto.randomUUID() },
+    );
+    if (!deducted.success) {
+      logger.error(`[${params.logTag}] Credit deduction failed after cut-off`, {
+        userId: user.id,
+        model: model.id,
+        cost: credits,
+      });
+      return totals;
+    }
+    if (!isOwnerMetered(user)) {
+      await recordRequestKeySpend(
+        params.request,
+        deducted.data.charged,
+        logger,
+      );
+    }
+    return { ...totals, credits: deducted.data.charged };
+  };
+  const receipt = await lookup({
+    apiProvider: model.apiProvider,
+    generationId: params.providerRequestId,
+  });
+  if (
+    receipt.kind === "reconciled" ||
+    (receipt.reason !== "stats-not-ready" && receipt.reason !== "lookup-failed")
+  ) {
+    return settle(receipt);
   }
-  if (!isOwnerMetered(user)) {
-    await recordRequestKeySpend(params.request, deducted.data.charged, logger);
-  }
-  return { ...totals, credits: deducted.data.charged };
+  const lateSettlement = async (): Promise<void> => {
+    try {
+      await settle(
+        await lateCutOffCostLookup({
+          apiProvider: model.apiProvider,
+          generationId: params.providerRequestId,
+          estimatedCredits: stepEstimate.credits,
+          estimatedUsd: stepEstimate.estimatedUsd,
+          evidence: { model: model.id, logTag: params.logTag },
+          logger,
+          lookup,
+        }),
+      );
+    } catch (error) {
+      logger.error(`[${params.logTag}] Late cut-off settlement failed`, {
+        model: model.id,
+        providerJobId: params.providerRequestId,
+        error: parseError(error).message,
+      });
+    }
+  };
+  trackPendingDbWork(lateSettlement());
+  return totals;
 }
 
 function resultChars(result: InferenceResult): number {

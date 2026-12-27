@@ -30,8 +30,14 @@ import {
   calculateCreditCost,
   calculateTokenCostUsd,
   listedCostToCredits,
+  upstreamCostToCredits,
 } from "../../../models/models";
-import { type ChatModelOption, ChatModelId, getChatModelById } from "../../models";
+import {
+  type ChatModelOption,
+  ChatModelId,
+  chatModelOptionsPool,
+  getChatModelById,
+} from "../../models";
 import { chatModelDefinitions } from "../../models-definitions";
 import * as recorder from "../../provider-costs/recorder";
 import { createAimlApi } from "../../providers/aiml-api";
@@ -52,7 +58,10 @@ import {
 } from "../core/constants";
 import { NativeRunMeter } from "../core/native-run-meter";
 import * as stream from "../core/stream";
-import { readOpenRouterGenerationId } from "../errors/cut-off-cost";
+import {
+  readOpenRouterGenerationId,
+  type reconcileCutOffStepCost,
+} from "../errors/cut-off-cost";
 import { AbortErrorHandler } from "../errors/errors";
 import { billCompletedSteps, complete, runAbortHandler } from "./finalize";
 import { stepProducedOutput } from "./helpers";
@@ -1168,7 +1177,6 @@ async function abortWith(
     userId: undefined,
     model: loop.p.model,
     modelConfig: loop.p.modelConfig,
-    messages: [],
     user: loop.p.user,
     t: loop.p.t,
   });
@@ -1683,10 +1691,215 @@ describe("cut-off step on abort", () => {
       userId: undefined,
       model: loop.p.model,
       modelConfig: loop.p.modelConfig,
-      messages: [],
       user: loop.p.user,
       t: loop.p.t,
     });
+    expect(billed()).toBeGreaterThan(0);
+  });
+
+  // A person stops in the middle of the text (prod 2026-12-27: 12,039 input
+  // tokens booked for a request NanoGPT charged a third less for).
+  const STREAMED = "x".repeat(700);
+
+  async function stopMidText(
+    model: ChatModelId,
+    options: {
+      measured?: boolean;
+      headless?: boolean;
+      lookups?: Array<Awaited<ReturnType<typeof reconcileCutOffStepCost>>>;
+    },
+  ): Promise<Harness & { lookupCalls: () => number }> {
+    const harness = setup(model, chunkStream({}));
+    const { loop, ctx } = harness;
+    if (options.headless) {
+      loop.p.toolExecutionContext.headless = true;
+    }
+    ctx.estimatedInputTokens = 10_000;
+    if (options.measured) {
+      onStepFinish(loop, {
+        ...EMPTY_STEP,
+        usage: {
+          inputTokens: 8_000,
+          outputTokens: 50,
+          totalTokens: 8_050,
+          inputTokenDetails: { cacheReadTokens: 6_000 },
+        },
+        toolCallCount: 1,
+      });
+      ctx.estimatedInputTokens = 11_000;
+    }
+    ctx.currentAssistantMessageId = crypto.randomUUID();
+    ctx.currentAssistantContent = STREAMED;
+    ctx.stepStreamedOutputChars = STREAMED.length;
+    ctx.activeProviderRequestId = "req_fixture";
+    const lookups = [...(options.lookups ?? [])];
+    const costLookup = mock<typeof reconcileCutOffStepCost>(async () => {
+      const next = lookups.shift();
+      if (!next) {
+        return expect.unreachable("unexpected cost lookup");
+      }
+      return next;
+    });
+    await AbortErrorHandler.handleAbortError({
+      error: new StreamAbortError(AbortReason.USER_CANCELLED),
+      ctx,
+      completedCharge: null,
+      logger: loop.p.logger,
+      threadId: loop.p.threadId,
+      isIncognito: true,
+      userId: undefined,
+      model: loop.p.model,
+      modelConfig: loop.p.modelConfig,
+      user: loop.p.user,
+      t: loop.p.t,
+      costLookup,
+    });
+    return { ...harness, lookupCalls: () => costLookup.mock.calls.length };
+  }
+
+  const unavailable = (
+    reason: "stats-not-ready" | "provider-has-no-cost-lookup",
+  ): Awaited<ReturnType<typeof reconcileCutOffStepCost>> => ({
+    kind: "unavailable",
+    reason,
+    generationId: "req_fixture",
+    attempts: 5,
+    elapsedMs: 5_000,
+    lastFailure: null,
+    responseStatuses: [],
+  });
+  const receipt = (
+    costUsd: number,
+  ): Awaited<ReturnType<typeof reconcileCutOffStepCost>> => ({
+    kind: "reconciled",
+    costUsd,
+    generationId: "req_fixture",
+    upstreamProvider: null,
+    nativePromptTokens: null,
+    nativeCompletionTokens: null,
+    providerCancelled: null,
+    attempts: 1,
+    elapsedMs: 80,
+  });
+  const routeOf = (provider: ApiProvider): ChatModelId => {
+    const route = chatModelOptionsPool.find(
+      (option) =>
+        option.apiProvider === provider &&
+        typeof option.creditCost === "function" &&
+        (option.cacheReadTokenCost ?? 0) > 0 &&
+        getChatModelById(option.id).apiProvider === provider,
+    );
+    return route?.id ?? expect.unreachable(`no cached ${provider} route`);
+  };
+
+  it.each([ApiProvider.NANO_GPT, ApiProvider.OPENROUTER])(
+    "a stopped %s answer is charged and booked from the provider's receipt",
+    async (provider) => {
+      const { loop, ctx, billed, charges } = await stopMidText(
+        routeOf(provider),
+        { lookups: [receipt(0.001)] },
+      );
+      expect(charges()).toBe(1);
+      expect(billed()).toBeCloseTo(
+        upstreamCostToCredits(0.001, loop.p.modelConfig),
+        9,
+      );
+      expect(ctx.dbWriter.deductAndEmitCredits).toHaveBeenCalledWith(
+        expect.objectContaining({
+          providerJob: { providerJobId: "req_fixture" },
+          upstreamCost: expect.objectContaining({
+            upstreamCostUsd: 0.001,
+            fallbackCostUsd: 0,
+            billingBasis: "upstream_cost",
+          }),
+        }),
+      );
+    },
+  );
+
+  it("a late receipt is the only charge, and the stop never waits for it", async () => {
+    const { loop, billed, charges, lookupCalls } = await stopMidText(
+      routeOf(ApiProvider.OPENROUTER),
+      { lookups: [unavailable("stats-not-ready"), receipt(0.002)] },
+    );
+    await Bun.sleep(0);
+    expect(lookupCalls()).toBe(2);
+    expect(charges()).toBe(1);
+    expect(billed()).toBeCloseTo(
+      upstreamCostToCredits(0.002, loop.p.modelConfig),
+      9,
+    );
+  });
+
+  it("a receipt that never appears is billed once, by estimate", async () => {
+    const { billed, charges } = await stopMidText(
+      routeOf(ApiProvider.OPENROUTER),
+      {
+        lookups: [unavailable("stats-not-ready"), unavailable("stats-not-ready")],
+      },
+    );
+    await Bun.sleep(0);
+    expect(charges()).toBe(1);
+    expect(billed()).toBeGreaterThan(0);
+  });
+
+  it.each([
+    { kind: "chat", headless: false },
+    { kind: "sub-agent", headless: true },
+  ])(
+    "a stopped $kind step without a receipt is priced from the chat's measured numbers",
+    async ({ headless }) => {
+      const { loop, ctx, billed } = await stopMidText(
+        routeOf(ApiProvider.VENICE_AI),
+        {
+          measured: true,
+          headless,
+          lookups: [unavailable("provider-has-no-cost-lookup")],
+        },
+      );
+      // 8,000 counted for 10,000 estimated: 11,000 estimated are 8,800.
+      const finishedUsd = calculateTokenCostUsd(
+        loop.p.modelConfig,
+        8_800,
+        200,
+        8_000,
+      );
+      const bookedUsd = calculateTokenCostUsd(
+        loop.p.modelConfig,
+        8_800,
+        200,
+        6_000,
+      );
+      expect(billed()).toBeLessThanOrEqual(
+        listedCostToCredits(finishedUsd, loop.p.modelConfig),
+      );
+      expect(billed()).toBeGreaterThan(
+        listedCostToCredits(finishedUsd * 0.7, loop.p.modelConfig),
+      );
+      const cutCharge = spyOn(
+        ctx.dbWriter,
+        "deductAndEmitCredits",
+      ).mock.calls.at(-1)?.[0];
+      expect(cutCharge?.type === "model" && cutCharge.upstreamCost).toMatchObject(
+        {
+          upstreamCostUsd: 0,
+          fallbackCostUsd: expect.closeTo(bookedUsd, 9),
+          billingBasis: "token_price",
+        },
+      );
+    },
+  );
+
+  it("without any measured request the estimate stays under the finished price", async () => {
+    const { loop, billed } = await stopMidText(routeOf(ApiProvider.VENICE_AI), {
+      lookups: [unavailable("provider-has-no-cost-lookup")],
+    });
+    expect(billed()).toBeLessThan(
+      listedCostToCredits(
+        calculateTokenCostUsd(loop.p.modelConfig, 7_200, 166),
+        loop.p.modelConfig,
+      ),
+    );
     expect(billed()).toBeGreaterThan(0);
   });
 
@@ -1710,7 +1923,6 @@ describe("cut-off step on abort", () => {
       userId: undefined,
       model: loop.p.model,
       modelConfig: loop.p.modelConfig,
-      messages: [],
       user: loop.p.user,
       t: loop.p.t,
     });
@@ -1734,7 +1946,6 @@ describe("cut-off step on abort", () => {
       userId: undefined,
       model: loop.p.model,
       modelConfig: loop.p.modelConfig,
-      messages: [],
       user: loop.p.user,
       t: loop.p.t,
     });

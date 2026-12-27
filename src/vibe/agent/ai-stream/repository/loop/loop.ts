@@ -568,6 +568,7 @@ export class StreamLoop implements StreamLoopState {
     this.wireCharge ??= takeOpenUncensoredCharge(
       this.wireBillingModel,
       requestType,
+      this.p.ctx.measuredPrompt,
     );
     return this.wireCharge;
   }

@@ -4,7 +4,6 @@ import "server-only";
 
 import type { ModelMessage, streamText } from "ai";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
-import { z } from "zod";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
@@ -20,7 +19,6 @@ import { type TokenCalibration, UNCALIBRATED } from "./token-calibration";
  * - estimateModelMessageTokens:  AI SDK ModelMessage[] - script-aware (char/4 for
  *                                English) with media overheads
  * - estimateInputTokens:         ModelMessage[] + system + tools - 3.5/2.5 mix
- * - estimateTokensFromContext:   aborted-stream billing - flatten all to text, /3.5
  */
 
 /**
@@ -513,127 +511,18 @@ export function estimateInputTokens(
   return systemTokens + toolsTokens + messagesTokens;
 }
 
-/**
- * Flatten a ModelMessage into a plain string the way the model actually sees it.
- * Handles text, tool-call, tool-result, and image content parts.
- * ~3.5 skills per token for English text.
- */
-const legacyToolPartSchema = z.looseObject({
-  args: z.json().optional(),
-  result: z.json().optional(),
-});
-
-function flattenMessage(msg: ModelMessage): string {
-  const parts: string[] = [];
-
-  // role prefix adds a small overhead
-  parts.push(msg.role);
-
-  const { content } = msg;
-
-  if (typeof content === "string") {
-    parts.push(content);
-  } else if (Array.isArray(content)) {
-    for (const part of content) {
-      if (part.type === "text") {
-        parts.push(part.text);
-      } else if (part.type === "tool-call") {
-        // tool name + serialized args
-        parts.push(part.toolName);
-        const legacy = legacyToolPartSchema.safeParse(part);
-        if (legacy.success && legacy.data.args !== undefined) {
-          parts.push(
-            typeof legacy.data.args === "string"
-              ? legacy.data.args
-              : JSON.stringify(legacy.data.args),
-          );
-        }
-      } else if (part.type === "tool-result") {
-        parts.push(part.toolName);
-        const legacy = legacyToolPartSchema.safeParse(part);
-        if (legacy.success && legacy.data.result !== undefined) {
-          parts.push(
-            typeof legacy.data.result === "string"
-              ? legacy.data.result
-              : JSON.stringify(legacy.data.result),
-          );
-        }
-      } else if (
-        part.type === "image" ||
-        (part.type === "file" &&
-          (part.mediaType === "image" || part.mediaType.startsWith("image/")))
-      ) {
-        // images count as tokens but we can't measure them well - use a fixed overhead
-        parts.push("[image]");
-      } else if (part.type === "reasoning") {
-        parts.push(part.text);
-      }
-    }
-  }
-
-  return parts.join(" ");
-}
-
-/**
- * Flatten tool definitions to the text a model sees (name + description).
- * The AI SDK stores parameters as a jsonSchema() wrapper, not a plain object,
- * so we only extract the string fields we can reliably access.
- */
-function flattenTools(tools: Record<string, CoreTool>): string {
-  const parts: string[] = [];
-  for (const [name, tool] of Object.entries(tools)) {
-    parts.push(name);
-    if (
-      "description" in tool &&
-      typeof tool.description === "string" &&
-      tool.description
-    ) {
-      parts.push(tool.description);
-    }
-  }
-  return parts.join(" ");
-}
-
-/**
- * Estimate token count based on full context.
- * Flattens everything to plain text before measuring, mirroring what the model tokenises.
- * Includes: system prompt + tool definitions (names/descriptions/params) +
- *           full message history (all content parts) + partial AI response so far.
- * Rough approximation: ~3.5 skills per token for English text.
- */
-/** Output tokens of `chars` streamed characters (same ratio as the context estimate). */
+/** Output tokens of `chars` streamed characters. */
 export function estimateCompletionTokens(chars: number): number {
   return chars > 0 ? Math.ceil(chars / 3.5) : 0;
 }
 
-export function estimateTokensFromContext(params: {
-  systemPrompt?: string;
-  messages?: ModelMessage[];
-  tools?: Record<string, CoreTool>;
-  aiResponse: string;
-}): {
-  promptTokens: number;
-  completionTokens: number;
-  totalTokens: number;
-} {
-  const { systemPrompt, messages, tools, aiResponse } = params;
+/**
+ * Output tokens a person pays for when the provider reported none. Plain
+ * Latin answers run at a prod median of 4.22 chars per token and every other
+ * script below that, so 5 stays under the real count.
+ */
+const CHARGED_CHARS_PER_OUTPUT_TOKEN = 5;
 
-  const systemPromptTokens = systemPrompt
-    ? Math.ceil(systemPrompt.length / 3.5)
-    : 0;
-
-  const toolsText = tools ? flattenTools(tools) : "";
-  const toolsTokens = toolsText ? Math.ceil(toolsText.length / 3.5) : 0;
-
-  const messagesText = messages ? messages.map(flattenMessage).join(" ") : "";
-  const messagesTokens = messagesText
-    ? Math.ceil(messagesText.length / 3.5)
-    : 0;
-
-  const completionTokens = estimateCompletionTokens(aiResponse.length);
-
-  const promptTokens = systemPromptTokens + toolsTokens + messagesTokens;
-  const totalTokens = promptTokens + completionTokens;
-
-  return { promptTokens, completionTokens, totalTokens };
+export function chargedOutputTokens(chars: number): number {
+  return chars > 0 ? Math.floor(chars / CHARGED_CHARS_PER_OUTPUT_TOKEN) : 0;
 }

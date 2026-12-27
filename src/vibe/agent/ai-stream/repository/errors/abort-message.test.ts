@@ -156,7 +156,7 @@ describe("lateCutOffCostLookup", () => {
     return mock<typeof reconcileCutOffStepCost>(async () => result);
   }
 
-  it("records the provider's real cost next to the billed estimate", async () => {
+  it("returns the provider's real cost for the one charge", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
     const info = spyOn(logger, "info");
     const warn = spyOn(logger, "warn");
@@ -174,8 +174,8 @@ describe("lateCutOffCostLookup", () => {
     const result = await lateCutOffCostLookup({
       apiProvider: ApiProvider.OPENROUTER,
       generationId: "gen-1-late",
-      billedCredits: 2.1,
-      billedEstimateUsd: 0.014,
+      estimatedCredits: 2.1,
+      estimatedUsd: 0.014,
       evidence,
       logger,
       lookup,
@@ -187,12 +187,12 @@ describe("lateCutOffCostLookup", () => {
     expect(warn).not.toHaveBeenCalled();
     const [message, data] = info.mock.calls.at(-1) ?? [];
     expect(message).toBe(
-      "[AI Stream] Cut-off step cost read after the stop - estimate was billed",
+      "[AI Stream] Cut-off step cost read after the stop",
     );
     expect(data).toMatchObject({
       costUsd: 0.0123,
-      billedCredits: 2.1,
-      billedEstimateUsd: 0.014,
+      estimatedCredits: 2.1,
+      estimatedUsd: 0.014,
       generationId: "gen-1-late",
     });
   });
@@ -203,8 +203,8 @@ describe("lateCutOffCostLookup", () => {
     await lateCutOffCostLookup({
       apiProvider: ApiProvider.OPENROUTER,
       generationId: "gen-1-never",
-      billedCredits: 2.1,
-      billedEstimateUsd: 0.014,
+      estimatedCredits: 2.1,
+      estimatedUsd: 0.014,
       evidence,
       logger,
       lookup: lookupReturning({

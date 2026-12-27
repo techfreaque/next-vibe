@@ -9,7 +9,6 @@ import "server-only";
 import {
   APICallError,
   type JSONValue,
-  type ModelMessage,
   NoOutputGeneratedError,
   RetryError,
 } from "ai";
@@ -19,12 +18,12 @@ import {
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db, trackPendingDbWork } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { UsageUpstreamCost } from "@/credits/db";
 import { reportProviderCreditsExhausted } from "@/finance/provider-exhausted";
@@ -75,12 +74,9 @@ import {
 } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { clearStreamingState } from "../core/stream";
-import {
-  estimateCompletionTokens,
-  estimateTokensFromContext,
-} from "../core/token-estimator";
 import type { TurnTiming } from "../core/turn-timing";
 import type { ProviderFailureDetail } from "../core/turn-timing-schema";
+import { cutOffPrompt } from "../loop/cut-off-prompt";
 import {
   billsUpstreamCost,
   type CutOffStepEstimate,
@@ -92,6 +88,7 @@ import {
   type CutOffCostResult,
   type CutOffCostUnavailableReason,
   reconcileCutOffStepCost,
+  sleepWhileOpen,
 } from "./cut-off-cost";
 import { serializeError, upstreamDisconnectCode } from "./error-utils";
 import {
@@ -497,7 +494,7 @@ const CUT_OFF_ESTIMATE_MESSAGES: Record<CutOffCostUnavailableReason, string> = {
   "lookup-disabled-outside-production":
     "[AI Stream] Upstream cost missing for cut-off step - generation lookup disabled outside production, billing estimate",
   "no-api-key":
-    "[AI Stream] Upstream cost missing for cut-off step - no OpenRouter API key for the generation lookup, billing estimate",
+    "[AI Stream] Upstream cost missing for cut-off step - no provider API key for the cost lookup, billing estimate",
   "stats-not-ready":
     "[AI Stream] Upstream cost missing for cut-off step - generation stats not ready within the lookup window, billing estimate",
   "lookup-failed":
@@ -537,17 +534,17 @@ export function resolveCutOffUpstreamCost(params: {
 /**
  * OpenRouter writes a cancelled generation's stats only once the upstream
  * endpoint has stopped, which can take longer than the stop path's ~5 s
- * lookup (prod 2026-12-04/06: Sonnet, Kimi stops, five 404s each). The stop
- * bills the estimate right away; this second lookup runs off the stop path
- * with longer waits and records the provider's real cost next to the billed
- * estimate (the ledger row carries the same generation id as providerJobId).
- * Only a generation that never reports keeps the "stats not ready" warning.
+ * lookup (prod 2026-12-04/06: Sonnet, Kimi stops, five 404s each). The step
+ * is not charged until this second lookup, off the stop path and with longer
+ * waits, has answered: one debit, from the real cost. Four stops billed by
+ * estimate right away had been charged 8x their real cost (prod 2026-12).
+ * Only a request that never reports is billed by estimate, with a warning.
  */
 export async function lateCutOffCostLookup(params: {
   apiProvider: ApiProvider;
   generationId: string | null;
-  billedCredits: number;
-  billedEstimateUsd: number;
+  estimatedCredits: number;
+  estimatedUsd: number;
   evidence: Record<string, string | number | boolean | null>;
   logger: EndpointLogger;
   lookup?: typeof reconcileCutOffStepCost;
@@ -557,18 +554,18 @@ export async function lateCutOffCostLookup(params: {
     apiProvider: params.apiProvider,
     generationId: params.generationId,
     delaysMs: CUT_OFF_COST_LATE_RETRY_DELAYS_MS,
+    sleep: sleepWhileOpen,
   });
   if (late.kind === "reconciled") {
     params.logger.info(
-      "[AI Stream] Cut-off step cost read after the stop - estimate was billed",
+      "[AI Stream] Cut-off step cost read after the stop",
       {
         ...params.evidence,
         generationId: late.generationId,
         upstreamProvider: late.upstreamProvider,
         costUsd: late.costUsd,
-        costCredits: upstreamCostToCredits(late.costUsd, params.apiProvider),
-        billedCredits: params.billedCredits,
-        billedEstimateUsd: params.billedEstimateUsd,
+        estimatedCredits: params.estimatedCredits,
+        estimatedUsd: params.estimatedUsd,
         nativePromptTokens: late.nativePromptTokens,
         nativeCompletionTokens: late.nativeCompletionTokens,
         providerCancelled: late.providerCancelled,
@@ -580,8 +577,8 @@ export async function lateCutOffCostLookup(params: {
   }
   params.logger.warn(CUT_OFF_ESTIMATE_MESSAGES[late.reason], {
     ...params.evidence,
-    billedCredits: params.billedCredits,
-    billedEstimateUsd: params.billedEstimateUsd,
+    estimatedCredits: params.estimatedCredits,
+    estimatedUsd: params.estimatedUsd,
     costLookup: {
       reason: late.reason,
       generationId: late.generationId,
@@ -622,12 +619,10 @@ export class AbortErrorHandler {
     userId: string | undefined;
     model: ChatModelId;
     modelConfig: ChatModelOption;
-    systemPrompt?: string;
-    trailingSystemMessage?: string;
-    messages?: ModelMessage[];
-    tools?: Record<string, CoreTool>;
     user: JwtPayloadType;
     t: AiStreamT;
+    /** Injectable for tests. */
+    costLookup?: typeof reconcileCutOffStepCost;
   }): Promise<{ wasHandled: boolean }> {
     const {
       error,
@@ -640,10 +635,6 @@ export class AbortErrorHandler {
       userId,
       model,
       modelConfig,
-      systemPrompt,
-      trailingSystemMessage,
-      messages,
-      tools,
       user,
       t,
     } = params;
@@ -697,8 +688,6 @@ export class AbortErrorHandler {
     if (!isToolConfirmation && !isLoopStop && !isSilentStop) {
       let cleanupPhase = "prepare-partial-output";
       try {
-        let totalCredits = 0;
-
         // Images the in-flight step already delivered: onFilePart closes and
         // detaches their message, so a step that produced only an image has
         // no partial text but still cost the provider its image tokens.
@@ -718,40 +707,29 @@ export class AbortErrorHandler {
           // bill it for EVERY payer (incognito and guests included; those
           // paths used to stream for free). Finished steps were already billed
           // from real usage by billCompletedSteps.
-          const fullSystemPrompt =
-            [systemPrompt, trailingSystemMessage]
-              .filter(Boolean)
-              .join("\n\n") || undefined;
-
-          const usage = settledNativeUsage
-            ? {
-                promptTokens: settledNativeUsage.inputTokens,
-                completionTokens: settledNativeUsage.outputTokens,
-              }
-            : estimateTokensFromContext({
-                systemPrompt: fullSystemPrompt,
-                messages,
-                tools,
-                aiResponse: ctx.currentAssistantContent,
-              });
+          const cutPrompt = cutOffPrompt(
+            ctx.estimatedInputTokens,
+            ctx.measuredPrompt,
+          );
           // Reasoning and tool input the attempt streamed count even where
-          // the visible content no longer holds them.
-          const estimatedCompletionTokens = settledNativeUsage
-            ? usage.completionTokens
-            : Math.max(
-                usage.completionTokens,
-                estimateCompletionTokens(cutOffOutputChars),
-              );
-
-          // Delivered images are priced at the image token rate: the text
-          // estimate above never sees them.
+          // the visible content no longer holds them. Delivered images are
+          // priced at the image token rate.
           const stepEstimate = estimateCutOffStepCost(
             modelConfig,
-            usage.promptTokens,
-            estimatedCompletionTokens,
+            cutPrompt,
+            Math.max(ctx.currentAssistantContent.length, cutOffOutputChars),
             cutOffImageCount,
             ctx.stepPricingStartedAt,
           );
+          const usage = settledNativeUsage
+            ? {
+                promptTokens: settledNativeUsage.inputTokens,
+                cachedInputTokens: settledNativeUsage.cachedInputTokens,
+              }
+            : {
+                promptTokens: cutPrompt.cost.inputTokens,
+                cachedInputTokens: cutPrompt.cost.cachedInputTokens,
+              };
           const { imageOutputTokens } = stepEstimate;
           const completionTokens =
             settledNativeUsage?.outputTokens ?? stepEstimate.completionTokens;
@@ -797,7 +775,7 @@ export class AbortErrorHandler {
           // Start the provider cost lookup before saving the partial reply.
           const costLookup =
             billsCutOffStep && billsUpstreamCost(modelConfig)
-              ? reconcileCutOffStepCost({
+              ? (params.costLookup ?? reconcileCutOffStepCost)({
                   apiProvider: modelConfig.apiProvider,
                   generationId: ctx.activeProviderRequestId,
                 })
@@ -840,9 +818,7 @@ export class AbortErrorHandler {
               totalTokens,
               promptTokens: usage.promptTokens,
               completionTokens,
-              ...(settledNativeUsage && {
-                cachedInputTokens: settledNativeUsage.cachedInputTokens,
-              }),
+              cachedInputTokens: usage.cachedInputTokens,
               reasoningSignature: ctx.currentReasoningSignature ?? undefined,
               reasoningRedactedData:
                 ctx.currentReasoningRedactedData ?? undefined,
@@ -865,14 +841,22 @@ export class AbortErrorHandler {
 
           cleanupPhase = "reconcile-interrupted-cost";
           const costResult = costLookup ? await costLookup : null;
-          const modelCreditCost =
-            costResult?.kind === "reconciled" &&
-            typeof modelConfig.creditCost !== "number"
-              ? upstreamCostToCredits(costResult.costUsd, modelConfig)
-              : billsCutOffStep
-                ? stepEstimate.credits
-                : 0;
-          totalCredits += modelCreditCost;
+          // A server shutdown cannot wait for a late receipt.
+          const lateLookupFollows =
+            costResult?.kind === "unavailable" &&
+            (costResult.reason === "stats-not-ready" ||
+              costResult.reason === "lookup-failed") &&
+            streamAbort?.reason !== AbortReason.SERVER_SHUTDOWN;
+          const creditsFor = (result: CutOffCostResult | null): number =>
+            !billsCutOffStep
+              ? 0
+              : result?.kind === "reconciled" &&
+                  typeof modelConfig.creditCost !== "number"
+                ? upstreamCostToCredits(result.costUsd, modelConfig)
+                : stepEstimate.credits;
+          const modelCreditCost = lateLookupFollows
+            ? 0
+            : creditsFor(costResult);
 
           if (costResult?.kind === "reconciled") {
             logger.info(
@@ -898,16 +882,15 @@ export class AbortErrorHandler {
             // billed, and the reason is its own class (one row per cause).
             // A provider without a per-request cost lookup always bills the
             // estimate by design: record it, but only real lookup failures warn.
-            // Stats not written yet: a late lookup follows (below) and keeps
-            // the warning only if they never appear.
-            const lateLookupFollows = costResult.reason === "stats-not-ready";
+            // Not readable yet: a late lookup follows (below) and keeps the
+            // warning only if the cost never appears.
             const logCutOffEstimate =
               costResult.reason === "provider-has-no-cost-lookup" ||
               lateLookupFollows
                 ? logger.info.bind(logger)
                 : logger.warn.bind(logger);
             const cutOffEstimateMessage = lateLookupFollows
-              ? "[AI Stream] Cut-off step billed by estimate - generation stats pending, late lookup started"
+              ? "[AI Stream] Cut-off step not charged yet - provider cost pending, late lookup started"
               : CUT_OFF_ESTIMATE_MESSAGES[costResult.reason];
             logCutOffEstimate(cutOffEstimateMessage, {
               model,
@@ -917,11 +900,14 @@ export class AbortErrorHandler {
               apiProvider: modelConfig.apiProvider,
               providerModel: modelConfig.providerModel,
               promptTokens: usage.promptTokens,
+              cachedInputTokens: usage.cachedInputTokens,
+              chargedPrompt: { ...cutPrompt.charge },
+              measuredPrompt: ctx.measuredPrompt && { ...ctx.measuredPrompt },
               completionTokens,
               imageCount: cutOffImageCount,
               imageOutputTokens,
               modelCreditCost,
-              ...stepEstimate.fallbackPricing,
+              estimatedUsd: stepEstimate.estimatedUsd,
               upstreamCostEvidence: "stream-interrupted-before-cost",
               costLookup: {
                 reason: costResult.reason,
@@ -952,108 +938,127 @@ export class AbortErrorHandler {
                   : Date.now() - ctx.stepPricingStartedAt,
               streamedChars: ctx.currentAssistantContent.length,
             });
-            if (lateLookupFollows) {
-              void lateCutOffCostLookup({
-                apiProvider: modelConfig.apiProvider,
-                generationId: costResult.generationId,
-                billedCredits: modelCreditCost,
-                billedEstimateUsd: stepEstimate.estimatedUsd,
-                evidence: {
-                  model,
-                  abortReason: streamAbort?.reason ?? error.name,
-                  messageId: partialMessageId,
-                  providerModel: modelConfig.providerModel,
-                  promptTokens: usage.promptTokens,
-                  completionTokens,
-                  streamedChars: ctx.currentAssistantContent.length,
-                },
-                logger,
-              });
-            }
           }
 
           const chargeMessageId =
             partialMessageId ?? ctx.lastAssistantMessageId;
           // Deduct model credits and emit CREDITS_DEDUCTED (any payer: user,
           // guest lead, incognito - complete() bills all of them the same way).
-          let charged = 0;
-          if (modelCreditCost > 0) {
-            const abortUpstreamCost = resolveCutOffUpstreamCost({
-              modelConfig,
-              costResult,
-              stepEstimate,
-              billsCutOffStep,
-            });
-            cleanupPhase = "settle-interrupted-credits";
-            await ctx.dbWriter.deductAndEmitCredits({
-              onSettled: (debit) => {
-                charged = debit;
-              },
-              user,
-              amount: modelCreditCost,
-              feature: `model:${model}`,
-              type: "model",
-              model,
-              assistantMessageId:
-                ctx.turnHasAnswerText || cutOffImageCount > 0
-                  ? chargeMessageId
-                  : null,
-              apiProvider: modelConfig.apiProvider,
-              // The interrupted turn's debit carries its request timing like
-              // a finished turn's (finalize.ts withTurnTiming): prod 12-19
-              // 18:05 a 466 s cut turn's -2.65 row had none.
-              upstreamCost:
-                abortUpstreamCost && ctx.turnTiming
-                  ? {
-                      ...abortUpstreamCost,
-                      turnTiming: ctx.turnTiming.ledgerSummary(),
-                    }
-                  : abortUpstreamCost,
-              // The interrupted request's hold (if any) settles with it.
-              settlesTurnHolds: true,
-              // The cut request's id (OpenRouter generation, OpenUncensored
-              // request) so the debit joins the provider's own record.
-              ...(ctx.activeProviderRequestId
-                ? {
-                    providerJob: {
-                      providerJobId: ctx.activeProviderRequestId,
-                    },
-                  }
-                : {}),
-            });
+          // Everything read from the context is taken now: a late receipt
+          // settles after the turn has cleaned up.
+          const { dbWriter } = ctx;
+          const providerJobId = ctx.activeProviderRequestId;
+          const turnTiming = ctx.turnTiming?.ledgerSummary();
+          const assistantMessageId =
+            ctx.turnHasAnswerText || cutOffImageCount > 0
+              ? chargeMessageId
+              : null;
+          const completedCredits =
+            completedCharge && completedCharge.messageId === chargeMessageId
+              ? completedCharge.creditCost
+              : 0;
+          const settle = async (
+            result: CutOffCostResult | null,
+            amount: number,
+          ): Promise<void> => {
+            let charged = 0;
+            if (amount > 0) {
+              const upstreamCost = resolveCutOffUpstreamCost({
+                modelConfig,
+                costResult: result,
+                stepEstimate,
+                billsCutOffStep,
+              });
+              await dbWriter.deductAndEmitCredits({
+                onSettled: (debit) => {
+                  charged = debit;
+                },
+                user,
+                amount,
+                feature: `model:${model}`,
+                type: "model",
+                model,
+                assistantMessageId,
+                apiProvider: modelConfig.apiProvider,
+                // The interrupted turn's debit carries its request timing like
+                // a finished turn's (finalize.ts withTurnTiming): prod 12-19
+                // 18:05 a 466 s cut turn's -2.65 row had none.
+                upstreamCost:
+                  upstreamCost && turnTiming
+                    ? { ...upstreamCost, turnTiming }
+                    : upstreamCost,
+                // The interrupted request's hold (if any) settles with it.
+                settlesTurnHolds: true,
+                // The cut request's id (OpenRouter generation, NanoGPT
+                // request) so the debit joins the provider's own record.
+                ...(providerJobId ? { providerJob: { providerJobId } } : {}),
+              });
 
-            logger.debug("[AI Stream] Deducted and emitted model credits", {
-              amount: modelCreditCost,
-              model,
-            });
-          }
+              logger.debug("[AI Stream] Deducted and emitted model credits", {
+                amount,
+                model,
+              });
+            }
 
-          if (chargeMessageId) {
-            const creditCost =
-              charged +
-              (completedCharge?.messageId === chargeMessageId
-                ? completedCharge.creditCost
-                : 0);
-            const metadata = {
-              promptTokens: usage.promptTokens,
-              completionTokens,
-              finishReason: "stop",
-              cachedInputTokens: settledNativeUsage?.cachedInputTokens ?? 0,
-              cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
-              creditCost,
+            if (chargeMessageId) {
+              const metadata = {
+                promptTokens: usage.promptTokens,
+                completionTokens,
+                finishReason: "stop",
+                cachedInputTokens: usage.cachedInputTokens,
+                cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
+                creditCost: charged + completedCredits,
+              };
+              await dbWriter.writeTokenMetadataOnly(chargeMessageId, metadata);
+              dbWriter.emitTokensUpdated({
+                ...metadata,
+                messageId: chargeMessageId,
+                totalTokens,
+                timeToFirstToken: null,
+                streamingTime: null,
+              });
+            }
+          };
+          cleanupPhase = "settle-interrupted-credits";
+          if (lateLookupFollows) {
+            // One debit, from the real cost: nothing is charged before it.
+            const abortReason = streamAbort?.reason ?? error.name;
+            const streamedChars = ctx.currentAssistantContent.length;
+            const lateSettlement = async (): Promise<void> => {
+              try {
+                const late = await lateCutOffCostLookup({
+                  apiProvider: modelConfig.apiProvider,
+                  generationId: providerJobId,
+                  estimatedCredits: stepEstimate.credits,
+                  estimatedUsd: stepEstimate.estimatedUsd,
+                  evidence: {
+                    model,
+                    abortReason,
+                    messageId: partialMessageId,
+                    providerModel: modelConfig.providerModel,
+                    promptTokens: usage.promptTokens,
+                    completionTokens,
+                    streamedChars,
+                  },
+                  logger,
+                  ...(params.costLookup && { lookup: params.costLookup }),
+                });
+                await settle(late, creditsFor(late));
+              } catch (settleError) {
+                logger.error(
+                  "[AI Stream] Failed to settle a cut-off step after its late cost lookup",
+                  {
+                    model,
+                    apiProvider: modelConfig.apiProvider,
+                    providerJobId,
+                    error: parseError(settleError).message,
+                  },
+                );
+              }
             };
-            cleanupPhase = "write-partial-token-metadata";
-            await ctx.dbWriter.writeTokenMetadataOnly(
-              chargeMessageId,
-              metadata,
-            );
-            ctx.dbWriter.emitTokensUpdated({
-              ...metadata,
-              messageId: chargeMessageId,
-              totalTokens,
-              timeToFirstToken: null,
-              streamingTime: null,
-            });
+            trackPendingDbWork(lateSettlement());
+          } else {
+            await settle(costResult, modelCreditCost);
           }
         } else {
           // Stream aborted before any content was generated - emit an empty CONTENT_DONE
@@ -1064,12 +1069,6 @@ export class AbortErrorHandler {
             content: "",
             totalTokens: null,
             finishReason: "stop",
-          });
-        }
-
-        if (!isIncognito && userId && totalCredits > 0) {
-          logger.debug("[AI Stream] Total credits for aborted stream", {
-            totalCredits,
           });
         }
 

@@ -550,7 +550,21 @@ describe("OpenUncensored attempt settlement", () => {
     abort.abort(new StreamAbortError(reason));
     await result.stream.cancel().catch(() => undefined);
 
-    const charge = await takeOpenUncensoredCharge(model, "chat-turn");
+    // The chat's previous request: 9 counted for 10 estimated, 6 cached.
+    const charge = await takeOpenUncensoredCharge(model, "chat-turn", {
+      inputTokens: 9,
+      cachedInputTokens: 6,
+      estimate: 10,
+    });
+    const booked = charge?.upstreamCost.providerRequests?.[0];
+    expect(booked?.tokens?.cacheRead).toBe(
+      Math.min(6, booked?.tokens?.input ?? 0),
+    );
+    // Charged with everything already sent as cached, never above our cost.
+    expect(charge?.credits).toBeGreaterThan(0);
+    expect(charge?.credits).toBeLessThan(
+      upstreamCostToCredits(charge?.upstreamCost.fallbackCostUsd ?? 0),
+    );
     expect(charge?.providerJob.providerJobId).toBe("req_cancelled");
     // The live meter never saw this request; settlement must know its share.
     expect(charge?.userStoppedCredits).toBe(charge?.credits);

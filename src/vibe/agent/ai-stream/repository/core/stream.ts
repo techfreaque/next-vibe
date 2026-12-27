@@ -31,6 +31,7 @@ import {
 import { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
 import { EndLoopLedger } from "../loop/end-loop";
+import type { MeasuredPrompt } from "../loop/cut-off-prompt";
 import type { EmptyStepAfterTools } from "../loop/helpers";
 import { SearchProgressTracker } from "../loop/search-progress";
 import type { WakeUpPayload } from "../revival/revival";
@@ -306,6 +307,9 @@ export class ToolExecutionContextImpl {
    *  onStepFinish is synchronous and fires before prepareStep on the next
    *  step, so there is no race. Used for the mid-stream compacting threshold. */
   lastStepInputTokens = 0;
+  /** What the provider counted for the latest finished request of this chat
+   *  next to our own estimate of it: prices a later request that is cut off. */
+  measuredPrompt: MeasuredPrompt | null = null;
   /** True once a queued user message was injected mid-stream — lifts the
    *  revival text-only constraint (the stream now carries a real user turn). */
   queuedMessageInjected = false;
