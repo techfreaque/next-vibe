@@ -14065,6 +14065,8 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
+          replacedAnswers: 3,
+          replacedAnswerUsd: 0.0412,
           daily: [
             {
               day: "2026-12-05",
