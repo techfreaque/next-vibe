@@ -7,6 +7,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ApiProvider } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { ToolsSetupHandler } from "./tools-setup-handler";
 
@@ -48,6 +49,20 @@ it("gives MiniMax a flat schema for every visible tool", async () => {
       "web-search",
     ]),
   );
+});
+
+it.each([
+  ChatModelId.GLM_5_3_UNCENSORED,
+  ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+])("gives %s on OpenUncensored run_code with its own schema", async (id) => {
+  // The route itself: this machine may hold no key for it.
+  const modelConfig: Setup["modelConfig"] = {
+    ...setup.modelConfig,
+    id,
+    apiProvider: ApiProvider.OPENUNCENSORED,
+    providerModel: id,
+  };
+  expect(await offered({ modelConfig })).toContain("run_code");
 });
 
 it("keeps an explicit pin list, the permission list and denied tools", async () => {

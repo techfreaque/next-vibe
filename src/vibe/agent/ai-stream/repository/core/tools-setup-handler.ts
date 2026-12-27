@@ -22,6 +22,7 @@ import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { MEDIA_HISTORY_ALIAS } from "../../../media-studio/history/constants";
 import { ApiProvider } from "../../../models/models";
+import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import { ChatModelId, type ChatModelOption } from "../../models";
 
@@ -179,6 +180,9 @@ export class ToolsSetupHandler {
             CORTEX_READ_ALIAS,
             FETCH_URL_ALIAS,
             IMAGE_GEN_ALIAS,
+            // Inside execute-tool a script is JSON in JSON: this host sent 45
+            // of them as a broken string (prod 2026-12-26 8iUbp1fJ).
+            RUN_CODE_ALIAS,
             THREAD_RENAME_ALIAS,
             WEB_SEARCH_ALIAS,
           ];
@@ -190,6 +194,7 @@ export class ToolsSetupHandler {
             CORTEX_SEARCH_ALIAS,
             CORTEX_WRITE_ALIAS,
             MEDIA_HISTORY_ALIAS,
+            RUN_CODE_ALIAS,
             THREAD_MESSAGES_ALIAS,
             THREAD_RENAME_ALIAS,
           ];
