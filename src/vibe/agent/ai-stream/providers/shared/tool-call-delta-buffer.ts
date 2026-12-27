@@ -707,6 +707,10 @@ const receiptTokenCount = z
 const receiptUsageSchema = z.object({
   prompt_tokens: receiptTokenCount,
   completion_tokens: receiptTokenCount,
+  prompt_tokens_details: z
+    .object({ cached_tokens: receiptTokenCount })
+    .optional()
+    .catch(undefined),
   completion_tokens_details: z
     .object({ reasoning_tokens: receiptTokenCount })
     .optional()
@@ -741,6 +745,7 @@ export type StreamOutcome = {
     promptTokens?: number;
     completionTokens?: number;
     reasoningTokens?: number;
+    cachedPromptTokens?: number;
   };
   cancelled: boolean;
   cancelSource: "caller-abort" | "consumer-cancel" | null;
@@ -1849,6 +1854,7 @@ async function* transformEvents(
             answerChars: readProgress.answerChars,
             reasoningChars: readProgress.reasoningChars,
             usageEvents: readProgress.usageEvents,
+            reportedUsage: readProgress.reportedUsage,
             lastEventAgeMs:
               readProgress.lastEventAt === null
                 ? null
@@ -2055,6 +2061,7 @@ async function* transformEvents(
         const usage = receiptUsageSchema.safeParse(chunk.usage).data;
         if (usage) {
           readProgress.reportedUsage = {
+            ...readProgress.reportedUsage,
             promptTokens:
               usage.prompt_tokens ?? readProgress.reportedUsage?.promptTokens,
             completionTokens:
@@ -2063,6 +2070,9 @@ async function* transformEvents(
             reasoningTokens:
               usage.completion_tokens_details?.reasoning_tokens ??
               readProgress.reportedUsage?.reasoningTokens,
+            ...(usage.prompt_tokens_details?.cached_tokens !== undefined && {
+              cachedPromptTokens: usage.prompt_tokens_details.cached_tokens,
+            }),
           };
         }
       }

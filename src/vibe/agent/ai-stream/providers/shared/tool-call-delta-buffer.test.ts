@@ -1272,17 +1272,18 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     async (message) => {
     const error = mock<typeof logger.error>(() => undefined);
     const code = "malformed_tool_call";
-    const malformedEvent = data({
+    const malformedEvent = (cachedTokens: number): string => data({
       error: { code, message },
       usage: {
         prompt_tokens: 120,
         completion_tokens: 30,
+        prompt_tokens_details: { cached_tokens: cachedTokens },
         completion_tokens_details: { reasoning_tokens: 10 },
       },
     });
-    const original = sse([malformedEvent]);
+    const original = sse([malformedEvent(64)]);
     original.headers.set("x-request-id", "first-malformed");
-    const replacement = sse([malformedEvent]);
+    const replacement = sse([malformedEvent(0)]);
     replacement.headers.set("x-request-id", "second-malformed");
     const resend = mock(async () => replacement);
 
@@ -1311,6 +1312,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
               promptTokens: 120,
               completionTokens: 30,
               reasoningTokens: 10,
+              cachedPromptTokens: id === "first-malformed" ? 64 : 0,
             },
           }),
         }),
