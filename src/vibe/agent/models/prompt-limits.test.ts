@@ -5,7 +5,7 @@
  * length before any balance check or provider call.
  */
 
-import { describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -18,6 +18,7 @@ import v1ImageGenerations from "@/v1/images/generations/definition";
 import v1Music from "@/v1/music/definition";
 import v1Videos from "@/v1/videos/definition";
 
+import * as envAvailability from "../env-availability";
 import imageDefinition from "../image-generation/definition";
 import { scopedTranslation as imageTranslation } from "../image-generation/i18n";
 import { ImageGenModelId } from "../image-generation/models";
@@ -195,6 +196,18 @@ describe("media prompt limit tables", () => {
 
 describe("prompt over the selected model's limit", () => {
   const logger = createEndpointLogger(false, locale);
+  let restoreAvailability: (() => void) | undefined;
+
+  beforeEach(async () => {
+    const availability = await envAvailability.getEnvAvailability();
+    const configured = spyOn(
+      envAvailability,
+      "getEnvAvailability",
+    ).mockResolvedValue({ ...availability, openRouter: true, modelsLab: true });
+    restoreAvailability = () => configured.mockRestore();
+  });
+
+  afterEach(() => restoreAvailability?.());
 
   it("is refused for an image model with the model, limit and length named", async () => {
     const { t } = imageTranslation.scopedT(locale);

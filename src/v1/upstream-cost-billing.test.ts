@@ -46,7 +46,7 @@ import { z } from "zod";
 
 import { ApiKeyAuth } from "@/api-keys/auth";
 import apiKeysEndpoints from "@/api-keys/definition";
-import { creditTransactions } from "@/credits/db";
+import { creditTransactions, creditWallets } from "@/credits/db";
 import {
   CreditUsageChannel,
   readCreditUsageAttribution,
@@ -327,7 +327,23 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
 
   beforeAll(async () => {
     restoreProviders = mockV1Providers();
-    payer = await createE2ECreditUser("v1-upstream-cost", 500);
+    payer = await createE2ECreditUser("v1-upstream-cost", 0);
+    // The catalog quotes the paid price. Spend the signup allowance before
+    // funding this account so every case exercises that price independently.
+    expect(await balanceOf(payer.user)).toBeGreaterThan(0);
+    await db
+      .update(creditWallets)
+      .set({ freeCreditsRemaining: 0 })
+      .where(eq(creditWallets.leadId, payer.user.leadId));
+    const funding = await CreditRepository.addUserCredits(
+      payer.user.id,
+      500,
+      "permanent",
+      logger,
+      creditsT,
+    );
+    expect(funding.success).toBe(true);
+    expect(await balanceOf(payer.user)).toBe(500);
     const models = listUserCallableModels(
       payer.user,
       await getEnvAvailability(),
@@ -752,16 +768,18 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
     expect(sent[1]).toBeLessThanOrEqual(long.maxOutputTokens);
   });
 
-  it("a caller hang-up on a non-streaming call bills the cut-off estimate, exactly once", async () => {
+  it("a caller hang-up on a dispatched non-streaming OpenRouter call bills its completed receipt exactly once", async () => {
     if (!model) {
       return;
     }
     const caller = new AbortController();
+    const completion = runnerWith(openRouterMeta(UPSTREAM_USD));
     const runner: InferenceRunner = {
-      ...runnerWith(undefined),
-      generate: () => {
+      ...completion,
+      generate: (input) => {
         caller.abort();
-        return Promise.reject(new Error("ResponseAborted"));
+        expect(input.abortSignal?.aborted).toBe(false);
+        return completion.generate(input);
       },
     };
     const data = {
@@ -783,22 +801,26 @@ describe("/v1 bills OpenRouter models at real upstream cost", () => {
       user: await authed(request),
       request,
     });
-    expect(out.response.status).toBe(502);
+    expect(out.response.status).toBe(200);
+    const expected = upstreamCostToCredits(UPSTREAM_USD, model.apiProvider);
+    const result = z
+      .object({ usage: z.object({ credits_charged: z.number() }) })
+      .parse(await out.response.json());
+    expect(result.usage.credits_charged).toBe(expected);
     const rows = await newUsageRows(payer.user, snapshot);
     expect(rows).toHaveLength(1);
     const [row] = rows;
     expect(row?.apiProvider).toBe(model.apiProvider);
-    expect(row?.billingBasis).toBe("token_price");
-    expect(row?.upstreamCostUsd).toBe(0);
-    expect(row?.fallbackCostUsd).toBeGreaterThan(0);
+    expect(row?.billingBasis).toBe("upstream_cost");
+    expect(row?.upstreamCostUsd).toBeCloseTo(UPSTREAM_USD, 12);
     expect(row?.usageAttribution).toEqual({
       channel: CreditUsageChannel.API,
       apiKeyId,
     });
-    expect(charged(rows)).toBeGreaterThan(0);
+    expect(charged(rows)).toBe(expected);
     expect(
       Number((before - (await balanceOf(payer.user))).toFixed(6)),
-    ).toBe(charged(rows));
+    ).toBe(expected);
   });
 
   it("a caller hang-up on a non-streaming OpenUncensored call bills the reported partial cost, exactly once", async () => {

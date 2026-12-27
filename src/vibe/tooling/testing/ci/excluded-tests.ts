@@ -36,14 +36,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   },
   {
     reason:
-      "Broken: the prompt limit of one music model.",
-    owner: "Catalog price audit",
-    files: [
-      "src/vibe/agent/models/prompt-limits.test.ts",
-    ],
-  },
-  {
-    reason:
       "Broken: the refusal is an error row since f91cc95123, the logger mock records warnings only.",
     owner: "Whoever commits next in realtime/server",
     files: [
@@ -136,7 +128,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/payment/risk/hold-review/watchlist.test.ts",
       "src/payment/risk/oversight/oversight.test.ts",
       "src/v1/media-api.test.ts",
-      "src/v1/upstream-cost-billing.test.ts",
       "src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts",
       "src/vibe/agent/ai-stream/repository/core/generation-attempts.test.ts",
       "src/vibe/agent/ai-stream/repository/core/upstream-abort.test.ts",
