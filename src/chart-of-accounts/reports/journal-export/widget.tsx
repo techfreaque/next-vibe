@@ -37,7 +37,10 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useState } from "react";
 
-import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
+import {
+  useToolCompanyId,
+  useWorkspaceCompany,
+} from "@/companies/_shared/workspace-company-context";
 import companyDefinition from "@/companies/[companyId]/get/definition";
 import { scopedTranslation as archiveTranslation } from "@/finance/document-archive/i18n";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
@@ -64,22 +67,32 @@ export function JournalExportWidget(): JSX.Element {
   const responseOnly = useWidgetResponseOnly();
   const showInputs = interactive && !responseOnly;
   const toolCompanyId = useToolCompanyId();
+  const workspaceCompany = useWorkspaceCompany()?.active;
   const companyId = form.watch("companyId");
+  const workspaceCurrency =
+    workspaceCompany?.id === companyId
+      ? workspaceCompany?.currency?.trim().toUpperCase()
+      : undefined;
   const currency = form.watch("currency")?.trim().toUpperCase();
   const [otherCurrency, setOtherCurrency] = useState(false);
   const options = useMemo(
     () => ({
       read: {
         urlPathParams: { companyId },
-        queryOptions: { enabled: showInputs && !!companyId },
+        queryOptions: {
+          enabled: showInputs && !!companyId && !workspaceCurrency,
+        },
       },
     }),
-    [companyId, showInputs],
+    [companyId, showInputs, workspaceCurrency],
   );
   const company = useEndpoint(companyDefinition, options, logger, user).read
     ?.data;
   const companyCurrency =
-    company?.id === companyId ? company?.currency?.trim().toUpperCase() : null;
+    workspaceCurrency ??
+    (company?.id === companyId
+      ? company?.currency?.trim().toUpperCase()
+      : null);
   const currencies = new Set<string>(CurrenciesArr);
   if (companyCurrency && /^[A-Z]{3}$/.test(companyCurrency)) {
     currencies.add(companyCurrency);
@@ -95,6 +108,9 @@ export function JournalExportWidget(): JSX.Element {
     }
   }, [companyCurrency, currency, form, otherCurrency]);
 
+  const canPrepare = Boolean(
+    companyId && currency && /^[A-Z]{3}$/.test(currency),
+  );
   const defaultRange = reportPeriodRange("lastMonth");
   const from =
     formatAccountingDateInput(form.watch("dateFrom")) ??
@@ -159,7 +175,8 @@ export function JournalExportWidget(): JSX.Element {
                   copyErrorLabel={t("copyFailed")}
                 />
               ) : (
-                showInputs && (
+                showInputs &&
+                (canPrepare ? (
                   <SubmitButtonWidget<typeof definition.GET>
                     field={{
                       text: "prepare",
@@ -167,7 +184,11 @@ export function JournalExportWidget(): JSX.Element {
                       size: "sm",
                     }}
                   />
-                )
+                ) : (
+                  <Button type="button" size="sm" disabled>
+                    {t("prepare")}
+                  </Button>
+                ))
               )}
               {companyId && (
                 <Button
@@ -267,7 +288,9 @@ export function JournalExportWidget(): JSX.Element {
             onChange={({ from: start, to: end }) => {
               form.setValue("dateFrom", start, { shouldDirty: true });
               form.setValue("dateTo", end, { shouldDirty: true });
-              onSubmit?.();
+              if (canPrepare) {
+                onSubmit?.();
+              }
             }}
           />
         </Div>
