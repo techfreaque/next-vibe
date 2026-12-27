@@ -222,6 +222,26 @@ export function emitGapFillStarted(
   });
 }
 
+/** Descriptions each message of a run holds, by writer and message id. */
+const bridgedVariants = new WeakMap<
+  DbWriterState,
+  Map<string, MessageVariant[]>
+>();
+
+/** The descriptions a message brought into the run (see emitGapFillCompleted). */
+export function rememberBridgedVariants(
+  w: DbWriterState,
+  messageId: string,
+  variants: readonly MessageVariant[],
+): void {
+  const byMessage =
+    bridgedVariants.get(w) ?? new Map<string, MessageVariant[]>();
+  bridgedVariants.set(w, byMessage);
+  if (!byMessage.has(messageId)) {
+    byMessage.set(messageId, [...variants]);
+  }
+}
+
 /**
  * Emit GAP_FILL_COMPLETED SSE event and persist the variant to DB.
  * Called when a modality bridge finishes and the text variant is ready.
@@ -235,6 +255,9 @@ export async function emitGapFillCompleted(
     variant: MessageVariant;
   },
 ): Promise<void> {
+  rememberBridgedVariants(w, params.messageId, []);
+  const variants = bridgedVariants.get(w)?.get(params.messageId) ?? [];
+  variants.push(params.variant);
   w.deps.wsEmit("gap-fill-completed", {
     urlPathParams: { threadId: w.lastThreadId ?? "" },
     responseData: {
@@ -242,7 +265,11 @@ export async function emitGapFillCompleted(
         {
           id: params.messageId,
           metadata: {
-            variants: [params.variant],
+            // All of them: variants have no id, so the browser replaces its
+            // list. With one per event an incognito message, which lives only
+            // there, kept the last image's description and the others were
+            // made and billed again on every turn.
+            variants: [...variants],
             gapFillStatus: null, // clear the "transcribing/analyzing" indicator
           },
         },

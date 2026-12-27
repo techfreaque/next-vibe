@@ -36,6 +36,7 @@ import {
   attachmentPartNeedsBridge,
   formatBridgedAttachmentText,
 } from "../context/bridged-attachment";
+import { rememberBridgedVariants } from "../core/db-writer/media";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import type { BridgeContext } from "../core/modality-resolver";
 import { ModalityResolver } from "../core/modality-resolver";
@@ -241,6 +242,11 @@ export class GapFillExecutor {
     );
     const messageIdByAttachment = new Map<string, string | null>();
     for (const message of userHistory) {
+      rememberBridgedVariants(
+        dbWriter,
+        message.id,
+        message.metadata?.variants ?? [],
+      );
       for (const attachment of message.metadata?.attachments ?? []) {
         const previous = messageIdByAttachment.get(attachment.id);
         // Ambiguous IDs can occur in restored history. Keep the text fallback.

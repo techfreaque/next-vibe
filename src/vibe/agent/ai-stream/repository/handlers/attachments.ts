@@ -38,6 +38,8 @@ export class FileAttachmentHandler {
    */
   static async processFileAttachments(params: {
     attachments: File[];
+    /** Ids to store the files under, in the same order (default: new ones). */
+    fileIds?: readonly string[];
     threadId: string;
     userMessageId: string;
     userId: string | undefined;
@@ -54,7 +56,8 @@ export class FileAttachmentHandler {
       }>
     >
   > {
-    const { attachments, threadId, userMessageId, userId, logger, t } = params;
+    const { attachments, fileIds, threadId, userMessageId, userId, logger, t } =
+      params;
 
     const { getStorageAdapter } = await import("../../../chat/storage");
     const { fileExtensionFromName, withDeclaredFileType } =
@@ -75,7 +78,7 @@ export class FileAttachmentHandler {
       size: number;
     }> = [];
 
-    for (const rawFile of attachments) {
+    for (const [index, rawFile] of attachments.entries()) {
       const file = withDeclaredFileType(rawFile) ?? rawFile;
       // Validate file type
       if (!isAllowedFileType(file.type)) {
@@ -105,6 +108,7 @@ export class FileAttachmentHandler {
         threadId,
         messageId: userMessageId,
         userId,
+        fileId: fileIds?.[index],
       });
       processedAttachments.push({
         id: result.fileId,

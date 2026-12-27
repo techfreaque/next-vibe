@@ -170,6 +170,80 @@ test("infers allowlisted MIME type from extension on server intake and reports e
   });
 });
 
+test("the turn knows each file's stored id before the upload ends", async () => {
+  const { MessagesRepository } =
+    await import("../../../chat/threads/[threadId]/messages/repository");
+  const { FileAttachmentHandler } = await import("../handlers/attachments");
+  const storage = (
+    await import("../../../chat/storage")
+  ).getStorageAdapter();
+  const insert = spyOn(
+    MessagesRepository,
+    "createUserMessage",
+  ).mockResolvedValue({
+    resolvedParentId: null,
+    landed: true,
+    embedPromise: Promise.resolve(),
+  });
+  const persist = spyOn(
+    FileAttachmentHandler,
+    "updateMessageWithAttachments",
+  ).mockResolvedValue(1);
+  const upload = spyOn(storage, "uploadFile").mockImplementation(
+    async (_file, metadata) => ({
+      url: `/files/${metadata.fileId}`,
+      fileId: metadata.fileId ?? "new-id",
+      metadata: {
+        id: metadata.fileId ?? "new-id",
+        filename: metadata.filename,
+        originalFilename: metadata.filename,
+        mimeType: metadata.mimeType,
+        size: 1,
+        uploadedAt: new Date(),
+        threadId: metadata.threadId,
+      },
+    }),
+  );
+  try {
+    const result = await createUserMessageWithAttachments({
+      userMessageId: "message-fixture",
+      operation: "send",
+      hasToolConfirmations: false,
+      isIncognito: false,
+      threadId: "thread-fixture",
+      rootFolderId: DefaultFolderId.PRIVATE,
+      effectiveRole: ChatMessageRole.USER,
+      effectiveContent: "",
+      effectiveParentMessageId: null,
+      userId: undefined,
+      user: {
+        isPublic: true,
+        leadId: "lead-fixture",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      attachments: [
+        new File(["a"], "a.png", { type: "image/png" }),
+        new File(["b"], "b.png", { type: "image/png" }),
+      ],
+      logger: createEndpointLogger(false, defaultLocale),
+      t: scopedTranslation.scopedT(defaultLocale).t,
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    const ids = result.data.attachmentMetadata?.map(({ id }) => id) ?? [];
+    expect(new Set(ids).size).toBe(2);
+    expect(ids).not.toContain("");
+    const stored = await result.data.fileUploadPromise;
+    expect(stored?.attachments?.map(({ id }) => id)).toEqual(ids);
+  } finally {
+    insert.mockRestore();
+    persist.mockRestore();
+    upload.mockRestore();
+  }
+});
+
 test("preserves each audio choice in inline history and the stored row", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const bytes = await Bun.file(

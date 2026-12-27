@@ -11,6 +11,8 @@
  * (first bridge), so both produce the identical text part.
  */
 
+import { createHash } from "node:crypto";
+
 import type { ProviderOptions } from "@ai-sdk/provider-utils";
 
 import {
@@ -50,8 +52,20 @@ export function formatBridgedAttachmentText(
 }
 
 /**
+ * Id of an incognito upload while its first turn runs. The browser keeps the
+ * files under ids of its own and does not send them, so the description is
+ * tagged with what both sides know: the file's place in the message and its
+ * name (hashed, ids are logged).
+ */
+export function incognitoAttachmentId(index: number, filename: string): string {
+  const name = createHash("sha256").update(filename).digest("hex").slice(0, 16);
+  return `incognito-${index}-${name}`;
+}
+
+/**
  * The cached description for one attachment, or null. A variant tagged with
- * the attachment id wins. Untagged (older) text variants were written per
+ * the attachment id (or with the id its incognito first turn gave it) wins.
+ * Untagged (older) text variants were written per
  * message, so they only identify the file when the message has a single
  * bridgeable attachment.
  */
@@ -59,11 +73,16 @@ export function cachedAttachmentDescription(
   variants: readonly MessageVariant[] | undefined,
   attachmentId: string,
   bridgeableAttachmentCount: number,
+  firstTurnId?: string,
 ): string | null {
   const textVariants = (variants ?? []).filter(
     (v) => v.modality === "text" && v.content.trim() !== "",
   );
-  const tagged = textVariants.findLast((v) => v.attachmentId === attachmentId);
+  const tagged = textVariants.findLast(
+    (v) =>
+      v.attachmentId !== undefined &&
+      (v.attachmentId === attachmentId || v.attachmentId === firstTurnId),
+  );
   if (tagged) {
     return tagged.content;
   }

@@ -65,6 +65,7 @@ import {
   bridgeLabelsFor,
   cachedAttachmentDescription,
   formatBridgedAttachmentText,
+  incognitoAttachmentId,
 } from "./bridged-attachment";
 import { extractDocumentTextCached } from "./document-text-cache";
 import { resolveImageMediaType } from "./image-media-type";
@@ -465,6 +466,10 @@ export async function toAiSdkMessage(
                 metadata.variants,
                 attachment.id,
                 bridgeableCount,
+                incognitoAttachmentId(
+                  attachments.indexOf(attachment),
+                  attachment.filename,
+                ),
               )
             : null;
           if (bridgeLabels && cachedDescription) {

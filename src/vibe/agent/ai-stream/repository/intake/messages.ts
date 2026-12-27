@@ -33,6 +33,7 @@ import {
 } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { messageMetadataSchema } from "../../../chat/message-schema";
+import { createStorageFileId } from "../../../chat/storage/file-id";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { isEchoOfReply } from "../../../speech-to-text/echo";
 import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
@@ -40,6 +41,7 @@ import type { SttModelSelection } from "../../../speech-to-text/models";
 import { SpeechToTextRepository } from "../../../speech-to-text/repository";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
+import { incognitoAttachmentId } from "../context/bridged-attachment";
 import { FileAttachmentHandler } from "../handlers/attachments";
 import {
   type AttachmentUploadOutcome,
@@ -577,7 +579,14 @@ export async function createUserMessageWithAttachments(params: {
           : undefined;
         const buffer = Buffer.from(await file.arrayBuffer());
         return {
-          id: "", // Replaced by the stored file id after upload (server mode)
+          // The id the file is stored under. The turn needs it before the
+          // upload ends: a bridge description is cached under it, and a
+          // description without it was made and billed again on the next turn
+          // of every message with several images (prod 2026-12-23..26: 310 of
+          // 976 descriptions). An incognito file is stored in the browser only.
+          id: isIncognito
+            ? incognitoAttachmentId(index, file.name)
+            : createStorageFileId(undefined),
           url: "", // Replaced by the stored file url after upload (server mode)
           filename: file.name,
           mimeType: file.type,
@@ -592,6 +601,7 @@ export async function createUserMessageWithAttachments(params: {
     if (!isIncognito) {
       uploadPromise = FileAttachmentHandler.processFileAttachments({
         attachments: normalizedAttachments,
+        fileIds: attachmentMetadata.map((attachment) => attachment.id),
         threadId,
         userMessageId,
         userId,

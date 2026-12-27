@@ -28,6 +28,7 @@ import {
   attachmentPartNeedsBridge,
   attachmentPartOptions,
   cachedAttachmentDescription,
+  incognitoAttachmentId,
   isOverNativeCapPart,
 } from "./bridged-attachment";
 import {
@@ -669,4 +670,21 @@ describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-
     // Under-cap returns the exact same array reference.
     expect(capModelMessageImages(capped, kimiNano)).toBe(capped);
   });
+});
+
+it("finds each description of an incognito message made on its first turn", () => {
+  const variants = ["a.png", "b.png"].map((name, index) =>
+    variant(`about ${name}`, incognitoAttachmentId(index, name)),
+  );
+  const read = (index: number, filename: string): string | null =>
+    cachedAttachmentDescription(
+      variants,
+      crypto.randomUUID(),
+      2,
+      incognitoAttachmentId(index, filename),
+    );
+  expect(read(0, "a.png")).toBe("about a.png");
+  expect(read(1, "b.png")).toBe("about b.png");
+  // Another file at the same place is never given a foreign description.
+  expect(read(0, "c.png")).toBeNull();
 });
