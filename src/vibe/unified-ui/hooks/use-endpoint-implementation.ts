@@ -244,6 +244,9 @@ export function useEndpoint<
     locale,
     readQueryEnabled,
     options?.subscriptionSource,
+    readQueryEnabled && read?.response?.success === true
+      ? endpointReadOptions?.accountCollection
+      : undefined,
   );
 
   // Use the appropriate operation based on endpoint type

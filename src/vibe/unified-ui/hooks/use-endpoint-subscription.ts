@@ -62,6 +62,7 @@ import type { EndpointLogger } from "../../logger/types";
 import {
   type ChannelResyncRequest,
   getChannelCursor,
+  hasChannelListener,
   onChannelResync,
   registerEventStreamTransport,
   registerWsTicketProvider,
@@ -69,6 +70,10 @@ import {
 } from "../../realtime/client/client";
 import { createEventStreamSocket } from "../../realtime/client/event-stream-socket";
 import { createWsTicketProvider } from "../../realtime/client/ws-ticket-provider";
+import {
+  ACCOUNT_COLLECTION_CHANGED,
+  accountCollectionChannel,
+} from "../../realtime/core/account-collection";
 import {
   buildUserWsChannel,
   buildWsChannel,
@@ -307,6 +312,7 @@ export function useEndpointSubscription(
   locale: CountryLanguage,
   readEnabled = true,
   subscriptionSource: EndpointSubscriptionSource = "endpoint-hook",
+  accountCollection?: string,
 ): void {
   // Use a ref so onEvent always reads the latest requestData without causing
   // re-subscription on every render (requestData object identity may change).
@@ -378,10 +384,15 @@ export function useEndpointSubscription(
 
   useEffect((): (() => void) | undefined => {
     const parsedEvents = runtimeEventsMapSchema.safeParse(endpoint?.events);
-    if (!enabled || isLeadlessGuest || !endpoint || !parsedEvents.success) {
+    const streamEvents = enabled && parsedEvents.success;
+    const collectionChannel =
+      accountCollection && userId && !isGuest
+        ? accountCollectionChannel(userId, accountCollection)
+        : undefined;
+    if ((!streamEvents && !collectionChannel) || isLeadlessGuest || !endpoint) {
       return undefined;
     }
-    const endpointEvents = parsedEvents.data;
+    const endpointEvents = parsedEvents.data ?? {};
 
     const resolvedParams = resolvedUrlPathParams ?? {};
     const missingParams = missingSubscriptionPathParams(
@@ -472,15 +483,16 @@ export function useEndpointSubscription(
       cacheKeyRequestParams,
       logger,
     );
-    const userChannel = userId
-      ? buildUserWsChannel(
-          endpoint,
-          userId,
-          resolvedParams,
-          cacheKeyRequestParams,
-          logger,
-        )
-      : undefined;
+    const userChannel =
+      streamEvents && userId
+        ? buildUserWsChannel(
+            endpoint,
+            userId,
+            resolvedParams,
+            cacheKeyRequestParams,
+            logger,
+          )
+        : undefined;
 
     // Structured descriptor for the endpoint (path) channel. The server rebuilds
     // and authorizes the channel from this — never from the channel string — and
@@ -684,7 +696,7 @@ export function useEndpointSubscription(
     // channel (the emitter always picks the owner's user channel), so skip it:
     // for a guest on a customer-only list (skills favorites) the path channel
     // fails the role check and every page view logged a denied subscribe.
-    const pathChannelLive = endpoint.channel?.scope !== "user";
+    const pathChannelLive = streamEvents && endpoint.channel?.scope !== "user";
     if (pathChannelLive) {
       unsubscribers.push(
         subscribeToChannel(
@@ -893,6 +905,29 @@ export function useEndpointSubscription(
               );
             }
           });
+    if (collectionChannel && canReadServerSnapshot()) {
+      // An already-open channel won't send another first acknowledgment for a
+      // newly mounted filter/count. Its snapshot could predate the last signal.
+      const channelAlreadyOpen = hasChannelListener(collectionChannel);
+      unsubscribers.push(
+        onChannelResync(collectionChannel, resync, canReadServerSnapshot),
+        subscribeToChannel(
+          collectionChannel,
+          ACCOUNT_COLLECTION_CHANGED,
+          () => resync({ freshReadRequired: true }),
+          locale,
+          logger,
+          undefined,
+          false,
+          resumeFrom.get(collectionChannel),
+          canReadServerSnapshot,
+          dataReadTime,
+        ),
+      );
+      if (channelAlreadyOpen) {
+        resync({ freshReadRequired: true });
+      }
+    }
     if (pathChannelLive) {
       unsubscribers.push(
         onChannelResync(pathChannel, resync, canReadServerSnapshot),
@@ -927,6 +962,7 @@ export function useEndpointSubscription(
           for (const channel of [
             pathChannelLive ? pathChannel : undefined,
             userChannel,
+            collectionChannel,
           ]) {
             const cursor = channel ? getChannelCursor(channel) : null;
             if (channel && cursor !== null) {
@@ -967,5 +1003,6 @@ export function useEndpointSubscription(
     isLeadlessGuest,
     locale,
     subscriptionSource,
+    accountCollection,
   ]);
 }

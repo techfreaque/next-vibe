@@ -169,6 +169,8 @@ export type InferUrlVariablesOutput<TFields> = z.output<
  * These options will be merged with hook-provided options (hook options take priority)
  */
 export interface EndpointReadOptions<TRequest, TResponse, TUrlVariables> {
+  /** Account-owned snapshots that are invalidated together after a committed write. */
+  accountCollection?: string;
   /** Fields an interactive query must have before fetching automatically. Explicit API reads still use the request schema. */
   autoFetchRequires?: readonly Extract<keyof TRequest, string>[];
   /** Form options for query forms (filtering, search, etc.) */

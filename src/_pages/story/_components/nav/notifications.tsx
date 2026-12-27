@@ -68,13 +68,7 @@ export function Notifications({
 
   return (
     <TooltipProvider>
-      <DropdownMenu
-        onOpenChange={(open) => {
-          if (open) {
-            void bell.loadItems();
-          }
-        }}
-      >
+      <DropdownMenu onOpenChange={bell.setOpen}>
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>

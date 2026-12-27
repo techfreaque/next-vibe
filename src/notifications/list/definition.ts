@@ -20,7 +20,10 @@ import {
 import { paginationField } from "next-vibe/unified-ui/widgets/containers/pagination/types";
 import { z } from "zod";
 
-import { NOTIFICATIONS_LIST_ALIAS } from "../constants";
+import {
+  NOTIFICATIONS_COLLECTION,
+  NOTIFICATIONS_LIST_ALIAS,
+} from "../constants";
 import { scopedTranslation } from "../i18n";
 
 const NotificationsListContainer = lazyWidget(() =>
@@ -31,6 +34,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["notifications", "list"],
+  options: { accountCollection: NOTIFICATIONS_COLLECTION },
   aliases: [NOTIFICATIONS_LIST_ALIAS],
   title: "list.get.title" as const,
   titleShort: "list.get.titleShort" as const,

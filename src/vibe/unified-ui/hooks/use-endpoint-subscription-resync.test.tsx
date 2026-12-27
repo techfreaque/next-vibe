@@ -22,13 +22,26 @@ const resyncHandlers: Array<{
 }> = [];
 let subscribeCount = 0;
 
+const collectionListeners = new Set<() => void>();
+
 void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider: (): (() => void) => (): void => undefined,
   registerEventStreamTransport: (): (() => void) => (): void => undefined,
-  subscribeToChannel: (): (() => void) => {
+  subscribeToChannel: (
+    _channel: string,
+    event: string,
+    listener: () => void,
+  ): (() => void) => {
     subscribeCount++;
+    if (event === "account-collection-changed") {
+      collectionListeners.add(listener);
+      return (): void => {
+        collectionListeners.delete(listener);
+      };
+    }
     return (): void => undefined;
   },
+  hasChannelListener: (): boolean => collectionListeners.size > 0,
   getChannelCursor: (): number | null => null,
   onChannelResync: (
     _channel: string,
@@ -401,6 +414,71 @@ describe("useEndpointSubscription resync replays missed side effects", () => {
       stopObserving();
       await unmount();
       queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  });
+});
+
+
+describe("account collection snapshots", () => {
+  it("refreshes each mounted query for the collection on a change and gap", async () => {
+    const { act } = await import("react");
+    const { createRoot } = await import("react-dom/client");
+    const { queryClient } = await import("./store");
+    const { useEndpointSubscription } = await import("./use-endpoint-subscription");
+    const { default: notifications } = await import("@/notifications/list/definition");
+    const { default: count } = await import("@/notifications/unread-count/definition");
+    const response = { success: true, data: {} };
+    const queries = ["collection-inbox", "collection-count"].map((key) => {
+      const queryFn = mock(() => Promise.resolve(response));
+      const observer = new QueryObserver(queryClient, {
+        queryKey: [key],
+        queryFn,
+        staleTime: Infinity,
+      });
+      queryClient.setQueryData([key], response);
+      return { key, queryFn, stop: observer.subscribe(() => undefined) };
+    });
+
+    function Subscribers(): null {
+      useEndpointSubscription(
+        notifications.GET, false, undefined, undefined, logger,
+        "collection-inbox", user, "en-US", true, undefined, "notifications",
+      );
+      useEndpointSubscription(
+        count.GET, false, undefined, undefined, logger,
+        "collection-count", user, "en-US", true, undefined, "notifications",
+      );
+      return null;
+    }
+
+    const root = createRoot(dom.window.document.createElement("div"));
+    try {
+      await act(async () => root.render(<Subscribers />));
+      expect(collectionListeners.size).toBe(2);
+
+      for (const { queryFn } of queries) {
+        queryFn.mockClear();
+      }
+      await act(async () => {
+        for (const listener of collectionListeners) {
+          listener();
+          listener();
+        }
+      });
+      for (const { queryFn } of queries) {
+        expect(queryFn).toHaveBeenCalledTimes(1);
+      }
+
+      await resync();
+      for (const { queryFn } of queries) {
+        expect(queryFn).toHaveBeenCalledTimes(2);
+      }
+    } finally {
+      await act(async () => root.unmount());
+      for (const { key, stop } of queries) {
+        stop();
+        queryClient.removeQueries({ queryKey: [key], exact: true });
+      }
     }
   });
 });

@@ -80,7 +80,7 @@ const MAX_COALESCED_BROADCAST_EVENTS = 64;
 
 interface QueuedBroadcast {
   readonly msg: Omit<WsWireMessage, "seq">;
-  readonly user: JwtPayloadType;
+  readonly user: JwtPayloadType | undefined;
   readonly logger: EndpointLogger;
   readonly onPublished?: () => void;
 }
@@ -187,7 +187,7 @@ async function flushPendingBroadcasts(): Promise<void> {
 export function publishWsEvent<T extends AnyEndpointEventEnvelope>(
   msg: Omit<WsWireMessage<T>, "seq">,
   logger: EndpointLogger,
-  user: JwtPayloadType,
+  user?: JwtPayloadType,
   onPublished?: () => void,
 ): void {
   const local = getLocalBroadcast();

@@ -15,13 +15,17 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { NOTIFICATIONS_UNREAD_COUNT_ALIAS } from "../constants";
+import {
+  NOTIFICATIONS_COLLECTION,
+  NOTIFICATIONS_UNREAD_COUNT_ALIAS,
+} from "../constants";
 import { scopedTranslation } from "../i18n";
 
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["notifications", "unread-count"],
+  options: { accountCollection: NOTIFICATIONS_COLLECTION },
   aliases: [NOTIFICATIONS_UNREAD_COUNT_ALIAS],
   title: "unreadCount.get.title" as const,
   titleShort: "unreadCount.get.titleShort" as const,

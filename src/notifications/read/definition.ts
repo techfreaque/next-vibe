@@ -48,7 +48,7 @@ const { POST } = createEndpoint({
           import("../list/definition"),
           import("../unread-count/definition"),
         ]);
-        await apiClient.refetchEndpoint(list.default.GET, data.logger);
+        await apiClient.refetchEndpointVariants(list.default.GET, data.logger);
         await apiClient.refetchEndpoint(count.default.GET, data.logger);
       },
     },

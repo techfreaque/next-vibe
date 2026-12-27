@@ -12,7 +12,9 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { publishAccountCollectionChange } from "next-vibe/realtime/core/account-collection-publisher";
 
+import { NOTIFICATIONS_COLLECTION } from "./constants";
 import { type NotificationMetadata, notifications } from "./db";
 import { NotificationType, type NotificationTypeValue } from "./enum";
 import { type NotificationsT, scopedTranslation } from "./i18n";
@@ -124,7 +126,15 @@ export class NotificationsRepository {
         })
         .onConflictDoNothing()
         .returning({ id: notifications.id });
-      return inserted.length > 0;
+      if (inserted.length === 0) {
+        return false;
+      }
+      publishAccountCollectionChange(
+        params.userId,
+        NOTIFICATIONS_COLLECTION,
+        logger,
+      );
+      return true;
     } catch (error) {
       logger.error("Failed to create notification", parseError(error), {
         userId: params.userId,
@@ -254,6 +264,13 @@ export class NotificationsRepository {
         .set({ read: true })
         .where(scope)
         .returning({ id: notifications.id });
+      if (updated.length > 0) {
+        publishAccountCollectionChange(
+          user.id,
+          NOTIFICATIONS_COLLECTION,
+          logger,
+        );
+      }
       return success({ updatedCount: updated.length });
     } catch (error) {
       logger.error("Failed to mark notifications read", parseError(error));
