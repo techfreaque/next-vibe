@@ -178,7 +178,7 @@ export function CountryCombobox({
 
   const triggerButton = (
     <Button
-      id={id}
+      {...(id === undefined ? {} : { id })}
       name={name}
       ref={triggerRef}
       type="button"

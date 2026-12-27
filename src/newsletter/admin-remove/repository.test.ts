@@ -42,7 +42,13 @@ it("previews, suppresses and repeats an administrative removal", async () => {
       logger,
     );
 
-  expect(await run(true)).toMatchObject({
+  expect(
+    await removeNewsletterSubscription(
+      { email, dryRun: true },
+      defaultLocale,
+      logger,
+    ),
+  ).toMatchObject({
     success: true,
     data: { preview: true, wouldRemove: true, removed: false },
   });
@@ -51,7 +57,13 @@ it("previews, suppresses and repeats an administrative removal", async () => {
     marketingConsent: true,
     unsubscribedDate: null,
   });
-  expect(await run(false)).toMatchObject({
+  expect(
+    await removeNewsletterSubscription(
+      { email, dryRun: false },
+      defaultLocale,
+      logger,
+    ),
+  ).toMatchObject({
     success: true,
     data: { preview: false, removed: true },
   });

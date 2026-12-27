@@ -7,6 +7,9 @@
 "use client";
 
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { toTranslatedKey } from "next-vibe/core/i18n/core/scoped-translation";
+import { useToolList } from "next-vibe/help-tool/hooks";
+import { AutocompleteField } from "next-vibe/ui/components/autocomplete-field";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -25,7 +28,7 @@ import { Textarea } from "next-vibe/ui/components/textarea";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import type { JSX } from "react";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { getDefaultTimezone } from "../../../core/i18n/core/localization-utils";
 import {
@@ -48,6 +51,7 @@ import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-al
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "../../../unified-ui/widgets/interactive/submit-button/widget";
 import { formatCronScheduleShort } from "../../cron-formatter";
+import { ScheduleAutocomplete } from "../[id]/widget/schedule-autocomplete";
 import { formatTaskInput } from "../task-input-schema";
 import type endpoints from "./definition";
 import type { CronTaskCreateResponseOutput } from "./definition";
@@ -56,6 +60,78 @@ type CreatedTask = CronTaskCreateResponseOutput["task"];
 
 interface CreateWidgetProps {
   field: (typeof endpoints.POST)["fields"];
+}
+
+function TaskActionField(): JSX.Element {
+  const form = useWidgetForm<typeof endpoints.POST>();
+  const t = useWidgetTranslation<typeof endpoints.POST>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const tools = useToolList("all", user, logger);
+  const options = useMemo(
+    () =>
+      tools
+        .filter((tool) => !tool.instanceId)
+        .map((tool) => ({
+          value: tool.name,
+          label: toTranslatedKey(tool.titleShort ?? tool.title ?? tool.name),
+          description: tool.description
+            ? toTranslatedKey(tool.description)
+            : undefined,
+          category: tool.category ? toTranslatedKey(tool.category) : undefined,
+        })),
+    [tools],
+  );
+
+  return (
+    <FormField
+      control={form.control}
+      name="routeId"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("post.fields.routeId.label")}</FormLabel>
+          <AutocompleteField
+            aria-label={t("post.fields.routeId.label")}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            options={options}
+            placeholder={t("post.fields.routeId.placeholder")}
+            searchPlaceholder={t("post.fields.routeId.description")}
+          />
+          <FormMessage t={t} />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+function TaskScheduleField(): JSX.Element {
+  const form = useWidgetForm<typeof endpoints.POST>();
+  const t = useWidgetTranslation<typeof endpoints.POST>();
+  const locale = useWidgetLocale();
+
+  return (
+    <FormField
+      control={form.control}
+      name="schedule"
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{t("post.fields.schedule.label")}</FormLabel>
+          <ScheduleAutocomplete
+            name={field.name}
+            label={t("post.fields.schedule.label")}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            locale={locale}
+            timezone="UTC"
+          />
+          <FormMessage t={t} />
+        </FormItem>
+      )}
+    />
+  );
 }
 
 function TaskInputField(): JSX.Element {
@@ -116,6 +192,7 @@ function CreatedTaskSummary({ task }: { task: CreatedTask }): JSX.Element {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const { push: navigate } = useWidgetNavigation();
+  const responseOnly = useWidgetResponseOnly();
 
   const handleOpen = useCallback((): void => {
     void (async (): Promise<void> => {
@@ -162,16 +239,18 @@ function CreatedTaskSummary({ task }: { task: CreatedTask }): JSX.Element {
       </Div>
 
       <Div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <SummaryRow label={t("widget.create.route")}>
-          <Span className="font-mono text-xs">{task.routeId}</Span>
-        </SummaryRow>
+        {responseOnly && (
+          <SummaryRow label={t("widget.create.route")}>
+            {task.routeId}
+          </SummaryRow>
+        )}
         <SummaryRow label={t("widget.create.schedule")}>
-          {`${formatCronScheduleShort(
+          {formatCronScheduleShort(
             task.schedule,
             task.timezone ?? getDefaultTimezone(locale),
             locale,
             logger,
-          )} · ${task.schedule}`}
+          )}
         </SummaryRow>
         <SummaryRow label={t("widget.create.nextRun")}>{nextRun}</SummaryRow>
         <SummaryRow label={t("widget.create.owner")}>{owner}</SummaryRow>
@@ -237,7 +316,7 @@ export function CronTaskCreateContainer({
 
       <Div className="grid min-w-0 grid-cols-1 gap-4 rounded-lg border bg-card p-4 @md:grid-cols-2">
         <Div className="@md:col-span-2">
-          <TextFieldWidget field={children.routeId} fieldName="routeId" />
+          <TaskActionField />
         </Div>
         <Div className="@md:col-span-2">
           <TextFieldWidget
@@ -246,7 +325,7 @@ export function CronTaskCreateContainer({
           />
         </Div>
         <TextFieldWidget field={children.id} fieldName="id" />
-        <TextFieldWidget field={children.schedule} fieldName="schedule" />
+        <TaskScheduleField />
         <Div className="@md:col-span-2">
           <TextareaFieldWidget
             field={children.description}

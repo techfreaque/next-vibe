@@ -175,8 +175,8 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "{{emails}} prospek. Antrean terpanjang ada di {{journey}} ({{count}} email).",
-      stuckClaims: "Pengiriman tertahan",
-      stuckClaimsHint: "Diambil lebih dari 1 jam lalu dan belum dikonfirmasi",
+      stuckClaims: "Pengiriman tersendat",
+      stuckClaimsHint: "Pengiriman sudah dimulai, tetapi belum ada konfirmasi.",
       stuckDaysHint: "Jatuh tempo sejak {{when}}",
       stuckDays: "Terlambat paling lama (hari)",
       nothingScheduled: "Belum ada yang terjadwal",

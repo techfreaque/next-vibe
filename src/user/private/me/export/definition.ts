@@ -7,13 +7,17 @@
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
+  FieldDataType,
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
-import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
+import {
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { scopedTranslation } from "./i18n";
@@ -31,6 +35,7 @@ export const { GET } = createEndpoint({
   aliases: [USER_EXPORT_ALIAS] as const,
   // Own data: listed in Settings for every signed-in user.
   ui: { scope: "self" },
+  options: { queryOptions: { enabled: false } },
   allowedRoles: [
     UserRole.CUSTOMER,
     UserRole.ADMIN,
@@ -46,8 +51,14 @@ export const { GET } = createEndpoint({
 
   fields: customWidgetObject({
     render: ExportMyDataWidget,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
+      download: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        schema: z.enum(["json", "markdown"]).optional(),
+      }),
       json: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.json.title" as const,
@@ -115,6 +126,7 @@ export const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: { default: {} },
     responses: {
       default: {
         json: "{}",
@@ -126,6 +138,7 @@ export const { GET } = createEndpoint({
   },
 });
 
+export type ExportMyDataRequestOutput = typeof GET.types.RequestOutput;
 export type ExportMyDataResponseOutput = typeof GET.types.ResponseOutput;
 
 const endpoints = { GET };

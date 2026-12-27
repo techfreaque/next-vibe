@@ -2,8 +2,8 @@ export const translations = {
   get: {
     tag: "lead-magnet-config",
     title: "Your email list",
-    titleShort: "LM Config",
-    description: "View your current lead magnet configuration",
+    titleShort: "Email list settings",
+    description: "Review where people can sign up for your email list",
     response: {
       exists: "Config exists",
       config: "Config",

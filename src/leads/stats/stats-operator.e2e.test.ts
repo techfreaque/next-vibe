@@ -1,5 +1,10 @@
 import { DateRangePreset } from "next-vibe/core/core-utils/stats-filtering.schema";
-import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import {
+  EmailCampaignStage,
+  LeadSource,
+  LeadStatus,
+} from "next-vibe/identity/lead/enum";
+import { scopedTranslation as leadsTranslation } from "next-vibe/identity/lead/i18n";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -53,21 +58,43 @@ describe("Lead statistics controls", () => {
             leadsCreatedToday: 3,
             leadsCreatedThisWeek: 27,
             leadsCreatedThisMonth: 120,
+            topPerformingCampaigns: [
+              {
+                campaignId: EmailCampaignStage.FOLLOWUP_1,
+                campaignName: EmailCampaignStage.FOLLOWUP_1,
+                leadsGenerated: 42,
+                conversionRate: 0.1,
+                openRate: 0.42,
+                clickRate: 0.12,
+              },
+            ],
             groupedStats: {
               ...example.groupedStats,
               byStatus: [
-                { category: LeadStatus.NEW, value: 54, percentage: 45 },
-                { category: LeadStatus.CAMPAIGN_RUNNING, value: 42, percentage: 35 },
-                { category: LeadStatus.SIGNED_UP, value: 18, percentage: 15 },
-                { category: LeadStatus.UNSUBSCRIBED, value: 6, percentage: 5 },
+                { category: LeadStatus.NEW, value: 54, percentage: 0.45 },
+                {
+                  category: LeadStatus.CAMPAIGN_RUNNING,
+                  value: 42,
+                  percentage: 0.35,
+                },
+                { category: LeadStatus.SIGNED_UP, value: 18, percentage: 0.15 },
+                {
+                  category: LeadStatus.UNSUBSCRIBED,
+                  value: 6,
+                  percentage: 0.05,
+                },
               ],
               bySource: [
-                { category: LeadSource.WEBSITE, value: 90, percentage: 75 },
-                { category: LeadSource.CSV_IMPORT, value: 30, percentage: 25 },
+                { category: LeadSource.WEBSITE, value: 90, percentage: 0.75 },
+                {
+                  category: LeadSource.CSV_IMPORT,
+                  value: 30,
+                  percentage: 0.25,
+                },
               ],
               byCountry: [
-                { category: "US", value: 80, percentage: 66.7 },
-                { category: "DE", value: 40, percentage: 33.3 },
+                { category: "US", value: 80, percentage: 0.667 },
+                { category: "DE", value: 40, percentage: 0.333 },
               ],
             },
           });
@@ -94,7 +121,9 @@ describe("Lead statistics controls", () => {
         ]);
         expect(initial.ok()).toBe(true);
         expect(await initial.json()).toMatchObject({ success: true });
-        await currentBreadcrumb.getByText(t("titleShort"), { exact: true }).waitFor();
+        await currentBreadcrumb
+          .getByText(t("titleShort"), { exact: true })
+          .waitFor();
         if (source === "saved") {
           const unsubscribeRate = new Intl.NumberFormat(locale, {
             style: "percent",
@@ -106,10 +135,29 @@ describe("Lead statistics controls", () => {
             .locator("xpath=../..")
             .getByText(unsubscribeRate, { exact: true })
             .waitFor();
+          const { t: leadsT } = leadsTranslation.scopedT(locale);
+          const share = new Intl.NumberFormat(locale, {
+            style: "percent",
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          }).format(0.45);
+          await page
+            .getByRole("button")
+            .filter({
+              has: page.getByText(leadsT(LeadStatus.NEW), { exact: true }),
+            })
+            .getByText(share, { exact: true })
+            .waitFor();
+          await page
+            .getByText(leadsT(EmailCampaignStage.FOLLOWUP_1), { exact: true })
+            .waitFor();
           await saveAdminReviewScreenshots(page, "leads-stats", locale);
         }
 
-        const filtersToggle = page.getByRole("button", { name: t("widget.filters"), exact: true });
+        const filtersToggle = page.getByRole("button", {
+          name: t("widget.filters"),
+          exact: true,
+        });
         const filtersId = await filtersToggle.getAttribute("aria-controls");
         expect(filtersId).toBeTruthy();
         await filtersToggle.click();
@@ -119,8 +167,13 @@ describe("Lead statistics controls", () => {
           exact: true,
         });
         await range.click();
-        await page.getByRole("option", { name: t("dateRange.last7Days"), exact: true }).click();
-        const apply = filters.getByRole("button", { name: t("widget.applyFilters"), exact: true });
+        await page
+          .getByRole("option", { name: t("dateRange.last7Days"), exact: true })
+          .click();
+        const apply = filters.getByRole("button", {
+          name: t("widget.applyFilters"),
+          exact: true,
+        });
         const [filtered] = await Promise.all([
           waitForStats(DateRangePreset.LAST_7_DAYS),
           apply.click(),
@@ -128,14 +181,21 @@ describe("Lead statistics controls", () => {
         expect(filtered.ok()).toBe(true);
         expect(await filtered.json()).toMatchObject({ success: true });
 
-        const refresh = page.getByRole("button", { name: t("widget.refresh"), exact: true });
+        const refresh = page.getByRole("button", {
+          name: t("widget.refresh"),
+          exact: true,
+        });
         const [refreshed] = await Promise.all([
           waitForStats(DateRangePreset.LAST_7_DAYS),
           refresh.click(),
         ]);
         expect(refreshed.ok()).toBe(true);
-        await page.getByRole("button", { name: t("widget.searchLeads"), exact: true }).click();
-        await currentBreadcrumb.getByText(searchT("get.titleShort"), { exact: true }).waitFor();
+        await page
+          .getByRole("button", { name: t("widget.searchLeads"), exact: true })
+          .click();
+        await currentBreadcrumb
+          .getByText(searchT("get.titleShort"), { exact: true })
+          .waitFor();
       },
     );
   }

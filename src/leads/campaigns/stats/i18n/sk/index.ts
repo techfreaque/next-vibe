@@ -173,9 +173,8 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "Počet kontaktov: {{emails}}. Najviac e-mailov čaká v sérii {{journey}} ({{count}}).",
-      stuckClaims: "Správy uviaznuté po prevzatí na odoslanie",
-      stuckClaimsHint:
-        "Prevzaté na spracovanie pred viac než hodinou, stále bez potvrdenia",
+      stuckClaims: "Zaseknuté odosielanie",
+      stuckClaimsHint: "Odosielanie sa začalo, ale zatiaľ chýba potvrdenie.",
       stuckDaysHint: "Na odoslanie od {{when}}",
       stuckDays: "Najdlhšie meškanie, dni",
       nothingScheduled: "Nič nie je naplánované",

@@ -513,10 +513,15 @@ export function CampaignStatsWidget({
   const queueTiles = (
     <KpiGrid columns={4}>
       <KpiTile
+        wrapLabel
         label={t("widget.queue.dueNow")}
         value={queue.dueNow}
         locale={locale}
-        tone={queue.dueNow > 0 && sendingOff ? "warning" : "default"}
+        tone={
+          queue.overdue24h > 0 || (queue.dueNow > 0 && sendingOff)
+            ? "warning"
+            : "default"
+        }
         hint={
           queue.dueNow > 0
             ? biggest
@@ -531,6 +536,7 @@ export function CampaignStatsWidget({
         onClick={() => openQueue({ delivery: QueueDelivery.DUE_NOW })}
       />
       <KpiTile
+        wrapLabel
         label={t("widget.queue.stuckDays")}
         value={queue.oldestDueAt ? oldestDueDays : null}
         locale={locale}
@@ -555,6 +561,7 @@ export function CampaignStatsWidget({
         }
       />
       <KpiTile
+        wrapLabel
         label={t("widget.queue.scheduled")}
         value={queue.scheduled}
         locale={locale}
@@ -569,6 +576,7 @@ export function CampaignStatsWidget({
         onClick={() => openQueue({ delivery: QueueDelivery.SCHEDULED })}
       />
       <KpiTile
+        wrapLabel
         label={t("widget.queue.stuckClaims")}
         value={queue.stuckClaims}
         locale={locale}

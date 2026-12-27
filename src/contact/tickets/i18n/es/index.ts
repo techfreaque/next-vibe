@@ -231,7 +231,9 @@ export const translations: typeof enTranslations = {
     shipped: "Ya está disponible el cambio de tu ticket «{{title}}».",
     credited: "+{{amount}} créditos por tu aporte. ¡Gracias!",
     save: "Guardar datos del aporte",
-    taskIdHint: "Escribe un ID de tarea por línea.",
+    linkTask: "Vincular una tarea",
+    unlinkTask: "Desvincular «{{title}}»",
+    unavailableTask: "Tarea no disponible",
     empty: "Ninguno",
   },
 
@@ -435,6 +437,7 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Entrega posterior retrasada",
   },
   widget: {
+    exportConversation: "Descargar conversación con el cliente",
     attachedChat: "Conversación adjunta (compartida por el usuario)",
     attachedChatFiles: "Archivos adjuntos",
     customerSupportActivity: "Consultas de soporte",

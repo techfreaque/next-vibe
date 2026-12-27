@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Tampilkan daftar tugas cron",
-    titleShort: "Tugas cron",
-    description: "Ambil daftar tugas cron dengan filter opsional",
+    title: "Lihat tugas terjadwal",
+    titleShort: "Tugas terjadwal",
+    description: "Lihat tugas terjadwal dan waktu pelaksanaannya",
     container: {
-      title: "Daftar tugas cron",
-      description: "Filter dan lihat tugas cron",
+      title: "Tugas terjadwal",
+      description: "Lihat tugas terjadwal dan waktu pelaksanaannya",
     },
     fields: {
       status: {
@@ -232,10 +232,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Masukkan ID tugas…",
       },
       routeId: {
-        label: "Alias endpoint",
-        description:
-          "ID handler: nama tugas, alias endpoint, atau 'cron-steps'",
-        placeholder: "Masukkan ID rute…",
+        label: "Aksi yang akan dijalankan",
+        description: "Cari aksi berdasarkan nama atau alias",
+        placeholder: "Pilih aksi",
       },
       displayName: {
         label: "Nama tampilan",
@@ -396,7 +395,8 @@ export const translations: typeof enTranslations = {
       prev: "Sebelumnya",
       next: "Berikutnya",
     },
-    title: "Tugas cron",
+    title: "Tugas terjadwal",
+    resultCount: "Tugas terjadwal: {{count}}",
     loading: "Memuat tugas…",
     header: {
       stats: "Statistik",

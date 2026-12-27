@@ -230,7 +230,9 @@ export const translations: typeof enTranslations = {
     shipped: "La modifica per il tuo ticket «{{title}}» è disponibile.",
     credited: "+{{amount}} crediti per la tua segnalazione. Grazie!",
     save: "Salva i dati della segnalazione",
-    taskIdHint: "Inserisci un ID attività per riga.",
+    linkTask: "Collega un’attività",
+    unlinkTask: "Scollega «{{title}}»",
+    unavailableTask: "Attività non disponibile",
     empty: "Nessuno",
   },
 
@@ -436,6 +438,7 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Recapito successivo in ritardo",
   },
   widget: {
+    exportConversation: "Scarica la conversazione con il cliente",
     attachedChat: "Conversazione allegata (condivisa dall’utente)",
     attachedChatFiles: "Allegati",
     customerSupportActivity: "Richieste di assistenza",

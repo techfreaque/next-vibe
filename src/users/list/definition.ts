@@ -121,6 +121,7 @@ const { GET } = createEndpoint({
     savedViews: [
       {
         id: "humans",
+        default: true,
         title: UsersAudience.HUMANS,
         filters: [
           {

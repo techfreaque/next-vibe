@@ -93,6 +93,9 @@ function ProviderForm({
   const locale = useWidgetLocale();
   const user = useWidgetUser();
   const platform = useWidgetPlatform();
+  // The provider stays mounted while a successful save refreshes its summary.
+  // Use that data as the starting values only when opening a provider.
+  const [initialPrefill] = useState(prefillData);
   const [endpointDef, setEndpointDef] = useState<{
     POST: CreateApiEndpointAny;
   } | null>(null);
@@ -138,7 +141,7 @@ function ProviderForm({
       endpointOptions={{
         create: {
           formOptions: { persistForm: false },
-          autoPrefillData: prefillData,
+          autoPrefillData: initialPrefill,
           mutationOptions: { onSuccess: onSaved },
         },
       }}
@@ -274,6 +277,7 @@ export function LeadMagnetConfigContainer(): JSX.Element {
               )}
             </Div>
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               disabled={disconnecting}
@@ -348,7 +352,7 @@ export function LeadMagnetConfigContainer(): JSX.Element {
 
         {activeProvider && (
           <ProviderForm
-            key={`${activeProvider}:${config?.updatedAt ?? "new"}`}
+            key={activeProvider}
             providerKey={activeProvider}
             loadingLabel={t("widget.loading")}
             errorLabel={t("get.errors.internal.title")}

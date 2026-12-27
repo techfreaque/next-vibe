@@ -72,10 +72,10 @@ export const translations: typeof enTranslations = {
   get: {
     title: "Zobraziť naplánované úlohy",
     titleShort: "Naplánované úlohy",
-    description: "Načítať zoznam naplánovaných úloh s voliteľným filtrovaním",
+    description: "Pozrite si naplánované úlohy a časy ich spustenia",
     container: {
-      title: "Zoznam naplánovaných úloh",
-      description: "Zobraziť a filtrovať naplánované úlohy",
+      title: "Naplánované úlohy",
+      description: "Pozrite si naplánované úlohy a časy ich spustenia",
     },
     fields: {
       status: {
@@ -232,10 +232,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Zadajte ID úlohy…",
       },
       routeId: {
-        label: "Alias koncového bodu",
-        description:
-          "Identifikátor obslužnej funkcie: názov úlohy, alias koncového bodu alebo cron-steps.",
-        placeholder: "Zadajte ID trasy…",
+        label: "Akcia, ktorá sa má spustiť",
+        description: "Vyhľadajte akciu podľa názvu alebo aliasu",
+        placeholder: "Vyberte akciu",
       },
       displayName: {
         label: "Zobrazovaný názov",
@@ -398,6 +397,7 @@ export const translations: typeof enTranslations = {
       next: "Ďalej",
     },
     title: "Naplánované úlohy",
+    resultCount: "Naplánované úlohy: {{count}}",
     loading: "Načítavajú sa úlohy…",
     header: {
       stats: "Štatistiky",

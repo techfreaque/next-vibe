@@ -452,7 +452,7 @@ export const translations: typeof enTranslations = {
     bySource: "सोर्स के हिसाब से",
     byCountry: "देश के हिसाब से",
     byCampaignStage: "कैंपेन स्टेज के हिसाब से",
-    topPerformingCampaigns: "सबसे अच्छे कैंपेन",
+    topPerformingCampaigns: "कन्वर्ज़न के आधार पर अभियान के चरण",
     topSources: "टॉप सोर्स",
     viewAll: "सभी देखें",
     recentActivity: "हाल की गतिविधि",

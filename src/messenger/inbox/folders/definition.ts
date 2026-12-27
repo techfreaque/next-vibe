@@ -50,6 +50,7 @@ const { GET } = createEndpoint({
         listEndpoint: async () =>
           (await import("../../accounts/list/definition")).default.GET,
         labelField: "name",
+        includeInCacheKey: true,
         columns: 12,
         schema: z.string().uuid(),
       }),

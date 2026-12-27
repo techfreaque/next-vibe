@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     tag: "lead-magnet-config",
     title: "La tua lista email",
-    titleShort: "Config. LM",
-    description: "Visualizza la configurazione attuale del tuo lead magnet",
+    titleShort: "Impostazioni della lista email",
+    description: "Controlla dove ci si può iscrivere alla tua lista email",
     response: {
       exists: "Configurazione esistente",
       config: "Configurazione",

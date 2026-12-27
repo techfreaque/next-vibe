@@ -32,6 +32,7 @@ export function AutocompleteField({
   allowCustom = true,
   disabled = false,
   className,
+  "aria-label": ariaLabel,
 }: AutocompleteFieldProps): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
@@ -115,6 +116,7 @@ export function AutocompleteField({
       <Popover open={open} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
           <Pressable
+            accessibilityLabel={ariaLabel}
             disabled={disabled}
             className={cn(
               "h-12 w-full flex-row items-center justify-between rounded-md border border-input bg-background px-3 py-2",

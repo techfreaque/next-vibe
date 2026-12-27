@@ -230,7 +230,9 @@ export const translations: typeof enTranslations = {
     shipped: "Die Änderung zu deiner Meldung „{{title}}“ ist jetzt verfügbar.",
     credited: "+{{amount}} Credits für dein Feedback. Danke!",
     save: "Feedback-Daten speichern",
-    taskIdHint: "Eine Projektaufgaben-ID pro Zeile eingeben.",
+    linkTask: "Aufgabe verknüpfen",
+    unlinkTask: "Verknüpfung zu „{{title}}“ entfernen",
+    unavailableTask: "Aufgabe nicht verfügbar",
     empty: "Keine",
   },
 
@@ -435,6 +437,7 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Nachgelagerte Zustellung verzögert",
   },
   widget: {
+    exportConversation: "Kundenverlauf herunterladen",
     attachedChat: "Angehängter Chat (vom Nutzer freigegeben)",
     attachedChatFiles: "Anhänge",
     customerSupportActivity: "Supportanfragen",

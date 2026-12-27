@@ -9,22 +9,34 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { downloadFile } from "next-vibe/ui/lib/download";
+import { downloadFile, downloadFromUrl } from "next-vibe/ui/lib/download";
 import type { JSX } from "react";
 
 import {
+  useWidgetLocale,
   useWidgetTranslation,
   useWidgetValue,
 } from "../../../../vibe/unified-ui/_shared/use-widget-context";
-import type endpoints from "./definition";
+import endpoints from "./definition";
 
 export function ExportMyDataWidget(): JSX.Element {
   const value = useWidgetValue<typeof endpoints.GET>();
   const t = useWidgetTranslation<typeof endpoints.GET>();
+  const locale = useWidgetLocale();
 
-  if (!value?.json) {
-    return <Div />;
-  }
+  const download = (format: "json" | "markdown"): void => {
+    const json = format === "json";
+    if (value?.json) {
+      downloadFile(
+        json ? value.jsonFilename : value.markdownFilename,
+        json ? value.json : value.markdown,
+        json ? "application/json" : "text/markdown",
+      );
+      return;
+    }
+    const path = endpoints.GET.path.join("/");
+    downloadFromUrl("", `/api/${locale}/${path}?download=${format}`);
+  };
 
   return (
     <WidgetShell layout="page" className="gap-3">
@@ -33,25 +45,19 @@ export function ExportMyDataWidget(): JSX.Element {
       </Div>
       <Div className="flex flex-wrap gap-2">
         <Button
+          type="button"
           size="sm"
           variant="outline"
-          onClick={(): void =>
-            downloadFile(value.jsonFilename, value.json, "application/json")
-          }
+          onClick={() => download("json")}
         >
           <Download className="h-3.5 w-3.5 mr-1.5" />
           {t("get.widget.downloadJson")}
         </Button>
         <Button
+          type="button"
           size="sm"
           variant="outline"
-          onClick={(): void =>
-            downloadFile(
-              value.markdownFilename,
-              value.markdown,
-              "text/markdown",
-            )
-          }
+          onClick={() => download("markdown")}
         >
           <Download className="h-3.5 w-3.5 mr-1.5" />
           {t("get.widget.downloadMarkdown")}

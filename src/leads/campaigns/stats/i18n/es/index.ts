@@ -176,8 +176,8 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "{{emails}} leads. Mayor acumulación: {{journey}} ({{count}} correos)",
-      stuckClaims: "Envíos bloqueados",
-      stuckClaimsHint: "Reclamados hace más de 1 h y nunca confirmados",
+      stuckClaims: "Envíos atascados",
+      stuckClaimsHint: "El envío se inició y sigue sin confirmación.",
       stuckDaysHint: "Pendiente desde {{when}}",
       stuckDays: "Más antiguo pendiente, días",
       nothingScheduled: "Nada programado",

@@ -179,7 +179,7 @@ export const translations: typeof enTranslations = {
       oldestBiggest:
         "{{emails}} lead. Coda più grande: {{journey}} ({{count}} email)",
       stuckClaims: "Invii bloccati",
-      stuckClaimsHint: "Presi in carico oltre 1 ora fa, mai confermati",
+      stuckClaimsHint: "L’invio è iniziato, ma manca ancora la conferma.",
       stuckDaysHint: "In scadenza dal {{when}}",
       stuckDays: "Più vecchio in attesa, giorni",
       nothingScheduled: "Nulla di pianificato",

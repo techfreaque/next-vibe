@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Lister les tâches cron",
-    titleShort: "Tâches cron",
-    description: "Récupère la liste des tâches cron, avec filtres facultatifs",
+    title: "Voir les tâches planifiées",
+    titleShort: "Tâches planifiées",
+    description: "Consultez les tâches planifiées et leurs horaires",
     container: {
-      title: "Liste des tâches cron",
-      description: "Filtrer et consulter les tâches cron",
+      title: "Tâches planifiées",
+      description: "Consultez les tâches planifiées et leurs horaires",
     },
     fields: {
       status: {
@@ -235,10 +235,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Saisir l'ID de la tâche...",
       },
       routeId: {
-        label: "Alias du point d’accès",
-        description:
-          "Identifiant du gestionnaire : nom de tâche, alias d'endpoint ou 'cron-steps'",
-        placeholder: "Saisir l'ID de route...",
+        label: "Action à exécuter",
+        description: "Recherchez une action par son nom ou son alias",
+        placeholder: "Choisir une action",
       },
       displayName: {
         label: "Nom affiché",
@@ -399,7 +398,8 @@ export const translations: typeof enTranslations = {
       prev: "Précédente",
       next: "Suivante",
     },
-    title: "Tâches cron",
+    title: "Tâches planifiées",
+    resultCount: "Tâches planifiées : {{count}}",
     loading: "Chargement des tâches...",
     header: {
       stats: "Statistiques",

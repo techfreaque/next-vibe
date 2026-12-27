@@ -450,7 +450,7 @@ export const translations: typeof enTranslations = {
     bySource: "Menurut sumber",
     byCountry: "Menurut negara",
     byCampaignStage: "Menurut tahap kampanye",
-    topPerformingCampaigns: "Kampanye dengan kinerja terbaik",
+    topPerformingCampaigns: "Tahap kampanye menurut konversi",
     topSources: "Sumber teratas",
     viewAll: "Lihat semua",
     recentActivity: "Aktivitas terbaru",

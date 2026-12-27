@@ -32,9 +32,11 @@ import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { customSkills } from "next-vibe/agent/skills/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
 import {
+  createStreamingResponse,
   ErrorResponseTypes,
   fail,
   type ResponseType,
+  type StreamingResponse,
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -56,7 +58,10 @@ import {
   userReferrals,
 } from "../../../../referral/db";
 import { subscriptions } from "../../../../subscription/db";
-import type { ExportMyDataResponseOutput } from "./definition";
+import type {
+  ExportMyDataRequestOutput,
+  ExportMyDataResponseOutput,
+} from "./definition";
 import {
   collectExportFiles,
   EXPORT_FILE_CAP,
@@ -100,6 +105,58 @@ function formatBytes(size: number): string {
 }
 
 export class ExportMyDataRepository {
+  private static readonly EXPORT_CHUNK_LENGTH = 64 * 1024;
+
+  static async exportResponse(
+    user: JwtPrivatePayloadType,
+    logger: EndpointLogger,
+    t: ExportMyDataT,
+    download: ExportMyDataRequestOutput["download"],
+  ): Promise<ResponseType<ExportMyDataResponseOutput> | StreamingResponse> {
+    const result = await ExportMyDataRepository.exportMyData(user, logger, t);
+    if (!result.success || !download) {
+      return result;
+    }
+
+    // Serve one representation directly. Re-encoding both files inside a
+    // JSON envelope can exceed the server's string allocation on large
+    // accounts even when serializing the archive itself succeeds.
+    const json = download === "json";
+    const text = json ? result.data.json : result.data.markdown;
+    const filename = json
+      ? result.data.jsonFilename
+      : result.data.markdownFilename;
+    let offset = 0;
+    const body = new ReadableStream<string>({
+      pull(controller): void {
+        if (offset >= text.length) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(
+          text.slice(
+            offset,
+            offset + ExportMyDataRepository.EXPORT_CHUNK_LENGTH,
+          ),
+        );
+        offset += ExportMyDataRepository.EXPORT_CHUNK_LENGTH;
+      },
+    }).pipeThrough(new TextEncoderStream());
+
+    return createStreamingResponse(
+      new Response(body, {
+        headers: {
+          "Content-Type": json
+            ? "application/json"
+            : "text/markdown; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${filename}"`,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      }),
+    );
+  }
+
   static async exportMyData(
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,

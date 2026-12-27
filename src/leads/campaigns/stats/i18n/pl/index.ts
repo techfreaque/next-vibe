@@ -171,8 +171,9 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "{{emails}} leadów. Największa zaległość: {{journey}} ({{count}} maili)",
-      stuckClaims: "Zawieszone blokady wysyłki",
-      stuckClaimsHint: "Zablokowane ponad 1 h temu, bez potwierdzenia",
+      stuckClaims: "Wstrzymane wysyłki",
+      stuckClaimsHint:
+        "Wysyłka się rozpoczęła, ale jej potwierdzenie wciąż nie nadeszło.",
       stuckDaysHint: "Zaległe od {{when}}",
       stuckDays: "Najstarszy zaległy, dni",
       nothingScheduled: "Nic nie zaplanowano",

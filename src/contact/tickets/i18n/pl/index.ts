@@ -230,7 +230,9 @@ export const translations: typeof enTranslations = {
     shipped: "Wdrożyliśmy zmianę dotyczącą Twojego zgłoszenia „{{title}}”.",
     credited: "+{{amount}} kredytów za zgłoszenie. Dziękujemy!",
     save: "Zapisz dane zgłoszenia",
-    taskIdHint: "Wpisz po jednym identyfikatorze zadania w wierszu.",
+    linkTask: "Powiąż zadanie",
+    unlinkTask: "Odłącz zadanie „{{title}}”",
+    unavailableTask: "Zadanie niedostępne",
     empty: "Brak",
   },
 
@@ -432,6 +434,7 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Dalsze dostarczenie opóźnione",
   },
   widget: {
+    exportConversation: "Pobierz rozmowę z klientem",
     attachedChat: "Załączona rozmowa (udostępniona przez użytkownika)",
     attachedChatFiles: "Załączniki",
     customerSupportActivity: "Zgłoszenia do pomocy technicznej",

@@ -453,7 +453,7 @@ export const translations: typeof enTranslations = {
     bySource: "Podľa zdroja",
     byCountry: "Podľa krajiny",
     byCampaignStage: "Podľa fázy kampane",
-    topPerformingCampaigns: "Najvýkonnejšie kampane",
+    topPerformingCampaigns: "Fázy kampane podľa konverzií",
     topSources: "Najlepšie zdroje",
     viewAll: "Zobraziť všetky",
     recentActivity: "Nedávna činnosť",

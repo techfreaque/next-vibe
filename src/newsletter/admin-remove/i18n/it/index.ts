@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   failed: "Non è stato possibile annullare l’iscrizione.",
   missing: "Iscrizione non trovata.",
   complete: "Verifica della disiscrizione completata.",
+  email: "Email dell’iscritto",
+  emailRequired: "Inserisci l’indirizzo email dell’iscritto.",
   subscriptionId: "ID iscrizione",
   dryRun: "Simulazione",
   dryRunHelp:

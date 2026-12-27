@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   failed: "Não foi possível cancelar a inscrição.",
   missing: "Inscrição não encontrada.",
   complete: "A verificação do cancelamento foi concluída.",
+  email: "E-mail de quem assinou",
+  emailRequired: "Informe o endereço de e-mail de quem assinou.",
   subscriptionId: "ID da inscrição",
   dryRun: "Simulação",
   dryRunHelp: "Confira o resultado do cancelamento sem alterar a inscrição.",

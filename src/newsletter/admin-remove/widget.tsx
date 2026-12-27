@@ -17,11 +17,18 @@ export const removeSubscriptionFields = objectField(scopedTranslation, {
   layoutType: LayoutType.STACKED,
   usage: { request: "data", response: true },
   children: {
+    email: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.EMAIL,
+      label: "email",
+      schema: z.string().trim().pipe(z.email()).optional(),
+    }),
     subscriptionId: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT,
       label: "subscriptionId",
-      schema: z.uuid(),
+      hidden: true,
+      schema: z.uuid().optional(),
     }),
     dryRun: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,

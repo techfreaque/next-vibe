@@ -120,9 +120,11 @@ export function JourneyVariantsWidget(): React.JSX.Element {
         size="page"
         title={t("widget.title")}
         titleAccessory={
-          <Span className="text-sm text-muted-foreground">
-            {data?.total ?? 0} {t("get.response.total")}
-          </Span>
+          data && (
+            <Span className="text-sm text-muted-foreground">
+              {data.total} {t("get.response.total")}
+            </Span>
+          )
         }
         actions={
           <Button
@@ -141,7 +143,7 @@ export function JourneyVariantsWidget(): React.JSX.Element {
       <FormAlertWidget field={{}} />
 
       {/* Empty state */}
-      {items.length === 0 && (
+      {data && items.length === 0 && (
         <Div className="rounded-lg border border-dashed p-8 text-center text-muted-foreground text-sm">
           {t("widget.noVariants")}
         </Div>
@@ -219,11 +221,6 @@ export function JourneyVariantsWidget(): React.JSX.Element {
                     {/* Display name */}
                     <Span className="font-medium text-sm flex-1 min-w-0 truncate">
                       {item.displayName}
-                    </Span>
-
-                    {/* Variant key badge */}
-                    <Span className="text-xs font-mono bg-muted px-2 py-0.5 rounded hidden sm:inline">
-                      {item.variantKey}
                     </Span>
 
                     {/* Check errors badge */}

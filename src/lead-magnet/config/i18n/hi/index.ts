@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   get: {
     tag: "lead-magnet-config",
     title: "आपकी ईमेल लिस्ट",
-    titleShort: "LM कॉन्फ़िग",
-    description: "अपना मौजूदा लीड मैग्नेट कॉन्फ़िगरेशन देखें",
+    titleShort: "ईमेल लिस्ट की सेटिंग",
+    description: "देखें कि लोग आपकी ईमेल लिस्ट में कहाँ जुड़ सकते हैं",
     response: {
       exists: "कॉन्फ़िग मौजूद है",
       config: "कॉन्फ़िग",

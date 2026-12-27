@@ -231,7 +231,9 @@ export const translations: typeof enTranslations = {
     shipped: "Perubahan untuk laporan Anda “{{title}}” sudah tersedia.",
     credited: "+{{amount}} kredit untuk masukan Anda. Terima kasih!",
     save: "Simpan data masukan",
-    taskIdHint: "Masukkan satu ID tugas Proyek per baris.",
+    linkTask: "Tautkan tugas",
+    unlinkTask: "Lepas tautan “{{title}}”",
+    unavailableTask: "Tugas tidak tersedia",
     empty: "Tidak ada",
   },
 
@@ -435,6 +437,7 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Pengiriman lanjutan tertunda",
   },
   widget: {
+    exportConversation: "Unduh percakapan dengan pelanggan",
     attachedChat: "Percakapan terlampir (dibagikan oleh pengguna)",
     attachedChatFiles: "Lampiran",
     customerSupportActivity: "Tiket bantuan",

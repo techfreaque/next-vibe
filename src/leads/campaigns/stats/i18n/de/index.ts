@@ -170,8 +170,8 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "{{emails}} Leads. Größter Rückstau: {{journey}} ({{count}} E-Mails)",
-      stuckClaims: "Hängende Versand-Claims",
-      stuckClaimsHint: "Vor über 1 h beansprucht, nie bestätigt",
+      stuckClaims: "Stockender Versand",
+      stuckClaimsHint: "Der Versand wurde begonnen, aber noch nicht bestätigt.",
       stuckDaysHint: "Fällig seit {{when}}",
       stuckDays: "Älteste fällig, Tage",
       nothingScheduled: "Nichts geplant",

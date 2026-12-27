@@ -228,7 +228,9 @@ export const translations: typeof enTranslations = {
     shipped: "Zmena k vášmu podnetu „{{title}}“ je už dostupná.",
     credited: "+{{amount}} kreditov za spätnú väzbu. Ďakujeme!",
     save: "Uložiť údaje o podnete",
-    taskIdHint: "Zadajte jedno ID projektovej úlohy na riadok.",
+    linkTask: "Prepojiť úlohu",
+    unlinkTask: "Odpojiť úlohu „{{title}}“",
+    unavailableTask: "Nedostupná úloha",
     empty: "Žiadne",
   },
 
@@ -429,6 +431,7 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "Následné doručenie sa oneskorilo",
   },
   widget: {
+    exportConversation: "Stiahnuť rozhovor so zákazníkom",
     attachedChat: "Priložená konverzácia (zdieľaná používateľom)",
     attachedChatFiles: "Prílohy",
     customerSupportActivity: "Požiadavky na podporu",

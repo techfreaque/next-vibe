@@ -35,6 +35,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { Summary } from "next-vibe/ui/components/summary";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import {
+  downloadFile,
+  supportsTextFileDownload,
+} from "next-vibe/ui/lib/download";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import {
@@ -42,6 +46,7 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetNavigation,
   useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -78,6 +83,7 @@ import {
 import {
   TicketComposer,
   TicketConversation,
+  ticketMessageAuthorLabel,
   TicketStatusPill,
 } from "../../[ticketId]/widget";
 import type { TicketCategory } from "../../enum";
@@ -507,6 +513,25 @@ export function SupportTicketAdminWidget(): JSX.Element {
     />
   ) : null;
 
+  const exportConversation = (): void => {
+    const conversationLines = messages
+      .filter((message) => message.authorType !== TicketAuthorType.NOTE)
+      .map((message) =>
+        [
+          ticketMessageAuthorLabel(message, t, "support"),
+          formatTimestamp(message.createdAt, locale),
+          message.body,
+        ].join("\n"),
+      );
+    downloadFile(
+      `${ticket.ticketRef}.txt`,
+      [`${ticket.ticketRef} · ${ticket.title}`, ...conversationLines].join(
+        "\n\n",
+      ),
+      "text/plain;charset=utf-8",
+    );
+  };
+
   const conversation = (
     <Div className="flex flex-col gap-3">
       {transcript && (
@@ -520,6 +545,13 @@ export function SupportTicketAdminWidget(): JSX.Element {
             </Span>
           </Div>
         </Details>
+      )}
+      {editable && supportsTextFileDownload && (
+        <Div className="flex justify-end">
+          <Button type="button" variant="outline" onClick={exportConversation}>
+            {t("widget.exportConversation")}
+          </Button>
+        </Div>
       )}
       {composer}
       <TicketConversation
@@ -590,7 +622,7 @@ export function SupportTicketAdminWidget(): JSX.Element {
                   <Div className="flex flex-col gap-1">
                     {ticket.linkedTasks.map((task) => (
                       <Span key={task.id}>
-                        {task.title ?? task.id}
+                        {task.title ?? t("feedback.unavailableTask")}
                         {task.status
                           ? ` · ${projectsTranslation.scopedT(locale).t(task.status)}`
                           : ""}
@@ -681,8 +713,10 @@ function FeedbackEditor({
   onSave: (patch: SupportTicketAdminUpdateRequestOutput) => Promise<void>;
 }): JSX.Element {
   const [impact, setImpact] = useState(ticket.feedbackImpact);
-  const savedTaskIds = ticket.linkedTasks.map((task) => task.id).join("\n");
-  const [taskIds, setTaskIds] = useState(savedTaskIds);
+  const navigation = useWidgetNavigation();
+  const [tasks, setTasks] = useState(
+    ticket.linkedTasks.map(({ id, title }) => ({ id, title })),
+  );
   const [summary, setSummary] = useState(ticket.feedbackSummary ?? "");
   const [topUp, setTopUp] = useState(ticket.feedbackTopUpPromised);
   const [legacyGrantId, setLegacyGrantId] = useState(
@@ -691,7 +725,8 @@ function FeedbackEditor({
   const [saving, setSaving] = useState(false);
   const changed =
     impact !== ticket.feedbackImpact ||
-    taskIds !== savedTaskIds ||
+    tasks.length !== ticket.linkedTasks.length ||
+    tasks.some((task, index) => task.id !== ticket.linkedTasks[index]?.id) ||
     summary !== (ticket.feedbackSummary ?? "") ||
     topUp !== ticket.feedbackTopUpPromised ||
     legacyGrantId !== (ticket.feedbackLegacyGrantId ?? "");
@@ -701,7 +736,7 @@ function FeedbackEditor({
     try {
       await onSave({
         feedbackImpact: impact,
-        feedbackTaskIds: taskIds.split(/\s+/u).filter(Boolean),
+        feedbackTaskIds: tasks.map(({ id }) => id),
         feedbackSummary: summary.trim() || null,
         feedbackTopUpPromised: topUp,
         feedbackLegacyGrantId: legacyGrantId.trim() || null,
@@ -740,16 +775,69 @@ function FeedbackEditor({
           </Select>
         </Div>
         <Div className="flex flex-col gap-1">
-          <Label htmlFor="ticket-feedback-tasks">
+          <Span className="text-sm font-medium">
             {t("feedback.tasksLabel")}
-          </Label>
-          <Textarea
-            id="ticket-feedback-tasks"
-            value={taskIds}
-            onChangeText={setTaskIds}
-            rows={2}
-            placeholder={t("feedback.taskIdHint")}
-          />
+          </Span>
+          {tasks.map(({ id, title }) => (
+            <Div
+              key={id}
+              className="flex flex-wrap items-center justify-between gap-1"
+            >
+              <Span className="min-w-0 break-words text-sm">
+                {title ?? t("feedback.unavailableTask")}
+              </Span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="max-w-full whitespace-normal text-left"
+                disabled={saving}
+                onClick={() =>
+                  setTasks((current) =>
+                    current.filter((task) => task.id !== id),
+                  )
+                }
+              >
+                {t("feedback.unlinkTask", {
+                  title: title ?? t("feedback.unavailableTask"),
+                })}
+              </Button>
+            </Div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saving}
+            onClick={() => {
+              void import("@/projects/task/list/definition").then(
+                ({ default: list }) =>
+                  navigation.push(list.GET, {
+                    renderInModal: true,
+                    pickerLabelField: "title",
+                    pickerCallback: (value) => {
+                      if (
+                        typeof value !== "object" ||
+                        value === null ||
+                        !("id" in value) ||
+                        typeof value.id !== "string" ||
+                        !("title" in value) ||
+                        typeof value.title !== "string"
+                      ) {
+                        return;
+                      }
+                      const { id, title } = value;
+                      setTasks((current) =>
+                        current.some((task) => task.id === id)
+                          ? current
+                          : [...current, { id, title }],
+                      );
+                    },
+                  }),
+              );
+            }}
+          >
+            {t("feedback.linkTask")}
+          </Button>
         </Div>
       </Div>
       <Div className="flex flex-col gap-1">

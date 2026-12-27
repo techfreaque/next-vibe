@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   failed: "Odber sa nepodarilo zrušiť.",
   missing: "Odber sa nenašiel.",
   complete: "Kontrola odhlásenia odberu je hotová.",
+  email: "E-mail odberateľa",
+  emailRequired: "Zadajte e-mailovú adresu odberateľa.",
   subscriptionId: "ID odberu",
   dryRun: "Skúšobný režim",
   dryRunHelp: "Overte výsledok odhlásenia bez zmeny odberu.",

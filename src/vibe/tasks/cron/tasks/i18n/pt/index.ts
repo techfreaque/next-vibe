@@ -70,13 +70,14 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Listar tarefas do cron",
-    titleShort: "Tarefas do cron",
+    title: "Ver tarefas agendadas",
+    titleShort: "Tarefas agendadas",
     description:
-      "Consulte a lista de tarefas do cron e aplique filtros se precisar",
+      "Confira quais tarefas estão agendadas e quando serão executadas",
     container: {
-      title: "Lista de tarefas do cron",
-      description: "Consulte e filtre as tarefas do cron",
+      title: "Tarefas agendadas",
+      description:
+        "Confira quais tarefas estão agendadas e quando serão executadas",
     },
     fields: {
       status: {
@@ -233,10 +234,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Digite o ID da tarefa…",
       },
       routeId: {
-        label: "Alias do endpoint",
-        description:
-          "Identificador do manipulador: nome da tarefa, alias do endpoint ou 'cron-steps'",
-        placeholder: "Digite o ID da rota…",
+        label: "Ação a executar",
+        description: "Busque uma ação pelo nome ou pelo alias",
+        placeholder: "Escolha uma ação",
       },
       displayName: {
         label: "Nome de exibição",
@@ -397,7 +397,8 @@ export const translations: typeof enTranslations = {
       prev: "Anterior",
       next: "Próxima",
     },
-    title: "Tarefas do cron",
+    title: "Tarefas agendadas",
+    resultCount: "Tarefas agendadas: {{count}}",
     loading: "Carregando tarefas…",
     header: {
       stats: "Estatísticas",

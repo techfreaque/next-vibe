@@ -8,12 +8,21 @@ import { sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
+import {
+  AnalyticsGranularity,
+  AnalyticsRange,
+} from "next-vibe/unified-ui/analytics/enum";
 import { resolveAnalyticsWindow } from "next-vibe/unified-ui/analytics/window";
 import { describe, expect, it } from "vitest";
 
-import { PaymentProvider, PaymentStatus } from "../../enum";
-import { collectedAmountSql, collectionUsdSql } from "../money-sql";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
+import {
+  collectedAmountSql,
+  collectionUsdSql,
+  REPORTABLE_PAYMENT_SQL,
+  reportingPaymentUserSql,
+  utcTs,
+} from "../money-sql";
 import { getMoneyOverview } from "../overview";
 import { rollingRevenueDays } from "./constants";
 import definitions, { type RevenueReportResponseOutput } from "./definition";
@@ -52,10 +61,45 @@ describe("revenue report", () => {
     expect(parsed.to).toBe(rollingRevenueDays(30).to);
   });
 
+  it("counts customers whose receipts remain after account deletion", async () => {
+    const win = resolveAnalyticsWindow({
+      range: AnalyticsRange.LAST_30_DAYS,
+      granularity: AnalyticsGranularity.AUTO,
+    });
+    const [
+      result,
+      {
+        rows: [counts],
+      },
+    ] = await Promise.all([
+      RevenueReportRepository.headline(win),
+      db.execute<{ accounts: number; erased: number }>(sql`
+        SELECT count(DISTINCT pt.user_id)::int AS accounts,
+          count(DISTINCT pt.deleted_user_ref) FILTER (WHERE pt.user_id IS NULL)::int AS erased
+        FROM payment_transactions pt
+        WHERE ${REPORTABLE_PAYMENT_SQL} AND pt.mode <> ${CheckoutMode.SETUP}
+          AND ${reportingPaymentUserSql()} AND ${collectedAmountSql("pt")} > 0
+          AND pt.created_at >= ${utcTs(win.from)} AND pt.created_at < ${utcTs(win.to)}
+      `),
+    ]);
+    expect(result.payingCustomers.value).toBe(
+      (counts?.accounts ?? 0) + (counts?.erased ?? 0),
+    );
+  });
+
   it("counts partial crypto receipts until the finalized invoice takes over", async () => {
-    const receipts = JSON.stringify({ nowpayments: { payments: {
-      first: { status: "partially_paid", actuallyPaid: "0.00015705", payAmount: "0.00017705", payCurrency: "btc" },
-    } } });
+    const receipts = JSON.stringify({
+      nowpayments: {
+        payments: {
+          first: {
+            status: "partially_paid",
+            actuallyPaid: "0.00015705",
+            payAmount: "0.00017705",
+            payCurrency: "btc",
+          },
+        },
+      },
+    });
     const { rows } = await db.execute<{ collected: string }>(sql`
       SELECT ${collectedAmountSql("pt")} AS collected
       FROM (VALUES
@@ -93,7 +137,12 @@ describe("revenue report", () => {
     expect(byProcessor).toBeCloseTo(gross, 0);
     expect(data.kpis.netRevenueUsd).toEqual(data.kpis.afterFeesUsd);
     expect(data.kpis.mrrUsd.value).toBe(data.mrrBridge?.closingMrrUsd);
-    expect(sum(data.collectionsTrend?.series.find(({ key }) => key === "netRevenueUsd")?.values ?? [])).toBeCloseTo(data.kpis.netRevenueUsd.value, 0);
+    expect(
+      sum(
+        data.collectionsTrend?.series.find(({ key }) => key === "netRevenueUsd")
+          ?.values ?? [],
+      ),
+    ).toBeCloseTo(data.kpis.netRevenueUsd.value, 0);
     expect(data.fxRates.every(({ usdRate }) => usdRate > 0)).toBe(true);
     const [mrr, active] = data.mrrTrend.series;
     expect(mrr?.values.length).toBe(data.mrrTrend.buckets.length);
@@ -131,14 +180,22 @@ describe("revenue report", () => {
       0,
     );
     expect(
-      sum(rows.map((r) => r.alertRefundsUsd + r.protectiveRefundsUsd + r.otherRefundsUsd)),
+      sum(
+        rows.map(
+          (r) => r.alertRefundsUsd + r.protectiveRefundsUsd + r.otherRefundsUsd,
+        ),
+      ),
     ).toBeCloseTo(data.kpis.refundsUsd.value, 0);
     expect(sum(rows.map((r) => r.processingFeesUsd))).toBeCloseTo(
       data.kpis.processingFeesUsd.value,
       0,
     );
     expect(
-      sum(rows.map((r) => r.disputeFeesUsd + r.alertRefundsUsd + r.chargebacksUsd)),
+      sum(
+        rows.map(
+          (r) => r.disputeFeesUsd + r.alertRefundsUsd + r.chargebacksUsd,
+        ),
+      ),
     ).toBeCloseTo(data.kpis.disputeCostsUsd.value, 0);
     for (const r of rows) {
       expect(r.afterFeesUsd).toBeCloseTo(

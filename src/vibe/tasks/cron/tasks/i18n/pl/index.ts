@@ -71,12 +71,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Lista zadań Cron",
-    titleShort: "Zadania cron",
-    description: "Pobierz listę zadań cron z opcjonalnym filtrowaniem",
+    title: "Wyświetl zaplanowane zadania",
+    titleShort: "Zaplanowane zadania",
+    description: "Sprawdź zaplanowane zadania i godziny ich uruchomienia",
     container: {
-      title: "Lista zadań Cron",
-      description: "Filtruj i wyświetlaj zadania cron",
+      title: "Zaplanowane zadania",
+      description: "Sprawdź zaplanowane zadania i godziny ich uruchomienia",
     },
     fields: {
       status: {
@@ -232,10 +232,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Wprowadź ID zadania...",
       },
       routeId: {
-        label: "Alias punktu końcowego",
-        description:
-          "Identyfikator obsługi: nazwa zadania, alias endpointu lub 'cron-steps'",
-        placeholder: "Wprowadź ID trasy...",
+        label: "Działanie do wykonania",
+        description: "Szukaj działania według nazwy lub aliasu",
+        placeholder: "Wybierz działanie",
       },
       displayName: {
         label: "Nazwa wyświetlana",
@@ -396,7 +395,8 @@ export const translations: typeof enTranslations = {
       prev: "Poprzednia",
       next: "Następna",
     },
-    title: "Zadania Cron",
+    title: "Zaplanowane zadania",
+    resultCount: "Zaplanowane zadania: {{count}}",
     loading: "Ładowanie zadań...",
     header: {
       stats: "Statystyki",

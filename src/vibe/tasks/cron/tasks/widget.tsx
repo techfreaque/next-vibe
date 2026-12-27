@@ -250,15 +250,6 @@ function TaskRow({
           <Span className="font-semibold text-sm [overflow-wrap:anywhere]">
             {task.displayName}
           </Span>
-          {/* routeId badge */}
-          <Span
-            className={cn(
-              "min-w-0 px-1.5 py-0.5 rounded text-xs font-mono [overflow-wrap:anywhere]",
-              "bg-muted text-muted-foreground",
-            )}
-          >
-            {task.routeId}
-          </Span>
           {/* System vs user owner chip */}
           {task.owner.type === "system" ? (
             <Span className="px-1.5 py-0.5 rounded text-xs font-medium bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300">
@@ -412,7 +403,7 @@ function FilterTab({
   onClick,
 }: {
   label: string;
-  count: number;
+  count?: number;
   active: boolean;
   onClick: () => void;
 }): React.JSX.Element {
@@ -431,16 +422,18 @@ function FilterTab({
       aria-pressed={active}
     >
       {label}
-      <Span
-        className={cn(
-          "inline-flex items-center justify-center min-w-[1.125rem] h-4.5 px-1 rounded-full text-xs font-medium",
-          active
-            ? "bg-primary-foreground/20 text-primary-foreground"
-            : "bg-muted text-muted-foreground",
-        )}
-      >
-        {count}
-      </Span>
+      {count !== undefined && (
+        <Span
+          className={cn(
+            "inline-flex items-center justify-center min-w-[1.125rem] h-4.5 px-1 rounded-full text-xs font-medium",
+            active
+              ? "bg-primary-foreground/20 text-primary-foreground"
+              : "bg-muted text-muted-foreground",
+          )}
+        >
+          {count}
+        </Span>
+      )}
     </Button>
   );
 }
@@ -1114,6 +1107,14 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
     activeStatusTab !== "ALL"
   );
 
+  const firstRun =
+    !!data &&
+    !isLoading &&
+    !hasError &&
+    !hasFilters &&
+    offset === 0 &&
+    totalTasks === 0;
+
   const changePage = (newOffset: number): void => {
     handleClearSelection();
     form.setValue("offset", String(newOffset), { shouldDirty: true });
@@ -1127,10 +1128,12 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
         size="page"
         title={t("widget.title")}
         backButton={<NavigateButtonWidget field={children.backButton} />}
-        titleAccessory={
-          <Span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full flex-shrink-0">
-            {totalTasks}
-          </Span>
+        subtitle={
+          data
+            ? t("widget.resultCount", {
+                count: data.totalTasks.toLocaleString(stableIntlLocale(locale)),
+              })
+            : undefined
         }
         actions={
           <Div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -1198,19 +1201,21 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </Button>
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              className="h-8 px-2.5 gap-1.5 text-xs"
-              onClick={handleCreate}
-              aria-label={t("widget.header.create")}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <Span className="hidden sm:inline">
-                {t("widget.header.create")}
-              </Span>
-            </Button>
+            {!firstRun && (
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                className="h-8 px-2.5 gap-1.5 text-xs"
+                onClick={handleCreate}
+                aria-label={t("widget.header.create")}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <Span className="hidden sm:inline">
+                  {t("widget.header.create")}
+                </Span>
+              </Button>
+            )}
           </Div>
         }
       />
@@ -1221,7 +1226,7 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
           <FilterTab
             key={tab.key}
             label={t(tab.labelKey)}
-            count={tab.count}
+            count={data ? tab.count : undefined}
             active={activeStatusTab === tab.key}
             onClick={() => handleStatusTabChange(tab.key)}
           />
@@ -1231,19 +1236,19 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
         <Div className="w-px bg-border mx-1 self-stretch" />
         <FilterTab
           label={t("widget.filter.visible")}
-          count={countsByHidden?.visible ?? 0}
+          count={countsByHidden?.visible}
           active={activeHiddenFilter === CronTaskHiddenFilter.VISIBLE}
           onClick={() => handleHiddenFilterChange(CronTaskHiddenFilter.VISIBLE)}
         />
         <FilterTab
           label={t("widget.filter.hiddenOnly")}
-          count={countsByHidden?.hidden ?? 0}
+          count={countsByHidden?.hidden}
           active={activeHiddenFilter === CronTaskHiddenFilter.HIDDEN}
           onClick={() => handleHiddenFilterChange(CronTaskHiddenFilter.HIDDEN)}
         />
         <FilterTab
           label={t("widget.filter.allTasks")}
-          count={countsByHidden?.all ?? 0}
+          count={countsByHidden?.all}
           active={activeHiddenFilter === CronTaskHiddenFilter.ALL}
           onClick={() => handleHiddenFilterChange(CronTaskHiddenFilter.ALL)}
         />

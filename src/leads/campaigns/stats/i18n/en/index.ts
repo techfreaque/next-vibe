@@ -168,8 +168,8 @@ export const translations = {
     queue: {
       oldestBiggest:
         "{{emails}} leads. Biggest backlog: {{journey}} ({{count}} emails)",
-      stuckClaims: "Stuck send claims",
-      stuckClaimsHint: "Claimed over 1h ago, never confirmed",
+      stuckClaims: "Stalled sends",
+      stuckClaimsHint: "Sending started, but delivery has yet to be confirmed.",
       stuckDaysHint: "Due since {{when}}",
       stuckDays: "Oldest due, days",
       nothingScheduled: "Nothing scheduled",

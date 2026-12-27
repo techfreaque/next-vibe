@@ -19,6 +19,16 @@ export const translations: typeof enTranslations = {
     description: "सूची के लिए फ़ोल्डर पाथ (डिफ़ॉल्ट INBOX)",
     placeholder: "INBOX",
   },
+  widget: {
+    allFolders: "सभी फ़ोल्डर",
+    empty: "इस फ़ोल्डर में कोई संदेश नहीं है",
+    noSubject: "कोई विषय नहीं",
+    unread: "नहीं पढ़ा",
+    markRead: "पढ़ा हुआ चिह्नित करें",
+    markUnread: "नहीं पढ़ा चिह्नित करें",
+    moveTo: "दूसरे फ़ोल्डर में ले जाएँ",
+  },
+
   messages: {
     label: "मैसेज",
     uid: {

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -24,15 +24,31 @@ export async function removeNewsletterSubscription(
   logger: EndpointLogger,
 ): Promise<ResponseType<AdminRemoveOutput>> {
   const { t } = scopedTranslation.scopedT(locale);
+  if (!data.email && !data.subscriptionId) {
+    return fail({
+      message: t("emailRequired"),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+  }
   try {
     const [subscription] = await db
       .select({
+        id: newsletterSubscriptions.id,
         email: newsletterSubscriptions.email,
         status: newsletterSubscriptions.status,
         marketingConsent: newsletterSubscriptions.marketingConsent,
       })
       .from(newsletterSubscriptions)
-      .where(eq(newsletterSubscriptions.id, data.subscriptionId))
+      .where(
+        and(
+          data.subscriptionId
+            ? eq(newsletterSubscriptions.id, data.subscriptionId)
+            : undefined,
+          data.email
+            ? eq(newsletterSubscriptions.email, data.email)
+            : undefined,
+        ),
+      )
       .limit(1);
     if (!subscription) {
       return fail({
@@ -51,7 +67,7 @@ export async function removeNewsletterSubscription(
       email: subscription.email,
       locale,
       logger,
-      subscriptionId: data.subscriptionId,
+      subscriptionId: subscription.id,
     });
     return success({
       preview: false,

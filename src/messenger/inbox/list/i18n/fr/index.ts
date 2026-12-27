@@ -23,6 +23,16 @@ export const translations: typeof enTranslations = {
     placeholder: "INBOX",
   },
 
+  widget: {
+    allFolders: "Tous les dossiers",
+    empty: "Ce dossier ne contient aucun message",
+    noSubject: "Sans objet",
+    unread: "Non lu",
+    markRead: "Marquer comme lu",
+    markUnread: "Marquer comme non lu",
+    moveTo: "Déplacer vers un dossier",
+  },
+
   messages: {
     label: "Messages",
     uid: { label: "UID" },

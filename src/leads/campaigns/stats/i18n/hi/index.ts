@@ -165,8 +165,8 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "{{emails}} लीड। सबसे बड़ा बैकलॉग: {{journey}} ({{count}} ईमेल)",
-      stuckClaims: "अटके सेंड क्लेम",
-      stuckClaimsHint: "1 घंटे से ज़्यादा पहले क्लेम हुए, कभी पुष्टि नहीं हुई",
+      stuckClaims: "अटके ईमेल",
+      stuckClaimsHint: "भेजने की प्रक्रिया शुरू हुई थी, लेकिन पुष्टि अब तक नहीं मिली है।",
       stuckDaysHint: "{{when}} से देय",
       stuckDays: "सबसे पुराना देय, दिन",
       nothingScheduled: "कुछ शेड्यूल नहीं",

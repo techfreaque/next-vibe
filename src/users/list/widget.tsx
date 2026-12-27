@@ -39,6 +39,7 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { useSearchParams } from "next-vibe/ui/hooks/use-navigation";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
@@ -68,7 +69,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import type React from "react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useState } from "react";
 
 import { ChannelType } from "@/leads/growth/enum";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
@@ -715,6 +716,7 @@ export function UsersListContainer({
   const { endpointMutations } = useWidgetContext();
   const searchId = useId();
   const collectionPage = useCollectionPage();
+  const searchParams = useSearchParams();
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
   const responseOnly = useWidgetResponseOnly();
@@ -743,14 +745,15 @@ export function UsersListContainer({
   const [humansMode, setHumansMode] = useState<
     "applied" | "searching" | "manual"
   >(() =>
-    isPickerMode || form.getValues("audience") !== undefined
+    !collectionPage ||
+    isPickerMode ||
+    searchParams.has("arg.audience") ||
+    form.getValues("audience") === UsersAudience.ALL
       ? "manual"
       : (form.getValues("search") ?? "").trim()
         ? "searching"
         : "applied",
   );
-  const humansRefetch = useRef(false);
-  const humansSeeded = useRef(false);
 
   const sortBy: SortFieldValue =
     form.watch("sortBy") ?? UserListSortField.CREATED_AT;
@@ -918,23 +921,6 @@ export function UsersListContainer({
   const audience = form.watch("audience");
   const watchedAccountState = form.watch("accountState");
   const accountState = watchedAccountState ?? [];
-  useEffect(() => {
-    if (humansSeeded.current || humansMode !== "applied") {
-      return;
-    }
-    humansSeeded.current = true;
-    if (form.getValues("audience") === undefined) {
-      humansRefetch.current = true;
-      form.setValue("audience", UsersAudience.HUMANS, { shouldDirty: true });
-    }
-  }, [humansMode, form]);
-  // The first read starts before the default lands; refetch once it settles.
-  useEffect(() => {
-    if (humansRefetch.current && data && onSubmit) {
-      humansRefetch.current = false;
-      onSubmit();
-    }
-  }, [data, onSubmit]);
   const syncHumansWithSearch = useCallback(
     (value: string): void => {
       const searching = value.trim().length > 0;

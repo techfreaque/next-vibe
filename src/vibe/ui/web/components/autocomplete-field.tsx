@@ -60,6 +60,7 @@ export interface AutocompleteFieldProps {
   allowCustom?: boolean;
   disabled?: boolean;
   name?: string;
+  "aria-label"?: string;
   className?: string;
 }
 
@@ -74,6 +75,7 @@ export function AutocompleteField({
   disabled = false,
   className,
   name,
+  "aria-label": ariaLabel,
 }: AutocompleteFieldProps): JSX.Element {
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
@@ -154,6 +156,7 @@ export function AutocompleteField({
             <Button
               variant="outline"
               role="combobox"
+              aria-label={ariaLabel}
               aria-expanded={open}
               aria-controls="autocomplete-listbox"
               className={cn(
@@ -192,7 +195,7 @@ export function AutocompleteField({
           )}
         </div>
         <PopoverContent className="w-full p-0" align="start">
-          <Command id="autocomplete-listbox">
+          <Command id="autocomplete-listbox" shouldFilter={false}>
             <div className="flex items-center border-b px-3">
               <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
               <CommandInput

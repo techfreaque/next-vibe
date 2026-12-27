@@ -197,51 +197,51 @@ export const category: CategoryDefinition = {
     },
     "task-list": {
       en: {
-        title: "Cron tasks",
+        title: "Scheduled jobs",
         description:
           "Review scheduled jobs, their next runs and current status.",
       },
       de: {
-        title: "Cron-Aufgaben",
+        title: "Geplante Aufgaben",
         description:
           "Zeitgesteuerte Aufgaben, nächste Ausführungen und Status prüfen.",
       },
       pl: {
-        title: "Zadania cron",
+        title: "Zaplanowane zadania",
         description:
           "Sprawdź zadania cykliczne, terminy uruchomień i ich status.",
       },
       es: {
-        title: "Tareas cron",
+        title: "Tareas programadas",
         description:
           "Consulta las tareas programadas, su próxima ejecución y su estado.",
       },
       fr: {
-        title: "Tâches cron",
+        title: "Tâches planifiées",
         description:
           "Consultez les tâches planifiées, leur prochaine exécution et leur état.",
       },
       it: {
-        title: "Attività cron",
+        title: "Attività pianificate",
         description:
           "Controlla le attività pianificate, le prossime esecuzioni e il loro stato.",
       },
       sk: {
-        title: "Úlohy cron",
+        title: "Naplánované úlohy",
         description:
           "Skontrolujte naplánované úlohy, najbližšie spustenia a ich stav.",
       },
       hi: {
-        title: "क्रॉन टास्क",
+        title: "शेड्यूल किए गए काम",
         description: "देखें कि तय समय वाले काम कब चलेंगे और उनकी स्थिति क्या है।",
       },
       pt: {
-        title: "Tarefas cron",
+        title: "Tarefas agendadas",
         description:
           "Confira as tarefas agendadas, as próximas execuções e o status de cada uma.",
       },
       id: {
-        title: "Tugas cron",
+        title: "Tugas terjadwal",
         description:
           "Lihat tugas terjadwal, waktu eksekusi berikutnya, dan statusnya.",
       },

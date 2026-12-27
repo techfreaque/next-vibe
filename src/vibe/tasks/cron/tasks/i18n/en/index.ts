@@ -67,12 +67,12 @@ export const translations = {
     },
   },
   get: {
-    title: "List Cron Tasks",
-    titleShort: "Cron Tasks",
-    description: "Retrieve a list of cron tasks with optional filtering",
+    title: "Browse scheduled jobs",
+    titleShort: "Scheduled jobs",
+    description: "Find scheduled jobs and review when they run",
     container: {
-      title: "Cron Tasks List",
-      description: "Filter and view cron tasks",
+      title: "Scheduled jobs",
+      description: "Find scheduled jobs and review when they run",
     },
     fields: {
       status: {
@@ -228,10 +228,9 @@ export const translations = {
         placeholder: "Enter task ID...",
       },
       routeId: {
-        label: "Endpoint alias",
-        description:
-          "Handler identifier: task name, endpoint alias, or 'cron-steps'",
-        placeholder: "Enter route ID...",
+        label: "Action to run",
+        description: "Search for an action by name or alias",
+        placeholder: "Choose an action",
       },
       displayName: {
         label: "Display name",
@@ -390,7 +389,8 @@ export const translations = {
       prev: "Previous",
       next: "Next",
     },
-    title: "Cron Tasks",
+    title: "Scheduled jobs",
+    resultCount: "Scheduled jobs: {{count}}",
     loading: "Loading tasks...",
     header: {
       stats: "Stats",

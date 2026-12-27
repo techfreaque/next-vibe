@@ -23,6 +23,16 @@ export const translations: typeof enTranslations = {
     placeholder: "INBOX",
   },
 
+  widget: {
+    allFolders: "Všetky priečinky",
+    empty: "V tomto priečinku nie sú žiadne správy",
+    noSubject: "Bez predmetu",
+    unread: "Neprečítaná",
+    markRead: "Označiť ako prečítanú",
+    markUnread: "Označiť ako neprečítanú",
+    moveTo: "Presunúť do priečinka",
+  },
+
   messages: {
     label: "Správy",
     uid: { label: "UID" },

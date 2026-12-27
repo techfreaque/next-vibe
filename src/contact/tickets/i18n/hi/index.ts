@@ -226,7 +226,9 @@ export const translations: typeof enTranslations = {
     shipped: "आपकी रिपोर्ट “{{title}}” से जुड़ा बदलाव अब उपलब्ध है।",
     credited: "आपके फ़ीडबैक के लिए +{{amount}} क्रेडिट। धन्यवाद!",
     save: "फ़ीडबैक की जानकारी सेव करें",
-    taskIdHint: "हर लाइन में एक प्रोजेक्ट टास्क ID लिखें।",
+    linkTask: "काम लिंक करें",
+    unlinkTask: "“{{title}}” का लिंक हटाएँ",
+    unavailableTask: "काम उपलब्ध नहीं है",
     empty: "कोई नहीं",
   },
 
@@ -423,6 +425,7 @@ export const translations: typeof enTranslations = {
     downstreamDelay: "आगे की डिलीवरी में देरी हुई",
   },
   widget: {
+    exportConversation: "ग्राहक से हुई बातचीत डाउनलोड करें",
     attachedChat: "संलग्न चैट (यूज़र ने साझा की)",
     attachedChatFiles: "संलग्न फ़ाइलें",
     customerSupportActivity: "सहायता अनुरोध",

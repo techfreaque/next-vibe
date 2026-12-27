@@ -453,7 +453,7 @@ export const translations = {
     bySource: "By Source",
     byCountry: "By Country",
     byCampaignStage: "By Campaign Stage",
-    topPerformingCampaigns: "Top Performing Campaigns",
+    topPerformingCampaigns: "Campaign stages by conversions",
     topSources: "Top Sources",
     viewAll: "View all",
     recentActivity: "Recent Activity",

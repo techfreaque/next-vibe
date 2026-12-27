@@ -27,6 +27,7 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type React from "react";
 
+import { formatFinanceAlertSource } from "../alert-display";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -219,7 +220,9 @@ export function FinanceIngestContainer({
             <Div className="flex flex-col gap-2">
               {result.alerts.map((a) => (
                 <Div key={`${a.type}-${a.subject}`} className="flex flex-col">
-                  <Span className="text-sm">{a.message}</Span>
+                  <Span className="text-sm">
+                    {formatFinanceAlertSource(a.message, t)}
+                  </Span>
                   <Span className="text-xs text-muted-foreground">
                     {a.delivery}
                   </Span>

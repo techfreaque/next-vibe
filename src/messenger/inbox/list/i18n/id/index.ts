@@ -22,6 +22,16 @@ export const translations: typeof enTranslations = {
     placeholder: "INBOX",
   },
 
+  widget: {
+    allFolders: "Semua folder",
+    empty: "Tidak ada pesan di folder ini",
+    noSubject: "Tanpa subjek",
+    unread: "Belum dibaca",
+    markRead: "Tandai sudah dibaca",
+    markUnread: "Tandai belum dibaca",
+    moveTo: "Pindahkan ke folder",
+  },
+
   messages: {
     label: "Pesan",
     uid: { label: "UID" },

@@ -20,6 +20,16 @@ export const translations = {
     placeholder: "INBOX",
   },
 
+  widget: {
+    allFolders: "All folders",
+    empty: "No messages in this folder",
+    noSubject: "No subject",
+    unread: "Unread",
+    markRead: "Mark as read",
+    markUnread: "Mark as unread",
+    moveTo: "Move to folder",
+  },
+
   messages: {
     label: "Messages",
     uid: { label: "UID" },

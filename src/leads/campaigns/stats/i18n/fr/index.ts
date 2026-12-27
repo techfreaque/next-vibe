@@ -174,8 +174,8 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "{{emails}} leads. Plus gros retard : {{journey}} ({{count}} e-mails)",
-      stuckClaims: "Réservations d'envoi bloquées",
-      stuckClaimsHint: "Réservées il y a plus d'1 h, jamais confirmées",
+      stuckClaims: "Envois bloqués",
+      stuckClaimsHint: "L’envoi a commencé, mais reste sans confirmation.",
       stuckDaysHint: "Dû depuis {{when}}",
       stuckDays: "Plus ancien dû, jours",
       nothingScheduled: "Rien de planifié",

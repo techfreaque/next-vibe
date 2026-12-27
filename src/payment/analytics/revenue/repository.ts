@@ -117,7 +117,9 @@ function paymentsCte(filters: RevenueFilters): SQL {
     WITH pa AS (
       SELECT * FROM (
         SELECT
-          pt.id, pt.user_id, COALESCE(cash.amount, pt.amount::numeric) AS amount, pt.currency,
+          pt.id, pt.user_id,
+          COALESCE(pt.user_id::text, 'deleted:' || pt.deleted_user_ref) AS payer_key,
+          COALESCE(cash.amount, pt.amount::numeric) AS amount, pt.currency,
           pt.status, pt.provider, pt.mode, pt.created_at AS at,
           pt.provider_payment_intent_id AS intent,
           pt.provider_session_id AS checkout_id, pt.provider_invoice_id AS invoice_id,
@@ -520,11 +522,11 @@ export class RevenueReportRepository {
         }
       >(sql`${paymentsCte(filters)}, paid_window AS (
         SELECT at >= ${from} AS current, ${bucketSql(sql.raw("at"), win.bucket)} AS bucket,
-          kind, provider, usd, user_id FROM pa
+          kind, provider, usd, payer_key FROM pa
         WHERE paid AND at >= ${first} AND at < ${to}
       )
       SELECT current, grouping(bucket) = 1 AS total, grouping(kind) = 1 AS "byCustomerBucket", bucket,
-        sum(usd) AS revenue, count(DISTINCT user_id) AS payers
+        sum(usd) AS revenue, count(DISTINCT payer_key) AS payers
       FROM paid_window
       GROUP BY GROUPING SETS ((current), (current, bucket), (current, bucket, kind, provider))`),
       includeRefunds
@@ -643,7 +645,7 @@ export class RevenueReportRepository {
       }
     >(sql`${cte}
       SELECT
-        (SELECT count(DISTINCT user_id) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS paying,
+        (SELECT count(DISTINCT payer_key) FROM pa WHERE paid AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS paying,
         (SELECT count(*) FROM pa WHERE paid AND kind = 'renewal' AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS renewals,
         (SELECT count(*) FROM pa WHERE paid AND kind = 'newSubscription' AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS first,
         (SELECT count(*) FROM pa WHERE paid AND kind = 'pack' AND at >= ${utcTs(start)} AND at < ${utcTs(end)}) AS packs,
@@ -972,7 +974,7 @@ export class RevenueReportRepository {
         sum(d.usd) FILTER (WHERE d.paid AND d.at >= ${from} AND d.at < ${to}) AS usd,
         sum(d.amount) FILTER (WHERE d.paid AND d.at >= ${from} AND d.at < ${to}) AS amount,
         count(*) FILTER (WHERE d.paid AND d.at >= ${from} AND d.at < ${to}) AS payments,
-        count(DISTINCT d.user_id) FILTER (WHERE d.paid AND d.at >= ${from} AND d.at < ${to}) AS customers,
+        count(DISTINCT d.payer_key) FILTER (WHERE d.paid AND d.at >= ${from} AND d.at < ${to}) AS customers,
         count(*) FILTER (WHERE d.status = ${PaymentStatus.FAILED} AND d.at >= ${from} AND d.at < ${to}) AS failed,
         sum(r.refund) AS refunds
       FROM d

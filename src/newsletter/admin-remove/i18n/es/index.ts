@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   failed: "No se pudo dar de baja la suscripción.",
   missing: "No se encontró la suscripción.",
   complete: "Ha terminado la comprobación de la baja.",
+  email: "Correo del suscriptor",
+  emailRequired: "Introduce el correo del suscriptor.",
   subscriptionId: "ID de la suscripción",
   dryRun: "Simulación",
   dryRunHelp: "Comprueba qué ocurriría sin modificar la suscripción.",

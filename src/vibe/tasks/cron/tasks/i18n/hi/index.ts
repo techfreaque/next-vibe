@@ -68,12 +68,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Cron टास्क की लिस्ट",
-    titleShort: "Cron टास्क",
-    description: "वैकल्पिक फ़िल्टर के साथ cron टास्क की लिस्ट पाएँ",
+    title: "शेड्यूल किए गए काम देखें",
+    titleShort: "शेड्यूल किए गए काम",
+    description: "देखें कि कौन-से काम कब चलेंगे",
     container: {
-      title: "Cron टास्क लिस्ट",
-      description: "cron टास्क फ़िल्टर करें और देखें",
+      title: "शेड्यूल किए गए काम",
+      description: "देखें कि कौन-से काम कब चलेंगे",
     },
     fields: {
       status: {
@@ -227,10 +227,9 @@ export const translations: typeof enTranslations = {
         placeholder: "टास्क ID डालें...",
       },
       routeId: {
-        label: "एंडपॉइंट अलायस",
-        description:
-          "हैंडलर की पहचान: टास्क का नाम, endpoint alias, या 'cron-steps'",
-        placeholder: "रूट ID डालें...",
+        label: "चलाया जाने वाला काम",
+        description: "काम के नाम या छोटे नाम से खोजें",
+        placeholder: "काम चुनें",
       },
       displayName: {
         label: "डिस्प्ले नाम",
@@ -388,7 +387,8 @@ export const translations: typeof enTranslations = {
       prev: "पिछला",
       next: "अगला",
     },
-    title: "Cron टास्क",
+    title: "शेड्यूल किए गए काम",
+    resultCount: "शेड्यूल किए गए काम: {{count}}",
     loading: "टास्क लोड हो रहे हैं...",
     header: {
       stats: "स्टैट्स",

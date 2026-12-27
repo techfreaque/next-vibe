@@ -70,13 +70,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Elenco delle attività Cron",
-    titleShort: "Attività cron",
-    description:
-      "Recuperare un elenco di attività di cron con filtro opzionale",
+    title: "Mostra le attività pianificate",
+    titleShort: "Attività pianificate",
+    description: "Consulta le attività pianificate e i loro orari",
     container: {
-      title: "Elenco delle attività Cron",
-      description: "Filtra e visualizza le attività del cron",
+      title: "Attività pianificate",
+      description: "Consulta le attività pianificate e i loro orari",
     },
     fields: {
       status: {
@@ -238,10 +237,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Inserire l'attività ID...",
       },
       routeId: {
-        label: "Alias dell’endpoint",
-        description:
-          "Identificazione del manubrio: nome dell'attività, alias endpoint o 'cron-steps'",
-        placeholder: "Inserire il percorso ID...",
+        label: "Azione da eseguire",
+        description: "Cerca un’azione per nome o alias",
+        placeholder: "Scegli un’azione",
       },
       displayName: {
         label: "Nome visualizzato",
@@ -404,7 +402,8 @@ export const translations: typeof enTranslations = {
       prev: "Precedente",
       next: "Avanti",
     },
-    title: "Attività cron",
+    title: "Attività pianificate",
+    resultCount: "Attività pianificate: {{count}}",
     loading: "Caricamento in corso...",
     header: {
       stats: "Stat",

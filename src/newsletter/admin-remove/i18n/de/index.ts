@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   failed: "Das Abo konnte nicht abgemeldet werden.",
   missing: "Das Abo wurde nicht gefunden.",
   complete: "Die Prüfung der Newsletter-Abmeldung ist abgeschlossen.",
+  email: "E-Mail-Adresse des Abonnenten",
+  emailRequired: "Gib die E-Mail-Adresse des Abonnenten ein.",
   subscriptionId: "Abo-ID",
   dryRun: "Probelauf",
   dryRunHelp: "Prüfen Sie die Abmeldung, ohne das Abo zu ändern.",

@@ -64,7 +64,6 @@ export function TaskListWidget(): JSX.Element {
   const open = (task: Task): void => {
     if (onPick) {
       onPick({ id: task.id, title: task.title });
-      navigation.pop();
       return;
     }
     void import("../[taskId]/get/definition").then((def) =>

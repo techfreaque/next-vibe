@@ -174,8 +174,8 @@ export const translations: typeof enTranslations = {
     queue: {
       oldestBiggest:
         "{{emails}} leads. Maior fila: {{journey}} ({{count}} e-mails)",
-      stuckClaims: "Envios reservados sem confirmação",
-      stuckClaimsHint: "Reservados há mais de 1 h e ainda sem confirmação",
+      stuckClaims: "Envios parados",
+      stuckClaimsHint: "O envio foi iniciado e ainda está sem confirmação.",
       stuckDaysHint: "Aguardando envio desde {{when}}",
       stuckDays: "Atraso mais antigo (dias)",
       nothingScheduled: "Sem agendamento",

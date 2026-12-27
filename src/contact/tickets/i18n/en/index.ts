@@ -226,7 +226,9 @@ export const translations = {
     shipped: "The change for your report “{{title}}” is live.",
     credited: "+{{amount}} credits for your feedback. Thank you!",
     save: "Save feedback details",
-    taskIdHint: "Enter one Projects task ID per line.",
+    linkTask: "Link a task",
+    unlinkTask: "Unlink {{title}}",
+    unavailableTask: "Unavailable task",
     empty: "None",
   },
 
@@ -424,6 +426,7 @@ export const translations = {
     downstreamDelay: "Downstream delivery delayed",
   },
   widget: {
+    exportConversation: "Download customer conversation",
     attachedChat: "Attached chat (shared by the user)",
     attachedChatFiles: "Attachments",
     customerSupportActivity: "Support tickets",

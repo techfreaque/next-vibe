@@ -58,6 +58,7 @@ export class InboxListRepository {
       }
 
       return success({
+        mailbox: { accountId: data.accountId, folderPath: data.folderPath },
         messages: result.data.map((msg) => ({
           uid: msg.uid,
           messageId: msg.messageId,

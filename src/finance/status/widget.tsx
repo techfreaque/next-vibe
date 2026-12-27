@@ -36,6 +36,7 @@ import {
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
+import { formatFinanceAlertSource } from "../alert-display";
 import { FINANCE_CONFIG } from "../config";
 import { FinanceSource } from "../enum";
 import { dayKey, startOfUtcDay } from "../logic";
@@ -507,7 +508,9 @@ export function FinanceStatusWidget(): JSX.Element {
                       {when(a.createdAt)}
                     </Span>
                   </Div>
-                  <Span className="text-sm">{a.message}</Span>
+                  <Span className="text-sm">
+                    {formatFinanceAlertSource(a.message, t)}
+                  </Span>
                   <Span className="text-xs text-muted-foreground">
                     {a.delivery}
                   </Span>

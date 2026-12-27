@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "Cron-Aufgaben auflisten",
-    titleShort: "Cron-Tasks",
-    description: "Liste der Cron-Aufgaben mit optionaler Filterung abrufen",
+    title: "Geplante Aufgaben anzeigen",
+    titleShort: "Geplante Aufgaben",
+    description: "Geplante Aufgaben und ihre Ausführungszeiten ansehen",
     container: {
-      title: "Cron-Aufgaben Liste",
-      description: "Cron-Aufgaben filtern und anzeigen",
+      title: "Geplante Aufgaben",
+      description: "Geplante Aufgaben und ihre Ausführungszeiten ansehen",
     },
     fields: {
       status: {
@@ -238,10 +238,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Task-ID eingeben...",
       },
       routeId: {
-        label: "Endpunkt-Alias",
-        description:
-          "Handler-Bezeichner: Aufgabenname, Endpunktalias oder 'cron-steps'",
-        placeholder: "Route-ID eingeben...",
+        label: "Aktion für diese Aufgabe",
+        description: "Suche nach dem Namen oder Kürzel der Aktion",
+        placeholder: "Aktion auswählen",
       },
       displayName: {
         label: "Anzeigename",
@@ -402,7 +401,8 @@ export const translations: typeof enTranslations = {
       prev: "Zurück",
       next: "Weiter",
     },
-    title: "Cron-Aufgaben",
+    title: "Geplante Aufgaben",
+    resultCount: "Geplante Aufgaben: {{count}}",
     loading: "Aufgaben werden geladen...",
     header: {
       stats: "Statistiken",

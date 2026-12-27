@@ -309,6 +309,14 @@ export class LeadStatsRepository {
     return conditions.length > 0 ? and(...conditions) : undefined;
   }
 
+  private static countStatus(
+    status: (typeof LeadStatus)[keyof typeof LeadStatus],
+  ): SQL<number> {
+    return sql<number>`count(*) filter (where ${eq(leads.status, status)})`.mapWith(
+      Number,
+    );
+  }
+
   /**
    * Get current period metrics with real database queries
    */
@@ -326,113 +334,39 @@ export class LeadStatsRepository {
       | "topPerformingSources"
     >
   > {
-    // Get basic counts
-    const totalLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(whereConditions);
-
-    const activeLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(
-              whereConditions,
-              notInArray(leads.status, [
-                LeadStatus.UNSUBSCRIBED,
-                LeadStatus.BOUNCED,
-                LeadStatus.INVALID,
-              ]),
-            )
-          : notInArray(leads.status, [
-              LeadStatus.UNSUBSCRIBED,
-              LeadStatus.BOUNCED,
-              LeadStatus.INVALID,
-            ]),
-      );
-
-    const campaignRunningLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(whereConditions, eq(leads.status, LeadStatus.CAMPAIGN_RUNNING))
-          : eq(leads.status, LeadStatus.CAMPAIGN_RUNNING),
-      );
-
-    const websiteUserLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(whereConditions, eq(leads.status, LeadStatus.WEBSITE_USER))
-          : eq(leads.status, LeadStatus.WEBSITE_USER),
-      );
-
-    const newsletterSubscriberLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(
-              whereConditions,
-              eq(leads.status, LeadStatus.NEWSLETTER_SUBSCRIBER),
-            )
-          : eq(leads.status, LeadStatus.NEWSLETTER_SUBSCRIBER),
-      );
-
-    const signedUpLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(whereConditions, eq(leads.status, LeadStatus.SIGNED_UP))
-          : eq(leads.status, LeadStatus.SIGNED_UP),
-      );
-
-    const subscriptionConfirmedLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(
-              whereConditions,
-              eq(leads.status, LeadStatus.SUBSCRIPTION_CONFIRMED),
-            )
-          : eq(leads.status, LeadStatus.SUBSCRIPTION_CONFIRMED),
-      );
-
-    const unsubscribedLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(whereConditions, eq(leads.status, LeadStatus.UNSUBSCRIBED))
-          : eq(leads.status, LeadStatus.UNSUBSCRIBED),
-      );
-
-    const bouncedLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(whereConditions, eq(leads.status, LeadStatus.BOUNCED))
-          : eq(leads.status, LeadStatus.BOUNCED),
-      );
-
-    const invalidLeadsResult = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(whereConditions, eq(leads.status, LeadStatus.INVALID))
-          : eq(leads.status, LeadStatus.INVALID),
-      );
-
-    // Get email metrics
-    const emailMetricsResult = await db
+    const [metrics] = await db
       .select({
+        totalLeads: count(),
+        activeLeads: sql<number>`count(*) filter (where ${notInArray(
+          leads.status,
+          [LeadStatus.UNSUBSCRIBED, LeadStatus.BOUNCED, LeadStatus.INVALID],
+        )})`.mapWith(Number),
+        campaignRunningLeads: LeadStatsRepository.countStatus(
+          LeadStatus.CAMPAIGN_RUNNING,
+        ),
+        websiteUserLeads: LeadStatsRepository.countStatus(
+          LeadStatus.WEBSITE_USER,
+        ),
+        newsletterSubscriberLeads: LeadStatsRepository.countStatus(
+          LeadStatus.NEWSLETTER_SUBSCRIBER,
+        ),
+        signedUpLeads: LeadStatsRepository.countStatus(LeadStatus.SIGNED_UP),
+        subscriptionConfirmedLeads: LeadStatsRepository.countStatus(
+          LeadStatus.SUBSCRIPTION_CONFIRMED,
+        ),
+        unsubscribedLeads: LeadStatsRepository.countStatus(
+          LeadStatus.UNSUBSCRIBED,
+        ),
+        bouncedLeads: LeadStatsRepository.countStatus(LeadStatus.BOUNCED),
+        invalidLeads: LeadStatsRepository.countStatus(LeadStatus.INVALID),
+        convertedLeads:
+          sql<number>`count(*) filter (where ${isNotNull(leads.convertedAt)})`.mapWith(
+            Number,
+          ),
+        leadsWithEmailEngagement:
+          sql<number>`count(*) filter (where ${leads.emailsOpened} > 0 OR ${leads.emailsClicked} > 0)`.mapWith(
+            Number,
+          ),
         totalEmailsSent: sql<number>`COALESCE(SUM(${leads.emailsSent}), 0)::int`,
         totalEmailsOpened: sql<number>`COALESCE(SUM(${leads.emailsOpened}), 0)::int`,
         totalEmailsClicked: sql<number>`COALESCE(SUM(${leads.emailsClicked}), 0)::int`,
@@ -440,12 +374,14 @@ export class LeadStatsRepository {
       .from(leads)
       .where(whereConditions);
 
-    const totalLeads = totalLeadsResult[0]?.count || 0;
-    const emailMetrics = emailMetricsResult[0] || {
-      totalEmailsSent: 0,
-      totalEmailsOpened: 0,
-      totalEmailsClicked: 0,
-    };
+    const {
+      totalLeads,
+      signedUpLeads,
+      subscriptionConfirmedLeads,
+      convertedLeads,
+      leadsWithEmailEngagement,
+    } = metrics;
+    const emailMetrics = metrics;
 
     // Calculate rates
     const averageEmailsPerLead =
@@ -459,56 +395,25 @@ export class LeadStatsRepository {
         ? emailMetrics.totalEmailsClicked / emailMetrics.totalEmailsSent
         : 0;
 
-    const signedUpLeads = signedUpLeadsResult[0]?.count || 0;
-    const subscriptionConfirmedLeads =
-      subscriptionConfirmedLeadsResult[0]?.count || 0;
-
-    // Fix conversion rate calculation - converted means having convertedAt timestamp
-    const actualConvertedLeads = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(whereConditions, isNotNull(leads.convertedAt))
-          : isNotNull(leads.convertedAt),
-      );
-
-    const actualConverted = actualConvertedLeads[0]?.count || 0;
-
-    const conversionRate = totalLeads > 0 ? actualConverted / totalLeads : 0;
+    const conversionRate = totalLeads > 0 ? convertedLeads / totalLeads : 0;
     const signupRate = totalLeads > 0 ? signedUpLeads / totalLeads : 0;
     const subscriptionConfirmationRate =
       totalLeads > 0 ? subscriptionConfirmedLeads / totalLeads : 0;
-
-    // Calculate additional metrics
-    const leadsWithEmailEngagement = await db
-      .select({ count: count() })
-      .from(leads)
-      .where(
-        whereConditions
-          ? and(
-              whereConditions,
-              sql`(${leads.emailsOpened} > 0 OR ${leads.emailsClicked} > 0)`,
-            )
-          : sql`(${leads.emailsOpened} > 0 OR ${leads.emailsClicked} > 0)`,
-      );
-
-    const leadsWithoutEmailEngagement =
-      totalLeads - (leadsWithEmailEngagement[0]?.count || 0);
+    const leadsWithoutEmailEngagement = totalLeads - leadsWithEmailEngagement;
 
     return {
       totalLeads,
       newLeads: totalLeads, // For current period stats, new leads = total leads in the filtered period
-      activeLeads: activeLeadsResult[0]?.count || 0,
+      activeLeads: metrics.activeLeads,
       conversionRate,
       averageOpenRate:
         Math.round((averageOpenRate + Number.EPSILON) * 100) / 100,
       averageClickRate:
         Math.round((averageClickRate + Number.EPSILON) * 100) / 100,
-      campaignRunningLeads: campaignRunningLeadsResult[0]?.count || 0,
-      websiteUserLeads: websiteUserLeadsResult[0]?.count || 0,
-      newsletterSubscriberLeads: newsletterSubscriberLeadsResult[0]?.count || 0,
-      convertedLeads: actualConverted, // Use the corrected converted count
+      campaignRunningLeads: metrics.campaignRunningLeads,
+      websiteUserLeads: metrics.websiteUserLeads,
+      newsletterSubscriberLeads: metrics.newsletterSubscriberLeads,
+      convertedLeads,
       leadsByCampaignStage:
         await LeadStatsRepository.getLeadsByCampaignStage(whereConditions),
       leadsByJourneyVariant:
@@ -524,10 +429,10 @@ export class LeadStatsRepository {
       signedUpLeads,
       consultationBookedLeads: 0,
       subscriptionConfirmedLeads,
-      unsubscribedLeads: unsubscribedLeadsResult[0]?.count || 0,
-      bouncedLeads: bouncedLeadsResult[0]?.count || 0,
-      invalidLeads: invalidLeadsResult[0]?.count || 0,
-      leadsWithEmailEngagement: leadsWithEmailEngagement[0]?.count || 0,
+      unsubscribedLeads: metrics.unsubscribedLeads,
+      bouncedLeads: metrics.bouncedLeads,
+      invalidLeads: metrics.invalidLeads,
+      leadsWithEmailEngagement,
       leadsWithoutEmailEngagement,
       averageEmailEngagementScore:
         emailMetrics.totalEmailsSent > 0

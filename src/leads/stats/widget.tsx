@@ -5,9 +5,11 @@
 
 "use client";
 import { DateRangePreset } from "next-vibe/core/core-utils/stats-filtering.schema";
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import {
+  EmailCampaignStage,
   LeadSource,
   LeadSourceFilter,
   LeadStatus,
@@ -46,6 +48,7 @@ import {
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import {
   useWidgetContext,
   useWidgetForm,
@@ -157,6 +160,7 @@ function ClickableBarRow({
   max,
   onClick,
   leadsT,
+  formatRate,
 }: {
   category: LeadsTranslationKey;
   value: number;
@@ -165,6 +169,7 @@ function ClickableBarRow({
   max: number;
   onClick?: () => void;
   leadsT: ReturnType<typeof leadsScopedTranslation.scopedT>["t"];
+  formatRate: (rate: number) => string;
 }): React.JSX.Element {
   const widthPercent = `${(value / max) * 100}%`;
   return (
@@ -201,8 +206,8 @@ function ClickableBarRow({
       </Div>
       <Span className="text-xs tabular-nums w-10 text-right">{value}</Span>
       {percentage !== null && percentage !== undefined && (
-        <Span className="text-xs text-muted-foreground w-10 text-right">
-          {percentage.toFixed(0)}%
+        <Span className="text-xs text-muted-foreground w-14 shrink-0 whitespace-nowrap text-right">
+          {formatRate(percentage)}
         </Span>
       )}
       {onClick && (
@@ -219,6 +224,7 @@ function GroupedStatsSection({
   items,
   colorMap,
   leadsT,
+  formatRate,
 }: {
   title: string;
   items:
@@ -230,6 +236,7 @@ function GroupedStatsSection({
     | undefined;
   colorMap?: Record<string, string>;
   leadsT: ReturnType<typeof leadsScopedTranslation.scopedT>["t"];
+  formatRate: (rate: number) => string;
 }): React.JSX.Element | null {
   if (!items?.length) {
     return null;
@@ -249,6 +256,7 @@ function GroupedStatsSection({
             barColor={colorMap?.[item.category] ?? "hsl(var(--primary))"}
             max={max}
             leadsT={leadsT}
+            formatRate={formatRate}
           />
         ))}
       </Div>
@@ -260,12 +268,16 @@ function RawGroupedStatsSection({
   title,
   items,
   colorMap,
+  formatRate,
+  formatCategory,
 }: {
   title: string;
   items:
     | Array<{ category: string; value: number; percentage?: number }>
     | undefined;
   colorMap?: Record<string, string>;
+  formatRate: (rate: number) => string;
+  formatCategory: (category: string) => string;
 }): React.JSX.Element | null {
   if (!items?.length) {
     return null;
@@ -282,7 +294,7 @@ function RawGroupedStatsSection({
             className="flex items-center gap-2 rounded px-1 py-0.5"
           >
             <Span className="text-xs text-muted-foreground w-28 truncate flex-shrink-0">
-              {item.category}
+              {formatCategory(item.category)}
             </Span>
             <Div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
               <Div
@@ -299,8 +311,8 @@ function RawGroupedStatsSection({
               {item.value}
             </Span>
             {item.percentage !== null && item.percentage !== undefined && (
-              <Span className="text-xs text-muted-foreground w-10 text-right">
-                {item.percentage.toFixed(0)}%
+              <Span className="text-xs text-muted-foreground w-14 shrink-0 whitespace-nowrap text-right">
+                {formatRate(item.percentage)}
               </Span>
             )}
           </Div>
@@ -1132,6 +1144,7 @@ export function LeadsStatsContainer({
                     max={byStatusMax}
                     onClick={() => handleNavigateToStatus(item.category)}
                     leadsT={leadsT}
+                    formatRate={formatRate}
                   />
                 ))}
               </Div>
@@ -1157,6 +1170,7 @@ export function LeadsStatsContainer({
                     max={bySourceMax}
                     onClick={() => handleNavigateToSource(item.category)}
                     leadsT={leadsT}
+                    formatRate={formatRate}
                   />
                 ))}
               </Div>
@@ -1166,11 +1180,16 @@ export function LeadsStatsContainer({
           <RawGroupedStatsSection
             title={t("widget.byCountry")}
             items={groupedStats.byCountry}
+            formatRate={formatRate}
+            formatCategory={(country) =>
+              formatCountryDisplayName(country, locale)
+            }
           />
           <GroupedStatsSection
             title={t("widget.byCampaignStage")}
             items={groupedStats.byCampaignStage}
             leadsT={leadsT}
+            formatRate={formatRate}
           />
         </Div>
       )}
@@ -1184,7 +1203,11 @@ export function LeadsStatsContainer({
                 <Span className="w-5 text-muted-foreground text-xs">
                   {i + 1}.
                 </Span>
-                <Span className="flex-1 truncate">{campaign.campaignName}</Span>
+                <Span className="flex-1 truncate">
+                  {isValidEnumValue(EmailCampaignStage, campaign.campaignName)
+                    ? leadsT(campaign.campaignName)
+                    : campaign.campaignName}
+                </Span>
                 {campaign.openRate !== null &&
                   campaign.openRate !== undefined && (
                     <Span className="text-xs text-muted-foreground">

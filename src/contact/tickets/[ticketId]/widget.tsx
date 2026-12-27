@@ -91,7 +91,7 @@ export function isCliPlatform(platform: Platform): boolean {
 }
 
 /** Name line above a message. */
-function authorLabel(
+export function ticketMessageAuthorLabel(
   message: Pick<SupportTicketMessage, "authorType" | "authorName">,
   t: SupportTicketsT,
   audience: "customer" | "support",
@@ -153,7 +153,7 @@ export function TicketConversation<M extends ConversationMessage>({
         {messages.map((message) => (
           <Div key={message.id} className="flex flex-col">
             <Span className="font-semibold">
-              {`${authorLabel(message, t, audience)} · ${formatSimpleDate(message.createdAt, locale)}`}
+              {`${ticketMessageAuthorLabel(message, t, audience)} · ${formatSimpleDate(message.createdAt, locale)}`}
             </Span>
             <Span>{messageText(message, t)}</Span>
             {footer?.(message)}
@@ -180,7 +180,7 @@ export function TicketConversation<M extends ConversationMessage>({
           >
             <Div className="flex flex-row flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
               <Span className="text-sm font-semibold">
-                {authorLabel(message, t, audience)}
+                {ticketMessageAuthorLabel(message, t, audience)}
               </Span>
               <Span className="text-xs text-muted-foreground">
                 {formatSimpleDate(message.createdAt, locale)}
@@ -343,9 +343,7 @@ export function SupportTicketDetailWidget(): JSX.Element {
   if (isCli) {
     return (
       <Div className="flex flex-col gap-2">
-        <Span className="font-semibold">
-          {`${ticket.ticketRef} · ${ticket.title}`}
-        </Span>
+        <Span className="font-semibold">{`${ticket.ticketRef} · ${ticket.title}`}</Span>
         <Div className="flex flex-row gap-2">
           <TicketStatusPill status={ticket.status} t={t} audience="customer" />
           <Span>{t(ticket.category)}</Span>

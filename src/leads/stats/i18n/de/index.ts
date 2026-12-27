@@ -457,7 +457,7 @@ export const translations: typeof enTranslations = {
     bySource: "Nach Quelle",
     byCountry: "Nach Land",
     byCampaignStage: "Nach Kampagnenphase",
-    topPerformingCampaigns: "Leistungsstärkste Kampagnen",
+    topPerformingCampaigns: "Kampagnenphasen nach Conversions",
     topSources: "Top-Quellen",
     viewAll: "Alle anzeigen",
     recentActivity: "Aktuelle Aktivität",

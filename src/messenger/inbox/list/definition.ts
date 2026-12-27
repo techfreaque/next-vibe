@@ -12,6 +12,8 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
   objectField,
   requestField,
@@ -22,6 +24,10 @@ import { z } from "zod";
 
 import { MESSENGER_INBOX_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+
+const InboxWidget = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.InboxWidget })),
+);
 
 const { GET } = createEndpoint({
   scopedTranslation,
@@ -38,11 +44,8 @@ const { GET } = createEndpoint({
   allowedRoles: [UserRole.ADMIN],
   defaultWebPinned: [UserRole.ADMIN],
 
-  fields: objectField(scopedTranslation, {
-    type: WidgetType.CONTAINER,
-    title: "container.title",
-    description: "container.description",
-    layoutType: LayoutType.STACKED,
+  fields: customWidgetObject({
+    render: InboxWidget,
     usage: { request: "data", response: true },
     children: {
       accountId: requestField(scopedTranslation, {
@@ -53,6 +56,7 @@ const { GET } = createEndpoint({
         listEndpoint: async () =>
           (await import("../../accounts/list/definition")).default.GET,
         labelField: "name",
+        includeInCacheKey: true,
         columns: 6,
         schema: z.string().uuid(),
       }),
@@ -63,8 +67,17 @@ const { GET } = createEndpoint({
         label: "folderPath.label",
         description: "folderPath.description",
         placeholder: "folderPath.placeholder",
+        includeInCacheKey: true,
         columns: 6,
         schema: z.string().optional(),
+      }),
+
+      mailbox: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z
+          .object({ accountId: z.uuid(), folderPath: z.string().optional() })
+          .optional(),
+        hidden: true,
       }),
 
       messages: responseArrayField(scopedTranslation, {

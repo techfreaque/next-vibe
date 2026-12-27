@@ -408,7 +408,6 @@ const { PATCH } = createEndpoint({
         fieldType: FieldDataType.TEXT_ARRAY,
         label: "feedback.tasksLabel",
         description: "feedback.tasksHelp",
-        placeholder: "feedback.taskIdHint",
         schema: z.array(z.uuid()).max(50).optional(),
       }),
       feedbackSummary: requestField(scopedTranslation, {

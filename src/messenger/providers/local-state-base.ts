@@ -10,7 +10,7 @@
 import "server-only";
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -79,6 +79,7 @@ export abstract class LocalStateProvider implements MessengerProvider {
           senderEmail: emails.senderEmail,
           recipientEmail: emails.recipientEmail,
           sentAt: emails.sentAt,
+          createdAt: emails.createdAt,
           bodyText: emails.bodyText,
           bodyHtml: emails.bodyHtml,
           isRead: emails.isRead,
@@ -86,46 +87,44 @@ export abstract class LocalStateProvider implements MessengerProvider {
           threadId: emails.threadId,
           inReplyTo: emails.inReplyTo,
           folderId: emails.folderId,
+          folderPath: messengerFolders.path,
         })
         .from(emails)
-        .where(and(eq(emails.accountId, accountId)))
+        .leftJoin(
+          messengerFolders,
+          and(
+            eq(messengerFolders.id, emails.folderId),
+            eq(messengerFolders.accountId, accountId),
+          ),
+        )
+        .where(
+          and(
+            eq(emails.accountId, accountId),
+            folderPath ? eq(messengerFolders.path, folderPath) : undefined,
+          ),
+        )
+        .orderBy(
+          desc(sql`COALESCE(${emails.sentAt}, ${emails.createdAt})`),
+          desc(emails.id),
+        )
         .limit(100);
 
-      const folderMap = new Map<string, string>();
-      if (rows.some((r) => r.folderId)) {
-        await db
-          .select({ id: messengerFolders.id, path: messengerFolders.path })
-          .from(messengerFolders)
-          .where(eq(messengerFolders.accountId, accountId))
-          .then((folders) =>
-            folders.forEach((f) => folderMap.set(f.id, f.path)),
-          );
-      }
-
-      const messages: InboxMessage[] = rows
-        .filter((r) => {
-          if (!folderPath) {
-            return true;
-          }
-          const path = r.folderId ? folderMap.get(r.folderId) : undefined;
-          return path === folderPath;
-        })
-        .map((r) => ({
-          uid: r.uid ?? 0,
-          messageId: r.id,
-          subject: r.subject ?? "",
-          from: r.senderEmail ?? "",
-          to: r.recipientEmail ?? "",
-          date: r.sentAt ?? new Date(),
-          bodyText: r.bodyText ?? undefined,
-          bodyHtml: r.bodyHtml ?? undefined,
-          isRead: r.isRead ?? false,
-          isFlagged: r.isFlagged ?? false,
-          folderId: r.folderId ?? undefined,
-          folderPath: r.folderId ? folderMap.get(r.folderId) : undefined,
-          threadId: r.threadId ?? undefined,
-          inReplyTo: r.inReplyTo ?? undefined,
-        }));
+      const messages: InboxMessage[] = rows.map((r) => ({
+        uid: r.uid ?? 0,
+        messageId: r.id,
+        subject: r.subject ?? "",
+        from: r.senderEmail ?? "",
+        to: r.recipientEmail ?? "",
+        date: r.sentAt ?? r.createdAt,
+        bodyText: r.bodyText ?? undefined,
+        bodyHtml: r.bodyHtml ?? undefined,
+        isRead: r.isRead ?? false,
+        isFlagged: r.isFlagged ?? false,
+        folderId: r.folderId ?? undefined,
+        folderPath: r.folderPath ?? undefined,
+        threadId: r.threadId ?? undefined,
+        inReplyTo: r.inReplyTo ?? undefined,
+      }));
 
       logger.debug("provider.listInbox", { accountId, count: messages.length });
       return success(messages);
@@ -170,6 +169,29 @@ export abstract class LocalStateProvider implements MessengerProvider {
     }
   }
 
+  private messageInFolder(
+    accountId: string,
+    uid: number,
+    folderPath: string,
+  ): SQL | undefined {
+    return and(
+      eq(emails.accountId, accountId),
+      eq(emails.uid, uid),
+      inArray(
+        emails.folderId,
+        db
+          .select({ id: messengerFolders.id })
+          .from(messengerFolders)
+          .where(
+            and(
+              eq(messengerFolders.accountId, accountId),
+              eq(messengerFolders.path, folderPath),
+            ),
+          ),
+      ),
+    );
+  }
+
   /**
    * Move a message to a different folder - DB only.
    * Providers with remote sync (e.g. IMAP) override this to also apply on server.
@@ -203,10 +225,18 @@ export abstract class LocalStateProvider implements MessengerProvider {
         });
       }
 
-      await db
+      const [moved] = await db
         .update(emails)
         .set({ folderId: targetFolderRow.id, updatedAt: new Date() })
-        .where(and(eq(emails.accountId, accountId), eq(emails.uid, uid)));
+        .where(this.messageInFolder(accountId, uid, fromFolder))
+        .returning({ id: emails.id });
+
+      if (!moved) {
+        return fail({
+          message: t("providers.errors.smtpMoveMessageFailed"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
 
       logger.debug("provider.moveMessage", {
         accountId,
@@ -238,10 +268,18 @@ export abstract class LocalStateProvider implements MessengerProvider {
   ): Promise<ResponseType<void>> {
     const { t } = providerScopedTranslation.scopedT(locale);
     try {
-      await db
+      const [updated] = await db
         .update(emails)
         .set({ isRead, updatedAt: new Date() })
-        .where(and(eq(emails.accountId, accountId), eq(emails.uid, uid)));
+        .where(this.messageInFolder(accountId, uid, folderPath))
+        .returning({ id: emails.id });
+
+      if (!updated) {
+        return fail({
+          message: t("providers.errors.smtpMarkReadFailed"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
 
       logger.debug("provider.markRead", { accountId, uid, isRead });
       return success(undefined);

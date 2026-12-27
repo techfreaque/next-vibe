@@ -2,6 +2,10 @@ import "server-only";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 
+// Formerly even a stored literal loaded the endpoint and, for unknown routes,
+// the entire task registry. A task label never needs its runner when both
+// fields are already display text.
+const TRANSLATION_CANDIDATE_RE = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
 const I18N_KEY_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/;
 
 export interface TaskNameSource {
@@ -14,21 +18,20 @@ export interface TaskNameSource {
 type TaskTranslation = (key: string) => string;
 
 async function getTaskTranslation(
-  task: Pick<TaskNameSource, "id" | "routeId">,
+  routeId: string,
   locale: CountryLanguage,
 ): Promise<TaskTranslation | undefined> {
   const { getEndpoint } = await import("@/generated/endpoints/endpoint");
-  const endpoint = await getEndpoint(task.routeId);
-  if (endpoint) {
-    const scoped = endpoint.scopedTranslation.scopedT(locale);
-    return (key: string) => scoped.t(key);
+  let endpoint = await getEndpoint(routeId);
+  if (!endpoint) {
+    // The full definition index includes task endpoints omitted from the
+    // public catalog. Loading the task registry instead imports every
+    // runner just to render a label.
+    const { getEndpoint: getDevEndpoint } =
+      await import("@/generated/endpoints/endpoint-dev");
+    endpoint = await getDevEndpoint(routeId);
   }
-
-  // Seeded tasks can be listed even when their endpoint is not in the public
-  // catalog, such as the model price refresh task outside development.
-  const { cronTasks } = await import("@/generated/tasks/index");
-  const registeredTask = cronTasks.find((entry) => entry.id === task.id);
-  const scoped = registeredTask?.definition.scopedTranslation.scopedT(locale);
+  const scoped = endpoint?.scopedTranslation.scopedT(locale);
   return scoped ? (key: string) => scoped.t(key) : undefined;
 }
 
@@ -47,10 +50,13 @@ export async function translateTaskName(
   task: TaskNameSource,
   locale: CountryLanguage,
 ): Promise<string> {
-  if (task.userId !== null) {
+  if (
+    task.userId !== null ||
+    !TRANSLATION_CANDIDATE_RE.test(task.displayName)
+  ) {
     return task.displayName;
   }
-  return resolveName(task, await getTaskTranslation(task, locale));
+  return resolveName(task, await getTaskTranslation(task.routeId, locale));
 }
 
 export async function translateTaskFields<
@@ -61,11 +67,15 @@ export async function translateTaskFields<
     description: string | null;
   },
 >(task: T, userId: string | null, locale: CountryLanguage): Promise<T> {
-  if (userId !== null) {
+  if (
+    userId !== null ||
+    (!TRANSLATION_CANDIDATE_RE.test(task.displayName) &&
+      !(task.description && TRANSLATION_CANDIDATE_RE.test(task.description)))
+  ) {
     return task;
   }
 
-  const t = await getTaskTranslation(task, locale);
+  const t = await getTaskTranslation(task.routeId, locale);
   const translatedDescription: string | undefined = task.description
     ? t?.(task.description)
     : undefined;

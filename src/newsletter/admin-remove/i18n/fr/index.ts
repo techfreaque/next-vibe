@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
   failed: "Impossible de résilier cet abonnement.",
   missing: "Abonnement introuvable.",
   complete: "La vérification du désabonnement est terminée.",
+  email: "Adresse e-mail de la personne abonnée",
+  emailRequired: "Saisissez l’adresse e-mail de la personne abonnée.",
   subscriptionId: "Identifiant de l’abonnement",
   dryRun: "Simulation",
   dryRunHelp:

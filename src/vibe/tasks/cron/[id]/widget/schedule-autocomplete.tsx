@@ -321,6 +321,7 @@ interface ScheduleAutocompleteProps {
   disabled?: boolean;
   className?: string;
   name?: string;
+  label?: string;
   locale: CountryLanguage;
   timezone?: string;
   /**
@@ -347,6 +348,7 @@ export function ScheduleAutocomplete({
   disabled = false,
   className,
   name,
+  label,
   locale,
   timezone: taskTimezone,
   minIntervalMinutes = 0,
@@ -477,7 +479,9 @@ export function ScheduleAutocomplete({
       >
         <PopoverTrigger asChild>
           <Button
+            type="button"
             variant="outline"
+            aria-label={label}
             aria-expanded={open}
             disabled={disabled}
             className={cn(
@@ -494,7 +498,11 @@ export function ScheduleAutocomplete({
           </Button>
         </PopoverTrigger>
 
-        <PopoverContent className="w-[420px] p-0" align="start" sideOffset={4}>
+        <PopoverContent
+          className="w-[420px] max-w-[calc(100vw-2rem)] p-0"
+          align="start"
+          sideOffset={4}
+        >
           <Div className="flex flex-col">
             {/* ── Presets grid ── */}
             <Div className="p-3 border-b">

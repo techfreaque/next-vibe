@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     tag: "lead-magnet-config",
     title: "Daftar email Anda",
     titleShort: "Pengaturan daftar email",
-    description: "Lihat pengaturan untuk menjaring pelanggan email",
+    description: "Lihat tempat orang bisa mendaftar ke daftar email Anda",
     response: {
       exists: "Ada pengaturan",
       config: "Pengaturan",

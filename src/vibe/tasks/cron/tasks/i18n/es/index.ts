@@ -70,12 +70,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "List Cron Tasks",
-    titleShort: "Tareas cron",
-    description: "Recuperar una lista de tareas de cron con filtro opcional",
+    title: "Ver tareas programadas",
+    titleShort: "Tareas programadas",
+    description: "Consulta las tareas programadas y cuándo se ejecutan",
     container: {
-      title: "Lista de tareas de hierro",
-      description: "Funciones de filtro y vista cron",
+      title: "Tareas programadas",
+      description: "Consulta las tareas programadas y cuándo se ejecutan",
     },
     fields: {
       status: {
@@ -232,10 +232,9 @@ export const translations: typeof enTranslations = {
         placeholder: "Ingrese la tarea ID...",
       },
       routeId: {
-        label: "Alias del endpoint",
-        description:
-          "Identificador de Handler: nombre de tarea, alias de endpoint o 'cron-steps'",
-        placeholder: "Ingrese la ruta ID...",
+        label: "Acción que se ejecutará",
+        description: "Busca una acción por su nombre o alias",
+        placeholder: "Elige una acción",
       },
       displayName: {
         label: "Nombre visible",
@@ -396,7 +395,8 @@ export const translations: typeof enTranslations = {
       prev: "Anterior",
       next: "Siguiente",
     },
-    title: "Tareas cron",
+    title: "Tareas programadas",
+    resultCount: "Tareas programadas: {{count}}",
     loading: "Carga de tareas...",
     header: {
       stats: "Stats",
