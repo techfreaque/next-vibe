@@ -136,6 +136,18 @@ class Thread {
     await pg.query("DELETE FROM chat_messages WHERE id = $1", [id]);
   }
 
+  async failSummary(id: string): Promise<void> {
+    const row = this.rows.find((candidate) => candidate.id === id);
+    if (row) {
+      row.content = null;
+      row.metadata = { ...row.metadata, compactingFailed: true };
+      await pg.query(
+        "UPDATE chat_messages SET content = NULL, metadata = $2::jsonb WHERE id = $1",
+        [id, JSON.stringify(row.metadata)],
+      );
+    }
+  }
+
   async setResult(id: string, text: string): Promise<void> {
     const row = this.rows.find((candidate) => candidate.id === id);
     const toolCall = row?.metadata?.toolCall;
@@ -240,6 +252,7 @@ let summaries = 0;
 async function compact(
   thread: Thread,
   prompt: ModelMessage[],
+  fails = false,
 ): Promise<ModelMessage[]> {
   const core = await import("./core");
   const { MidStreamCompactingHandler } = await import("./mid-stream");
@@ -281,10 +294,16 @@ async function compact(
       );
     },
   );
-  const run = spyOn(core, "runCompactingLLM").mockResolvedValue({
-    status: "done",
-    compactedSummary: text,
-  });
+  const failed = spyOn(ctx.dbWriter, "emitCompactingFailed").mockImplementation(
+    async ({ messageId }) => {
+      await thread.failSummary(messageId);
+    },
+  );
+  const run = spyOn(core, "runCompactingLLM").mockResolvedValue(
+    fails
+      ? { status: "exception", error: new Error("The connection was reset") }
+      : { status: "done", compactedSummary: text },
+  );
   const error = spyOn(logger, "error");
   const user = {
     isPublic: true as const,
@@ -316,6 +335,13 @@ async function compact(
   expect(run).toHaveBeenCalledTimes(1);
   error.mockRestore();
   run.mockRestore();
+  // The next row hangs off the summary row, also off a failed one.
+  expect(ctx.currentParentId).toBe(thread.tip);
+  if (fails) {
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect(result).toBeNull();
+    return prompt;
+  }
   if (!result) {
     expect.unreachable("the compaction did not run");
   }
@@ -389,6 +415,51 @@ it("survives two compactions in one turn and one more after a reload", async () 
     expect(facts(prompt).filter((fact) => fact.startsWith("summary"))).toHaveLength(1);
     await expectSameEverywhere(thread, prompt);
   }
+});
+
+it("a failed summary stays in the chain, adds nothing and loses nothing", async () => {
+  const thread = await longTurn();
+  const before = await toPrompt(thread.rows);
+  const prompt = await compact(thread, before, true);
+  const failedId = thread.tip;
+  await expectSameEverywhere(thread, before);
+
+  const { shouldTriggerCompacting } = await import("../context/token-budget");
+  const retried = async (): Promise<string | undefined> =>
+    (
+      await shouldTriggerCompacting({
+        threadId: thread.id,
+        currentUserMessageId: null,
+        parentMessageId: thread.tip,
+        isIncognito: false,
+        systemPrompt: "",
+        tools: undefined,
+        modelConfig,
+        timezone,
+        rootFolderId: DefaultFolderId.PRIVATE,
+        locale,
+        logger,
+        toolExecutionContext: rootlessToolExecutionContext(),
+      })
+    ).failedCompactingMessage?.id;
+  // Nothing follows it: a new summary takes its place.
+  expect(await retried()).toBe(failedId ?? undefined);
+
+  // The turn went on below it: a new summary beside it would hide that part.
+  const from = thread.rows.length;
+  await thread.step("after", 2);
+  await thread.add(ChatMessageRole.ASSISTANT, "the answer");
+  await expectSameEverywhere(thread, [
+    ...prompt,
+    ...(await toPrompt(thread.rows.slice(from))),
+  ]);
+  expect(await retried()).toBeUndefined();
+
+  // The next compaction covers both parts.
+  await expectSameEverywhere(
+    thread,
+    await compact(thread, await toPrompt(await READERS.server(thread))),
+  );
 });
 
 it("finds the kept steps when the provider reuses call ids", async () => {

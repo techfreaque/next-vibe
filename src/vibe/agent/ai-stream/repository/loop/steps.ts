@@ -562,14 +562,6 @@ async function performMidStreamCompacting(
     // the next prepareStep. With 0, the estimator would re-evaluate
     // from the compacted messages and could immediately re-trigger.
     state.p.ctx.lastStepInputTokens = 1;
-    // CRITICAL: update the parent chain so the next assistant message
-    // is a child of the compacting message, not the last tool result.
-    // Any wrong parentId here breaks the linked list and creates a branch.
-    advanceChainTip(ctx, compactResult.compactingMessageId);
-    // Reset sequenceId so messages after compacting belong to a new
-    // sequence block. Without this, the UI groups pre- and post-compact
-    // messages into one block sorted before the compacting message.
-    ctx.sequenceId = crypto.randomUUID();
     return compactResult.messages;
   }
   // No compacting: nothing to summarize, or the summary failed while the

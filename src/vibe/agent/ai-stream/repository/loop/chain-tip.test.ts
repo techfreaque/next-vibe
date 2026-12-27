@@ -44,9 +44,12 @@ interface Row {
   kind: string;
 }
 
-it.each([...NAMES, "none"] as const)(
-  "keeps one chain through a compaction at the default trigger: slowest tool %s",
-  async (slowest) => {
+it.each([
+  ...[...NAMES, "none" as const].map((slowest) => ({ slowest, fails: false })),
+  { slowest: "middle" as const, fails: true },
+])(
+  "keeps one chain through a compaction at the default trigger: $slowest slowest, summary fails: $fails",
+  async ({ slowest, fails }) => {
     const { t } = scopedTranslation.scopedT(locale);
     const logger = createEndpointLogger(false, locale);
     const threadId = crypto.randomUUID();
@@ -120,7 +123,11 @@ it.each([...NAMES, "none"] as const)(
     const summarize = spyOn(
       compactingCore,
       "runCompactingLLM",
-    ).mockResolvedValue({ status: "done", compactedSummary: "Earlier work." });
+    ).mockResolvedValue(
+      fails
+        ? { status: "exception", error: new Error("The connection was reset") }
+        : { status: "done", compactedSummary: "Earlier work." },
+    );
 
     const requests: string[] = [];
     const replay = Object.assign(

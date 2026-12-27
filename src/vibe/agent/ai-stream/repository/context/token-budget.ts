@@ -14,6 +14,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { isSummaryRow } from "../../../chat/live-history";
 import { type ChatModelOption, chatModelOptionsPool } from "../../models";
 import {
   isPriorSummary,
@@ -479,29 +480,22 @@ export async function shouldTriggerCompacting(
     isIncognito,
   });
 
-  // Step 2: Find last compacting message in the branch (successful or failed)
-  const lastCompactingMessage =
-    branchMessages
-      .toReversed()
-      .find((m) => m.metadata?.isCompacting === true) ?? null;
-
-  // Detect if the most recent compacting message failed (stream error or interruption).
-  // A failed compacting has isCompacting=true but compactingFailed=true and no content.
+  // Step 2: A failed compacting at the end of the branch is retried in its
+  // place. One with messages below it (a mid-stream summary that failed while
+  // the turn went on) stays where it is: a new summary beside it would cut
+  // everything below it off the chat.
+  const lastMessage = branchMessages.findLast(
+    (m) => m.id !== currentUserMessageId,
+  );
   const failedCompactingMessage =
-    lastCompactingMessage?.metadata?.compactingFailed === true
-      ? lastCompactingMessage
+    lastMessage?.metadata?.isCompacting === true &&
+    lastMessage.metadata.compactingFailed === true
+      ? lastMessage
       : null;
 
   // Step 3: Get messages to compact (everything after last SUCCESSFUL compacting, excluding current user message).
-  // If the last compacting failed, treat it as if it doesn't exist - use the previous successful one.
-  const lastSuccessfulCompactingMessage = failedCompactingMessage
-    ? (branchMessages
-        .toReversed()
-        .find(
-          (m) =>
-            m.metadata?.isCompacting === true && !m.metadata.compactingFailed,
-        ) ?? null)
-    : lastCompactingMessage;
+  const lastSuccessfulCompactingMessage =
+    branchMessages.findLast(isSummaryRow) ?? null;
 
   // The branch is already cut to its live part (chat/live-history.ts): kept
   // messages are older than the summary but not in it.
@@ -617,9 +611,9 @@ export async function shouldTriggerCompacting(
     summarizableTokens,
     compactingPlan: plan,
     messagesToCompactCount: messagesToCompact.length,
-    lastCompactingMessageId: lastCompactingMessage?.id ?? null,
-    lastCompactingTokens: lastCompactingMessage?.content?.length
-      ? Math.ceil(lastCompactingMessage.content.length / 4)
+    lastCompactingMessageId: lastSuccessfulCompactingMessage?.id ?? null,
+    lastCompactingTokens: lastSuccessfulCompactingMessage?.content?.length
+      ? Math.ceil(lastSuccessfulCompactingMessage.content.length / 4)
       : 0,
     currentUserMessageTokens: currentUserMessage?.content?.length
       ? Math.ceil(currentUserMessage.content.length / 4)

@@ -41,6 +41,7 @@ import type { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import { fetchAncestorBranch } from "../core/tree-walk";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
+import { advanceChainTip } from "../loop/chain-tip";
 import {
   buildCompactingInstructions,
   runCompactingLLM,
@@ -73,10 +74,10 @@ export class MidStreamCompactingHandler {
    *
    * Returns null in two cases:
    * - Nothing to compact (middleTurns empty) — stream continues unchanged, no abort.
-   * - Compacting failed — stream is aborted via streamAbortController before returning null.
+   * - Compacting failed — the step runs on the original messages, or the stream is
+   *   aborted via streamAbortController when they do not fit.
    *
-   * On success returns { messages, compactingMessageId } so the caller can update
-   * ctx.currentParentId to the compacting message — maintaining the linked list.
+   * Once its row is written it is the chain tip, whatever the outcome.
    */
   static async compact(params: {
     stepMessages: ModelMessage[];
@@ -290,6 +291,12 @@ export class MidStreamCompactingHandler {
         (row) => !row.metadata?.isCompacting && !kept.ids.includes(row.id),
       ).length,
     });
+    // The row is written, so it is the tip, whether the summary succeeds or
+    // not: a failed one used to stay behind as a side branch, and the chat
+    // showed a branch switch in the middle of the answer. What follows is a
+    // new sequence, or the UI sorts it into the block before the summary.
+    advanceChainTip(ctx, compactingMessageId);
+    ctx.sequenceId = uuidv4();
 
     // The summarizer sees the original task prompt too (it stays verbatim in
     // the compacted context): without it the middle turns open on a bare
