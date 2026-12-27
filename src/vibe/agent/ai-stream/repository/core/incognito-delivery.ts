@@ -366,7 +366,15 @@ export class IncognitoTurnDeliveryCollector {
   private readonly messages = new Map<string, ChatMessage>();
   private readonly deliveryId = crypto.randomUUID();
   private finished = false;
-  private writeChain: Promise<void> = Promise.resolve();
+  private writeInFlight: Promise<void> | null = null;
+  private pendingWrite:
+    | { streamingState: ThreadStreamingState; finishedAt: null }
+    | {
+        streamingState: ThreadStreamingState;
+        finishedAt: string;
+        messages: ChatMessage[];
+      }
+    | null = null;
 
   constructor(
     private readonly user: JwtPayloadType,
@@ -391,7 +399,7 @@ export class IncognitoTurnDeliveryCollector {
       );
       this.messages.set(patch.id, merged);
     }
-    if (!this.finished) {
+    if (!this.finished && this.store !== NO_DELIVERY_STORE) {
       this.enqueueWrite(ThreadStreamingState.STREAMING, null);
     }
   }
@@ -404,18 +412,34 @@ export class IncognitoTurnDeliveryCollector {
   /** Persist the finalized turn before `stream-finished` is emitted. */
   async finish(streamingState: ThreadStreamingState): Promise<void> {
     this.finished = true;
-    const finishedAt = new Date().toISOString();
-    this.enqueueWrite(streamingState, finishedAt);
-    await this.writeChain;
+    if (this.store !== NO_DELIVERY_STORE) {
+      this.enqueueWrite(streamingState, new Date().toISOString());
+      await this.writeInFlight;
+    }
   }
 
   private enqueueWrite(
     streamingState: ThreadStreamingState,
     finishedAt: string | null,
   ): void {
-    const snapshot = [...this.messages.values()];
-    this.writeChain = this.writeChain
-      .then(async () => {
+    // The message map already includes every preceding patch. A newer
+    // snapshot supersedes queued work while a Redis read or write is pending.
+    // Keep at most one pending snapshot and take the final snapshot now, as
+    // events arriving after finish must not change the durable result.
+    this.pendingWrite =
+      finishedAt === null
+        ? { streamingState, finishedAt }
+        : { streamingState, finishedAt, messages: this.rows() };
+    this.writeInFlight ??= Promise.resolve().then(() => this.writePending());
+  }
+
+  private async writePending(): Promise<void> {
+    while (this.pendingWrite !== null) {
+      const update = this.pendingWrite;
+      this.pendingWrite = null;
+      const snapshot =
+        update.finishedAt === null ? this.rows() : update.messages;
+      try {
         const key = storageKey(this.user, this.threadId);
         const existingRaw = await this.store.get(key);
         const existing = existingRaw ? parseStoredDelivery(existingRaw) : null;
@@ -425,8 +449,8 @@ export class IncognitoTurnDeliveryCollector {
         const payload: IncognitoPendingDelivery = {
           deliveryId: this.deliveryId,
           threadId: this.threadId,
-          streamingState,
-          finishedAt,
+          streamingState: update.streamingState,
+          finishedAt: update.finishedAt,
           messages: mergedMessages,
         };
         await this.store.setWithTtl(
@@ -434,11 +458,11 @@ export class IncognitoTurnDeliveryCollector {
           JSON.stringify(payload),
           INCOGNITO_DELIVERY_TTL_MS,
         );
-        return undefined;
-      })
-      .catch(() => {
+      } catch {
         // Never fail the stream on a delivery mailbox write error.
-      });
+      }
+    }
+    this.writeInFlight = null;
   }
 }
 

@@ -75,6 +75,76 @@ describe("IncognitoTurnDeliveryCollector & AiStreamResumeRepository (T-170)", ()
     resetIncognitoDeliveryStoreForTest(makeMemoryDeliveryStore());
   });
 
+  it("writes the latest complete reply when token updates outpace mailbox IO", async () => {
+    const threadId = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    const channel = "user/lead-owner-170/ws-messages";
+    const firstWrite = Promise.withResolvers<void>();
+    const unblock = Promise.withResolvers<void>();
+    const memoryStore = makeMemoryDeliveryStore();
+    let writes = 0;
+    const collector = new IncognitoTurnDeliveryCollector(ownerGuest, threadId, {
+      ...memoryStore,
+      setWithTtl: async (key, value, ttlMs) => {
+        writes++;
+        if (writes === 1) {
+          firstWrite.resolve();
+          await unblock.promise;
+        }
+        await memoryStore.setWithTtl(key, value, ttlMs);
+      },
+    });
+    const publish = (
+      event: string,
+      messages: AnyEndpointEventEnvelope["responseData"],
+    ): void => {
+      collector.observePublish(event, makeEnvelope(channel, event, messages));
+    };
+    publish("message-created", {
+      messages: [{
+        id: messageId,
+        threadId,
+        role: ChatMessageRole.ASSISTANT,
+        model: ChatModelId.KIMI_K2_5,
+        content: "Opening",
+        isAI: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }],
+    });
+    await firstWrite.promise;
+    for (let count = 0; count < 100; count++) {
+      publish("tokens-updated", {
+        messages: [{ id: messageId, metadata: { completionTokens: count } }],
+      });
+    }
+    publish("content-done", {
+      messages: [{ id: messageId, content: "Complete", metadata: { completionTokens: 111 } }],
+    });
+    const completed = collector.finish(ThreadStreamingState.IDLE);
+    publish("content-done", {
+      messages: [{ id: messageId, content: "Late patch" }],
+    });
+    expect(writes).toBe(1);
+    unblock.resolve();
+    await completed;
+    resetIncognitoDeliveryStoreForTest(memoryStore);
+    const resumed = await AiStreamResumeRepository.getPendingDelivery(
+      { threadId },
+      ownerGuest,
+      t,
+      logger,
+    );
+    expect(writes).toBe(2);
+    expect(resumed).toMatchObject({
+      success: true,
+      data: {
+        streamingState: ThreadStreamingState.IDLE,
+        messages: [{ id: messageId, content: "Complete", metadata: { completionTokens: 111 } }],
+      },
+    });
+  });
+
   it("delivers a completed incognito reply after >120 s WS disconnect when the replay buffer evicted it", async () => {
     let nowMs = 1_700_000_000_000;
     const replay = new MemoryReplayBuffer(DEFAULT_REPLAY_LIMITS, () => nowMs);
