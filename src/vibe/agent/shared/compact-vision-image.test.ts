@@ -56,6 +56,14 @@ describe("compactImageForVision", () => {
     const outMeta = await sharp(result.bytes).metadata();
     expect(outMeta.width).toBeLessThanOrEqual(VISION_IMAGE_MAX_EDGE_PX);
     expect(outMeta.height).toBeLessThanOrEqual(VISION_IMAGE_MAX_EDGE_PX);
+
+    // The next step or turn that sends the same photo reuses the result.
+    const again = await compactImageForVision(
+      Buffer.from(largePng),
+      "image/png",
+      logger,
+    );
+    expect(again.bytes).toBe(result.bytes);
   });
 
   it("never alters GIF or SVG payloads even above the size threshold", async () => {

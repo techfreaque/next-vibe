@@ -552,6 +552,8 @@ describe("OpenUncensored attempt settlement", () => {
 
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
     expect(charge?.providerJob.providerJobId).toBe("req_cancelled");
+    // The live meter never saw this request; settlement must know its share.
+    expect(charge?.userStoppedCredits).toBe(charge?.credits);
     expect(charge?.upstreamCost.billingBasis).toBe("token_price");
     expect(charge?.upstreamCost.fallbackCostUsd).toBeGreaterThan(0);
     expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({

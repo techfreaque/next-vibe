@@ -86,6 +86,7 @@ import {
 } from "../errors/error-utils";
 import { chatSamplingParams } from "../loop/helpers";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
+import { conciseReasoningEffort } from "../reasoning-effort";
 import {
   boundCompactingCode,
   compactedCodeBlocks,
@@ -466,78 +467,6 @@ export async function threadMediaListCallable(params: {
       permissions,
     ) === null
   );
-}
-
-/**
- * Reasoning effort cap for conversation compaction. Summarizing history needs
- * concise recall, not open-ended reasoning: uncapped reasoning models on
- * NanoGPT, OpenUncensored and OpenRouter have spent the whole summary output
- * budget on hidden reasoning and produced zero summary text (prod
- * VHtlrzN8MNcOaTQf: inkling-2-mini-orca spent all 16,384 output tokens on
- * reasoning; 7LLMPn_bDZb0NE1W: qwen4-35b spent 6,383 reasoning tokens).
- */
-export function compactingReasoningOptions(modelConfig: ChatModelOption): {
-  requestedReasoningEffort: "none" | "low" | "high" | null;
-  providerOptions: Parameters<typeof streamText>[0]["providerOptions"];
-} {
-  if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
-    if (modelConfig.id === ChatModelId.GLM_5_3_FLASH_UNCENSORED) {
-      return {
-        requestedReasoningEffort: "high",
-        providerOptions: {
-          openaiCompatible: { reasoningEffort: "high" },
-        },
-      };
-    }
-    if (
-      modelConfig.id === ChatModelId.GLM_5_3_UNCENSORED ||
-      modelConfig.id === ChatModelId.KIMI_K3_1_PRO_UNCENSORED ||
-      modelConfig.utilities.includes(ModelUtility.REASONING)
-    ) {
-      return {
-        requestedReasoningEffort: "low",
-        providerOptions: {
-          openaiCompatible: { reasoningEffort: "low" },
-        },
-      };
-    }
-    return { requestedReasoningEffort: null, providerOptions: undefined };
-  }
-  if (modelConfig.apiProvider === ApiProvider.NANO_GPT) {
-    if (modelConfig.id === ChatModelId.QWEN4_UNCENSORED_TEE) {
-      // This route enables reasoning by default and used the whole summary
-      // allowance before emitting text. It supports disabling reasoning.
-      return {
-        requestedReasoningEffort: "none",
-        providerOptions: {
-          openaiCompatible: { reasoningEffort: "none" },
-        },
-      };
-    }
-    if (modelConfig.utilities.includes(ModelUtility.REASONING)) {
-      return {
-        requestedReasoningEffort: "low",
-        providerOptions: {
-          openaiCompatible: { reasoningEffort: "low" },
-        },
-      };
-    }
-    return { requestedReasoningEffort: null, providerOptions: undefined };
-  }
-  if (
-    modelConfig.apiProvider === ApiProvider.OPENROUTER &&
-    modelConfig.utilities.includes(ModelUtility.REASONING)
-  ) {
-    return {
-      requestedReasoningEffort: "low",
-      providerOptions: {
-        openrouter: {
-          reasoning: { effort: "low" },
-        },
-      },
-    };
-  }
-  return { requestedReasoningEffort: null, providerOptions: undefined };
 }
 
 export async function runCompactingLLM(params: {
@@ -971,16 +900,13 @@ export async function runCompactingLLM(params: {
   let toolCallCount = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
-  const {
-    requestedReasoningEffort,
-    providerOptions: reasoningProviderOptions,
-  } = compactingReasoningOptions(modelConfig);
+  const reasoning = conciseReasoningEffort(modelConfig);
   const providerTiming: CompactionProviderTiming = {
     apiProvider: modelConfig.apiProvider,
     providerModel: modelConfig.providerModel,
     estimatedInputTokens,
     inputMessageCount: compactingMessages.length,
-    requestedReasoningEffort,
+    requestedReasoningEffort: reasoning?.effort ?? null,
     elapsedMs: 0,
     preparationMs: Math.round(monotonicStartedAt - preparationStartedAt),
     summaryChars: 0,
@@ -1270,7 +1196,7 @@ export async function runCompactingLLM(params: {
       // `nano-gpt`) trigger AI SDK deprecation warnings (`Use 'nanoGpt'
       // instead`) and camelCase keys shift `providerMetadata` off the
       // ApiProvider key.
-      providerOptions: reasoningProviderOptions,
+      providerOptions: reasoning?.providerOptions,
       // Hard cap: a stalled provider must fail the compacting call quickly
       // (the caller aborts the stream cleanly) instead of holding the
       // thread until a network-level timeout minutes later.

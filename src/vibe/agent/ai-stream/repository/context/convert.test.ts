@@ -596,6 +596,8 @@ it("counts stored media for a token estimate without reading it", async () => {
   const urlUtils = await import("../../../chat/storage/url-utils");
   const storageUrl = await import("../../../chat/storage/storage-url");
   const readSpy = spyOn(urlUtils, "fetchStorageFileAsBase64");
+  const compactVideo = await import("../../../describe-video/compact-video");
+  const encodeSpy = spyOn(compactVideo, "compactVideoForVision");
   const logger = createEndpointLogger(false, defaultLocale);
   const userMsg: ChatMessage = {
     ...chatMessage(ChatMessageRole.USER, "compare these"),
@@ -615,6 +617,15 @@ it("counts stored media for a token estimate without reading it", async () => {
           mimeType: "audio/mpeg",
           size: 400_000,
         },
+        {
+          // Incognito threads carry the bytes in the message.
+          id: "att-inline-3",
+          url: "",
+          filename: "c.mp4",
+          mimeType: "video/mp4",
+          size: 9_000_000,
+          data: "AAAA",
+        },
       ],
     },
   };
@@ -630,6 +641,8 @@ it("counts stored media for a token estimate without reading it", async () => {
     "estimate",
   );
   expect(readSpy).not.toHaveBeenCalled();
+  expect(encodeSpy).not.toHaveBeenCalled();
+  encodeSpy.mockRestore();
   readSpy.mockRestore();
   const user = messages.find((message) => message.role === "user");
   const partTypes = Array.isArray(user?.content)

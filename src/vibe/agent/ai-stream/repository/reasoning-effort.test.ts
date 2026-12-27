@@ -9,6 +9,7 @@ import {
 } from "../models";
 import {
   chatReasoningEffort,
+  conciseReasoningEffort,
   type ReasoningEffort,
   ROUTE_TAKES_EFFORT,
 } from "./reasoning-effort";
@@ -57,6 +58,40 @@ describe("reasoning effort", () => {
             interactive: true,
           })?.effort ?? null,
       }).toEqual({ host: route.apiProvider, effort });
+    }
+  });
+
+  it("gives summaries and image descriptions one effort per model on every host", () => {
+    const hosts = new Map<string, Set<string>>();
+    const efforts = new Map<string, Set<ReasoningEffort | null>>();
+    for (const route of chatModelOptionsPool.filter(takesEffort)) {
+      hosts.set(
+        route.id,
+        (hosts.get(route.id) ?? new Set()).add(route.apiProvider),
+      );
+      efforts.set(
+        route.id,
+        (efforts.get(route.id) ?? new Set()).add(
+          conciseReasoningEffort(route)?.effort ?? null,
+        ),
+      );
+    }
+    expect([...efforts].filter(([, found]) => found.size > 1)).toEqual([]);
+
+    const expected: [ChatModelId, ReasoningEffort | null, number][] = [
+      [ChatModelId.GLM_5_3_FLASH_UNCENSORED, "high", 2],
+      [ChatModelId.GLM_5_3_UNCENSORED, "low", 2],
+      [ChatModelId.CLAUDE_SONNET_5_5, "low", 2],
+      [ChatModelId.INKLING_2_MINI_ORCA, "low", 1],
+      [ChatModelId.QWEN4_UNCENSORED_TEE, "none", 1],
+      [ChatModelId.MINIMAX_M3_1_FLASH, null, 1],
+    ];
+    for (const [id, effort, hostCount] of expected) {
+      expect({ id, efforts: [...(efforts.get(id) ?? [])] }).toEqual({
+        id,
+        efforts: [effort],
+      });
+      expect(hosts.get(id)?.size ?? 0).toBeGreaterThanOrEqual(hostCount);
     }
   });
 

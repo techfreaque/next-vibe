@@ -1526,6 +1526,8 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
         ],
       },
       { id: "x", choices: [{ index: 0, delta: { content: "\n\n" } }] },
+      // A field we do not read is named in the shape, never its value.
+      { id: "x", choices: [{ index: 0, delta: { refusal_note: "x" } }] },
       ...(upstreamToolCallChunks > 0
         ? [{ id: "x", choices: [{ index: 0, delta: { tool_calls: [{}] } }] }]
         : []),
@@ -1592,9 +1594,8 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
       providerRequestId: "fixture-venice-receipt",
       providerEdgeRequestId: "fixture-venice-edge",
       providerResponseDate: "2025-01-01T12:00:00.000Z",
-      ...(finishReason === "tool_calls"
-        ? { upstreamToolCallChunks }
-        : {}),
+      upstreamToolCallChunks,
+      unreadDeltaFields: "refusal_note",
     });
   });
 });

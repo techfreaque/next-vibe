@@ -18,6 +18,7 @@ import "server-only";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { canDecodeImage } from "./image-ops";
+import { mediaContentKey, PreparedMediaCache } from "./prepared-media-cache";
 
 /** Images at or below 1 MiB skip re-encoding (fast path). */
 export const VISION_IMAGE_COMPACT_THRESHOLD_BYTES = 1 * 1024 * 1024;
@@ -38,18 +39,43 @@ export interface CompactImageResult {
   readonly compacted: boolean;
 }
 
+const preparedImages = new PreparedMediaCache<CompactImageResult>();
+
+/** Resizes an oversized image once, however many steps and turns send it. */
 export async function compactImageForVision(
   rawBytes: Buffer,
   mimeType: string,
   logger: EndpointLogger,
 ): Promise<CompactImageResult> {
   const normalizedMime = mimeType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  const unchanged = { bytes: rawBytes, mimeType, compacted: false };
   if (
     rawBytes.byteLength <= VISION_IMAGE_COMPACT_THRESHOLD_BYTES ||
     SKIP_COMPACT_MIME_TYPES.has(normalizedMime)
   ) {
-    return { bytes: rawBytes, mimeType, compacted: false };
+    return unchanged;
   }
+  const prepared = await preparedImages.get(
+    mediaContentKey(rawBytes, normalizedMime),
+    async () => {
+      const value = await resizeImageForVision(
+        rawBytes,
+        mimeType,
+        normalizedMime,
+        logger,
+      );
+      return value.compacted ? { value, size: value.bytes.byteLength } : null;
+    },
+  );
+  return prepared ?? unchanged;
+}
+
+async function resizeImageForVision(
+  rawBytes: Buffer,
+  mimeType: string,
+  normalizedMime: string,
+  logger: EndpointLogger,
+): Promise<CompactImageResult> {
   try {
     const { default: sharp } = await import("sharp");
     const metadata = await sharp(rawBytes, { failOn: "none" }).metadata();

@@ -877,7 +877,7 @@ export async function attemptBridgeModel(params: {
         maxOutputTokens,
         ...describeMediaOptions(
           model,
-          contentPart.type === "file" ? contentPart.mediaType : undefined,
+          contentPart.type === "file" ? contentPart.mediaType : "image/*",
         ),
       });
       const output = result.text.trim();

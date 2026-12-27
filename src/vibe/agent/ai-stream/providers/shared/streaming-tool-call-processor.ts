@@ -115,6 +115,14 @@ const streamedProviderError = z.object({
 
 export type OpenAIResponse = z.infer<typeof streamResponseSchema>;
 
+const READ_DELTA_FIELDS: ReadonlySet<string> = new Set([
+  "role",
+  "content",
+  "reasoning_content",
+  "reasoning",
+  "tool_calls",
+]);
+
 const STREAM_EVENT_YIELD_CHECK_INTERVAL = 32;
 const STREAM_EVENT_YIELD_BUDGET_MS = 12;
 
@@ -915,6 +923,8 @@ export async function processStreamingResponseWithToolCalls(
   let hasSentFinalChunks = false;
   let completedWithOutput = false;
   let upstreamToolCallChunks = 0;
+  /** Names of delta fields with a value that nothing here reads. */
+  const unreadDeltaFields = new Set<string>();
   /** Native tool calls the gateway parsed itself, by delta index. */
   const nativeCalls = new Map<
     number,
@@ -1365,19 +1375,19 @@ export async function processStreamingResponseWithToolCalls(
         echoedToolResults,
         finishReason,
       }),
-      ...(finishReason === "tool_calls" && !toolCalls?.length
-        ? {
-            // A finish frame that claims tool calls can arrive with no
-            // parsed call. Preserve counts and a receipt to tell whether
-            // the provider sent native tool deltas to this prompt route.
-            upstreamToolCallChunks,
-          }
-        : {}),
       // Join empty answers to a supplier request, including clean finish
       // frames that only delivered reasoning or whitespace.
       ...(!toolCalls?.length &&
       (finishReason === "tool_calls" || accumulatedContent.trim() === "")
-        ? activeResponseReceipt()
+        ? {
+            ...activeResponseReceipt(),
+            // Billed output that reached no field we read: native tool deltas
+            // on this prompt route, or fields we do not know (names only;
+            // prod C3HdvJ8jnPbQXxP8: 6 output tokens, no text, finish "stop").
+            upstreamToolCallChunks,
+            unreadDeltaFields:
+              [...unreadDeltaFields].toSorted().join(",") || null,
+          }
         : {}),
     });
 
@@ -1567,6 +1577,7 @@ export async function processStreamingResponseWithToolCalls(
         malformedEvents = 0;
         missingChoiceIndexEvents = 0;
         upstreamToolCallChunks = 0;
+        unreadDeltaFields.clear();
         nativeCalls.clear();
         baseId = "";
         created = 0;
@@ -1734,6 +1745,18 @@ export async function processStreamingResponseWithToolCalls(
               }
               const delta = choice?.delta;
               const nativeToolCalls = delta?.["tool_calls"];
+              for (const [field, sent] of Object.entries(delta ?? {})) {
+                if (
+                  !READ_DELTA_FIELDS.has(field) &&
+                  sent !== null &&
+                  sent !== undefined &&
+                  sent !== "" &&
+                  unreadDeltaFields.size < 8 &&
+                  /^[a-z0-9_]{1,40}$/i.test(field)
+                ) {
+                  unreadDeltaFields.add(field);
+                }
+              }
               if (
                 Array.isArray(nativeToolCalls) &&
                 nativeToolCalls.length > 0
@@ -2136,6 +2159,7 @@ export async function processStreamingResponseWithToolCalls(
                   malformedEvents = 0;
                   missingChoiceIndexEvents = 0;
                   upstreamToolCallChunks = 0;
+                  unreadDeltaFields.clear();
                   nativeCalls.clear();
                   baseId = "";
                   created = 0;

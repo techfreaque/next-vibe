@@ -531,12 +531,12 @@ export async function toAiSdkMessage(
             : {};
 
           // Counting tokens only: an image, audio or video part counts the
-          // same without its bytes, so none are read or resized.
-          if (
-            mediaMode === "estimate" &&
-            !("data" in attachment && attachment.data) &&
-            isBinaryMedia(attachment.mimeType)
-          ) {
+          // same without its bytes, so none are read, resized or re-encoded,
+          // also when the message carries them (a new upload, an incognito
+          // thread: prod 2026-12-26 8HalJ9ZzSJj7o0aD, two videos and 73 s in
+          // the compaction decision, most likely encoding them to count
+          // 300 tokens each).
+          if (mediaMode === "estimate" && isBinaryMedia(attachment.mimeType)) {
             contentParts.push(
               attachment.mimeType.startsWith("image/")
                 ? { type: "image", image: "", ...partOptions }

@@ -1,7 +1,8 @@
 import type { generateText } from "ai";
 
-import { ApiProvider } from "../../../models/models";
+import { ApiProvider, type ModelOptionBase } from "../../../models/models";
 import { AudioVisionModelId, VideoVisionModelId } from "../../vision-models";
+import { conciseReasoningEffort } from "../reasoning-effort";
 
 /** OpenRouter models that spend a media description on thinking. */
 const DESCRIBES_WITHOUT_THINKING: Readonly<Record<string, string>> = {
@@ -14,19 +15,31 @@ const DESCRIBES_WITHOUT_THINKING: Readonly<Record<string, string>> = {
   [AudioVisionModelId.MIMO_V2_6_PRO]: "audio/",
 };
 
-/** Call options of a media description: thinking off where it eats the answer. */
+/**
+ * Call options of a media description: thinking off where it eats the answer,
+ * at a low effort for images, which the user waits for before every answer.
+ */
 export function describeMediaOptions(
-  model: { id: string; apiProvider: ApiProvider },
+  model: Pick<
+    ModelOptionBase,
+    "id" | "apiProvider" | "providerModel" | "utilities"
+  >,
   mediaType: string | undefined,
 ): Pick<Parameters<typeof generateText>[0], "providerOptions"> {
   const media = DESCRIBES_WITHOUT_THINKING[model.id];
-  return model.apiProvider === ApiProvider.OPENROUTER &&
+  if (
+    model.apiProvider === ApiProvider.OPENROUTER &&
     media !== undefined &&
     mediaType?.startsWith(media)
-    ? {
-        providerOptions: {
-          [ApiProvider.OPENROUTER]: { reasoning: { enabled: false } },
-        },
-      }
-    : {};
+  ) {
+    return {
+      providerOptions: {
+        [ApiProvider.OPENROUTER]: { reasoning: { enabled: false } },
+      },
+    };
+  }
+  const reasoning = mediaType?.startsWith("image/")
+    ? conciseReasoningEffort(model)
+    : null;
+  return reasoning ? { providerOptions: reasoning.providerOptions } : {};
 }

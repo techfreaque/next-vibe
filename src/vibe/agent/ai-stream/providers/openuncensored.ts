@@ -161,7 +161,10 @@ type PromptPart = Exclude<
 
 export interface OpenUncensoredCharge {
   credits: number;
-  /** Cost of a user-cancelled request with no finish event to meter. */
+  /**
+   * Cost of requests the user ended before their finish event, by a stop or
+   * by the next message: billed, and never counted by the live meter.
+   */
   userStoppedCredits?: number;
   upstreamCost: UsageUpstreamCost;
   tokenUsage: UsageCacheTokens;
@@ -525,7 +528,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         billedRequestIds.push(charge.receipt.id);
       }
       if (
-        attempt?.abortReason === AbortReason.USER_CANCELLED &&
+        (attempt?.abortReason === AbortReason.USER_CANCELLED ||
+          attempt?.abortReason === AbortReason.SUPERSEDED) &&
         attempt.wireFinishReason === undefined
       ) {
         userStoppedUsd += charge.receipt.usd;

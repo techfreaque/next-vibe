@@ -44,6 +44,7 @@ import { AI_RUN_ALIAS } from "../../run/constants";
 import type { HistoryPreparationTiming } from "../context/history";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
 import { modelDispatchControls } from "../loop/execute-tool-args";
+import type { ReasoningEffort } from "../reasoning-effort";
 import { AbortReason, type StreamAbortError } from "./constants";
 import type {
   LedgerTurnTiming,
@@ -629,7 +630,7 @@ export type CompactionProviderTiming = {
   providerModel: string;
   estimatedInputTokens: number;
   inputMessageCount: number;
-  requestedReasoningEffort: "none" | "low" | "high" | null;
+  requestedReasoningEffort: ReasoningEffort | null;
   elapsedMs: number;
   preparationMs?: number;
   sdkProviderMs?: number;

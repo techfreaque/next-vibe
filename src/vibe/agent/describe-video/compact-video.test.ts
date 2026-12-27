@@ -226,8 +226,10 @@ describe("compactVideoForVision", () => {
   });
 
   it.each(["during-encode", "after-encode"])("flags an output that exceeded the inline budget %s", async (stage) => {
+    // Its own clip per stage: a video that never fits is encoded only once.
+    const rate = stage === "during-encode" ? 5 : 6;
     const clip = ffmpegBytes(
-      ["-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1"],
+      ["-f", "lavfi", "-i", `testsrc=size=64x64:rate=${String(rate)}`, "-t", "1"],
       "clip.mov",
     );
     const oversizedOutput = Buffer.alloc(DESCRIBE_VIDEO_MAX_RAW_BYTES + 1);

@@ -31,6 +31,10 @@ import {
   probeMediaBytes,
   withFfmpegWorkspace,
 } from "../shared/ffmpeg";
+import {
+  mediaContentKey,
+  PreparedMediaCache,
+} from "../shared/prepared-media-cache";
 
 /** Size at which the chat attachment converter prepares inline video files. */
 export const DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES = 1 * 1024 * 1024;
@@ -149,6 +153,8 @@ export interface CompactVideoResult {
   readonly durationSeconds?: number;
   /** The returned video is known to exceed the inline vision budget. */
   readonly inlineLimitExceeded?: true;
+  /** The encoder stopped at the byte limit: this video never fits. */
+  readonly encodeOverLimit?: true;
   /**
    * Set when ffprobe proves the file holds no playable picture: no vision
    * model can describe it, so callers refuse it instead of paying for a call.
@@ -219,7 +225,81 @@ export function unplayableVideoReason(
   return isStillImageProbe(probed.probe) ? "still-image" : null;
 }
 
+/** An encode result without the caller's own bytes (null = send them as they are). */
+type PreparedVideo = Omit<CompactVideoResult, "bytes"> & {
+  readonly bytes: Buffer | null;
+};
+
+const preparedVideos = new PreparedMediaCache<PreparedVideo>();
+
+/**
+ * Prepare a video for a vision model. Small clips are only probed; an encode
+ * runs once per video, however many steps and turns of a chat send it.
+ */
 export async function compactVideoForVision(
+  rawBytes: Buffer,
+  mimeType: string,
+  logger: EndpointLogger,
+  signal?: AbortSignal,
+  onProgress?: (phase: string) => void,
+): Promise<CompactVideoResult> {
+  const unchanged = {
+    bytes: rawBytes,
+    mimeType,
+    compacted: false,
+    transcodeMs: 0,
+  };
+  if (signal?.aborted) {
+    return unchanged;
+  }
+  const startedAt = performance.now();
+  const own: { result?: CompactVideoResult } = {};
+  const prepared = preparedVideos.get(
+    mediaContentKey(rawBytes, mimeType),
+    async () => {
+      const result = await encodeVideoForVision(
+        rawBytes,
+        mimeType,
+        logger,
+        signal,
+        onProgress,
+      );
+      own.result = result;
+      // Reuse only what the bytes decide: an encoded clip, or a clip whose
+      // encode does not fit the byte limit. A probe alone is cheap, and a
+      // cancelled or failed run says nothing about the next one.
+      return !signal?.aborted && (result.compacted || result.encodeOverLimit)
+        ? {
+            value: {
+              ...result,
+              bytes: result.compacted ? result.bytes : null,
+            },
+            size: result.compacted ? result.bytes.byteLength : 0,
+          }
+        : null;
+    },
+  );
+  // A stopped caller must not wait for an encode another caller started.
+  const stopped = Promise.withResolvers<null>();
+  const onAbort = (): void => stopped.resolve(null);
+  signal?.addEventListener("abort", onAbort, { once: true });
+  const shared = await Promise.race([prepared, stopped.promise]);
+  signal?.removeEventListener("abort", onAbort);
+  if (own.result) {
+    return own.result;
+  }
+  return shared
+    ? {
+        ...shared,
+        bytes: shared.bytes ?? rawBytes,
+        transcodeMs: Math.round(performance.now() - startedAt),
+        videoProbeMs: 0,
+        workspaceWaitMs: 0,
+      }
+    : unchanged;
+}
+
+async function encodeVideoForVision(
   rawBytes: Buffer,
   mimeType: string,
   logger: EndpointLogger,
@@ -332,6 +412,7 @@ export async function compactVideoForVision(
             workspaceWaitMs,
             ...durationMeta,
             inlineLimitExceeded: true,
+            encodeOverLimit: true,
           };
         }
         logger.warn("[DescribeVideo] Could not downscale oversized video", {

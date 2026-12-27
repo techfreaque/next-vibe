@@ -1,6 +1,7 @@
 import type { JSONValue } from "ai";
 
-import { ApiProvider } from "../../models/models";
+import { ModelUtility } from "../../models/enum";
+import { ApiProvider, type ModelOptionBase } from "../../models/models";
 import { ChatModelId, type ChatModelOption } from "../models";
 import { claude55Effort } from "../providers/shared/claude-55-reasoning";
 
@@ -71,10 +72,7 @@ export const ROUTE_TAKES_EFFORT: Readonly<
   },
 };
 
-type EffortRoute = Pick<
-  ChatModelOption,
-  "id" | "apiProvider" | "providerModel"
->;
+type EffortRoute = Pick<ModelOptionBase, "apiProvider" | "providerModel">;
 
 /** The effort in the field this route reads; null where it takes none. */
 export function effortForRoute(
@@ -113,7 +111,7 @@ export function effortForRoute(
  * on the route: the same model must think the same way on every host.
  */
 export function chatReasoningEffort(
-  route: EffortRoute,
+  route: EffortRoute & Pick<ChatModelOption, "id">,
   request: { maxOutputTokens: number | undefined; interactive: boolean },
 ): ReturnType<typeof effortForRoute> {
   const { maxOutputTokens, interactive } = request;
@@ -144,5 +142,35 @@ export function chatReasoningEffort(
         return null;
     }
   })();
+  return effortForRoute(route, effort);
+}
+
+/** Models whose concise effort is not the low one, as text: vision models too. */
+const CONCISE_EFFORT: ReadonlyMap<string, ReasoningEffort> = new Map<
+  string,
+  ReasoningEffort
+>([
+  // Not marked as a reasoning model, yet it reasons at maximum effort unless
+  // told otherwise; high is its balanced mode.
+  [ChatModelId.GLM_5_3_FLASH_UNCENSORED, "high"],
+  // Reasons by default and spent the whole summary allowance on it (prod
+  // 7LLMPn_bDZb0NE1W: 6,383 reasoning tokens). It can be switched off.
+  [ChatModelId.QWEN4_UNCENSORED_TEE, "none"],
+]);
+
+/**
+ * Effort of a call that restates its input: a conversation summary or an
+ * image description. It needs concise recall, not open-ended reasoning, and
+ * like chat it depends on the model, never on the host. At their default
+ * effort models wrote no summary (prod VHtlrzN8MNcOaTQf: all 16,384 output
+ * tokens were reasoning) and kept the reader waiting for a picture (prod
+ * 2026-12-24..26: 1,414 to 7,694 reasoning tokens, 20 to 100 s per image).
+ */
+export function conciseReasoningEffort(
+  route: EffortRoute & Pick<ModelOptionBase, "id" | "utilities">,
+): ReturnType<typeof effortForRoute> {
+  const effort =
+    CONCISE_EFFORT.get(route.id) ??
+    (route.utilities.includes(ModelUtility.REASONING) ? "low" : null);
   return effortForRoute(route, effort);
 }
