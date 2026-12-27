@@ -37625,6 +37625,42 @@ const chunk3: EndpointMeta[] = [
           title: "widget.emptyTimesheets",
           hint: "widget.emptyTimesheetsHint",
         },
+        related: [
+          {
+            method: "GET",
+            path: ["projects", "project", "[projectId]", "get"],
+            bind: { urlPathParams: { projectId: "projectId" } },
+          },
+          {
+            method: "GET",
+            path: ["payment", "invoice", "[invoiceId]", "get"],
+            bind: { urlPathParams: { invoiceId: { row: "invoiceId" } } },
+          },
+        ],
+        actions: [
+          {
+            method: "PATCH",
+            path: ["projects", "timesheet", "[entryId]", "update"],
+            bind: {
+              data: {
+                entryDate: "entryDate",
+                hours: "hours",
+                description: "description",
+                taskId: "taskId",
+                billable: "billable",
+              },
+              urlPathParams: { entryId: "id" },
+            },
+            placement: "button",
+            when: { field: "canChange", in: [true] },
+          },
+          {
+            method: "DELETE",
+            path: ["projects", "timesheet", "[entryId]", "delete"],
+            bind: { urlPathParams: { entryId: "id" } },
+            when: { field: "canChange", in: [true] },
+          },
+        ],
       },
       recordOf: "timesheet-entry",
       scope: "company",
