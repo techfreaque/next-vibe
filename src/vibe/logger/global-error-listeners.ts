@@ -3008,12 +3008,6 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         responseSource: details.responseSource,
         responseStatus: details.responseStatus,
       });
-      // Public badges and logos can fail after edge headers on a hidden document.
-      // Wait for visibility before the single retry of that public read.
-      const retryablePublicImageBody = isRetryablePublicEdgeImageBody({
-        ...details,
-        visibilityAtFailure,
-      });
       const retryableHiddenMediaDecode = isHiddenDecodeFailedSameOriginMedia({
         tag,
         applicationBundle,
@@ -3204,30 +3198,39 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         const failedTransferAtRecheck = failedElementAttempt
           ? resourceTiming(src, undefined, failedElementAttempt)
           : null;
-        const lateAttachmentRequestId =
+        const lateImageRequestId =
           failedTransferAtRecheck?.edgeRequestId ?? null;
-        const lateAttachmentTimingMatches =
+        const lateImageTimingMatches =
           failedTransferAtRecheck?.resourceTimingCandidateCount === 1 &&
           (details.edgeRequestId === null ||
-            details.edgeRequestId === lateAttachmentRequestId);
-        const attachmentTransfer = lateAttachmentTimingMatches
+            details.edgeRequestId === lateImageRequestId);
+        const imageTransfer = lateImageTimingMatches
           ? failedTransferAtRecheck
           : details;
-        const ambiguousAttachmentTiming =
+        const ambiguousImageTiming =
           (failedTransferAtRecheck?.resourceTimingCandidateCount ?? 0) > 1 ||
-          (lateAttachmentRequestId !== null &&
+          (lateImageRequestId !== null &&
             details.edgeRequestId !== null &&
-            lateAttachmentRequestId !== details.edgeRequestId);
+            lateImageRequestId !== details.edgeRequestId);
+        const resourceTimingCandidateCount = ambiguousImageTiming
+          ? null
+          : imageTransfer.resourceTimingCandidateCount;
+        // Badge and logo requests can publish timing after the error event,
+        // just like signed attachments. Give both the same validated transfer.
+        const retryablePublicImageBody = isRetryablePublicEdgeImageBody({
+          ...details,
+          ...imageTransfer,
+          resourceTimingCandidateCount,
+          visibilityAtFailure,
+        });
         const shortAttachmentBody =
-          !ambiguousAttachmentTiming && hasShortImageBody(attachmentTransfer);
+          !ambiguousImageTiming && hasShortImageBody(imageTransfer);
         const retryableAttachmentBody = isRetryableAttachmentImageBody({
-          ...attachmentTransfer,
+          ...imageTransfer,
           tag,
           src,
           imageUsesSrcset: details.imageUsesSrcset,
-          expectedDecodedImageBytes: shortAttachmentBody
-            ? attachmentTransfer.expectedDecodedImageBytes
-            : undefined,
+          resourceTimingCandidateCount,
         });
         const imagePolicyBlock = image
           ? imagePolicyBlockAt(src, failedAt)
