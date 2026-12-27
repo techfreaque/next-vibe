@@ -382566,16 +382566,18 @@
                         "entries": {
                           "image": "image",
                           "audio": "audio",
-                          "video": "video"
+                          "video": "video",
+                          "pdf": "pdf"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "image": "image",
                         "audio": "audio",
-                        "video": "video"
+                        "video": "video",
+                        "pdf": "pdf"
                       },
-                      "options": ["image", "audio", "video"]
+                      "options": ["image", "audio", "video", "pdf"]
                     },
                     "size": {
                       "def": {
