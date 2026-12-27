@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
 
-import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import {
+  endpointMethod,
+  readFields,
+} from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
-import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { Route } from "playwright";
 import { describe, expect } from "vitest";
+
+import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-company";
 
 import {
   JournalEntryStatus,
@@ -12,7 +16,7 @@ import {
   PeriodStatus,
 } from "../../enum";
 import { scopedTranslation } from "../../i18n";
-import { authAtlas } from "../../tests/atlas-workflow-fixture";
+import { prepareAtlasCompany } from "../../tests/atlas-workflow-fixture";
 
 describe("Journal export period scope", () => {
   const e2e = useE2E("journal/export-period");
@@ -23,10 +27,19 @@ describe("Journal export period scope", () => {
       const locale = "en-US";
       const { t } = scopedTranslation.scopedT(locale);
       const { page } = fixture;
-      const companyId = randomUUID();
+      const { companyId, userId } = await prepareAtlasCompany(
+        fixture,
+        "E2E journal export",
+      );
       const periodId = randomUUID();
       const held = Promise.withResolvers<Route>();
-      await authAtlas(fixture, await resolveTestAdminUser());
+      await fixture.context.addCookies([
+        {
+          name: workspaceCompanyCookieName(userId),
+          value: companyId,
+          url: fixture.baseUrl,
+        },
+      ]);
       await page.route("**/api/**", (route) =>
         endpointMethod(route.request()) === "GET"
           ? route.continue()
@@ -42,7 +55,7 @@ describe("Journal export period scope", () => {
       await page.route(
         "**/api/en-US/chart-of-accounts/period/list*",
         (route) => {
-          const params = new URL(route.request().url()).searchParams;
+          const params = readFields(route.request());
           if (params.get("companyId") === companyId) {
             held.resolve(route);
             return;
@@ -61,12 +74,15 @@ describe("Journal export period scope", () => {
         "arg.sourceType": JournalSourceType.MANUAL,
       });
       await page.setViewportSize({ width: 390, height: 844 });
-      await fixture.goto(`/tools/coa-journal-list?${filters}`, locale);
       const download = page.getByRole("button", {
         name: t("reports.widget.downloadCsv"),
         exact: true,
       });
-      await download.waitFor({ state: "visible", timeout: 60_000 });
+      await fixture.gotoReady(
+        `/tools/coa-journal-list?${filters}`,
+        () => download.waitFor({ state: "visible", timeout: 60_000 }),
+        locale,
+      );
       const periodRequest = await held.promise;
       try {
         expect(await download.isDisabled()).toBe(true);

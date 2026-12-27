@@ -5,6 +5,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { scopedTranslation as toolsTranslation } from "next-vibe/help-tool/i18n";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { atlasRequest } from "next-vibe/tooling/testing/e2e/atlas-request";
@@ -15,6 +16,7 @@ import {
 } from "next-vibe/tooling/testing/e2e/config";
 import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { scopedTranslation as statesTranslation } from "next-vibe/unified-ui/templates/states/i18n";
 import {
   createTestUser,
   deleteTestUser,
@@ -31,6 +33,7 @@ import {
 import { AccountSubtype, LineType } from "@/chart-of-accounts/enum";
 import { companies } from "@/companies/db";
 import { CompanyType } from "@/companies/enum";
+import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-company";
 import { paymentBillLines, paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, ManualPaymentMethod } from "@/payment/enum";
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
@@ -147,6 +150,13 @@ describe("Company VAT election and first accounting documents", () => {
       const companyId = ok(z.object({ result: idResult })).parse(
         await readSuccess(created),
       ).data.result.id;
+      await fixtures.context.addCookies([
+        {
+          name: workspaceCompanyCookieName(identity.id),
+          value: companyId,
+          url: fixtures.baseUrl,
+        },
+      ]);
       const onboard = await http.post(`${api}/companies/${companyId}/onboard`, {
         data: {
           country: "DE",
@@ -406,7 +416,8 @@ describe("Company VAT election and first accounting documents", () => {
       );
       const regimeName = page
         .getByText(t(CompanyTaxRegime.DE_SMALL_BUSINESS), { exact: true })
-        .last();
+        .filter({ visible: true })
+        .first();
       await gotoReady(
         "/tools/company-tax-regime-view?arg.companyId=" + companyId,
         () => regimeName.waitFor({ timeout: 18000 }),
@@ -461,22 +472,19 @@ describe("Company VAT election and first accounting documents", () => {
           initialReports.push(url.searchParams.get("companyId") ?? "");
         }
       });
-      const needsCompany = taxTranslation
-        .scopedT(E2E_LOCALE)
-        .t("report.widget.selectCompany");
+      const { t: toolsT } = toolsTranslation.scopedT(E2E_LOCALE);
+      const companySetup = page
+        .getByRole("button", {
+          name: toolsT("erp.createCompany"),
+          exact: true,
+        })
+        .filter({ visible: true });
       await fixtures.open(taxReportDefinition.GET, {
-        ready: () =>
-          page
-            .getByText(needsCompany, { exact: true })
-            .filter({ visible: true })
-            .first()
-            .waitFor(),
+        ready: () => companySetup.waitFor(),
       });
       await page
-        .getByText(
-          taxTranslation.scopedT(E2E_LOCALE).t("report.widget.scopeHint"),
-          { exact: true },
-        )
+        .getByText(toolsT("erp.overview.noCompany"), { exact: true })
+        .filter({ visible: true })
         .waitFor();
       expect(initialReports).toEqual([]);
       if (process.env["ERP_TAX_VISUALS"] === "1") {
@@ -487,6 +495,13 @@ describe("Company VAT election and first accounting documents", () => {
         "E2E VAT localization",
         identity,
       );
+      await fixtures.context.addCookies([
+        {
+          name: workspaceCompanyCookieName(identity.id),
+          value: companyId,
+          url: baseUrl,
+        },
+      ]);
       const start = "2026-11-01";
       const today = "2026-11-30";
       const [bill] = await db
@@ -552,12 +567,8 @@ describe("Company VAT election and first accounting documents", () => {
       });
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const localized = taxTranslation.scopedT(locale).t;
-        await page.goto(
-          `${baseUrl}/${locale}/tools/${reportPath}?${reportParams}`,
-          {
-            waitUntil: "domcontentloaded",
-          },
-        );
+        const localizedTools = toolsTranslation.scopedT(locale).t;
+        const localizedStates = statesTranslation.scopedT(locale).t;
         const header = page
           .getByRole("columnheader", {
             name: localized("report.response.row.rate"),
@@ -565,25 +576,24 @@ describe("Company VAT election and first accounting documents", () => {
           })
           .first();
         const retry = page.getByRole("button", {
-          name: localized("report.widget.retry"),
+          name: localizedTools("catalog.retry"),
           exact: true,
         });
+        await fixtures.gotoReady(
+          `/tools/${reportPath}?${reportParams}`,
+          () => (locale === "en-US" ? retry : header).waitFor(),
+          locale,
+        );
         if (locale === "en-US") {
-          await page.getByText(outageMessage, { exact: true }).last().waitFor();
-          await retry.waitFor();
+          await page
+            .getByText(localizedStates("failed"), { exact: true })
+            .filter({ visible: true })
+            .first()
+            .waitFor();
           expect(reportStatus).toBe(503);
           expect(await header.isVisible()).toBe(false);
           unavailable = false;
           await retry.click();
-        }
-        for (let attempt = 0; attempt < 3; attempt++) {
-          await header.or(retry).first().waitFor({ timeout: 16000 });
-          if (await header.isVisible()) break;
-          expect([500, 503]).toContain(reportStatus);
-          await retry.click();
-          await retry
-            .waitFor({ state: "hidden", timeout: 5000 })
-            .catch(() => undefined);
         }
         for (const key of [
           "report.response.row.rate",
