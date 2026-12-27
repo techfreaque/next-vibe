@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "Allgemeine Unternehmensdatei",
       invoice: "Rechnung",
       estimate: "Angebot",
       bill: "Eingangsrechnung",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "Wählen Sie den Datensatz, zu dem die Datei gehört.",
     validation: {
       title: "Dateiangaben prüfen",
       description: "Einige Felder fehlen oder haben das falsche Format.",
@@ -61,7 +63,7 @@ export const translations: typeof enTranslations = {
       description:
         "Laden Sie die gewählte Datei erst hoch oder verwerfen Sie sie.",
     },
-    tooLarge: "Die Datei ist größer als 10 MB.",
+    tooLarge: "Die Datei ist größer als {{size}}.",
     badType:
       "Erlaubt sind PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT und ODS. Der Inhalt muss zur Dateiendung passen.",
     invalidContent: "Der Dateiinhalt ist nicht lesbar.",
@@ -157,30 +159,28 @@ export const translations: typeof enTranslations = {
     isEvidence: "Buchungsbeleg",
   },
   upload: {
-    title: "Datei anhängen",
+    title: "Datei hochladen",
     description:
-      "Hängen Sie eine Datei an eine Rechnung, ein Angebot, eine Eingangsrechnung, einen Auftrag, einen Buchungssatz, ein Produkt, einen Kontakt oder eine Kontoauszugsposition.",
+      "Laden Sie eine Unternehmensdatei hoch oder hängen Sie sie an einen Datensatz an.",
     success: {
       title: "Datei angehängt",
       description: "Die Datei ist am Datensatz gespeichert.",
     },
     widget: {
       chooseTypeHint:
-        "Wählen Sie, wozu die Datei gehört, und dann den Datensatz.",
+        "Laden Sie eine allgemeine Unternehmensdatei hoch oder wählen Sie den zugehörigen Datensatz.",
       pick: "Datei auswählen",
       reading: "Datei wird gelesen...",
       submit: "Anhängen",
       attached: "{{filename}} angehängt",
       another: "Weitere Datei anhängen",
-      hint: "PDF, Bilder, Office-Dateien, XML, TXT oder CSV. Höchstens 10 MB.",
-      fileTooLarge: "Diese Datei ist größer als 10 MB.",
+      hint: "PDF, Bilder, Office-Dateien, XML, TXT oder CSV. Maximal {{size}}.",
     },
   },
   list: {
     title: "Dokumente",
     titleShort: "Dokumente",
-    description:
-      "Alle Dateien an Rechnungen, Angeboten, Eingangsrechnungen, Aufträgen, Buchungssätzen, Produkten und Kontakten der Firma.",
+    description: "Dateien des Unternehmens und Anhänge zu seinen Datensätzen.",
     success: {
       title: "Dateien geladen",
       description: "Die Dateiliste ist aktuell.",
@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
       upload: "Datei hochladen",
       empty: "Noch keine Dateien.",
       emptyHint:
-        "Hier landen alle Dateien, die Sie an Rechnungen, Belege, Aufträge oder Buchungen hängen.",
+        "Laden Sie eine allgemeine Unternehmensdatei hoch oder wählen Sie den zugehörigen Datensatz.",
       emptyRecord: "An diesem Datensatz hängen noch keine Dateien.",
       count: "{{count}} Dateien",
       countOne: "1 Datei",

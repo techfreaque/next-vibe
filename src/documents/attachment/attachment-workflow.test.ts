@@ -17,13 +17,11 @@ import contactCreate from "@/contacts/partner/create/definition";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceStatus } from "@/payment/enum";
 import orderCreate from "@/sales/order/create/definition";
-import {
-  createSalesFixture,
-  deleteSalesFixture,
-} from "@/sales/tests/fixture";
+import { createSalesFixture, deleteSalesFixture } from "@/sales/tests/fixture";
 
 import { recordAttachments } from "../db";
 import { AttachmentRecordType } from "../enum";
+import deleteDefinition from "./[attachmentId]/delete/definition";
 import downloadDefinition from "./[attachmentId]/download/definition";
 import listDefinition from "./list/definition";
 import uploadDefinition from "./upload/definition";
@@ -31,7 +29,9 @@ import uploadDefinition from "./upload/definition";
 const TIMEOUT = 90_000;
 
 function pdf(label: string): string {
-  return Buffer.from(`%PDF-1.7\n% Workflow ${label}\n%%EOF\n`).toString("base64");
+  return Buffer.from(`%PDF-1.7\n% Workflow ${label}\n%%EOF\n`).toString(
+    "base64",
+  );
 }
 
 describe("documents workflow", () => {
@@ -123,9 +123,21 @@ describe("documents workflow", () => {
     "attaches one file to a contact, an order and an invoice and finds them in the Documents app",
     async () => {
       const targets = [
-        { recordType: AttachmentRecordType.CONTACT, recordId: contactId, label: "contract" },
-        { recordType: AttachmentRecordType.SALES_ORDER, recordId: orderId, label: "signed-order" },
-        { recordType: AttachmentRecordType.INVOICE, recordId: invoiceId, label: "delivery-note" },
+        {
+          recordType: AttachmentRecordType.CONTACT,
+          recordId: contactId,
+          label: "contract",
+        },
+        {
+          recordType: AttachmentRecordType.SALES_ORDER,
+          recordId: orderId,
+          label: "signed-order",
+        },
+        {
+          recordType: AttachmentRecordType.INVOICE,
+          recordId: invoiceId,
+          label: "delivery-note",
+        },
       ];
       const ids: string[] = [];
       for (const target of targets) {
@@ -166,9 +178,14 @@ describe("documents workflow", () => {
         [AttachmentRecordType.INVOICE]: 1,
       });
       const labels = Object.fromEntries(
-        documents.data.attachments.map((file) => [file.recordType, file.recordLabel]),
+        documents.data.attachments.map((file) => [
+          file.recordType,
+          file.recordLabel,
+        ]),
       );
-      expect(labels[AttachmentRecordType.CONTACT]).toBe("Paperclip Supplies GmbH");
+      expect(labels[AttachmentRecordType.CONTACT]).toBe(
+        "Paperclip Supplies GmbH",
+      );
       expect(labels[AttachmentRecordType.SALES_ORDER]).toMatch(/\S/);
       expect(labels[AttachmentRecordType.INVOICE]).toBe("INV-DOC-0001");
 
@@ -204,6 +221,86 @@ describe("documents workflow", () => {
       if (file.success) {
         expect(file.data.contentBase64).toBe(pdf("signed-order"));
       }
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "files and downloads a company handbook without selecting a record",
+    async () => {
+      const content = pdf("company handbook");
+      const data = uploadDefinition.POST.formSchema.parse({
+        companyId,
+        filename: "handbook.pdf",
+        mimeType: "application/pdf",
+        contentBase64: content,
+      });
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: uploadDefinition.POST,
+        data,
+        user: admin,
+      });
+      expect(result.success).toBe(true);
+      if (!result.success) {
+        return;
+      }
+      expect(result.data.savedRecordId).toBe(companyId);
+
+      const files = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: listDefinition.GET,
+        data: {
+          companyId,
+          recordType: AttachmentRecordType.COMPANY,
+          page: 1,
+          pageSize: 50,
+        },
+        user: admin,
+      });
+      expect(files.success).toBe(true);
+      if (files.success) {
+        expect(files.data.attachments).toMatchObject([
+          {
+            id: result.data.id,
+            filename: "handbook.pdf",
+            isEvidence: false,
+            canDelete: true,
+          },
+        ]);
+      }
+
+      const download = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: downloadDefinition.GET,
+        urlPathParams: { attachmentId: result.data.id },
+        user: admin,
+      });
+      expect(download.success).toBe(true);
+      if (download.success) {
+        expect(download.data.contentBase64).toBe(content);
+      }
+
+      const deleted = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: deleteDefinition.POST,
+        data: { reason: "Replace the test handbook" },
+        urlPathParams: { attachmentId: result.data.id },
+        user: admin,
+      });
+      expect(deleted.success).toBe(true);
+      const remaining = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: listDefinition.GET,
+        data: {
+          companyId,
+          recordType: AttachmentRecordType.COMPANY,
+          page: 1,
+          pageSize: 50,
+        },
+        user: admin,
+      });
+      expect(remaining.success && remaining.data.total).toBe(0);
     },
     TIMEOUT,
   );

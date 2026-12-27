@@ -6,7 +6,6 @@ import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { supportsTextFileDownload } from "next-vibe/ui/lib/download";
 import {
@@ -26,13 +25,16 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
 
-import { AttachmentRecordTypeOptions } from "../../enum";
+import { AttachmentRecordType, AttachmentRecordTypeOptions } from "../../enum";
 import {
   attachmentRecordPickers,
   isPickableRecordType,
 } from "../definition-shared";
-import { ATTACHMENT_ACCEPT, MAX_ATTACHMENT_BYTES } from "../limits";
-import { formatFileSize } from "../list/widget";
+import {
+  ATTACHMENT_ACCEPT,
+  formatFileSize,
+  MAX_ATTACHMENT_BYTES,
+} from "../limits";
 import type definition from "./definition";
 
 export function AttachmentUploadWidget({
@@ -65,7 +67,7 @@ export function AttachmentUploadWidget({
       return;
     }
     chosenType.current = recordType;
-    form?.setValue("recordId", "", { shouldDirty: true });
+    form?.setValue("recordId", undefined, { shouldDirty: true });
   }, [form, recordGiven, recordType]);
 
   const pick = (file: File | undefined): void => {
@@ -122,11 +124,11 @@ export function AttachmentUploadWidget({
 
   return (
     <WidgetShell layout="compact">
-      <WidgetHeader
-        size="section"
-        title={t("upload.title")}
-        subtitle={t("upload.widget.hint")}
-      />
+      <P className="text-sm text-muted-foreground">
+        {t("upload.widget.hint", {
+          size: formatFileSize(MAX_ATTACHMENT_BYTES, locale),
+        })}
+      </P>
       <FormAlertWidget field={{}} />
       {result?.id ? (
         <P>{t("upload.widget.attached", { filename: result.savedFilename })}</P>
@@ -147,8 +149,10 @@ export function AttachmentUploadWidget({
               fieldName="recordType"
               field={{
                 ...field.children.recordType,
-                options: AttachmentRecordTypeOptions.filter((option) =>
-                  isPickableRecordType(option.value),
+                options: AttachmentRecordTypeOptions.filter(
+                  (option) =>
+                    option.value === AttachmentRecordType.COMPANY ||
+                    isPickableRecordType(option.value),
                 ),
               }}
             />
@@ -166,12 +170,15 @@ export function AttachmentUploadWidget({
               {t("upload.widget.chooseTypeHint")}
             </P>
           )}
-          {!recordGiven && recordType && !isPickableRecordType(recordType) && (
-            <UuidFieldWidget
-              fieldName="recordId"
-              field={field.children.recordId}
-            />
-          )}
+          {!recordGiven &&
+            recordType &&
+            recordType !== AttachmentRecordType.COMPANY &&
+            !isPickableRecordType(recordType) && (
+              <UuidFieldWidget
+                fieldName="recordId"
+                field={field.children.recordId}
+              />
+            )}
           <Div className="flex flex-col gap-1.5">
             <Label htmlFor={inputId}>{t("upload.widget.pick")}</Label>
             <Input
@@ -185,15 +192,12 @@ export function AttachmentUploadWidget({
                 {t("upload.widget.reading")}
               </Span>
             )}
-            {filename && !pending && (
-              <Span className="text-sm [overflow-wrap:anywhere]">
-                {filename}
-              </Span>
-            )}
             {fileError && (
               <Span className="text-sm text-destructive">
                 {fileError === "tooLarge"
-                  ? t("upload.widget.fileTooLarge")
+                  ? t("errors.tooLarge", {
+                      size: formatFileSize(MAX_ATTACHMENT_BYTES, locale),
+                    })
                   : t("errors.invalidContent")}
               </Span>
             )}
@@ -215,7 +219,12 @@ export function AttachmentUploadWidget({
             )}
             {!pending && filename && (
               <SubmitButtonWidget<typeof definition.POST>
-                field={{ text: "upload.widget.submit" }}
+                field={{
+                  text:
+                    recordType === AttachmentRecordType.COMPANY
+                      ? "list.widget.upload"
+                      : "upload.widget.submit",
+                }}
               />
             )}
           </Div>

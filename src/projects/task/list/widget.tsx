@@ -27,6 +27,7 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { ControlPanelNewButton } from "next-vibe/unified-ui/templates/control-panel";
 import { type JSX, type ReactNode, useMemo, useState } from "react";
 
 import {
@@ -35,7 +36,9 @@ import {
   ProjectStatus,
   ProjectTaskStatus,
 } from "../../enum";
-import projectList from "../../project/list/definition";
+import projectList, {
+  type ProjectListResponseOutput,
+} from "../../project/list/definition";
 import {
   ProjectsFilterChips,
   ProjectsListShell,
@@ -169,13 +172,16 @@ export function parseQuickTask(line: string): {
  * Quick add above the board: type one line, press Enter. "#tag" words become
  * tags; the task lands in the filtered project and status (else To do).
  */
-function TaskQuickAdd(): JSX.Element | null {
+function TaskQuickAdd({
+  projects,
+}: {
+  projects: ProjectListResponseOutput["projects"];
+}): JSX.Element | null {
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const locale = useWidgetLocale();
-  const companyId = form?.watch("companyId");
   const filterProject = form?.watch("projectId");
   const filterStatus = form?.watch("status");
   const filterTag = form?.watch("tag");
@@ -183,23 +189,6 @@ function TaskQuickAdd(): JSX.Element | null {
   const [chosenProject, setChosenProject] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
-  const projectOptions = useMemo(
-    () => ({
-      read: {
-        initialState: {
-          companyId,
-          status: ProjectStatus.ACTIVE,
-          scope: ProjectsScope.ALL,
-          page: 1,
-          pageSize: 200,
-        },
-      },
-    }),
-    [companyId],
-  );
-  const projects =
-    useEndpoint(projectList, projectOptions, logger, user).read?.data
-      ?.projects ?? [];
   const projectId = filterProject ?? chosenProject ?? projects[0]?.id;
   if (projects.length === 0 && !filterProject) {
     return null;
@@ -299,15 +288,83 @@ function TaskQuickAdd(): JSX.Element | null {
   );
 }
 
-/** Board extras on the shared collection canvas: the quick-add line. */
+function useTaskProjects(
+  companyId: string | undefined,
+): ProjectListResponseOutput | undefined {
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const projectOptions = useMemo(
+    () => ({
+      read: {
+        initialState: {
+          companyId,
+          status: ProjectStatus.ACTIVE,
+          scope: ProjectsScope.ALL,
+          page: 1,
+          pageSize: 200,
+        },
+        queryOptions: { enabled: Boolean(companyId) },
+      },
+    }),
+    [companyId],
+  );
+  return useEndpoint(projectList, projectOptions, logger, user).read?.data;
+}
+
+/** Board extras on the shared collection canvas. */
 export function TaskCollectionControls({
   children,
 }: {
   children: ReactNode;
 }): JSX.Element {
   const interactive = useWidgetIsInteractive();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const locale = useWidgetLocale();
+  const form = useWidgetForm<typeof definition.GET>();
+  const data = useWidgetValue<typeof definition.GET>();
+  const companyId = interactive
+    ? (data?.selectedCompanyId ?? undefined)
+    : undefined;
+  const projectListData = useTaskProjects(companyId);
+  const projects =
+    projectListData?.selectedCompanyId === companyId
+      ? projectListData?.projects
+      : undefined;
+  const filterProject = form?.watch("projectId");
+  const taskProject =
+    filterProject ?? (projects?.length === 1 ? projects[0]?.id : undefined);
+
+  const firstProject =
+    !filterProject && data?.total === 0 && projects?.length === 0;
+  const createProject = (): void => {
+    void import("../../project/create/definition").then(
+      ({ default: endpoint }) =>
+        navigation.push(endpoint.POST, { data: { companyId } }),
+    );
+  };
+  const createTask = (): void => {
+    void import("../create/definition").then(({ default: endpoint }) =>
+      navigation.push(endpoint.POST, { data: { projectId: taskProject } }),
+    );
+  };
+  const createAction =
+    interactive && data?.canWrite && (firstProject || taskProject) ? (
+      <ControlPanelNewButton
+        locale={locale}
+        label={firstProject ? t("widget.newProject") : t("widget.newTask")}
+        onClick={firstProject ? createProject : createTask}
+      />
+    ) : undefined;
   return (
-    <CollectionSlots header={interactive ? <TaskQuickAdd /> : undefined}>
+    <CollectionSlots
+      buttons={createAction}
+      header={
+        interactive &&
+        data?.canWrite &&
+        projects && <TaskQuickAdd projects={projects} />
+      }
+    >
       {children}
     </CollectionSlots>
   );

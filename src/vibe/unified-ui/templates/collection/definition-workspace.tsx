@@ -1075,7 +1075,11 @@ export function DefinitionWorkspace({
           if (!link) {
             return [];
           }
-          const actionMode = resourceActionMode(ref.method, ref.ask);
+          const actionMode = resourceActionMode(
+            ref.method,
+            ref.ask,
+            ref.openForm,
+          );
           const record = name ?? panelT("untitled");
           return [
             {
@@ -1103,7 +1107,11 @@ export function DefinitionWorkspace({
       ),
       // Only actions that need no input run on a whole selection.
       bulk: (view.actions ?? []).flatMap((ref, index) => {
-        const actionMode = resourceActionMode(ref.method, ref.ask);
+        const actionMode = resourceActionMode(
+          ref.method,
+          ref.ask,
+          ref.openForm,
+        );
         if (
           (actionMode !== "run" && actionMode !== "confirm") ||
           !actionApplies(ref)
@@ -1651,7 +1659,9 @@ export function DefinitionWorkspace({
       // Sorting orders the list; it never hides a record.
       if (
         !(view.filters ?? []).includes(key) ||
-        (emptyDefault && defaultPreset && Object.hasOwn(defaultPreset.request, key))
+        (emptyDefault &&
+          defaultPreset &&
+          Object.hasOwn(defaultPreset.request, key))
       ) {
         return false;
       }

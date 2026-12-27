@@ -12,6 +12,7 @@ import type { db } from "next-vibe/database";
 
 import { journalEntries } from "@/chart-of-accounts/db";
 import { JournalEntryStatus } from "@/chart-of-accounts/enum";
+import { companies } from "@/companies/db";
 import { contactPartners } from "@/contacts/db";
 import { expenseReports } from "@/expenses/db";
 import { RECEIPT_EVIDENCE_STATUSES } from "@/expenses/shared/access";
@@ -163,6 +164,13 @@ export const recordResolvers: Record<AttachmentRecordTypeKey, RecordResolver> =
       id: catalogProducts.id,
       companyId: catalogProducts.companyId,
       label: sql<string>`concat_ws(' ', ${catalogProducts.sku}, ${catalogProducts.name})`,
+      evidence: false,
+    }),
+    [AttachmentRecordType.COMPANY]: resolver({
+      table: companies,
+      id: companies.id,
+      companyId: companies.id,
+      label: sql<string>`${companies.name}`,
       evidence: false,
     }),
     [AttachmentRecordType.CONTACT]: resolver({

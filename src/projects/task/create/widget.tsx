@@ -24,6 +24,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { ProjectTaskStatus } from "../../enum";
 import { ProjectsBackButton } from "../../shared/widget-parts";
 import type definition from "./definition";
 
@@ -89,7 +90,15 @@ export function TaskCreateWidget({
           fieldName="parentId"
           field={withValue(c.parentId, undefined, null)}
         />
-        <SelectFieldWidget fieldName="status" field={c.status} />
+        <SelectFieldWidget
+          fieldName="status"
+          field={{
+            ...c.status,
+            options: c.status.options.filter(
+              ({ value }) => value !== ProjectTaskStatus.WAITING_DEPLOY,
+            ),
+          }}
+        />
         <SelectFieldWidget fieldName="priority" field={c.priority} />
         <DateFieldWidget
           fieldName="deadline"

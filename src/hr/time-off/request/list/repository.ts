@@ -187,7 +187,7 @@ export class TimeOffRequestListRepository {
             canSubmit:
               row.status === TimeOffRequestStatus.DRAFT &&
               ((own && writer) || admin),
-            canDecide: pending && !own && (admin || manages),
+            canDecide: pending && writer && !own && (admin || manages),
             canCancel:
               (row.status === TimeOffRequestStatus.DRAFT ||
                 pending ||

@@ -10,6 +10,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -39,6 +40,7 @@ import {
   hrPagingFields,
   hrStatusFilterField,
 } from "../../../shared/list-fields";
+import editDefinition from "../[typeId]/update/definition";
 import { HR_TIME_OFF_TYPES_ALIAS } from "./constants";
 
 const TypeListWidgetLazy = lazyWidget(() =>
@@ -106,6 +108,12 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.number(),
           }),
+          canEdit: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.edit" as const,
+            hidden: true,
+            schema: z.boolean(),
+          }),
           isActive: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.isActive.label" as const,
@@ -142,7 +150,6 @@ const { GET } = createEndpoint({
       title: "name",
       columns: [
         "name",
-        "code",
         "unit",
         "isPaid",
         "requiresApproval",
@@ -151,6 +158,15 @@ const { GET } = createEndpoint({
       filters: ["status"],
       paging: HR_PAGING,
       company: HR_COMPANY_BINDING,
+      actions: [
+        resourceViewRef(
+          fields,
+          "types",
+          editDefinition.PATCH,
+          { urlPathParams: { typeId: "id" } },
+          { placement: "button", when: { field: "canEdit", in: [true] } },
+        ),
+      ],
       savable: ["status"],
       empty: { title: "widget.emptyTypes" },
     },
@@ -195,6 +211,7 @@ const { GET } = createEndpoint({
             requiresAllocation: true,
             sortOrder: 10,
             isActive: true,
+            canEdit: true,
           },
         ],
       },

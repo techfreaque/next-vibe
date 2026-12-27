@@ -35,6 +35,19 @@ import {
 import { scopedTranslation } from "../i18n";
 
 export type HrReader = Pick<typeof db, "select">;
+
+/** Serialize writes per employee so two requests can't both pass the checks. */
+export async function lockEmployee(
+  tx: HrReader,
+  employeeId: string,
+): Promise<HrEmployee | undefined> {
+  const [employee] = await tx
+    .select()
+    .from(hrEmployees)
+    .where(eq(hrEmployees.id, employeeId))
+    .for("update");
+  return employee;
+}
 type MemberRole = CompanyMember["role"];
 
 const HR_ADMIN_ROLES: readonly string[] = [

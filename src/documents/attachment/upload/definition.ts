@@ -20,6 +20,7 @@ import {
 import { z } from "zod";
 
 import {
+  AttachmentRecordType,
   AttachmentRecordTypeDB,
   AttachmentRecordTypeOptions,
 } from "../../enum";
@@ -78,8 +79,11 @@ const { POST } = createEndpoint({
     usage: { request: "data", response: true },
     children: {
       companyId: companyIdField,
-      recordType: recordTypeField,
-      recordId: recordIdField,
+      recordType: {
+        ...recordTypeField,
+        schema: recordTypeField.schema.default(AttachmentRecordType.COMPANY),
+      },
+      recordId: { ...recordIdField, schema: z.uuid().optional() },
       filename: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,

@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "Fichier général de l’entreprise",
       invoice: "Facture",
       estimate: "Devis",
       bill: "Facture fournisseur",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "Sélectionnez la fiche à laquelle joindre le fichier.",
     validation: {
       title: "Vérifiez les informations du fichier",
       description: "Des champs manquent ou ne sont pas au bon format.",
@@ -59,7 +61,7 @@ export const translations: typeof enTranslations = {
       title: "Modifications non enregistrées",
       description: "Envoyez ou retirez d'abord le fichier sélectionné.",
     },
-    tooLarge: "Le fichier dépasse 10 Mo.",
+    tooLarge: "Le fichier dépasse {{size}}.",
     badType:
       "Formats acceptés : PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT et ODS. Le contenu doit correspondre à l'extension du fichier.",
     invalidContent: "Impossible de lire le contenu du fichier.",
@@ -157,30 +159,28 @@ export const translations: typeof enTranslations = {
     isEvidence: "Pièce justificative",
   },
   upload: {
-    title: "Joindre un fichier",
+    title: "Importer un fichier",
     description:
-      "Joignez un fichier à une facture, un devis, une facture fournisseur, une commande, une écriture comptable, un article, un contact ou une ligne bancaire.",
+      "Importez un fichier de l’entreprise ou joignez-le à une fiche.",
     success: {
       title: "Fichier joint",
       description: "Le fichier est rattaché à l'enregistrement.",
     },
     widget: {
       chooseTypeHint:
-        "Choisissez à quoi se rapporte le fichier, puis l'élément concerné.",
+        "Importez un fichier général de l’entreprise ou sélectionnez la fiche concernée.",
       pick: "Choisir un fichier",
       reading: "Lecture du fichier...",
       submit: "Joindre",
       attached: "{{filename}} joint",
       another: "Joindre un autre fichier",
-      hint: "PDF, images, fichiers bureautiques, XML, TXT ou CSV. 10 Mo maximum.",
-      fileTooLarge: "Ce fichier dépasse 10 Mo.",
+      hint: "PDF, images, fichiers bureautiques, XML, TXT ou CSV. Taille maximale : {{size}}.",
     },
   },
   list: {
     title: "Documents",
     titleShort: "Documents",
-    description:
-      "Tous les fichiers joints aux factures, devis, factures fournisseurs, commandes, écritures comptables, articles et contacts de l'entreprise.",
+    description: "Documents de l’entreprise et pièces jointes à ses fiches.",
     success: {
       title: "Fichiers chargés",
       description: "La liste des fichiers est à jour.",
@@ -189,7 +189,7 @@ export const translations: typeof enTranslations = {
       upload: "Importer un fichier",
       empty: "Aucun fichier pour l'instant.",
       emptyHint:
-        "Les fichiers joints à vos factures, commandes ou écritures apparaissent ici.",
+        "Importez un fichier général de l’entreprise ou sélectionnez la fiche concernée.",
       emptyRecord: "Aucun fichier joint à cet enregistrement.",
       count: "{{count}} fichiers",
       countOne: "1 fichier",

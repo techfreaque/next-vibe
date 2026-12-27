@@ -81,6 +81,7 @@ const actionWhenSchema = z.strictObject({
 export const resourceActionRefSchema = resourceViewRefSchema.extend({
   ask: z.array(fieldKey).min(1).max(16).optional(),
   placement: z.enum(["button", "menu"]).optional(),
+  openForm: z.literal(true).optional(),
   when: actionWhenSchema.optional(),
 });
 export type ResourceActionWhen = z.infer<typeof actionWhenSchema>;
@@ -418,6 +419,7 @@ type AuthoredRef<TMethod extends ResourceViewRef["method"], TRows, TBind> = {
   bind: TBind;
   ask?: string[];
   placement?: ResourceActionPlacement;
+  openForm?: true;
   when?: ResourceActionWhen;
   [sourceRows]: TRows;
 };
@@ -694,6 +696,8 @@ export function resourceViewRef<
   options?: {
     ask?: readonly TAsk[];
     placement?: ResourceActionPlacement;
+    /** Open the action form to show its consequence and confirmation. */
+    openForm?: true;
     /** Show the action only on rows whose field holds one of these values. */
     when?: {
       field: TWhen;
@@ -711,6 +715,7 @@ export function resourceViewRef<
     bind,
     ...(options?.ask?.length && { ask: [...options.ask] }),
     ...(options?.placement && { placement: options.placement }),
+    ...(options?.openForm && { openForm: options.openForm }),
     ...(options?.when && {
       when: { field: options.when.field, in: [...options.when.in] },
     }),

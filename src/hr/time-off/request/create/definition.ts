@@ -85,7 +85,7 @@ const { POST } = createEndpoint({
         label: "fields.endDate.label" as const,
         description: "fields.requestEnd.description" as const,
         columns: 6,
-        schema: hrDateSchema,
+        schema: hrDateSchema.optional(),
       }),
       hours: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import type { ResourceViewConfig } from "next-vibe/core/definition/resource-view";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -24,6 +25,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import employeeDetail from "../../../employee/[employeeId]/get/definition";
 import {
   TimeOffRequestScope,
   TimeOffRequestScopeDB,
@@ -48,10 +50,20 @@ import {
   hrListResponseFields,
   hrPagingFields,
 } from "../../../shared/list-fields";
+import requestApprove from "../[requestId]/approve/definition";
+import requestCancel from "../[requestId]/cancel/definition";
+import requestRefuse from "../[requestId]/refuse/definition";
+import requestSubmit from "../[requestId]/submit/definition";
 import { HR_TIME_OFF_ALIAS } from "./constants";
 
 const RequestListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.TimeOffRequestListWidget })),
+);
+
+const TimeOffColumns = lazyWidget(() =>
+  import("../../../shared/widget-parts").then((m) => ({
+    default: m.TimeOffColumns,
+  })),
 );
 
 const fields = customWidgetObject({
@@ -237,6 +249,7 @@ const { GET } = createEndpoint({
     recordOf: "hr-time-off-request",
     scope: "company",
     view: {
+      controls: TimeOffColumns,
       rows: "requests",
       identity: "id",
       title: "employeeName",
@@ -253,6 +266,49 @@ const { GET } = createEndpoint({
       company: HR_COMPANY_BINDING,
       group: { field: "status", filter: "status" },
       calendar: { field: "startDate", basis: "date" },
+      related: [
+        resourceViewRef(fields, "requests", employeeDetail.GET, {
+          urlPathParams: { employeeId: "employeeId" },
+        }),
+      ],
+      actions: [
+        resourceViewRef(
+          fields,
+          "requests",
+          requestSubmit.POST,
+          { urlPathParams: { requestId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canSubmit", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "requests",
+          requestApprove.POST,
+          { urlPathParams: { requestId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canDecide", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "requests",
+          requestRefuse.POST,
+          { urlPathParams: { requestId: "id" } },
+          { openForm: true, when: { field: "canDecide", in: [true] } },
+        ),
+        resourceViewRef(
+          fields,
+          "requests",
+          requestCancel.POST,
+          { urlPathParams: { requestId: "id" } },
+          { openForm: true, when: { field: "canCancel", in: [true] } },
+        ),
+      ],
       savable: ["scope", "status"],
       empty: { title: "widget.emptyRequests" },
       presets,

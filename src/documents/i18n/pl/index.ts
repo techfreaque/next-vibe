@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "Ogólny plik firmy",
       invoice: "Faktura",
       estimate: "Oferta",
       bill: "Faktura zakupowa",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "Wybierz pozycję, do której chcesz dołączyć plik.",
     validation: {
       title: "Sprawdź dane pliku",
       description: "Brakuje niektórych pól albo mają zły format.",
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
       title: "Niezapisane zmiany",
       description: "Najpierw wgraj albo odrzuć wybrany plik.",
     },
-    tooLarge: "Plik ma ponad 10 MB.",
+    tooLarge: "Plik ma ponad {{size}}.",
     badType:
       "Dozwolone formaty: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT i ODS. Zawartość musi pasować do rozszerzenia pliku.",
     invalidContent: "Nie da się odczytać zawartości pliku.",
@@ -151,30 +153,27 @@ export const translations: typeof enTranslations = {
     isEvidence: "Dowód księgowy",
   },
   upload: {
-    title: "Załącz plik",
-    description:
-      "Załącz plik do faktury, oferty, faktury zakupowej, zamówienia, zapisu księgowego, produktu, kontaktu lub pozycji wyciągu.",
+    title: "Prześlij plik",
+    description: "Prześlij plik firmy lub dołącz go do wybranej pozycji.",
     success: {
       title: "Plik załączony",
       description: "Plik jest zapisany przy rekordzie.",
     },
     widget: {
       chooseTypeHint:
-        "Wybierz, czego dotyczy plik, a potem konkretny dokument.",
+        "Prześlij ogólny plik firmy lub wybierz pozycję, której dotyczy.",
       pick: "Wybierz plik",
       reading: "Wczytywanie pliku...",
       submit: "Załącz",
       attached: "Załączono {{filename}}",
       another: "Załącz kolejny",
-      hint: "PDF, obrazy, pliki biurowe, XML, TXT lub CSV. Maks. 10 MB.",
-      fileTooLarge: "Ten plik ma ponad 10 MB.",
+      hint: "PDF, obrazy, pliki biurowe, XML, TXT lub CSV. Maksymalny rozmiar: {{size}}.",
     },
   },
   list: {
     title: "Dokumenty",
     titleShort: "Dokumenty",
-    description:
-      "Wszystkie pliki załączone do faktur, ofert, faktur zakupowych, zamówień, zapisów księgowych, produktów i kontaktów firmy.",
+    description: "Dokumenty firmy i pliki dołączone do jej danych.",
     success: {
       title: "Pliki wczytane",
       description: "Lista plików jest aktualna.",
@@ -183,7 +182,7 @@ export const translations: typeof enTranslations = {
       upload: "Prześlij plik",
       empty: "Nie ma jeszcze plików.",
       emptyHint:
-        "Tu trafiają pliki dołączone do faktur, rachunków, zamówień i księgowań.",
+        "Prześlij ogólny plik firmy lub wybierz pozycję, której dotyczy.",
       emptyRecord: "Ten rekord nie ma jeszcze plików.",
       count: "Pliki: {{count}}",
       countOne: "1 plik",

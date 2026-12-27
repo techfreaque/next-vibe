@@ -14,7 +14,6 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import type { db } from "next-vibe/database";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 
 import {
@@ -35,26 +34,12 @@ import {
   yearOf,
 } from "../../shared/time-off";
 
-type HrLocker = Pick<typeof db, "select">;
-
 /** Requests that still hold the days: everything but refused and cancelled. */
 const HOLDING = [
   TimeOffRequestStatus.DRAFT,
   TimeOffRequestStatus.SUBMITTED,
   TimeOffRequestStatus.APPROVED,
 ];
-
-/** Serialize writes per employee so two requests can't both pass the checks. */
-export async function lockEmployee(
-  tx: HrLocker,
-  employeeId: string,
-): Promise<void> {
-  await tx
-    .select({ id: hrEmployees.id })
-    .from(hrEmployees)
-    .where(eq(hrEmployees.id, employeeId))
-    .for("update");
-}
 
 export async function checkRequestFits(
   reader: HrReader,

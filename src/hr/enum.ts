@@ -18,6 +18,28 @@ export const {
   INTERN: "enums.employmentType.intern",
 });
 
+export const { enum: WorkWeekday, options: WorkWeekdayOptions } =
+  createEnumOptions(scopedTranslation, {
+    MONDAY: "enums.workWeekday.monday",
+    TUESDAY: "enums.workWeekday.tuesday",
+    WEDNESDAY: "enums.workWeekday.wednesday",
+    THURSDAY: "enums.workWeekday.thursday",
+    FRIDAY: "enums.workWeekday.friday",
+    SATURDAY: "enums.workWeekday.saturday",
+    SUNDAY: "enums.workWeekday.sunday",
+  });
+
+export const WorkWeekdayDB = [
+  WorkWeekday.MONDAY,
+  WorkWeekday.TUESDAY,
+  WorkWeekday.WEDNESDAY,
+  WorkWeekday.THURSDAY,
+  WorkWeekday.FRIDAY,
+  WorkWeekday.SATURDAY,
+  WorkWeekday.SUNDAY,
+] as const;
+export type WorkWeekdayCode = (typeof WorkWeekdayDB)[number];
+
 /** Whether a time off type is counted in days or hours. */
 export const {
   enum: TimeOffUnit,

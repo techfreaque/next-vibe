@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "File aziendale generico",
       invoice: "Fattura",
       estimate: "Preventivo",
       bill: "Fattura fornitore",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "Scegli a quale scheda allegare il file.",
     validation: {
       title: "Controlli i dati del file",
       description: "Alcuni campi mancano o hanno un formato errato.",
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
       title: "Modifiche non salvate",
       description: "Prima carichi o scarti il file selezionato.",
     },
-    tooLarge: "Il file supera i 10 MB.",
+    tooLarge: "Il file supera i {{size}}.",
     badType:
       "Formati ammessi: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT e ODS. Il contenuto deve corrispondere all'estensione del file.",
     invalidContent: "Impossibile leggere il contenuto del file.",
@@ -152,29 +154,27 @@ export const translations: typeof enTranslations = {
     isEvidence: "Documento giustificativo",
   },
   upload: {
-    title: "Allega file",
-    description:
-      "Alleghi un file a fattura, preventivo, fattura fornitore, ordine, registrazione contabile, prodotto, contatto o movimento bancario.",
+    title: "Carica file",
+    description: "Carica un file aziendale o allegalo a una scheda.",
     success: {
       title: "File allegato",
       description: "Il file è salvato sul documento.",
     },
     widget: {
-      chooseTypeHint: "Scegli a cosa si riferisce il file, poi il documento.",
+      chooseTypeHint:
+        "Carica un file aziendale generico o scegli la scheda a cui appartiene.",
       pick: "Scegli file",
       reading: "Lettura del file...",
       submit: "Allega",
       attached: "{{filename}} allegato",
       another: "Allega un altro file",
-      hint: "PDF, immagini, file Office, XML, TXT o CSV. Massimo 10 MB.",
-      fileTooLarge: "Questo file supera i 10 MB.",
+      hint: "PDF, immagini, documenti d’ufficio, XML, TXT o CSV. Dimensione massima: {{size}}.",
     },
   },
   list: {
     title: "Documenti",
     titleShort: "Documenti",
-    description:
-      "Tutti i file allegati a fatture, preventivi, fatture fornitore, ordini, registrazioni contabili, prodotti e contatti dell'azienda.",
+    description: "Documenti aziendali e file allegati alle relative schede.",
     success: {
       title: "File caricati",
       description: "L'elenco dei file è aggiornato.",
@@ -182,7 +182,8 @@ export const translations: typeof enTranslations = {
     widget: {
       upload: "Carica file",
       empty: "Ancora nessun file.",
-      emptyHint: "Qui trovi i file allegati a fatture, ordini o registrazioni.",
+      emptyHint:
+        "Carica un file aziendale generico o scegli la scheda a cui appartiene.",
       emptyRecord: "Nessun file allegato a questo documento.",
       count: "{{count}} file",
       countOne: "1 file",

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -46,16 +47,6 @@ type ListImport = () => Promise<{
     GET: Parameters<ReturnType<typeof useWidgetNavigation>["push"]>[0];
   };
 }>;
-
-function countryName(code: string | null, locale: string): string | null {
-  if (!code) {
-    return null;
-  }
-  if (!/^[A-Z]{2}$/.test(code)) {
-    return code;
-  }
-  return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
-}
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function CompanyGetWidget(_props: {
@@ -243,7 +234,7 @@ export function CompanyGetWidget(_props: {
         timeZone: "UTC",
       }).format(new Date(Date.UTC(2026, data.fiscalYearStart - 1, 15)))
     : null;
-  const country = countryName(data?.country ?? null, locale);
+  const country = formatCountryDisplayName(data?.country, locale);
   const facts = data?.id
     ? [
         { key: "address", label: t("get.widget.address"), value: data.address },

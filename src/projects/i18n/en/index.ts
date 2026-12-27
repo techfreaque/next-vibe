@@ -285,6 +285,7 @@ export const translations = {
     },
     entryDate: {
       label: "Date",
+      updateDescription: "Leave blank to keep the saved date.",
       description: "Day the work was done. Empty means today.",
     },
     hours: {
@@ -718,7 +719,7 @@ export const translations = {
     emptyProjectsHint:
       "Create a project for a customer to plan tasks and log hours.",
     emptyTasks: "No tasks here",
-    emptyTasksHint: "Add the first task, or change the filters.",
+    emptyTasksHint: "Tasks belong to a project.",
     emptyTimesheets: "No hours logged",
     emptyTimesheetsHint: "Log time on a project, or change the period.",
   },

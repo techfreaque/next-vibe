@@ -289,6 +289,7 @@ export const translations: typeof enTranslations = {
     },
     entryDate: {
       label: "Data",
+      updateDescription: "Zostaw pole puste, aby zachować zapisaną datę.",
       description: "Dzień, w którym wykonano pracę. Puste pole oznacza dziś.",
     },
     hours: {
@@ -728,7 +729,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Załóż projekt dla klienta, aby planować zadania i rejestrować godziny.",
     emptyTasks: "Brak zadań",
-    emptyTasksHint: "Dodaj pierwsze zadanie albo zmień filtry.",
+    emptyTasksHint: "Zadania są przypisane do projektu.",
     emptyTimesheets: "Brak zarejestrowanych godzin",
     emptyTimesheetsHint: "Zarejestruj czas w projekcie albo zmień okres.",
   },

@@ -291,6 +291,7 @@ export const translations: typeof enTranslations = {
     },
     entryDate: {
       label: "Datum",
+      updateDescription: "Leer lassen, um das bisherige Datum beizubehalten.",
       description: "Tag, an dem gearbeitet wurde. Leer bedeutet heute.",
     },
     hours: {
@@ -741,8 +742,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Legen Sie ein Projekt für einen Kunden an, um Aufgaben zu planen und Stunden zu erfassen.",
     emptyTasks: "Keine Aufgaben",
-    emptyTasksHint:
-      "Legen Sie die erste Aufgabe an oder ändern Sie die Filter.",
+    emptyTasksHint: "Aufgaben gehören zu einem Projekt.",
     emptyTimesheets: "Keine Stunden erfasst",
     emptyTimesheetsHint:
       "Erfassen Sie Zeit auf ein Projekt oder ändern Sie den Zeitraum.",

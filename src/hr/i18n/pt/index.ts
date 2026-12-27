@@ -9,6 +9,15 @@ export const translations: typeof enTranslations = {
     timeOff: "ausências",
   },
   enums: {
+    workWeekday: {
+      monday: "Segunda-feira",
+      tuesday: "Terça-feira",
+      wednesday: "Quarta-feira",
+      thursday: "Quinta-feira",
+      friday: "Sexta-feira",
+      saturday: "Sábado",
+      sunday: "Domingo",
+    },
     employmentType: {
       fullTime: "Tempo integral",
       partTime: "Meio período",
@@ -43,6 +52,20 @@ export const translations: typeof enTranslations = {
     unpaidLeave: "Licença não remunerada",
   },
   fields: {
+    workWeek: {
+      label: "Dias habituais de trabalho",
+      description:
+        "Selecione os dias em que a pessoa costuma trabalhar. Se desmarcar todos, só os turnos com data contarão.",
+    },
+    extraWorkDays: {
+      label: "Turnos extras",
+      description: "Adicione as datas de trabalho fora da escala semanal.",
+    },
+    daysOff: {
+      label: "Folgas programadas",
+      description:
+        "Adicione as datas de folga, inclusive os feriados em que a pessoa não trabalha.",
+    },
     companyId: {
       label: "Empresa",
       description: "A empresa a que este registro pertence.",
@@ -120,8 +143,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "País de trabalho",
-      description: "Código do país com duas letras, por exemplo BR.",
-      placeholder: "BR",
+      description: "Escolha o país onde a pessoa trabalha.",
+      placeholder: "Escolher um país",
     },
     loginEmail: {
       label: "Login",
@@ -243,7 +266,8 @@ export const translations: typeof enTranslations = {
     },
     requestStart: { description: "Primeiro dia de ausência." },
     requestEnd: {
-      description: "Último dia de ausência. Para um dia só, igual ao primeiro.",
+      description:
+        "Último dia de ausência. Deixe em branco para pedir só um dia.",
     },
     hours: {
       label: "Horas",
@@ -302,6 +326,8 @@ export const translations: typeof enTranslations = {
     canCancel: "Pode cancelar",
   },
   errors: {
+    workCalendarOverlap:
+      "A mesma data não pode ser um turno e uma folga. Remova a data de uma das listas.",
     validation: {
       title: "Confira os dados",
       description: "Alguns campos estão faltando ou são inválidos.",
@@ -366,7 +392,8 @@ export const translations: typeof enTranslations = {
       "Este tipo já tem atribuições ou pedidos. A unidade não pode mudar: crie um novo tipo.",
     typeInactive: "Este tipo de ausência está arquivado.",
     hoursRequired: "Informe as horas: este tipo é contado em horas.",
-    noWorkingDays: "Essas datas não têm nenhum dia útil (segunda a sexta).",
+    noWorkingDays:
+      "A pessoa não tem dias de trabalho programados nesse período.",
     zeroAmount: "Informe uma quantidade diferente de 0.",
     overlap: "{{name}} já tem ausência de {{start}} a {{end}}.",
     overBalance:
@@ -625,6 +652,10 @@ export const translations: typeof enTranslations = {
     allRequests: "Todas as solicitações",
     requestTimeOff: "Solicitar ausência",
     sectionIdentity: "Pessoa",
+    sectionWorkCalendar: "Escala de trabalho",
+    addCalendarDate: "Adicionar data a {{label}}",
+    removeCalendarDate: "Remover {{date}}",
+    datedShiftsOnly: "Somente turnos com data",
     sectionWork: "Trabalho",
     sectionPrivate: "Privado",
     sectionTimeOff: "Ausências {{year}}",
@@ -632,12 +663,10 @@ export const translations: typeof enTranslations = {
     noDirectReports: "Ninguém se reporta a esta pessoa.",
     remainingOf: "Restam {{remaining}} de {{allocated}}",
     unlimited: "Sem limite",
-    amountDays: "{{amount}} d",
-    amountHours: "{{amount}} h",
     headcount: "{{count}} pessoas",
     period: "Período",
     holidaysHint:
-      "Contam os dias de segunda a sexta. Feriados ainda não são descontados: deixe-os fora das datas ou encurte a solicitação.",
+      "Ausências em dias seguem a escala de trabalho da pessoa. Registre os feriados em que ela não trabalha como folgas programadas.",
     balanceLeft:
       "{{type}}: restam {{remaining}}, {{pending}} aguardando aprovação.",
     balanceUnlimited: "{{type}}: sem limite.",
@@ -654,7 +683,7 @@ export const translations: typeof enTranslations = {
     emptyTypes: "Nenhum tipo de ausência",
     emptyAllocations: "Nenhuma concessão ainda",
     emptyAllocationsHint:
-      "Conceda férias por funcionário e ano, por exemplo 30 dias.",
+      "Defina quanto tempo de ausência a pessoa pode tirar no ano.",
     emptyRequests: "Nenhuma solicitação de ausência",
     nothingToApprove: "Nada aguardando a sua aprovação",
     emptyBalances: "Nenhum saldo para mostrar",

@@ -7,6 +7,15 @@ export const translations = {
     timeOff: "Time off",
   },
   enums: {
+    workWeekday: {
+      monday: "Monday",
+      tuesday: "Tuesday",
+      wednesday: "Wednesday",
+      thursday: "Thursday",
+      friday: "Friday",
+      saturday: "Saturday",
+      sunday: "Sunday",
+    },
     employmentType: {
       fullTime: "Full-time",
       partTime: "Part-time",
@@ -41,6 +50,20 @@ export const translations = {
     unpaidLeave: "Unpaid leave",
   },
   fields: {
+    workWeek: {
+      label: "Usual workdays",
+      description:
+        "Select the days this person usually works. Clear every day to count only dated shifts.",
+    },
+    extraWorkDays: {
+      label: "Extra shifts",
+      description: "Add dates this person works outside their usual week.",
+    },
+    daysOff: {
+      label: "Scheduled days off",
+      description:
+        "Add dates the person is off, including any public holidays they have off.",
+    },
     companyId: {
       label: "Company",
       description: "The company this record belongs to.",
@@ -114,8 +137,8 @@ export const translations = {
     },
     country: {
       label: "Work country",
-      description: "Two-letter country code, e.g. DE.",
-      placeholder: "DE",
+      description: "Choose the country where the employee works.",
+      placeholder: "Choose a country",
     },
     loginEmail: {
       label: "Login",
@@ -233,7 +256,7 @@ export const translations = {
       description: "Who takes the time off. Without admin rights: yourself.",
     },
     requestStart: { description: "First day off." },
-    requestEnd: { description: "Last day off. Same as the first for one day." },
+    requestEnd: { description: "Last day off. Leave blank for one day." },
     hours: {
       label: "Hours",
       description: "Hours off, for types counted in hours.",
@@ -291,6 +314,8 @@ export const translations = {
     canCancel: "Can cancel",
   },
   errors: {
+    workCalendarOverlap:
+      "The same date cannot be a shift and a day off. Remove it from one list.",
     validation: {
       title: "Check the input",
       description: "Some fields are missing or invalid.",
@@ -355,7 +380,7 @@ export const translations = {
       "This type already has allocations or requests. Its unit can't change: create a new type instead.",
     typeInactive: "This time off type is archived.",
     hoursRequired: "Enter the hours: this type is counted in hours.",
-    noWorkingDays: "These dates contain no working day (Monday to Friday).",
+    noWorkingDays: "The employee has no scheduled workdays in these dates.",
     zeroAmount: "Enter an amount other than 0.",
     overlap: "{{name}} already has time off from {{start}} to {{end}}.",
     overBalance:
@@ -610,6 +635,10 @@ export const translations = {
     allRequests: "All requests",
     requestTimeOff: "Request time off",
     sectionIdentity: "Person",
+    sectionWorkCalendar: "Work schedule",
+    addCalendarDate: "{{label}}: add date",
+    removeCalendarDate: "Remove {{date}}",
+    datedShiftsOnly: "Dated shifts only",
     sectionWork: "Work",
     sectionPrivate: "Private",
     sectionTimeOff: "Time off {{year}}",
@@ -617,12 +646,10 @@ export const translations = {
     noDirectReports: "Nobody reports to this person.",
     remainingOf: "{{remaining}} left of {{allocated}}",
     unlimited: "No limit",
-    amountDays: "{{amount}} d",
-    amountHours: "{{amount}} h",
     headcount: "{{count}} people",
     period: "Period",
     holidaysHint:
-      "Days count Monday to Friday. Public holidays are not deducted yet: leave them out of the dates or shorten the request.",
+      "Day-based leave follows the employee’s work schedule. Add public holidays they have off as scheduled days off.",
     balanceLeft:
       "{{type}}: {{remaining}} left, {{pending}} waiting for approval.",
     balanceUnlimited: "{{type}}: no limit.",
@@ -637,7 +664,7 @@ export const translations = {
     emptyTypes: "No time off types",
     emptyAllocations: "No allocations yet",
     emptyAllocationsHint:
-      "Allocate paid leave per employee and year, e.g. 25 days.",
+      "Set how much time off an employee can take in a year.",
     emptyRequests: "No time off requests",
     nothingToApprove: "Nothing waiting for your approval",
     emptyBalances: "No balances to show",

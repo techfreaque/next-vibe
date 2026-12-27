@@ -9,6 +9,15 @@ export const translations: typeof enTranslations = {
     timeOff: "Neprítomnosti",
   },
   enums: {
+    workWeekday: {
+      monday: "Pondelok",
+      tuesday: "Utorok",
+      wednesday: "Streda",
+      thursday: "Štvrtok",
+      friday: "Piatok",
+      saturday: "Sobota",
+      sunday: "Nedeľa",
+    },
     employmentType: {
       fullTime: "Plný úväzok",
       partTime: "Čiastočný úväzok",
@@ -43,6 +52,20 @@ export const translations: typeof enTranslations = {
     unpaidLeave: "Neplatené voľno",
   },
   fields: {
+    workWeek: {
+      label: "Obvyklé pracovné dni",
+      description:
+        "Vyberte dni, v ktorých osoba zvyčajne pracuje. Ak zrušíte výber všetkých dní, započítajú sa len zmeny so zadaným dátumom.",
+    },
+    extraWorkDays: {
+      label: "Dodatočné zmeny",
+      description: "Pridajte dátumy práce mimo obvyklého týždenného rozvrhu.",
+    },
+    daysOff: {
+      label: "Plánované dni voľna",
+      description:
+        "Pridajte dni voľna vrátane sviatkov, počas ktorých osoba nepracuje.",
+    },
     companyId: {
       label: "Firma",
       description: "Firma, ku ktorej tento záznam patrí.",
@@ -120,8 +143,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Krajina výkonu práce",
-      description: "Dvojpísmenový kód krajiny, napr. SK.",
-      placeholder: "SK",
+      description: "Vyberte krajinu, v ktorej osoba pracuje.",
+      placeholder: "Vybrať krajinu",
     },
     loginEmail: {
       label: "Prihlásenie",
@@ -240,7 +263,8 @@ export const translations: typeof enTranslations = {
     },
     requestStart: { description: "Prvý deň voľna." },
     requestEnd: {
-      description: "Posledný deň voľna. Pri jednom dni rovnaký ako prvý.",
+      description:
+        "Posledný deň voľna. Pri jednodňovom voľne pole nechajte prázdne.",
     },
     hours: {
       label: "Hodiny",
@@ -300,6 +324,8 @@ export const translations: typeof enTranslations = {
     canCancel: "Môže zrušiť",
   },
   errors: {
+    workCalendarOverlap:
+      "Rovnaký dátum nemôže byť zmenou aj dňom voľna. Odstráňte ho z jedného zoznamu.",
     validation: {
       title: "Skontrolujte údaje",
       description: "Niektoré polia chýbajú alebo sú neplatné.",
@@ -364,8 +390,7 @@ export const translations: typeof enTranslations = {
       "Tento typ už má pridelené nároky alebo žiadosti. Jednotku nemožno zmeniť: vytvorte nový typ.",
     typeInactive: "Tento druh neprítomnosti je archivovaný.",
     hoursRequired: "Zadajte hodiny: tento druh sa počíta v hodinách.",
-    noWorkingDays:
-      "V tomto období nie je žiadny pracovný deň (pondelok až piatok).",
+    noWorkingDays: "V tomto období osoba nemá naplánované pracovné dni.",
     zeroAmount: "Zadajte hodnotu inú ako 0.",
     overlap: "{{name}} už má voľno od {{start}} do {{end}}.",
     overBalance:
@@ -622,6 +647,10 @@ export const translations: typeof enTranslations = {
     allRequests: "Všetky žiadosti",
     requestTimeOff: "Požiadať o voľno",
     sectionIdentity: "Osoba",
+    sectionWorkCalendar: "Pracovný rozvrh",
+    addCalendarDate: "Pridať dátum do {{label}}",
+    removeCalendarDate: "Odstrániť {{date}}",
+    datedShiftsOnly: "Len zmeny so zadaným dátumom",
     sectionWork: "Práca",
     sectionPrivate: "Dôverné",
     sectionTimeOff: "Neprítomnosti {{year}}",
@@ -629,12 +658,10 @@ export const translations: typeof enTranslations = {
     noDirectReports: "Tento človek nemá podriadených.",
     remainingOf: "Zostáva {{remaining}} z {{allocated}}",
     unlimited: "Bez limitu",
-    amountDays: "{{amount}} d.",
-    amountHours: "{{amount}} h",
     headcount: "Počet ľudí: {{count}}",
     period: "Obdobie",
     holidaysHint:
-      "Počítajú sa dni od pondelka do piatku. Sviatky sa zatiaľ neodpočítavajú: vynechajte ich z dátumov alebo žiadosť skráťte.",
+      "Voľno v dňoch sa počíta podľa pracovného rozvrhu. Sviatky, počas ktorých osoba nepracuje, zadajte ako plánované dni voľna.",
     balanceLeft:
       "{{type}}: zostáva {{remaining}}, {{pending}} čaká na schválenie.",
     balanceUnlimited: "{{type}}: bez limitu.",
@@ -650,7 +677,7 @@ export const translations: typeof enTranslations = {
     emptyTypes: "Žiadne druhy neprítomnosti",
     emptyAllocations: "Zatiaľ žiadne nároky",
     emptyAllocationsHint:
-      "Prideľte dovolenku pre každého zamestnanca a rok, napr. 25 dní.",
+      "Určte, koľko voľna môže osoba vyčerpať v danom roku.",
     emptyRequests: "Žiadne žiadosti o voľno",
     nothingToApprove: "Nič nečaká na vaše schválenie",
     emptyBalances: "Žiadne zostatky na zobrazenie",

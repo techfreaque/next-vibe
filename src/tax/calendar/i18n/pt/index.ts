@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
   response: {
     company: "Empresa",
     country: "Perfil de país",
+    genericProfile: "Perfil fiscal geral (prazos estimados)",
     taxRegime: "Regime tributário",
     asOfDate: "Data de referência",
     horizonDays: "Horizonte (dias)",
@@ -36,7 +37,7 @@ export const translations: typeof enTranslations = {
     disclaimer: "Aviso legal",
     total: "Total de obrigações",
     overdueCount: "Atrasadas",
-    dueSoonCount: "Vencem em breve (<=14d)",
+    dueSoonCount: "Próximo do vencimento",
     upcomingCount: "Próximas",
     preparedCount: "Preparadas",
     filedCount: "Entregues",
@@ -88,12 +89,11 @@ export const translations: typeof enTranslations = {
     colPeriod: "Período",
     colDueDate: "Vencimento",
     colStatus: "Status",
-    colRule: "Formulário e regra",
     colAction: "Ação",
-    weekendShifted: "Fim de semana -> Seg ({{statutory}})",
-    daysOverdue: "{{days}}d em atraso",
+    weekendShifted:
+      "O prazo de {{statutory}} foi adiado por cair no fim de semana.",
+    daysOverdue: "Venceu há {{days}}",
     dueToday: "Vence hoje",
-    daysLeft: "Em {{days}}d",
     filedOn: "Entregue {{date}}",
     emptyFiltered:
       "Nenhuma obrigação fiscal corresponde ao filtro selecionado.",

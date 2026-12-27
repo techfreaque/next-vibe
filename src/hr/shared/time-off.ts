@@ -86,25 +86,6 @@ export async function ensureDefaultTimeOffTypes(
     .onConflictDoNothing();
 }
 
-const DAY_MS = 86_400_000;
-
-/** Monday to Friday between two "YYYY-MM-DD" days, both included. Public holidays are not known. */
-export function countWorkingDays(startDate: string, endDate: string): number {
-  const start = Date.parse(`${startDate}T00:00:00Z`);
-  const end = Date.parse(`${endDate}T00:00:00Z`);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
-    return 0;
-  }
-  let days = 0;
-  for (let time = start; time <= end; time += DAY_MS) {
-    const weekday = new Date(time).getUTCDay();
-    if (weekday !== 0 && weekday !== 6) {
-      days += 1;
-    }
-  }
-  return days;
-}
-
 export function yearOf(isoDate: string): number {
   return Number(isoDate.slice(0, 4));
 }

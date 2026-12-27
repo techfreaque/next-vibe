@@ -41,6 +41,12 @@ const AllocationListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AllocationListWidget })),
 );
 
+const TimeOffColumns = lazyWidget(() =>
+  import("../../../shared/widget-parts").then((m) => ({
+    default: m.TimeOffColumns,
+  })),
+);
+
 const fields = customWidgetObject({
   render: AllocationListWidgetLazy,
   usage: { request: "data", response: true },
@@ -102,6 +108,7 @@ const { GET } = createEndpoint({
     recordOf: "hr-time-off-allocation",
     scope: "company",
     view: {
+      controls: TimeOffColumns,
       rows: "allocations",
       identity: "id",
       title: "employeeName",

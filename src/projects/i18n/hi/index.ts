@@ -284,6 +284,7 @@ export const translations: typeof enTranslations = {
     },
     entryDate: {
       label: "तारीख",
+      updateDescription: "दर्ज तारीख़ रखने के लिए यह फ़ील्ड खाली छोड़ें।",
       description: "काम किस दिन हुआ। खाली छोड़ने पर आज।",
     },
     hours: {
@@ -716,7 +717,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "टास्क प्लान करने और घंटे दर्ज करने के लिए किसी ग्राहक का प्रोजेक्ट बनाएं।",
     emptyTasks: "यहां कोई टास्क नहीं",
-    emptyTasksHint: "पहला टास्क जोड़ें, या फ़िल्टर बदलें।",
+    emptyTasksHint: "हर टास्क किसी प्रोजेक्ट से जुड़ा होता है।",
     emptyTimesheets: "कोई घंटे दर्ज नहीं",
     emptyTimesheetsHint: "किसी प्रोजेक्ट पर समय दर्ज करें, या अवधि बदलें।",
   },

@@ -1,6 +1,5 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { isAgentPlatform, isCliPlatform } from "next-vibe/platforms/platforms";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -28,26 +27,31 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import type { JSX, ReactNode } from "react";
 
-import { AttachmentRecordTypeDB } from "../../enum";
-import { ATTACHMENT_PAGE_SIZE } from "../limits";
+import { AttachmentRecordType, AttachmentRecordTypeDB } from "../../enum";
+import { ATTACHMENT_PAGE_SIZE, formatFileSize } from "../limits";
 import type { AttachmentRecordTypeKey } from "../record-resolver";
 import definition, { type AttachmentListItem } from "./definition";
 
-/** File size with the viewer's number format: B, kB or MB. */
-export function formatFileSize(bytes: number, locale: string): string {
-  const units = [
-    { unit: "megabyte", size: 1024 * 1024 },
-    { unit: "kilobyte", size: 1024 },
-  ] as const;
-  const match = units.find((entry) => bytes >= entry.size);
-  return new Intl.NumberFormat(stableIntlLocale(locale), {
-    style: "unit",
-    unit: match?.unit ?? "byte",
-    unitDisplay: "short",
-    maximumFractionDigits: match ? 1 : 0,
-  }).format(match ? bytes / match.size : bytes);
+export function AttachmentCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  return (
+    <CollectionSlots
+      renderCell={(column, value) =>
+        column === "length" && typeof value === "number" ? (
+          <Span className="tabular-nums">{formatFileSize(value, locale)}</Span>
+        ) : undefined
+      }
+    >
+      {children}
+    </CollectionSlots>
+  );
 }
 
 export function AttachmentListWidget(): JSX.Element {
@@ -58,7 +62,6 @@ export function AttachmentListWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
-  const user = useWidgetUser();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const [recordType, recordId, search, tag] = form
@@ -66,7 +69,6 @@ export function AttachmentListWidget(): JSX.Element {
     : [undefined, undefined, undefined, undefined];
   const recordMode = Boolean(recordId);
   const companyId = data?.selectedCompanyId ?? form?.watch("companyId");
-  const userId = user.isPublic ? undefined : user.id;
   const filtered = Boolean(
     (!recordMode && recordType) || search?.trim() || tag?.trim(),
   );
@@ -82,7 +84,7 @@ export function AttachmentListWidget(): JSX.Element {
         data:
           recordMode && recordType && recordId
             ? { companyId, recordType, recordId }
-            : { companyId },
+            : { companyId, recordType: AttachmentRecordType.COMPANY },
         renderInModal: true,
         popNavigationOnSuccess: 1,
       }),
@@ -107,14 +109,6 @@ export function AttachmentListWidget(): JSX.Element {
         }),
     );
   };
-  const canDelete = (file: AttachmentListItem): boolean =>
-    !file.deletedAt &&
-    !file.isEvidence &&
-    Boolean(
-      data?.canManage ||
-      (data?.canWrite && userId && file.uploadedByUserId === userId),
-    );
-
   const fileCell = (file: AttachmentListItem): JSX.Element => (
     <Div className="flex min-w-0 flex-col items-start gap-0.5">
       {interactive ? (
@@ -182,7 +176,7 @@ export function AttachmentListWidget(): JSX.Element {
         >
           {t("list.widget.download")}
         </Button>
-        {canDelete(file) && (
+        {file.canDelete && (
           <Button
             type="button"
             size="sm"

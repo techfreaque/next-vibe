@@ -20,7 +20,7 @@ import {
 } from "@/payment/bill/payment-batch/sepa-pain001";
 
 import { hrDepartments, hrEmployees } from "../db";
-import type { EmploymentTypeDB } from "../enum";
+import type { EmploymentTypeDB, WorkWeekdayCode } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { clean, hrConflict, hrInvalid, type HrReader } from "../shared/access";
 import { isoDay } from "../shared/definition-shared";
@@ -38,6 +38,9 @@ export interface EmployeeInput {
   startDate?: Date;
   endDate?: Date;
   country?: string;
+  workWeek?: WorkWeekdayCode[];
+  extraWorkDays?: string[];
+  daysOff?: string[];
   loginEmail?: string;
   iban?: string;
   hourlyCost?: number;
@@ -57,6 +60,9 @@ export interface EmployeeValues {
   startDate?: string | null;
   endDate?: string | null;
   country?: string | null;
+  workWeek?: WorkWeekdayCode[];
+  extraWorkDays?: string[];
+  daysOff?: string[];
   userId?: string | null;
   iban?: string | null;
   hourlyCost?: string | null;
@@ -106,6 +112,10 @@ export async function prepareEmployeeValues(
       input.country === undefined
         ? undefined
         : (clean(input.country)?.toUpperCase() ?? null),
+    workWeek: input.workWeek && [...new Set(input.workWeek)],
+    extraWorkDays:
+      input.extraWorkDays && [...new Set(input.extraWorkDays)].toSorted(),
+    daysOff: input.daysOff && [...new Set(input.daysOff)].toSorted(),
     hourlyCost: optionalNumber(input.hourlyCost),
     notes: optionalText(input.notes),
   };
@@ -123,6 +133,8 @@ export async function prepareEmployeeValues(
   const [stored] = selfId
     ? await reader
         .select({
+          extraWorkDays: hrEmployees.extraWorkDays,
+          daysOff: hrEmployees.daysOff,
           startDate: hrEmployees.startDate,
           endDate: hrEmployees.endDate,
           departmentId: hrEmployees.departmentId,
@@ -134,6 +146,16 @@ export async function prepareEmployeeValues(
         )
         .limit(1)
     : [];
+  if (input.extraWorkDays !== undefined || input.daysOff !== undefined) {
+    const daysOff = new Set(values.daysOff ?? stored?.daysOff);
+    if (
+      (values.extraWorkDays ?? stored?.extraWorkDays)?.some((day) =>
+        daysOff.has(day),
+      )
+    ) {
+      return hrInvalid(t("errors.workCalendarOverlap"));
+    }
+  }
   const startDate = values.startDate ?? stored?.startDate ?? null;
   const endDate = values.endDate ?? stored?.endDate ?? null;
   if (startDate && endDate && endDate < startDate) {

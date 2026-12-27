@@ -1,13 +1,16 @@
 "use client";
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
   useWidgetLocale,
   useWidgetNavigation,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
+import { type JSX, type ReactNode, useMemo } from "react";
 
 import {
   TimeOffRequestStatus,
@@ -65,11 +68,66 @@ export function TimeOffStatusPill({
 /** "5 days" / "7.5 hours" in the viewer's language. */
 export function useAmountLabel(): (amount: number, unit: string) => string {
   const locale = useWidgetLocale();
-  const { t } = scopedTranslation.scopedT(locale);
+  const counts = useMemo(() => {
+    const intlLocale = stableIntlLocale(locale);
+    return {
+      days: new Intl.NumberFormat(intlLocale, {
+        style: "unit",
+        unit: "day",
+        unitDisplay: "long",
+        maximumFractionDigits: 2,
+      }),
+      hours: new Intl.NumberFormat(intlLocale, {
+        style: "unit",
+        unit: "hour",
+        unitDisplay: "long",
+        maximumFractionDigits: 2,
+      }),
+    };
+  }, [locale]);
   return (amount, unit) =>
-    t(unit === TimeOffUnit.HOURS ? "widget.amountHours" : "widget.amountDays", {
-      amount: String(amount),
-    });
+    (unit === TimeOffUnit.HOURS ? counts.hours : counts.days).format(amount);
+}
+
+export function TimeOffColumns({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const formatAmount = useAmountLabel();
+  const locale = useWidgetLocale();
+  const formatYear = useMemo(
+    () =>
+      new Intl.NumberFormat(stableIntlLocale(locale), { useGrouping: false }),
+    [locale],
+  );
+  return (
+    <CollectionSlots
+      renderCell={(column, value, row) => {
+        if (typeof value !== "number") {
+          return undefined;
+        }
+        if (column === "year") {
+          return (
+            <Span className="tabular-nums">{formatYear.format(value)}</Span>
+          );
+        }
+        if (
+          column === "amount" &&
+          (row.unit === TimeOffUnit.DAYS || row.unit === TimeOffUnit.HOURS)
+        ) {
+          return (
+            <Span className="tabular-nums">
+              {formatAmount(value, row.unit)}
+            </Span>
+          );
+        }
+        return undefined;
+      }}
+    >
+      {children}
+    </CollectionSlots>
+  );
 }
 
 /** A stored "YYYY-MM-DD" as the local-midnight Date the date picker uses. */

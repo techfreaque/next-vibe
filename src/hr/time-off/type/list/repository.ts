@@ -94,14 +94,16 @@ export class TimeOffTypeListRepository {
         .orderBy(asc(hrTimeOffTypes.sortOrder), asc(hrTimeOffTypes.code))
         .limit(data.pageSize)
         .offset((pagination.currentPage - 1) * data.pageSize);
+      const canEdit = isHrAdmin(member.role);
       return success({
         total,
         ...pagination,
         selectedCompanyId: companyId,
-        canWrite: isHrAdmin(member.role),
+        canWrite: canEdit,
         types: rows.map((row) => ({
           ...row,
           name: timeOffTypeName(row.name, locale),
+          canEdit,
         })),
       });
     } catch (error) {

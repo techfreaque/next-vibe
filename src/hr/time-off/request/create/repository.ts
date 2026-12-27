@@ -29,16 +29,13 @@ import {
   hrServerError,
   isHrAdmin,
   loadEmployee,
+  lockEmployee,
   requireHrMember,
 } from "../../../shared/access";
 import { isoDay } from "../../../shared/definition-shared";
-import { countWorkingDays, roundAmount } from "../../../shared/time-off";
-import {
-  checkRequestFits,
-  loadRequestSummary,
-  loadType,
-  lockEmployee,
-} from "../rules";
+import { roundAmount } from "../../../shared/time-off";
+import { countWorkingDays } from "../../../shared/work-calendar";
+import { checkRequestFits, loadRequestSummary, loadType } from "../rules";
 import type {
   TimeOffRequestCreateRequestOutput,
   TimeOffRequestCreateResponseOutput,
@@ -53,7 +50,7 @@ export class TimeOffRequestCreateRepository {
   ): Promise<ResponseType<TimeOffRequestCreateResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const startDate = isoDay(data.startDate);
-    const endDate = isoDay(data.endDate);
+    const endDate = isoDay(data.endDate ?? data.startDate);
     try {
       const access = await loadEmployee(
         data.employeeId,
@@ -98,25 +95,27 @@ export class TimeOffRequestCreateRepository {
       if (endDate < startDate) {
         return hrInvalid(t("errors.invalidDates"));
       }
-      let amount: number;
-      if (type.unit === TimeOffUnit.HOURS) {
-        if (!data.hours) {
-          return hrInvalid(t("errors.hoursRequired"));
-        }
-        amount = roundAmount(data.hours);
-      } else {
-        amount = countWorkingDays(startDate, endDate);
-        if (amount === 0) {
-          return hrInvalid(t("errors.noWorkingDays"));
-        }
-      }
-
       return await db.transaction(async (tx) => {
-        await lockEmployee(tx, employee.id);
+        const scheduledEmployee = await lockEmployee(tx, employee.id);
+        if (!scheduledEmployee?.isActive) {
+          return hrInvalid(t("errors.employeeInactive"));
+        }
+        let amount: number;
+        if (type.unit === TimeOffUnit.HOURS) {
+          if (!data.hours) {
+            return hrInvalid(t("errors.hoursRequired"));
+          }
+          amount = roundAmount(data.hours);
+        } else {
+          amount = countWorkingDays(startDate, endDate, scheduledEmployee);
+          if (amount === 0) {
+            return hrInvalid(t("errors.noWorkingDays"));
+          }
+        }
         const fits = await checkRequestFits(
           tx,
           {
-            employee,
+            employee: scheduledEmployee,
             type,
             startDate: startDate,
             endDate: endDate,

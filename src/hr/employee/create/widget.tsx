@@ -5,6 +5,8 @@ import { Div } from "next-vibe/ui/components/div";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
+  useWidgetForm,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetTranslation,
   useWidgetValue,
@@ -13,6 +15,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -24,6 +27,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { HrBackButton } from "../../shared/widget-parts";
+import { EmployeeWorkCalendarFields } from "../work-calendar-fields";
 import type definition from "./definition";
 
 export function EmployeeCreateWidget({
@@ -33,8 +37,13 @@ export function EmployeeCreateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const navigation = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
+  const locale = useWidgetLocale();
+  const workWeek = form?.watch("workWeek");
+  const extraWorkDays = form?.watch("extraWorkDays");
+  const daysOff = form?.watch("daysOff");
 
   const openEmployee = (): void => {
     const id = data?.employee.id;
@@ -126,7 +135,7 @@ export function EmployeeCreateWidget({
           fieldName="workPhone"
           field={withValue(c.workPhone, undefined, null)}
         />
-        <TextFieldWidget
+        <CountrySelectFieldWidget
           fieldName="country"
           field={withValue(c.country, undefined, null)}
         />
@@ -135,6 +144,21 @@ export function EmployeeCreateWidget({
           field={withValue(c.loginEmail, undefined, null)}
         />
       </AdminFormSection>
+      <EmployeeWorkCalendarFields
+        workWeek={workWeek}
+        extraWorkDays={extraWorkDays}
+        daysOff={daysOff}
+        onWorkWeekChange={(value) =>
+          form?.setValue("workWeek", value, { shouldDirty: true })
+        }
+        onExtraWorkDaysChange={(value) =>
+          form?.setValue("extraWorkDays", value, { shouldDirty: true })
+        }
+        onDaysOffChange={(value) =>
+          form?.setValue("daysOff", value, { shouldDirty: true })
+        }
+        locale={locale}
+      />
       <AdminFormSection title={t("widget.sectionPrivate")} columns={2}>
         <TextFieldWidget
           fieldName="iban"

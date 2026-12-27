@@ -9,6 +9,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { resourceViewRef } from "next-vibe/core/definition/resource-view";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -19,6 +20,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import employeesDefinition from "../../employee/list/definition";
 import { HrStatusFilter } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
@@ -35,6 +37,7 @@ import {
   hrSearchField,
   hrStatusFilterField,
 } from "../../shared/list-fields";
+import editDefinition from "../[departmentId]/update/definition";
 import { HR_DEPARTMENTS_ALIAS } from "./constants";
 
 const DepartmentListWidgetLazy = lazyWidget(() =>
@@ -120,6 +123,12 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.uuid().nullable(),
           }),
+          canEdit: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.edit" as const,
+            hidden: true,
+            schema: z.boolean(),
+          }),
           isActive: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "fields.isActive.label" as const,
@@ -160,6 +169,18 @@ const { GET } = createEndpoint({
       paging: HR_PAGING,
       company: HR_COMPANY_BINDING,
       group: { field: "parentName" },
+      open: resourceViewRef(fields, "departments", employeesDefinition.GET, {
+        data: { departmentId: "id" },
+      }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "departments",
+          editDefinition.PATCH,
+          { urlPathParams: { departmentId: "id" } },
+          { placement: "button", when: { field: "canEdit", in: [true] } },
+        ),
+      ],
       savable: ["status"],
       empty: {
         title: "widget.emptyDepartments",
@@ -217,6 +238,7 @@ const { GET } = createEndpoint({
             employeeCount: 6,
             dimensionId: null,
             isActive: true,
+            canEdit: true,
           },
         ],
       },

@@ -22,8 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { recordAttachments } from "../../../db";
 import { scopedTranslation } from "../../../i18n";
 import {
-  ATTACHMENT_MANAGE_ROLES,
-  ATTACHMENT_WRITE_ROLES,
+  canDeleteAttachment,
   companyRole,
   findAttachment,
   notFound,
@@ -72,10 +71,7 @@ export class AttachmentDeleteRepository {
       if (!record.success) {
         return record;
       }
-      const isUploader =
-        attachment.uploadedByUserId === userId &&
-        ATTACHMENT_WRITE_ROLES.includes(role);
-      if (!isUploader && !ATTACHMENT_MANAGE_ROLES.includes(role)) {
+      if (!canDeleteAttachment(role, userId, attachment.uploadedByUserId)) {
         return fail({
           message: t("errors.deleteRole"),
           errorType: ErrorResponseTypes.FORBIDDEN,

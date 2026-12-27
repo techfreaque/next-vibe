@@ -92,6 +92,7 @@ export class DepartmentListRepository {
         }
         return names;
       };
+      const canEdit = isHrAdmin(member.role);
       const all: Department[] = rows.map((row) => {
         const names = chain(row.id);
         return {
@@ -112,6 +113,7 @@ export class DepartmentListRepository {
             counts.find((entry) => entry.departmentId === row.id)?.value ?? 0,
           dimensionId: row.dimensionId,
           isActive: row.isActive,
+          canEdit,
         };
       });
       const needle = data.search?.trim().toLowerCase();
@@ -138,7 +140,7 @@ export class DepartmentListRepository {
         total: visible.length,
         ...pagination,
         selectedCompanyId: companyId,
-        canWrite: isHrAdmin(member.role),
+        canWrite: canEdit,
         departments: visible.slice(start, start + data.pageSize),
       });
     } catch (error) {

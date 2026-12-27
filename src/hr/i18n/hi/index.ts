@@ -9,6 +9,15 @@ export const translations: typeof enTranslations = {
     timeOff: "छुट्टी",
   },
   enums: {
+    workWeekday: {
+      monday: "सोमवार",
+      tuesday: "मंगलवार",
+      wednesday: "बुधवार",
+      thursday: "गुरुवार",
+      friday: "शुक्रवार",
+      saturday: "शनिवार",
+      sunday: "रविवार",
+    },
     employmentType: {
       fullTime: "फुल-टाइम",
       partTime: "पार्ट-टाइम",
@@ -43,6 +52,20 @@ export const translations: typeof enTranslations = {
     unpaidLeave: "बिना वेतन छुट्टी",
   },
   fields: {
+    workWeek: {
+      label: "नियमित काम के दिन",
+      description:
+        "वे दिन चुनें जब कर्मचारी आम तौर पर काम करता है। सभी दिन हटाने पर केवल दर्ज तारीख़ों की शिफ़्ट गिनी जाएँगी।",
+    },
+    extraWorkDays: {
+      label: "अतिरिक्त शिफ़्ट",
+      description: "नियमित हफ़्ते से अलग काम की तारीख़ें जोड़ें।",
+    },
+    daysOff: {
+      label: "तय छुट्टी के दिन",
+      description:
+        "वे तारीख़ें जोड़ें जब कर्मचारी काम नहीं करता, जिनमें सार्वजनिक छुट्टियाँ भी शामिल हैं।",
+    },
     companyId: {
       label: "कंपनी",
       description: "वह कंपनी जिसका यह रिकॉर्ड है।",
@@ -118,8 +141,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "काम का देश",
-      description: "दो अक्षर का देश कोड, जैसे IN।",
-      placeholder: "IN",
+      description: "वह देश चुनें जहाँ कर्मचारी काम करता है।",
+      placeholder: "देश चुनें",
     },
     loginEmail: {
       label: "लॉगिन",
@@ -236,8 +259,7 @@ export const translations: typeof enTranslations = {
     },
     requestStart: { description: "छुट्टी का पहला दिन।" },
     requestEnd: {
-      description:
-        "छुट्टी का आखिरी दिन। एक दिन की छुट्टी हो तो पहले दिन वाली तारीख।",
+      description: "छुट्टी का आख़िरी दिन। एक दिन की छुट्टी के लिए इसे खाली छोड़ें।",
     },
     hours: {
       label: "घंटे",
@@ -296,6 +318,8 @@ export const translations: typeof enTranslations = {
     canCancel: "कैंसल कर सकते हैं",
   },
   errors: {
+    workCalendarOverlap:
+      "एक तारीख़ शिफ़्ट और छुट्टी दोनों नहीं हो सकती। उसे किसी एक सूची से हटाएँ।",
     validation: {
       title: "इनपुट जाँचें",
       description: "कुछ फ़ील्ड खाली हैं या गलत हैं।",
@@ -358,7 +382,7 @@ export const translations: typeof enTranslations = {
       "इस प्रकार में पहले से आवंटन या अनुरोध हैं। इसकी इकाई नहीं बदल सकती: इसके बजाय नया प्रकार बनाएँ।",
     typeInactive: "यह छुट्टी का प्रकार आर्काइव हो चुका है।",
     hoursRequired: "घंटे डालें: यह प्रकार घंटों में गिना जाता है।",
-    noWorkingDays: "इन तारीखों में कोई वर्किंग डे (सोमवार से शुक्रवार) नहीं है।",
+    noWorkingDays: "इन तारीख़ों में कर्मचारी के काम का कोई दिन तय नहीं है।",
     zeroAmount: "0 के अलावा कोई मात्रा डालें।",
     overlap: "{{name}} की {{start}} से {{end}} तक पहले से छुट्टी है।",
     overBalance:
@@ -611,6 +635,10 @@ export const translations: typeof enTranslations = {
     allRequests: "सभी रिक्वेस्ट",
     requestTimeOff: "छुट्टी माँगें",
     sectionIdentity: "व्यक्ति",
+    sectionWorkCalendar: "काम का शेड्यूल",
+    addCalendarDate: "{{label}} में तारीख़ जोड़ें",
+    removeCalendarDate: "{{date}} हटाएँ",
+    datedShiftsOnly: "केवल दर्ज तारीख़ों की शिफ़्ट",
     sectionWork: "काम",
     sectionPrivate: "निजी",
     sectionTimeOff: "छुट्टी {{year}}",
@@ -618,12 +646,10 @@ export const translations: typeof enTranslations = {
     noDirectReports: "कोई इस व्यक्ति को रिपोर्ट नहीं करता।",
     remainingOf: "{{allocated}} में से {{remaining}} बची",
     unlimited: "कोई लिमिट नहीं",
-    amountDays: "{{amount}} दिन",
-    amountHours: "{{amount}} घंटे",
     headcount: "{{count}} लोग",
     period: "अवधि",
     holidaysHint:
-      "सोमवार से शुक्रवार के दिन गिने जाते हैं। सरकारी छुट्टियाँ अभी अपने आप नहीं घटतीं: उन्हें तारीखों में शामिल न करें या रिक्वेस्ट छोटी करें।",
+      "दिनों में ली जाने वाली छुट्टी कर्मचारी के काम के शेड्यूल पर आधारित है। सार्वजनिक छुट्टियाँ तय छुट्टी के दिनों में जोड़ें।",
     balanceLeft: "{{type}}: {{remaining}} बची, {{pending}} अप्रूवल बाकी।",
     balanceUnlimited: "{{type}}: कोई लिमिट नहीं।",
     balanceLine: "{{remaining}} बची · {{taken}} ली गई · {{pending}} अप्रूवल बाकी",
@@ -635,8 +661,7 @@ export const translations: typeof enTranslations = {
     emptyDepartmentsHint: "कर्मचारियों और खर्चों को ग्रुप करने के लिए डिपार्टमेंट जोड़ें।",
     emptyTypes: "छुट्टी का कोई प्रकार नहीं",
     emptyAllocations: "अभी कोई अलॉटमेंट नहीं",
-    emptyAllocationsHint:
-      "हर कर्मचारी को साल के हिसाब से पेड लीव अलॉट करें, जैसे 25 दिन।",
+    emptyAllocationsHint: "तय करें कि कर्मचारी साल भर में कितनी छुट्टी ले सकता है।",
     emptyRequests: "छुट्टी की कोई रिक्वेस्ट नहीं",
     nothingToApprove: "आपके अप्रूवल के लिए कुछ बाकी नहीं",
     emptyBalances: "दिखाने के लिए कोई बैलेंस नहीं",

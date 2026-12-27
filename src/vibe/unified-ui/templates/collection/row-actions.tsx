@@ -61,7 +61,7 @@ export interface ResourceRowAction {
  * - `ask`: the target needs input the row cannot give, so a dialog asks for
  *   exactly those fields, rendered from the target definition.
  * - `confirm`: DELETE, confirmed first.
- * - `open`: GET, or PATCH/PUT without `ask` (an edit), opens the target page.
+ * - `open`: GET, PATCH/PUT without `ask`, or an explicit action form.
  * - `run`: POST runs in place with the bound values.
  */
 export type ResourceActionMode = "ask" | "confirm" | "open" | "run";
@@ -69,12 +69,16 @@ export type ResourceActionMode = "ask" | "confirm" | "open" | "run";
 export function resourceActionMode(
   method: string,
   ask: readonly string[] | undefined,
+  openForm?: true,
 ): ResourceActionMode {
   if (ask?.length) {
     return "ask";
   }
   if (method === "DELETE") {
     return "confirm";
+  }
+  if (openForm) {
+    return "open";
   }
   return method === "POST" ? "run" : "open";
 }

@@ -22,11 +22,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
 
-import {
-  hrEmployees,
-  type HrTimeOffRequest,
-  hrTimeOffRequests,
-} from "../../db";
+import { type HrTimeOffRequest, hrTimeOffRequests } from "../../db";
 import { TimeOffRequestStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
@@ -35,13 +31,13 @@ import {
   hrServerError,
   isHrAdmin,
   loadTimeOffRequest,
+  lockEmployee,
   requireHrMember,
 } from "../../shared/access";
 import {
   checkRequestFits,
   loadRequestSummary,
   loadType,
-  lockEmployee,
   type TimeOffRequestSummary,
 } from "./rules";
 
@@ -84,20 +80,13 @@ export async function changeRequestStatus(
         return access;
       }
       const { member } = access.data;
-      await lockEmployee(tx, access.data.row.employeeId);
+      const employee = await lockEmployee(tx, access.data.row.employeeId);
       // Re-read under the employee lock: the status may just have changed.
       const [request] = await tx
         .select()
         .from(hrTimeOffRequests)
         .where(eq(hrTimeOffRequests.id, requestId))
         .limit(1);
-      const [employee] = request
-        ? await tx
-            .select()
-            .from(hrEmployees)
-            .where(eq(hrEmployees.id, request.employeeId))
-            .limit(1)
-        : [];
       if (!request || !employee) {
         return hrServerError(locale);
       }

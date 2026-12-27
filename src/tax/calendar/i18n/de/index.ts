@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
   response: {
     company: "Unternehmen",
     country: "Länderprofil",
+    genericProfile: "Allgemeines Steuerprofil (geschätzte Fristen)",
     taxRegime: "Steuerregime",
     asOfDate: "Stichtag",
     horizonDays: "Zeitraum (Tage)",
@@ -36,7 +37,7 @@ export const translations: typeof enTranslations = {
     disclaimer: "Gesetzlicher Hinweis",
     total: "Pflichten gesamt",
     overdueCount: "Überfällig",
-    dueSoonCount: "Bald fällig (<=14T)",
+    dueSoonCount: "Bald fällig",
     upcomingCount: "Anstehend",
     preparedCount: "Vorbereitet",
     filedCount: "Eingereicht",
@@ -89,12 +90,11 @@ export const translations: typeof enTranslations = {
     colPeriod: "Zeitraum",
     colDueDate: "Fälligkeit",
     colStatus: "Status",
-    colRule: "Formular & Regel",
     colAction: "Aktion",
-    weekendShifted: "Wochenende -> Mo ({{statutory}})",
-    daysOverdue: "{{days}}T überfällig",
+    weekendShifted:
+      "Vom {{statutory}} verschoben, da der Termin auf ein Wochenende fällt.",
+    daysOverdue: "{{days}} überfällig",
     dueToday: "Heute fällig",
-    daysLeft: "In {{days}}T",
     filedOn: "Eingereicht {{date}}",
     emptyFiltered:
       "Keine Steuerpflichten für den gewählten Filter in diesem Zeitraum.",

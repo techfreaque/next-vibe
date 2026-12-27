@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -16,6 +17,7 @@ import {
 import type { JSX } from "react";
 
 import { HrBackButton, useAmountLabel } from "../../../shared/widget-parts";
+import { DEFAULT_WORK_WEEK } from "../../../shared/work-calendar";
 import type definition from "./definition";
 
 export function EmployeeGetWidget(): JSX.Element {
@@ -156,8 +158,32 @@ export function EmployeeGetWidget(): JSX.Element {
                 }
               />
               <DetailField
+                label={t("fields.workWeek.label")}
+                value={
+                  (data.workWeek ?? DEFAULT_WORK_WEEK)
+                    .map((value) => t(value))
+                    .join(", ") || t("widget.datedShiftsOnly")
+                }
+              />
+              {data.extraWorkDays.length > 0 && (
+                <DetailField
+                  label={t("fields.extraWorkDays.label")}
+                  value={data.extraWorkDays.map(day).join(", ")}
+                />
+              )}
+              {data.daysOff.length > 0 && (
+                <DetailField
+                  label={t("fields.daysOff.label")}
+                  value={data.daysOff.map(day).join(", ")}
+                />
+              )}
+              <DetailField
                 label={t("fields.country.label")}
-                value={data.country}
+                value={
+                  data.country
+                    ? formatCountryDisplayName(data.country, locale)
+                    : null
+                }
               />
               <DetailField
                 label={t("fields.startDate.label")}

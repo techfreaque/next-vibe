@@ -29,6 +29,7 @@ import {
   TimeOffRequestStatusDB,
   TimeOffUnit,
   TimeOffUnitDB,
+  WorkWeekdayDB,
 } from "./enum";
 
 export const hrDepartments = pgTable(
@@ -42,7 +43,9 @@ export const hrDepartments = pgTable(
     code: text("code"),
     parentId: uuid("parent_id").references(
       (): AnyPgColumn => hrDepartments.id,
-      { onDelete: "set null" },
+      {
+        onDelete: "set null",
+      },
     ),
     /** Soft ref to hr_employees: the department head. */
     managerEmployeeId: uuid("manager_employee_id"),
@@ -91,6 +94,10 @@ export const hrEmployees = pgTable(
     endDate: date("end_date", { mode: "string" }),
     /** Work country (ISO 3166-1 alpha-2), for public holidays and payroll export. */
     country: text("country"),
+    /** Null uses the usual Monday to Friday week. An empty array uses dated shifts only. */
+    workWeek: text("work_week", { enum: WorkWeekdayDB }).array(),
+    extraWorkDays: date("extra_work_days").array().default([]).notNull(),
+    daysOff: date("days_off").array().default([]).notNull(),
     /** Bank account for expense reimbursements. */
     iban: text("iban"),
     /** Cost per hour used to value timesheets (company currency). */

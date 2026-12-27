@@ -288,6 +288,8 @@ export const translations: typeof enTranslations = {
     },
     entryDate: {
       label: "Dátum",
+      updateDescription:
+        "Ak chcete ponechať uložený dátum, pole nechajte prázdne.",
       description: "Deň, keď sa práca vykonala. Prázdne pole znamená dnes.",
     },
     hours: {
@@ -727,7 +729,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Založte projekt pre zákazníka, aby ste mohli plánovať úlohy a vykazovať hodiny.",
     emptyTasks: "Žiadne úlohy",
-    emptyTasksHint: "Pridajte prvú úlohu alebo zmeňte filtre.",
+    emptyTasksHint: "Úlohy patria do projektu.",
     emptyTimesheets: "Žiadne vykázané hodiny",
     emptyTimesheetsHint: "Vykážte čas na projekt alebo zmeňte obdobie.",
   },

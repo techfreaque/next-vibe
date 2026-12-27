@@ -9,6 +9,15 @@ export const translations: typeof enTranslations = {
     timeOff: "cuti",
   },
   enums: {
+    workWeekday: {
+      monday: "Senin",
+      tuesday: "Selasa",
+      wednesday: "Rabu",
+      thursday: "Kamis",
+      friday: "Jumat",
+      saturday: "Sabtu",
+      sunday: "Minggu",
+    },
     employmentType: {
       fullTime: "Penuh waktu",
       partTime: "Paruh waktu",
@@ -43,6 +52,20 @@ export const translations: typeof enTranslations = {
     unpaidLeave: "Cuti tanpa gaji",
   },
   fields: {
+    workWeek: {
+      label: "Hari kerja rutin",
+      description:
+        "Pilih hari kerja rutin karyawan. Jika semua pilihan dikosongkan, hanya sif dengan tanggal yang dihitung.",
+    },
+    extraWorkDays: {
+      label: "Sif tambahan",
+      description: "Tambahkan tanggal kerja di luar jadwal mingguan.",
+    },
+    daysOff: {
+      label: "Hari libur terjadwal",
+      description:
+        "Tambahkan tanggal libur karyawan, termasuk hari libur nasional saat ia tidak bekerja.",
+    },
     companyId: {
       label: "Perusahaan",
       description: "Perusahaan pemilik data ini.",
@@ -122,8 +145,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Negara tempat kerja",
-      description: "Kode negara dua huruf, misalnya ID.",
-      placeholder: "ID",
+      description: "Pilih negara tempat karyawan bekerja.",
+      placeholder: "Pilih negara",
     },
     loginEmail: {
       label: "Login",
@@ -242,8 +265,7 @@ export const translations: typeof enTranslations = {
     },
     requestStart: { description: "Hari pertama cuti." },
     requestEnd: {
-      description:
-        "Hari terakhir cuti. Untuk cuti satu hari, sama dengan hari pertama.",
+      description: "Hari terakhir cuti. Kosongkan jika cuti hanya satu hari.",
     },
     hours: {
       label: "Jam",
@@ -303,6 +325,8 @@ export const translations: typeof enTranslations = {
     canCancel: "Bisa membatalkan",
   },
   errors: {
+    workCalendarOverlap:
+      "Tanggal yang sama tidak bisa menjadi hari kerja sekaligus hari libur. Hapus dari salah satu daftar.",
     validation: {
       title: "Periksa isian",
       description: "Ada kolom yang kosong atau tidak valid.",
@@ -368,7 +392,7 @@ export const translations: typeof enTranslations = {
     typeInactive: "Jenis cuti ini sudah diarsipkan.",
     hoursRequired: "Isi jumlah jam: jenis ini dihitung per jam.",
     noWorkingDays:
-      "Tanggal ini tidak mencakup hari kerja (Senin sampai Jumat).",
+      "Karyawan ini tidak memiliki jadwal kerja pada rentang tanggal tersebut.",
     zeroAmount: "Isi jumlah selain 0.",
     overlap: "{{name}} sudah cuti dari {{start}} sampai {{end}}.",
     overBalance:
@@ -631,6 +655,10 @@ export const translations: typeof enTranslations = {
     allRequests: "Semua pengajuan",
     requestTimeOff: "Ajukan cuti",
     sectionIdentity: "Data diri",
+    sectionWorkCalendar: "Jadwal kerja",
+    addCalendarDate: "Tambahkan tanggal ke {{label}}",
+    removeCalendarDate: "Hapus {{date}}",
+    datedShiftsOnly: "Hanya sif dengan tanggal",
     sectionWork: "Pekerjaan",
     sectionPrivate: "Pribadi",
     sectionTimeOff: "Cuti {{year}}",
@@ -638,12 +666,10 @@ export const translations: typeof enTranslations = {
     noDirectReports: "Tidak ada yang melapor ke orang ini.",
     remainingOf: "Sisa {{remaining}} dari {{allocated}}",
     unlimited: "Tanpa batas",
-    amountDays: "{{amount}} hari",
-    amountHours: "{{amount}} jam",
     headcount: "{{count}} orang",
     period: "Periode",
     holidaysHint:
-      "Hari dihitung Senin sampai Jumat. Hari libur nasional belum dipotong otomatis: jangan masukkan ke rentang tanggal atau perpendek pengajuannya.",
+      "Cuti dalam satuan hari mengikuti jadwal kerja karyawan. Tambahkan hari libur nasional yang diambil sebagai hari libur terjadwal.",
     balanceLeft:
       "{{type}}: sisa {{remaining}}, {{pending}} menunggu persetujuan.",
     balanceUnlimited: "{{type}}: tanpa batas.",
@@ -659,8 +685,7 @@ export const translations: typeof enTranslations = {
       "Tambahkan departemen untuk mengelompokkan karyawan dan biaya.",
     emptyTypes: "Belum ada jenis cuti",
     emptyAllocations: "Belum ada jatah cuti",
-    emptyAllocationsHint:
-      "Beri jatah cuti tahunan per karyawan dan tahun, misalnya 12 hari.",
+    emptyAllocationsHint: "Tentukan jatah cuti karyawan untuk satu tahun.",
     emptyRequests: "Belum ada pengajuan cuti",
     nothingToApprove: "Tidak ada yang menunggu persetujuan Anda",
     emptyBalances: "Belum ada sisa cuti untuk ditampilkan",

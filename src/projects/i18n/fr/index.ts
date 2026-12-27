@@ -291,6 +291,8 @@ export const translations: typeof enTranslations = {
     },
     entryDate: {
       label: "Date",
+      updateDescription:
+        "Laissez ce champ vide pour conserver la date enregistrée.",
       description: "Jour où le travail a été fait. Vide signifie aujourd'hui.",
     },
     hours: {
@@ -736,7 +738,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Créez un projet pour un client afin de planifier les tâches et saisir les heures.",
     emptyTasks: "Aucune tâche ici",
-    emptyTasksHint: "Ajoutez la première tâche, ou modifiez les filtres.",
+    emptyTasksHint: "Les tâches sont rattachées à un projet.",
     emptyTimesheets: "Aucune heure saisie",
     emptyTimesheetsHint:
       "Saisissez du temps sur un projet, ou changez de période.",

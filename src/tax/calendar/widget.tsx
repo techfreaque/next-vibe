@@ -1,5 +1,7 @@
 "use client";
 
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   Alert,
   AlertDescription,
@@ -7,9 +9,9 @@ import {
 } from "next-vibe/ui/components/alert";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
+import { DatePicker } from "next-vibe/ui/components/date-picker";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
-import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -38,6 +40,10 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
+import {
+  pickerDateFromUtcDay,
+  utcDayFromPickerDate,
+} from "next-vibe/unified-ui/widgets/form-fields/date-field/calendar-date";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useId, useMemo, useState } from "react";
 
@@ -46,6 +52,7 @@ import {
   ReportReadState,
 } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 import { DocumentTextExportButton } from "@/finance/document-text-export";
+import { reportDay } from "@/finance/report-period";
 
 import { scopedTranslation as regimeTranslation } from "../regime/i18n";
 import type definition from "./definition";
@@ -120,6 +127,17 @@ export function TaxCalendarWidget(): JSX.Element {
   const { t: regimeT } = regimeTranslation.scopedT(locale);
   const [filter, setFilter] = useState<StatusFilter>("all");
   const dateInputId = useId();
+  const dayFormat = useMemo(() => {
+    const intlLocale = stableIntlLocale(locale);
+    return {
+      count: new Intl.NumberFormat(intlLocale, {
+        style: "unit",
+        unit: "day",
+        unitDisplay: "long",
+      }),
+      relative: new Intl.RelativeTimeFormat(intlLocale),
+    };
+  }, [locale]);
 
   const companyId = form.watch("companyId");
   const watchedAsOf = form.watch("asOfDate");
@@ -218,13 +236,20 @@ export function TaxCalendarWidget(): JSX.Element {
     };
   };
 
+  const countryLabel =
+    data?.country === "XX"
+      ? t("response.genericProfile")
+      : data?.country
+        ? formatCountryDisplayName(data.country, locale)
+        : "";
+
   const csvExport = useMemo(() => {
     if (!ready || !data) {
       return null;
     }
     return buildTaxCalendarCsv({
       companyName: data.reportCompanyName,
-      country: data.country,
+      country: countryLabel,
       asOfDate: data.asOfDateResponse,
       headers: {
         company: t("response.company"),
@@ -242,7 +267,7 @@ export function TaxCalendarWidget(): JSX.Element {
       statusLabels,
       obligations: data.obligations,
     });
-  }, [data, kindLabels, ready, statusLabels, t]);
+  }, [countryLabel, data, kindLabels, ready, statusLabels, t]);
 
   const activeHorizon =
     typeof watchedHorizon === "number" && Number.isFinite(watchedHorizon)
@@ -301,17 +326,20 @@ export function TaxCalendarWidget(): JSX.Element {
             <Label htmlFor={dateInputId} className="text-xs">
               {t("asOfDate.label")}
             </Label>
-            <Input
+            <DatePicker
               id={dateInputId}
-              type="date"
-              value={watchedAsOf ?? data?.asOfDateResponse ?? ""}
-              onChange={(event) => {
-                const next = event.target.value;
-                form.setValue("asOfDate", next || undefined, {
+              locale={locale}
+              value={pickerDateFromUtcDay(
+                watchedAsOf ?? data?.asOfDateResponse,
+              )}
+              onChange={(picked) => {
+                const day = utcDayFromPickerDate(picked);
+                form.setValue("asOfDate", day ? reportDay(day) : undefined, {
                   shouldDirty: true,
                 });
               }}
-              className="h-9 w-40"
+              className="w-44"
+              inputClassName="h-9"
             />
           </Div>
           <Div className="flex flex-col gap-1.5">
@@ -349,7 +377,7 @@ export function TaxCalendarWidget(): JSX.Element {
               <Span className="font-medium text-foreground">
                 {data.reportCompanyName}
               </Span>
-              <Badge variant="outline">{data.country}</Badge>
+              <Badge variant="outline">{countryLabel}</Badge>
               <Badge variant="secondary">{regimeT(data.taxRegime)}</Badge>
             </Div>
             <Span className="tabular-nums text-xs">
@@ -431,9 +459,6 @@ export function TaxCalendarWidget(): JSX.Element {
                   <TableHead>{t("widget.colPeriod")}</TableHead>
                   <TableHead>{t("widget.colDueDate")}</TableHead>
                   <TableHead>{t("widget.colStatus")}</TableHead>
-                  <TableHead className="hidden @lg:table-cell">
-                    {t("widget.colRule")}
-                  </TableHead>
                   {interactive && (
                     <TableHead className="text-right">
                       {t("widget.colAction")}
@@ -446,14 +471,7 @@ export function TaxCalendarWidget(): JSX.Element {
                   filteredObligations.map((item) => (
                     <TableRow key={item.id} className="hover:bg-muted/20">
                       <TableCell className="py-2 font-medium">
-                        <Div className="flex flex-col gap-0.5">
-                          <Span>{kindLabels[item.kind]}</Span>
-                          {item.formCode && (
-                            <Span className="font-mono text-xs text-muted-foreground">
-                              {item.formCode}
-                            </Span>
-                          )}
-                        </Div>
+                        {kindLabels[item.kind]}
                       </TableCell>
                       <TableCell className="py-2 font-mono text-xs tabular-nums">
                         {item.periodLabel}
@@ -466,7 +484,10 @@ export function TaxCalendarWidget(): JSX.Element {
                           {item.shiftedFromWeekend && (
                             <Span className="text-xs text-muted-foreground">
                               {t("widget.weekendShifted", {
-                                statutory: item.statutoryDate,
+                                statutory: formatDocDate(
+                                  item.statutoryDate,
+                                  locale,
+                                ),
                               })}
                             </Span>
                           )}
@@ -474,13 +495,16 @@ export function TaxCalendarWidget(): JSX.Element {
                             <Span className="text-xs text-muted-foreground tabular-nums">
                               {item.daysUntilDue < 0
                                 ? t("widget.daysOverdue", {
-                                    days: Math.abs(item.daysUntilDue),
+                                    days: dayFormat.count.format(
+                                      Math.abs(item.daysUntilDue),
+                                    ),
                                   })
                                 : item.daysUntilDue === 0
                                   ? t("widget.dueToday")
-                                  : t("widget.daysLeft", {
-                                      days: item.daysUntilDue,
-                                    })}
+                                  : dayFormat.relative.format(
+                                      item.daysUntilDue,
+                                      "day",
+                                    )}
                             </Span>
                           )}
                         </Div>
@@ -501,9 +525,6 @@ export function TaxCalendarWidget(): JSX.Element {
                           )}
                         </Div>
                       </TableCell>
-                      <TableCell className="hidden py-2 text-xs text-muted-foreground @lg:table-cell">
-                        {item.ruleNote}
-                      </TableCell>
                       {interactive && (
                         <TableCell className="py-2 text-right">
                           <Button
@@ -523,7 +544,7 @@ export function TaxCalendarWidget(): JSX.Element {
                 ) : (
                   <TableRow>
                     <TableCell
-                      colSpan={interactive ? 6 : 5}
+                      colSpan={interactive ? 5 : 4}
                       className="py-6 text-center text-sm text-muted-foreground"
                     >
                       {t("widget.emptyFiltered")}

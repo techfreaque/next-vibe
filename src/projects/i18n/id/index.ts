@@ -290,6 +290,8 @@ export const translations: typeof enTranslations = {
     },
     entryDate: {
       label: "Tanggal",
+      updateDescription:
+        "Kosongkan kolom ini untuk mempertahankan tanggal yang tercatat.",
       description: "Hari pekerjaan dilakukan. Kosong berarti hari ini.",
     },
     hours: {
@@ -729,7 +731,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Buat proyek untuk pelanggan agar bisa merencanakan tugas dan mencatat jam.",
     emptyTasks: "Tidak ada tugas di sini",
-    emptyTasksHint: "Tambahkan tugas pertama, atau ubah filternya.",
+    emptyTasksHint: "Setiap tugas terkait dengan suatu proyek.",
     emptyTimesheets: "Belum ada jam yang dicatat",
     emptyTimesheetsHint: "Catat waktu di sebuah proyek, atau ubah periodenya.",
   },

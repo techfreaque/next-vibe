@@ -18,7 +18,12 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { EmploymentTypeDB, EmploymentTypeOptions } from "../enum";
+import {
+  EmploymentTypeDB,
+  EmploymentTypeOptions,
+  WorkWeekdayDB,
+  WorkWeekdayOptions,
+} from "../enum";
 import { scopedTranslation } from "../i18n";
 import { hrDateSchema } from "../shared/definition-shared";
 
@@ -121,7 +126,7 @@ export const employeeDirectoryFields = {
   }),
   country: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,
-    fieldType: FieldDataType.TEXT,
+    fieldType: FieldDataType.COUNTRY_SELECT,
     label: "fields.country.label" as const,
     description: "fields.country.description" as const,
     placeholder: "fields.country.placeholder" as const,
@@ -131,6 +136,28 @@ export const employeeDirectoryFields = {
       .trim()
       .regex(/^([A-Za-z]{2})?$/)
       .optional(),
+  }),
+  workWeek: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.MULTISELECT,
+    label: "fields.workWeek.label" as const,
+    description: "fields.workWeek.description" as const,
+    options: WorkWeekdayOptions,
+    schema: z.array(z.enum(WorkWeekdayDB)).max(WorkWeekdayDB.length).optional(),
+  }),
+  extraWorkDays: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT_ARRAY,
+    label: "fields.extraWorkDays.label" as const,
+    description: "fields.extraWorkDays.description" as const,
+    schema: z.array(z.iso.date()).optional(),
+  }),
+  daysOff: requestField(scopedTranslation, {
+    type: WidgetType.FORM_FIELD,
+    fieldType: FieldDataType.TEXT_ARRAY,
+    label: "fields.daysOff.label" as const,
+    description: "fields.daysOff.description" as const,
+    schema: z.array(z.iso.date()).optional(),
   }),
   loginEmail: requestField(scopedTranslation, {
     type: WidgetType.FORM_FIELD,

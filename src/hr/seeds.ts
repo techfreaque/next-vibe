@@ -25,6 +25,7 @@ import {
 import { demoEmployeeId } from "./demo-employees";
 import { EmploymentType, TimeOffRequestStatus } from "./enum";
 import { ensureDefaultTimeOffTypes } from "./shared/time-off";
+import { countWorkingDays } from "./shared/work-calendar";
 
 const DEPARTMENTS = [
   {
@@ -138,20 +139,6 @@ function day(offsetDays: number): string {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + offsetDays);
   return date.toISOString().slice(0, 10);
-}
-
-/** Working days (Mon-Fri) between two ISO days, both included. */
-function workingDays(start: string, end: string): number {
-  const first = Date.parse(`${start}T00:00:00Z`);
-  const days = Math.round((Date.parse(`${end}T00:00:00Z`) - first) / 86400000);
-  let total = 0;
-  for (let offset = 0; offset <= days; offset += 1) {
-    const weekday = new Date(first + offset * 86400000).getUTCDay();
-    if (weekday !== 0 && weekday !== 6) {
-      total += 1;
-    }
-  }
-  return total;
 }
 
 export async function dev(logger: EndpointLogger): Promise<void> {
@@ -326,7 +313,7 @@ export async function dev(logger: EndpointLogger): Promise<void> {
         typeId: request.typeId,
         startDate: request.start,
         endDate: request.end,
-        amount: workingDays(request.start, request.end).toFixed(2),
+        amount: countWorkingDays(request.start, request.end).toFixed(2),
         status: request.status,
         reason: request.reason,
         approverUserId: decided ? company.adminId : null,

@@ -9,6 +9,15 @@ export const translations: typeof enTranslations = {
     timeOff: "Assenze",
   },
   enums: {
+    workWeekday: {
+      monday: "Lunedì",
+      tuesday: "Martedì",
+      wednesday: "Mercoledì",
+      thursday: "Giovedì",
+      friday: "Venerdì",
+      saturday: "Sabato",
+      sunday: "Domenica",
+    },
     employmentType: {
       fullTime: "Tempo pieno",
       partTime: "Part-time",
@@ -43,6 +52,20 @@ export const translations: typeof enTranslations = {
     unpaidLeave: "Aspettativa non retribuita",
   },
   fields: {
+    workWeek: {
+      label: "Giorni di lavoro abituali",
+      description:
+        "Seleziona i giorni in cui la persona lavora di solito. Se li deselezioni tutti, contano solo i turni con una data.",
+    },
+    extraWorkDays: {
+      label: "Turni aggiuntivi",
+      description: "Aggiungi le date di lavoro fuori dall’orario settimanale.",
+    },
+    daysOff: {
+      label: "Giorni di riposo programmati",
+      description:
+        "Aggiungi i giorni di riposo, comprese le festività in cui la persona non lavora.",
+    },
     companyId: {
       label: "Azienda",
       description: "L'azienda a cui appartiene questa scheda.",
@@ -122,8 +145,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Paese di lavoro",
-      description: "Codice paese di due lettere, ad esempio IT.",
-      placeholder: "DE",
+      description: "Scegli il paese in cui lavora la persona.",
+      placeholder: "Scegli un paese",
     },
     loginEmail: {
       label: "Accesso",
@@ -246,8 +269,7 @@ export const translations: typeof enTranslations = {
     },
     requestStart: { description: "Primo giorno di assenza." },
     requestEnd: {
-      description:
-        "Ultimo giorno di assenza. Uguale al primo per un solo giorno.",
+      description: "Ultimo giorno di assenza. Lascia vuoto per un solo giorno.",
     },
     hours: {
       label: "Ore",
@@ -307,6 +329,8 @@ export const translations: typeof enTranslations = {
     canCancel: "Può annullare",
   },
   errors: {
+    workCalendarOverlap:
+      "Una data non può essere sia un turno sia un giorno di riposo. Rimuovila da uno degli elenchi.",
     validation: {
       title: "Controlli i dati",
       description: "Alcuni campi mancano o non sono validi.",
@@ -372,7 +396,7 @@ export const translations: typeof enTranslations = {
     typeInactive: "Questo tipo di assenza è archiviato.",
     hoursRequired: "Inserisca le ore: questo tipo si conteggia in ore.",
     noWorkingDays:
-      "Queste date non contengono giorni lavorativi (da lunedì a venerdì).",
+      "La persona non ha giorni di lavoro programmati in questo periodo.",
     zeroAmount: "Inserisca una quantità diversa da 0.",
     overlap: "{{name}} è già assente dal {{start}} al {{end}}.",
     overBalance:
@@ -630,6 +654,10 @@ export const translations: typeof enTranslations = {
     allRequests: "Tutte le richieste",
     requestTimeOff: "Richiedi assenza",
     sectionIdentity: "Persona",
+    sectionWorkCalendar: "Orario di lavoro",
+    addCalendarDate: "Aggiungi data a {{label}}",
+    removeCalendarDate: "Rimuovi il {{date}}",
+    datedShiftsOnly: "Solo turni con una data",
     sectionWork: "Lavoro",
     sectionPrivate: "Riservato",
     sectionTimeOff: "Assenze {{year}}",
@@ -637,12 +665,10 @@ export const translations: typeof enTranslations = {
     noDirectReports: "Nessun collaboratore diretto.",
     remainingOf: "{{remaining}} residui su {{allocated}}",
     unlimited: "Nessun limite",
-    amountDays: "{{amount}} gg",
-    amountHours: "{{amount}} h",
     headcount: "{{count}} persone",
     period: "Periodo",
     holidaysHint:
-      "Si contano i giorni da lunedì a venerdì. Le festività non vengono ancora scalate: le escluda dalle date o accorci la richiesta.",
+      "Le assenze in giorni seguono l’orario di lavoro della persona. Inserisci le festività non lavorate fra i giorni di riposo programmati.",
     balanceLeft:
       "{{type}}: {{remaining}} residui, {{pending}} in attesa di approvazione.",
     balanceUnlimited: "{{type}}: nessun limite.",
@@ -658,8 +684,7 @@ export const translations: typeof enTranslations = {
       "Crei dei reparti per raggruppare dipendenti e costi.",
     emptyTypes: "Nessun tipo di assenza",
     emptyAllocations: "Nessuna assegnazione",
-    emptyAllocationsHint:
-      "Assegni le ferie per dipendente e anno, ad esempio 25 giorni.",
+    emptyAllocationsHint: "Imposta il monte ferie annuale della persona.",
     emptyRequests: "Nessuna richiesta di assenza",
     nothingToApprove: "Nulla in attesa della Sua approvazione",
     emptyBalances: "Nessun residuo da mostrare",

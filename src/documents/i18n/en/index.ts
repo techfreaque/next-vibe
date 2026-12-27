@@ -6,6 +6,7 @@ export const translations = {
   },
   enums: {
     recordType: {
+      company: "General company file",
       invoice: "Invoice",
       estimate: "Quote",
       bill: "Vendor bill",
@@ -20,6 +21,7 @@ export const translations = {
     },
   },
   errors: {
+    recordRequired: "Choose a record to attach the file to.",
     validation: {
       title: "Check the file details",
       description: "Some fields are missing or have the wrong format.",
@@ -56,7 +58,7 @@ export const translations = {
       title: "Unsaved changes",
       description: "Upload or discard the selected file first.",
     },
-    tooLarge: "The file is larger than 10 MB.",
+    tooLarge: "The file is larger than {{size}}.",
     badType:
       "Allowed: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT and ODS. The content must match the file extension.",
     invalidContent: "The file content could not be read.",
@@ -147,29 +149,28 @@ export const translations = {
     isEvidence: "Accounting evidence",
   },
   upload: {
-    title: "Attach file",
-    description:
-      "Attach a file to an invoice, quote, bill, order, journal entry, product, contact or bank line.",
+    title: "Upload file",
+    description: "Upload a company file or attach it to a record.",
     success: {
       title: "File attached",
       description: "The file is stored on the record.",
     },
     widget: {
-      chooseTypeHint: "Choose what the file belongs to, then pick the record.",
+      chooseTypeHint:
+        "Upload a general company file or choose the record it belongs to.",
       pick: "Choose file",
       reading: "Reading file...",
       submit: "Attach",
       attached: "Attached {{filename}}",
       another: "Attach another",
-      hint: "PDF, images, office files, XML, TXT or CSV. Max 10 MB.",
-      fileTooLarge: "This file is larger than 10 MB.",
+      hint: "PDF, images, office files, XML, TXT or CSV. Maximum size: {{size}}.",
     },
   },
   list: {
     title: "Documents",
     titleShort: "Documents",
     description:
-      "Every file attached to the company's invoices, quotes, bills, orders, journal entries, products and contacts.",
+      "Documents uploaded for the company and files attached to its records.",
     success: {
       title: "Files loaded",
       description: "The file list is up to date.",
@@ -178,7 +179,7 @@ export const translations = {
       upload: "Upload file",
       empty: "No files yet.",
       emptyHint:
-        "Files you attach to invoices, bills, orders or bookings show up here.",
+        "Upload a general company file or choose the record it belongs to.",
       emptyRecord: "No files on this record yet.",
       count: "{{count}} files",
       countOne: "1 file",

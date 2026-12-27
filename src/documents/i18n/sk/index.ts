@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "Všeobecný firemný súbor",
       invoice: "Faktúra",
       estimate: "Cenová ponuka",
       bill: "Došlá faktúra",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "Vyberte záznam, ku ktorému chcete priložiť súbor.",
     validation: {
       title: "Skontrolujte údaje o súbore",
       description: "Niektoré polia chýbajú alebo majú nesprávny formát.",
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
       title: "Neuložené zmeny",
       description: "Vybraný súbor najprv nahrajte alebo zahoďte.",
     },
-    tooLarge: "Súbor je väčší ako 10 MB.",
+    tooLarge: "Súbor je väčší ako {{size}}.",
     badType:
       "Povolené formáty: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT a ODS. Obsah musí zodpovedať prípone súboru.",
     invalidContent: "Obsah súboru sa nedá prečítať.",
@@ -150,29 +152,27 @@ export const translations: typeof enTranslations = {
     isEvidence: "Účtovný doklad",
   },
   upload: {
-    title: "Priložiť súbor",
-    description:
-      "Priložte súbor k faktúre, cenovej ponuke, došlej faktúre, objednávke, účtovnému zápisu, produktu, kontaktu alebo položke výpisu.",
+    title: "Nahrať súbor",
+    description: "Nahrajte firemný súbor alebo ho priložte k záznamu.",
     success: {
       title: "Súbor priložený",
       description: "Súbor je uložený pri zázname.",
     },
     widget: {
-      chooseTypeHint: "Vyberte, k čomu súbor patrí, a potom konkrétny záznam.",
+      chooseTypeHint:
+        "Nahrajte všeobecný firemný súbor alebo vyberte záznam, ku ktorému patrí.",
       pick: "Vybrať súbor",
       reading: "Načítava sa súbor...",
       submit: "Priložiť",
       attached: "Priložené: {{filename}}",
       another: "Priložiť ďalší",
-      hint: "PDF, obrázky, kancelárske súbory, XML, TXT alebo CSV. Najviac 10 MB.",
-      fileTooLarge: "Tento súbor je väčší ako 10 MB.",
+      hint: "PDF, obrázky, kancelárske súbory, XML, TXT alebo CSV. Najviac {{size}}.",
     },
   },
   list: {
     title: "Dokumenty",
     titleShort: "Dokumenty",
-    description:
-      "Všetky súbory priložené k faktúram, cenovým ponukám, došlým faktúram, objednávkam, účtovným zápisom, produktom a kontaktom firmy.",
+    description: "Firemné dokumenty a súbory priložené k záznamom.",
     success: {
       title: "Súbory načítané",
       description: "Zoznam súborov je aktuálny.",
@@ -181,7 +181,7 @@ export const translations: typeof enTranslations = {
       upload: "Nahrať súbor",
       empty: "Zatiaľ žiadne súbory.",
       emptyHint:
-        "Tu nájdete súbory priložené k faktúram, objednávkam a zápisom.",
+        "Nahrajte všeobecný firemný súbor alebo vyberte záznam, ku ktorému patrí.",
       emptyRecord: "Tento záznam zatiaľ nemá žiadne súbory.",
       count: "Súbory: {{count}}",
       countOne: "1 súbor",

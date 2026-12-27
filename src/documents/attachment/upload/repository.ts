@@ -19,6 +19,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recordAttachments } from "../../db";
+import { AttachmentRecordType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import {
   ATTACHMENT_WRITE_ROLES,
@@ -29,6 +30,7 @@ import {
   serverError,
 } from "../access";
 import { readAttachment } from "../bytes";
+import { formatFileSize, MAX_ATTACHMENT_BYTES } from "../limits";
 import { recordResolvers } from "../record-resolver";
 import type {
   AttachmentUploadRequestOutput,
@@ -52,6 +54,23 @@ export class AttachmentUploadRepository {
       if (!role || !ATTACHMENT_WRITE_ROLES.includes(role)) {
         return forbidden(locale);
       }
+      if (
+        data.recordType === AttachmentRecordType.COMPANY &&
+        data.recordId !== undefined &&
+        data.recordId !== data.companyId
+      ) {
+        return notFound(locale);
+      }
+      const recordId =
+        data.recordType === AttachmentRecordType.COMPANY
+          ? data.companyId
+          : data.recordId;
+      if (!recordId) {
+        return fail({
+          message: t("errors.recordRequired"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
       const upload = readAttachment(
         data.contentBase64,
         data.filename,
@@ -59,25 +78,28 @@ export class AttachmentUploadRepository {
       );
       if (typeof upload === "string") {
         return fail({
-          message: t(
+          message:
             upload === "tooLarge"
-              ? "errors.tooLarge"
-              : upload === "badType"
-                ? "errors.badType"
-                : "errors.invalidContent",
-          ),
+              ? t("errors.tooLarge", {
+                  size: formatFileSize(MAX_ATTACHMENT_BYTES, locale),
+                })
+              : t(
+                  upload === "badType"
+                    ? "errors.badType"
+                    : "errors.invalidContent",
+                ),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
       const resolver = recordResolvers[data.recordType];
-      if (!(await resolver.exists(db, data.companyId, data.recordId))) {
+      if (!(await resolver.exists(db, data.companyId, recordId))) {
         return notFound(locale);
       }
       const record = await recordAccess(
         userId,
         data.companyId,
         data.recordType,
-        data.recordId,
+        recordId,
         logger,
         locale,
       );
@@ -100,7 +122,7 @@ export class AttachmentUploadRepository {
           and(
             eq(recordAttachments.companyId, data.companyId),
             eq(recordAttachments.recordType, data.recordType),
-            eq(recordAttachments.recordId, data.recordId),
+            eq(recordAttachments.recordId, recordId),
             eq(recordAttachments.sha256, upload.sha256),
             isNull(recordAttachments.deletedAt),
           ),
@@ -124,7 +146,7 @@ export class AttachmentUploadRepository {
           id,
           companyId: data.companyId,
           recordType: data.recordType,
-          recordId: data.recordId,
+          recordId,
           filename: data.filename,
           mimeType: upload.mimeType,
           length: upload.bytes.length,
@@ -148,7 +170,7 @@ export class AttachmentUploadRepository {
             and(
               eq(recordAttachments.companyId, data.companyId),
               eq(recordAttachments.recordType, data.recordType),
-              eq(recordAttachments.recordId, data.recordId),
+              eq(recordAttachments.recordId, recordId),
               eq(recordAttachments.sha256, upload.sha256),
               isNull(recordAttachments.deletedAt),
             ),
@@ -169,7 +191,7 @@ export class AttachmentUploadRepository {
         length: upload.bytes.length,
         sha256: upload.sha256,
         savedRecordType: data.recordType,
-        savedRecordId: data.recordId,
+        savedRecordId: recordId,
         createdAt,
       });
     } catch (error) {

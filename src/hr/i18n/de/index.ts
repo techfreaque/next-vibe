@@ -9,6 +9,15 @@ export const translations: typeof enTranslations = {
     timeOff: "Abwesenheiten",
   },
   enums: {
+    workWeekday: {
+      monday: "Montag",
+      tuesday: "Dienstag",
+      wednesday: "Mittwoch",
+      thursday: "Donnerstag",
+      friday: "Freitag",
+      saturday: "Samstag",
+      sunday: "Sonntag",
+    },
     employmentType: {
       fullTime: "Vollzeit",
       partTime: "Teilzeit",
@@ -43,6 +52,20 @@ export const translations: typeof enTranslations = {
     unpaidLeave: "Unbezahlter Urlaub",
   },
   fields: {
+    workWeek: {
+      label: "Reguläre Arbeitstage",
+      description:
+        "Wählen Sie die üblichen Arbeitstage. Wenn Sie alle abwählen, zählen nur einzeln eingetragene Schichten.",
+    },
+    extraWorkDays: {
+      label: "Zusätzliche Schichten",
+      description:
+        "Tragen Sie die Arbeitstage ein, die vom regulären Wochenplan abweichen.",
+    },
+    daysOff: {
+      label: "Geplante freie Tage",
+      description: "Tragen Sie freie Tage ein, auch arbeitsfreie Feiertage.",
+    },
     companyId: {
       label: "Firma",
       description: "Die Firma, zu der dieser Eintrag gehört.",
@@ -120,8 +143,8 @@ export const translations: typeof enTranslations = {
     },
     country: {
       label: "Arbeitsland",
-      description: "Zweistelliger Ländercode, z. B. DE.",
-      placeholder: "DE",
+      description: "Wählen Sie das Land, in dem die Person arbeitet.",
+      placeholder: "Land auswählen",
     },
     loginEmail: {
       label: "Login",
@@ -242,7 +265,7 @@ export const translations: typeof enTranslations = {
     requestStart: { description: "Erster freier Tag." },
     requestEnd: {
       description:
-        "Letzter freier Tag. Für einen einzelnen Tag gleich dem ersten.",
+        "Letzter freier Tag. Bei einem einzelnen freien Tag leer lassen.",
     },
     hours: {
       label: "Stunden",
@@ -301,6 +324,8 @@ export const translations: typeof enTranslations = {
     canCancel: "Darf stornieren",
   },
   errors: {
+    workCalendarOverlap:
+      "Ein Datum kann nicht gleichzeitig eine Schicht und ein freier Tag sein. Entfernen Sie es aus einer der Listen.",
     validation: {
       title: "Eingaben prüfen",
       description: "Einige Felder fehlen oder sind ungültig.",
@@ -368,7 +393,7 @@ export const translations: typeof enTranslations = {
     typeInactive: "Diese Abwesenheitsart ist archiviert.",
     hoursRequired: "Geben Sie die Stunden an: Diese Art zählt in Stunden.",
     noWorkingDays:
-      "Im gewählten Zeitraum liegt kein Arbeitstag (Montag bis Freitag).",
+      "In diesem Zeitraum hat die Person keine geplanten Arbeitstage.",
     zeroAmount: "Geben Sie einen Wert ungleich 0 ein.",
     overlap: "{{name}} ist vom {{start}} bis {{end}} bereits abwesend.",
     overBalance:
@@ -637,6 +662,10 @@ export const translations: typeof enTranslations = {
     allRequests: "Alle Anträge",
     requestTimeOff: "Abwesenheit beantragen",
     sectionIdentity: "Person",
+    sectionWorkCalendar: "Arbeitsplan",
+    addCalendarDate: "Datum hinzufügen für {{label}}",
+    removeCalendarDate: "{{date}} entfernen",
+    datedShiftsOnly: "Nur eingetragene Schichten",
     sectionWork: "Arbeit",
     sectionPrivate: "Vertraulich",
     sectionTimeOff: "Abwesenheiten {{year}}",
@@ -644,12 +673,10 @@ export const translations: typeof enTranslations = {
     noDirectReports: "Dieser Person ist niemand unterstellt.",
     remainingOf: "{{remaining}} von {{allocated}} übrig",
     unlimited: "Kein Limit",
-    amountDays: "{{amount}} T.",
-    amountHours: "{{amount}} Std.",
     headcount: "{{count}} Personen",
     period: "Zeitraum",
     holidaysHint:
-      "Gezählt wird Montag bis Freitag. Feiertage werden noch nicht abgezogen: Lassen Sie sie im Zeitraum aus oder kürzen Sie den Antrag.",
+      "Bei Urlaub in Tagen gilt der Arbeitsplan der Person. Tragen Sie arbeitsfreie Feiertage als geplante freie Tage ein.",
     balanceLeft:
       "{{type}}: {{remaining}} übrig, {{pending}} warten auf Genehmigung.",
     balanceUnlimited: "{{type}}: kein Limit.",
@@ -666,7 +693,7 @@ export const translations: typeof enTranslations = {
     emptyTypes: "Keine Abwesenheitsarten",
     emptyAllocations: "Noch keine Ansprüche",
     emptyAllocationsHint:
-      "Teilen Sie Urlaub pro Mitarbeiter und Jahr zu, z. B. 25 Tage.",
+      "Legen Sie fest, wie viel freie Zeit eine Person im Jahr nehmen kann.",
     emptyRequests: "Keine Abwesenheitsanträge",
     nothingToApprove: "Nichts wartet auf Ihre Genehmigung",
     emptyBalances: "Keine Urlaubskonten vorhanden",

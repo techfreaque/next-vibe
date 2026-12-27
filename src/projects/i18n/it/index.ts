@@ -290,6 +290,8 @@ export const translations: typeof enTranslations = {
     },
     entryDate: {
       label: "Data",
+      updateDescription:
+        "Lascia il campo vuoto per mantenere la data registrata.",
       description: "Giorno in cui è stato svolto il lavoro. Se vuoto, oggi.",
     },
     hours: {
@@ -732,7 +734,7 @@ export const translations: typeof enTranslations = {
     emptyProjectsHint:
       "Crei un progetto per un cliente per pianificare le attività e registrare le ore.",
     emptyTasks: "Nessuna attività qui",
-    emptyTasksHint: "Aggiunga la prima attività o cambi i filtri.",
+    emptyTasksHint: "Ogni attività è associata a un progetto.",
     emptyTimesheets: "Nessuna ora registrata",
     emptyTimesheetsHint: "Registri ore su un progetto o cambi periodo.",
   },

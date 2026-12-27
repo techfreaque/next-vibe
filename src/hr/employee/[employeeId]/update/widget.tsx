@@ -6,6 +6,7 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -17,6 +18,7 @@ import {
   AdminForm,
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { CountrySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/country-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
@@ -28,6 +30,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
 import { HrBackButton, pickerDay } from "../../../shared/widget-parts";
+import { EmployeeWorkCalendarFields } from "../../work-calendar-fields";
 import getDefinition from "../get/definition";
 import type definition from "./definition";
 
@@ -44,6 +47,10 @@ export function EmployeeUpdateWidget({
   const user = useWidgetUser();
   const employeeId = form?.watch("employeeId") ?? "";
   const c = field.children;
+  const locale = useWidgetLocale();
+  const workWeek = form?.watch("workWeek");
+  const extraWorkDays = form?.watch("extraWorkDays");
+  const daysOff = form?.watch("daysOff");
 
   // Open the form with the saved values.
   const getOptions = useMemo(
@@ -75,6 +82,9 @@ export function EmployeeUpdateWidget({
     form.setValue("workEmail", saved.workEmail ?? undefined, opts);
     form.setValue("workPhone", saved.workPhone ?? undefined, opts);
     form.setValue("country", saved.country ?? undefined, opts);
+    form.setValue("workWeek", saved.workWeek ?? undefined, opts);
+    form.setValue("extraWorkDays", saved.extraWorkDays, opts);
+    form.setValue("daysOff", saved.daysOff, opts);
     form.setValue("loginEmail", saved.loginEmail ?? undefined, opts);
     if (saved.canSeePrivate) {
       form.setValue("iban", saved.iban ?? undefined, opts);
@@ -172,7 +182,7 @@ export function EmployeeUpdateWidget({
           fieldName="workPhone"
           field={withValue(c.workPhone, undefined, null)}
         />
-        <TextFieldWidget
+        <CountrySelectFieldWidget
           fieldName="country"
           field={withValue(c.country, undefined, null)}
         />
@@ -181,6 +191,21 @@ export function EmployeeUpdateWidget({
           field={withValue(c.loginEmail, undefined, null)}
         />
       </AdminFormSection>
+      <EmployeeWorkCalendarFields
+        workWeek={workWeek}
+        extraWorkDays={extraWorkDays}
+        daysOff={daysOff}
+        onWorkWeekChange={(value) =>
+          form?.setValue("workWeek", value, { shouldDirty: true })
+        }
+        onExtraWorkDaysChange={(value) =>
+          form?.setValue("extraWorkDays", value, { shouldDirty: true })
+        }
+        onDaysOffChange={(value) =>
+          form?.setValue("daysOff", value, { shouldDirty: true })
+        }
+        locale={locale}
+      />
       {saved?.canSeePrivate ? (
         <AdminFormSection title={t("widget.sectionPrivate")} columns={2}>
           <TextFieldWidget

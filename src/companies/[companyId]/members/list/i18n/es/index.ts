@@ -1,12 +1,10 @@
+import { translations as companyTranslations } from "@/companies/i18n/es";
+
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   enums: {
-    companyType: {
-      b2b: "B2B",
-      b2c: "B2C",
-      individual: "Individual",
-    },
+    companyType: companyTranslations.enums.companyType,
     companyMemberRole: {
       owner: "Propietario",
       admin: "Administrador",

@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "Archivo general de la empresa",
       invoice: "Factura",
       estimate: "Presupuesto",
       bill: "Factura de proveedor",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "Elige el registro al que quieres adjuntar el archivo.",
     validation: {
       title: "Revise los datos del archivo",
       description: "Faltan campos o tienen un formato incorrecto.",
@@ -59,7 +61,7 @@ export const translations: typeof enTranslations = {
       title: "Cambios sin guardar",
       description: "Primero suba o descarte el archivo seleccionado.",
     },
-    tooLarge: "El archivo supera los 10 MB.",
+    tooLarge: "El archivo supera los {{size}}.",
     badType:
       "Formatos admitidos: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT y ODS. El contenido debe coincidir con la extensión del archivo.",
     invalidContent: "No se pudo leer el contenido del archivo.",
@@ -156,29 +158,28 @@ export const translations: typeof enTranslations = {
     isEvidence: "Justificante contable",
   },
   upload: {
-    title: "Adjuntar archivo",
-    description:
-      "Adjunte un archivo a una factura, presupuesto, factura de proveedor, pedido, asiento contable, producto, contacto o movimiento bancario.",
+    title: "Subir archivo",
+    description: "Sube un archivo de la empresa o adjúntalo a un registro.",
     success: {
       title: "Archivo adjuntado",
       description: "El archivo queda guardado en el registro.",
     },
     widget: {
-      chooseTypeHint: "Elige a qué pertenece el archivo y después el registro.",
+      chooseTypeHint:
+        "Sube un archivo general de la empresa o elige el registro al que pertenece.",
       pick: "Elegir archivo",
       reading: "Leyendo archivo...",
       submit: "Adjuntar",
       attached: "{{filename}} adjuntado",
       another: "Adjuntar otro",
-      hint: "PDF, imágenes, archivos de Office, XML, TXT o CSV. Máximo 10 MB.",
-      fileTooLarge: "Este archivo supera los 10 MB.",
+      hint: "PDF, imágenes, archivos de oficina, XML, TXT o CSV. Tamaño máximo: {{size}}.",
     },
   },
   list: {
     title: "Documentos",
     titleShort: "Documentos",
     description:
-      "Todos los archivos adjuntos a las facturas, presupuestos, facturas de proveedor, pedidos, asientos contables, productos y contactos de la empresa.",
+      "Documentos de la empresa y archivos adjuntos a sus registros.",
     success: {
       title: "Archivos cargados",
       description: "La lista de archivos está al día.",
@@ -187,7 +188,7 @@ export const translations: typeof enTranslations = {
       upload: "Subir archivo",
       empty: "Todavía no hay archivos.",
       emptyHint:
-        "Aquí aparecen los archivos que adjunta a facturas, pedidos o asientos.",
+        "Sube un archivo general de la empresa o elige el registro al que pertenece.",
       emptyRecord: "Este registro aún no tiene archivos.",
       count: "{{count}} archivos",
       countOne: "1 archivo",

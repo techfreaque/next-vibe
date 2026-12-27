@@ -35,6 +35,7 @@ import {
   AttachmentRecordTypeOptions,
 } from "../../enum";
 import { type DocumentsTranslationKey, scopedTranslation } from "../../i18n";
+import deleteDefinition from "../[attachmentId]/delete/definition";
 import downloadDefinition from "../[attachmentId]/download/definition";
 import {
   ATTACHMENT_EXAMPLE_IDS,
@@ -47,6 +48,10 @@ import { ATTACHMENTS_ALIAS } from "./constants";
 
 const AttachmentListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AttachmentListWidget })),
+);
+
+const AttachmentCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({ default: m.AttachmentCollectionControls })),
 );
 
 const fields = customWidgetObject({
@@ -241,6 +246,12 @@ const fields = customWidgetObject({
             label: "response.isEvidence" as const,
             schema: z.boolean(),
           }),
+          canDelete: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "list.widget.delete" as const,
+            hidden: true,
+            schema: z.boolean(),
+          }),
           createdAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             fieldType: FieldDataType.DATETIME,
@@ -334,9 +345,19 @@ const { GET } = createEndpoint({
         filter: "recordType",
       },
       calendar: { field: "createdAt", basis: "date" },
+      controls: AttachmentCollectionControls,
       savable: ["recordType"],
       presets,
       empty: { title: "list.widget.empty", hint: "list.widget.emptyHint" },
+      actions: [
+        resourceViewRef(
+          fields,
+          "attachments",
+          deleteDefinition.POST,
+          { urlPathParams: { attachmentId: "id" } },
+          { ask: ["reason"], when: { field: "canDelete", in: [true] } },
+        ),
+      ],
       open: resourceViewRef(fields, "attachments", downloadDefinition.GET, {
         urlPathParams: { attachmentId: "id" },
       }),
@@ -392,6 +413,7 @@ const { GET } = createEndpoint({
             uploadedBy: "Anna Example",
             uploadedByUserId: ATTACHMENT_EXAMPLE_IDS.user,
             isEvidence: false,
+            canDelete: true,
             createdAt: new Date("2026-12-07T10:00:00.000Z"),
             deletedAt: null,
           },

@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "File umum perusahaan",
       invoice: "Faktur",
       estimate: "Penawaran",
       bill: "Tagihan pemasok",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "Pilih data yang akan dilampiri file.",
     validation: {
       title: "Periksa data file",
       description: "Ada kolom yang kosong atau formatnya salah.",
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
       title: "Perubahan belum disimpan",
       description: "Unggah atau batalkan file yang dipilih terlebih dahulu.",
     },
-    tooLarge: "Ukuran file lebih dari 10 MB.",
+    tooLarge: "Ukuran file lebih dari {{size}}.",
     badType:
       "Format yang diizinkan: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT, dan ODS. Isi file harus sesuai dengan ekstensinya.",
     invalidContent: "Isi file tidak dapat dibaca.",
@@ -153,29 +155,27 @@ export const translations: typeof enTranslations = {
     isEvidence: "Bukti transaksi",
   },
   upload: {
-    title: "Lampirkan file",
-    description:
-      "Lampirkan file ke faktur, penawaran, tagihan pemasok, pesanan, entri jurnal, produk, kontak, atau baris rekening koran.",
+    title: "Unggah file",
+    description: "Unggah file perusahaan atau lampirkan ke data terkait.",
     success: {
       title: "File terlampir",
       description: "File sudah tersimpan di data ini.",
     },
     widget: {
-      chooseTypeHint: "Pilih file ini untuk apa, lalu pilih datanya.",
+      chooseTypeHint:
+        "Unggah file umum perusahaan atau pilih data yang terkait dengan file tersebut.",
       pick: "Pilih file",
       reading: "Membaca file...",
       submit: "Lampirkan",
       attached: "{{filename}} terlampir",
       another: "Lampirkan file lain",
-      hint: "PDF, gambar, file Office, XML, TXT, atau CSV. Maksimal 10 MB.",
-      fileTooLarge: "Ukuran file ini lebih dari 10 MB.",
+      hint: "PDF, gambar, dokumen kantor, XML, TXT, atau CSV. Ukuran maksimal {{size}}.",
     },
   },
   list: {
     title: "Dokumen",
     titleShort: "Dokumen",
-    description:
-      "Semua file yang terlampir di faktur, penawaran, tagihan pemasok, pesanan, entri jurnal, produk, dan kontak perusahaan.",
+    description: "Dokumen perusahaan dan file yang dilampirkan ke datanya.",
     success: {
       title: "File dimuat",
       description: "Daftar file sudah terbaru.",
@@ -184,7 +184,7 @@ export const translations: typeof enTranslations = {
       upload: "Unggah file",
       empty: "Belum ada file.",
       emptyHint:
-        "File yang Anda lampirkan ke faktur, tagihan, pesanan, atau jurnal muncul di sini.",
+        "Unggah file umum perusahaan atau pilih data yang terkait dengan file tersebut.",
       emptyRecord: "Belum ada file di data ini.",
       count: "{{count}} file",
       countOne: "1 file",

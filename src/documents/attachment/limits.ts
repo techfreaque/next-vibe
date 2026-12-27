@@ -3,6 +3,8 @@
  * Shared by the definitions (field accept/maxSize) and the server checks.
  */
 
+import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_ATTACHMENT_BASE64_LENGTH =
   Math.ceil(MAX_ATTACHMENT_BYTES / 3) * 4;
@@ -49,3 +51,18 @@ export const PREVIEWABLE_IMAGE_TYPES: readonly string[] = [
   "image/webp",
 ];
 export const PREVIEWABLE_PDF_TYPE = "application/pdf";
+
+/** File size with the viewer's number format: B, kB or MB. */
+export function formatFileSize(bytes: number, locale: string): string {
+  const units = [
+    { unit: "megabyte", size: 1024 * 1024 },
+    { unit: "kilobyte", size: 1024 },
+  ] as const;
+  const match = units.find((entry) => bytes >= entry.size);
+  return new Intl.NumberFormat(stableIntlLocale(locale), {
+    style: "unit",
+    unit: match?.unit ?? "byte",
+    unitDisplay: match ? "short" : "long",
+    maximumFractionDigits: match ? 1 : 0,
+  }).format(match ? bytes / match.size : bytes);
+}

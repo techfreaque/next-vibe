@@ -5,6 +5,7 @@
 "use client";
 
 import { Badge } from "next-vibe/ui/components/badge";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import {
   FormField,
@@ -14,6 +15,7 @@ import {
 } from "next-vibe/ui/components/form/form";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Info } from "next-vibe/ui/components/icons/Info";
+import { X } from "next-vibe/ui/components/icons/X";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 import { useMemo } from "react";
@@ -72,6 +74,7 @@ export function CountrySelectFieldWidget<
   const theme = getTheme(field.theme);
   const descriptionStyle = theme.descriptionStyle;
   const isRequired = !field.schema.isOptional();
+  const canClear = !isRequired && field.schema.safeParse("").success;
 
   return (
     <FormField
@@ -126,22 +129,42 @@ export function CountrySelectFieldWidget<
               )}
             </Div>
 
-            <CountryCombobox
-              locale={locale}
-              options={countryOptions}
-              value={
-                formField.value !== undefined && formField.value !== null
-                  ? String(formField.value)
-                  : undefined
-              }
-              onChange={(value) => formField.onChange(value)}
-              placeholder={field.placeholder ? t(field.placeholder) : undefined}
-              disabled={isDisabled || field.disabled || field.readonly}
-              name={formField.name}
-              triggerRef={formField.ref}
-              className={styleClassName.inputClassName}
-              useFormControl
-            />
+            <Div className="flex items-center gap-2">
+              <Div className="min-w-0 flex-1">
+                <CountryCombobox
+                  locale={locale}
+                  options={countryOptions}
+                  value={
+                    formField.value !== undefined && formField.value !== null
+                      ? String(formField.value)
+                      : undefined
+                  }
+                  onChange={(value) => formField.onChange(value)}
+                  placeholder={
+                    field.placeholder ? t(field.placeholder) : undefined
+                  }
+                  disabled={isDisabled || field.disabled || field.readonly}
+                  name={formField.name}
+                  triggerRef={formField.ref}
+                  className={styleClassName.inputClassName}
+                  useFormControl
+                />
+              </Div>
+              {canClear && formField.value && field.label && (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  disabled={isDisabled || field.disabled || field.readonly}
+                  aria-label={widgetT("widgets.formFields.entityPicker.clear", {
+                    label: t(field.label),
+                  })}
+                  onClick={() => formField.onChange("")}
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              )}
+            </Div>
 
             {fieldState.error && (
               <Div className={styleClassName.errorClassName}>

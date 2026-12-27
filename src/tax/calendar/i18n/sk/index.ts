@@ -28,6 +28,7 @@ export const translations: typeof enTranslations = {
   response: {
     company: "Spoločnosť",
     country: "Profil krajiny",
+    genericProfile: "Všeobecný daňový profil (odhadované termíny)",
     taxRegime: "Daňový režim",
     asOfDate: "Rozhodujúci dátum",
     horizonDays: "Horizont (dni)",
@@ -36,7 +37,7 @@ export const translations: typeof enTranslations = {
     disclaimer: "Zákonné upozornenie",
     total: "Celkom povinností",
     overdueCount: "Po splatnosti",
-    dueSoonCount: "Čoskoro (<=14d)",
+    dueSoonCount: "Blížiaci sa termín",
     upcomingCount: "Nadchádzajúce",
     preparedCount: "Pripravené",
     filedCount: "Podané",
@@ -88,12 +89,11 @@ export const translations: typeof enTranslations = {
     colPeriod: "Obdobie",
     colDueDate: "Termín",
     colStatus: "Stav",
-    colRule: "Tlačivo a pravidlo",
     colAction: "Akcia",
-    weekendShifted: "Víkend -> Po ({{statutory}})",
-    daysOverdue: "{{days}}d po termíne",
+    weekendShifted:
+      "Termín sa posunul z {{statutory}}, pretože pripadol na víkend.",
+    daysOverdue: "{{days}} po termíne",
     dueToday: "Splatné dnes",
-    daysLeft: "Za {{days}}d",
     filedOn: "Podané {{date}}",
     emptyFiltered:
       "Pre zvolený filter sa v tomto období nenašli žiadne povinnosti.",

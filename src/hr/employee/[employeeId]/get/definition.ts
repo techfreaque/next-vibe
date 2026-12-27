@@ -28,6 +28,7 @@ import {
   EmploymentTypeDB,
   EmploymentTypeOptions,
   TimeOffUnit,
+  WorkWeekdayDB,
 } from "../../../enum";
 import { scopedTranslation } from "../../../i18n";
 import { balanceRowsField } from "../../../shared/balance-fields";
@@ -156,6 +157,21 @@ const { GET } = createEndpoint({
         label: "fields.country.label" as const,
         schema: z.string().nullable(),
       }),
+      workWeek: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.workWeek.label" as const,
+        schema: z.array(z.enum(WorkWeekdayDB)).nullable(),
+      }),
+      extraWorkDays: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.extraWorkDays.label" as const,
+        schema: z.array(z.iso.date()),
+      }),
+      daysOff: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "fields.daysOff.label" as const,
+        schema: z.array(z.iso.date()),
+      }),
       loginEmail: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.loginEmail.label" as const,
@@ -261,6 +277,9 @@ const { GET } = createEndpoint({
         startDate: "2026-01-05",
         endDate: null,
         country: "DE",
+        workWeek: null,
+        extraWorkDays: [],
+        daysOff: [],
         loginEmail: "anna.weber@example.com",
         isActive: true,
         canWrite: true,

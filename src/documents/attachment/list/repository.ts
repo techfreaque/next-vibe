@@ -38,6 +38,7 @@ import { scopedTranslation } from "../../i18n";
 import {
   ATTACHMENT_MANAGE_ROLES,
   ATTACHMENT_WRITE_ROLES,
+  canDeleteAttachment,
   companyRole,
   forbidden,
   hiddenRecordsFilter,
@@ -209,6 +210,10 @@ export class AttachmentListRepository {
             ...row,
             recordLabel: summary?.label ?? "",
             isEvidence: summary?.evidence ?? false,
+            canDelete:
+              row.deletedAt === null &&
+              !summary?.evidence &&
+              canDeleteAttachment(role, userId, row.uploadedByUserId),
           };
         }),
       });

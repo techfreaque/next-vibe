@@ -71,7 +71,7 @@ const { PATCH } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.DATE,
         label: "fields.entryDate.label" as const,
-        description: "fields.entryDate.description" as const,
+        description: "fields.entryDate.updateDescription" as const,
         columns: 3,
         schema: projectsDateSchema.optional(),
       }),

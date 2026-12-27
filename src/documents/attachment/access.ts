@@ -48,6 +48,17 @@ export const ATTACHMENT_MANAGE_ROLES: readonly CompanyRole[] = [
   CompanyMemberRole.ADMIN,
 ];
 
+export function canDeleteAttachment(
+  role: CompanyRole,
+  userId: string,
+  uploaderId: string | null,
+): boolean {
+  return (
+    ATTACHMENT_MANAGE_ROLES.includes(role) ||
+    (userId === uploaderId && ATTACHMENT_WRITE_ROLES.includes(role))
+  );
+}
+
 /** The caller's active role in the company, or null when not a member. */
 export async function companyRole(
   userId: string,

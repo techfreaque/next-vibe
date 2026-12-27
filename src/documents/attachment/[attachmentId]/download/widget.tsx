@@ -30,8 +30,11 @@ import {
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
-import { PREVIEWABLE_IMAGE_TYPES, PREVIEWABLE_PDF_TYPE } from "../../limits";
-import { formatFileSize } from "../../list/widget";
+import {
+  formatFileSize,
+  PREVIEWABLE_IMAGE_TYPES,
+  PREVIEWABLE_PDF_TYPE,
+} from "../../limits";
 import type definition from "./definition";
 
 function decode(base64: string): Uint8Array<ArrayBuffer> {

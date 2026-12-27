@@ -8,6 +8,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     recordType: {
+      company: "कंपनी की सामान्य फ़ाइल",
       invoice: "इनवॉइस",
       estimate: "कोटेशन",
       bill: "विक्रेता बिल",
@@ -22,6 +23,7 @@ export const translations: typeof enTranslations = {
     },
   },
   errors: {
+    recordRequired: "वह रिकॉर्ड चुनें जिसमें फ़ाइल जोड़नी है।",
     validation: {
       title: "फ़ाइल की जानकारी जाँचें",
       description: "कुछ फ़ील्ड खाली हैं या उनका फ़ॉर्मेट गलत है।",
@@ -58,7 +60,7 @@ export const translations: typeof enTranslations = {
       title: "बदलाव सेव नहीं हुए",
       description: "पहले चुनी गई फ़ाइल अपलोड करें या हटा दें।",
     },
-    tooLarge: "फ़ाइल 10 MB से बड़ी है।",
+    tooLarge: "फ़ाइल {{size}} से बड़ी है।",
     badType:
       "ये फ़ॉर्मेट चलते हैं: PDF, XML, PNG, JPEG, WebP, TXT, CSV, DOCX, XLSX, ODT और ODS। फ़ाइल का कंटेंट उसके एक्सटेंशन से मेल खाना चाहिए।",
     invalidContent: "फ़ाइल का कंटेंट पढ़ा नहीं जा सका।",
@@ -149,29 +151,26 @@ export const translations: typeof enTranslations = {
     isEvidence: "अकाउंटिंग सबूत",
   },
   upload: {
-    title: "फ़ाइल अटैच करें",
-    description:
-      "इनवॉइस, कोटेशन, बिल, ऑर्डर, जर्नल एंट्री, उत्पाद, संपर्क या बैंक एंट्री से फ़ाइल अटैच करें।",
+    title: "फ़ाइल अपलोड करें",
+    description: "कंपनी की फ़ाइल अपलोड करें या उसे किसी रिकॉर्ड में जोड़ें।",
     success: {
       title: "फ़ाइल अटैच हो गई",
       description: "फ़ाइल रिकॉर्ड के साथ सेव हो गई है।",
     },
     widget: {
-      chooseTypeHint: "पहले चुनें कि फ़ाइल किससे जुड़ी है, फिर रिकॉर्ड चुनें।",
+      chooseTypeHint: "कंपनी की सामान्य फ़ाइल अपलोड करें या उससे जुड़ा रिकॉर्ड चुनें।",
       pick: "फ़ाइल चुनें",
       reading: "फ़ाइल पढ़ी जा रही है...",
       submit: "अटैच करें",
       attached: "{{filename}} अटैच हो गई",
       another: "एक और अटैच करें",
-      hint: "PDF, इमेज, ऑफ़िस फ़ाइलें, XML, TXT या CSV। अधिकतम 10 MB।",
-      fileTooLarge: "यह फ़ाइल 10 MB से बड़ी है।",
+      hint: "PDF, इमेज, ऑफ़िस फ़ाइलें, XML, TXT या CSV। अधिकतम आकार {{size}}।",
     },
   },
   list: {
     title: "दस्तावेज़",
     titleShort: "दस्तावेज़",
-    description:
-      "कंपनी के इनवॉइस, कोटेशन, बिल, ऑर्डर, जर्नल एंट्री, उत्पादों और संपर्कों से अटैच हर फ़ाइल।",
+    description: "कंपनी के दस्तावेज़ और उसके रिकॉर्ड से जुड़ी फ़ाइलें।",
     success: {
       title: "फ़ाइलें लोड हो गईं",
       description: "फ़ाइलों की लिस्ट अप टू डेट है।",
@@ -179,7 +178,7 @@ export const translations: typeof enTranslations = {
     widget: {
       upload: "फ़ाइल अपलोड करें",
       empty: "अभी कोई फ़ाइल नहीं है।",
-      emptyHint: "इनवॉइस, बिल, ऑर्डर या एंट्री से जोड़ी गई फ़ाइलें यहाँ दिखती हैं।",
+      emptyHint: "कंपनी की सामान्य फ़ाइल अपलोड करें या उससे जुड़ा रिकॉर्ड चुनें।",
       emptyRecord: "इस रिकॉर्ड पर अभी कोई फ़ाइल नहीं है।",
       count: "{{count}} फ़ाइलें",
       countOne: "1 फ़ाइल",

@@ -18,7 +18,11 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CompanyMemberRole } from "@/companies/enum";
 
 import { hrEmployees } from "../../../db";
-import { hrServerError, loadEmployee } from "../../../shared/access";
+import {
+  hrServerError,
+  loadEmployee,
+  lockEmployee,
+} from "../../../shared/access";
 import { prepareEmployeeValues } from "../../write";
 import type {
   EmployeeUpdateRequestOutput,
@@ -46,7 +50,10 @@ export class EmployeeUpdateRepository {
         if (!access.success) {
           return access;
         }
-        const employee = access.data.row;
+        const employee = await lockEmployee(tx, access.data.row.id);
+        if (!employee) {
+          return hrServerError(locale);
+        }
         const prepared = await prepareEmployeeValues(
           tx,
           employee.companyId,
