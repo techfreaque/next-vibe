@@ -5,9 +5,11 @@ on:
   push:
     branches: [dev, main]
 
+# A started run finishes, only waiting runs are replaced by the newest push:
+# with a push every 1-2 minutes 34 of 40 runs were cancelled without a result.
 concurrency:
   group: generated-output-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read

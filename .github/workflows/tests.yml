@@ -1,0 +1,44 @@
+name: Tests
+
+# Every test file that needs no database, server or recording. What is left out,
+# why and by whom: src/vibe/tooling/testing/ci/excluded-tests.ts. No secrets here.
+on:
+  push:
+    branches: [dev]
+  # The deploy starts a run of its own for the exact commit it ships.
+  workflow_dispatch:
+
+# A started run finishes, only waiting runs are replaced by the newest push:
+# dev gets a push every 1-2 minutes, cancelling would leave no result at all.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies and generate the indexes
+        # Without CI the postinstall hook runs `vibe gen`, so tests see the
+        # indexes of this commit and not the last committed ones.
+        run: env -u CI bun install --frozen-lockfile
+
+      - name: Run tests
+        run: bun src/vibe/tooling/testing/ci/run.ts --shard=${{ matrix.shard }}/4
