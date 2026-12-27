@@ -7,9 +7,43 @@ import { z } from "zod";
 import { GENERATED_DIR } from "@/env/paths";
 
 import { RemoteToolCapabilitySchema } from "../db";
-import { readCapabilitiesPayload } from "./capabilities-payload";
+import {
+  normalizePeerCapabilities,
+  peerCapabilitiesJsonb,
+  readCapabilitiesForPeer,
+  readCapabilitiesPayload,
+} from "./capabilities-payload";
+import { PgDialect } from "drizzle-orm/pg-core";
 
 describe("sync capability payload", () => {
+  it("binds validated peer JSON as text for PostgreSQL, including legacy arrays", async () => {
+    const snapshot = [{
+      toolName: "fixture",
+      title: "Test request",
+      description: "Test capability",
+      fields: { value: "quote ' and newline\n" },
+      executionMode: "via-execute-route",
+      isAsync: true,
+      instanceId: "test-peer",
+      ignored: "discarded by the wire schema",
+    }];
+    const validated = JSON.stringify(z.array(RemoteToolCapabilitySchema).parse(snapshot));
+    for (const payload of [snapshot, JSON.stringify(snapshot)]) {
+      expect(await normalizePeerCapabilities(payload)).toBe(validated);
+    }
+    const query = new PgDialect().sqlToQuery(peerCapabilitiesJsonb(validated));
+    expect(query.sql).toBe("$1::jsonb");
+    expect(query.params).toEqual([validated]);
+    await expect(normalizePeerCapabilities("[null]")).rejects.toThrow();
+  });
+
+  it("prepares sender instance IDs without modifying the role snapshot", async () => {
+    const prepared = await readCapabilitiesForPeer("public", "test-origin");
+    const catalog = z.array(RemoteToolCapabilitySchema).parse(JSON.parse(prepared ?? "[]"));
+    expect(catalog.length).toBeGreaterThan(0);
+    expect(catalog.every(({ instanceId }) => instanceId === "test-origin")).toBe(true);
+  });
+
   for (const role of ["admin", "customer", "public"] as const) {
     it(`keeps the validated ${role} wire snapshot`, async () => {
       const source = await readFile(

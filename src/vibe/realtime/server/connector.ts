@@ -783,9 +783,11 @@ class WsConnection {
         await import("../../remote-connection/sync/definition");
       const { RemoteConnectionRepository: ConnRepo } =
         await import("../../remote-connection/repository");
-      const { z: zod } = await import("zod");
-      const { RemoteToolCapabilitySchema } =
-        await import("../../remote-connection/db");
+      const {
+        normalizePeerCapabilities,
+        peerCapabilitiesJsonb,
+        readCapabilitiesForPeer,
+      } = await import("../../remote-connection/sync/capabilities-payload");
 
       const conn = this.config;
       const { CAPABILITIES_VERSION } =
@@ -898,25 +900,9 @@ class WsConnection {
           : roles.includes(UserPermissionRole.CUSTOMER)
             ? "customer"
             : "public";
-        const capFile =
-          roleSlug === "admin"
-            ? await import("@/generated/remote-capabilities/en/admin.json").catch(
-                () => null,
-              )
-            : roleSlug === "customer"
-              ? await import("@/generated/remote-capabilities/en/customer.json").catch(
-                  () => null,
-                )
-              : await import("@/generated/remote-capabilities/en/public.json").catch(
-                  () => null,
-                );
-        if (capFile) {
-          const caps = zod
-            .array(RemoteToolCapabilitySchema)
-            .parse(capFile.default);
-          body.capabilitiesJson = JSON.stringify(
-            caps.map((c) => ({ ...c, instanceId: selfInstanceId })),
-          );
+        const caps = await readCapabilitiesForPeer(roleSlug, selfInstanceId);
+        if (caps !== null) {
+          body.capabilitiesJson = caps;
         }
       }
 
@@ -987,10 +973,8 @@ class WsConnection {
       }
 
       const caps = data.capabilities
-        ? zod
-            .array(RemoteToolCapabilitySchema)
-            .parse(JSON.parse(data.capabilities))
-        : undefined;
+        ? await normalizePeerCapabilities(data.capabilities)
+        : null;
 
       // Advance stored syncCursors from remoteCursors so next pull sends newer
       // cursors. The endpoint types remoteCursors as WidgetData; re-parse to the
@@ -1032,7 +1016,7 @@ class WsConnection {
           ...(caps && data.remoteCapabilitiesVersion
             ? { capabilitiesVersion: data.remoteCapabilitiesVersion }
             : {}),
-          ...(caps ? { capabilities: caps } : {}),
+          ...(caps ? { capabilities: peerCapabilitiesJsonb(caps) } : {}),
         })
         .where(eq(remoteConnections.id, conn.id));
 

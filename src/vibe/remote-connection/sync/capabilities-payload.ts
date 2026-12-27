@@ -3,35 +3,41 @@ import "server-only";
 import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 
+import { type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { getVibeDir } from "@/env/paths";
+
+import type { SyncRequestOutput } from "./definition";
+
+type CapabilityRole = "admin" | "customer" | "public";
 
 const payloadSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), payload: z.string().nullable() }),
   z.object({ ok: z.literal(false) }),
 ]);
 const snapshots = new Map<
-  "admin" | "customer" | "public",
+  CapabilityRole,
   { version: string; payload: Promise<string | null> }
 >();
 
-/** Prepare one wire snapshot per role and release off the renderer thread. */
-export function readCapabilitiesPayload(
-  role: "admin" | "customer" | "public",
-  version: string,
+function runCapabilitiesWorker(
+  request:
+    | {
+        kind: "local";
+        role: CapabilityRole;
+        projectRoot: string;
+        instanceId?: string;
+      }
+    | { kind: "peer"; snapshot: SyncRequestOutput["capabilitiesJson"] },
 ): Promise<string | null> {
-  const cached = snapshots.get(role);
-  if (cached?.version === version) {
-    return cached.payload;
-  }
-  const payload = new Promise<string | null>((resolve, reject) => {
+  return new Promise<string | null>((resolve, reject) => {
     const worker = new Worker(
       join(
         getVibeDir(),
         "remote-connection/sync/capabilities-payload.worker.ts",
       ),
-      { workerData: { role, projectRoot: process.cwd() }, env: {} },
+      { workerData: request, env: {} },
     );
     worker.once("message", (value: z.infer<typeof payloadSchema>) => {
       const parsed = payloadSchema.safeParse(value);
@@ -40,7 +46,7 @@ export function readCapabilitiesPayload(
       } else if (parsed.data.ok) {
         resolve(parsed.data.payload);
       } else {
-        reject(new Error("Generated capability snapshot is invalid"));
+        reject(new Error("Capability snapshot is invalid"));
       }
     });
     worker.once("error", reject);
@@ -51,6 +57,47 @@ export function readCapabilitiesPayload(
         ),
       ),
     );
+  });
+}
+
+/** Validate and encode a peer's snapshot outside the renderer thread. */
+export function normalizePeerCapabilities(
+  snapshot: SyncRequestOutput["capabilitiesJson"],
+): Promise<string | null> {
+  return runCapabilitiesWorker({ kind: "peer", snapshot });
+}
+
+/** Bind validated JSON as a string, without invoking the column's encoder. */
+export function peerCapabilitiesJsonb(snapshot: string): SQL {
+  return sql`${snapshot}::jsonb`;
+}
+
+/** Sender variant: attach the sending instance inside the worker. */
+export function readCapabilitiesForPeer(
+  role: CapabilityRole,
+  instanceId: string,
+): Promise<string | null> {
+  return runCapabilitiesWorker({
+    kind: "local",
+    role,
+    projectRoot: process.cwd(),
+    instanceId,
+  });
+}
+
+/** Prepare one wire snapshot per role and release off the renderer thread. */
+export function readCapabilitiesPayload(
+  role: CapabilityRole,
+  version: string,
+): Promise<string | null> {
+  const cached = snapshots.get(role);
+  if (cached?.version === version) {
+    return cached.payload;
+  }
+  const payload = runCapabilitiesWorker({
+    kind: "local",
+    role,
+    projectRoot: process.cwd(),
   });
   snapshots.set(role, { version, payload });
   const clear = (): void => {

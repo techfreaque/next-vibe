@@ -436,19 +436,21 @@ export class RemoteConnectionRepository {
    * Mark a connection as synced right now, optionally storing an updated
    * capability snapshot in the same write.
    *
-   * Called unconditionally at the start of every sync exchange (sync/repository)
-   * so lastSyncedAt is a reliable "a sync completed" signal that tests and the
-   * connection-health indicator can poll. Capabilities are only included when
-   * the sender's capabilitiesVersion changed (once per change, never per exchange).
+   * Called after a successful sync exchange. The peer capability snapshot was
+   * already validated and encoded in a worker. Bind it as text and let
+   * PostgreSQL convert it to jsonb without invoking Drizzle's JSON serializer
+   * on the renderer thread.
    */
   static async touchLastSynced(
     userId: string,
     instanceId: string,
     capabilityOpts?: {
-      capabilities: RemoteToolCapability[];
+      capabilitiesJson: string;
       capabilitiesVersion?: string;
     },
   ): Promise<void> {
+    const { peerCapabilitiesJsonb } =
+      await import("./sync/capabilities-payload");
     await db
       .update(remoteConnections)
       .set({
@@ -456,7 +458,9 @@ export class RemoteConnectionRepository {
         updatedAt: new Date(),
         ...(capabilityOpts
           ? {
-              capabilities: capabilityOpts.capabilities,
+              capabilities: peerCapabilitiesJsonb(
+                capabilityOpts.capabilitiesJson,
+              ),
               ...(capabilityOpts.capabilitiesVersion
                 ? { capabilitiesVersion: capabilityOpts.capabilitiesVersion }
                 : {}),

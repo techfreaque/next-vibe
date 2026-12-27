@@ -26,12 +26,11 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import type { SyncCursor } from "../db";
+import { StandardSyncCursorSchema, ThreadsSyncCursorSchema } from "../db";
 import {
-  RemoteToolCapabilitySchema,
-  StandardSyncCursorSchema,
-  ThreadsSyncCursorSchema,
-} from "../db";
-import { readCapabilitiesPayload } from "./capabilities-payload";
+  normalizePeerCapabilities,
+  readCapabilitiesPayload,
+} from "./capabilities-payload";
 import type { SyncRequestOutput, SyncResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -163,8 +162,13 @@ export class TaskSyncRepository {
     if (data.instanceId) {
       conditions.push(eq(connTable.instanceId, data.instanceId));
     }
+    const connectionFields = {
+      instanceId: connTable.instanceId,
+      capabilitiesVersion: connTable.capabilitiesVersion,
+      syncScope: connTable.syncScope,
+    };
     let [connRow] = await db
-      .select()
+      .select(connectionFields)
       .from(connTable)
       .where(and(...conditions))
       .limit(1);
@@ -174,7 +178,7 @@ export class TaskSyncRepository {
       // a self-rename. A customer never syncs under the null "all domains"
       // scope: fall back to one of THEIR rows, so a real scope always applies.
       [connRow] = await db
-        .select()
+        .select(connectionFields)
         .from(connTable)
         .where(and(eq(connTable.userId, user.id), eq(connTable.isActive, true)))
         .limit(1);
@@ -200,7 +204,7 @@ export class TaskSyncRepository {
     // ── 1. Process incoming capability snapshot ─────────────────────────────
     let capabilityOpts:
       | {
-          capabilities: z.infer<typeof RemoteToolCapabilitySchema>[];
+          capabilitiesJson: string;
           capabilitiesVersion?: string;
         }
       | undefined;
@@ -213,32 +217,20 @@ export class TaskSyncRepository {
     const capsUnchanged = connRow?.capabilitiesVersion === incomingCapsVersion;
     if (data.capabilitiesJson && !capsUnchanged) {
       try {
-        let capabilities: z.infer<typeof RemoteToolCapabilitySchema>[];
-        if (typeof data.capabilitiesJson === "string") {
-          capabilities = z
-            .array(RemoteToolCapabilitySchema)
-            .parse(JSON.parse(data.capabilitiesJson));
-        } else if (Array.isArray(data.capabilitiesJson)) {
-          capabilities = z
-            .array(RemoteToolCapabilitySchema)
-            .parse(data.capabilitiesJson);
-        } else {
-          capabilities = [];
+        const capabilitiesJson = await normalizePeerCapabilities(
+          data.capabilitiesJson,
+        );
+        if (capabilitiesJson !== null) {
+          capabilityOpts = {
+            capabilitiesJson,
+            capabilitiesVersion: incomingCapsVersion,
+          };
         }
-        capabilityOpts = {
-          capabilities,
-          capabilitiesVersion: incomingCapsVersion,
-        };
-        logger.debug("Stored updated capability snapshot", {
-          instanceId,
-          version: incomingCapsVersion,
-          count: capabilities.length,
-        });
       } catch (error) {
         logger.warn("Failed to store capabilities snapshot", parseError(error));
       }
     }
-    markPhase("capabilities");
+    markPhase("validateCapabilities");
 
     // ── 2. Parse incoming cursors ─────────────────────────────────────────────
     // Accept null cursor values (meaning "no cursor — return full domain")
@@ -342,18 +334,23 @@ export class TaskSyncRepository {
         CAPABILITIES_VERSION,
       );
     }
-    markPhase("capabilities");
-    const totalPhaseMs = Object.values(phaseMs).reduce((a, b) => a + b, 0);
-    if (totalPhaseMs > 5_000) {
-      logger.warn("Slow sync exchange", { instanceId, totalPhaseMs, phaseMs });
-    }
-
+    markPhase("buildCapabilities");
     if (pushSucceeded) {
       await RemoteRepoReport.touchLastSynced(
         user.id,
         instanceId,
         capabilityOpts,
       );
+    }
+    markPhase("persistConnection");
+    const totalPhaseMs = Object.values(phaseMs).reduce((a, b) => a + b, 0);
+    if (totalPhaseMs > 5_000) {
+      logger.warn("Slow sync exchange", {
+        instanceId,
+        totalPhaseMs,
+        phaseMs,
+        validatedCapabilityChars: capabilityOpts?.capabilitiesJson.length,
+      });
     }
     const serverTime = new Date();
 
