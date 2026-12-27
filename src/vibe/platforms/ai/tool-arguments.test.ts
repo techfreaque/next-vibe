@@ -1694,7 +1694,11 @@ describe("model tool arguments", () => {
       }
       const missingWrappedPath = await editSchema.validate?.({
         toolName: "cortex-edit",
-        input: JSON.stringify({ startLine: 1, endLine: 8, newContent: "Final" }),
+        input: JSON.stringify({
+          startLine: 1,
+          endLine: 8,
+          newContent: "Final",
+        }),
         callbackMode: "wait",
       });
       expect(missingWrappedPath).toMatchObject({ success: false });
@@ -1742,9 +1746,7 @@ describe("model tool arguments", () => {
       });
       expect(
         await modelTargetIssues("cortex-edit", withoutTarget, account),
-      ).toEqual([
-        expect.stringContaining("send find and replace for a text edit"),
-      ]);
+      ).toEqual([expect.stringContaining("put the exact old text in find")]);
       const invalidRange = {
         ...editInput,
         path: "notes",
@@ -2064,6 +2066,19 @@ describe("model tool arguments", () => {
       `Escape quotes and line breaks inside code. Example: ${JSON.stringify(example)}.`,
     );
     expect(argumentsSchema.safeParse(example).success).toBe(true);
+  });
+
+  it("shows a complete object-shaped edit after malformed encoded input", () => {
+    const parsed = argumentsSchema.safeParse({
+      toolName: "cortex-edit",
+      input: '{"find":"Draft","replace":"Final',
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues[0]?.message).toContain(
+        'Use {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+      );
+    }
   });
 
   it("shows an object-shaped Cortex Write call when a nested string is unfinished", () => {

@@ -1533,6 +1533,26 @@ describe("unwrapSelfToolEnvelope", () => {
     );
   });
 
+  it("lifts a native edit whose outer find exactly repeats its encoded find", () => {
+    const edit = {
+      path: "/documents/draft.md",
+      find: "Draft",
+      replace: "Final",
+    };
+    const wrapped = {
+      toolName: "cortex-edit",
+      input: JSON.stringify(edit),
+      find: edit.find,
+    };
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", cortexFields, wrapped),
+    ).toEqual(edit);
+    const conflicting = { ...wrapped, find: "Older draft" };
+    expect(
+      unwrapSelfToolEnvelope("cortex-edit", cortexFields, conflicting),
+    ).toBe(conflicting);
+  });
+
   it("never touches tools that own an input or toolName field, or ambiguous callbackMode", () => {
     const own = { input: { a: 1 } };
     expect(unwrapSelfToolEnvelope("ai-run", ["input", "skill"], own)).toBe(own);
@@ -1549,6 +1569,29 @@ describe("unwrapSelfToolEnvelope", () => {
 });
 
 describe("renameToolFieldAliases", () => {
+  it("keeps a Cortex Write heading unchanged when title repeats it exactly", () => {
+    const input = {
+      path: "/documents/draft.md",
+      title: "Work plan",
+      content: "# Work plan\n\nReview the draft.",
+    };
+    const expected = { path: input.path, content: input.content };
+    expect(
+      renameToolFieldAliases("cortex-write", ["path", "content"], input),
+    ).toEqual(expected);
+    expect(
+      normalizeExecuteToolArgs({ toolName: "cortex-write", input }),
+    ).toEqual({ toolName: "cortex-write", input: expected });
+    const differentTitle = { ...input, title: "Another plan" };
+    expect(
+      renameToolFieldAliases(
+        "cortex-write",
+        ["path", "content"],
+        differentTitle,
+      ),
+    ).toBe(differentTitle);
+  });
+
   it("reads the same Cortex excerpt when the two line bounds are reversed", () => {
     const input = { path: "/documents/draft.md", startLine: 8, endLine: 3 };
     const ordered = { ...input, startLine: 3, endLine: 8 };

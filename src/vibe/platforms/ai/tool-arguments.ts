@@ -483,6 +483,11 @@ export function unknownToolFields(
         (field) => !Object.hasOwn(value, field),
       )
     ) {
+      if (typeof value["replace"] === "string") {
+        return [
+          `${path}: Choose one edit form. For a text edit, read the current file, put the exact old text in find and the intended replacement in replace, and omit newContent. For a line edit, send both line numbers and newContent, and omit replace.`,
+        ];
+      }
       return [
         `${path}: Add startLine and endLine to use newContent in a line edit, or send find and replace for a text edit. To replace the whole file, call ${CORTEX_WRITE_ALIAS} with path and content (the complete file text) instead of ${CORTEX_EDIT_ALIAS}.`,
       ];
@@ -1085,12 +1090,14 @@ export function rawToolArgumentSchema(
                 ? ` Send input as a JSON object and put the complete Python script in its code string. Escape quotes and line breaks inside code. Example: ${runCodeInputExample(target)}.`
                 : target === CORTEX_WRITE_ALIAS && typeof input === "string"
                   ? ` Send input as a JSON object with path and content. Escape quotes and line breaks inside content. Example: ${cortexWriteInputExample(true)}. If you only need to change part of an existing file, use cortex-edit.`
-                  : target === EXECUTE_TOOL_ALIAS && typeof input === "string"
-                    ? " Send the actual target's exact name as toolName. Put the target's fields in input as a JSON object. If a field holds long text, quote that field's value."
-                    : typeof input === "string" &&
-                        (typeof target !== "string" || target.trim() === "")
-                      ? " If the intended tool has a native schema, call it directly with its fields. Otherwise, set toolName to the exact catalog name and pass its fields as a JSON object in input, without encoding the object as a string."
-                      : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
+                  : target === CORTEX_EDIT_ALIAS && typeof input === "string"
+                    ? ' Supply a JSON object directly in input. Use {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}} with the exact path and old text. For a line edit, send path, startLine, endLine, and newContent inside input.'
+                    : target === EXECUTE_TOOL_ALIAS && typeof input === "string"
+                      ? " Send the actual target's exact name as toolName. Put the target's fields in input as a JSON object. If a field holds long text, quote that field's value."
+                      : typeof input === "string" &&
+                          (typeof target !== "string" || target.trim() === "")
+                        ? " If the intended tool has a native schema, call it directly with its fields. Otherwise, set toolName to the exact catalog name and pass its fields as a JSON object in input, without encoding the object as a string."
+                        : " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
           }
           // glm-5.3 sent cortex-edit { path: "", replace: "", newContent }
           // (prod 2026-12-19 i_0nudgS) and read "Too small: expected string

@@ -1377,8 +1377,8 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
  * sent cortex-edit { toolName: "cortex-edit", input: { path, ... } } and
  * uncensored-lm sent rename-thread { input: { title, description } } (prod
  * ShKryx5q, l13mPhVa). When the tool has no own `input`/`toolName` fields,
- * the envelope names this tool (or no tool), and every field has exactly one
- * place, lift input to the top level. An envelope naming the dispatcher
+ * the envelope names this tool (or no tool), and repeated values agree, lift
+ * input to the top level. An envelope naming the dispatcher
  * (glm-5.3 sent cortex-edit { toolName: "execute-tool", input }, prod
  * b5gmwfOS) names no other tool either: it is lifted the same way, and a
  * self envelope nested inside it is lifted once more. An input sent as JSON
@@ -1423,13 +1423,13 @@ export function unwrapSelfToolEnvelope(
     Object.keys(outerFields).some(
       (key) =>
         (key !== "callbackMode" && !schemaFields.includes(key)) ||
-        Object.hasOwn(input, key),
+        (Object.hasOwn(input, key) && !Object.is(input[key], outerFields[key])),
     )
   ) {
     return args;
   }
   // A native call can divide its own fields between the envelope and the
-  // top level. Only join disjoint fields that the native schema accepts.
+  // top level. Identical scalar duplicates carry the same argument.
   const lifted = { ...input, ...outerFields };
   return viaDispatcher
     ? unwrapSelfToolEnvelope(toolName, schemaFields, lifted)
@@ -1666,6 +1666,26 @@ export function renameToolFieldAliases(
     (createParents === "true" || createParents === "false")
   ) {
     result = { ...result, createParents: createParents === "true" };
+  }
+  const documentTitle = result["title"];
+  const documentText = result["content"];
+  if (
+    toolName === CORTEX_WRITE_ALIAS &&
+    (schemaFields === null ||
+      (schemaFields.includes("content") && !schemaFields.includes("title"))) &&
+    typeof result["path"] === "string" &&
+    typeof documentTitle === "string" &&
+    documentTitle.trim() !== "" &&
+    typeof documentText === "string" &&
+    documentText
+      .split("\n", 1)[0]
+      ?.trim()
+      .match(/^#[ \t]+(.+)$/)?.[1]
+      ?.trim() === documentTitle.trim()
+  ) {
+    // The title is already the first Markdown heading. Keep the saved text
+    // exactly as supplied and leave a different title for validation.
+    result = without(result, "title");
   }
   const startLine = result["startLine"];
   const endLine = result["endLine"];
