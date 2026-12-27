@@ -108,18 +108,28 @@ export async function createE2EUser(email: string): Promise<E2EAccount> {
 export async function seedPublicChatConsent(
   account: E2EAccount,
 ): Promise<void> {
+  await db
+    .update(users)
+    .set(await publicChatConsent())
+    .where(eq(users.id, account.user.id));
+}
+
+export async function seedGuestPublicChatConsent(leadId: string): Promise<void> {
+  await db.update(leads).set(await publicChatConsent()).where(eq(leads.id, leadId));
+}
+
+async function publicChatConsent(): Promise<
+  Pick<typeof users.$inferInsert, "uncensoredConsentAt" | "uncensoredConsentVersion" | "publicRulesAcceptedAt" | "publicRulesVersion">
+> {
   const { PUBLIC_RULES_VERSION, UNCENSORED_CONSENT_VERSION } =
     await import("../../models/uncensored-consent/constants");
   const now = new Date();
-  await db
-    .update(users)
-    .set({
-      uncensoredConsentAt: now,
-      uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION,
-      publicRulesAcceptedAt: now,
-      publicRulesVersion: PUBLIC_RULES_VERSION,
-    })
-    .where(eq(users.id, account.user.id));
+  return {
+    uncensoredConsentAt: now,
+    uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION,
+    publicRulesAcceptedAt: now,
+    publicRulesVersion: PUBLIC_RULES_VERSION,
+  };
 }
 
 /** Seed a disposable administrator for public chat fixtures. */

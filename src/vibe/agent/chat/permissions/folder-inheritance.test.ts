@@ -21,7 +21,12 @@ import folderContentsEndpoints from "../folder-contents/[rootFolderId]/definitio
 import { FolderContentsRepository } from "../folder-contents/[rootFolderId]/repository";
 import folderUpdateEndpoints from "../folders/subfolders/[subFolderId]/update/definition";
 import publicFeedEndpoints, { FeedSortMode } from "../public-feed/definition";
-import { createE2EUser, type E2EAccount } from "../testing/e2e-seed";
+import {
+  createE2EUser,
+  type E2EAccount,
+  seedGuestPublicChatConsent,
+  seedPublicChatConsent,
+} from "../testing/e2e-seed";
 import messageEndpoints from "../threads/[threadId]/messages/definition";
 import { MessagesRepository } from "../threads/[threadId]/messages/repository";
 import {
@@ -74,6 +79,11 @@ describe("folder permission inheritance", () => {
     reader = await createE2EUser(
       `folder-chain-reader-${crypto.randomUUID()}@example.invalid`,
     );
+    await Promise.all([
+      seedPublicChatConsent(owner),
+      seedPublicChatConsent(reader),
+      seedGuestPublicChatConsent(reader.user.leadId),
+    ]);
 
     const writable = {
       rolesView: sharedRoles,
@@ -372,7 +382,7 @@ describe("folder permission inheritance", () => {
         logger,
         locale: defaultLocale,
       }),
-    ).toEqual({ kind: "resource" });
+    ).toEqual({ kind: "resource", publicFolderRestricted: true });
   });
 
   it("shows only readable descendants in the public feed", async () => {
@@ -425,7 +435,9 @@ describe("folder permission inheritance", () => {
           logger,
           locale: defaultLocale,
         }),
-      ).toEqual({ kind });
+      ).toEqual(
+        kind === "resource" ? { kind, publicFolderRestricted: true } : { kind },
+      );
     }
     expect(
       await sendTestRequest({

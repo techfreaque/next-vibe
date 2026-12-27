@@ -11,13 +11,18 @@ import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { ChatModelId } from "../../../ai-stream/models";
 import { chatMessages, chatThreads } from "../../db";
 import { ChatMessageRole } from "../../enum";
+import {
+  createE2EUser,
+  deleteE2EUser,
+  type E2EAccount,
+  promotePublicChatTestAdmin,
+} from "../../testing/e2e-seed";
 import feedEndpoints from "../definition";
 import { FeedSortMode } from "../definition";
 import postEndpoints from "./definition";
@@ -27,6 +32,7 @@ const DRAFT_MODEL = ChatModelId.UNCENSORED_LM_V1_2;
 
 describe("forum-post", () => {
   let admin: JwtPrivatePayloadType;
+  let account: E2EAccount;
   const threadIds: string[] = [];
   const stamp = `forumpost${Date.now()}`;
 
@@ -59,13 +65,15 @@ describe("forum-post", () => {
   }
 
   beforeAll(async () => {
-    admin = await resolveTestAdminUser();
+    account = await createE2EUser(`forum-admin-${crypto.randomUUID()}@example.test`);
+    admin = await promotePublicChatTestAdmin(account);
   });
 
   afterAll(async () => {
     if (threadIds.length > 0) {
       await db.delete(chatThreads).where(inArray(chatThreads.id, threadIds));
     }
+    await deleteE2EUser(account);
   });
 
   it(
@@ -338,7 +346,11 @@ describe("forum-post", () => {
       // draftThreadId fallback: the newest AI message of the ai-run thread
       // (an em dash inside <think> is stripped before checking and does not block)
       const viaThreadText = `${stamp} posted via draft thread`;
-      await createDraft(viaThreadText, DRAFT_MODEL, "compare A — B before writing");
+      await createDraft(
+        viaThreadText,
+        DRAFT_MODEL,
+        "compare A — B before writing",
+      );
       const draftThreadId = threadIds.at(-1);
       const viaThread = await sendTestRequest({
         toolExecutionContext: undefined,
