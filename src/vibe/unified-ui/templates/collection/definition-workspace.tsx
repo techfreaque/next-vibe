@@ -464,9 +464,13 @@ export function DefinitionWorkspace({
     Object.keys(preset.request).every((key) => formFields.has(key)),
   );
   const presetBase = Object.fromEntries(
-    [...new Set(presets.flatMap((preset) => Object.keys(preset.request)))].map(
-      (key) => [key, undefined],
-    ),
+    [
+      ...new Set(
+        presets
+          .filter((preset) => !preset.preserveFilters)
+          .flatMap((preset) => Object.keys(preset.request)),
+      ),
+    ].map((key) => [key, undefined]),
   );
   const activePresets = presets.filter((preset) =>
     Object.entries(preset.request).every(
@@ -557,13 +561,27 @@ export function DefinitionWorkspace({
         ];
       })
     : [];
+  const presetLabel = (preset: (typeof presets)[number]): string => {
+    const label = ownerT(preset.title);
+    const count = readResourceField(result, preset.count ?? "");
+    return typeof count === "number"
+      ? `${label} (${number.format(count)})`
+      : label;
+  };
+  const clearPreset = (preset: (typeof presets)[number]): ResourceRecord =>
+    preset.preserveFilters
+      ? Object.fromEntries(
+          Object.keys(preset.request).map((key) => [key, undefined]),
+        )
+      : presetBase;
+
   const facets: SearchFacet[] = [
     ...customFacets,
     ...activePresets.map((preset): SearchFacet => ({
       id: `preset:${preset.id}`,
       kind: "filter",
-      label: ownerT(preset.title),
-      onRemove: () => apply({ ...presetBase }),
+      label: presetLabel(preset),
+      onRemove: () => apply(clearPreset(preset)),
     })),
     ...filterKeys.flatMap((key): SearchFacet[] => {
       const value = readResourceField(read.request, key);
@@ -591,11 +609,16 @@ export function DefinitionWorkspace({
     const active = activePresets.includes(preset);
     return {
       id: preset.id,
-      label: ownerT(preset.title),
+      label: presetLabel(preset),
       active,
       onSelect: () =>
         apply(
-          active ? { ...presetBase } : { ...presetBase, ...preset.request },
+          active
+            ? clearPreset(preset)
+            : {
+                ...(preset.preserveFilters ? {} : presetBase),
+                ...preset.request,
+              },
         ),
     };
   });

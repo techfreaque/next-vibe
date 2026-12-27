@@ -128,6 +128,7 @@ import {
   sendTicketReplyMail,
   sendTicketUserMessageMail,
 } from "./notifications";
+import { statusAfterSupportReply } from "./reply-status";
 import { enqueueStaffNotifications } from "./staff-notifications/enqueue";
 import { listStaffNotificationDispositions } from "./staff-notifications/repository";
 import { ticketTitle, truncate } from "./title";
@@ -274,6 +275,8 @@ async function messageStats(
       .orderBy(
         contactTicketMessages.contactId,
         desc(contactTicketMessages.createdAt),
+        desc(eq(contactTicketMessages.authorType, TicketAuthorType.USER)),
+        desc(contactTicketMessages.id),
       ),
   ]);
   for (const row of counts) {
@@ -332,7 +335,9 @@ function notFound(
     fail({
       message: t(
         staffCaller ? "errors.ticketNotFoundStaff" : "errors.ticketNotFound",
-        { ticketId },
+        {
+          ticketId,
+        },
       ),
       errorType: ErrorResponseTypes.NOT_FOUND,
     }),
@@ -428,6 +433,8 @@ export interface MailboxSupportReply {
   /** Message-ID of the sent mail; the mail sync then never files it again. */
   messageId?: string | undefined;
   parentMessageId?: string;
+  /** When the sender started delivery, before a new customer message can arrive. */
+  answeredAt?: Date;
 }
 
 /** A customer's mail answer read from the support mailbox. */
@@ -470,11 +477,14 @@ function comparableText(text: string): string {
   return text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, "");
 }
 
-/** Statuses a support answer moves to "waiting for the customer". */
-const AWAIT_CUSTOMER_AFTER_ANSWER: readonly TicketStatus[] = [
-  ContactStatus.NEW,
-  ContactStatus.IN_PROGRESS,
-];
+/** Use the current status when a customer and support reply concurrently. */
+function statusAfterCustomerReply(): SQL {
+  return sql`case
+    when ${inArray(contacts.status, REOPEN_ON_USER_MESSAGE)}
+    then ${ContactStatus.NEW}
+    else ${contacts.status}
+  end`;
+}
 
 /** What happened to a customer's mail answer. */
 export type MailboxCustomerAnswerOutcome =
@@ -624,9 +634,6 @@ export class SupportTicketRepository {
         return notFound(t, urlPathParams.ticketId, user);
       }
       const { contact } = access;
-      const nextStatus = REOPEN_ON_USER_MESSAGE.includes(contact.status)
-        ? ContactStatus.NEW
-        : contact.status;
       const now = new Date();
       const message = await db.transaction(async (tx) => {
         const [inserted] = await tx
@@ -643,11 +650,16 @@ export class SupportTicketRepository {
             createdAt: now,
           })
           .returning({ id: contactTicketMessages.id });
-        await tx
+        const [updated] = await tx
           .update(contacts)
-          .set({ status: nextStatus, lastActivityAt: now, updatedAt: now })
-          .where(eq(contacts.id, contact.id));
-        return inserted;
+          .set({
+            status: statusAfterCustomerReply(),
+            lastActivityAt: sql`greatest(${contacts.lastActivityAt}, ${now.toISOString()}::timestamp)`,
+            updatedAt: sql`greatest(${contacts.updatedAt}, ${now.toISOString()}::timestamp)`,
+          })
+          .where(eq(contacts.id, contact.id))
+          .returning({ status: contacts.status });
+        return inserted && updated && { ...inserted, status: updated.status };
       });
       if (!message) {
         return fail({
@@ -658,7 +670,7 @@ export class SupportTicketRepository {
       const ticketRef = formatTicketRef(contact.ticketNumber);
       logger.info("Support ticket: customer message", {
         ticketRef,
-        reopened: nextStatus !== contact.status,
+        reopened: message.status !== contact.status,
       });
       await sendTicketUserMessageMail(
         {
@@ -677,7 +689,7 @@ export class SupportTicketRepository {
       return success({
         success: t("reply.response.success", { ticketRef }),
         ticketRef,
-        ticketStatus: nextStatus,
+        ticketStatus: message.status,
         messageId: message.id,
       });
     } catch (error) {
@@ -845,49 +857,82 @@ export class SupportTicketRepository {
           ),
         );
       }
-      const withoutStatus = and(...conditions);
-      const where =
-        data.status && data.status.length > 0
-          ? and(withoutStatus, inArray(contacts.status, data.status))
-          : withoutStatus;
+      // Legacy tickets may only have their opening message in the contact row.
+      const needsReplyCondition = sql<boolean>`(
+        ${inArray(contacts.status, OPEN_TICKET_STATUSES)}
+        and coalesce((
+          select ${contactTicketMessages.authorType}
+          from ${contactTicketMessages}
+          where ${contactTicketMessages.contactId} = ${contacts.id}
+            and ${contactTicketMessages.authorType} != ${TicketAuthorType.NOTE}
+          order by ${contactTicketMessages.createdAt} desc,
+            (${contactTicketMessages.authorType} = ${TicketAuthorType.USER}) desc
+          limit 1
+        ), ${TicketAuthorType.USER}) = ${TicketAuthorType.USER}
+      )`;
+      const scope = and(...conditions);
+      const statusFilter = data.status?.length
+        ? inArray(contacts.status, data.status)
+        : undefined;
+      const replyFilter = data.needsReply ? needsReplyCondition : undefined;
+      const where = and(scope, statusFilter, replyFilter);
       const { limit, offset } = pageWindow(data.paginationInfo);
 
       const [rows, [total], statusCounts] = await Promise.all([
         db
-          .select()
+          .select({ contact: contacts, needsReply: needsReplyCondition })
           .from(contacts)
           .where(where)
-          .orderBy(desc(contacts.lastActivityAt))
+          .orderBy(
+            desc(needsReplyCondition),
+            desc(contacts.lastActivityAt),
+            desc(contacts.ticketNumber),
+          )
           .limit(limit)
           .offset(offset),
         db.select({ value: count() }).from(contacts).where(where),
         db
-          .select({ status: contacts.status, value: count() })
+          .select({
+            status: contacts.status,
+            value:
+              sql<number>`count(*) filter (where ${replyFilter ?? sql`true`})`.mapWith(
+                Number,
+              ),
+            needsReply:
+              sql<number>`count(*) filter (where ${needsReplyCondition})`.mapWith(
+                Number,
+              ),
+          })
           .from(contacts)
-          .where(withoutStatus)
+          .where(scope)
           .groupBy(contacts.status),
       ]);
+      const tickets = rows.map(({ contact }) => contact);
       const [stats, names, details] = await Promise.all([
-        messageStats(rows.map((row) => row.id)),
-        assigneeNames(rows.map((row) => row.assignedToUserId)),
-        feedbackDetails(rows),
+        messageStats(tickets.map((row) => row.id)),
+        assigneeNames(tickets.map((row) => row.assignedToUserId)),
+        feedbackDetails(tickets),
       ]);
       const countFor = (status: TicketStatus): number =>
         statusCounts.find((row) => row.status === status)?.value ?? 0;
       const totalCount = total?.value ?? 0;
       return success({
-        tickets: rows.map((row) => {
-          const rowStats = stats.get(row.id);
+        tickets: rows.map(({ contact: row, needsReply }) => {
           return {
-            ...toSummary(row, rowStats, t),
+            ...toSummary(row, stats.get(row.id), t),
             ...details(row),
             requesterName: row.name,
             requesterEmail: row.email,
             isGuest: row.userId === null,
-            waitingOnSupport: rowStats?.lastAuthor === TicketAuthorType.USER,
+            waitingOnSupport: needsReply,
             assigneeName: toAssignee(row.assignedToUserId, names)?.name ?? null,
           };
         }),
+        needsReplyCount: statusCounts
+          .filter(
+            (row) => !data.status?.length || data.status.includes(row.status),
+          )
+          .reduce((sum, row) => sum + row.needsReply, 0),
         countsByStatus: {
           new: countFor(ContactStatus.NEW),
           inProgress: countFor(ContactStatus.IN_PROGRESS),
@@ -1162,15 +1207,6 @@ export class SupportTicketRepository {
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
-      const nextStatus: TicketStatus =
-        data.status ??
-        (kind === TicketReplyKind.REPLY
-          ? ContactStatus.WAITING_FOR_USER
-          : kind === TicketReplyKind.USER_EMAIL &&
-              REOPEN_ON_USER_MESSAGE.includes(contact.status)
-            ? ContactStatus.NEW
-            : contact.status);
-
       let authorName: string | null = contact.name;
       let authorUserId: string | null = contact.userId;
       if (kind !== TicketReplyKind.USER_EMAIL) {
@@ -1292,12 +1328,13 @@ export class SupportTicketRepository {
         const [updated] = await tx
           .update(contacts)
           .set({
-            // A requester may add another message while SMTP is in progress.
             status:
-              kind === TicketReplyKind.REPLY && data.status === undefined
-                ? sql`case when ${contacts.lastActivityAt} > ${now.toISOString()}::timestamp
-                  then ${contacts.status} else ${nextStatus} end`
-                : nextStatus,
+              data.status ??
+              (kind === TicketReplyKind.REPLY
+                ? statusAfterSupportReply(now)
+                : kind === TicketReplyKind.USER_EMAIL
+                  ? statusAfterCustomerReply()
+                  : undefined),
             updatedAt: sql`greatest(${contacts.updatedAt}, ${now.toISOString()}::timestamp)`,
             ...(kind === TicketReplyKind.REPLY &&
               contact.assignedToUserId === null && {
@@ -1493,9 +1530,6 @@ export class SupportTicketRepository {
     if (options.dryRun) {
       return "wouldFile";
     }
-    const nextStatus = REOPEN_ON_USER_MESSAGE.includes(contact.status)
-      ? ContactStatus.NEW
-      : contact.status;
     const now = new Date();
     const filed = await db.transaction(async (tx) => {
       const [inserted] = await tx
@@ -1516,10 +1550,15 @@ export class SupportTicketRepository {
       if (!inserted) {
         return false;
       }
-      await tx
+      const [updated] = await tx
         .update(contacts)
-        .set({ status: nextStatus, lastActivityAt: now, updatedAt: now })
-        .where(eq(contacts.id, contact.id));
+        .set({
+          status: statusAfterCustomerReply(),
+          lastActivityAt: sql`greatest(${contacts.lastActivityAt}, ${now.toISOString()}::timestamp)`,
+          updatedAt: sql`greatest(${contacts.updatedAt}, ${now.toISOString()}::timestamp)`,
+        })
+        .where(eq(contacts.id, contact.id))
+        .returning({ status: contacts.status });
       await enqueueStaffNotifications(
         tx,
         inserted.id,
@@ -1528,14 +1567,14 @@ export class SupportTicketRepository {
         user,
         logger,
       );
-      return true;
+      return updated?.status;
     });
     if (!filed) {
       return "duplicate";
     }
     logger.info("Support ticket: customer mail filed", {
       ticketRef,
-      reopened: nextStatus !== contact.status,
+      reopened: filed !== contact.status,
     });
     return "filed";
   }
@@ -1601,6 +1640,7 @@ export class SupportTicketRepository {
       }
       const authorName = await supportAuthorName(adminId);
       const now = new Date();
+      const answeredAt = mail.answeredAt ?? now;
       const filed = await db.transaction(async (tx) => {
         const [inserted] = await tx
           .insert(contactTicketMessages)
@@ -1612,7 +1652,7 @@ export class SupportTicketRepository {
             body: mail.body,
             emailDelivered: true,
             sourceMessageId: mail.messageId?.trim() || null,
-            createdAt: now,
+            createdAt: answeredAt,
           })
           .onConflictDoNothing({
             target: contactTicketMessages.sourceMessageId,
@@ -1625,9 +1665,9 @@ export class SupportTicketRepository {
         await tx
           .update(contacts)
           .set({
-            status: ContactStatus.WAITING_FOR_USER,
-            lastActivityAt: now,
-            updatedAt: now,
+            status: statusAfterSupportReply(answeredAt),
+            lastActivityAt: sql`greatest(${contacts.lastActivityAt}, ${answeredAt.toISOString()}::timestamp)`,
+            updatedAt: sql`greatest(${contacts.updatedAt}, ${now.toISOString()}::timestamp)`,
           })
           .where(eq(contacts.id, contact.id));
         return true;
@@ -1643,7 +1683,9 @@ export class SupportTicketRepository {
       logger.error(
         "Support ticket: filing mailbox reply failed",
         parseError(error),
-        { ticketNumber },
+        {
+          ticketNumber,
+        },
       );
       return null;
     }
@@ -1735,15 +1777,6 @@ export class SupportTicketRepository {
     }
     // An answer of support always counts. An old customer mail found by a
     // backfill ("thanks, works") never reopens a ticket closed since.
-    const statusRule = outbound
-      ? {
-          from: AWAIT_CUSTOMER_AFTER_ANSWER,
-          to: ContactStatus.WAITING_FOR_USER,
-        }
-      : {
-          from: options.recent ? REOPEN_ON_USER_MESSAGE : [],
-          to: ContactStatus.NEW,
-        };
     const now = new Date();
     const filed = await db.transaction(async (tx) => {
       const [inserted] = await tx
@@ -1776,13 +1809,13 @@ export class SupportTicketRepository {
       const [updated] = await tx
         .update(contacts)
         .set({
-          ...(statusRule.from.length > 0 && {
-            status: sql`CASE WHEN ${contacts.status} IN (${sql.join(
-              statusRule.from.map((status) => sql`${status}`),
-              sql`, `,
-            )}) AND ${contacts.lastActivityAt} <= ${mail.sentAt} THEN ${statusRule.to} ELSE ${contacts.status} END`,
-          }),
-          lastActivityAt: sql`GREATEST(${contacts.lastActivityAt}, ${mail.sentAt})`,
+          status: outbound
+            ? statusAfterSupportReply(mail.sentAt)
+            : options.recent
+              ? sql`case when ${contacts.lastActivityAt} <= ${mail.sentAt.toISOString()}::timestamp
+                  then ${statusAfterCustomerReply()} else ${contacts.status} end`
+              : undefined,
+          lastActivityAt: sql`GREATEST(${contacts.lastActivityAt}, ${mail.sentAt.toISOString()}::timestamp)`,
           updatedAt: now,
         })
         .where(eq(contacts.id, contact.id))

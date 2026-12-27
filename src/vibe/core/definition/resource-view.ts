@@ -132,6 +132,8 @@ const presetSchema = z.strictObject({
     .regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/u)
     .max(240),
   request: z.record(fieldPath, z.union([presetValue, z.array(presetValue)])),
+  count: fieldPath.optional(),
+  preserveFilters: z.literal(true).optional(),
   /** A visit without request arguments opens with this preset applied. */
   default: z.literal(true).optional(),
 });
@@ -537,6 +539,10 @@ type AuthoredView<
     request: {
       [P in MatchingPath<TRequest, PresetInput>]?: PathValue<TRequest, P>;
     };
+    /** Optional response field with the number of records matching the preset. */
+    count?: MatchingPath<TResponse, number>;
+    /** Apply or remove this preset without resetting other filters. */
+    preserveFilters?: true;
     /** A visit without request arguments opens with this preset applied. */
     default?: true;
   }[];

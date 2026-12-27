@@ -22,14 +22,21 @@ import { eq, inArray } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { chatMessages, chatThreads } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
-import { THREAD_EXPORT_FORMAT, THREAD_EXPORT_VERSION, type ThreadExportDocument } from "next-vibe/agent/chat/threads/[threadId]/export/format";
+import {
+  THREAD_EXPORT_FORMAT,
+  THREAD_EXPORT_VERSION,
+  type ThreadExportDocument,
+} from "next-vibe/agent/chat/threads/[threadId]/export/format";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
-import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
@@ -307,21 +314,23 @@ describe("support tickets", () => {
           defaultSkill: null,
         },
         messageCount: 1,
-        messages: [{
-          id: crypto.randomUUID(),
-          parentId: null,
-          role: ChatMessageRole.ASSISTANT,
-          createdAt: time,
-          updatedAt: time,
-          authorName: null,
-          isAI: true,
-          model: ChatModelId.KIMI_K2,
-          skill: null,
-          content,
-          error: null,
-          toolCall: null,
-          metadata: { attachments: [{ ...file, data: "AAAA" }] },
-        }],
+        messages: [
+          {
+            id: crypto.randomUUID(),
+            parentId: null,
+            role: ChatMessageRole.ASSISTANT,
+            createdAt: time,
+            updatedAt: time,
+            authorName: null,
+            isAI: true,
+            model: ChatModelId.KIMI_K2,
+            skill: null,
+            content,
+            error: null,
+            toolCall: null,
+            metadata: { attachments: [{ ...file, data: "AAAA" }] },
+          },
+        ],
       };
       if (!incognito) {
         await db.insert(chatThreads).values({
@@ -359,19 +368,30 @@ describe("support tickets", () => {
           contactT,
         );
         expect(failed.success).toBe(false);
-        expect(await db.select({ id: contacts.id }).from(contacts).where(eq(contacts.message, message))).toHaveLength(0);
+        expect(
+          await db
+            .select({ id: contacts.id })
+            .from(contacts)
+            .where(eq(contacts.message, message)),
+        ).toHaveLength(0);
 
         for (const shareThread of [false, true]) {
           const result = await ContactRepository.submitContactForm(
-            { ...request, shareThread, threadExport: incognito ? JSON.stringify(snapshot) : undefined },
+            {
+              ...request,
+              shareThread,
+              threadExport: incognito ? JSON.stringify(snapshot) : undefined,
+            },
             owner.user,
             defaultLocale,
             logger,
             contactT,
           );
           expect(result.success, JSON.stringify(result)).toBe(true);
-          const rows = await db.select({ id: contacts.id, ticketNumber: contacts.ticketNumber })
-            .from(contacts).where(eq(contacts.message, message));
+          const rows = await db
+            .select({ id: contacts.id, ticketNumber: contacts.ticketNumber })
+            .from(contacts)
+            .where(eq(contacts.message, message));
           const row = rows.find(({ id }) => !createdContactIds.includes(id));
           if (!row) {
             expect(row).toBeDefined();
@@ -380,7 +400,9 @@ describe("support tickets", () => {
           createdContactIds.push(row.id);
 
           if (!incognito && shareThread) {
-            await db.update(chatMessages).set({ content: "Later private edit" })
+            await db
+              .update(chatMessages)
+              .set({ content: "Later private edit" })
               .where(eq(chatMessages.threadId, threadId));
           }
 
@@ -401,15 +423,32 @@ describe("support tickets", () => {
               sharedByUser: true,
             });
             expect(adminView.data.attachedChat?.snapshot).toMatchObject({
-              thread: { id: threadId, title, rootFolderId, defaultModel: ChatModelId.KIMI_K2 },
-              messages: [{
-                content,
-                model: ChatModelId.KIMI_K2,
-                createdAt: time,
-                metadata: { attachments: [{ filename: file.filename, mimeType: file.mimeType, size: file.size }] },
-              }],
+              thread: {
+                id: threadId,
+                title,
+                rootFolderId,
+                defaultModel: ChatModelId.KIMI_K2,
+              },
+              messages: [
+                {
+                  content,
+                  model: ChatModelId.KIMI_K2,
+                  createdAt: time,
+                  metadata: {
+                    attachments: [
+                      {
+                        filename: file.filename,
+                        mimeType: file.mimeType,
+                        size: file.size,
+                      },
+                    ],
+                  },
+                },
+              ],
             });
-            expect(JSON.stringify(adminView.data.attachedChat)).not.toContain("AAAA");
+            expect(JSON.stringify(adminView.data.attachedChat)).not.toContain(
+              "AAAA",
+            );
           } else {
             expect(adminView.data.attachedChat).toBeUndefined();
           }
@@ -421,7 +460,9 @@ describe("support tickets", () => {
             toolExecutionContext: undefined,
           });
           expect(customerView.success, JSON.stringify(customerView)).toBe(true);
-          expect(customerView.success && customerView.data).not.toHaveProperty("attachedChat");
+          expect(customerView.success && customerView.data).not.toHaveProperty(
+            "attachedChat",
+          );
         }
       } finally {
         if (!incognito) {
@@ -475,7 +516,10 @@ describe("support tickets", () => {
       leadId: other.user.leadId,
       roles: [UserPermissionRole.PUBLIC],
     };
-    const { ticketNumber } = await openTicket(guest, `Guest ticket body. ${stamp}`);
+    const { ticketNumber } = await openTicket(
+      guest,
+      `Guest ticket body. ${stamp}`,
+    );
     const list = await SupportTicketRepository.listOwn(
       { paginationInfo: { page: 1, limit: 50 } },
       guest,
@@ -535,7 +579,6 @@ describe("support tickets", () => {
       {
         body: "Reproduced locally, fix queued.",
         kind: TicketReplyKind.NOTE,
-
       },
       { ticketId: ref },
       answerCall(),
@@ -549,7 +592,6 @@ describe("support tickets", () => {
       {
         body: "Fixed in today's release.",
         kind: TicketReplyKind.REPLY,
-
       },
       { ticketId: id },
       answerCall(),
@@ -592,7 +634,9 @@ describe("support tickets", () => {
       t,
     );
     expect(
-      supportView.success ? supportView.data.messages.map((m) => m.authorType) : [],
+      supportView.success
+        ? supportView.data.messages.map((m) => m.authorType)
+        : [],
     ).toEqual([
       TicketAuthorType.USER,
       TicketAuthorType.NOTE,
@@ -605,7 +649,10 @@ describe("support tickets", () => {
 
   it("a customer reply reopens a resolved ticket and mails support", async () => {
     const smtp = stubSmtp();
-    const { ticketNumber } = await openTicket(owner.user, `Old bug report. ${stamp}`);
+    const { ticketNumber } = await openTicket(
+      owner.user,
+      `Old bug report. ${stamp}`,
+    );
     const ref = formatTicketRef(ticketNumber);
     const resolved = await SupportTicketRepository.updateAdmin(
       { status: ContactStatus.RESOLVED },
@@ -781,7 +828,6 @@ describe("support tickets", () => {
         data: {
           body: "Customer tries to answer as support.",
           kind: TicketReplyKind.REPLY,
-
         },
         urlPathParams: { ticketId: ref },
         user: owner.user,
@@ -817,12 +863,75 @@ describe("support tickets", () => {
       formatTicketRef(ticketNumber),
     ]);
     const unrelated = await SupportTicketRepository.listAdmin(
-      { customerId: admin.user.id, search: formatTicketRef(ticketNumber), paginationInfo: { page: 1, limit: 20 } },
-      admin.user.id, logger, t,
+      {
+        customerId: admin.user.id,
+        search: formatTicketRef(ticketNumber),
+        paginationInfo: { page: 1, limit: 20 },
+      },
+      admin.user.id,
+      logger,
+      t,
     );
     expect(unrelated.success && unrelated.data.tickets).toEqual([]);
     expect(queue.data.tickets[0]?.waitingOnSupport).toBe(true);
     expect(queue.data.countsByStatus.new).toBeGreaterThanOrEqual(1);
+  });
+
+  it("prioritizes and counts open tickets whose last public message is from the customer", async () => {
+    const search = `Queue awaiting reply ${stamp}`;
+    const unanswered = await openTicket(owner.user, `${search} unanswered`);
+    const answered = await openTicket(owner.user, `${search} answered`);
+    const closed = await openTicket(owner.user, `${search} closed`);
+    const later = new Date(Date.now() + 1_000);
+    await db
+      .update(contacts)
+      .set({ status: ContactStatus.CLOSED, lastActivityAt: later })
+      .where(eq(contacts.id, closed.id));
+    await db
+      .update(contacts)
+      .set({ status: ContactStatus.IN_PROGRESS, lastActivityAt: later })
+      .where(eq(contacts.id, answered.id));
+    await db.insert(contactTicketMessages).values([
+      {
+        contactId: unanswered.id,
+        authorType: TicketAuthorType.NOTE,
+        body: "Internal note",
+        createdAt: later,
+      },
+      {
+        contactId: answered.id,
+        authorType: TicketAuthorType.SUPPORT,
+        body: "Public reply",
+        createdAt: later,
+      },
+    ]);
+    const queue = await sendTestRequest({
+      endpoint: adminListDefinitions.GET,
+      data: { search, paginationInfo: { page: 1, limit: 1 } },
+      user: admin.user,
+      toolExecutionContext: undefined,
+    });
+    expect(queue.success && queue.data.tickets.map(({ id }) => id)).toEqual([
+      unanswered.id,
+    ]);
+    expect(queue.success && queue.data.needsReplyCount).toBe(1);
+    expect(queue.success && queue.data.paginationInfo.totalCount).toBe(3);
+
+    const filtered = await sendTestRequest({
+      endpoint: adminListDefinitions.GET,
+      data: {
+        search,
+        needsReply: true,
+        paginationInfo: { page: 1, limit: 20 },
+      },
+      user: admin.user,
+      toolExecutionContext: undefined,
+    });
+    expect(
+      filtered.success && filtered.data.tickets.map(({ id }) => id),
+    ).toEqual([unanswered.id]);
+    expect(filtered.success && filtered.data.needsReplyCount).toBe(1);
+    expect(filtered.success && filtered.data.paginationInfo.totalCount).toBe(1);
   });
 
   it("support assigns tickets to admins; a reply takes an unassigned ticket", async () => {
@@ -862,7 +971,6 @@ describe("support tickets", () => {
       {
         body: "Looking into it.",
         kind: TicketReplyKind.REPLY,
-
       },
       { ticketId: ref },
       answerCall(),
@@ -908,7 +1016,6 @@ describe("support tickets", () => {
       {
         body: "Fixed in today's release.",
         kind: TicketReplyKind.REPLY,
-
       },
       { ticketId: ref },
       answerCall(),
@@ -936,9 +1043,16 @@ describe("support tickets", () => {
       logger,
       t,
     );
-    expect(duplicate).toMatchObject({ success: false, errorType: { errorCode: 409 } });
+    expect(duplicate).toMatchObject({
+      success: false,
+      errorType: { errorCode: 409 },
+    });
     expect(smtp).not.toHaveBeenCalled();
-    const ticket = await SupportTicketRepository.getAdmin({ ticketId: ref }, logger, t);
+    const ticket = await SupportTicketRepository.getAdmin(
+      { ticketId: ref },
+      logger,
+      t,
+    );
     expect(ticket.success && ticket.data.messages).toHaveLength(2);
   });
 
@@ -1034,9 +1148,9 @@ describe("support tickets", () => {
       logger,
       t,
     );
-    expect(
-      detail.success ? detail.data.messages.at(-1)?.body : undefined,
-    ).toBe("Here is the answer.");
+    expect(detail.success ? detail.data.messages.at(-1)?.body : undefined).toBe(
+      "Here is the answer.",
+    );
   });
 
   it("staff can read a customer ticket via getOwn (without internal notes), but cannot replyOwn", async () => {
@@ -1072,9 +1186,7 @@ describe("support tickets", () => {
       ref,
     );
     expect(
-      staffView.success
-        ? staffView.data.messages.map((m) => m.authorType)
-        : [],
+      staffView.success ? staffView.data.messages.map((m) => m.authorType) : [],
     ).toEqual([TicketAuthorType.USER]);
 
     const missing = await SupportTicketRepository.getOwn(

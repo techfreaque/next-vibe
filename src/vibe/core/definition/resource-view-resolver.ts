@@ -768,6 +768,13 @@ export function resolveResourceView(
       `presets.${index}.request`,
       "Preset values must match the declared filter or sort schema",
     );
+    if (preset.count) {
+      check(
+        scalarMatches(schemaAt(response, preset.count), ["number"]),
+        `presets.${index}.count`,
+        "Preset count must name a numeric response field",
+      );
+    }
   });
 
   for (const [path, ref] of referenceEntries(view)) {

@@ -38,6 +38,7 @@ import {
 import { scopedTranslation } from "./i18n";
 import { linkedTicketWorkDone } from "./linked-work";
 import { sendTicketReplyMail } from "./notifications";
+import { statusAfterSupportReply } from "./reply-status";
 import { ticketTitle } from "./title";
 
 const LEGACY_PREFIX = "support-ticket-feedback:";
@@ -419,10 +420,22 @@ export async function settleTicketFeedback(
       call.user,
       logger,
     );
-    await db
-      .update(contactTicketMessages)
-      .set({ emailDelivered: delivered.success ? delivered.data : false })
-      .where(eq(contactTicketMessages.id, grant.messageId));
+    const emailDelivered = delivered.success ? delivered.data : false;
+    await db.transaction(async (tx) => {
+      await tx
+        .update(contactTicketMessages)
+        .set({ emailDelivered })
+        .where(eq(contactTicketMessages.id, grant.messageId));
+      if (emailDelivered) {
+        await tx
+          .update(contacts)
+          .set({
+            status: statusAfterSupportReply(grant.now),
+            updatedAt: sql`greatest(${contacts.updatedAt}, ${new Date().toISOString()}::timestamp)`,
+          })
+          .where(eq(contacts.id, grant.ticket.id));
+      }
+    });
     await sendCreditGrantAlert(
       {
         targetUserId: grant.userId,

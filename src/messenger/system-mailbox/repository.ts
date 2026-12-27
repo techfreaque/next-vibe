@@ -344,6 +344,7 @@ async function fileSupportReply(
     body: string;
     messageId: string;
     parentMessageId?: string;
+    answeredAt: Date;
   },
   call: TicketAnswerCall,
   logger: EndpointLogger,
@@ -690,6 +691,7 @@ export class SystemMailboxRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+    const answeredAt = new Date();
     const sent = await SystemMailboxRepository.sendMarkdown(
       { ...input, reply },
       call.user.id,
@@ -705,6 +707,7 @@ export class SystemMailboxRepository {
         to: sent.data.toAddress,
         body: input.body,
         messageId: sent.data.messageId,
+        answeredAt,
         ...(reply && { parentMessageId: reply.messageId }),
       },
       call,
@@ -724,6 +727,7 @@ export class SystemMailboxRepository {
     logger: EndpointLogger,
     t: SystemMailboxT,
   ): Promise<ResponseType<SystemMailboxSupportResult>> {
+    const answeredAt = new Date();
     const sent = await SystemMailboxRepository.reply(
       input,
       call.user.id,
@@ -740,6 +744,7 @@ export class SystemMailboxRepository {
         to: delivery.toAddress,
         body: input.body,
         messageId: delivery.messageId,
+        answeredAt,
         parentMessageId,
       },
       call,

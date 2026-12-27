@@ -82,6 +82,12 @@ const fields = customWidgetObject({
       columns: 12,
       schema: z.string().trim().max(200).optional(),
     }),
+    needsReply: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "admin.list.presets.needsReply",
+      schema: z.boolean().optional(),
+    }),
     status: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.MULTISELECT,
@@ -158,6 +164,11 @@ const fields = customWidgetObject({
         },
       }),
     }),
+    needsReplyCount: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "admin.list.presets.needsReply",
+      schema: z.number(),
+    }),
     countsByStatus: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "admin.list.countsByStatus",
@@ -214,7 +225,14 @@ const { GET } = createEndpoint({
         "messageCount",
         "lastActivityAt",
       ],
-      filters: ["search", "status", "category", "priority", "assignee"],
+      filters: [
+        "search",
+        "status",
+        "category",
+        "priority",
+        "assignee",
+        "needsReply",
+      ],
       paging: {
         kind: "page",
         page: "paginationInfo.page",
@@ -226,12 +244,14 @@ const { GET } = createEndpoint({
         counts: "countsByStatus",
         filter: "status",
       },
-      savable: ["status", "category", "priority", "assignee"],
+      savable: ["status", "category", "priority", "assignee", "needsReply"],
       presets: [
         {
           id: "needsReply",
           title: "admin.list.presets.needsReply",
-          request: { status: [ContactStatus.NEW, ContactStatus.IN_PROGRESS] },
+          request: { needsReply: true },
+          count: "needsReplyCount",
+          preserveFilters: true,
         },
         {
           id: "mine",
@@ -306,6 +326,7 @@ const { GET } = createEndpoint({
             assigneeName: "Thea",
           },
         ],
+        needsReplyCount: 1,
         countsByStatus: {
           new: 1,
           inProgress: 0,
@@ -317,6 +338,7 @@ const { GET } = createEndpoint({
       },
       openBugs: {
         tickets: [],
+        needsReplyCount: 0,
         countsByStatus: {
           new: 0,
           inProgress: 0,

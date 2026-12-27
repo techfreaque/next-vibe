@@ -68,6 +68,7 @@ import { formatTicketRef, TICKET_AUTO_RESOLVE_DAYS } from "./constants";
 import { contactTicketMessages } from "./db";
 import { staffNotifications } from "./staff-notifications/db";
 import {
+  settleTicketFeedback,
   type TicketAnswerCall,
   ticketFeedbackGrantKey,
   ticketImpactGrantKey,
@@ -612,8 +613,13 @@ describe("support ticket automation", () => {
       .from(contacts)
       .where(eq(contacts.id, id));
     expect(ticket?.status).toBe(ContactStatus.NEW);
-    const notices = await db.select({ state: staffNotifications.state }).from(staffNotifications)
-      .innerJoin(contactTicketMessages, eq(contactTicketMessages.id, staffNotifications.ticketMessageId))
+    const notices = await db
+      .select({ state: staffNotifications.state })
+      .from(staffNotifications)
+      .innerJoin(
+        contactTicketMessages,
+        eq(contactTicketMessages.id, staffNotifications.ticketMessageId),
+      )
       .where(eq(contactTicketMessages.contactId, id));
     expect(notices).toHaveLength(2);
     expect(notices.every(({ state }) => state === "queued")).toBe(true);
@@ -761,7 +767,7 @@ describe("support ticket automation", () => {
     );
     await db
       .update(contacts)
-      .set({ locale: "de-DE" })
+      .set({ locale: "de-DE", status: ContactStatus.IN_PROGRESS })
       .where(eq(contacts.id, ticket.id));
     const first = await task("Change one");
     const second = await task("Change two");
@@ -814,11 +820,97 @@ describe("support ticket automation", () => {
     expect(detail.success && detail.data.ticket.feedbackState).toBe(
       TicketFeedbackState.GRANTED,
     );
+    expect(detail.success && detail.data.ticket.status).toBe(
+      ContactStatus.WAITING_FOR_USER,
+    );
     expect(
       detail.success && detail.data.messages.map((message) => message.body),
     ).toContain(
       "Der Chat lädt jetzt wieder vollständig.\n\n+800 Credits für dein Feedback. Danke!",
     );
+  });
+
+  it("preserves resolved and closed tickets when feedback ships", async () => {
+    const mail = withMailbox();
+    const work = await task(
+      "Finished for completed tickets",
+      ProjectTaskStatus.DONE,
+    );
+    for (const status of [ContactStatus.RESOLVED, ContactStatus.CLOSED]) {
+      const ticket = await openTicket(
+        owner.user,
+        `Completed ticket ${status} ${stamp}`,
+      );
+      await db
+        .update(contacts)
+        .set({
+          status,
+          feedbackTaskIds: [work],
+          feedbackImpact: TicketImpact.BUG,
+        })
+        .where(eq(contacts.id, ticket.id));
+      await settleTicketFeedback(ticket.id, answerCall(), logger);
+      const detail = await SupportTicketRepository.getAdmin(
+        { ticketId: ticket.ref },
+        logger,
+        t,
+      );
+      expect(detail.success && detail.data.ticket.status).toBe(status);
+      expect(await ledger(ticket.id)).toHaveLength(1);
+    }
+    expect(mail).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a ticket open when a customer answers during feedback delivery", async () => {
+    const mail = withMailbox();
+    const ticket = await openTicket(
+      owner.user,
+      `Reply while shipping ${stamp}`,
+    );
+    const work = await task("Finished work", ProjectTaskStatus.DONE);
+    await db
+      .update(contacts)
+      .set({
+        status: ContactStatus.IN_PROGRESS,
+        feedbackTaskIds: [work],
+        feedbackImpact: TicketImpact.BUG,
+      })
+      .where(eq(contacts.id, ticket.id));
+    const deliver = mail.getMockImplementation();
+    expect(deliver).toBeDefined();
+    if (!deliver) {
+      return;
+    }
+    mail.mockImplementationOnce(async (...args) => {
+      const filed = await SupportTicketRepository.recordMailboxCustomerAnswer(
+        {
+          ticketNumber: ticket.ticketNumber,
+          fromAddress: requesterEmail,
+          body: "There is still a problem.",
+          messageId: `<still-open-${stamp}@example.com>`,
+        },
+        { dryRun: false },
+        admin.user,
+        logger,
+      );
+      expect(filed).toBe("filed");
+      return deliver(...args);
+    });
+    await settleTicketFeedback(ticket.id, answerCall(), logger);
+    await settleTicketFeedback(ticket.id, answerCall(), logger);
+    const detail = await SupportTicketRepository.getAdmin(
+      { ticketId: ticket.ref },
+      logger,
+      t,
+    );
+    expect(detail.success && detail.data.ticket.status).toBe(
+      ContactStatus.IN_PROGRESS,
+    );
+    expect(detail.success && detail.data.messages.at(-1)?.authorType).toBe(
+      TicketAuthorType.USER,
+    );
+    expect(await ledger(ticket.id)).toHaveLength(1);
+    expect(mail).toHaveBeenCalledTimes(1);
   });
 
   it("only honors a promised difference on a previously rewarded ticket", async () => {
@@ -888,27 +980,54 @@ describe("support ticket automation", () => {
 
   it("auto-resolves only stale tickets whose linked tasks all shipped", async () => {
     const done = await task("Verified support fix", ProjectTaskStatus.DONE);
-    const pending = await task("Support fix awaiting deploy", ProjectTaskStatus.WAITING_DEPLOY);
-    const complete = await openTicket(owner.user, `Verified support ticket. ${stamp}`);
-    const unfinished = await openTicket(owner.user, `Unfinished support ticket. ${stamp}`);
-    const lastActivityAt = new Date(Date.now() - (TICKET_AUTO_RESOLVE_DAYS + 1) * 86_400_000);
-    await db.update(contacts).set({
-      status: ContactStatus.WAITING_FOR_USER,
-      lastActivityAt,
-      feedbackTaskIds: [done],
-    }).where(eq(contacts.id, complete.id));
-    await db.update(contacts).set({
-      status: ContactStatus.WAITING_FOR_USER,
-      lastActivityAt,
-      feedbackTaskIds: [done, pending],
-    }).where(eq(contacts.id, unfinished.id));
+    const pending = await task(
+      "Support fix awaiting deploy",
+      ProjectTaskStatus.WAITING_DEPLOY,
+    );
+    const complete = await openTicket(
+      owner.user,
+      `Verified support ticket. ${stamp}`,
+    );
+    const unfinished = await openTicket(
+      owner.user,
+      `Unfinished support ticket. ${stamp}`,
+    );
+    const lastActivityAt = new Date(
+      Date.now() - (TICKET_AUTO_RESOLVE_DAYS + 1) * 86_400_000,
+    );
+    await db
+      .update(contacts)
+      .set({
+        status: ContactStatus.WAITING_FOR_USER,
+        lastActivityAt,
+        feedbackTaskIds: [done],
+      })
+      .where(eq(contacts.id, complete.id));
+    await db
+      .update(contacts)
+      .set({
+        status: ContactStatus.WAITING_FOR_USER,
+        lastActivityAt,
+        feedbackTaskIds: [done, pending],
+      })
+      .where(eq(contacts.id, unfinished.id));
 
-    const result = await SupportTicketRepository.autoResolveStale({ dryRun: false }, logger, t);
+    const result = await SupportTicketRepository.autoResolveStale(
+      { dryRun: false },
+      logger,
+      t,
+    );
     expect(result.success).toBe(true);
-    const rows = await db.select({ id: contacts.id, status: contacts.status })
-      .from(contacts).where(inArray(contacts.id, [complete.id, unfinished.id]));
-    expect(rows.find(({ id }) => id === complete.id)?.status).toBe(ContactStatus.RESOLVED);
-    expect(rows.find(({ id }) => id === unfinished.id)?.status).toBe(ContactStatus.WAITING_FOR_USER);
+    const rows = await db
+      .select({ id: contacts.id, status: contacts.status })
+      .from(contacts)
+      .where(inArray(contacts.id, [complete.id, unfinished.id]));
+    expect(rows.find(({ id }) => id === complete.id)?.status).toBe(
+      ContactStatus.RESOLVED,
+    );
+    expect(rows.find(({ id }) => id === unfinished.id)?.status).toBe(
+      ContactStatus.WAITING_FOR_USER,
+    );
   });
 
   it("grants when already shipped tasks are linked and sends nothing for zero or unset impact", async () => {

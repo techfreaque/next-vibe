@@ -5,6 +5,7 @@
 
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
@@ -70,10 +71,15 @@ export function SupportTicketsAdminListWidget({
       })
     : undefined;
 
+  const needsReply = value
+    ? `${t("admin.list.presets.needsReply")} (${new Intl.NumberFormat(toIntlLocale(locale)).format(value.needsReplyCount)})`
+    : undefined;
+
   if (isCliPlatform(platform)) {
     return (
       <Div className="flex flex-col gap-1">
         {summary && <Span className="text-muted-foreground">{summary}</Span>}
+        {needsReply && <Span>{needsReply}</Span>}
         {tickets.length === 0 && <Span>{t("admin.list.empty")}</Span>}
         {tickets.map((ticket) => (
           <Span key={ticket.id}>
@@ -89,6 +95,7 @@ export function SupportTicketsAdminListWidget({
       {summary && (
         <Span className="text-sm text-muted-foreground">{summary}</Span>
       )}
+      {needsReply && <Span className="text-sm">{needsReply}</Span>}
       {tickets.length > 0 ? (
         <Div className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border bg-card">
           {tickets.map((ticket) => (
