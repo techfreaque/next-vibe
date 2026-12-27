@@ -1419,6 +1419,11 @@ function describeRequestBody(
   };
 }
 
+function streamOperationOf(requestData: WidgetData): string | null {
+  const operation = isJsonObject(requestData) ? requestData["operation"] : null;
+  return typeof operation === "string" ? operation : null;
+}
+
 /** Count the text and history fields that can dominate a chat upload. */
 function describeStreamContent(requestData: WidgetData): {
   contentChars: number;
@@ -1735,6 +1740,10 @@ function reportApiFailure(
     ...(unconfirmedStreamDispatch
       ? {
           streamRequestDispatch: "unconfirmed",
+          // send, retry and edit are sent again; an AI answer is not. Without
+          // it a "not-resendable" row cannot say which one was lost (prod
+          // a_YdKZQAtIFQSIjI, kFmo4rJKgq-5Ab6F, 7mQjHuOLKyynwx73).
+          operation: streamOperationOf(requestData),
           streamBrowserRequestStart:
             failureEvidence["preRequestFailure"] === undefined
               ? null

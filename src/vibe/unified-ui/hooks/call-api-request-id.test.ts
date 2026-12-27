@@ -6902,6 +6902,7 @@ describe("request id propagation", () => {
           metadata: expect.arrayContaining([
             expect.objectContaining({
               streamRequestDispatch: "unconfirmed",
+              operation: uploadData.operation,
               streamJsonBodyShape: {
                 contentChars: 9,
                 historyMessages: 1,
