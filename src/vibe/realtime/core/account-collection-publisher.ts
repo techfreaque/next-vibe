@@ -4,6 +4,8 @@ import type { EndpointLogger } from "../../logger/types";
 import {
   ACCOUNT_COLLECTION_CHANGED,
   accountCollectionChannel,
+  leadCollectionChannel,
+  type LeadCollectionValue,
   sharedCollectionChannel,
   type SharedCollectionValue,
 } from "./account-collection";
@@ -26,6 +28,14 @@ export function publishSharedCollectionChange(
   logger: EndpointLogger,
 ): void {
   publishCollectionChange(sharedCollectionChannel(collection), logger);
+}
+
+export function publishLeadCollectionChange(
+  leadId: string,
+  collection: LeadCollectionValue,
+  logger: EndpointLogger,
+): void {
+  publishCollectionChange(leadCollectionChannel(leadId, collection), logger);
 }
 
 function publishCollectionChange(

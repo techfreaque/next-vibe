@@ -11,6 +11,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -132,6 +133,7 @@ const { GET } = createEndpoint({
   allowedRoles: ticketAdminRoles,
   ui: { kind: "record", recordOf: "support-ticket", scope: "platform" },
   options: {
+    sharedCollection: SharedCollection.SUPPORT_QUEUE,
     queryOptions: { staleTime: 0 },
   },
 

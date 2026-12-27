@@ -250,6 +250,9 @@ export function useEndpoint<
     readQueryEnabled && read?.response?.success === true
       ? endpointReadOptions?.sharedCollection
       : undefined,
+    readQueryEnabled && read?.response?.success === true
+      ? endpointReadOptions?.leadCollection
+      : undefined,
   );
 
   // Use the appropriate operation based on endpoint type

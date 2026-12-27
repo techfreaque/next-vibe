@@ -125,6 +125,7 @@ import type {
   SupportTicketsListResponseOutput,
   SupportTicketSummary,
 } from "./list/definition";
+import { publishSupportTicketChanges } from "./list-invalidation";
 import {
   sendTicketReplyMail,
   sendTicketUserMessageMail,
@@ -669,6 +670,7 @@ export class SupportTicketRepository {
         });
       }
       const ticketRef = formatTicketRef(contact.ticketNumber);
+      publishSupportTicketChanges([contact], logger);
       logger.info("Support ticket: customer message", {
         ticketRef,
         reopened: message.status !== contact.status,
@@ -733,6 +735,7 @@ export class SupportTicketRepository {
             updatedAt: now,
           })
           .where(eq(contacts.id, contact.id));
+        publishSupportTicketChanges([contact], logger);
         logger.info("Support ticket: customer confirmed solved", {
           ticketRef,
           previousStatus: contact.status,
@@ -792,7 +795,8 @@ export class SupportTicketRepository {
           .update(contacts)
           .set({ status: ContactStatus.RESOLVED, updatedAt: new Date() })
           .where(and(inArray(contacts.id, batch), stale))
-          .returning({ id: contacts.id });
+          .returning({ userId: contacts.userId, leadId: contacts.leadId });
+        publishSupportTicketChanges(updated, logger);
         resolved += updated.length;
         if (updated.length < TICKET_AUTO_RESOLVE_BATCH) {
           break;
@@ -1170,6 +1174,7 @@ export class SupportTicketRepository {
       if (!updated) {
         return notFound(t, urlPathParams.ticketId);
       }
+      publishSupportTicketChanges([updated], logger);
       logger.info("Support ticket updated", {
         ticketRef: formatTicketRef(updated.ticketNumber),
         status: updated.status,
@@ -1394,6 +1399,7 @@ export class SupportTicketRepository {
           logger,
         );
       }
+      publishSupportTicketChanges([contact], logger);
       logger.info("Support ticket: support message", {
         ticketRef,
         kind,
@@ -1430,7 +1436,7 @@ export class SupportTicketRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
   ): Promise<{ contact: Contact; created: boolean } | null> {
-    return await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx) => {
       // Serialize first messages for the same sender across manual and cron runs.
       await tx.execute(
         sql`SELECT pg_advisory_xact_lock(hashtext(${mail.from}))`,
@@ -1516,6 +1522,10 @@ export class SupportTicketRepository {
       }
       return { contact, created: true };
     });
+    if (result?.created) {
+      publishSupportTicketChanges([result.contact], logger);
+    }
+    return result;
   }
 
   /**
@@ -1601,6 +1611,7 @@ export class SupportTicketRepository {
     if (!filed) {
       return "duplicate";
     }
+    publishSupportTicketChanges([contact], logger);
     logger.info("Support ticket: customer mail filed", {
       ticketRef,
       reopened: filed !== contact.status,
@@ -1704,6 +1715,7 @@ export class SupportTicketRepository {
       if (!filed) {
         return ticketRef;
       }
+      publishSupportTicketChanges([contact], logger);
       logger.info("Support ticket: mailbox reply filed", {
         ticketRef,
       });
@@ -1864,6 +1876,7 @@ export class SupportTicketRepository {
     if (filed === null) {
       return "duplicate";
     }
+    publishSupportTicketChanges([contact], logger);
     logger.info("Support ticket: mail synced", {
       ticketRef,
       direction: mail.direction,

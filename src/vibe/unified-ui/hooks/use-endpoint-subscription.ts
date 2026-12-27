@@ -73,6 +73,8 @@ import { createWsTicketProvider } from "../../realtime/client/ws-ticket-provider
 import {
   ACCOUNT_COLLECTION_CHANGED,
   accountCollectionChannel,
+  leadCollectionChannel,
+  type LeadCollectionValue,
   sharedCollectionChannel,
   type SharedCollectionValue,
 } from "../../realtime/core/account-collection";
@@ -316,6 +318,7 @@ export function useEndpointSubscription(
   subscriptionSource: EndpointSubscriptionSource = "endpoint-hook",
   accountCollection?: string,
   sharedCollection?: SharedCollectionValue,
+  leadCollection?: LeadCollectionValue,
 ): void {
   // Use a ref so onEvent always reads the latest requestData without causing
   // re-subscription on every render (requestData object identity may change).
@@ -362,6 +365,7 @@ export function useEndpointSubscription(
 
   // Stable user id key - avoid re-subscribing when the user object is recreated.
   const userId = user ? (user.isPublic ? user.leadId : user.id) : undefined;
+  const leadId = user?.leadId;
   const isGuest = user?.isPublic === true;
   const isLeadlessGuest = isGuest && !userId;
 
@@ -396,6 +400,9 @@ export function useEndpointSubscription(
     }
     if (sharedCollection) {
       collectionChannels.push(sharedCollectionChannel(sharedCollection));
+    }
+    if (leadCollection && leadId) {
+      collectionChannels.push(leadCollectionChannel(leadId, leadCollection));
     }
     if (
       (!streamEvents && collectionChannels.length === 0) ||
@@ -1020,5 +1027,7 @@ export function useEndpointSubscription(
     subscriptionSource,
     accountCollection,
     sharedCollection,
+    leadCollection,
+    leadId,
   ]);
 }

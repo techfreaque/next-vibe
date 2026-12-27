@@ -21,7 +21,10 @@ import type {
 
 import type { UserRoleValue } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
-import type { SharedCollectionValue } from "../../realtime/core/account-collection";
+import type {
+  LeadCollectionValue,
+  SharedCollectionValue,
+} from "../../realtime/core/account-collection";
 import type {
   ChannelDeclaration,
   EndpointEventsMap,
@@ -173,6 +176,7 @@ export interface EndpointReadOptions<TRequest, TResponse, TUrlVariables> {
   /** Account-owned snapshots that are invalidated together after a committed write. */
   accountCollection?: string;
   sharedCollection?: SharedCollectionValue;
+  leadCollection?: LeadCollectionValue;
   /** Fields an interactive query must have before fetching automatically. Explicit API reads still use the request schema. */
   autoFetchRequires?: readonly Extract<keyof TRequest, string>[];
   /** Form options for query forms (filtering, search, etc.) */

@@ -39,6 +39,8 @@ import {
   withFrameIdentity,
 } from "../../platforms/vibe-frame/frame-identity";
 import {
+  LeadCollection,
+  leadCollectionChannel,
   SharedCollection,
   sharedCollectionChannel,
 } from "../core/account-collection";
@@ -898,10 +900,19 @@ async function authorizeChannelAccess(
   if (channel === sharedCollectionChannel(SharedCollection.SKILLS)) {
     return { allowed: true };
   }
-  if (channel === sharedCollectionChannel(SharedCollection.SKILL_MODERATION)) {
+  if (
+    channel === sharedCollectionChannel(SharedCollection.SKILL_MODERATION) ||
+    channel === sharedCollectionChannel(SharedCollection.SUPPORT_QUEUE)
+  ) {
     return !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
       ? { allowed: true }
       : { allowed: false, reason: "resource-denied" };
+  }
+  if (
+    !user.isPublic &&
+    channel === leadCollectionChannel(user.leadId, LeadCollection.SUPPORT)
+  ) {
+    return { allowed: true };
   }
 
   const userChannel = channel.startsWith("user/");

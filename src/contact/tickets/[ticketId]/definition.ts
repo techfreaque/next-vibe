@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { LeadCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -24,7 +25,7 @@ import {
 import { z } from "zod";
 
 import { ContactPriority, ContactStatus } from "../../enum";
-import { SUPPORT_TICKET_ALIAS } from "../constants";
+import { SUPPORT_TICKET_ALIAS, SUPPORT_TICKETS_COLLECTION } from "../constants";
 import {
   TicketAuthorType,
   TicketAuthorTypeOptions,
@@ -59,6 +60,8 @@ const { GET } = createEndpoint({
   allowedRoles: ticketOwnerRoles,
   ui: { kind: "record", recordOf: "support-ticket", scope: "self" },
   options: {
+    accountCollection: SUPPORT_TICKETS_COLLECTION,
+    leadCollection: LeadCollection.SUPPORT,
     queryOptions: { staleTime: 0 },
   },
 

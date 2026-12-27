@@ -37,6 +37,7 @@ import {
 } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { linkedTicketWorkDone } from "./linked-work";
+import { publishSupportTicketChanges } from "./list-invalidation";
 import { sendTicketReplyMail } from "./notifications";
 import { statusAfterSupportReply } from "./reply-status";
 import { ticketTitle } from "./title";
@@ -405,6 +406,7 @@ export async function settleTicketFeedback(
     if (!grant) {
       return;
     }
+    publishSupportTicketChanges([grant.ticket], logger);
     const delivered = await sendTicketReplyMail(
       {
         ticketNumber: grant.ticket.ticketNumber,
@@ -436,6 +438,7 @@ export async function settleTicketFeedback(
           .where(eq(contacts.id, grant.ticket.id));
       }
     });
+    publishSupportTicketChanges([grant.ticket], logger);
     await sendCreditGrantAlert(
       {
         targetUserId: grant.userId,

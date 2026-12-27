@@ -5,6 +5,7 @@
  */
 
 export const SUPPORT_TICKETS_ALIAS = "support-tickets" as const;
+export const SUPPORT_TICKETS_COLLECTION = "support";
 export const SUPPORT_TICKET_ALIAS = "support-ticket" as const;
 export const SUPPORT_TICKET_REPLY_ALIAS = "support-ticket-reply" as const;
 export const SUPPORT_TICKETS_ADMIN_ALIAS = "support-tickets-admin" as const;

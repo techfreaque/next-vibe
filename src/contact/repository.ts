@@ -46,6 +46,7 @@ import {
 } from "./thread-attachment/repository";
 import { formatTicketRef } from "./tickets/constants";
 import { contactTicketMessages } from "./tickets/db";
+import { publishSupportTicketChanges } from "./tickets/list-invalidation";
 import { ticketLocaleForMessage } from "./tickets/message-language";
 import {
   SupportTicketRepository,
@@ -275,6 +276,7 @@ export class ContactRepository {
         });
       }
 
+      publishSupportTicketChanges([contact], logger);
       logger.debug(t("repository.create.success"), {
         contactId: contact.id,
         email,
@@ -391,6 +393,7 @@ export class ContactRepository {
         .values(
           SupportTicketRepository.openingMessage(contact, contact.userId),
         );
+      publishSupportTicketChanges([contact], logger);
 
       return success({
         success: t("response.success"),

@@ -12,6 +12,7 @@ export function accountCollectionChannel(
 export const SharedCollection = {
   SKILLS: "skills",
   SKILL_MODERATION: "skill-moderation",
+  SUPPORT_QUEUE: "support-queue",
 } as const;
 
 export type SharedCollectionValue =
@@ -21,4 +22,18 @@ export function sharedCollectionChannel(
   collection: SharedCollectionValue,
 ): string {
   return `ws-collection/${collection}`;
+}
+
+export const LeadCollection = {
+  SUPPORT: "support",
+} as const;
+
+export type LeadCollectionValue =
+  (typeof LeadCollection)[keyof typeof LeadCollection];
+
+export function leadCollectionChannel(
+  leadId: string,
+  collection: LeadCollectionValue,
+): string {
+  return `user/${leadId}/ws-lead-collection/${collection}`;
 }
