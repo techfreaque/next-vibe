@@ -382456,6 +382456,7 @@
             },
             "type": "default"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -388148,6 +388149,7 @@
             },
             "type": "default"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
@@ -388193,6 +388195,7 @@
             },
             "type": "default"
           },
+          "includeInCacheKey": true,
           "usage": {
             "request": "data"
           },
