@@ -860,16 +860,22 @@ export function useAIStream(): UseAIStreamReturn {
           onTransportFailureReported: (id) => {
             attempt.transportFailureReportedId = id;
           },
-          confirmLostWrite: async () => {
-            attempt.lostResponseAdmitted = await confirmSendAdmitted({
-              data: requestData,
-              logger,
-              user,
-              locale,
-              onRefusal: (refusal) => {
-                attempt.serverRefusal = refusal;
-              },
-            });
+          confirmLostWrite: async (...[, accepted]) => {
+            // Our 2xx arrived, only its body did not: the run started. An
+            // incognito send has nothing stored to look it up by (prod
+            // -Q2SkMR195fxnvIY 12-27: "connection dropped" over a running
+            // answer after the phone hid the page).
+            attempt.lostResponseAdmitted =
+              accepted ||
+              (await confirmSendAdmitted({
+                data: requestData,
+                logger,
+                user,
+                locale,
+                onRefusal: (refusal) => {
+                  attempt.serverRefusal = refusal;
+                },
+              }));
             return attempt.lostResponseAdmitted;
           },
         });

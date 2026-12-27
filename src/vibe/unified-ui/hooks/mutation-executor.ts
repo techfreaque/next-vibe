@@ -32,7 +32,7 @@ interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
    */
   refetchesOnReconnect?: boolean;
   /** Proves a write that lost its response was stored (see callApi). */
-  confirmLostWrite?: (requestId: string) => Promise<boolean>;
+  confirmLostWrite?: (requestId: string, accepted: boolean) => Promise<boolean>;
   /** Optional caller abort signal (e.g. user cancelling an in-flight upload). */
   signal?: AbortSignal;
 

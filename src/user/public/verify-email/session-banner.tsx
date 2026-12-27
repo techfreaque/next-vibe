@@ -38,7 +38,7 @@ export function SessionEmailBanner({
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
     if (verifying) {
-      return;
+      return undefined;
     }
     let active = true;
     const showNotice = async (): Promise<void> => {
@@ -59,7 +59,7 @@ export function SessionEmailBanner({
   }, [email, key, logger, mutateAsync, verifying]);
   useEffect(() => {
     if (dismissed || verifying || (data?.success && data.data.verified)) {
-      return;
+      return undefined;
     }
     return addDocumentListener("visibilitychange", () => {
       if (getVisibilityState() === "visible") {

@@ -2227,7 +2227,11 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
      * Resolve true only when the server provably stored the write; the caller
      * then treats it as sent and the loss is counted instead of reported.
      */
-    confirmLostWrite?: (requestId: string) => Promise<boolean>;
+    /** `accepted`: our app answered 2xx and only the body got lost. */
+    confirmLostWrite?: (
+      requestId: string,
+      accepted: boolean,
+    ) => Promise<boolean>;
     /**
      * React Native only: authenticate with this session token instead of the
      * stored one. A queued logout revoke sends the session it ends after the
@@ -2622,7 +2626,12 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
         ...networkFailureContext(diag, durationMs),
       };
       const confirmationStartedAt = Date.now();
-      const outcome = await confirmLostWriteSafely(confirmLostWrite, requestId);
+      const outcome = await confirmLostWriteSafely(
+        confirmLostWrite,
+        requestId,
+        // Every failure of ours has a status of 400 or more.
+        diag.phase === "response-body" && diag.responseRequestId === requestId,
+      );
       diag.lostWriteConfirmation = {
         outcome,
         durationMs: Math.max(0, Date.now() - confirmationStartedAt),
@@ -3137,11 +3146,14 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
 }
 
 async function confirmLostWriteSafely(
-  confirmLostWrite: (requestId: string) => Promise<boolean>,
+  confirmLostWrite: (requestId: string, accepted: boolean) => Promise<boolean>,
   requestId: string,
+  accepted: boolean,
 ): Promise<LostWriteConfirmationOutcome> {
   try {
-    return (await confirmLostWrite(requestId)) ? "confirmed" : "unconfirmed";
+    return (await confirmLostWrite(requestId, accepted))
+      ? "confirmed"
+      : "unconfirmed";
   } catch {
     // An unanswered proof keeps the original transport failure.
     return "check-rejected";

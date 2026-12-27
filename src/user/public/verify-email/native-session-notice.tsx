@@ -44,7 +44,7 @@ export function NativeSessionNotice({
   const [user, setUser] = useState<JwtPrivatePayloadType | null>(null);
   useEffect(() => {
     if (path.includes("/user/verify-email/")) {
-      return;
+      return undefined;
     }
     let active = true;
     const read = async (): Promise<void> => {

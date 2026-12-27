@@ -49,7 +49,7 @@ export type MutationVariables<TRequest, TUrlVariables> = MutationData<
   /** Invoked when callApi already logged the canonical error for this requestId. */
   onTransportFailureReported?: (requestId: string) => void;
   /** Proves a write that lost its response was stored (see callApi). */
-  confirmLostWrite?: (requestId: string) => Promise<boolean>;
+  confirmLostWrite?: (requestId: string, accepted: boolean) => Promise<boolean>;
   /** This payload only reads or the server applies it once (see callApi). */
   retryIdempotentTransport?: boolean;
   /** Resend of a write lost on the network; the caller declares idempotency. */

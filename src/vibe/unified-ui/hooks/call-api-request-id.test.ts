@@ -130,9 +130,13 @@ const sentBodies: Array<RequestInit["body"]> = [];
 const sentKeepalive: Array<boolean | undefined> = [];
 const sentCache: Array<RequestInit["cache"]> = [];
 const sentRedirect: Array<RequestInit["redirect"]> = [];
-const queuedResponses: Array<Response | Promise<Response> | (() => Promise<Response>)> = [];
+const queuedResponses: Array<
+  Response | Promise<Response> | (() => Promise<Response>)
+> = [];
 
-function holdNextFetch(): PromiseWithResolvers<Response> & { started: Promise<void> } {
+function holdNextFetch(): PromiseWithResolvers<Response> & {
+  started: Promise<void>;
+} {
   const started = Promise.withResolvers<void>();
   const response = Promise.withResolvers<Response>();
   queuedResponses.push(() => {
@@ -194,7 +198,9 @@ describe("request id propagation", () => {
         }
         const queued = queuedResponses.shift();
         if (queued) {
-          return typeof queued === "function" ? queued() : Promise.resolve(queued);
+          return typeof queued === "function"
+            ? queued()
+            : Promise.resolve(queued);
         }
         if (refusalStatus !== null) {
           const limited = refusalStatus === 429;
@@ -265,7 +271,11 @@ describe("request id propagation", () => {
       const result = await callApi<CreateApiEndpointAny>(
         aiStreamDefinition.POST,
         recordingLogger([]),
-        { isPublic: true, leadId: "00000000-0000-4000-8000-000000000004", roles: [] },
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000004",
+          roles: [],
+        },
         "en-GLOBAL",
         {},
         undefined,
@@ -1228,7 +1238,8 @@ describe("request id propagation", () => {
     const { callApi } = await import("./call-api");
     const { armLostWriteHold, settleLostWrite } =
       await import("./lost-write-report");
-    const { OperationalOutcome } = await import("../../logger/operational-outcomes");
+    const { OperationalOutcome } =
+      await import("../../logger/operational-outcomes");
     const user = {
       isPublic: true,
       leadId: "00000000-0000-4000-8000-000000000003",
@@ -1912,61 +1923,67 @@ describe("request id propagation", () => {
     }
   });
 
-  it.each([200, 403])("records the shape of an unrecognized JSON %i without its values", async (status) => {
-    const { callApi } = await import("./call-api");
-    const rows: LogRow[] = [];
-    queuedResponses.push(
-      Response.json({
-        success: "fixture-private-value",
-        message: "fixture-private-message",
-        data: { privateField: "fixture-private-data" },
-      }, { status }),
-    );
-    const result = await callApi<CreateApiEndpointAny>(
-      webVitalsDefinition.POST,
-      recordingLogger(rows),
-      {
-        isPublic: true,
-        leadId: "00000000-0000-4000-8000-000000000003",
-        roles: [],
-      },
-      "en-US",
-      webVitalsDefinition.POST.examples.requests?.default,
-      undefined,
-    );
-    expect(result.success).toBe(false);
-    expect(rows).toContainEqual(
-      expect.objectContaining({
-        level: "error",
-        message: "Endpoint call failed: analytics/web-vitals/POST",
-        metadata: [
-          expect.objectContaining({
-            status,
-            malformedResponseShape: {
-              bodyKind: "object",
-              bodyFieldCount: 3,
-              successField: "non-boolean",
-              hasData: true,
-              hasError: false,
-              hasErrorType: false,
-              hasMessage: true,
-              hasAppCors: false,
-              hasHaUpstream: false,
-              responseHeaderCount: 1,
-              declaredLengthBytes: null,
-              responseType: "default",
-              responseUrl: "missing",
-              timingPhase: "unavailable",
-              timingStatus: null,
-              timingSource: null,
-              workerStartObserved: null,
-            },
-          }),
-        ],
-      }),
-    );
-    expect(JSON.stringify(rows)).not.toContain("fixture-private");
-  });
+  it.each([200, 403])(
+    "records the shape of an unrecognized JSON %i without its values",
+    async (status) => {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      queuedResponses.push(
+        Response.json(
+          {
+            success: "fixture-private-value",
+            message: "fixture-private-message",
+            data: { privateField: "fixture-private-data" },
+          },
+          { status },
+        ),
+      );
+      const result = await callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000003",
+          roles: [],
+        },
+        "en-US",
+        webVitalsDefinition.POST.examples.requests?.default,
+        undefined,
+      );
+      expect(result.success).toBe(false);
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "Endpoint call failed: analytics/web-vitals/POST",
+          metadata: [
+            expect.objectContaining({
+              status,
+              malformedResponseShape: {
+                bodyKind: "object",
+                bodyFieldCount: 3,
+                successField: "non-boolean",
+                hasData: true,
+                hasError: false,
+                hasErrorType: false,
+                hasMessage: true,
+                hasAppCors: false,
+                hasHaUpstream: false,
+                responseHeaderCount: 1,
+                declaredLengthBytes: null,
+                responseType: "default",
+                responseUrl: "missing",
+                timingPhase: "unavailable",
+                timingStatus: null,
+                timingSource: null,
+                workerStartObserved: null,
+              },
+            }),
+          ],
+        }),
+      );
+      expect(JSON.stringify(rows)).not.toContain("fixture-private");
+    },
+  );
 
   it("resends a keyed write lost across each device sleep with the same key", async () => {
     // Prod a_YdKZQAtIFQSIjI 12-19 20:33: an iOS image generation was locked
@@ -2017,7 +2034,10 @@ describe("request id propagation", () => {
       .mockImplementationOnce(
         Object.assign(
           (_input: string | URL | Request, init?: RequestInit) => {
-            keys.push(new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ?? undefined);
+            keys.push(
+              new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ??
+                undefined,
+            );
             return lostOnWake();
           },
           { preconnect: originalFetch.preconnect },
@@ -2026,7 +2046,10 @@ describe("request id propagation", () => {
       .mockImplementationOnce(
         Object.assign(
           (_input: string | URL | Request, init?: RequestInit) => {
-            keys.push(new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ?? undefined);
+            keys.push(
+              new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ??
+                undefined,
+            );
             return lostOnWake();
           },
           { preconnect: originalFetch.preconnect },
@@ -2035,7 +2058,10 @@ describe("request id propagation", () => {
       .mockImplementationOnce(
         Object.assign(
           (_input: string | URL | Request, init?: RequestInit) => {
-            keys.push(new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ?? undefined);
+            keys.push(
+              new Headers(init?.headers).get(IDEMPOTENCY_KEY_HEADER_NAME) ??
+                undefined,
+            );
             return Promise.resolve(
               Response.json({
                 success: true,
@@ -2360,8 +2386,18 @@ describe("request id propagation", () => {
     [200, false, true, "Failed to fetch"],
     [200, true, undefined, "Failed to fetch"],
     [403, true, undefined, "Failed to fetch"],
-    [200, false, true, "Content-Length header of network response exceeds response Body."],
-    [200, true, undefined, "Content-Length header of network response exceeds response Body."],
+    [
+      200,
+      false,
+      true,
+      "Content-Length header of network response exceeds response Body.",
+    ],
+    [
+      200,
+      true,
+      undefined,
+      "Content-Length header of network response exceeds response Body.",
+    ],
   ] as const)(
     "marks a lost write body for caller recovery only when it is an unconfirmed success (%s, %s, %s, %s)",
     async (status, admitted, recoverable, message) => {
@@ -2406,6 +2442,59 @@ describe("request id propagation", () => {
       }
     },
   );
+
+  it("tells the caller that our app accepted a write whose body got lost, only for our own answer to this request (prod -Q2SkMR195fxnvIY)", async () => {
+    const { callApi } = await import("./call-api");
+    for (const [ownAnswer, status, told] of [
+      [true, 200, [true]],
+      [false, 200, [false]],
+      [true, 403, []],
+    ] as const) {
+      const accepted: boolean[] = [];
+      queuedResponses.push(() => {
+        const sentId = sentHeaders.at(-1)?.[REQUEST_ID_HEADER_NAME] ?? "";
+        return Promise.resolve(
+          new Response(
+            new ReadableStream({
+              start(controller): void {
+                controller.error(new TypeError("Failed to fetch"));
+              },
+            }),
+            {
+              status,
+              headers: {
+                "content-type": "application/json",
+                [REQUEST_ID_HEADER_NAME]: ownAnswer
+                  ? sentId
+                  : "00000000-0000-4000-8000-00000000000f",
+              },
+            },
+          ),
+        );
+      });
+      const result = await callApi<CreateApiEndpointAny>(
+        funnelDefinition.POST,
+        recordingLogger([]),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        { metric: "shown", stage: "prompt", prompt: "signup" },
+        undefined,
+        undefined,
+        {
+          confirmLostWrite: (_requestId, isAccepted) => {
+            accepted.push(isAccepted);
+            return Promise.resolve(isAccepted);
+          },
+        },
+      );
+      expect(result.success).toBe(false);
+      expect(accepted).toEqual([...told]);
+    }
+  });
 
   it("reports and retries interrupted reads and unstructured HTTP failures once", async () => {
     const documentDescriptor = Object.getOwnPropertyDescriptor(
@@ -2812,7 +2901,10 @@ describe("request id propagation", () => {
       queuedResponses.push(
         Response.json({
           success: true,
-          data: { address: "fixture@example.test", message: "Check your email." },
+          data: {
+            address: "fixture@example.test",
+            message: "Check your email.",
+          },
         }),
       );
       expect((await poll()).success).toBe(true);
@@ -4929,7 +5021,9 @@ describe("request id propagation", () => {
   it("resends an unattributed empty web vitals receipt while hidden and keeps the failed receipt", async () => {
     const { callApi } = await import("./call-api");
     const dom = await import("next-vibe/ui/lib/dom");
-    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("hidden");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "hidden",
+    );
     const online = spyOn(media, "isOnline").mockReturnValue(true);
     const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
       "/id-ID/threads/incognito/new",
@@ -7267,7 +7361,9 @@ describe("request id propagation", () => {
       expect(lost.success).toBe(false);
       expect(lost.success === false && lost.interruptedReadResponse).toBe(true);
       expect(
-        rows.filter((row) => row.message === "Endpoint transport failed: GET request"),
+        rows.filter(
+          (row) => row.message === "Endpoint transport failed: GET request",
+        ),
       ).toHaveLength(0);
 
       queuedResponses.push(
@@ -7288,7 +7384,9 @@ describe("request id propagation", () => {
       );
       expect(again.success).toBe(true);
       expect(
-        rows.filter((row) => row.message === "Endpoint transport failed: GET request"),
+        rows.filter(
+          (row) => row.message === "Endpoint transport failed: GET request",
+        ),
       ).toHaveLength(0);
       expect(rows).toContainEqual(
         expect.objectContaining({
