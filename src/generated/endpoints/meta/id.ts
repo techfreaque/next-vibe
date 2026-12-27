@@ -53863,7 +53863,8 @@ const chunk5: EndpointMeta[] = [
     uiHints: { paged: true },
     title: "Cari",
     titleShort: "Cari file",
-    description: "Cari file berdasarkan nama atau isi di semua folder.",
+    description:
+      "Mencari file berdasarkan nama, serta dokumen, memori, dan skill juga berdasarkan teksnya. Chat ditemukan lewat judul, file unggahan lewat nama dan pesan yang menyertainya, bukan lewat isi filenya.",
     icon: "search",
     category: "cortex",
     subCategory: "",
@@ -60055,6 +60056,7 @@ const chunk6: EndpointMeta[] = [
               resolutionNote: null,
               resolvedBy: null,
               resolvedAt: null,
+              detailsCleared: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -60086,7 +60088,7 @@ const chunk6: EndpointMeta[] = [
     title: "Perbarui log kesalahan",
     titleShort: "Perbarui log",
     description:
-      "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka.",
+      "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka. Bisa juga menghapus detail tersimpan sebuah grup untuk selamanya.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60105,6 +60107,7 @@ const chunk6: EndpointMeta[] = [
             "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
+        clearDetails: { fingerprint: "abc123", clearDetails: true },
       },
       responses: {
         default: {
@@ -60116,6 +60119,12 @@ const chunk6: EndpointMeta[] = [
           responseFingerprint: "abc123,def456",
           responseResolved: true,
           affectedRows: 2,
+        },
+        clearDetails: {
+          responseFingerprint: "abc123",
+          detailsClearedAt: "2026-11-24T08:12:00.000Z",
+          affectedRows: 1,
+          affectedFingerprints: ["abc123"],
         },
       },
     },

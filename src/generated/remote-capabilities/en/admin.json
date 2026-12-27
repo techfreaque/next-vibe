@@ -747691,7 +747691,7 @@
     "toolName": "cortex-search",
     "title": "Search",
     "titleShort": "Search files",
-    "description": "Find files by name or content. Searches everything.",
+    "description": "Find files by name, and documents, memories and skills by their text. Chats are found by title, uploads by name and by the message they were sent with, not by what is inside the file.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1128435,6 +1128435,38 @@
                       },
                       "type": "nullable"
                     },
+                    "detailsCleared": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "detailsClearedAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "detailsClearedBy": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1128696,6 +1128728,38 @@
                     },
                     "type": "nullable"
                   },
+                  "detailsCleared": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "detailsClearedAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "detailsClearedBy": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
                   "level": {
                     "def": {
                       "type": "string"
@@ -1128921,7 +1128985,7 @@
     "toolName": "update-error-log",
     "title": "Update Error Log",
     "titleShort": "Update Log",
-    "description": "Resolve or reopen error groups, or save a handover note on an open group.",
+    "description": "Resolve or reopen error groups, or save a handover note on an open group. Can also clear a group's stored details for good.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129396,6 +1129460,50 @@
           },
           "schemaType": "primitive"
         },
+        "clearDetails": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Clear stored details",
+          "description": "Deletes metadata, recent occurrences and stack trace of the named fingerprints. Cannot be undone. Counts, times, level, status and notes stay.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearMessage": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Clear message too",
+          "description": "With clearDetails: replaces the message with the fingerprint, for a message that holds private text itself.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
@@ -1129427,9 +1129535,35 @@
           "label": "Resolved",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsClearedAt": {
+          "type": "text",
+          "label": "Details cleared at",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

@@ -747703,7 +747703,7 @@
     "toolName": "cortex-search",
     "title": "Suchen",
     "titleShort": "Dateien suchen",
-    "description": "Dateien nach Name oder Inhalt finden. Durchsucht alles.",
+    "description": "Findet Dateien nach Namen, dazu Dokumente, Erinnerungen und Skills nach ihrem Text. Chats findet die Suche über den Titel, Uploads über den Namen und die Nachricht, mit der sie geschickt wurden, nicht über den Inhalt der Datei.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1128447,6 +1128447,38 @@
                       },
                       "type": "nullable"
                     },
+                    "detailsCleared": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "detailsClearedAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "detailsClearedBy": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1128708,6 +1128740,38 @@
                     },
                     "type": "nullable"
                   },
+                  "detailsCleared": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "detailsClearedAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "detailsClearedBy": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
                   "level": {
                     "def": {
                       "type": "string"
@@ -1128933,7 +1128997,7 @@
     "toolName": "update-error-log",
     "title": "Fehlerprotokoll aktualisieren",
     "titleShort": "Protokoll aktualisieren",
-    "description": "Fehlergruppen als behoben markieren, erneut öffnen oder eine Übergabenotiz zu einer offenen Gruppe speichern.",
+    "description": "Fehlergruppen als behoben markieren, erneut öffnen oder eine Übergabenotiz zu einer offenen Gruppe speichern. Kann auch die gespeicherten Details einer Gruppe endgültig löschen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129408,6 +1129472,50 @@
           },
           "schemaType": "primitive"
         },
+        "clearDetails": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Gespeicherte Details löschen",
+          "description": "Löscht Metadaten, letzte Vorkommen und Stacktrace der genannten Fingerprints. Lässt sich nicht rückgängig machen. Zähler, Zeiten, Stufe, Status und Notizen bleiben.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearMessage": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Auch die Meldung löschen",
+          "description": "Zusammen mit clearDetails: ersetzt die Meldung durch den Fingerprint, falls sie selbst privaten Text enthält.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
@@ -1129439,9 +1129547,35 @@
           "label": "Gelöst",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsClearedAt": {
+          "type": "text",
+          "label": "Details gelöscht am",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

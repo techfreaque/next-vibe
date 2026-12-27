@@ -53814,7 +53814,8 @@ const chunk5: EndpointMeta[] = [
     uiHints: { paged: true },
     title: "Search",
     titleShort: "Search files",
-    description: "Find files by name or content. Searches everything.",
+    description:
+      "Find files by name, and documents, memories and skills by their text. Chats are found by title, uploads by name and by the message they were sent with, not by what is inside the file.",
     icon: "search",
     category: "cortex",
     subCategory: "",
@@ -59998,6 +59999,7 @@ const chunk6: EndpointMeta[] = [
               resolutionNote: null,
               resolvedBy: null,
               resolvedAt: null,
+              detailsCleared: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -60029,7 +60031,7 @@ const chunk6: EndpointMeta[] = [
     title: "Update Error Log",
     titleShort: "Update Log",
     description:
-      "Resolve or reopen error groups, or save a handover note on an open group.",
+      "Resolve or reopen error groups, or save a handover note on an open group. Can also clear a group's stored details for good.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60048,6 +60050,7 @@ const chunk6: EndpointMeta[] = [
             "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
+        clearDetails: { fingerprint: "abc123", clearDetails: true },
       },
       responses: {
         default: {
@@ -60059,6 +60062,12 @@ const chunk6: EndpointMeta[] = [
           responseFingerprint: "abc123,def456",
           responseResolved: true,
           affectedRows: 2,
+        },
+        clearDetails: {
+          responseFingerprint: "abc123",
+          detailsClearedAt: "2026-11-24T08:12:00.000Z",
+          affectedRows: 1,
+          affectedFingerprints: ["abc123"],
         },
       },
     },

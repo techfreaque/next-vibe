@@ -53803,7 +53803,8 @@ const chunk5: EndpointMeta[] = [
     uiHints: { paged: true },
     title: "सर्च",
     titleShort: "फ़ाइलें खोजें",
-    description: "नाम या कंटेंट से फ़ाइलें ढूँढें। सब कुछ खोजता है।",
+    description:
+      "फ़ाइलें नाम से ढूँढता है, और दस्तावेज़, यादें और स्किल उनके टेक्स्ट से भी। चैट शीर्षक से मिलती हैं, अपलोड की गई फ़ाइलें नाम से और उस मैसेज से जिसके साथ भेजी गईं, फ़ाइल के अंदर की सामग्री से नहीं।",
     icon: "search",
     category: "cortex",
     subCategory: "",
@@ -59989,6 +59990,7 @@ const chunk6: EndpointMeta[] = [
               resolutionNote: null,
               resolvedBy: null,
               resolvedAt: null,
+              detailsCleared: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -60020,7 +60022,7 @@ const chunk6: EndpointMeta[] = [
     title: "एरर लॉग अपडेट करें",
     titleShort: "लॉग अपडेट करें",
     description:
-      "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें।",
+      "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें। किसी समूह का सहेजा हुआ विवरण हमेशा के लिए मिटा भी सकता है।",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60039,6 +60041,7 @@ const chunk6: EndpointMeta[] = [
             "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
+        clearDetails: { fingerprint: "abc123", clearDetails: true },
       },
       responses: {
         default: {
@@ -60050,6 +60053,12 @@ const chunk6: EndpointMeta[] = [
           responseFingerprint: "abc123,def456",
           responseResolved: true,
           affectedRows: 2,
+        },
+        clearDetails: {
+          responseFingerprint: "abc123",
+          detailsClearedAt: "2026-11-24T08:12:00.000Z",
+          affectedRows: 1,
+          affectedFingerprints: ["abc123"],
         },
       },
     },

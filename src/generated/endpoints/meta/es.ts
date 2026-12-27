@@ -53946,7 +53946,8 @@ const chunk5: EndpointMeta[] = [
     uiHints: { paged: true },
     title: "Buscar",
     titleShort: "Buscar archivos",
-    description: "Encontrar archivos por nombre o contenido. Lo busca todo.",
+    description:
+      "Encuentra archivos por nombre, y documentos, recuerdos y skills también por su texto. Los chats se encuentran por el título; los archivos subidos, por el nombre y por el mensaje con el que se enviaron, no por lo que contienen.",
     icon: "search",
     category: "cortex",
     subCategory: "",
@@ -60146,6 +60147,7 @@ const chunk6: EndpointMeta[] = [
               resolutionNote: null,
               resolvedBy: null,
               resolvedAt: null,
+              detailsCleared: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -60177,7 +60179,7 @@ const chunk6: EndpointMeta[] = [
     title: "Actualizar el registro de errores",
     titleShort: "Actualización",
     description:
-      "Resuelve o reabre grupos de errores, o guarda una nota de traspaso en un grupo abierto.",
+      "Resuelve o reabre grupos de errores, o guarda una nota de traspaso en un grupo abierto. También puede borrar para siempre los detalles guardados de un grupo.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60196,6 +60198,7 @@ const chunk6: EndpointMeta[] = [
             "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
+        clearDetails: { fingerprint: "abc123", clearDetails: true },
       },
       responses: {
         default: {
@@ -60207,6 +60210,12 @@ const chunk6: EndpointMeta[] = [
           responseFingerprint: "abc123,def456",
           responseResolved: true,
           affectedRows: 2,
+        },
+        clearDetails: {
+          responseFingerprint: "abc123",
+          detailsClearedAt: "2026-11-24T08:12:00.000Z",
+          affectedRows: 1,
+          affectedFingerprints: ["abc123"],
         },
       },
     },

@@ -382910,8 +382910,8 @@
   {
     "toolName": "cortex-search",
     "title": "Cerca",
-    "titleShort": "File di ricerca",
-    "description": "Trova i file per nome o per contenuto. Cerca tutto.",
+    "titleShort": "Cerca file",
+    "description": "Trova i file per nome, e documenti, ricordi e skill anche per testo. Le chat si trovano per titolo, i file caricati per nome e per il messaggio con cui sono stati inviati, non per quello che contengono.",
     "fields": {
       "usage": {
         "request": "data",

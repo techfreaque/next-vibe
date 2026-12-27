@@ -747703,7 +747703,7 @@
     "toolName": "cortex-search",
     "title": "Cari",
     "titleShort": "Cari file",
-    "description": "Cari file berdasarkan nama atau isi di semua folder.",
+    "description": "Mencari file berdasarkan nama, serta dokumen, memori, dan skill juga berdasarkan teksnya. Chat ditemukan lewat judul, file unggahan lewat nama dan pesan yang menyertainya, bukan lewat isi filenya.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1128447,6 +1128447,38 @@
                       },
                       "type": "nullable"
                     },
+                    "detailsCleared": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "detailsClearedAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "detailsClearedBy": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1128708,6 +1128740,38 @@
                     },
                     "type": "nullable"
                   },
+                  "detailsCleared": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "detailsClearedAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "detailsClearedBy": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
                   "level": {
                     "def": {
                       "type": "string"
@@ -1128933,7 +1128997,7 @@
     "toolName": "update-error-log",
     "title": "Perbarui log kesalahan",
     "titleShort": "Perbarui log",
-    "description": "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka.",
+    "description": "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka. Bisa juga menghapus detail tersimpan sebuah grup untuk selamanya.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129408,6 +1129472,50 @@
           },
           "schemaType": "primitive"
         },
+        "clearDetails": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Hapus detail tersimpan",
+          "description": "Menghapus metadata, kejadian terakhir, dan stack trace dari sidik jari yang disebutkan. Tidak bisa dibatalkan. Jumlah, waktu, tingkat, status, dan catatan tetap ada.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearMessage": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Hapus pesannya juga",
+          "description": "Bersama clearDetails: mengganti pesan dengan sidik jari jika pesan itu sendiri berisi teks pribadi.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
@@ -1129439,9 +1129547,35 @@
           "label": "Terselesaikan",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsClearedAt": {
+          "type": "text",
+          "label": "Detail dihapus pada",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

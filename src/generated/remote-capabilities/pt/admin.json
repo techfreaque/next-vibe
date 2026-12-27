@@ -747721,7 +747721,7 @@
     "toolName": "cortex-search",
     "title": "Buscar",
     "titleShort": "Buscar arquivos",
-    "description": "Busque arquivos por nome ou conteúdo em todas as pastas.",
+    "description": "Encontra arquivos pelo nome, e documentos, memórias e skills também pelo texto. Os chats são encontrados pelo título; os arquivos enviados, pelo nome e pela mensagem que os acompanhou, não pelo que há dentro deles.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1128465,6 +1128465,38 @@
                       },
                       "type": "nullable"
                     },
+                    "detailsCleared": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "detailsClearedAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "detailsClearedBy": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1128726,6 +1128758,38 @@
                     },
                     "type": "nullable"
                   },
+                  "detailsCleared": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "detailsClearedAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "detailsClearedBy": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
                   "level": {
                     "def": {
                       "type": "string"
@@ -1128951,7 +1129015,7 @@
     "toolName": "update-error-log",
     "title": "Atualizar registro de erro",
     "titleShort": "Atualizar registro",
-    "description": "Resolva ou reabra grupos de erros, ou salve uma nota de passagem de turno em um grupo aberto.",
+    "description": "Resolva ou reabra grupos de erros, ou salve uma nota de passagem de turno em um grupo aberto. Também pode apagar de vez os detalhes salvos de um grupo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129426,6 +1129490,50 @@
           },
           "schemaType": "primitive"
         },
+        "clearDetails": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Apagar detalhes salvos",
+          "description": "Apaga os metadados, as últimas ocorrências e o stack trace das impressões digitais informadas. Não dá para desfazer. Contagens, datas, nível, status e notas ficam.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearMessage": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Apagar também a mensagem",
+          "description": "Junto com clearDetails: troca a mensagem pela impressão digital, se a própria mensagem tiver texto privado.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
@@ -1129457,9 +1129565,35 @@
           "label": "Resolvidos",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsClearedAt": {
+          "type": "text",
+          "label": "Detalhes apagados em",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

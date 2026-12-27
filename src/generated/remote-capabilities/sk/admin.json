@@ -747685,7 +747685,7 @@
     "toolName": "cortex-search",
     "title": "Hľadať",
     "titleShort": "Hľadať súbory",
-    "description": "Vyhľadáva vo všetkých súboroch podľa názvu alebo obsahu.",
+    "description": "Nájde súbory podľa názvu a dokumenty, spomienky a skilly aj podľa textu. Chaty nájde podľa názvu, nahrané súbory podľa názvu a správy, s ktorou boli poslané, nie podľa toho, čo je v súbore.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1128429,6 +1128429,38 @@
                       },
                       "type": "nullable"
                     },
+                    "detailsCleared": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "detailsClearedAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "detailsClearedBy": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1128690,6 +1128722,38 @@
                     },
                     "type": "nullable"
                   },
+                  "detailsCleared": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "detailsClearedAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "detailsClearedBy": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
                   "level": {
                     "def": {
                       "type": "string"
@@ -1128915,7 +1128979,7 @@
     "toolName": "update-error-log",
     "title": "Aktualizovať záznam o chybe",
     "titleShort": "Aktualizovať záznam",
-    "description": "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny.",
+    "description": "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny. Môže tiež natrvalo vymazať uložené podrobnosti skupiny.",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129390,6 +1129454,50 @@
           },
           "schemaType": "primitive"
         },
+        "clearDetails": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Vymazať uložené podrobnosti",
+          "description": "Vymaže metadáta, posledné výskyty a výpis zásobníka uvedených odtlačkov. Nedá sa to vrátiť. Počty, časy, úroveň, stav a poznámky zostanú.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearMessage": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Vymazať aj správu",
+          "description": "Spolu s clearDetails: nahradí správu odtlačkom, ak súkromný text obsahuje samotná správa.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
@@ -1129421,9 +1129529,35 @@
           "label": "Vyriešené",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsClearedAt": {
+          "type": "text",
+          "label": "Podrobnosti vymazané",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

@@ -54001,7 +54001,8 @@ const chunk5: EndpointMeta[] = [
     uiHints: { paged: true },
     title: "Rechercher",
     titleShort: "Rechercher des fichiers",
-    description: "Trouve des fichiers par nom ou par contenu. Cherche partout.",
+    description:
+      "Trouve les fichiers par leur nom, et les documents, souvenirs et skills aussi par leur texte. Les chats se retrouvent par leur titre, les fichiers envoyés par leur nom et par le message qui les accompagnait, pas par leur contenu.",
     icon: "search",
     category: "cortex",
     subCategory: "",
@@ -60205,6 +60206,7 @@ const chunk6: EndpointMeta[] = [
               resolutionNote: null,
               resolvedBy: null,
               resolvedAt: null,
+              detailsCleared: null,
               level: "error",
               source: "server",
               endpoint: "vibe/tasks/cron/stats",
@@ -60236,7 +60238,7 @@ const chunk6: EndpointMeta[] = [
     title: "Mettre à jour un journal d'erreurs",
     titleShort: "Mettre à jour le journal",
     description:
-      "Résolvez ou rouvrez des groupes d’erreurs, ou enregistrez une note de passation sur un groupe ouvert.",
+      "Résolvez ou rouvrez des groupes d’erreurs, ou enregistrez une note de passation sur un groupe ouvert. Peut aussi effacer définitivement les détails enregistrés d'un groupe.",
     icon: "alert-triangle",
     category: "devTools",
     subCategory: "tasksMonitoring",
@@ -60255,6 +60257,7 @@ const chunk6: EndpointMeta[] = [
             "Reproduced on a test account. Check the request trace next.",
         },
         bulk: { fingerprints: ["abc123", "def456"], resolved: true },
+        clearDetails: { fingerprint: "abc123", clearDetails: true },
       },
       responses: {
         default: {
@@ -60266,6 +60269,12 @@ const chunk6: EndpointMeta[] = [
           responseFingerprint: "abc123,def456",
           responseResolved: true,
           affectedRows: 2,
+        },
+        clearDetails: {
+          responseFingerprint: "abc123",
+          detailsClearedAt: "2026-11-24T08:12:00.000Z",
+          affectedRows: 1,
+          affectedFingerprints: ["abc123"],
         },
       },
     },

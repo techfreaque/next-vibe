@@ -747682,7 +747682,7 @@
     "toolName": "cortex-search",
     "title": "सर्च",
     "titleShort": "फ़ाइलें खोजें",
-    "description": "नाम या कंटेंट से फ़ाइलें ढूँढें। सब कुछ खोजता है।",
+    "description": "फ़ाइलें नाम से ढूँढता है, और दस्तावेज़, यादें और स्किल उनके टेक्स्ट से भी। चैट शीर्षक से मिलती हैं, अपलोड की गई फ़ाइलें नाम से और उस मैसेज से जिसके साथ भेजी गईं, फ़ाइल के अंदर की सामग्री से नहीं।",
     "fields": {
       "usage": {
         "request": "data",
@@ -1128426,6 +1128426,38 @@
                       },
                       "type": "nullable"
                     },
+                    "detailsCleared": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "detailsClearedAt": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              },
+                              "detailsClearedBy": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    },
                     "level": {
                       "def": {
                         "type": "string"
@@ -1128687,6 +1128719,38 @@
                     },
                     "type": "nullable"
                   },
+                  "detailsCleared": {
+                    "def": {
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "detailsClearedAt": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            },
+                            "detailsClearedBy": {
+                              "def": {
+                                "type": "nullable",
+                                "innerType": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                }
+                              },
+                              "type": "nullable"
+                            }
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "nullable"
+                  },
                   "level": {
                     "def": {
                       "type": "string"
@@ -1128912,7 +1128976,7 @@
     "toolName": "update-error-log",
     "title": "एरर लॉग अपडेट करें",
     "titleShort": "लॉग अपडेट करें",
-    "description": "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें।",
+    "description": "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें। किसी समूह का सहेजा हुआ विवरण हमेशा के लिए मिटा भी सकता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -1129387,6 +1129451,50 @@
           },
           "schemaType": "primitive"
         },
+        "clearDetails": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "सहेजा विवरण मिटाएँ",
+          "description": "दिए गए फ़िंगरप्रिंट का मेटाडेटा, हाल की घटनाएँ और स्टैक ट्रेस मिटाता है। इसे वापस नहीं लाया जा सकता। गिनती, समय, स्तर, स्थिति और नोट बने रहते हैं।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "clearMessage": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "संदेश भी मिटाएँ",
+          "description": "clearDetails के साथ: अगर संदेश में ही निजी टेक्स्ट हो, तो उसकी जगह फ़िंगरप्रिंट लिखता है।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "submit": {
           "schemaType": "widget",
           "usage": {
@@ -1129418,9 +1129526,35 @@
           "label": "सुलझा",
           "schema": {
             "def": {
-              "type": "boolean"
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
             },
-            "type": "boolean"
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "detailsClearedAt": {
+          "type": "text",
+          "label": "विवरण मिटाने का समय",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true
