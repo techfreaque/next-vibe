@@ -132,6 +132,13 @@ function fileNamed(
   return matches.length === 1 ? matches[0]?.path : undefined;
 }
 
+export interface ChatMediaIssue {
+  field: string;
+  message: string;
+  /** An optional file the chat does not hold: other rules about it say nothing. */
+  noFile?: boolean;
+}
+
 function filesHint(kind: MediaKind, files: readonly ChatMediaFile[]): string {
   if (files.length === 0) {
     return `This chat holds no ${kind} file. Ask the user to upload it or to send a public link; never make one up.`;
@@ -157,7 +164,7 @@ export async function resolveChatMedia(
   listFiles: () => Promise<readonly ChatMediaFile[]>,
 ): Promise<{
   input: WidgetData;
-  issues: { field: string; message: string }[];
+  issues: ChatMediaIssue[];
 }> {
   if (!isFields(input)) {
     return { input, issues: [] };
@@ -166,7 +173,7 @@ export async function resolveChatMedia(
     (await listFiles()).filter((file) => file.mimeType.startsWith(`${kind}/`));
 
   let filled = input;
-  const issues: { field: string; message: string }[] = [];
+  const issues: ChatMediaIssue[] = [];
   const sources = Object.hasOwn(SOURCE_FIELDS, toolName)
     ? (SOURCE_FIELDS[toolName] ?? [])
     : [];
@@ -189,7 +196,15 @@ export async function resolveChatMedia(
     if (found) {
       filled = { ...filled, [field]: found };
     } else {
-      issues.push({ field, message: filesHint(kind, files) });
+      const alone =
+        toolName === IMAGE_GEN_ALIAS
+          ? ` For a new picture from the prompt alone, leave ${field} out.`
+          : "";
+      issues.push({
+        field,
+        message: `${filesHint(kind, files)}${alone}`,
+        ...(files.length === 0 && !required && { noFile: true }),
+      });
     }
   }
   if (sources.length > 0) {
@@ -227,6 +242,21 @@ export async function resolveChatMedia(
       ? [{ field: "frameReferences", message: filesHint("image", files) }]
       : [],
   };
+}
+
+/** The call without references to files the chat does not hold. */
+export function withoutAbsentFiles(
+  input: WidgetData,
+  issues: readonly ChatMediaIssue[],
+): WidgetData {
+  const absent = issues.filter(({ noFile }) => noFile);
+  return absent.length === 0 || !isFields(input)
+    ? input
+    : Object.fromEntries(
+        Object.entries(input).filter(
+          ([key]) => !absent.some(({ field }) => field === key),
+        ),
+      );
 }
 
 const savedChatSchema = z.object({

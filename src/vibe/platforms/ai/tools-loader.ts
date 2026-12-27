@@ -147,6 +147,7 @@ import {
   chatMediaLister,
   resolveChatMedia,
   withChatFolder,
+  withoutAbsentFiles,
   withoutEmptyUnknownFields,
 } from "./chat-arguments";
 import {
@@ -537,8 +538,9 @@ export function createToolFromEndpoint(
     }
     if (toolName !== EXECUTE_TOOL_ALIAS) {
       if (endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
+        // "Choose a model that takes your image" misleads when there is none.
         for (const { field, message } of await imageModelIssues(
-          normalizeArgs(raw),
+          withoutAbsentFiles(normalizeArgs(raw), media?.issues ?? []),
           context,
         )) {
           ctx.addIssue({ code: "custom", path: [field], message });
@@ -659,7 +661,7 @@ export function createToolFromEndpoint(
     }
     const targetIssues = await modelTargetIssues(
       targetName,
-      input,
+      withoutAbsentFiles(input, media?.issues ?? []),
       context.user,
       "model",
       {

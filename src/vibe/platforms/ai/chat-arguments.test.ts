@@ -5,7 +5,11 @@ import {
   renameToolFieldAliases,
 } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import type { ChatMediaFile } from "./chat-arguments";
-import { resolveChatMedia, withoutEmptyUnknownFields } from "./chat-arguments";
+import {
+  resolveChatMedia,
+  withoutAbsentFiles,
+  withoutEmptyUnknownFields,
+} from "./chat-arguments";
 
 const THREAD = "3f0c1b52-7f0e-4a52-9b8e-0d6f5a3c2b11";
 const file = (name: string, mimeType: string): ChatMediaFile => ({
@@ -92,6 +96,17 @@ describe("media a tool call left out or misnamed", () => {
       lists(cat),
     );
     expect(issues[0]?.message).toContain("This chat holds no audio file");
+  });
+
+  it("tells a new picture to drop a reference that does not exist", async () => {
+    // Prod 0XaqUIPL: the model was also told to change to an editing model.
+    const sent = { prompt: "a cat", inputMediaUrl: "the cat from before" };
+    const none = await resolveChatMedia("generate_image", sent, lists());
+    expect(none.issues[0]?.message).toContain("leave inputMediaUrl out");
+    expect(withoutAbsentFiles(sent, none.issues)).toEqual({ prompt: "a cat" });
+    // With a picture in the chat the reference is meant: the model rule stays.
+    const one = await resolveChatMedia("generate_image", sent, lists(cat));
+    expect(withoutAbsentFiles(sent, one.issues)).toBe(sent);
   });
 
   it("takes the link out of a markdown link or padding", async () => {

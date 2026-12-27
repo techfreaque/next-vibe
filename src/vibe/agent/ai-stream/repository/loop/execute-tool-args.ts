@@ -1678,6 +1678,17 @@ export function renameToolFieldAliases(
       ...(avoid && { prompt: `${imagePrompt.trimEnd()}\nAvoid: ${avoid}` }),
     };
   }
+  if (
+    (toolName === IMAGE_GEN_ALIAS ||
+      toolName.endsWith(`__${IMAGE_GEN_ALIAS}`)) &&
+    (schemaFields === null || !schemaFields.includes("nsfw")) &&
+    typeof imagePrompt === "string" &&
+    result["nsfw"] === true
+  ) {
+    // Asks to allow what no switch of ours forbids: the image model decides
+    // (prod 2026-12-27 efLshwn8). false asks for a limit and is still refused.
+    result = without(result, "nsfw");
+  }
   const preview = result["description"];
   if (
     toolName === THREAD_RENAME_ALIAS &&
