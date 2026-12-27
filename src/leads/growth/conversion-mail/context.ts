@@ -759,7 +759,7 @@ export async function loadConversionContext(
       : "",
     signupFlow: journey?.signupFlow ? growthT(journey.signupFlow) : "",
     signupUrl: journey?.signupPath ? `${appUrl}${journey.signupPath}` : "",
-    locale: journey?.firstLocale ?? user.locale,
+    locale: user.locale,
     country:
       knownCountry(journey?.firstGeoCountry) ??
       knownCountry(lead?.geoCountry) ??

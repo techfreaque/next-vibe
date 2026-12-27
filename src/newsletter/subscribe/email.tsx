@@ -477,7 +477,7 @@ function AdminNotificationEmailContent({
       {/* View in admin panel button */}
       <Section style={{ textAlign: "center", marginTop: "24px" }}>
         <Button
-          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/admin/newsletter`}
+          href={`${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/tools?q=newsletter`}
           style={{
             backgroundColor: "#2563eb",
             borderRadius: "6px",
