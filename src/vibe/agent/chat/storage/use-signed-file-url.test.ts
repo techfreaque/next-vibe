@@ -28,6 +28,7 @@ interface SignedUrlsAnswer {
 
 let answer: SignedUrlsAnswer = { ok: true, signedPaths: [] };
 const requestedPaths: string[][] = [];
+const viewersInRequests: string[] = [];
 const requestId = "00adcc17-c9d2-4069-9aa4-91abb36ac2cb";
 
 // Snapshot the real exports before the module mock replaces them.
@@ -37,11 +38,14 @@ void mock.module("next-vibe/unified-ui/hooks/mutation-executor", () => ({
   executeMutation: async ({
     requestData,
     onRequestId,
+    user,
   }: {
     requestData: { paths: string[] };
+    user: JwtPayloadType;
     onRequestId?: (id: string) => void;
   }) => {
     requestedPaths.push(requestData.paths);
+    viewersInRequests.push(user.leadId);
     onRequestId?.(requestId);
     answer.onRequest?.();
     if (!answer.ok) {
@@ -97,6 +101,7 @@ async function settle(): Promise<void> {
 
 afterEach(() => {
   requestedPaths.length = 0;
+  viewersInRequests.length = 0;
   answer = { ok: true, signedPaths: [] };
 });
 
@@ -161,6 +166,62 @@ describe("resolveChatFileLink", () => {
 });
 
 describe("signing requests", () => {
+  it("drops the previous viewer's queued paths when the identity changes before flush", async () => {
+    const { chatFileLinkKey, requestSignedLink } = await hook();
+    const previous = viewer();
+    const current = viewer();
+    const { logger } = capturingLogger();
+    const previousPath = filePath();
+    const currentPaths = [filePath(), filePath()];
+    answer = { ok: true, signedPaths: [previousPath, ...currentPaths] };
+
+    requestSignedLink(
+      { user: previous, logger, locale: defaultLocale },
+      chatFileLinkKey(previous, previousPath),
+      previousPath,
+    );
+    for (const path of currentPaths) {
+      requestSignedLink(
+        { user: current, logger, locale: defaultLocale },
+        chatFileLinkKey(current, path),
+        path,
+      );
+    }
+    await settle();
+    expect(viewersInRequests).toEqual([current.leadId]);
+    expect(requestedPaths).toEqual([currentPaths]);
+  });
+
+
+  it("discards a signing response after observing a different viewer", async () => {
+    const { chatFileLinkKey, currentChatFileLink, requestSignedLink } = await hook();
+    const previous = viewer();
+    const current = viewer();
+    const { logger } = capturingLogger();
+    const previousPath = filePath();
+    const currentPath = filePath();
+    answer = {
+      ok: true,
+      signedPaths: [previousPath, currentPath],
+      onRequest: () => {
+        requestSignedLink(
+          { user: current, logger, locale: defaultLocale },
+          chatFileLinkKey(current, currentPath),
+          currentPath,
+        );
+      },
+    };
+    requestSignedLink(
+      { user: previous, logger, locale: defaultLocale },
+      chatFileLinkKey(previous, previousPath),
+      previousPath,
+    );
+    await settle();
+    expect(viewersInRequests).toEqual([previous.leadId, current.leadId]);
+    expect(currentChatFileLink(previous, previousPath)).toBeUndefined();
+    expect(currentChatFileLink(current, currentPath)).toContain("fileSig=");
+  });
+
   it("stays pending until the answer arrives, with no timed cookie fallback", async () => {
     const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
       await hook();

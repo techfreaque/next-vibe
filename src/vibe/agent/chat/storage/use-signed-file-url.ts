@@ -62,13 +62,24 @@ const cache = new Map<string, CachedLink>();
 /** Paths the server would not sign or whose request failed: marked cookie link. */
 const unsigned = new Set<string>();
 const listeners = new Map<string, Set<() => void>>();
-const inFlight = new Set<string>();
-const queued = new Map<string, string>();
+interface SigningSession {
+  viewer: string;
+  context: SignContext;
+  inFlight: Set<string>;
+  queued: Map<string, string>;
+}
+
+let signingSession: SigningSession | null = null;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
-let flushContext: SignContext | null = null;
+
+function viewerKey(user: JwtPayloadType): string {
+  return user.isPublic
+    ? `lead:${user.leadId}`
+    : `user:${user.id}:lead:${user.leadId}`;
+}
 
 function cacheKey(user: JwtPayloadType, path: string): string {
-  return `${user.isPublic ? `lead:${user.leadId}` : `user:${user.id}`}|${path}`;
+  return `${viewerKey(user)}|${path}`;
 }
 
 function isFresh(key: string, nowMs: number): boolean {
@@ -96,12 +107,13 @@ function subscribe(key: string, listener: () => void): () => void {
 
 async function flush(): Promise<void> {
   flushTimer = null;
-  const context = flushContext;
-  const batch = [...queued];
-  queued.clear();
-  if (!context || batch.length === 0) {
+  const session = signingSession;
+  if (!session) {
     return;
   }
+  const { context, queued, inFlight } = session;
+  const batch = [...queued];
+  queued.clear();
   for (let start = 0; start < batch.length; start += SIGNED_URLS_MAX_PATHS) {
     const chunk = batch.slice(start, start + SIGNED_URLS_MAX_PATHS);
     const startedAt = Date.now();
@@ -117,6 +129,11 @@ async function flush(): Promise<void> {
         requestId = id;
       },
     });
+    // A cookie-backed call can finish after the browser switched accounts.
+    // Once we observe the switch, discard the previous session's response.
+    if (signingSession !== session) {
+      return;
+    }
     const signed = new Map<string, CachedLink>();
     if (response.success) {
       for (const entry of response.data.urls) {
@@ -168,12 +185,21 @@ export function requestSignedLink(
   key: string,
   path: string,
 ): void {
-  if (inFlight.has(key)) {
+  const viewer = viewerKey(context.user);
+  if (signingSession?.viewer !== viewer) {
+    signingSession = {
+      viewer,
+      context,
+      inFlight: new Set(),
+      queued: new Map(),
+    };
+  }
+  if (signingSession.inFlight.has(key)) {
     return;
   }
-  inFlight.add(key);
-  queued.set(key, path);
-  flushContext = context;
+  signingSession.context = context;
+  signingSession.inFlight.add(key);
+  signingSession.queued.set(key, path);
   flushTimer ??= setTimeout(() => {
     void flush();
   }, BATCH_DELAY_MS);
