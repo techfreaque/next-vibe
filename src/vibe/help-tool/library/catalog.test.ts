@@ -174,7 +174,8 @@ test("the authorized directory provides the task destinations in one job each", 
   expect(byRoute.get("whop-catalog-sync")?.job).toBe("get-paid");
   expect(byRoute.get("referral/admin/payouts/GET")?.job).toBe("get-paid");
   expect(byRoute.get("referral-stats")?.job).toBe("my-account");
-  expect(byRoute.get("referral/payout/GET")?.job).toBe("grow");
+  // Self scope since 742c517a10: owners request their own payouts there.
+  expect(byRoute.get("referral/payout/GET")?.job).toBe("my-account");
   expect(byRoute.get("vibe-sense-graphs")?.job).toBe("grow");
   expect(byRoute.has("pos-order-list")).toBe(true);
 

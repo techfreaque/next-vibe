@@ -24,9 +24,10 @@ describe("published remote model choices", () => {
     const catalog = publicCatalogSchema.parse(await file.json());
     const aiRun = catalog.find((tool) => tool.toolName === "ai-run");
     const fields = aiRunFieldsSchema.parse(aiRun?.fields);
-    expect(fields.children.model.options.map((option) => option.value)).toEqual(
-      ChatModelIdOptions.map((option) => option.value),
-    );
+    expect(fields.children.model.options.map((option) => option.value)).toEqual([
+      "auto",
+      ...ChatModelIdOptions.map((option) => option.value),
+    ]);
   });
 
   it("invalidates the capability cache when model availability changes", () => {

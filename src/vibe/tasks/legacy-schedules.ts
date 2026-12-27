@@ -1,5 +1,5 @@
 /**
- * Legacy minute-0 default schedules for system cron tasks.
+ * Earlier default schedules of system cron tasks (first those at minute 0).
  *
  * Used by startup seeding (`seeds.ts`) to migrate untouched default DB rows
  * onto their staggered off-zero schedules while leaving any operator-customized
@@ -36,6 +36,9 @@ export const LEGACY_MINUTE_ZERO_SCHEDULES: Readonly<
   "verify-email-reminder": ["0 * * * *"],
   "subscription-switch-renewal-reminder": ["0 * * * *"],
   "system-mailbox-bills-intake": ["0 * * * *"],
+  // Shared :23 with the NOWPayments reconcile, ran 2 minutes after :35.
+  "payment-renewal-reminder": ["23 * * * *"],
+  "idempotency-cleanup": ["37 * * * *"],
 
   // Every 6 hours
   "support-thread-cleanup": ["0 */6 * * *"],

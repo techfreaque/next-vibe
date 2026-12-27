@@ -4,6 +4,7 @@
  * that constant (with the usual `// updated:` comment) instead of a model block.
  */
 
+import { toLedgerCredits } from "@/credits/precision";
 import { TOOL_COST_PROVIDERS } from "@/credits/tool-cost-providers";
 import {
   CREDIT_VALUE_USD,
@@ -59,13 +60,10 @@ export const TOOL_PRICE_TARGETS: readonly ToolPriceTarget[] = [
   },
 ];
 
-/** Credits per request exactly as repository-client.ts derives them (2 decimals). */
+/** Credits per request exactly as repository-client.ts derives them. */
 export function toolCreditsPerRequest(usdPerRequest: number): number {
-  return (
-    Math.round(
-      ((usdPerRequest * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD) *
-        100,
-    ) / 100
+  return toLedgerCredits(
+    (usdPerRequest * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD,
   );
 }
 

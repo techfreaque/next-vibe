@@ -22,12 +22,15 @@ describe("skill message price", () => {
       return;
     }
 
+    const credits = calculateCreditCost(model, 0, 0);
     expect(getSkillMessagePrice(model, "en-US")).toEqual({
-      credits: calculateCreditCost(model, 0, 0),
-      creditLabel: "8.2",
+      credits,
+      creditLabel: String(credits),
       basis: null,
     });
-    expect(getSkillMessagePrice(model, "de-DE").creditLabel).toBe("8,2");
+    expect(getSkillMessagePrice(model, "de-DE").creditLabel).toBe(
+      String(credits).replace(".", ","),
+    );
   });
 
   test.each([ChatModelId.KIMI_K3, ChatModelId.GPT_6_1_TERRA])(

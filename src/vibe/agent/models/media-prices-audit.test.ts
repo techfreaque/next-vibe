@@ -68,12 +68,12 @@ describe("audited media prices", () => {
     ) {
       return;
     }
-    // POST https://api.venice.ai/api/v1/video/quote (2026-12-18):
-    // 20s default/720p = $2.65 -> 13.25 cr/s; 20s 480p = $1.18 -> 5.9 cr/s.
-    expectNear(venice.creditCostPerSecond, 13.25, TOLERANCE.venice);
+    // POST https://api.venice.ai/api/v1/video/quote (2026-12-27, no key):
+    // 20s default/720p = $3.78 -> 18.9 cr/s; 20s 480p = $1.68 -> 8.4 cr/s.
+    expectNear(venice.creditCostPerSecond, 18.9, TOLERANCE.venice);
     expectRatesNear(
       venice.pricingByResolution,
-      { "480p": 5.9, "720p": 13.25 },
+      { "480p": 8.4, "720p": 18.9 },
       TOLERANCE.venice,
     );
   });
@@ -82,11 +82,12 @@ describe("audited media prices", () => {
     const venice = videoGenModelDefinitions[
       VideoGenModelId.HAPPYWAN
     ].providers.find((p) => p.apiProvider === ApiProvider.VENICE_AI);
-    // Venice's live quote for 40 seconds without a resolution is $7.28.
-    expectNear(venice?.creditCostPerSecond, 18.2, TOLERANCE.venice);
+    // 2026-12-27 quotes for 10 s: 480p $0.65, 720p $1.30, 1080p $2.60
+    // (the default when no resolution is sent).
+    expectNear(venice?.creditCostPerSecond, 26, TOLERANCE.venice);
     expectRatesNear(
       venice && "pricingByResolution" in venice && venice.pricingByResolution,
-      { "480p": 4.55, "720p": 9.1, "1080p": 18.2 },
+      { "480p": 6.5, "720p": 13, "1080p": 26 },
       TOLERANCE.venice,
     );
   });
@@ -95,12 +96,12 @@ describe("audited media prices", () => {
     const venice = videoGenModelDefinitions[
       VideoGenModelId.HAPPYWAN_PRIME
     ].providers.find((p) => p.apiProvider === ApiProvider.VENICE_AI);
-    // 2026-12-18 quotes for 45 s: 480p $2.78, 720p $5.73, 1080p $11.47
+    // 2026-12-27 quotes for 10 s: 480p $0.88, 720p $1.82, 1080p $3.64
     // (the default when no resolution is sent).
-    expectNear(venice?.creditCostPerSecond, 25.5, TOLERANCE.venice);
+    expectNear(venice?.creditCostPerSecond, 36.4, TOLERANCE.venice);
     expectRatesNear(
       venice && "pricingByResolution" in venice && venice.pricingByResolution,
-      { "480p": 6.18, "720p": 12.74, "1080p": 25.5 },
+      { "480p": 8.8, "720p": 18.2, "1080p": 36.4 },
       TOLERANCE.venice,
     );
   });

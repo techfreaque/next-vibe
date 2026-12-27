@@ -128,28 +128,19 @@ describe("NanoGPT speech prices", () => {
       );
       expect(route?.creditCostPerSecond).toBe(0.000333);
       if (route) {
-        // Just past a whole second that still bills 0.1 credit at the
-        // fractional rate: whole-second rounding pushes it to the next tenth.
-        // Derived from the live markup so a markup change keeps the boundary.
-        const retailPerSecond = routeRetailCredits(
-          route,
-          route.creditCostPerSecond,
+        // Just past a whole second: the provider bills the next whole one.
+        const seconds = 20.0001;
+        const chunks = [{ duration: seconds, providerCostUsd: undefined }];
+        const retail = (billedSeconds: number): number =>
+          routeRetailCredits(route, billedSeconds * route.creditCostPerSecond);
+        expect(calculateSttCharge(route, chunks).credits).toBeCloseTo(
+          retail(21),
+          6,
         );
-        const wholeSeconds = Math.floor(0.1 / retailPerSecond);
-        const chunks = [
-          { duration: wholeSeconds + 0.0001, providerCostUsd: undefined },
-        ];
-        expect(calculateSttCharge(route, chunks).credits).toBe(0.2);
         expect(
-          calculateSttCharge(
-            {
-              apiProvider: route.apiProvider,
-              creditCostPerSecond: route.creditCostPerSecond,
-            },
-            chunks,
-          )
+          calculateSttCharge({ ...route, roundUpAudioSeconds: false }, chunks)
             .credits,
-        ).toBe(0.1);
+        ).toBeCloseTo(retail(seconds), 6);
       }
     } finally {
       transport.mockRestore();

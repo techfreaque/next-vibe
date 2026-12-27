@@ -2,7 +2,10 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { CREDIT_VALUE_USD } from "@/products/constants";
+import {
+  CREDIT_VALUE_USD,
+  STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 
 import {
   videoClipCredits,
@@ -101,7 +104,11 @@ describe("published ModelsLab video prices", () => {
         10,
         undefined,
       ),
-    ).toBe(61);
+    ).toBeCloseTo(
+      ((HAILUO_FAST_USD_PER_SECOND * 10) / CREDIT_VALUE_USD) *
+        (1 + STANDARD_MARKUP_PERCENTAGE),
+      6,
+    );
     expect(relay.creditCostPerSecond).toBe(6.0934);
   });
 

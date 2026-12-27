@@ -94,6 +94,14 @@ const allUncensoredRoutes: AgentEnvAvailability = {
   openUncensored: true,
 };
 
+/** Only the text-only route: with others available the cheapest one wins. */
+const textOnlyRoute: AgentEnvAvailability = {
+  ...directOnly,
+  veniceAI: false,
+  nanoGPT: false,
+  openUncensored: true,
+};
+
 const TEXT_ONLY_ROUTES = new Set<ApiProvider>([ApiProvider.OPENUNCENSORED]);
 
 const png = { mimeType: "image/png" };
@@ -118,7 +126,7 @@ describe("route-level input modalities", () => {
     const picked = getChatModelForUser(
       modelId,
       publicUser,
-      allUncensoredRoutes,
+      textOnlyRoute,
     );
     expect(TEXT_ONLY_ROUTES.has(picked.apiProvider)).toBe(true);
     expect(supportsAttachmentNatively(png, picked)).toBe(false);

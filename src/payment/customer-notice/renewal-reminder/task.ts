@@ -23,7 +23,7 @@ const renewalReminderTask = createCronTask(definitions.POST, tools.POST, {
   id: "payment-renewal-reminder",
   name: "run.title",
   description: "run.taskDescription",
-  schedule: CRON_SCHEDULE_HELPERS.hourlyAt(23),
+  schedule: CRON_SCHEDULE_HELPERS.hourlyAt(29),
   category: TaskCategory.MAINTENANCE,
   enabled: true,
   hidden: true,

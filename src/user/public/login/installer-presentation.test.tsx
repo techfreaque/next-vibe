@@ -172,7 +172,8 @@ describe("AuthShell installer-managed navigation gating", () => {
     expect(html).toContain(t("backToHome"));
     expect(html).toContain(`/${locale}/threads`);
     expect(html).toContain(t("terms"));
-    expect(html.match(/translate="no"/g)).toHaveLength(3);
+    // Header, card and footer links; the card since a2c59c80e7.
+    expect(html.match(/translate="no"/g)).toHaveLength(4);
   });
 
   it("hides Back to chat only when hideBackToHome is true", () => {
@@ -196,7 +197,7 @@ describe("AuthShell installer-managed navigation gating", () => {
     dom.window.document.body.append(container);
     const legalLink = container.querySelector("a[href$='/story/privacy-policy']");
     expect(legalLink?.closest('[translate="no"]')).not.toBeNull();
-    expect(container.querySelectorAll('[translate="no"]')).toHaveLength(3);
+    expect(container.querySelectorAll('[translate="no"]')).toHaveLength(4);
 
     const globals = {
       window: dom.window,

@@ -13,7 +13,11 @@ describe("provider key catalog", () => {
       (meta) =>
         meta.module === "agent" &&
         /_(API_KEY|API_TOKEN)$/.test(meta.key) &&
-        !meta.key.startsWith("S3_"),
+        !meta.key.startsWith("S3_") &&
+        // Second key of a listed provider, for development instances only.
+        !meta.key.endsWith("_DEV_API_KEY") &&
+        // Failover of the hosted fetcher; self-hosted instances never use it.
+        meta.key !== "SCRAPINGBEE_API_KEY",
     ).map((meta) => meta.key);
     const listed = new Set(PROVIDER_KEYS.map((key) => key.envKey));
     expect(agentKeys.filter((key) => !listed.has(key))).toEqual([]);

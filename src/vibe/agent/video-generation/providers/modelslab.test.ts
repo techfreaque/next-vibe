@@ -33,6 +33,16 @@ const V7 = "https://modelslab.com/api/v7/video-fusion";
 const IMAGE = "https://example.com/frame.jpg";
 const VIDEO = "https://cdn.modelslab.example/v.mp4";
 
+// The provider answers from fetchImpl; only the key check reads this.
+let originalKey: typeof agentEnv.MODELSLAB_DEV_API_KEY;
+beforeEach(() => {
+  originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
+  agentEnv.MODELSLAB_DEV_API_KEY = "local-provider-fixture";
+});
+afterEach(() => {
+  agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
+});
+
 describe("buildModelsLabVideoRequest", () => {
   test("every ModelsLab video route in models.ts has a v7 spec", () => {
     // A providerModel without a spec falls back to the legacy v6 route, which
@@ -254,15 +264,6 @@ function fetchFrom(
 }
 
 describe("generateVideoWithModelsLab staging and submit failures", () => {
-  let originalKey: typeof agentEnv.MODELSLAB_DEV_API_KEY;
-  beforeEach(() => {
-    originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
-    agentEnv.MODELSLAB_DEV_API_KEY = "local-provider-fixture";
-  });
-  afterEach(() => {
-    agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
-  });
-
   test("an inline image is staged through base64_to_url before the v7 submit", async () => {
     const calls: string[] = [];
     let submitted: Record<string, string> | undefined;

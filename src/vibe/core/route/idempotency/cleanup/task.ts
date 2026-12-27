@@ -22,7 +22,7 @@ const idempotencyCleanupTask = createCronTask(definitions.POST, tools.POST, {
   id: "idempotency-cleanup",
   name: "cleanup.name",
   description: "cleanup.description",
-  schedule: CRON_SCHEDULE_HELPERS.hourlyAt(37),
+  schedule: CRON_SCHEDULE_HELPERS.hourlyAt(59),
   category: TaskCategory.MAINTENANCE,
   enabled: true,
   hidden: true,

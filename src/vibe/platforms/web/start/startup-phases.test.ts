@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 
 import {
   startStartupPhase,
@@ -7,6 +7,8 @@ import {
 } from "./startup-phases";
 
 test("records overlapping startup work and distinguishes in-flight phases", async () => {
+  // Phases are recorded in the first minute only; a test process may be older.
+  const uptime = spyOn(process, "uptime").mockReturnValue(1);
   const beganAt = Date.now();
   const finish = startStartupPhase("test-open");
   expect(startupPhasesDuring(beganAt, Date.now())).toEqual([
@@ -30,4 +32,5 @@ test("records overlapping startup work and distinguishes in-flight phases", asyn
     }),
   ]);
   expect(startupPhasesDuring(endedAt + 1, endedAt + 2)).toBeUndefined();
+  uptime.mockRestore();
 });

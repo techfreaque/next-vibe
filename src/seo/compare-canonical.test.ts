@@ -2,7 +2,10 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import * as envAvailability from "next-vibe/agent/env-availability";
 
-import { buildSitemapXml } from "@/_pages/_root/sitemap.xml/build-sitemap";
+import {
+  buildSitemapXml,
+  comparePairSitemapLocales,
+} from "@/_pages/_root/sitemap.xml/build-sitemap";
 import {
   canonicalComparisonPathForSlugs,
   FROZEN_COMPARISON_PAIRS,
@@ -108,12 +111,19 @@ describe("stable canonical comparison ordering", () => {
       expect(xml).toContain(`<loc>${expectedCanonical}</loc>`);
       expect(Object.keys(languages ?? {})).toContain("en-GB");
       expect(Object.keys(languages ?? {})).toContain("x-default");
+      // Every edition has an hreflang tag on the page; the sitemap lists the
+      // default and the editions people search for (6f2c8b40b2).
+      const listed = comparePairSitemapLocales(path);
+      expect(listed).toContain("en-GLOBAL");
       for (const [language, url] of Object.entries(languages ?? {})) {
         if (typeof url !== "string") {
           expect.unreachable(`Expected an absolute hreflang URL for ${language}`);
         }
-        expect(xml).toContain(`hreflang="${language}" href="${url}"`);
         expect(url).toEndWith(path);
+        const inSitemap = listed.some(
+          (locale) => url === `${base}/${locale}${path}`,
+        );
+        expect(xml.includes(`<loc>${url}</loc>`), url).toBe(inSitemap);
       }
       expect(xml).not.toContain(`/models/compare/${b}/${a}</loc>`);
     } finally {

@@ -209,26 +209,27 @@ describe("media provider adapters capture providerJobId", () => {
       () => undefined,
     );
     const recorded: string[] = [];
+    const outage = (): Response =>
+      Response.json(
+        {
+          error: {
+            message: "The server had an error while processing your request",
+            code: 502,
+          },
+        },
+        {
+          status: 502,
+          headers: { "x-request-id": "req-img-openrouter-502" },
+        },
+      );
     const result = await generateWithOpenRouter({
       providerModel: "black-forest-labs/flux.2-klein",
       prompt: "cube",
       logger: failedRequestLogger,
       locale,
       onProviderJobId: (id) => recorded.push(id),
-      fetchImpl: makeFetch([
-        Response.json(
-          {
-            error: {
-              message: "The server had an error while processing your request",
-              code: 502,
-            },
-          },
-          {
-            status: 502,
-            headers: { "x-request-id": "req-img-openrouter-502" },
-          },
-        ),
-      ]),
+      // A route without an alternative is asked twice.
+      fetchImpl: makeFetch([outage(), outage()]),
     });
 
     expect(result.success).toBe(false);
@@ -356,7 +357,7 @@ describe("media provider adapters capture providerJobId", () => {
           imageUrl: "",
           refusal: {
             kind: "contentPolicy",
-            message: expect.stringContaining("You were not charged"),
+            message: expect.stringContaining("No credits were charged"),
           },
         },
       });
