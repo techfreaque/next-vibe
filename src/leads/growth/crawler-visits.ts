@@ -108,6 +108,21 @@ export function crawlerPagePath(pathname: string): string | null {
   return LOCALIZED_PAGE_PATH.test(trimmed) ? trimmed : null;
 }
 
+function addVisits(state: CrawlerVisitBufferState, entry: BufferedBucket): void {
+  const key = `${entry.bucketHour.toISOString()}|${entry.botFamily}`;
+  const count = (state.pending.get(key)?.count ?? 0) + entry.count;
+  state.pending.set(key, { ...entry, count });
+}
+
+function addPageVisits(
+  state: CrawlerVisitBufferState,
+  entry: BufferedPageBucket,
+): void {
+  const key = `${entry.bucketDay.toISOString()}|${entry.path}`;
+  const count = (state.pendingPages.get(key)?.count ?? 0) + entry.count;
+  state.pendingPages.set(key, { ...entry, count });
+}
+
 /** Record one crawler document view (non-blocking, buffered). */
 export function recordVerifiedCrawlerVisit(
   botFamily: BotFamilyValue,
@@ -116,25 +131,15 @@ export function recordVerifiedCrawlerVisit(
   pathname?: string,
 ): void {
   const state = bufferState();
-  const bucketHour = truncateToUtcHour(at);
-  const key = `${bucketHour.toISOString()}|${botFamily}`;
-  const existing = state.pending.get(key);
-  if (existing) {
-    existing.count += 1;
-  } else {
-    state.pending.set(key, { bucketHour, botFamily, count: 1 });
-  }
+  addVisits(state, {
+    bucketHour: truncateToUtcHour(at),
+    botFamily,
+    count: 1,
+  });
 
   const path = pathname === undefined ? null : crawlerPagePath(pathname);
   if (path !== null) {
-    const bucketDay = truncateToUtcDay(at);
-    const pageKey = `${bucketDay.toISOString()}|${path}`;
-    const page = state.pendingPages.get(pageKey);
-    if (page) {
-      page.count += 1;
-    } else {
-      state.pendingPages.set(pageKey, { bucketDay, path, count: 1 });
-    }
+    addPageVisits(state, { bucketDay: truncateToUtcDay(at), path, count: 1 });
   }
 
   if (state.pending.size + state.pendingPages.size >= FLUSH_BATCH_THRESHOLD) {
@@ -218,9 +223,15 @@ async function writeHourlyBuckets(
         },
       });
   } catch (error) {
+    const failure = parseError(error);
+    const kept = wasNeverSent(failure);
+    if (kept) {
+      batch.forEach((entry) => addVisits(bufferState(), entry));
+    }
     logger?.warn("Failed to flush verified crawler visits", {
-      ...crawlerWriteFailure(parseError(error)),
+      ...crawlerWriteFailure(failure),
       buckets: batch.length,
+      kept,
     });
   }
 }
@@ -246,9 +257,15 @@ async function writePageBuckets(
         },
       });
   } catch (error) {
+    const failure = parseError(error);
+    const kept = wasNeverSent(failure);
+    if (kept) {
+      pages.forEach((entry) => addPageVisits(bufferState(), entry));
+    }
     logger?.warn("Failed to flush verified crawler page visits", {
-      ...crawlerWriteFailure(parseError(error)),
+      ...crawlerWriteFailure(failure),
       buckets: pages.length,
+      kept,
     });
   }
 }
@@ -272,6 +289,15 @@ async function prunePageBuckets(
       crawlerWriteFailure(parseError(error)),
     );
   }
+}
+
+/**
+ * No connection came free, so the counts never reached the database: they go
+ * back into the buffer for the next flush. Any other failure may have been
+ * written, and counting twice is worse than missing a view.
+ */
+function wasNeverSent(error: Error): boolean {
+  return checkoutTimeoutEvidence(error) !== undefined;
 }
 
 function crawlerWriteFailure(error: Error): {
