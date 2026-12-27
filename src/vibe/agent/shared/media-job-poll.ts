@@ -15,6 +15,7 @@
 
 import { MEDIA_JOB_SAFETY_BOUND_MS } from "./media-job-bound";
 import { pollDelay } from "./poll-delay";
+import { extractHeaderRequestId } from "./provider-job-id";
 
 export { MEDIA_JOB_SAFETY_BOUND_MS };
 
@@ -45,6 +46,24 @@ export class MediaJobPoll {
   /** Wall-clock time since the poll started. */
   get elapsedMs(): number {
     return Date.now() - this.startedAt;
+  }
+
+  /** Evidence for this HTTP response, even when a previous poll had an ID. */
+  receipt(response: Response): {
+    status: number;
+    providerRequestId: string | null;
+    polls: number;
+    elapsedMs: number;
+  } {
+    return {
+      status: response.status,
+      providerRequestId:
+        extractHeaderRequestId(response.headers)?.match(
+          /^[a-z0-9_.:-]{1,120}$/i,
+        )?.[0] ?? null,
+      polls: this.polls,
+      elapsedMs: this.elapsedMs,
+    };
   }
 
   /** Wait before the next poll; `delayMs` overrides the interval once. */

@@ -186,12 +186,17 @@ export async function generateMusicWithVenice(params: {
       last = res;
       if (!res.ok) {
         const message = readError(await res.text());
-        logger.error("[Venice Music] Retrieve failed", {
+        const receipt = {
+          ...jobPoll.receipt(res),
           providerModel,
+          providerJobId: queueId,
+        };
+        logger.error("[Venice Music] Retrieve failed", {
+          ...receipt,
           queueId,
-          status: res.status,
           message,
           poll,
+          occurrenceEvidence: receipt,
         });
         return fail({
           message: t("post.errors.externalServiceError", {

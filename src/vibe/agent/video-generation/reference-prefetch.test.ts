@@ -344,7 +344,7 @@ it.each([
       isVenice
         ? Response.json(
             { error: reason, ...(jobFailed && { credits_refunded: true }) },
-            { status: 422 },
+            { status: 422, headers: { "x-venice-request-id": "fixture-poll-422" } },
           )
         : Response.json({ status: "error", error: { message: reason } }),
     );
@@ -424,6 +424,12 @@ it.each([
         ).toMatchObject({
           status: 422,
           providerJobId: "fixture-venice-policy",
+          occurrenceEvidence: {
+            status: 422,
+            providerRequestId: "fixture-poll-422",
+            providerJobId: "fixture-venice-policy",
+            providerCreditsRefunded: jobFailed ? true : null,
+          },
         });
       }
     } finally {

@@ -558,13 +558,17 @@ export async function generateVideoWithVenice(params: {
           });
           continue;
         }
-        logger.error("[Venice Video] Retrieve failed", {
-          status: retrieveRes.status,
-          error: retrieveText.slice(0, 300),
+        const receipt = {
+          ...jobPoll.receipt(retrieveRes),
           providerModel: queueData.model ?? model,
-          providerJobId,
+          providerJobId: providerJobId ?? null,
           providerCreditsRefunded: providerRefund ?? null,
           ...pollEvidence,
+        };
+        logger.error("[Venice Video] Retrieve failed", {
+          ...receipt,
+          error: retrieveText.slice(0, 300),
+          occurrenceEvidence: receipt,
         });
         // Venice also uses 422 for a failed render. Its retrieve contract
         // returns a string error and a refund flag for these jobs. Keep
