@@ -87,6 +87,10 @@ export const leads = pgTable(
     passVersion: integer("pass_version").notNull().default(1),
     // When a pass of this visitor first came back from a browser.
     passSeenAt: timestamp("pass_seen_at"),
+    // Signing out gives the browser a new visitor. It continues this one: always
+    // the first of the row, never a chain. Figures count the first one only.
+    // No foreign key: every deleted lead would search the whole table for it.
+    continuesLeadId: uuid("continues_lead_id"),
 
     // Device / browser identity (latest, from user agent parsing)
     userAgent: text("user_agent"),

@@ -1,0 +1,1 @@
+ALTER TABLE "leads" ADD COLUMN "continues_lead_id" uuid;
