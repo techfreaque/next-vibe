@@ -3,11 +3,14 @@ import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 
 import { AI_RUN_ALIAS } from "../ai-stream/run/constants";
 import {
+  CORTEX_AUDIT_ALIAS,
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
   CORTEX_MKDIR_ALIAS,
   CORTEX_MOVE_ALIAS,
+  CORTEX_PIN_ALIAS,
+  CORTEX_PROTECT_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SEARCH_ALIAS,
   CORTEX_TREE_ALIAS,
@@ -130,7 +133,13 @@ describe("default skill media tools", () => {
 describe("default skill Cortex tools", () => {
   it("keeps report, editing and directory permissions distinct", () => {
     const publish = [CORTEX_LIST_ALIAS, CORTEX_READ_ALIAS, CORTEX_WRITE_ALIAS];
-    const edit = [...publish, CORTEX_EDIT_ALIAS];
+    const edit = [
+      ...publish,
+      CORTEX_EDIT_ALIAS,
+      CORTEX_PIN_ALIAS,
+      CORTEX_PROTECT_ALIAS,
+      CORTEX_AUDIT_ALIAS,
+    ];
     const organize = [...edit, CORTEX_MOVE_ALIAS, CORTEX_MKDIR_ALIAS, CORTEX_SEARCH_ALIAS];
     for (const [capability, aliases] of [
       ["publish", publish],
