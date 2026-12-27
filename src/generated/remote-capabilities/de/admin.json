@@ -150242,6 +150242,29 @@
           },
           "schemaType": "primitive"
         },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Verträge suchen",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "kind": {
           "type": "form_field",
           "fieldType": "select",
@@ -150434,17 +150457,271 @@
           },
           "schemaType": "primitive"
         },
-        "contracts": {
+        "kindCounts": {
           "type": "text",
-          "label": "Verträge",
+          "label": "Art",
+          "hidden": true,
           "schema": {
             "def": {
-              "type": "array",
-              "element": {
+              "type": "record",
+              "keyType": {
                 "def": {
-                  "type": "object",
-                  "shape": {
-                    "id": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.kind.customer": "enums.kind.customer",
+                    "enums.kind.vendor": "enums.kind.vendor"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.kind.customer": "enums.kind.customer",
+                  "enums.kind.vendor": "enums.kind.vendor"
+                },
+                "options": ["enums.kind.customer", "enums.kind.vendor"]
+              },
+              "valueType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "record",
+            "keyType": {
+              "def": {
+                "type": "enum",
+                "entries": {
+                  "enums.kind.customer": "enums.kind.customer",
+                  "enums.kind.vendor": "enums.kind.vendor"
+                }
+              },
+              "type": "enum",
+              "enum": {
+                "enums.kind.customer": "enums.kind.customer",
+                "enums.kind.vendor": "enums.kind.vendor"
+              },
+              "options": ["enums.kind.customer", "enums.kind.vendor"]
+            },
+            "valueType": {
+              "def": {
+                "type": "number",
+                "checks": [
+                  {
+                    "def": {
+                      "type": "number",
+                      "check": "number_format",
+                      "abort": false,
+                      "format": "safeint"
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  {}
+                ]
+              },
+              "type": "number",
+              "isFinite": true
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "contracts": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "id": {
+                "type": "text",
+                "label": "Verträge",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "contractNumber": {
+                "type": "text",
+                "label": "Nummer",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "title": {
+                "type": "text",
+                "label": "Bezeichnung",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "kind": {
+                "type": "badge",
+                "text": "fields.kind",
+                "options": [
+                  {
+                    "value": "enums.kind.customer",
+                    "label": "enums.kind.customer"
+                  },
+                  {
+                    "value": "enums.kind.vendor",
+                    "label": "enums.kind.vendor"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.kind.customer": "enums.kind.customer",
+                      "enums.kind.vendor": "enums.kind.vendor"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.kind.customer": "enums.kind.customer",
+                    "enums.kind.vendor": "enums.kind.vendor"
+                  },
+                  "options": ["enums.kind.customer", "enums.kind.vendor"]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "status": {
+                "type": "badge",
+                "text": "fields.status",
+                "options": [
+                  {
+                    "value": "enums.status.draft",
+                    "label": "enums.status.draft"
+                  },
+                  {
+                    "value": "enums.status.active",
+                    "label": "enums.status.active"
+                  },
+                  {
+                    "value": "enums.status.expired",
+                    "label": "enums.status.expired"
+                  },
+                  {
+                    "value": "enums.status.terminated",
+                    "label": "enums.status.terminated"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.status.draft": "enums.status.draft",
+                      "enums.status.active": "enums.status.active",
+                      "enums.status.expired": "enums.status.expired",
+                      "enums.status.terminated": "enums.status.terminated"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.status.draft": "enums.status.draft",
+                    "enums.status.active": "enums.status.active",
+                    "enums.status.expired": "enums.status.expired",
+                    "enums.status.terminated": "enums.status.terminated"
+                  },
+                  "options": [
+                    "enums.status.draft",
+                    "enums.status.active",
+                    "enums.status.expired",
+                    "enums.status.terminated"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "partnerId": {
+                "type": "text",
+                "label": "Verträge",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "partnerName": {
+                "type": "text",
+                "label": "Kunde oder Lieferant",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "projectId": {
+                "type": "text",
+                "label": "Verträge",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
                       "def": {
                         "type": "string",
                         "format": "uuid",
@@ -150453,209 +150730,154 @@
                         "pattern": {}
                       },
                       "type": "string"
-                    },
-                    "contractNumber": {
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "projectName": {
+                "type": "text",
+                "label": "Projekt",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
                       "def": {
                         "type": "string"
                       },
                       "type": "string"
-                    },
-                    "title": {
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "startDate": {
+                "type": "text",
+                "label": "Vertragsbeginn",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "endDate": {
+                "type": "text",
+                "label": "Vertragsende",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
                       "def": {
                         "type": "string"
                       },
                       "type": "string"
-                    },
-                    "kind": {
-                      "def": {
-                        "type": "enum",
-                        "entries": {
-                          "enums.kind.customer": "enums.kind.customer",
-                          "enums.kind.vendor": "enums.kind.vendor"
-                        }
-                      },
-                      "type": "enum",
-                      "enum": {
-                        "enums.kind.customer": "enums.kind.customer",
-                        "enums.kind.vendor": "enums.kind.vendor"
-                      },
-                      "options": ["enums.kind.customer", "enums.kind.vendor"]
-                    },
-                    "status": {
-                      "def": {
-                        "type": "enum",
-                        "entries": {
-                          "enums.status.draft": "enums.status.draft",
-                          "enums.status.active": "enums.status.active",
-                          "enums.status.expired": "enums.status.expired",
-                          "enums.status.terminated": "enums.status.terminated"
-                        }
-                      },
-                      "type": "enum",
-                      "enum": {
-                        "enums.status.draft": "enums.status.draft",
-                        "enums.status.active": "enums.status.active",
-                        "enums.status.expired": "enums.status.expired",
-                        "enums.status.terminated": "enums.status.terminated"
-                      },
-                      "options": [
-                        "enums.status.draft",
-                        "enums.status.active",
-                        "enums.status.expired",
-                        "enums.status.terminated"
-                      ]
-                    },
-                    "partnerId": {
-                      "def": {
-                        "type": "string",
-                        "format": "uuid",
-                        "check": "string_format",
-                        "abort": false,
-                        "pattern": {}
-                      },
-                      "type": "string"
-                    },
-                    "partnerName": {
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "noticeDeadline": {
+                "type": "text",
+                "label": "Kündigungsfrist endet",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
                       "def": {
                         "type": "string"
                       },
                       "type": "string"
-                    },
-                    "projectId": {
-                      "def": {
-                        "type": "nullable",
-                        "innerType": {
-                          "def": {
-                            "type": "string",
-                            "format": "uuid",
-                            "check": "string_format",
-                            "abort": false,
-                            "pattern": {}
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "nullable"
-                    },
-                    "projectName": {
-                      "def": {
-                        "type": "nullable",
-                        "innerType": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "nullable"
-                    },
-                    "startDate": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    "endDate": {
-                      "def": {
-                        "type": "nullable",
-                        "innerType": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "nullable"
-                    },
-                    "noticeDeadline": {
-                      "def": {
-                        "type": "nullable",
-                        "innerType": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "nullable"
-                    },
-                    "expiry": {
-                      "def": {
-                        "type": "enum",
-                        "entries": {
-                          "enums.expiry.openEnded": "enums.expiry.openEnded",
-                          "enums.expiry.running": "enums.expiry.running",
-                          "enums.expiry.actNow": "enums.expiry.actNow",
-                          "enums.expiry.noticePassed": "enums.expiry.noticePassed",
-                          "enums.expiry.ended": "enums.expiry.ended"
-                        }
-                      },
-                      "type": "enum",
-                      "enum": {
-                        "enums.expiry.openEnded": "enums.expiry.openEnded",
-                        "enums.expiry.running": "enums.expiry.running",
-                        "enums.expiry.actNow": "enums.expiry.actNow",
-                        "enums.expiry.noticePassed": "enums.expiry.noticePassed",
-                        "enums.expiry.ended": "enums.expiry.ended"
-                      },
-                      "options": [
-                        "enums.expiry.openEnded",
-                        "enums.expiry.running",
-                        "enums.expiry.actNow",
-                        "enums.expiry.noticePassed",
-                        "enums.expiry.ended"
-                      ]
-                    },
-                    "daysToNotice": {
-                      "def": {
-                        "type": "nullable",
-                        "innerType": {
-                          "def": {
-                            "type": "number",
-                            "checks": [
-                              {
-                                "def": {
-                                  "type": "number",
-                                  "check": "number_format",
-                                  "abort": false,
-                                  "format": "safeint"
-                                },
-                                "type": "number",
-                                "isFinite": true
-                              }
-                            ]
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        }
-                      },
-                      "type": "nullable"
-                    },
-                    "autoRenew": {
-                      "def": {
-                        "type": "boolean"
-                      },
-                      "type": "boolean"
-                    },
-                    "currency": {
-                      "def": {
-                        "type": "string"
-                      },
-                      "type": "string"
-                    },
-                    "totalValue": {
-                      "def": {
-                        "type": "nullable",
-                        "innerType": {
-                          "def": {
-                            "type": "string"
-                          },
-                          "type": "string"
-                        }
-                      },
-                      "type": "nullable"
-                    },
-                    "version": {
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "expiry": {
+                "type": "badge",
+                "text": "fields.expiry",
+                "options": [
+                  {
+                    "value": "enums.expiry.openEnded",
+                    "label": "enums.expiry.openEnded"
+                  },
+                  {
+                    "value": "enums.expiry.running",
+                    "label": "enums.expiry.running"
+                  },
+                  {
+                    "value": "enums.expiry.actNow",
+                    "label": "enums.expiry.actNow"
+                  },
+                  {
+                    "value": "enums.expiry.noticePassed",
+                    "label": "enums.expiry.noticePassed"
+                  },
+                  {
+                    "value": "enums.expiry.ended",
+                    "label": "enums.expiry.ended"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.expiry.openEnded": "enums.expiry.openEnded",
+                      "enums.expiry.running": "enums.expiry.running",
+                      "enums.expiry.actNow": "enums.expiry.actNow",
+                      "enums.expiry.noticePassed": "enums.expiry.noticePassed",
+                      "enums.expiry.ended": "enums.expiry.ended"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.expiry.openEnded": "enums.expiry.openEnded",
+                    "enums.expiry.running": "enums.expiry.running",
+                    "enums.expiry.actNow": "enums.expiry.actNow",
+                    "enums.expiry.noticePassed": "enums.expiry.noticePassed",
+                    "enums.expiry.ended": "enums.expiry.ended"
+                  },
+                  "options": [
+                    "enums.expiry.openEnded",
+                    "enums.expiry.running",
+                    "enums.expiry.actNow",
+                    "enums.expiry.noticePassed",
+                    "enums.expiry.ended"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "daysToNotice": {
+                "type": "text",
+                "label": "Verträge",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
                       "def": {
                         "type": "number",
                         "checks": [
@@ -150674,255 +150896,96 @@
                       "type": "number",
                       "isFinite": true
                     }
-                  }
+                  },
+                  "type": "nullable"
                 },
-                "type": "object"
-              }
-            },
-            "type": "array",
-            "element": {
-              "def": {
-                "type": "object",
-                "shape": {
-                  "id": {
-                    "def": {
-                      "type": "string",
-                      "format": "uuid",
-                      "check": "string_format",
-                      "abort": false,
-                      "pattern": {}
-                    },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "autoRenew": {
+                "type": "text",
+                "label": "Verlängert sich automatisch",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "currency": {
+                "type": "text",
+                "label": "Währung",
+                "schema": {
+                  "def": {
                     "type": "string"
                   },
-                  "contractNumber": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "title": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "kind": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "enums.kind.customer": "enums.kind.customer",
-                        "enums.kind.vendor": "enums.kind.vendor"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "enums.kind.customer": "enums.kind.customer",
-                      "enums.kind.vendor": "enums.kind.vendor"
-                    },
-                    "options": ["enums.kind.customer", "enums.kind.vendor"]
-                  },
-                  "status": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "enums.status.draft": "enums.status.draft",
-                        "enums.status.active": "enums.status.active",
-                        "enums.status.expired": "enums.status.expired",
-                        "enums.status.terminated": "enums.status.terminated"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "enums.status.draft": "enums.status.draft",
-                      "enums.status.active": "enums.status.active",
-                      "enums.status.expired": "enums.status.expired",
-                      "enums.status.terminated": "enums.status.terminated"
-                    },
-                    "options": [
-                      "enums.status.draft",
-                      "enums.status.active",
-                      "enums.status.expired",
-                      "enums.status.terminated"
-                    ]
-                  },
-                  "partnerId": {
-                    "def": {
-                      "type": "string",
-                      "format": "uuid",
-                      "check": "string_format",
-                      "abort": false,
-                      "pattern": {}
-                    },
-                    "type": "string"
-                  },
-                  "partnerName": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "projectId": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string",
-                          "format": "uuid",
-                          "check": "string_format",
-                          "abort": false,
-                          "pattern": {}
-                        },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "totalValue": {
+                "type": "text",
+                "label": "Vertragswert",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
                         "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  },
-                  "projectName": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  },
-                  "startDate": {
-                    "def": {
+                      },
                       "type": "string"
-                    },
-                    "type": "string"
+                    }
                   },
-                  "endDate": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  },
-                  "noticeDeadline": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  },
-                  "expiry": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "enums.expiry.openEnded": "enums.expiry.openEnded",
-                        "enums.expiry.running": "enums.expiry.running",
-                        "enums.expiry.actNow": "enums.expiry.actNow",
-                        "enums.expiry.noticePassed": "enums.expiry.noticePassed",
-                        "enums.expiry.ended": "enums.expiry.ended"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "enums.expiry.openEnded": "enums.expiry.openEnded",
-                      "enums.expiry.running": "enums.expiry.running",
-                      "enums.expiry.actNow": "enums.expiry.actNow",
-                      "enums.expiry.noticePassed": "enums.expiry.noticePassed",
-                      "enums.expiry.ended": "enums.expiry.ended"
-                    },
-                    "options": [
-                      "enums.expiry.openEnded",
-                      "enums.expiry.running",
-                      "enums.expiry.actNow",
-                      "enums.expiry.noticePassed",
-                      "enums.expiry.ended"
-                    ]
-                  },
-                  "daysToNotice": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "version": {
+                "type": "text",
+                "label": "Version",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
                         "def": {
                           "type": "number",
-                          "checks": [
-                            {
-                              "def": {
-                                "type": "number",
-                                "check": "number_format",
-                                "abort": false,
-                                "format": "safeint"
-                              },
-                              "type": "number",
-                              "isFinite": true
-                            }
-                          ]
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
                         },
                         "type": "number",
                         "isFinite": true
                       }
-                    },
-                    "type": "nullable"
+                    ]
                   },
-                  "autoRenew": {
-                    "def": {
-                      "type": "boolean"
-                    },
-                    "type": "boolean"
-                  },
-                  "currency": {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  "totalValue": {
-                    "def": {
-                      "type": "nullable",
-                      "innerType": {
-                        "def": {
-                          "type": "string"
-                        },
-                        "type": "string"
-                      }
-                    },
-                    "type": "nullable"
-                  },
-                  "version": {
-                    "def": {
-                      "type": "number",
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        }
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                }
-              },
-              "type": "object"
-            }
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
           },
+          "schemaType": "array",
           "usage": {
             "response": true
-          },
-          "schemaType": "primitive"
+          }
         }
       },
       "type": "custom-widget",
@@ -195457,6 +195520,288 @@
     "credits": 0
   },
   {
+    "toolName": "crm-activity-get",
+    "title": "Aktivität",
+    "titleShort": "Aktivität",
+    "description": "Anrufe, E-Mails, Termine und Aufgaben aus Ihrer gesamten Pipeline.",
+    "fields": {
+      "usage": {
+        "request": "urlPathParams",
+        "response": true
+      },
+      "children": {
+        "activityId": {
+          "type": "form_field",
+          "fieldType": "uuid",
+          "label": "Aktivität",
+          "description": "Die Aktivität.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "urlPathParams"
+          },
+          "schemaType": "primitive"
+        },
+        "activity": {
+          "type": "container",
+          "layoutType": "stacked",
+          "usage": {
+            "response": true
+          },
+          "children": {
+            "id": {
+              "type": "text",
+              "label": "ID",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "opportunityId": {
+              "type": "text",
+              "label": "Verkaufschance",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "kind": {
+              "type": "badge",
+              "label": "Art",
+              "enumOptions": [
+                {
+                  "value": "enums.activityKind.call",
+                  "label": "enums.activityKind.call"
+                },
+                {
+                  "value": "enums.activityKind.email",
+                  "label": "enums.activityKind.email"
+                },
+                {
+                  "value": "enums.activityKind.meeting",
+                  "label": "enums.activityKind.meeting"
+                },
+                {
+                  "value": "enums.activityKind.todo",
+                  "label": "enums.activityKind.todo"
+                }
+              ],
+              "schema": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.activityKind.call": "enums.activityKind.call",
+                    "enums.activityKind.email": "enums.activityKind.email",
+                    "enums.activityKind.meeting": "enums.activityKind.meeting",
+                    "enums.activityKind.todo": "enums.activityKind.todo"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.activityKind.call": "enums.activityKind.call",
+                  "enums.activityKind.email": "enums.activityKind.email",
+                  "enums.activityKind.meeting": "enums.activityKind.meeting",
+                  "enums.activityKind.todo": "enums.activityKind.todo"
+                },
+                "options": [
+                  "enums.activityKind.call",
+                  "enums.activityKind.email",
+                  "enums.activityKind.meeting",
+                  "enums.activityKind.todo"
+                ]
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "summary": {
+              "type": "text",
+              "label": "Betreff",
+              "schema": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "dueDate": {
+              "type": "text",
+              "fieldType": "date",
+              "label": "Fällig am",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "assignedUserId": {
+              "type": "text",
+              "label": "Zuständig",
+              "hidden": true,
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            },
+            "doneAt": {
+              "type": "text",
+              "label": "Erledigt am",
+              "schema": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              },
+              "usage": {
+                "response": true
+              },
+              "schemaType": "primitive"
+            }
+          },
+          "schemaType": "object"
+        },
+        "companyId": {
+          "type": "text",
+          "hidden": true,
+          "label": "Firma",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "note": {
+          "type": "text",
+          "label": "Notiz",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "assignedName": {
+          "type": "text",
+          "label": "Zuständig",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "crm",
+    "tags": ["CRM", "Aktivität"],
+    "aliases": ["crm-activity-get"],
+    "credits": 0
+  },
+  {
     "toolName": "crm-activity-update",
     "title": "Aktivität bearbeiten",
     "titleShort": "Bearbeiten",
@@ -195740,7 +196085,7 @@
         },
         "assignedUserId": {
           "type": "form_field",
-          "fieldType": "uuid",
+          "fieldType": "entity_picker",
           "label": "Zuständig",
           "description": "Firmenmitglied, das es erledigt. Leer heißt: Sie selbst.",
           "placeholder": "Mitglied wählen",
@@ -195767,6 +196112,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -196243,7 +196589,7 @@
         },
         "assignedUserId": {
           "type": "form_field",
-          "fieldType": "uuid",
+          "fieldType": "entity_picker",
           "label": "Zuständig",
           "description": "Firmenmitglied, das es erledigt. Leer heißt: Sie selbst.",
           "placeholder": "Mitglied wählen",
@@ -196270,6 +196616,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -205869,6 +206216,10 @@
               "label": "enums.recordType.product"
             },
             {
+              "value": "enums.recordType.company",
+              "label": "enums.recordType.company"
+            },
+            {
               "value": "enums.recordType.contact",
               "label": "enums.recordType.contact"
             },
@@ -205896,6 +206247,7 @@
                 "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
                 "enums.recordType.journalEntry": "enums.recordType.journalEntry",
                 "enums.recordType.product": "enums.recordType.product",
+                "enums.recordType.company": "enums.recordType.company",
                 "enums.recordType.contact": "enums.recordType.contact",
                 "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
                 "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -205911,6 +206263,7 @@
               "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
               "enums.recordType.journalEntry": "enums.recordType.journalEntry",
               "enums.recordType.product": "enums.recordType.product",
+              "enums.recordType.company": "enums.recordType.company",
               "enums.recordType.contact": "enums.recordType.contact",
               "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
               "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -205924,6 +206277,7 @@
               "enums.recordType.purchaseOrder",
               "enums.recordType.journalEntry",
               "enums.recordType.product",
+              "enums.recordType.company",
               "enums.recordType.contact",
               "enums.recordType.bankStatementLine",
               "enums.recordType.expenseReport",
@@ -206353,7 +206707,7 @@
     "toolName": "attachments",
     "title": "Dokumente",
     "titleShort": "Dokumente",
-    "description": "Alle Dateien an Rechnungen, Angeboten, Eingangsrechnungen, Aufträgen, Buchungssätzen, Produkten und Kontakten der Firma.",
+    "description": "Dateien des Unternehmens und Anhänge zu seinen Datensätzen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -206423,6 +206777,10 @@
               "label": "enums.recordType.product"
             },
             {
+              "value": "enums.recordType.company",
+              "label": "enums.recordType.company"
+            },
+            {
               "value": "enums.recordType.contact",
               "label": "enums.recordType.contact"
             },
@@ -206453,6 +206811,7 @@
                     "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
                     "enums.recordType.journalEntry": "enums.recordType.journalEntry",
                     "enums.recordType.product": "enums.recordType.product",
+                    "enums.recordType.company": "enums.recordType.company",
                     "enums.recordType.contact": "enums.recordType.contact",
                     "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
                     "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -206468,6 +206827,7 @@
                   "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
                   "enums.recordType.journalEntry": "enums.recordType.journalEntry",
                   "enums.recordType.product": "enums.recordType.product",
+                  "enums.recordType.company": "enums.recordType.company",
                   "enums.recordType.contact": "enums.recordType.contact",
                   "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
                   "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -206481,6 +206841,7 @@
                   "enums.recordType.purchaseOrder",
                   "enums.recordType.journalEntry",
                   "enums.recordType.product",
+                  "enums.recordType.company",
                   "enums.recordType.contact",
                   "enums.recordType.bankStatementLine",
                   "enums.recordType.expenseReport",
@@ -207105,6 +207466,10 @@
                     "label": "enums.recordType.product"
                   },
                   {
+                    "value": "enums.recordType.company",
+                    "label": "enums.recordType.company"
+                  },
+                  {
                     "value": "enums.recordType.contact",
                     "label": "enums.recordType.contact"
                   },
@@ -207132,6 +207497,7 @@
                       "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
                       "enums.recordType.journalEntry": "enums.recordType.journalEntry",
                       "enums.recordType.product": "enums.recordType.product",
+                      "enums.recordType.company": "enums.recordType.company",
                       "enums.recordType.contact": "enums.recordType.contact",
                       "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
                       "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -207147,6 +207513,7 @@
                     "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
                     "enums.recordType.journalEntry": "enums.recordType.journalEntry",
                     "enums.recordType.product": "enums.recordType.product",
+                    "enums.recordType.company": "enums.recordType.company",
                     "enums.recordType.contact": "enums.recordType.contact",
                     "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
                     "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -207160,6 +207527,7 @@
                     "enums.recordType.purchaseOrder",
                     "enums.recordType.journalEntry",
                     "enums.recordType.product",
+                    "enums.recordType.company",
                     "enums.recordType.contact",
                     "enums.recordType.bankStatementLine",
                     "enums.recordType.expenseReport",
@@ -207298,6 +207666,21 @@
               "isEvidence": {
                 "type": "text",
                 "label": "Buchungsbeleg",
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canDelete": {
+                "type": "text",
+                "label": "Löschen",
+                "hidden": true,
                 "schema": {
                   "def": {
                     "type": "boolean"
@@ -207599,9 +207982,9 @@
   },
   {
     "toolName": "attachment-upload",
-    "title": "Datei anhängen",
-    "titleShort": "Datei anhängen",
-    "description": "Hängen Sie eine Datei an eine Rechnung, ein Angebot, eine Eingangsrechnung, einen Auftrag, einen Buchungssatz, ein Produkt, einen Kontakt oder eine Kontoauszugsposition.",
+    "title": "Datei hochladen",
+    "titleShort": "Datei hochladen",
+    "description": "Laden Sie eine Unternehmensdatei hoch oder hängen Sie sie an einen Datensatz an.",
     "fields": {
       "usage": {
         "request": "data",
@@ -207665,6 +208048,10 @@
               "label": "enums.recordType.product"
             },
             {
+              "value": "enums.recordType.company",
+              "label": "enums.recordType.company"
+            },
+            {
               "value": "enums.recordType.contact",
               "label": "enums.recordType.contact"
             },
@@ -207683,48 +208070,57 @@
           ],
           "schema": {
             "def": {
-              "type": "enum",
-              "entries": {
-                "enums.recordType.invoice": "enums.recordType.invoice",
-                "enums.recordType.estimate": "enums.recordType.estimate",
-                "enums.recordType.bill": "enums.recordType.bill",
-                "enums.recordType.salesOrder": "enums.recordType.salesOrder",
-                "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
-                "enums.recordType.journalEntry": "enums.recordType.journalEntry",
-                "enums.recordType.product": "enums.recordType.product",
-                "enums.recordType.contact": "enums.recordType.contact",
-                "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-                "enums.recordType.expenseReport": "enums.recordType.expenseReport",
-                "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.recordType.invoice": "enums.recordType.invoice",
+                    "enums.recordType.estimate": "enums.recordType.estimate",
+                    "enums.recordType.bill": "enums.recordType.bill",
+                    "enums.recordType.salesOrder": "enums.recordType.salesOrder",
+                    "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
+                    "enums.recordType.journalEntry": "enums.recordType.journalEntry",
+                    "enums.recordType.product": "enums.recordType.product",
+                    "enums.recordType.company": "enums.recordType.company",
+                    "enums.recordType.contact": "enums.recordType.contact",
+                    "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
+                    "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                    "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.recordType.invoice": "enums.recordType.invoice",
+                  "enums.recordType.estimate": "enums.recordType.estimate",
+                  "enums.recordType.bill": "enums.recordType.bill",
+                  "enums.recordType.salesOrder": "enums.recordType.salesOrder",
+                  "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
+                  "enums.recordType.journalEntry": "enums.recordType.journalEntry",
+                  "enums.recordType.product": "enums.recordType.product",
+                  "enums.recordType.company": "enums.recordType.company",
+                  "enums.recordType.contact": "enums.recordType.contact",
+                  "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
+                  "enums.recordType.expenseReport": "enums.recordType.expenseReport",
+                  "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
+                },
+                "options": [
+                  "enums.recordType.invoice",
+                  "enums.recordType.estimate",
+                  "enums.recordType.bill",
+                  "enums.recordType.salesOrder",
+                  "enums.recordType.purchaseOrder",
+                  "enums.recordType.journalEntry",
+                  "enums.recordType.product",
+                  "enums.recordType.company",
+                  "enums.recordType.contact",
+                  "enums.recordType.bankStatementLine",
+                  "enums.recordType.expenseReport",
+                  "enums.recordType.vendorCredit"
+                ]
               }
             },
-            "type": "enum",
-            "enum": {
-              "enums.recordType.invoice": "enums.recordType.invoice",
-              "enums.recordType.estimate": "enums.recordType.estimate",
-              "enums.recordType.bill": "enums.recordType.bill",
-              "enums.recordType.salesOrder": "enums.recordType.salesOrder",
-              "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
-              "enums.recordType.journalEntry": "enums.recordType.journalEntry",
-              "enums.recordType.product": "enums.recordType.product",
-              "enums.recordType.contact": "enums.recordType.contact",
-              "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport": "enums.recordType.expenseReport",
-              "enums.recordType.vendorCredit": "enums.recordType.vendorCredit"
-            },
-            "options": [
-              "enums.recordType.invoice",
-              "enums.recordType.estimate",
-              "enums.recordType.bill",
-              "enums.recordType.salesOrder",
-              "enums.recordType.purchaseOrder",
-              "enums.recordType.journalEntry",
-              "enums.recordType.product",
-              "enums.recordType.contact",
-              "enums.recordType.bankStatementLine",
-              "enums.recordType.expenseReport",
-              "enums.recordType.vendorCredit"
-            ]
+            "type": "default"
           },
           "includeInCacheKey": true,
           "usage": {
@@ -207739,13 +208135,19 @@
           "description": "ID der Rechnung, des Auftrags, des Buchungssatzes, des Produkts oder des Kontakts.",
           "schema": {
             "def": {
-              "type": "string",
-              "format": "uuid",
-              "check": "string_format",
-              "abort": false,
-              "pattern": {}
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
             },
-            "type": "string"
+            "type": "optional"
           },
           "includeInCacheKey": true,
           "usage": {
@@ -207987,6 +208389,10 @@
               "label": "enums.recordType.product"
             },
             {
+              "value": "enums.recordType.company",
+              "label": "enums.recordType.company"
+            },
+            {
               "value": "enums.recordType.contact",
               "label": "enums.recordType.contact"
             },
@@ -208014,6 +208420,7 @@
                 "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
                 "enums.recordType.journalEntry": "enums.recordType.journalEntry",
                 "enums.recordType.product": "enums.recordType.product",
+                "enums.recordType.company": "enums.recordType.company",
                 "enums.recordType.contact": "enums.recordType.contact",
                 "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
                 "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -208029,6 +208436,7 @@
               "enums.recordType.purchaseOrder": "enums.recordType.purchaseOrder",
               "enums.recordType.journalEntry": "enums.recordType.journalEntry",
               "enums.recordType.product": "enums.recordType.product",
+              "enums.recordType.company": "enums.recordType.company",
               "enums.recordType.contact": "enums.recordType.contact",
               "enums.recordType.bankStatementLine": "enums.recordType.bankStatementLine",
               "enums.recordType.expenseReport": "enums.recordType.expenseReport",
@@ -208042,6 +208450,7 @@
               "enums.recordType.purchaseOrder",
               "enums.recordType.journalEntry",
               "enums.recordType.product",
+              "enums.recordType.company",
               "enums.recordType.contact",
               "enums.recordType.bankStatementLine",
               "enums.recordType.expenseReport",
@@ -270706,6 +271115,21 @@
                 },
                 "schemaType": "primitive"
               },
+              "canEdit": {
+                "type": "text",
+                "label": "Bearbeiten",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "isActive": {
                 "type": "text",
                 "label": "Aktiv",
@@ -271399,6 +271823,156 @@
               }
             },
             "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "workWeek": {
+          "type": "text",
+          "label": "Reguläre Arbeitstage",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.workWeekday.monday": "enums.workWeekday.monday",
+                        "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                        "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                        "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                        "enums.workWeekday.friday": "enums.workWeekday.friday",
+                        "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                        "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.workWeekday.monday": "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday": "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                    },
+                    "options": [
+                      "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday"
+                    ]
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.workWeekday.monday": "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday": "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.workWeekday.monday": "enums.workWeekday.monday",
+                    "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                    "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                    "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                    "enums.workWeekday.friday": "enums.workWeekday.friday",
+                    "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                    "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                  },
+                  "options": [
+                    "enums.workWeekday.monday",
+                    "enums.workWeekday.tuesday",
+                    "enums.workWeekday.wednesday",
+                    "enums.workWeekday.thursday",
+                    "enums.workWeekday.friday",
+                    "enums.workWeekday.saturday",
+                    "enums.workWeekday.sunday"
+                  ]
+                }
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "extraWorkDays": {
+          "type": "text",
+          "label": "Zusätzliche Schichten",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "format": "date",
+                "check": "string_format",
+                "pattern": {}
+              },
+              "type": "string"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "daysOff": {
+          "type": "text",
+          "label": "Geplante freie Tage",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "string",
+                  "format": "date",
+                  "check": "string_format",
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "string",
+                "format": "date",
+                "check": "string_format",
+                "pattern": {}
+              },
+              "type": "string"
+            }
           },
           "usage": {
             "response": true
@@ -272474,10 +273048,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Arbeitsland",
-          "description": "Zweistelliger Ländercode, z. B. DE.",
-          "placeholder": "DE",
+          "description": "Wählen Sie das Land, in dem die Person arbeitet.",
+          "placeholder": "Land auswählen",
           "columns": 4,
           "schema": {
             "def": {
@@ -272488,6 +273062,205 @@
                   "checks": [{}, {}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "workWeek": {
+          "type": "form_field",
+          "fieldType": "multiselect",
+          "label": "Reguläre Arbeitstage",
+          "description": "Wählen Sie die üblichen Arbeitstage. Wenn Sie alle abwählen, zählen nur einzeln eingetragene Schichten.",
+          "options": [
+            {
+              "value": "enums.workWeekday.monday",
+              "label": "enums.workWeekday.monday"
+            },
+            {
+              "value": "enums.workWeekday.tuesday",
+              "label": "enums.workWeekday.tuesday"
+            },
+            {
+              "value": "enums.workWeekday.wednesday",
+              "label": "enums.workWeekday.wednesday"
+            },
+            {
+              "value": "enums.workWeekday.thursday",
+              "label": "enums.workWeekday.thursday"
+            },
+            {
+              "value": "enums.workWeekday.friday",
+              "label": "enums.workWeekday.friday"
+            },
+            {
+              "value": "enums.workWeekday.saturday",
+              "label": "enums.workWeekday.saturday"
+            },
+            {
+              "value": "enums.workWeekday.sunday",
+              "label": "enums.workWeekday.sunday"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.workWeekday.monday": "enums.workWeekday.monday",
+                        "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                        "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                        "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                        "enums.workWeekday.friday": "enums.workWeekday.friday",
+                        "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                        "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.workWeekday.monday": "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday": "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                    },
+                    "options": [
+                      "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday"
+                    ]
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.workWeekday.monday": "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday": "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.workWeekday.monday": "enums.workWeekday.monday",
+                    "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                    "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                    "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                    "enums.workWeekday.friday": "enums.workWeekday.friday",
+                    "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                    "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                  },
+                  "options": [
+                    "enums.workWeekday.monday",
+                    "enums.workWeekday.tuesday",
+                    "enums.workWeekday.wednesday",
+                    "enums.workWeekday.thursday",
+                    "enums.workWeekday.friday",
+                    "enums.workWeekday.saturday",
+                    "enums.workWeekday.sunday"
+                  ]
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "extraWorkDays": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Zusätzliche Schichten",
+          "description": "Tragen Sie die Arbeitstage ein, die vom regulären Wochenplan abweichen.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "date",
+                      "check": "string_format",
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "daysOff": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Geplante freie Tage",
+          "description": "Tragen Sie freie Tage ein, auch arbeitsfreie Feiertage.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "date",
+                      "check": "string_format",
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -273371,10 +274144,10 @@
         },
         "country": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "country_select",
           "label": "Arbeitsland",
-          "description": "Zweistelliger Ländercode, z. B. DE.",
-          "placeholder": "DE",
+          "description": "Wählen Sie das Land, in dem die Person arbeitet.",
+          "placeholder": "Land auswählen",
           "columns": 4,
           "schema": {
             "def": {
@@ -273385,6 +274158,205 @@
                   "checks": [{}, {}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "workWeek": {
+          "type": "form_field",
+          "fieldType": "multiselect",
+          "label": "Reguläre Arbeitstage",
+          "description": "Wählen Sie die üblichen Arbeitstage. Wenn Sie alle abwählen, zählen nur einzeln eingetragene Schichten.",
+          "options": [
+            {
+              "value": "enums.workWeekday.monday",
+              "label": "enums.workWeekday.monday"
+            },
+            {
+              "value": "enums.workWeekday.tuesday",
+              "label": "enums.workWeekday.tuesday"
+            },
+            {
+              "value": "enums.workWeekday.wednesday",
+              "label": "enums.workWeekday.wednesday"
+            },
+            {
+              "value": "enums.workWeekday.thursday",
+              "label": "enums.workWeekday.thursday"
+            },
+            {
+              "value": "enums.workWeekday.friday",
+              "label": "enums.workWeekday.friday"
+            },
+            {
+              "value": "enums.workWeekday.saturday",
+              "label": "enums.workWeekday.saturday"
+            },
+            {
+              "value": "enums.workWeekday.sunday",
+              "label": "enums.workWeekday.sunday"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.workWeekday.monday": "enums.workWeekday.monday",
+                        "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                        "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                        "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                        "enums.workWeekday.friday": "enums.workWeekday.friday",
+                        "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                        "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.workWeekday.monday": "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday": "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                    },
+                    "options": [
+                      "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday"
+                    ]
+                  },
+                  "checks": [{}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.workWeekday.monday": "enums.workWeekday.monday",
+                      "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                      "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                      "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                      "enums.workWeekday.friday": "enums.workWeekday.friday",
+                      "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                      "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.workWeekday.monday": "enums.workWeekday.monday",
+                    "enums.workWeekday.tuesday": "enums.workWeekday.tuesday",
+                    "enums.workWeekday.wednesday": "enums.workWeekday.wednesday",
+                    "enums.workWeekday.thursday": "enums.workWeekday.thursday",
+                    "enums.workWeekday.friday": "enums.workWeekday.friday",
+                    "enums.workWeekday.saturday": "enums.workWeekday.saturday",
+                    "enums.workWeekday.sunday": "enums.workWeekday.sunday"
+                  },
+                  "options": [
+                    "enums.workWeekday.monday",
+                    "enums.workWeekday.tuesday",
+                    "enums.workWeekday.wednesday",
+                    "enums.workWeekday.thursday",
+                    "enums.workWeekday.friday",
+                    "enums.workWeekday.saturday",
+                    "enums.workWeekday.sunday"
+                  ]
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "extraWorkDays": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Zusätzliche Schichten",
+          "description": "Tragen Sie die Arbeitstage ein, die vom regulären Wochenplan abweichen.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "date",
+                      "check": "string_format",
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "daysOff": {
+          "type": "form_field",
+          "fieldType": "text_array",
+          "label": "Geplante freie Tage",
+          "description": "Tragen Sie freie Tage ein, auch arbeitsfreie Feiertage.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "date",
+                      "check": "string_format",
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "date",
+                    "check": "string_format",
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -276943,13 +277915,101 @@
           "type": "form_field",
           "fieldType": "date",
           "label": "Ende",
-          "description": "Letzter freier Tag. Für einen einzelnen Tag gleich dem ersten.",
+          "description": "Letzter freier Tag. Bei einem einzelnen freien Tag leer lassen.",
           "columns": 6,
           "schema": {
             "def": {
-              "type": "pipe",
-              "in": {
+              "type": "optional",
+              "innerType": {
                 "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
                   "type": "union",
                   "options": [
                     {
@@ -276975,97 +278035,15 @@
                     }
                   ]
                 },
-                "type": "union",
-                "options": [
-                  {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
+                "out": {
+                  "def": {
+                    "type": "transform"
                   },
-                  {
-                    "def": {
-                      "type": "date"
-                    },
-                    "type": "date"
-                  },
-                  {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": []
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                ]
-              },
-              "out": {
-                "def": {
                   "type": "transform"
-                },
-                "type": "transform"
+                }
               }
             },
-            "type": "pipe",
-            "in": {
-              "def": {
-                "type": "union",
-                "options": [
-                  {
-                    "def": {
-                      "type": "string"
-                    },
-                    "type": "string"
-                  },
-                  {
-                    "def": {
-                      "type": "date"
-                    },
-                    "type": "date"
-                  },
-                  {
-                    "def": {
-                      "type": "number",
-                      "coerce": true,
-                      "checks": []
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                ]
-              },
-              "type": "union",
-              "options": [
-                {
-                  "def": {
-                    "type": "string"
-                  },
-                  "type": "string"
-                },
-                {
-                  "def": {
-                    "type": "date"
-                  },
-                  "type": "date"
-                },
-                {
-                  "def": {
-                    "type": "number",
-                    "coerce": true,
-                    "checks": []
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              ]
-            },
-            "out": {
-              "def": {
-                "type": "transform"
-              },
-              "type": "transform"
-            }
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -279244,6 +280222,21 @@
                 },
                 "schemaType": "primitive"
               },
+              "canEdit": {
+                "type": "text",
+                "label": "Bearbeiten",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "boolean"
+                  },
+                  "type": "boolean"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "isActive": {
                 "type": "text",
                 "label": "Aktiv",
@@ -280427,7 +281420,7 @@
     "toolName": "inventory-digital-stock",
     "title": "Digitaler Bestand",
     "titleShort": "Digitaler Bestand",
-    "description": "Guthaben bei jedem KI-Anbieter als Lagerbestand: Stand, Wert, Meldebestand sowie Aufladungen und Verbrauch je Monat. Dazu die Tarife und Pakete, die Sie verkaufen, mit verkauften Stück.",
+    "description": "Anbieterguthaben und Verkäufe digitaler Produkte dieses Unternehmens im Überblick.",
     "fields": {
       "usage": {
         "request": "data",
@@ -554147,7 +555140,7 @@
           "type": "form_field",
           "fieldType": "date",
           "label": "Datum",
-          "description": "Tag, an dem gearbeitet wurde. Leer bedeutet heute.",
+          "description": "Leer lassen, um das bisherige Datum beizubehalten.",
           "columns": 3,
           "schema": {
             "def": {
@@ -593906,11 +594899,17 @@
                         },
                         "unitPrice": {
                           "def": {
-                            "type": "number",
-                            "checks": [{}, {}]
+                            "type": "optional",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": [{}, {}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
                           },
-                          "type": "number",
-                          "isFinite": true
+                          "type": "optional"
                         },
                         "discountPercent": {
                           "def": {
@@ -593984,11 +594983,17 @@
                       },
                       "unitPrice": {
                         "def": {
-                          "type": "number",
-                          "checks": [{}, {}]
+                          "type": "optional",
+                          "innerType": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
                         },
-                        "type": "number",
-                        "isFinite": true
+                        "type": "optional"
                       },
                       "discountPercent": {
                         "def": {
@@ -628612,7 +629617,7 @@
             },
             "dueSoonCount": {
               "type": "text",
-              "label": "Bald fällig (<=14T)",
+              "label": "Bald fällig",
               "schema": {
                 "def": {
                   "type": "number",
@@ -1131386,6 +1132391,30 @@
                             "pattern": {}
                           },
                           "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "hiddenMenuRoutes": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
                         }
                       },
                       "type": "optional"

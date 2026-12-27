@@ -111142,6 +111142,30 @@
                       },
                       "type": "optional"
                     },
+                    "hiddenMenuRoutes": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "selfOnly": {
                       "def": {
                         "type": "boolean"

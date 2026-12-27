@@ -240,7 +240,7 @@ export const API_ROUTE_INDEX: ReadonlyArray<readonly [string, string]> = [
   ["credits/public-cap/funnel/notify", "POST"],
   ["credits/purchase", "POST"],
   ["crm/activity/[activityId]/done", "POST"],
-  ["crm/activity/[activityId]/update", "PATCH"],
+  ["crm/activity/[activityId]/update", "GET,PATCH,POST"],
   ["crm/activity/create", "POST"],
   ["crm/activity/list", "GET,POST"],
   ["crm/opportunity/[opportunityId]/get", "GET,POST"],
