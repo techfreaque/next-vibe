@@ -37,7 +37,6 @@ import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-st
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { SubscriptionStatus } from "@/subscription/enum";
-import { SubscriptionRepository } from "@/subscription/repository";
 
 import { navItems } from "../story/_components/nav/nav-constants";
 import { SITE_FOOTER_ID } from "./constants";
@@ -98,9 +97,11 @@ export async function tanstackLoader({
     // on every page view of every subscriber.
     const [subscriptionResponse, userProfileResponse, ownNewsletterStatus] =
       await Promise.all([
-        SubscriptionRepository.getSubscription(user.id, logger, locale, {
-          syncWithProvider: false,
-        }),
+        import("@/subscription/repository").then(({ SubscriptionRepository }) =>
+          SubscriptionRepository.getSubscription(user.id, logger, locale, {
+            syncWithProvider: false,
+          }),
+        ),
         UserRepository.getUserById(
           user.id,
           UserDetailLevel.STANDARD,

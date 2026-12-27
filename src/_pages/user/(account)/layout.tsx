@@ -22,7 +22,6 @@ import { NewsletterStatusProvider } from "@/newsletter/_components/newsletter-st
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { NewsletterStatusRepository } from "@/newsletter/status/repository";
 import { SubscriptionStatus } from "@/subscription/enum";
-import { SubscriptionRepository } from "@/subscription/repository";
 
 import { accountNavItems } from "../_components/account-nav-items";
 
@@ -58,9 +57,11 @@ export async function tanstackLoader({
     // DB state only: webhooks keep it current. A live Stripe check here ran
     // on every page view of every subscriber.
     const [subscriptionResponse, userProfileResponse] = await Promise.all([
-      SubscriptionRepository.getSubscription(user.id, logger, locale, {
-        syncWithProvider: false,
-      }),
+      import("@/subscription/repository").then(({ SubscriptionRepository }) =>
+        SubscriptionRepository.getSubscription(user.id, logger, locale, {
+          syncWithProvider: false,
+        }),
+      ),
       UserRepository.getUserById(
         user.id,
         UserDetailLevel.STANDARD,
