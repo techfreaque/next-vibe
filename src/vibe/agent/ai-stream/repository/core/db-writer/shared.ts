@@ -289,30 +289,6 @@ export function noteThreadGoneWrite(
  */
 export const THROTTLE_MS = coreEnv.NODE_ENV === Environment.TEST ? 0 : 300;
 
-/** Map a MIME type to an uploads mount type folder */
-export function getMimeTypeFolder(mimeType: string): string {
-  if (mimeType.startsWith("image/")) {
-    return "images";
-  }
-  if (mimeType.startsWith("audio/")) {
-    return "audio";
-  }
-  if (mimeType.startsWith("video/")) {
-    return "video";
-  }
-  if (
-    mimeType.startsWith("text/") ||
-    mimeType === "application/pdf" ||
-    mimeType.startsWith("application/vnd.") ||
-    mimeType === "application/json" ||
-    mimeType === "application/xml" ||
-    mimeType === "application/msword"
-  ) {
-    return "documents";
-  }
-  return "other";
-}
-
 /**
  * Build thin thread content for cortex embedding.
  * Only title + tags + preview - no message content duplication.

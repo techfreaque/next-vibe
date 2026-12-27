@@ -15,10 +15,14 @@
 import "server-only";
 
 import { and, eq, isNull, like, or } from "drizzle-orm";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -27,8 +31,9 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "../../ai-stream/testing/e2e-credit-user";
-import { chatFolders, chatThreads } from "../../chat/db";
-import { ThreadStatus } from "../../chat/enum";
+import { syncUploadEmbedding } from "../../ai-stream/repository/core/db-writer/embedding-sync";
+import { chatFolders, chatMessages, chatThreads } from "../../chat/db";
+import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
 import { cortexNodes } from "../db";
@@ -36,6 +41,7 @@ import { embedNodeNow } from "../embeddings/auto-embed";
 import * as embeddingService from "../embeddings/service";
 import { upsertVirtualNode } from "../embeddings/sync-virtual";
 import { CortexNodeType } from "../enum";
+import { indexLiveRoot } from "../workspace-index";
 import writeEndpoint from "../write/definition";
 import searchEndpoint from "./definition";
 
@@ -53,6 +59,7 @@ const SKILL_SLUG = "cortex-search-test-skill-zxq";
  */
 const THREAD_TOKEN = "zxqthreadtoken";
 const THREAD_TITLE = `Cortex Search ${THREAD_TOKEN} Thread`;
+const UPLOAD_TOKEN = "zxquploadtoken";
 
 /**
  * Both search modes exercise the real database. The provider stub supplies
@@ -208,7 +215,7 @@ describe("Cortex Search E2E", () => {
     const provider = vi.spyOn(embeddingService, "generateEmbeddingWithCost");
     provider.mockImplementation((text) =>
       Promise.resolve(
-        text.includes(THREAD_TOKEN)
+        text.includes(THREAD_TOKEN) || text.includes(UPLOAD_TOKEN)
           ? { embedding, costUsd: 0, reportedCostUsd: 0, fallbackCostUsd: 0 }
           : null,
       ),
@@ -645,6 +652,98 @@ describe("Cortex Search E2E", () => {
         ]);
         expect(hits[0]?.excerpt.trim()).not.toBe("");
       }
+    },
+    SEARCH_TIMEOUT,
+  );
+
+  it(
+    "finds an uploaded file under the path the listings show, whatever its name",
+    async () => {
+      const [chat] = await db
+        .insert(chatThreads)
+        .values({
+          userId: user.id,
+          title: "Files",
+          rootFolderId: DefaultFolderId.PRIVATE,
+          status: ThreadStatus.ACTIVE,
+        })
+        .returning({ id: chatThreads.id });
+      if (!chat) {
+        expect.unreachable("no chat");
+      }
+      const attachments = [
+        { filename: `${UPLOAD_TOKEN}.png`, mimeType: "image/png" },
+        {
+          filename: `${UPLOAD_TOKEN} Plan (v2).DOCX`,
+          mimeType:
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        },
+        {
+          filename: `${UPLOAD_TOKEN} slides.odp`,
+          mimeType: "application/vnd.oasis.opendocument.presentation",
+        },
+      ];
+      await db.insert(chatMessages).values({
+        threadId: chat.id,
+        role: ChatMessageRole.USER,
+        content: "",
+        metadata: {
+          attachments: attachments.map((file) => ({
+            ...file,
+            id: crypto.randomUUID(),
+            url: `https://example.com/${encodeURIComponent(file.filename)}`,
+            size: 1,
+          })),
+        },
+      });
+      const find = async (): Promise<string[]> => {
+        const res = await sendTestRequest({
+          toolExecutionContext: undefined,
+          endpoint: searchEndpoint.GET,
+          data: { query: UPLOAD_TOKEN, path: "/uploads", maxResults: 10 },
+          user,
+        });
+        return res.success
+          ? res.data.results.map((hit) => hit.resultPath).toSorted()
+          : [res.message];
+      };
+      const listed = (
+        await indexLiveRoot(user.id, "/uploads", [chat.id])
+      ).entries
+        .filter((entry) => entry.nodeType === "file")
+        .map((entry) => entry.path)
+        .toSorted();
+      expect(listed).toHaveLength(3);
+
+      await syncUploadEmbedding(
+        user.id,
+        chat.id,
+        attachments,
+        makeHeadlessContext(undefined, undefined, "UTC"),
+        createEndpointLogger(false, "en-US"),
+      );
+      const written = await db
+        .select({ id: cortexNodes.id, path: cortexNodes.path })
+        .from(cortexNodes)
+        .where(
+          and(
+            eq(cortexNodes.userId, user.id),
+            like(cortexNodes.path, "/uploads/%"),
+          ),
+        );
+      expect(written.map((row) => row.path).toSorted()).toEqual(listed);
+      for (const row of written) {
+        await embedNodeNow(row.id, row.path, UPLOAD_TOKEN);
+      }
+      expect(await find()).toEqual(listed);
+
+      // Rows of earlier releases spelled the file name with its dot.
+      const [image] = written.filter((row) => row.path.includes("/images/"));
+      await db
+        .update(cortexNodes)
+        .set({ path: image.path.replace(/-png\.md$/, ".png.md") })
+        .where(eq(cortexNodes.id, image.id));
+      expect(await find()).toEqual(listed);
     },
     SEARCH_TIMEOUT,
   );

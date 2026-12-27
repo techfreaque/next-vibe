@@ -20,6 +20,7 @@ import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
 import { inlineImageDownloadName } from "../../chat/storage/inline-image";
 import { buildStorageFilePath } from "../../chat/storage/storage-url";
+import { basename } from "../repository";
 import type {
   LiveMountIndex,
   VirtualListEntry,
@@ -84,6 +85,42 @@ function slugify(value: string): string {
       .replaceAll(/^-|-$/g, "")
       .slice(0, 50) || "untitled"
   );
+}
+
+/** The folder of a chat's uploads of one type. */
+function uploadFolder(file: {
+  mimeType: string;
+  threadTitle: string;
+  threadId: string;
+}): string {
+  return `/uploads/${getMimeTypeFolder(file.mimeType)}/${slugify(file.threadTitle)}-${file.threadId}`;
+}
+
+/**
+ * The path of an upload. The listings and the search rows both use it: spelled
+ * in two ways, search took every row for a file that is gone (2026-12-27).
+ */
+export function uploadPath(file: {
+  filename: string;
+  mimeType: string;
+  threadTitle: string;
+  threadId: string;
+}): string {
+  return `${uploadFolder(file)}/${slugify(file.filename)}.md`;
+}
+
+/**
+ * What names an upload in its path: the chat's id and the file name. Search
+ * rows written before 2026-12-27 kept the dots of the file name.
+ */
+export function uploadKey(path: string): string | null {
+  const [, threadId, file] =
+    /([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\/([^/]+?)(?:\.md)?$/i.exec(
+      path,
+    ) ?? [];
+  return threadId && file
+    ? `${threadId.toLowerCase()}/${slugify(file)}`
+    : null;
 }
 
 interface AttachmentRow {
@@ -308,7 +345,9 @@ async function findUploadAttachment(
   const targetFilename = filenameSegment.replace(/\.md$/, "");
   const matches = threadAttachments.filter(
     (a) =>
-      slugify(a.filename) === targetFilename || a.filename === targetFilename,
+      a.filename === targetFilename ||
+      // Cut to length, a name can end in a dash that a second pass removes.
+      slugify(slugify(a.filename)) === slugify(targetFilename),
   );
 
   const match = matches.find((attachment) => attachment.url) ?? matches[0];
@@ -390,24 +429,22 @@ export async function indexUploads(
   const files: VirtualListEntry[] = [];
   const chats = new Set<string>();
   for (const attachment of attachments) {
-    const type = getMimeTypeFolder(attachment.mimeType);
-    const chat = `${slugify(attachment.threadTitle)}-${attachment.threadId}`;
-    const folder = `/uploads/${type}/${chat}`;
+    const folder = uploadFolder(attachment);
     const updatedAt = attachment.uploadedAt.toISOString();
     if (!chats.has(folder)) {
       chats.add(folder);
       folders.push({
-        name: chat,
+        name: basename(folder),
         path: folder,
         nodeType: "dir",
         size: null,
         updatedAt,
       });
     }
-    const name = `${slugify(attachment.filename)}.md`;
+    const path = uploadPath(attachment);
     files.push({
-      name,
-      path: `${folder}/${name}`,
+      name: basename(path),
+      path,
       nodeType: "file",
       size: attachment.size,
       updatedAt,

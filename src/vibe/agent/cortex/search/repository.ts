@@ -24,6 +24,7 @@ import { truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
+import { uploadKey } from "../mounts/uploads";
 import {
   getMountPrefix,
   getVirtualTemplateEntries,
@@ -426,12 +427,13 @@ const UUID_LENGTH = 36;
  * id, the whole path.
  */
 function entryKey(path: string): string {
-  const key = (
-    path.startsWith("/uploads/")
-      ? /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[^/]*$/i
-      : /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-  ).exec(path.replace(/\.md$/, ""));
-  return key ? key[0].toLowerCase() : path;
+  if (path.startsWith("/uploads/")) {
+    return uploadKey(path) ?? path;
+  }
+  const id = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.exec(
+    path.replace(/\.md$/, ""),
+  );
+  return id ? id[0].toLowerCase() : path;
 }
 
 /** Whether template files should be included */

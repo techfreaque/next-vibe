@@ -17,7 +17,7 @@ import {
   type ToolExecutionContext,
 } from "../../../../../core/execution-context";
 import type { EndpointLogger } from "../../../../../logger/types";
-import { buildThinThreadContent, getMimeTypeFolder } from "./shared";
+import { buildThinThreadContent } from "./shared";
 
 /**
  * Sync file uploads to cortex_nodes for vector search.
@@ -35,7 +35,8 @@ export async function syncUploadEmbedding(
     return;
   }
 
-  const { readUploadPath } = await import("../../../../cortex/mounts/uploads");
+  const { readUploadPath, uploadPath } =
+    await import("../../../../cortex/mounts/uploads");
   const { syncVirtualNodeToEmbedding } =
     await import("../../../../cortex/embeddings/sync-virtual");
 
@@ -47,23 +48,11 @@ export async function syncUploadEmbedding(
     .limit(1);
 
   const threadTitle = thread?.title ?? "Untitled";
-  const threadSlug = `${threadTitle
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-|-$/g, "")
-    .slice(0, 50)}-${threadId}`;
-
   for (const att of attachments) {
     if (!att.filename) {
       continue;
     }
-    const typeFolder = getMimeTypeFolder(att.mimeType);
-    const safeFilename = att.filename
-      .toLowerCase()
-      .replaceAll(/[^a-z0-9.]+/g, "-")
-      .replaceAll(/^-|-$/g, "")
-      .slice(0, 50);
-    const path = `/uploads/${typeFolder}/${threadSlug}/${safeFilename}.md`;
+    const path = uploadPath({ ...att, threadTitle, threadId });
     const result = await readUploadPath(userId, path).catch(() => null);
     if (result) {
       await syncVirtualNodeToEmbedding(
