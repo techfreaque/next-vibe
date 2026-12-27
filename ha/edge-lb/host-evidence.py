@@ -814,15 +814,22 @@ def response_writer_peer_closed(logger, details, error):
     )
 
 
-def response_read_canceled(logger, details, error):
+def response_read_canceled(logger, details, error, request_id):
     # The HTTP proxy reads with the incoming request's context. A canceled
     # context at ingress identifies the client side; at an inner hop the
     # caller is another proxy, whose own cancellation needs corroboration.
+    # An admission check runs inside the visitor's request and ends with it
+    # (prod 33mbLVs0 2026-12-27 22:11:46 S1: the visitor's read ended after
+    # 11 ms, the check it was waiting for one millisecond later). It counts
+    # only when it names that request, so the public receipt can prove it.
     return (
         logger == "http.handlers.reverse_proxy"
         and error == "reading: context canceled"
         and "edgeHop" in details
-        and details.get("requestClass") != "admission-probe"
+        and (
+            details.get("requestClass") != "admission-probe"
+            or (request_id is not None and details["edgeHop"] != "public-edge")
+        )
         and details.get("targetClass") in (
             "origin-loopback", "peer-loopback", "selected-loopback", "peer-edge", "app-origin",
         )
@@ -1548,17 +1555,17 @@ def runtime_diagnostic_receipt(role, line, domain):
             )
             cause = f"incomplete response ({detail})"
             details = incomplete_response_details(event, error)
+            request_id = incomplete_response_request_id(event)
             if response_writer_peer_closed(logger, details, error):
                 if details.get("edgeHop") == "public-edge":
                     level = "info"
                 else:
                     details["downstreamWriterClosed"] = True
-            elif response_read_canceled(logger, details, error):
+            elif response_read_canceled(logger, details, error, request_id):
                 if details.get("edgeHop") == "public-edge":
                     level = "info"
                 else:
                     details["incomingRequestCanceled"] = True
-            request_id = incomplete_response_request_id(event)
             if request_id:
                 # One report per aborted request: the app joins its own receipt
                 # (did the renderer finish the response before the browser left)

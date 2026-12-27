@@ -305,6 +305,7 @@ route {
 		method GET
 		rewrite /_ha/admit?
 		header_up -*
+		header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 		@unavailable status 502 503 504
 		handle_response @unavailable {
 			route {

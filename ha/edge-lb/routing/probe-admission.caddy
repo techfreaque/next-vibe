@@ -5,6 +5,8 @@ reverse_proxy {args[0]} {
 	method GET
 	rewrite {args[2]}?
 	header_up -*
+	# Names whose request this check serves: it ends when the visitor leaves.
+	header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 	header_up X-HA-Admission-Selection 1
 	transport http {
 		dial_timeout 500ms

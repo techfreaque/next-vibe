@@ -5,6 +5,8 @@ reverse_proxy {args[0]} {args[1]} {
 	method GET
 	rewrite /_ha/admit?
 	header_up -*
+	# Names whose request this check serves: it ends when the visitor leaves.
+	header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 	header_up X-HA-Admission-Selection 1
 	lb_policy first
 	lb_try_duration 2s

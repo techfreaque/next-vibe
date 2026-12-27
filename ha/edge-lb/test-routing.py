@@ -96,6 +96,7 @@ class App(BaseHTTPRequestHandler):
             return
         probe = self.path in ("/_ha/ready", "/_ha/admit")
         if probe:
+            server.probe_edge_ids.add(self.headers.get("X-Vibe-Edge-Request-Id"))
             server.probes.append((
                 self.command, self.headers.get("Content-Length"),
                 self.headers.get("Cookie"), self.headers.get("Authorization"),
@@ -201,6 +202,7 @@ def backend(name):
     server.calls = []
     server.last_lane = []
     server.probes = []
+    server.probe_edge_ids = set()
     server.stream_started = threading.Event()
     server.stream_release = threading.Event()
     server.event_stream_started = threading.Event()
@@ -1111,6 +1113,8 @@ https://:{h2_ingress} {{
             else:
                 raise AssertionError((response.status, body[:100]))
             assert own.incomplete_edge_id not in (None, forged_edge_id)
+            # The admission check names the request it ran for.
+            assert own.incomplete_edge_id in own.probe_edge_ids | peer.probe_edge_ids
             with concurrent.futures.ThreadPoolExecutor() as pool:
                 peer.ready = False
                 running = pool.submit(request, "/api/en-US/open-stream", "POST", "original")

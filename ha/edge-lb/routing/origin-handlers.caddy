@@ -4,6 +4,7 @@ header >X-HA-App-Instance {args[0]}
 handle /_ha/ready {
 	reverse_proxy {args[2]} {
 		header_up -*
+		header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 		transport http {
 			dial_timeout 500ms
 			response_header_timeout 1s
@@ -19,6 +20,7 @@ handle /_ha/admit {
 		method HEAD
 		rewrite /_ha/ready?
 		header_up -*
+		header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 		transport http {
 			dial_timeout 500ms
 			response_header_timeout 1s
@@ -81,6 +83,7 @@ handle /_ha/admit {
 						method GET
 						rewrite /_ha/admit?
 						header_up -*
+						header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 						header_up X-HA-Steal-Check 1
 						header_up X-HA-Admission-Selection 1
 						transport http {
@@ -125,6 +128,7 @@ reverse_proxy @unchecked 127.0.0.1:19381 {
 	method GET
 	rewrite /_ha/admit?
 	header_up -*
+	header_up X-Vibe-Edge-Request-Id {http.request.header.X-Vibe-Edge-Request-Id}
 	header_up X-HA-Relayed-Data {http.request.header.X-HA-Relayed-Data}
 	header_up X-Vibe-Edge-Last-Lane {http.request.header.X-Vibe-Edge-Last-Lane}
 	transport http {

@@ -1005,6 +1005,55 @@ class Evidence(unittest.TestCase):
             self.assertNotIn("disconnectProof", records[1]["hostRuntimeReceipt"])
             self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 1)
 
+    def test_admission_check_ends_with_the_visitors_request_it_names(self):
+        """Prod 33mbLVs0 2026-12-27 22:11:46 S1: a read ended with status 0 after
+        11 ms, and the admission check it was waiting for one millisecond later."""
+        visitor = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        read = {
+            "logger": host.API_READ_LOGGER, "msg": "handled request", "status": 0,
+            "duration": 0.0115, "api_request_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            "edge_ingress_request_id": visitor, "edge_request_id": visitor,
+        }
+
+        def check(headers):
+            return {
+                "level": "warn", "logger": "http.handlers.reverse_proxy",
+                "msg": "aborting with incomplete response",
+                "error": "reading: context canceled", "upstream": "203.0.113.10:443",
+                "request": {
+                    "remote_ip": "127.0.0.1", "proto": "HTTP/1.1", "method": "GET",
+                    "host": "example.test", "uri": "/_ha/ready",
+                    "headers": {"X-Ha-Relay": ["1"], **headers},
+                },
+            }
+
+        named = {"X-Vibe-Edge-Request-Id": [visitor]}
+        for events, level in (
+            ([read, check(named)], "info"),
+            ([check(named)], "warn"),
+            ([read, check({})], "warn"),
+        ):
+            with self.subTest(events=len(events), level=level), closing(
+                sqlite3.connect(":memory:")
+            ) as db:
+                edge.spool(db)
+                db.execute("CREATE TABLE lines(day,source,line)")
+                stdout = "".join(
+                    f"2026-12-17T22:11:46Z {json.dumps(event)}\n" for event in events
+                )
+                proc = MagicMock(
+                    stdout=io.StringIO(stdout), stderr=io.StringIO(),
+                    **{"wait.return_value": 0},
+                )
+                with mock_container_logs(proc):
+                    host.collect_logs(
+                        db, "caddy", 1, 2, "caddy", {"node": "s1", "domain": "example.test"},
+                    )
+                # Without proof the check waits for the peer's receipt or is reported.
+                levels = [json.loads(line).get("level") for (line,) in db.execute(
+                    "SELECT line FROM lines")]
+                self.assertEqual("info" in levels, level == "info")
+
     def test_recent_relay_cancel_waits_for_the_peers_deferred_public_receipt(self):
         """Prod 12-18 20:27 rd2t: S1 deferred its collection during its deploy gap,
         so S2's lookup found no public receipt yet and reported the client's own
