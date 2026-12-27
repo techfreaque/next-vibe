@@ -42,6 +42,7 @@ import {
   chatThreads,
   type MessageMetadata,
 } from "../../../../db";
+import { ChatMessageRole } from "../../../../enum";
 import {
   canDeleteMessage,
   canReadMessage,
@@ -585,6 +586,29 @@ export class MessageRepository {
           });
           markHttpRefusalReported(refusal);
           return refusal;
+        }
+        if (elsewhere === undefined && deleteEvidence.sendRefused) {
+          // This person's send was refused before it was stored (out of
+          // credits, consent), but their own page keeps showing it with the
+          // reason. There is nothing to delete here and the page drops its
+          // copy, so the delete is done and not "Message Not Found" (prod
+          // E2xQK3qPUHQKQB-W 2026-12-27).
+          logger.info(OperationalOutcome.REFUSED_SEND_DELETED, {
+            operation: "delete-message",
+            actor,
+            rootFolder: thread.rootFolderId,
+            deleteEvidence,
+          });
+          // Only a user message is ever refused; its text was never stored.
+          return success({
+            role: ChatMessageRole.USER,
+            content: null,
+            parentId: null,
+            authorId: user.isPublic ? null : user.id,
+            isAI: false,
+            model: null,
+            createdAt: new Date(),
+          });
         }
         if (elsewhere === undefined && deleteEvidence.deletedAgoMs !== null) {
           // We deleted this exact row moments ago, on either node (prod

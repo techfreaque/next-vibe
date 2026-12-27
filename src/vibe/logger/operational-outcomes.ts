@@ -167,6 +167,8 @@ export const OperationalOutcome = {
     "In-process tool lookup for an unknown file in a healthy caller-owned namespace refused with stored paths",
   CHAT_MESSAGE_DELETE_REPEATED:
     "[Chat] Repeat delete of a message this node had just deleted answered not found",
+  REFUSED_SEND_DELETED:
+    "[Chat] A message whose send was refused was deleted from the sender's page",
   MESSAGE_DELETE_DURING_REPLY:
     "[Chat] Delete of a message the running reply has not written yet refused",
   PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED:

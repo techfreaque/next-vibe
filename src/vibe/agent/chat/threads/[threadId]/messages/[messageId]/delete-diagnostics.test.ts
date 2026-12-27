@@ -1,7 +1,10 @@
 import { expect, it, mock } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import {
   httpFailureSource,
@@ -271,4 +274,67 @@ it("answers a repeat delete of a row just deleted as an outcome (prod jtBPthbbvu
       }),
     }),
   );
+});
+
+it("deletes a message whose send was refused and never stored (prod E2xQK3qPUHQKQB-W)", async () => {
+  const { MessageRepository } = await import("./repository");
+  const { rememberSendRefusal } = await import(
+    "../../../../../ai-stream/stream/send-answer"
+  );
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const params = {
+    threadId: crypto.randomUUID(),
+    messageId: crypto.randomUUID(),
+  };
+  await rememberSendRefusal(
+    user,
+    { operation: "send", userMessageId: params.messageId },
+    fail({
+      message: scopedTranslation
+        .scopedT(defaultLocale)
+        .t("delete.errors.forbidden.title"),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    }),
+  );
+  const warn = mock<EndpointLogger["warn"]>();
+  const info = mock<EndpointLogger["info"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), warn, info };
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const remove = (
+    caller: JwtPrivatePayloadType,
+  ): ReturnType<typeof MessageRepository.deleteMessage> => {
+    // Thread, message in the thread, the id across all threads.
+    limit
+      .mockResolvedValueOnce([idleThread])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+    return MessageRepository.deleteMessage(
+      params,
+      caller,
+      t,
+      logger,
+      defaultLocale,
+    );
+  };
+
+  expect((await remove(user)).success).toBe(true);
+  expect(warn).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.REFUSED_SEND_DELETED,
+    expect.objectContaining({ operation: "delete-message" }),
+  );
+
+  // Another person's refusal says nothing about this caller's message.
+  expect(
+    await remove({ ...user, id: crypto.randomUUID() }),
+  ).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  expect(warn).toHaveBeenCalledTimes(1);
 });
