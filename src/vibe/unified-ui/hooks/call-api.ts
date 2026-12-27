@@ -60,12 +60,12 @@ import {
 } from "../../core/utils/parse-error";
 import { parseUrl } from "../../core/utils/parse-url";
 import { scopedTranslation as authScopedTranslation } from "../../identity/auth/i18n";
-import { AuthClientRepository } from "../../identity/auth/repository-client";
 import {
   explainLostIdentity,
   isLostIdentityResponse,
   renewGuestIdentity,
 } from "../../identity/auth/lost-identity";
+import { AuthClientRepository } from "../../identity/auth/repository-client";
 import { notifyGuestLeadRecovered } from "../../identity/auth/tab-sync";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { EngagementTypesDB } from "../../identity/lead/enum";
@@ -1647,6 +1647,10 @@ function reportApiFailure(
     isEngagementEndpointPath(endpointPath) &&
     endpoint.method === Methods.POST &&
     isUnattributedEmptyJsonResponse(receiptEvidence);
+  const unconfirmedWebVitals =
+    endpointPath === "analytics/web-vitals" &&
+    endpoint.method === Methods.POST &&
+    isUnattributedEmptyJsonResponse(receiptEvidence);
   // A browser can omit request-start timing for a send the edge received.
   const unconfirmedStreamDispatch =
     endpointPath === "vibe/agent/ai-stream/stream" &&
@@ -1824,7 +1828,11 @@ function reportApiFailure(
   // the server stores once, so its successful resend recorded the event
   // (prod bzCdcSsKfR9WukNL: Android tab hidden 0.8 s into the POST, no
   // connection, resend stored it); the row keeps funnelMetric for counting.
-  if (diag.retryOutcome?.outcome === "succeeded" && !unconfirmedTracking) {
+  if (
+    diag.retryOutcome?.outcome === "succeeded" &&
+    !unconfirmedTracking &&
+    !unconfirmedWebVitals
+  ) {
     logger.info(OperationalOutcome.HTTP_RETRY, {
       ...context,
       ...diag.deferredNonJsonDetails,
@@ -1907,12 +1915,7 @@ function reportApiFailure(
   }
   // An unattributed HTTP response cannot identify the responder or prove
   // that telemetry reached the app. Preserve the failure even after a resend.
-  if (
-    unconfirmedTracking ||
-    (endpointPath === "analytics/web-vitals" &&
-      endpoint.method === Methods.POST &&
-      isUnattributedEmptyJsonResponse(receiptEvidence))
-  ) {
+  if (unconfirmedTracking || unconfirmedWebVitals) {
     logger.error(
       `Endpoint call failed: ${endpointPath}/${endpoint.method}`,
       context,
@@ -2862,10 +2865,20 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       retryOf === undefined &&
       !signal?.aborted &&
       isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
+    // A browser can return an empty 200 without any receipt from the app.
+    // Vitals are append-only samples, so send the small batch once more even
+    // while hidden. Keep the original error with the retry result.
+    const retryableWebVitalsReceipt =
+      isWebVitalsPost &&
+      diag.keepalive === true &&
+      retryOf === undefined &&
+      !signal?.aborted &&
+      isUnattributedEmptyJsonResponse(getResponseReceipt(diag));
     const canRetryTransport =
       retryableReadFailure ||
       retryableTelemetryFailure ||
       retryableTrackingReceipt ||
+      retryableWebVitalsReceipt ||
       retryablePreRequestLoss;
     if (interruptedResponse && typeof document !== "undefined") {
       recordBrowserTransportFailure("http", requestId, failedAt);
@@ -2914,7 +2927,7 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       !diag.lostResponseAdmitted &&
       retryCount < maxTransportRetries &&
       canRetryTransport &&
-      browserCanRetryRead()
+      (browserCanRetryRead() || (retryableWebVitalsReceipt && browserOnline()))
     ) {
       const backoffDelayMs = useTransportBackoff
         ? (concurrentDropRetryDelaysMs[
@@ -3878,7 +3891,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         ) {
           refreshBrowserIdentity(logger);
         }
-        if (lostIdentity === "signed-out" || lostIdentity === "cookies-blocked") {
+        if (
+          lostIdentity === "signed-out" ||
+          lostIdentity === "cookies-blocked"
+        ) {
           // Say what the person can do instead of "Authentication error".
           return {
             ...parsedError.data,

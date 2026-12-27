@@ -4870,6 +4870,63 @@ describe("request id propagation", () => {
     }
   });
 
+  it("resends an unattributed empty web vitals receipt while hidden and keeps the failed receipt", async () => {
+    const { callApi } = await import("./call-api");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("hidden");
+    const online = spyOn(media, "isOnline").mockReturnValue(true);
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/id-ID/threads/incognito/new",
+    );
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const rows: LogRow[] = [];
+    const before = sentHeaders.length;
+    queuedResponses.push(
+      Response.json({}, { headers: { "content-length": "2" } }),
+      Response.json({
+        success: true,
+        data: webVitalsDefinition.POST.examples.responses?.default,
+      }),
+    );
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "id-ID",
+        webVitalsDefinition.POST.examples.requests?.default,
+        undefined,
+      );
+      expect(result.success).toBe(true);
+      expect(sentHeaders.length - before).toBe(2);
+      expect(sentBodies[before]).toBe(sentBodies[before + 1]);
+      expect(sentKeepalive.slice(before)).toEqual([true, true]);
+      expect(rows.filter((row) => row.level === "error")).toEqual([
+        expect.objectContaining({
+          message: "Endpoint call failed: analytics/web-vitals/POST",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({ retryOutcome: "succeeded" }),
+          ]),
+        }),
+      ]);
+    } finally {
+      visibility.mockRestore();
+      online.mockRestore();
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
+      platform.isBrowser = originalIsBrowser;
+      queuedResponses.length = 0;
+    }
+  });
+
   it("counts a web vitals POST whose 200 came from our app as stored when only the body read broke (prod nkHEF5WkgqoPUN__)", async () => {
     const { callApi } = await import("./call-api");
     const { OperationalOutcome } =
