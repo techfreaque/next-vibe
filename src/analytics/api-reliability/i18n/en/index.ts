@@ -1,5 +1,11 @@
 export const translations = {
   providerOpsMail: {
+    action: "What to do",
+    dailySpend: "Daily spend",
+    dailyCap: "Daily cap",
+    remaining: "Remaining",
+    impact: "Impact",
+    zone: "Time zone",
     creditAmount: "{{amount}} credits",
     capHit: "{{provider}} key hit its daily cap",
     lowBalance: "{{provider}} balance could not cover a request",

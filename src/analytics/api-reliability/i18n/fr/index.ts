@@ -2,6 +2,12 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   providerOpsMail: {
+    action: "Que faire",
+    dailySpend: "Dépenses du jour",
+    dailyCap: "Plafond quotidien",
+    remaining: "Solde disponible",
+    impact: "Conséquences",
+    zone: "Fuseau horaire",
     creditAmount: "{{amount}} crédits",
     capHit: "La clé {{provider}} a atteint son plafond quotidien",
     lowBalance: "Le solde chez {{provider}} ne couvrait pas une requête",
