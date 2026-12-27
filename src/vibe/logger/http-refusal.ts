@@ -193,7 +193,7 @@ export function isForgedBrowserScriptRequest(caller: HttpCaller): boolean {
   return (
     context !== undefined &&
     (FETCH_METADATA_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
-      SAFARI_FAMILIES.has(caller.userAgentFamily)) &&
+      (SAFARI_FAMILIES.has(caller.userAgentFamily) && caller.userId === null)) &&
     caller.reportedPageBuildId === null &&
     context.documentReceiptPresent !== true &&
     context.fetchSite === "same-origin" &&
@@ -226,6 +226,20 @@ export function isThirdPartyHttpToolCaller(caller: HttpCaller): boolean {
 }
 
 /**
+ * The request may come from a person on one of our own pages: it carries our
+ * page build header, the receipt of a document we served, or a session that
+ * verified. A refusal of such a request can lock a real user out, so it is
+ * never counted as a foreign script's.
+ */
+export function mayBeOwnClient(caller: HttpCaller): boolean {
+  return (
+    caller.userId !== null ||
+    caller.reportedPageBuildId !== null ||
+    caller.requestContext?.documentReceiptPresent === true
+  );
+}
+
+/**
  * A script in a browser document that is not ours: the browser itself reports
  * a cross-site `fetch()` whose document has an opaque origin (sandboxed frame,
  * `data:` or local file) or withholds its origin and referer. Our pages call
@@ -245,8 +259,7 @@ export function isForeignDocumentScript(caller: HttpCaller): boolean {
     (context.origin === "opaque" || context.origin === null) &&
     context.referer === null &&
     context.apiCredentialPresent !== true &&
-    context.documentReceiptPresent !== true &&
-    caller.reportedPageBuildId === null &&
+    !mayBeOwnClient(caller) &&
     !context.electronUserAgent
   );
 }
@@ -267,10 +280,9 @@ export function isUnbrandedClientPosingAsPage(caller: HttpCaller): boolean {
   if (
     context === undefined ||
     !NON_BROWSER_FAMILIES.has(caller.userAgentFamily) ||
-    caller.reportedPageBuildId !== null ||
+    mayBeOwnClient(caller) ||
     caller.authorizationPresent ||
     context.apiCredentialPresent === true ||
-    context.documentReceiptPresent === true ||
     context.electronUserAgent ||
     context.fetchSite !== null
   ) {

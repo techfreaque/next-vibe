@@ -14,6 +14,7 @@ import {
   refusalOccurrenceEvidence,
   verifyHttpCallerSession,
 } from "./http-refusal";
+import { refusedDimension, setRefusedDimensionSource } from "./outcome-dimension";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 export const SECURITY_REJECTION_DETAIL_KEY = "securityRejectionDetail";
@@ -172,6 +173,10 @@ export function setHttpSecurityContext(
     headers,
     describeRequest,
     request,
+  });
+  setRefusedDimensionSource(logger, () => {
+    const caller = httpCallerForLogger(logger);
+    return caller ? refusedDimension(caller) : undefined;
   });
 }
 

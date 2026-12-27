@@ -741,4 +741,17 @@ it("counts scripts in foreign documents and unbranded clients that copy our page
   for (const headers of visible) {
     expect(foreignScriptRejectionOutcome(describe(headers))).toBeNull();
   }
+  // Our build header or a verified session may be a real person: never counted.
+  for (const headers of [foreignDocument, copiedPage, forgedSafari]) {
+    const caller = describe(headers);
+    expect(
+      foreignScriptRejectionOutcome({
+        ...caller,
+        reportedPageBuildId: "51c025510e38b5c565cfef971c87abf3a9bd2736",
+      }),
+    ).toBeNull();
+    expect(
+      foreignScriptRejectionOutcome({ ...caller, userId: crypto.randomUUID() }),
+    ).toBeNull();
+  }
 });

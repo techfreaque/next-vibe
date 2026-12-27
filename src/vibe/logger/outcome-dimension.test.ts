@@ -9,6 +9,7 @@ import {
   type DimensionedOutcomeKey,
   dimensionedOutcomeKey,
   parseDimensionedOutcome,
+  refusedDimension,
 } from "./outcome-dimension";
 import { PAGE_BUSY_REASONS } from "./page-busy";
 
@@ -35,6 +36,27 @@ describe("outcome dimension", () => {
     expect(
       dimensionedOutcomeKey(OperationalOutcome.DOM_ADJUSTED, "busy: none"),
     ).toBeNull();
+  });
+
+  it("names a refused caller by client family and reason only", () => {
+    const outcome = OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED;
+    const dimension = refusedDimension({
+      userAgentFamily: "chrome-mobile",
+      userId: null,
+      reportedPageBuildId: null,
+      requestContext: {
+        origin: "opaque",
+        referer: null,
+        fetchSite: "cross-site",
+        fetchMode: "cors",
+      },
+    });
+    expect(dimensionedOutcomeKey(outcome, dimension)).toBe(
+      `${outcome} [refused: chrome-mobile, foreign-document]`,
+    );
+    for (const wrong of ["refused: someone, http-tool", "refused: chrome", "busy: none"]) {
+      expect(dimensionedOutcomeKey(outcome, wrong)).toBeNull();
+    }
   });
 
   it("rejects anything that is not exactly an enum combination", () => {

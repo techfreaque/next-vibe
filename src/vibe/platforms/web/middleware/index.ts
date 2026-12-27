@@ -99,12 +99,17 @@ import {
   isBrowserImpersonatingScript,
   isScriptShapedCookieApiCaller,
   isThirdPartyHttpToolCaller,
+  mayBeOwnClient,
   publicApiDocsUrl,
   readSessionTokenState,
   refusalOccurrenceEvidence,
   verifyHttpCallerSession,
 } from "../../../logger/http-refusal";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
+import {
+  OUTCOME_DIMENSION_KEY,
+  refusedDimension,
+} from "../../../logger/outcome-dimension";
 import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
 import {
   identifyBrowserAutomation,
@@ -1254,6 +1259,7 @@ export async function middleware(
             route,
             method: request.method,
             httpCaller: scriptCaller,
+            [OUTCOME_DIMENSION_KEY]: refusedDimension(scriptCaller),
             refusalGuardEvidence: guardEvidence,
             ...(unverifiedSession && { sessionTokenState }),
           },
@@ -1342,8 +1348,7 @@ export async function middleware(
         request.method !== "GET" &&
         request.method !== "HEAD" &&
         originMatchesPublicApp === true &&
-        (request.headers.has(PAGE_BUILD_HEADER_NAME) ||
-          request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER));
+        request.headers.has(PAGE_BUILD_HEADER_NAME);
       // None of the cookies the document sets (lead, auth, CSRF) came back.
       // Cookies the page writes from script (theme, locale) may still arrive,
       // so a Cookie header alone proves no identity of ours (prod
@@ -1362,31 +1367,17 @@ export async function middleware(
         leadIdCheck === LeadIdCheckResult.MISSING &&
         authHeader === null &&
         applicationCookiesAbsent &&
-        (fetchSite === "same-origin" ||
-          // An in-app browser or proxy can strip every Sec-Fetch header. Our
-          // build header on a request from our own page is the same proof
-          // (prod j2vjoA_KH5zLqFn9 2026-12-25 02:41: Chrome mobile write).
-          (fetchSite === null &&
-            fetchMode === null &&
-            request.headers.has(PAGE_BUILD_HEADER_NAME) &&
-            // A crawler rendering our page is counted as a crawler below.
-            identifyBrowserAutomation(userAgent ?? "") === null &&
-            !describeHttpCaller(
-              request,
-              verifiedSession,
-            ).userAgentFamily.startsWith("bot"))) &&
+        fetchSite === "same-origin" &&
         // Firefox reports mode "same-origin" for some of the page's own
         // beacons (prod 2026-12-10 13:15 CUkIka1o6I-MdYkE: leads/tracking,
         // build header and document lead state "cookie-set", no Cookie
         // header). Only a document of this origin can issue that mode.
-        (fetchMode === "cors" ||
-          fetchMode === "same-origin" ||
-          (fetchSite === null && fetchMode === null)) &&
+        (fetchMode === "cors" || fetchMode === "same-origin") &&
         refererMatchesPublicApp === true &&
         (request.headers.has(PAGE_BUILD_HEADER_NAME) ||
-          request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER) ||
           (cookielessTelemetry !== null &&
-            request.headers.has(DOCUMENT_LEAD_HEADER)))
+            (request.headers.has(DOCUMENT_LEAD_HEADER) ||
+              request.headers.has(DOCUMENT_EDGE_REQUEST_HEADER))))
       ) {
         // A telemetry POST may lack both the build header and document-lead
         // header when the page could not read its build id or lead state
@@ -1394,9 +1385,9 @@ export async function middleware(
         // document-lead header; prod 2026-12-22 06:57 CUkIka1o6I: Chrome
         // threads client-log with document receipt header only). Both headers
         // are stamped by the same client block, so either proves our SPA sent
-        // the beacon just as well. The same holds for its other calls: a
-        // threads page without cookies or a readable build id sent ai-stream
-        // with the document receipt (prod uY7z3JUZO2vRi-a2, same minute).
+        // the beacon just as well. Our page's other calls without a build id,
+        // and calls whose Sec-Fetch headers were stripped on the way, are not
+        // explained by cleared cookies: they stay an error row below.
         // Our own SPA (it stamps the page build header on every same-origin
         // call) reading after the browser dropped every cookie of this site.
         // The document that booted the page always set the 10-year lead
@@ -1432,6 +1423,7 @@ export async function middleware(
             request.headers.get(TELEMETRY_PROXY_COOKIE_HEADER),
           ),
           httpCaller: caller,
+          [OUTCOME_DIMENSION_KEY]: refusedDimension(caller),
           refusalGuardEvidence: guardEvidence,
         });
         const { t } = sharedTranslation.scopedT(locale);
@@ -1971,14 +1963,25 @@ export async function middleware(
         // Referer (prod j2vjoA_KH5zLqFn9 2026-12-25 01:21 and 12:44-13:01).
         return refuseCredentiallessScript(caller, false, foreignScript);
       }
-      logger.warn("API identity rejected in middleware", {
+      // A request that carries our page build header, our document receipt or
+      // a verified session may be a real person locked out: an error, never a
+      // counter (prod j2vjoA_KH5zLqFn9 2026-12-25 02:41, uY7z3JUZO2vRi-a2
+      // 2026-12-22). Everything else that reaches this point is a warning.
+      const ownClientRefused =
+        !botLikeCaller && verifiedCrawler === null && mayBeOwnClient(caller);
+      const logRefusal = ownClientRefused
+        ? logger.error.bind(logger)
+        : logger.warn.bind(logger);
+      logRefusal("API identity rejected in middleware", {
         ...httpRefusalMetadata(
           "middleware-identity",
           caller,
           isTelemetryEndpoint && botLikeCaller
             ? { verifiedTelemetryCrawler: verifiedCrawler?.id ?? null }
             : undefined,
-          [reason, identityRequestContext],
+          ownClientRefused
+            ? [reason, identityRequestContext, "own-client"]
+            : [reason, identityRequestContext],
         ),
         requestId,
         // Signals of this occurrence for the row's recent_evidence ring.
@@ -2022,7 +2025,9 @@ export async function middleware(
           ? null
           : refusalGuardEvidence(guardIp, route),
         refusalDetail: {
+          ownClientRefused,
           client: userAgentFamily(userAgent),
+          userAgentShell: userAgentShell(userAgent),
           userAgentProduct: userAgentProduct(userAgent),
           fetchDestination:
             [

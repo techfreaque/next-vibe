@@ -34,6 +34,7 @@ import {
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
 import * as httpRefusal from "../../../logger/http-refusal";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
+import { OUTCOME_DIMENSION_KEY } from "../../../logger/outcome-dimension";
 import { PAGE_BUILD_HEADER_NAME } from "../../../logger/page-build-header";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
@@ -321,9 +322,11 @@ it("distinguishes a Cortex download from a bare read without recording the file 
 it("reports missing and malformed API lead cookies without logging credentials", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
+  const error = mock<EndpointLogger["error"]>();
   spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
     ...logger,
     warn,
+    error,
   });
   const path = `/api/${defaultLocale}/credits`;
   const missingRequest = request(path);
@@ -370,7 +373,9 @@ it("reports missing and malformed API lead cookies without logging credentials",
   expect(missing.headers.get("access-control-allow-origin")).toBe(
     "https://other.example.test",
   );
-  expect(warn.mock.calls).toEqual([
+  // The second one carries our page build header: an error, not a warning.
+  expect(warn.mock.calls.length).toBe(1);
+  expect([...warn.mock.calls, ...error.mock.calls]).toEqual([
     [
       "API identity rejected in middleware",
       expect.objectContaining({
@@ -388,6 +393,8 @@ it("reports missing and malformed API lead cookies without logging credentials",
         refererMatchesPublicApp: null,
         browserAutomation: "other-crawler",
         refusalDetail: {
+          ownClientRefused: false,
+          userAgentShell: "browser",
           client: "bot",
           userAgentProduct: "Googlebot",
           fetchDestination: "document",
@@ -439,6 +446,8 @@ it("reports missing and malformed API lead cookies without logging credentials",
         refererMatchesPublicApp: true,
         browserAutomation: null,
         refusalDetail: {
+          ownClientRefused: true,
+          userAgentShell: expect.any(String),
           client: "none",
           userAgentProduct: "none",
           fetchDestination: "other",
@@ -606,10 +615,12 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
   const warn = mock<EndpointLogger["warn"]>();
+  const error = mock<EndpointLogger["error"]>();
   spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
     ...logger,
     info,
     warn,
+    error,
   });
   const address = "198.51.100.241";
   // Prod 2026-12-07 15:45 scanner shape: bare UA, no cookie, no fetch metadata.
@@ -664,11 +675,11 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
     expect.objectContaining({ route: "credits/history", requestId }),
   );
   expect(warn).not.toHaveBeenCalled();
-  // Our own page calling a missing route is our bug: keep the warning.
+  // Our own page calling a missing route is our bug: an error row.
   const firstParty = scan("graphql");
   firstParty.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
   expect((await middleware(firstParty, options)).status).toBe(401);
-  expect(warn).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledTimes(1);
 
   const wrongPageMethod = scan("vibe/agent/ai-stream/stream");
   wrongPageMethod.headers.set(PAGE_BUILD_HEADER_NAME, "rendered-page-build");
@@ -710,7 +721,7 @@ it("answers credentialless scans of routes that do not exist with 404 or 405 ins
     OperationalOutcome.UNREGISTERED_PROBE_READ,
     expect.objectContaining({ route: "vibe/session", method: "GET" }),
   );
-  expect(warn).toHaveBeenCalledTimes(2);
+  expect(warn).toHaveBeenCalledTimes(1);
 });
 
 it("counts a scanner posing as Chrome and its rate limit, and warns when the block hits our page", async () => {
@@ -2981,14 +2992,16 @@ it("counts a verified search crawler's leadless page reads instead of warning", 
   ]);
 });
 
-it("counts self-declared crawler page reads and keeps browsers on the warning path", async () => {
+it("counts self-declared crawler page reads and keeps browsers as error rows", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
   const warn = mock<EndpointLogger["warn"]>();
+  const error = mock<EndpointLogger["error"]>();
   spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
     ...logger,
     info,
     warn,
+    error,
   });
   const pageRead = (ip: string, userAgent: string): NextRequest => {
     const incoming = apiRequestFromAddress("credits", ip);
@@ -3025,7 +3038,7 @@ it("counts self-declared crawler page reads and keeps browsers on the warning pa
     options,
   );
   expect(browser.status).toBe(401);
-  expect(warn.mock.calls.map(([message]) => message)).toEqual([
+  expect(error.mock.calls.map(([message]) => message)).toEqual([
     "API identity rejected in middleware",
   ]);
 });
@@ -3336,15 +3349,17 @@ it("answers a script-shaped signup refusal with the public API and records its s
   expect(JSON.stringify(evidence)).not.toContain("198.51.100.231");
 });
 
-it("counts identity refusals of foreign documents and of our own cookieless page without a build id", async () => {
+it("counts identity refusals of foreign documents and keeps those of our own page as error rows", async () => {
   useProxyAttestedCallers();
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const info = mock<EndpointLogger["info"]>();
   const warn = mock<EndpointLogger["warn"]>();
+  const error = mock<EndpointLogger["error"]>();
   spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
     ...logger,
     info,
     warn,
+    error,
   });
   const appOrigin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
   const chrome =
@@ -3421,9 +3436,31 @@ it("counts identity refusals of foreign documents and of our own cookieless page
   expect(outcomes).toContain(
     OperationalOutcome.EXTERNAL_FETCHER_ATTACHMENT_REFUSED,
   );
-  expect(
-    outcomes.filter(
-      (message) => message === OperationalOutcome.API_SESSION_COOKIES_CLEARED,
-    ),
-  ).toHaveLength(2);
+  expect(outcomes).not.toContain(OperationalOutcome.API_SESSION_COOKIES_CLEARED);
+  // Who was turned away is part of the counted refusal.
+  expect(info).toHaveBeenCalledWith(
+    OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED,
+    expect.objectContaining({
+      [OUTCOME_DIMENSION_KEY]: "refused: chrome, foreign-document",
+    }),
+  );
+  // Both requests of our own page stay errors that explain themselves.
+  expect(error).toHaveBeenCalledTimes(2);
+  for (const signals of [
+    { documentReceiptPresent: true, pageBuildPresent: false },
+    { documentReceiptPresent: false, pageBuildPresent: true },
+  ]) {
+    expect(error).toHaveBeenCalledWith(
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        reason: "missing",
+        path: expect.stringContaining("ai-stream/stream"),
+        refusalDetail: expect.objectContaining({
+          ownClientRefused: true,
+          userAgentShell: "browser",
+          requestSignals: expect.objectContaining(signals),
+        }),
+      }),
+    );
+  }
 });

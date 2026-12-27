@@ -5,7 +5,9 @@
  *
  * Only outcomes listed here take a breakdown, and only from a fixed enum,
  * deduplicated and in enum order: at most 2^4 = 16 keys per outcome. Anything
- * else is dropped on the client and rejected again on the server.
+ * else is dropped on the client and rejected again on the server. Refused API
+ * callers are counted by client family and reason (at most 9 x 2 x 8 keys),
+ * so a counted refusal still says who was turned away.
  *
  * First use: the stale-tab reload outcomes (stale-build.ts) name what kept a
  * tab from reloading itself (page-busy.ts), so the counts show whether the
@@ -28,6 +30,129 @@ const BUSY_DIMENSION_OUTCOMES: ReadonlySet<string> = new Set<string>([
   OperationalOutcome.STALE_TAB_RELOADED,
   OperationalOutcome.STALE_TAB_UPDATE_PROMPTED,
 ]);
+
+/** Refusals of callers: their counts name who was turned away and why. */
+const REFUSED_PREFIX = "refused: ";
+
+const REFUSED_DIMENSION_OUTCOMES: ReadonlySet<string> = new Set<string>([
+  OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+  OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+  OperationalOutcome.CREDENTIALLESS_HTTP_TOOL_REQUEST,
+  OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+  OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
+  OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED,
+  OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED,
+  OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ,
+]);
+
+const REFUSED_FAMILIES = [
+  "bot",
+  "script",
+  "edge",
+  "opera",
+  "firefox",
+  "chrome",
+  "safari",
+  "other",
+  "none",
+] as const;
+
+const REFUSED_REASONS = [
+  "own-page",
+  "signed-in",
+  "http-tool",
+  "foreign-document",
+  "partial-fetch-metadata",
+  "copied-page-headers",
+  "no-page-build",
+  "no-page-evidence",
+] as const;
+type RefusedReason = (typeof REFUSED_REASONS)[number];
+
+/** The part of an HTTP caller description the breakdown reads. */
+export interface RefusedCaller {
+  userAgentFamily: string;
+  userId: string | null;
+  reportedPageBuildId: string | null;
+  requestContext?: {
+    origin: string | null;
+    referer: string | null;
+    fetchSite: string | null;
+    fetchMode: string | null;
+    httpToolUserAgent?: boolean;
+    documentReceiptPresent?: boolean;
+  };
+}
+
+function refusedReason(caller: RefusedCaller): RefusedReason {
+  const context = caller.requestContext;
+  if (
+    caller.reportedPageBuildId !== null ||
+    context?.documentReceiptPresent === true
+  ) {
+    return "own-page";
+  }
+  if (caller.userId !== null) {
+    return "signed-in";
+  }
+  if (context?.httpToolUserAgent === true) {
+    return "http-tool";
+  }
+  if (context?.fetchSite === "cross-site") {
+    return "foreign-document";
+  }
+  if (context?.fetchSite === "same-origin") {
+    return "no-page-build";
+  }
+  if (context && context.fetchMode !== null) {
+    return "partial-fetch-metadata";
+  }
+  return context?.origin === "app" || context?.referer === "app"
+    ? "copied-page-headers"
+    : "no-page-evidence";
+}
+
+/** `refused: chrome-mobile, foreign-document`: who was turned away, and why. */
+export function refusedDimension(caller: RefusedCaller): string {
+  return `${REFUSED_PREFIX}${caller.userAgentFamily}, ${refusedReason(caller)}`;
+}
+
+/**
+ * Who a request's logger speaks for, so every place that counts a refusal
+ * names the caller without passing it along. Set by security-event.ts.
+ */
+const refusedDimensionSources = new WeakMap<WeakKey, () => string | undefined>();
+
+export function setRefusedDimensionSource(
+  logger: WeakKey,
+  read: () => string | undefined,
+): void {
+  refusedDimensionSources.set(logger, read);
+}
+
+export function refusedDimensionOf(logger: WeakKey): string | undefined {
+  return refusedDimensionSources.get(logger)?.();
+}
+
+function isRefusedDimension(dimension: string): boolean {
+  if (!dimension.startsWith(REFUSED_PREFIX)) {
+    return false;
+  }
+  const [client, reason, ...rest] = dimension
+    .slice(REFUSED_PREFIX.length)
+    .split(", ");
+  const family = client?.replace(/-mobile$/, "");
+  return (
+    rest.length === 0 &&
+    REFUSED_FAMILIES.some((known) => known === family) &&
+    REFUSED_REASONS.some((known) => known === reason)
+  );
+}
+
+/** True for an outcome whose count names the refused caller. */
+export function countsRefusedCaller(outcome: string): boolean {
+  return REFUSED_DIMENSION_OUTCOMES.has(outcome);
+}
 
 export type DimensionedOutcomeKey = `${OperationalOutcomeName} [${string}]`;
 
@@ -65,6 +190,9 @@ export function dimensionedOutcomeKey(
   outcome: OperationalOutcomeName,
   dimension: string,
 ): DimensionedOutcomeKey | null {
+  if (countsRefusedCaller(outcome)) {
+    return isRefusedDimension(dimension) ? `${outcome} [${dimension}]` : null;
+  }
   if (!BUSY_DIMENSION_OUTCOMES.has(outcome)) {
     return null;
   }

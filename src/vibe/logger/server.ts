@@ -14,6 +14,11 @@ import { persistErrorLog, startErrorLogReplay } from "./db-persist";
 import { recordOperationalOutcome } from "./error-monitor/operational-outcome-counter";
 import { serverFileLog } from "./file";
 import { resolveLogTarget } from "./log-target";
+import {
+  countsRefusedCaller,
+  dimensionedOutcomeKey,
+  refusedDimensionOf,
+} from "./outcome-dimension";
 import type { EndpointLogger } from "./types";
 
 /** Per-request context stamped on every persisted/file log row. */
@@ -301,11 +306,11 @@ export function createEndpointLogger(
     startErrorLogReplay();
   }
   const requestId = context?.requestId;
-  return createLogger(
+  const logger = createLogger(
     debugEnabled,
     locale,
     persistToDb
-      ? (level, message, error, metadata, loc) => {
+      ? (level, message, error, metadata, loc): void => {
           persistErrorLog(
             level,
             message,
@@ -323,9 +328,23 @@ export function createEndpointLogger(
           serverFileLog(message, data ? { ...data, requestId } : { requestId })
       : serverFileLog,
     persistToDb
-      ? (outcome, count): void => {
+      ? (outcome, count, dimension): void => {
           void recordOperationalOutcome(outcome, count);
+          // One more count under the bounded breakdown (outcome-dimension.ts).
+          const breakdown =
+            dimension ??
+            (countsRefusedCaller(outcome)
+              ? refusedDimensionOf(logger)
+              : undefined);
+          const key =
+            breakdown === undefined
+              ? null
+              : dimensionedOutcomeKey(outcome, breakdown);
+          if (key !== null) {
+            void recordOperationalOutcome(key, count);
+          }
         }
       : undefined,
   );
+  return logger;
 }
