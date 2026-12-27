@@ -20,8 +20,8 @@ import { useWatch } from "react-hook-form";
 import { scopedTranslation } from "../i18n";
 import {
   ImageModeSwitch,
-  isValidStudioMediaReference,
   SourceImageInput,
+  useStudioSourceImage,
 } from "./image-modes";
 import { StudioForm } from "./studio-form";
 import type { StudioModel } from "./studio-types";
@@ -38,6 +38,7 @@ export function StudioUpscale({
   const form = useWidgetForm<typeof upscaleDefinitions.POST>();
   const result = useWidgetValue<typeof upscaleDefinitions.POST>();
   const source = useWatch({ control: form?.control, name: "inputMediaUrl" });
+  const sourceImage = useStudioSourceImage(source);
   const scale =
     useWatch({ control: form?.control, name: "scale" }) ??
     DEFAULT_UPSCALE_FACTOR;
@@ -48,7 +49,7 @@ export function StudioUpscale({
       model={upscaler}
       onModel={() => undefined}
       cost={upscaleCredits(scale)}
-      ready={isValidStudioMediaReference(source)}
+      ready={sourceImage.ready}
       showModelPicker={false}
       leading={<ImageModeSwitch mode="upscale" />}
       submitLabel={t("submitUpscale")}
@@ -65,6 +66,7 @@ export function StudioUpscale({
       <SourceImageInput
         label={t("upscaleSource")}
         value={source}
+        source={sourceImage}
         onChange={(url) => form?.setValue("inputMediaUrl", url ?? "", dirty)}
       />
       <UpscaleFactorPicker />

@@ -1,7 +1,10 @@
 "use client";
 
 import { resolveMediaSrc } from "next-vibe/agent/chat/storage/media-src";
+import { signableChatFilePath } from "next-vibe/agent/chat/storage/signed-file-url-params";
 import { isStorageUrl } from "next-vibe/agent/chat/storage/storage-url";
+import { useSignedChatFileUrl } from "next-vibe/agent/chat/storage/use-signed-file-url";
+import { scopedTranslation as imageTranslation } from "next-vibe/agent/image-generation/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { base64MediaHeader } from "next-vibe/core/utils/base64-media-header";
 import { parseUrl } from "next-vibe/core/utils/parse-url";
@@ -156,35 +159,15 @@ export function isValidStudioMediaReference(
   return resolvePreviewImageSrc(trimmed) !== undefined;
 }
 
-/** Link field for the picture to edit or upscale, with a preview once set. */
-export function SourceImageInput({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string | undefined;
-  onChange: (url: string | undefined) => void;
-}): JSX.Element {
-  const locale = useWidgetLocale();
-  const submitting = useWidgetIsSubmitting();
-  const { t } = scopedTranslation.scopedT(locale);
-  const id = useId();
-  const hintId = useId();
-  const fallbackId = useId();
-  // A broken link replaces the preview with inline guidance instead of leaving
-  // a broken image icon or silently hiding the problem before submission.
-  const [failed, setFailed] = useState<string | null>(null);
-  const pendingFallback = useRef<{ src: string; failures: Event[] } | null>(
-    null,
-  );
+export function useStudioSourceImage(value: string | undefined): {
+  ready: boolean;
+  unavailable: boolean;
+  previewSrc: string | undefined;
+} {
   const candidateSrc = resolvePreviewImageSrc(value);
-  const invalidReference =
-    Boolean(value?.trim()) && !isValidStudioMediaReference(value);
   const [debouncedSrc, setDebouncedSrc] = useState<string | undefined>(
     () => candidateSrc,
   );
-  const src = candidateSrc ? debouncedSrc : undefined;
 
   useEffect(() => {
     if (candidateSrc === debouncedSrc) {
@@ -200,6 +183,50 @@ export function SourceImageInput({
       clearTimeout(timer);
     };
   }, [candidateSrc, debouncedSrc]);
+
+  // Studio submits the stored file reference under the current viewer's
+  // permissions. Check the same path even when a pasted link was signed.
+  const storagePath = signableChatFilePath(candidateSrc?.split(/[?#]/, 1)[0]);
+  const currentSrc = candidateSrc === debouncedSrc ? candidateSrc : undefined;
+  const signedSrc = useSignedChatFileUrl(
+    currentSrc === undefined ? undefined : (storagePath ?? undefined),
+  );
+  return {
+    ready:
+      isValidStudioMediaReference(value) &&
+      (storagePath === null || typeof signedSrc === "string"),
+    unavailable: storagePath !== null && signedSrc === null,
+    previewSrc: storagePath === null ? currentSrc : (signedSrc ?? undefined),
+  };
+}
+
+/** Link field for the picture to edit or upscale, with a preview once set. */
+export function SourceImageInput({
+  label,
+  value,
+  source,
+  onChange,
+}: {
+  label: string;
+  value: string | undefined;
+  source: ReturnType<typeof useStudioSourceImage>;
+  onChange: (url: string | undefined) => void;
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const submitting = useWidgetIsSubmitting();
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: imageT } = imageTranslation.scopedT(locale);
+  const id = useId();
+  const hintId = useId();
+  const fallbackId = useId();
+  const [failed, setFailed] = useState<string | null>(null);
+  const pendingFallback = useRef<{ src: string; failures: Event[] } | null>(
+    null,
+  );
+  const src = source.previewSrc;
+  const invalidReference =
+    source.unavailable ||
+    (Boolean(value?.trim()) && !isValidStudioMediaReference(value));
 
   useEffect(() => {
     if (!src || failed !== src || pendingFallback.current?.src !== src) {
@@ -227,7 +254,9 @@ export function SourceImageInput({
         required
         disabled={!!submitting}
         aria-invalid={invalidReference || undefined}
-        aria-describedby={hintId}
+        aria-describedby={
+          source.unavailable ? `${hintId} ${fallbackId}` : hintId
+        }
         className="min-h-11"
       />
       <P
@@ -258,13 +287,15 @@ export function SourceImageInput({
           />
         </Div>
       )}
-      {src && failed === src && (
+      {(source.unavailable || (src && failed === src)) && (
         <Div
           id={fallbackId}
           role="alert"
           className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
         >
-          {t("sourcePreviewFailed")}
+          {source.unavailable
+            ? imageT("post.errors.referenceUnavailable")
+            : t("sourcePreviewFailed")}
         </Div>
       )}
     </Div>

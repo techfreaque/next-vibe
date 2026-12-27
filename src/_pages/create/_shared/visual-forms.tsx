@@ -58,6 +58,7 @@ import {
   ImageModeSwitch,
   isValidStudioMediaReference,
   SourceImageInput,
+  useStudioSourceImage,
 } from "./image-modes";
 import { StudioDefaultsControl } from "./studio-defaults";
 import { StudioForm, StudioSelect } from "./studio-form";
@@ -79,6 +80,7 @@ function ReferenceInput({
   onChange,
   requiredHint,
   invalidHint,
+  unavailableHint,
 }: {
   label: string;
   value?: string;
@@ -87,13 +89,17 @@ function ReferenceInput({
   requiredHint?: string;
   /** Shown when a non-empty URL does not match a supported reference format */
   invalidHint?: string;
+  unavailableHint?: string;
 }): JSX.Element {
   const id = useId();
   const hintId = useId();
   const trimmed = value?.trim() ?? "";
-  const isInvalid = trimmed.length > 0 && !isValidStudioMediaReference(trimmed);
+  const isInvalid =
+    unavailableHint !== undefined ||
+    (trimmed.length > 0 && !isValidStudioMediaReference(trimmed));
   const showRequiredHint = !!requiredHint && !trimmed;
-  const showInvalidHint = isInvalid && !!invalidHint;
+  const displayedInvalidHint = unavailableHint ?? invalidHint;
+  const showInvalidHint = isInvalid && !!displayedInvalidHint;
   return (
     <Div className="flex flex-col gap-2">
       <Label htmlFor={id}>{label}</Label>
@@ -112,7 +118,7 @@ function ReferenceInput({
       />
       {showInvalidHint ? (
         <P id={hintId} className="text-sm text-destructive">
-          {invalidHint}
+          {displayedInvalidHint}
         </P>
       ) : showRequiredHint ? (
         <P id={hintId} className="text-sm text-muted-foreground">
@@ -154,6 +160,7 @@ export function StudioImage({
   const ratio = aspect === "auto" ? undefined : aspect;
   const prompt = useWatch({ control: form?.control, name: "prompt" }) ?? "";
   const ref = useWatch({ control: form?.control, name: "inputMediaUrl" });
+  const source = useStudioSourceImage(ref);
   const quote = fixed
     ? priceImageGeneration(
         fixed,
@@ -214,8 +221,8 @@ export function StudioImage({
         // The counter under the prompt turns red; the model refuses longer.
         prompt.length <= getImagePromptLimit(id, Boolean(ref)) &&
         (mode === "edit" || model?.requiresImage
-          ? isValidStudioMediaReference(ref)
-          : !ref?.trim() || isValidStudioMediaReference(ref))
+          ? source.ready
+          : !ref?.trim() || source.ready)
       }
       leading={<ImageModeSwitch mode={mode} />}
       submitLabel={mode === "edit" ? t("submitEdit") : undefined}
@@ -271,6 +278,7 @@ export function StudioImage({
         <SourceImageInput
           label={t("editSource")}
           value={ref}
+          source={source}
           onChange={(url) => form?.setValue("inputMediaUrl", url, dirty)}
         />
       )}
@@ -290,6 +298,11 @@ export function StudioImage({
             form?.setValue("inputMediaUrl", url || undefined, dirty)
           }
           invalidHint={t("sourceHint")}
+          unavailableHint={
+            source.unavailable
+              ? imageT("post.errors.referenceUnavailable")
+              : undefined
+          }
         />
       )}
       <Div className="grid gap-4 sm:grid-cols-2">
