@@ -102,6 +102,9 @@ export async function generateMetadata({
 
 export interface ThreadsPathPageData {
   locale: CountryLanguage;
+  /** Server clock before the first read below: the page's data holds every
+   * event up to here, and its first subscriptions ask what came after. */
+  readAt: number;
   user: JwtPayloadType | null;
   platform: Platform;
   /** undefined = balance load failed server-side (client retries; never a fake 0) */
@@ -126,6 +129,7 @@ export async function tanstackLoader({
   params,
   searchParams,
 }: ThreadsPathPageProps): Promise<ThreadsPathPageData> {
+  const readAt = Date.now();
   const { locale, path } = await params;
   const [root, ...segments] = path;
   if (
@@ -200,6 +204,7 @@ export async function tanstackLoader({
   if (!user) {
     return {
       locale,
+      readAt,
       user: null,
       platform: Platform.NEXT_PAGE,
       // Unknown, never a fake 0 (a seeded 0 renders the out-of-credits card)
@@ -586,6 +591,7 @@ export async function tanstackLoader({
 
   return {
     locale,
+    readAt,
     user,
     platform: Platform.NEXT_PAGE,
     creditsToUse,

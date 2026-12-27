@@ -39,7 +39,13 @@
 
 import { isCancelledError } from "@tanstack/react-query";
 import { addWindowListener } from "next-vibe/ui/lib/dom";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
@@ -85,6 +91,7 @@ import {
   flushCacheWrites,
 } from "./coalesced-cache-writes";
 import type { EndpointSubscriptionSource } from "./endpoint-types";
+import { PageReadTimeContext, readTimeOf } from "./page-read-time";
 import { toCacheKeyParams } from "./query-key-builder";
 import { requireServerRefetch } from "./server-refetch";
 import { queryClient } from "./store";
@@ -326,11 +333,14 @@ export function useEndpointSubscription(
   const userRef = useRef(user);
   const localeRef = useRef(locale);
   const readEnabledRef = useRef(readEnabled);
+  const pageReadAt = useContext(PageReadTimeContext);
+  const pageReadAtRef = useRef(pageReadAt);
   useLayoutEffect(() => {
     requestDataRef.current = requestData ?? {};
     userRef.current = user;
     localeRef.current = locale;
     readEnabledRef.current = readEnabled;
+    pageReadAtRef.current = pageReadAt;
   });
 
   // Stable user id key - avoid re-subscribing when the user object is recreated.
@@ -646,6 +656,12 @@ export function useEndpointSubscription(
     // The cached data already holds every event up to these seqs (an earlier
     // subscription of this key closed): resume there instead of from "now".
     const resumeFrom = takeResumeCursors(cacheKey);
+    // Otherwise the hub is told when the data was read, and answers whether
+    // anything happened between that read and this subscription.
+    const dataReadTime =
+      cacheKey === undefined
+        ? undefined
+        : readTimeOf(cacheKey, pageReadAtRef.current);
 
     // Every emit delivers a single `__event__` envelope (see createEndpointEmitter).
     // We listen on BOTH channels because the delivery channel is decided per
@@ -673,6 +689,7 @@ export function useEndpointSubscription(
           false,
           resumeFrom.get(pathChannel),
           canReadServerSnapshot,
+          dataReadTime,
         ),
       );
     }
@@ -689,6 +706,7 @@ export function useEndpointSubscription(
           isGuest,
           resumeFrom.get(userChannel),
           canReadServerSnapshot,
+          dataReadTime,
         ),
       );
     }

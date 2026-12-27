@@ -40,6 +40,7 @@ import {
 } from "../activity";
 import {
   DEFAULT_REPLAY_LIMITS,
+  LAST_EVENT_KEPT_MS,
   type ReplayBufferLimits,
   type ReplayEntry,
   type ReplayPrepareResult,
@@ -56,13 +57,19 @@ interface RedisWireMessage {
 const SEQ_KEY = "vibe:ws:rb:seq";
 const eventsKey = (channel: string): string => `vibe:ws:rb:ev:${channel}`;
 const stateKey = (channel: string): string => `vibe:ws:rb:st:${channel}`;
+/** Seq of the channel's last event; outlives its replay state. */
+const lastKey = (channel: string): string => `vibe:ws:rb:last:${channel}`;
+/** When this Redis started to keep `lastKey`s; gone after a data loss. */
+const EPOCH_KEY = "vibe:ws:rb:epoch";
 
 /**
- * KEYS: seq, then for each unique channel c (1..K): events(c), state(c).
- * ARGV: windowMs, maxEvents, stateTtlMs, then 3 args per event:
+ * KEYS: seq, epoch, then for each unique channel c (1..K): events(c), state(c),
+ *   last(c).
+ * ARGV: windowMs, maxEvents, stateTtlMs, lastTtlMs, then 3 args per event:
  *   chIdx (1..K), channel, message JSON minus its leading "{".
  * Assigns strictly monotonic seqs in event order, appends to each channel's
- * replay zset when that channel has replay state, publishes every message in
+ * replay zset when that channel has replay state, keeps the seq of each
+ * channel's last event (longer than its state lives), publishes every message in
  * order, and trims/expires each touched channel once at the end.
  * Coalescing a burst into one EVALSHA avoids per-event ioredis Command,
  * autoPipelining Promise, diagnostics_channel trace, and Redis script setup
@@ -75,12 +82,15 @@ local last = tonumber(redis.call('GET', KEYS[1]) or '0')
 local windowMs = tonumber(ARGV[1])
 local maxEvents = tonumber(ARGV[2])
 local stateTtlMs = ARGV[3]
+if redis.call('EXISTS', KEYS[2]) == 0 then
+  redis.call('SET', KEYS[2], string.format('%.0f', nowMs * 1000 - 1))
+end
 local hasState = {}
 local evictedByCh = {}
 local lastByCh = {}
 local touchedCh = {}
 local lastSeqStr = string.format('%.0f', last)
-for i = 4, #ARGV, 3 do
+for i = 5, #ARGV, 3 do
   local chIdx = tonumber(ARGV[i])
   local channel = ARGV[i + 1]
   local body = ARGV[i + 2]
@@ -91,8 +101,8 @@ for i = 4, #ARGV, 3 do
   local msg = '{"seq":' .. lastSeqStr .. ',' .. body
   local stExists = hasState[chIdx]
   if stExists == nil then
-    local evKey = KEYS[2 * chIdx]
-    local stKey = KEYS[2 * chIdx + 1]
+    local evKey = KEYS[3 * chIdx]
+    local stKey = KEYS[3 * chIdx + 1]
     stExists = redis.call('EXISTS', stKey) == 1
     hasState[chIdx] = stExists
     if stExists then
@@ -106,17 +116,20 @@ for i = 4, #ARGV, 3 do
     end
   end
   if stExists then
-    redis.call('ZADD', KEYS[2 * chIdx], seq, msg)
-    lastByCh[chIdx] = lastSeqStr
+    redis.call('ZADD', KEYS[3 * chIdx], seq, msg)
   end
+  lastByCh[chIdx] = lastSeqStr
   redis.call('PUBLISH', channel, msg)
 end
 redis.call('SET', KEYS[1], lastSeqStr)
+for chIdx, seqStr in pairs(lastByCh) do
+  redis.call('SET', KEYS[3 * chIdx + 2], seqStr, 'PX', ARGV[4])
+end
 local cutoff = '(' .. string.format('%.0f', (nowMs - windowMs) * 1000)
 for j = 1, #touchedCh do
   local chIdx = touchedCh[j]
-  local evKey = KEYS[2 * chIdx]
-  local stKey = KEYS[2 * chIdx + 1]
+  local evKey = KEYS[3 * chIdx]
+  local stKey = KEYS[3 * chIdx + 1]
   local evicted = evictedByCh[chIdx]
   local top = redis.call('ZREVRANGEBYSCORE', evKey, cutoff, '-inf', 'WITHSCORES', 'LIMIT', 0, 1)
   if #top == 2 then
@@ -139,15 +152,30 @@ return lastSeqStr
 `;
 
 /**
- * KEYS: seq, events, state   ARGV: since ('' = first subscribe), stateTtlMs
+ * KEYS: seq, events, state, last, epoch
+ * ARGV: since ('' = first subscribe), stateTtlMs, lastTtlMs
+ * New state starts at the channel's last known event (MemoryReplayBuffer rules).
  * Returns { cursor, complete(0|1), messages[] }.
  */
 const PREPARE_SCRIPT = `
 local cursorStr = redis.call('GET', KEYS[1]) or '0'
 if redis.call('EXISTS', KEYS[3]) == 0 then
-  redis.call('HSET', KEYS[3], 'ev', cursorStr, 'last', cursorStr)
+  local t = redis.call('TIME')
+  local nowMs = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+  local epoch = redis.call('GET', KEYS[5])
+  if not epoch then
+    epoch = string.format('%.0f', nowMs * 1000 - 1)
+    redis.call('SET', KEYS[5], epoch)
+  end
+  local quiet = math.max(
+    tonumber(epoch),
+    (nowMs - tonumber(ARGV[3])) * 1000,
+    tonumber(redis.call('GET', KEYS[4]) or '0'))
+  local quietStr = string.format('%.0f', quiet)
+  redis.call('HSET', KEYS[3], 'ev', quietStr, 'last', quietStr)
   redis.call('PEXPIRE', KEYS[3], ARGV[2])
-  if ARGV[1] == '' then return {cursorStr, 1, {}} end
+  if quiet > tonumber(cursorStr) then cursorStr = quietStr end
+  if ARGV[1] == '' or tonumber(ARGV[1]) >= quiet then return {cursorStr, 1, {}} end
   return {cursorStr, 0, {}}
 end
 redis.call('PEXPIRE', KEYS[3], ARGV[2])
@@ -192,18 +220,23 @@ export function buildPublishBatchArgs(
   limits: ReplayBufferLimits,
 ): { numKeys: number; args: (string | number)[] } {
   const channelIndex = new Map<string, number>();
-  const keys: string[] = [SEQ_KEY];
+  const keys: string[] = [SEQ_KEY, EPOCH_KEY];
   const argv: (string | number)[] = [
     limits.windowMs,
     limits.maxEvents,
     limits.stateTtlMs,
+    LAST_EVENT_KEPT_MS,
   ];
   for (const entry of entries) {
     let idx = channelIndex.get(entry.channel);
     if (idx === undefined) {
       idx = channelIndex.size + 1;
       channelIndex.set(entry.channel, idx);
-      keys.push(eventsKey(entry.channel), stateKey(entry.channel));
+      keys.push(
+        eventsKey(entry.channel),
+        stateKey(entry.channel),
+        lastKey(entry.channel),
+      );
     }
     argv.push(idx, entry.channel, entry.body);
   }
@@ -562,12 +595,15 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     // Flush any same-tick publishes before reading the replay buffer so
     // pipelined order matches caller order.
     this.publishBatcher.flush();
-    const run = await runReplayScript(this.publisher, PREPARE, 3, [
+    const run = await runReplayScript(this.publisher, PREPARE, 5, [
       SEQ_KEY,
       eventsKey(channel),
       stateKey(channel),
+      lastKey(channel),
+      EPOCH_KEY,
       since === undefined ? "" : String(since),
       this.replayLimits.stateTtlMs,
+      LAST_EVENT_KEPT_MS,
     ]);
     const reply = prepareReplySchema.safeParse(run.ok ? run.reply : null);
     if (!reply.success) {

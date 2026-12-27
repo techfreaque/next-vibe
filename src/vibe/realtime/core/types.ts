@@ -335,6 +335,15 @@ interface WsSubscribeMessage {
    * slow link than one read of the result (19 s vs 2.3 s on emulated cellular).
    */
   readonly replayLimit?: number;
+  /**
+   * First subscribe only (`since` is absent): when the server read the data the
+   * page shows (server clock, ms). Events after it are in neither that data nor
+   * the live stream, so the hub answers `complete: false` and the page reads
+   * again. With no such event the page keeps its data and sends no request.
+   */
+  readonly readAt?: number;
+  /** The same for data the browser read itself: ms since that read started. */
+  readonly readAgeMs?: number;
   /** This browser is checking a socket that still reports open after waking. */
   readonly resumeProbe?: true;
   /** Browser diagnostic hint only. */
@@ -380,6 +389,8 @@ const clientMessageSchema = z.discriminatedUnion("type", [
     replay: z.boolean().optional(),
     since: z.number().int().nonnegative().optional(),
     replayLimit: z.number().int().positive().optional(),
+    readAt: z.number().int().nonnegative().optional(),
+    readAgeMs: z.number().int().nonnegative().optional(),
     resumeProbe: z.literal(true).optional(),
     browserSubscribeSource: browserSubscribeSourceSchema.optional(),
     refreshGuestIdentity: z.literal(true).optional(),

@@ -29,6 +29,7 @@ import { hasChildren } from "../_shared/type-guards";
 import { scopedTranslation as hooksScopedTranslation } from "./i18n";
 import { onLostReadPageReturn } from "./lost-read-report";
 import { onNextNetworkReachable } from "./network-reachable";
+import { noteReadStart } from "./page-read-time";
 import { executeQuery, isQueryRequestValid } from "./query-executor";
 import { buildKey } from "./query-key-builder";
 import { consumeServerRefetch } from "./server-refetch";
@@ -294,6 +295,7 @@ export function useApiQuery<TEndpoint extends CreateApiEndpointAny>({
             : requestData),
       );
 
+      noteReadStart(queryKey[0]);
       const response = await executeQuery<TEndpoint>({
         endpoint,
         logger,

@@ -15,6 +15,7 @@ import type { ThreadsPathPageData } from "./page";
 
 export function ThreadsPageClient({
   locale,
+  readAt,
   user,
   platform,
   creditsToUse,
@@ -56,6 +57,7 @@ export function ThreadsPageClient({
       leafMessageId={initialPathData?.resolvedLeafMessageId ?? leafMessageId}
     >
       <ChatBootProvider
+        readAt={readAt}
         activeThreadId={initialThreadId}
         currentRootFolderId={initialRootFolderId}
         currentSubFolderId={initialSubFolderId}

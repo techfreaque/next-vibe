@@ -12,6 +12,7 @@ import { connect } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
+import { answerPageRead, seqOfPageRead } from "../replay-buffer";
 import { RedisPubSubAdapter } from "./redis-adapter";
 
 const REDIS_URL = new URL(
@@ -97,9 +98,9 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     // Client reconnects to S2 with the cursor it got from S1.
     const resumed = await s2.prepareReplay(channel, first.cursor);
     expect(resumed.complete).toBe(true);
-    expect(resumed.events.map((e) => tokenOf(e.data))).toEqual(
-      [...Array.from({ length: 20 }).keys()],
-    );
+    expect(resumed.events.map((e) => tokenOf(e.data))).toEqual([
+      ...Array.from({ length: 20 }).keys(),
+    ]);
     const seqs = resumed.events.map((e) => e.seq);
     expect(seqs).toEqual(seqs.toSorted((a, b) => a - b));
     expect(new Set(seqs).size).toBe(20);
@@ -151,8 +152,8 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     const all = await s2.prepareReplay(channel, tooOld.cursor - 1);
     expect(all.complete).toBe(true);
 
-    // Never-subscribed channel: nothing is known about the gap.
-    const unknown = await s2.prepareReplay(`ch-${run}-unknown`, cursor);
+    // Never-subscribed channel: nothing is known from before this store began.
+    const unknown = await s2.prepareReplay(`ch-${run}-unknown`, 1_000);
     expect(unknown.complete).toBe(false);
   });
 
@@ -186,5 +187,65 @@ describe("Redis replay buffer (shared by S1 and S2)", () => {
     const seqsB = replayB.events.map((e) => e.seq);
     expect(seqsA).toEqual(seqsA.toSorted((a, b) => a - b));
     expect(seqsB).toEqual(seqsB.toSorted((a, b) => a - b));
+  });
+
+  it("RR-5: a page rendered on one node learns on the other what it missed, with nobody listening", async () => {
+    if (!available) {
+      return;
+    }
+    const quiet = `ch-${run}-unheard-quiet`;
+    const missed = `ch-${run}-unheard-missed`;
+    s1.publish(quiet, "__event__", tokenEnvelope(1));
+    s1.publish(missed, "__event__", tokenEnvelope(1));
+    await delay(1_500);
+    const readSeq = seqOfPageRead({ readAt: Date.now() }, Date.now());
+    s1.publish(missed, "__event__", tokenEnvelope(2));
+    await delay(200);
+
+    const nothing = await s2.prepareReplay(quiet, readSeq);
+    expect(answerPageRead(nothing).complete).toBe(true);
+    const something = await s2.prepareReplay(missed, readSeq);
+    expect(answerPageRead(something).complete).toBe(false);
+
+    // From here on the channel resumes like any other, on either node.
+    s2.publish(missed, "__event__", tokenEnvelope(3));
+    await delay(200);
+    const resumed = await s1.prepareReplay(missed, something.cursor);
+    expect(resumed.complete).toBe(true);
+    expect(resumed.events.map((e) => tokenOf(e.data))).toEqual([3]);
+  });
+
+  it("RR-6: after the store lost its data nothing from before counts as quiet", async () => {
+    if (!available) {
+      return;
+    }
+    const { default: Redis } = await import("ioredis");
+    const redis = new Redis(REDIS_URL.toString());
+    const channel = `ch-${run}-restart`;
+    const before = Date.now() * 1000;
+    await redis.del("vibe:ws:rb:epoch");
+    await redis.quit();
+    await delay(20);
+    expect((await s1.prepareReplay(channel, before)).complete).toBe(false);
+  });
+
+  it("RR-7: an event whose channel state expired is not forgotten", async () => {
+    if (!available) {
+      return;
+    }
+    const { default: Redis } = await import("ioredis");
+    const redis = new Redis(REDIS_URL.toString());
+    const channel = `ch-${run}-expired`;
+    const { cursor } = await s1.prepareReplay(channel, undefined);
+    s1.publish(channel, "__event__", tokenEnvelope(1));
+    await delay(200);
+    const expire = (): Promise<number> =>
+      redis.del(`vibe:ws:rb:st:${channel}`, `vibe:ws:rb:ev:${channel}`);
+    await expire();
+    expect((await s2.prepareReplay(channel, cursor)).complete).toBe(false);
+    // Still known after a second expiry with no event in between.
+    await expire();
+    expect((await s2.prepareReplay(channel, cursor)).complete).toBe(false);
+    await redis.quit();
   });
 });

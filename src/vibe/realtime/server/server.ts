@@ -120,9 +120,12 @@ import {
 import { getPubSubAdapter } from "./pubsub/index";
 import type { RealtimePeer, WsConnectionDataWithProxy } from "./realtime-peer";
 import {
+  answerPageRead,
+  type PageReadTime,
   preferReadOverLongReplay,
   REPLAY_TOUCH_INTERVAL_MS,
   type ReplayPrepareResult,
+  seqOfPageRead,
 } from "./replay-buffer";
 import { recordRequestReceipt } from "./request-receipts";
 import {
@@ -460,6 +463,7 @@ async function syncSubscription(
     frameReceivedAt: number;
     authorizeMs: number;
     replayLimit: number | undefined;
+    pageRead: PageReadTime;
   },
 ): Promise<void> {
   const queues = (ws.data.replayQueues ??= new Map());
@@ -489,7 +493,16 @@ async function syncSubscription(
       const relayStartedAt = Date.now();
       await adapter.whenSubscribed(channel);
       relaySubscribeMs = Date.now() - relayStartedAt;
-      const buffered = await adapter.prepareReplay(channel, since);
+      const readSeq =
+        since === undefined
+          ? seqOfPageRead(
+              subscribeFrame.pageRead,
+              subscribeFrame.frameReceivedAt,
+            )
+          : undefined;
+      const prepared = await adapter.prepareReplay(channel, since ?? readSeq);
+      const buffered =
+        readSeq === undefined ? prepared : answerPageRead(prepared);
       replayReadMs = Date.now() - relayStartedAt - relaySubscribeMs;
       result = preferReadOverLongReplay(buffered, subscribeFrame.replayLimit);
       replacedByRead = result !== buffered;
@@ -907,6 +920,7 @@ async function handleClientFrame(
           frameReceivedAt,
           authorizeMs: Date.now() - frameReceivedAt,
           replayLimit: msg.replayLimit,
+          pageRead: msg,
         });
       }
     } finally {

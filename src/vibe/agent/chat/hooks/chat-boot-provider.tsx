@@ -1,6 +1,7 @@
 "use client";
 
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
+import { PageReadTimeContext } from "next-vibe/unified-ui/hooks/page-read-time";
 import type { JSX, ReactNode } from "react";
 import { useMemo } from "react";
 
@@ -17,6 +18,8 @@ interface ChatBootProviderProps extends Omit<
   | "initialSubFolderId"
 > {
   children: ReactNode;
+  /** When the server started reading the boot data (server clock, ms) */
+  readAt?: number;
   /** Active thread ID from URL (null if none) */
   activeThreadId: string | null;
   /** Current root folder ID from URL */
@@ -33,6 +36,7 @@ interface ChatBootProviderProps extends Omit<
  */
 export function ChatBootProvider({
   children,
+  readAt,
   activeThreadId,
   currentRootFolderId,
   initialCredits,
@@ -84,8 +88,10 @@ export function ChatBootProvider({
   );
 
   return (
-    <ChatBootContext.Provider value={value}>
-      {children}
-    </ChatBootContext.Provider>
+    <PageReadTimeContext.Provider value={readAt}>
+      <ChatBootContext.Provider value={value}>
+        {children}
+      </ChatBootContext.Provider>
+    </PageReadTimeContext.Provider>
   );
 }

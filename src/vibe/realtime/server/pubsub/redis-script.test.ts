@@ -25,7 +25,10 @@ const SCRIPT: ReplayScript = {
   sha: createHash("sha1").update(SOURCE).digest("hex"),
 };
 
-function fakeClient(cached: boolean, failWith?: string): {
+function fakeClient(
+  cached: boolean,
+  failWith?: string,
+): {
   client: ScriptClient<string>;
   calls: string[];
 } {
@@ -54,21 +57,19 @@ function fakeClient(cached: boolean, failWith?: string): {
 describe("runReplayScript", () => {
   it("sends only the SHA when Redis has the script cached", async () => {
     const { client, calls } = fakeClient(true);
-    await expect(
-      runReplayScript(client, SCRIPT, 1, ["k", 5]),
-    ).resolves.toEqual({ ok: true, reply: "ok-sha" });
+    await expect(runReplayScript(client, SCRIPT, 1, ["k", 5])).resolves.toEqual(
+      { ok: true, reply: "ok-sha" },
+    );
     expect(calls).toEqual([`evalsha ${SCRIPT.sha} 1 k,5`]);
   });
 
   it("loads the source once on NOSCRIPT", async () => {
     const { client, calls } = fakeClient(false);
-    await expect(
-      runReplayScript(client, SCRIPT, 1, ["k"]),
-    ).resolves.toEqual({ ok: true, reply: "ok-eval" });
-    expect(calls).toEqual([
-      `evalsha ${SCRIPT.sha} 1 k`,
-      `eval ${SOURCE} 1 k`,
-    ]);
+    await expect(runReplayScript(client, SCRIPT, 1, ["k"])).resolves.toEqual({
+      ok: true,
+      reply: "ok-eval",
+    });
+    expect(calls).toEqual([`evalsha ${SCRIPT.sha} 1 k`, `eval ${SOURCE} 1 k`]);
   });
 
   it("does not hide other errors (Redis unreachable)", async () => {
@@ -98,20 +99,24 @@ describe("RedisPublishBatcher", () => {
       ],
       limits,
     );
-    // 1 seq key + 2 keys per unique channel (ch-a, ch-b) = 5 keys
-    expect(packed.numKeys).toBe(5);
-    expect(packed.args.slice(0, 5)).toEqual([
+    // 2 store keys + 3 keys per unique channel (ch-a, ch-b) = 8 keys
+    expect(packed.numKeys).toBe(8);
+    expect(packed.args.slice(0, 8)).toEqual([
       "vibe:ws:rb:seq",
+      "vibe:ws:rb:epoch",
       "vibe:ws:rb:ev:ch-a",
       "vibe:ws:rb:st:ch-a",
+      "vibe:ws:rb:last:ch-a",
       "vibe:ws:rb:ev:ch-b",
       "vibe:ws:rb:st:ch-b",
+      "vibe:ws:rb:last:ch-b",
     ]);
-    // ARGV: limits (3) + 3 events * 3 fields (chIdx, channel, body)
-    expect(packed.args.slice(5)).toEqual([
+    // ARGV: limits (4) + 3 events * 3 fields (chIdx, channel, body)
+    expect(packed.args.slice(8)).toEqual([
       60_000,
       50,
       120_000,
+      600_000,
       1,
       "ch-a",
       '"event":"a","data":{}}',
@@ -144,7 +149,7 @@ describe("RedisPublishBatcher", () => {
       setImmediate(resolve);
     });
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toContain(`evalsha ${PUBLISH_BATCH.sha} 3 `);
+    expect(calls[0]).toContain(`evalsha ${PUBLISH_BATCH.sha} 5 `);
     expect(enqueueSamples).toHaveLength(1);
   });
 

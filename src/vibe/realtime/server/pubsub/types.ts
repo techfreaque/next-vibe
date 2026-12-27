@@ -67,7 +67,8 @@ export interface PubSubAdapter {
   /**
    * True when an emit for this channel must be published even with zero
    * local sockets: the channel has replay state, or (Redis) another node may
-   * hold its subscribers.
+   * hold its subscribers. Asked once per event: on "no" the adapter keeps
+   * the event's time, so a page opening right after it knows it missed it.
    */
   mustPublish(channel: string): boolean;
 }

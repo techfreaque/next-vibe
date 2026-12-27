@@ -109,6 +109,11 @@ type WireEvent = Partial<WsWireMessage["data"]>;
  */
 type WireHandler = { handle(data: WireEvent): void }["handle"];
 
+/** Server clock of a server read, or this browser's clock of its own read. */
+export type ChannelDataReadTime =
+  | { readonly readAt: number }
+  | { readonly readStartedAt: number };
+
 /**
  * Per-channel subscription state. The physical WS connection is shared; this
  * tracks the virtual subscriptions multiplexed over it.
@@ -146,6 +151,11 @@ interface ChannelState {
    * Whatever is still mounted after the grace period is resubscribed.
    */
   identityStale: boolean;
+  /**
+   * When the subscriber's data was read, until the server answered whether
+   * anything happened since. Every subscribe sent before that answer repeats it.
+   */
+  dataReadTime?: ChannelDataReadTime;
   /** When the channel was first asked for. Its data was read about then. */
   requestedAt: number;
   /** A connection attempt failed before the first subscribe was acked. */
@@ -2320,13 +2330,18 @@ function sendSubscribe(
   trigger?: "resume-probe" | "identity-grace",
 ): void {
   subscribeSentAt.set(channel, Date.now());
+  const readTime = state.dataReadTime;
   sendToServer({
     type: "subscribe",
     channel,
     locale: state.locale,
     descriptor: state.descriptor,
     replay: true,
-    since: state.lastSeq ?? undefined,
+    since: readTime ? undefined : (state.lastSeq ?? undefined),
+    ...(readTime &&
+      ("readAt" in readTime
+        ? readTime
+        : { readAgeMs: Math.max(0, Date.now() - readTime.readStartedAt) })),
     replayLimit: prefersReadOverLongReplay(channel, state)
       ? REPLAY_READ_INSTEAD_ABOVE_EVENTS
       : undefined,
@@ -2750,6 +2765,8 @@ function handleSubscribed(
     (state.firstAckDelayed ||
       Date.now() - state.requestedAt >= LIVENESS_TICK_MS);
   state.firstAckDelayed = false;
+  const askedSinceRead = state.dataReadTime !== undefined;
+  state.dataReadTime = undefined;
   // A tab left on an older build reloads itself once idle (stale-build.ts).
   noteServerBuild(frame.serverBuild, logger);
   settleReconnectedSubscription(frame.channel, frame.complete);
@@ -2767,12 +2784,14 @@ function handleSubscribed(
     }
     return;
   }
-  if (frame.complete) {
-    if (beforeFirstAck) {
+  if (frame.complete || askedSinceRead) {
+    if (beforeFirstAck || !frame.complete) {
       // A first subscribe has no cursor, so the hub hands out "now" and calls
       // it complete. On a path that blocks upgrades "now" is many seconds
       // after the page read its data: a video that finished in between was
       // neither in that read nor sent live, and stayed "pending" (T-167).
+      // A subscriber that told when its data was read gets a precise answer:
+      // incomplete = something happened in between, however short (T-212).
       runResyncHandlers(frame.channel, logger, "before-first-ack");
     }
     return;
@@ -4269,6 +4288,7 @@ function getOrCreateChannel(
   refreshGuestIdentity = false,
   resumeFromSeq?: number,
   canReadServerSnapshot?: () => boolean,
+  dataReadTime?: ChannelDataReadTime,
 ): ChannelState {
   const existing = channels.get(channel);
   if (existing) {
@@ -4281,7 +4301,13 @@ function getOrCreateChannel(
     const addedGuestRefresh =
       refreshGuestIdentity && !existing.refreshGuestIdentity;
     existing.refreshGuestIdentity ||= refreshGuestIdentity;
-    if (existing.identityStale || addedGuestRefresh) {
+    // Opened ahead of its data (pre-warm): what arrived so far had no reader.
+    const addedReadTime =
+      dataReadTime !== undefined && existing.listeners.size === 0;
+    if (addedReadTime) {
+      existing.dataReadTime = dataReadTime;
+    }
+    if (existing.identityStale || addedGuestRefresh || addedReadTime) {
       // A widget re-subscribed after the identity change: it is live again.
       existing.identityStale = false;
       sendSubscribe(channel, existing);
@@ -4298,6 +4324,7 @@ function getOrCreateChannel(
     // seq: subscribe with `since` so the server replays the gap (or answers
     // incomplete and the resync handlers refetch).
     lastSeq: resumeFromSeq ?? null,
+    dataReadTime: resumeFromSeq === undefined ? dataReadTime : undefined,
     acked: false,
     identityStale: false,
     requestedAt: Date.now(),
@@ -4368,6 +4395,11 @@ export function subscribeToChannel<T extends WireEvent = WsWireMessage["data"]>(
    * answered with a read instead (REPLAY_READ_INSTEAD_ABOVE_EVENTS).
    */
   canReadServerSnapshot?: () => boolean,
+  /**
+   * When the caller's data was read. The server then says whether anything
+   * happened since; if so the resync handlers read again.
+   */
+  dataReadTime?: ChannelDataReadTime,
 ): () => void {
   const state = getOrCreateChannel(
     channel,
@@ -4378,6 +4410,7 @@ export function subscribeToChannel<T extends WireEvent = WsWireMessage["data"]>(
     refreshGuestIdentity,
     resumeFromSeq,
     canReadServerSnapshot,
+    dataReadTime,
   );
   return addListener(state, event, handler, channel);
 }

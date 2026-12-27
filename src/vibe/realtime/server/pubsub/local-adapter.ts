@@ -67,6 +67,10 @@ export class LocalPubSubAdapter implements PubSubAdapter {
   }
 
   mustPublish(channel: string): boolean {
-    return this.replay.hasState(channel);
+    if (this.replay.hasState(channel)) {
+      return true;
+    }
+    this.replay.noteUnheard(channel);
+    return false;
   }
 }

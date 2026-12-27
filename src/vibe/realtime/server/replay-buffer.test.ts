@@ -7,10 +7,13 @@ import { describe, expect, it } from "vitest";
 
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import {
+  answerPageRead,
   MemoryReplayBuffer,
   nextReplaySeq,
+  type PageReadTime,
   preferReadOverLongReplay,
   type ReplayBufferLimits,
+  seqOfPageRead,
 } from "./replay-buffer";
 
 const CH = "user/lead-1/ws-test";
@@ -38,11 +41,14 @@ function tokenOf(data: AnyEndpointEventEnvelope): string {
     : "";
 }
 
-function makeBuffer(limits: Partial<ReplayBufferLimits> = {}): {
+function makeBuffer(
+  limits: Partial<ReplayBufferLimits> = {},
+  startedAt = 1_800_000_000_000,
+): {
   buffer: MemoryReplayBuffer;
   clock: { now: number };
 } {
-  const clock = { now: 1_800_000_000_000 };
+  const clock = { now: startedAt };
   const buffer = new MemoryReplayBuffer(
     { windowMs: 60_000, maxEvents: 100, stateTtlMs: 600_000, ...limits },
     () => clock.now,
@@ -153,16 +159,27 @@ describe("MemoryReplayBuffer", () => {
     clock.now += 11_000;
     buffer.sweep();
     expect(buffer.hasState(CH)).toBe(false);
-    // Nothing is known about the gap any more: refetch.
+    // The channel was quiet all along, and that is still known.
+    expect(buffer.prepare(CH, cursor).complete).toBe(true);
+  });
+
+  it("RB-7b: an event whose state expired is not forgotten", () => {
+    const { buffer, clock } = makeBuffer({ stateTtlMs: 10_000 });
+    const { cursor } = buffer.prepare(CH, undefined);
+    clock.now += 1_000;
+    const missed = buffer.append(CH, "__event__", envelope("missed"));
+    clock.now += 11_000;
+    buffer.sweep();
+    expect(buffer.hasState(CH)).toBe(false);
     expect(buffer.prepare(CH, cursor).complete).toBe(false);
+    expect(buffer.prepare(CH, missed).complete).toBe(true);
   });
 
   it("RB-8: `since` from a previous process life is never complete on a fresh one", () => {
     const { buffer: before, clock } = makeBuffer();
     before.prepare(CH, undefined);
     const seen = before.append(CH, "__event__", envelope("a"));
-    clock.now += 1_000;
-    const { buffer: after } = makeBuffer();
+    const { buffer: after } = makeBuffer({}, clock.now + 1_000);
     expect(after.prepare(CH, seen).complete).toBe(false);
   });
 
@@ -187,5 +204,94 @@ describe("MemoryReplayBuffer", () => {
     // An evicted gap already reads.
     const evicted = { cursor: full.cursor, complete: false, events: [] };
     expect(preferReadOverLongReplay(evicted, 1)).toBe(evicted);
+  });
+});
+
+describe("first subscribe of a page that shows data read earlier", () => {
+  let now = 1_800_000_000_000;
+  const ask = (
+    buffer: MemoryReplayBuffer,
+    read: PageReadTime,
+  ): { complete: boolean; events: number } => {
+    const readSeq = seqOfPageRead(read, now) ?? 0;
+    const answer = answerPageRead(buffer.prepare(CH, readSeq));
+    return { complete: answer.complete, events: answer.events.length };
+  };
+  /** A list another tab keeps open, with one old event. */
+  const liveChannel = (): MemoryReplayBuffer => {
+    const buffer = new MemoryReplayBuffer(undefined, () => now);
+    buffer.prepare(CH, undefined);
+    buffer.append(CH, "__event__", envelope("old"));
+    now += 30_000;
+    return buffer;
+  };
+
+  it("RB-10: asks for a read when something happened since, and replays nothing", () => {
+    const buffer = liveChannel();
+    const readAt = now;
+    now += 300;
+    buffer.append(CH, "__event__", envelope("in the gap"));
+    now += 300;
+    expect(ask(buffer, { readAt })).toEqual({ complete: false, events: 0 });
+    expect(ask(buffer, { readAgeMs: 600 })).toEqual({
+      complete: false,
+      events: 0,
+    });
+  });
+
+  it("RB-11: costs no read when nothing happened, however long it took", () => {
+    const buffer = liveChannel();
+    const readAt = now;
+    now += 25_000;
+    expect(ask(buffer, { readAt })).toEqual({ complete: true, events: 0 });
+    expect(ask(buffer, { readAgeMs: 25_000 })).toEqual({
+      complete: true,
+      events: 0,
+    });
+  });
+
+  it("RB-12: a list nobody had open still knows whether something happened", () => {
+    const published = new MemoryReplayBuffer(undefined, () => now);
+    const skipped = new MemoryReplayBuffer(undefined, () => now);
+    now += 60_000;
+    // An event before the page was rendered, then a quiet page load.
+    published.append(CH, "__event__", envelope("yesterday"));
+    skipped.noteUnheard(CH);
+    now += 20_000;
+    const readAt = now;
+    now += 9_000;
+    expect(ask(published, { readAt }).complete).toBe(true);
+    expect(ask(skipped, { readAt }).complete).toBe(true);
+    expect(
+      ask(new MemoryReplayBuffer(undefined, () => now), { readAt }).complete,
+    ).toBe(false);
+  });
+
+  it("RB-13: a list nobody had open knows what the page missed", () => {
+    for (const miss of [
+      (buffer: MemoryReplayBuffer): number =>
+        buffer.append(CH, "__event__", envelope("in the gap")),
+      (buffer: MemoryReplayBuffer): void => buffer.noteUnheard(CH),
+    ]) {
+      const buffer = new MemoryReplayBuffer(undefined, () => now);
+      now += 60_000;
+      const readAt = now;
+      now += 300;
+      miss(buffer);
+      now += 300;
+      expect(ask(buffer, { readAt })).toEqual({ complete: false, events: 0 });
+      // Once told, the next subscribe resumes from the handed-out position.
+      const { cursor } = buffer.prepare(CH, undefined);
+      expect(buffer.prepare(CH, cursor).complete).toBe(true);
+    }
+  });
+
+  it("RB-14: forgets the last event after ten minutes and then trusts nothing older", () => {
+    const buffer = new MemoryReplayBuffer(undefined, () => now);
+    now += 60_000;
+    const readAt = now;
+    buffer.noteUnheard(CH);
+    now += 11 * 60_000;
+    expect(ask(buffer, { readAt }).complete).toBe(false);
   });
 });
