@@ -1205,13 +1205,28 @@ export class ServerStartRepository {
                 // each recent pause and the latest full workload context.
                 const at = stall?.startedAt ?? windowStartedAt;
                 const stallStartedAt = new Date(at).toISOString();
+                const profile =
+                  stallProfile && "profileEvidence" in stallProfile
+                    ? stallProfile
+                    : undefined;
                 const stealSample = {
                   stallStartedAt,
                   lagMs: Math.round(observedLagMs),
+                  stallMs: stall ? Math.round(stall.ms) : undefined,
                   windowHostCpuStealPct,
                   stallHostCpuStealPct,
                   stallPeakVcpuStealMs,
                   stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
+                  stallRunQueueMs: scheduler?.counters?.stallRunQueueMs,
+                  schedulerSampleIntervalMs: scheduler?.sampleIntervalMs,
+                  schedulerEvidence,
+                  profileEvidence: profile?.profileEvidence,
+                  timerStallSamples: profile?.timerStallSamples,
+                  timerStallHotStacks: profile?.timerStallHotStacks,
+                  gcSamples: profile?.gcSamples,
+                  uptime: uptime2,
+                  heapMb,
+                  rssMb: Math.round(mem.rss / 1024 / 1024),
                 };
                 logger.warn(HOST_CPU_STEAL_VENDOR_WARNING, {
                   vendor: loggerEnv.HOST_VENDOR ?? "unknown",
@@ -1220,7 +1235,11 @@ export class ServerStartRepository {
                   ...stealSample,
                   occurrenceEvidence: stealSample,
                   hostCpuStealEvidence,
-                  schedulerEvidence,
+                  stallTaskOverlaps: stall?.taskOverlaps,
+                  startupPhaseOverlaps: startupPhasesDuring(
+                    at,
+                    stall?.endedAt ?? windowEndedAt,
+                  ),
                   hostContainerCpu: await readHostContainerCpu(
                     at,
                     stall?.endedAt ?? windowEndedAt,

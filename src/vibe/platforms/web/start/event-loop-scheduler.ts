@@ -186,8 +186,19 @@ export function describeHostCpuSteal(
     waitedUnderSteal.guestIdlePct !== undefined &&
     waitedUnderSteal.guestIdlePct >= 25
   ) {
+    const stallMs = Math.round(waitedUnderSteal.stallMs);
+    const threadCpuMs = Math.round(waitedUnderSteal.threadCpuMs);
+    // The scheduler sample also includes time around the stall. Subtraction
+    // can give a lower bound on wait, but a negative result measures no wait.
+    const minWaitMs = Math.floor(
+      waitedUnderSteal.stallMs - waitedUnderSteal.threadCpuMs - 0.5,
+    );
+    const timing =
+      minWaitMs > 0
+        ? `at least ${String(minWaitMs)} ms of the ${String(stallMs)} ms stall passed off CPU or waiting runnable`
+        : `${String(threadCpuMs)} ms of thread CPU was charged in the scheduler sample bracketing the ${String(stallMs)} ms stall`;
     evidence.push(
-      `${String(Math.round(waitedUnderSteal.stallMs - waitedUnderSteal.threadCpuMs))} ms of the ${String(Math.round(waitedUnderSteal.stallMs))} ms stall passed off CPU or waiting runnable during ${String(bracketedStallPct)}% host CPU steal with ${String(waitedUnderSteal.guestIdlePct)}% of the guest idle; the main thread's own ${String(Math.round(waitedUnderSteal.threadCpuMs))} ms CPU stayed below the ${String(waitedUnderSteal.lagThresholdMs)} ms lag threshold`,
+      `${timing} during ${String(bracketedStallPct)}% host CPU steal with ${String(waitedUnderSteal.guestIdlePct)}% of the guest idle; the thread CPU counter stayed below the ${String(waitedUnderSteal.lagThresholdMs)} ms lag threshold`,
     );
   }
   // A thread asleep in epoll wakes only when its vCPU runs. While the

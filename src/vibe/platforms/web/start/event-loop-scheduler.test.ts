@@ -155,7 +155,7 @@ describe("steal while the main thread slept past its timer", () => {
     };
     const evidence = describeHostCpuSteal(21, 48, undefined, waited);
     expect(evidence).toBe(
-      "45 ms of the 97 ms stall passed off CPU or waiting runnable during 48% host CPU steal with 52% of the guest idle; the main thread's own 52 ms CPU stayed below the 100 ms lag threshold",
+      "at least 44 ms of the 97 ms stall passed off CPU or waiting runnable during 48% host CPU steal with 52% of the guest idle; the thread CPU counter stayed below the 100 ms lag threshold",
     );
     expect(isHostCpuStealLag(evidence, "no-dominant-scheduler-counter")).toBe(
       true,
@@ -186,6 +186,22 @@ describe("steal while the main thread slept past its timer", () => {
         guestIdlePct: undefined,
       }),
     ).toBeUndefined();
+  });
+
+  it("reports bracketed CPU without inventing off-CPU time", () => {
+    const evidence = describeHostCpuSteal(25, 64, undefined, {
+      stallMs: 67,
+      threadCpuMs: 82,
+      lagThresholdMs: 100,
+      guestIdlePct: 44,
+    });
+    expect(evidence).toContain(
+      "82 ms of thread CPU was charged in the scheduler sample bracketing the 67 ms stall",
+    );
+    expect(evidence).not.toContain("passed off CPU");
+    expect(isHostCpuStealLag(evidence, "no-dominant-scheduler-counter")).toBe(
+      true,
+    );
   });
 });
 
