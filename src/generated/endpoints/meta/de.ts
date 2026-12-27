@@ -13570,6 +13570,11 @@ const chunk1: EndpointMeta[] = [
           pageCount: 1,
           selectedCompanyId: "123e4567-e89b-12d3-a456-426614174000",
           canWrite: true,
+          canCreate: true,
+          canFileForSelf: true,
+          canFileForOthers: true,
+          canRecordBills: false,
+          canManageEmployees: true,
           reports: [
             {
               id: "323e4567-e89b-12d3-a456-426614174000",

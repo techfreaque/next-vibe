@@ -14154,7 +14154,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Cost centre or project",
           "description": "Only bookings assigned to this dimension, weighted by their share.",
           "schema": {
@@ -14173,6 +14173,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -14982,22 +14983,66 @@
                 "def": {
                   "type": "enum",
                   "entries": {
-                    "coa-setup": "coa-setup",
+                    "companies_companyId_onboard_POST": "companies_companyId_onboard_POST",
                     "coa-period-create": "coa-period-create",
                     "coa-journal-create": "coa-journal-create"
                   }
                 },
                 "type": "enum",
                 "enum": {
-                  "coa-setup": "coa-setup",
+                  "companies_companyId_onboard_POST": "companies_companyId_onboard_POST",
                   "coa-period-create": "coa-period-create",
                   "coa-journal-create": "coa-journal-create"
                 },
                 "options": [
-                  "coa-setup",
+                  "companies_companyId_onboard_POST",
                   "coa-period-create",
                   "coa-journal-create"
                 ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "primaryActionArgs": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "record",
+                  "keyType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "valueType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "record",
+                "keyType": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "valueType": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -15468,7 +15513,7 @@
         },
         "journalEntryId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Journal Entry",
           "schema": {
             "def": {
@@ -15486,6 +15531,7 @@
             },
             "type": "optional"
           },
+          "labelField": "entryNumber",
           "usage": {
             "request": "data"
           },
@@ -15848,7 +15894,7 @@
             "children": {
               "dimensionId": {
                 "type": "form_field",
-                "fieldType": "text",
+                "fieldType": "entity_picker",
                 "label": "Dimension",
                 "schema": {
                   "def": {
@@ -15860,6 +15906,7 @@
                   },
                   "type": "string"
                 },
+                "labelField": "name",
                 "usage": {
                   "request": "data"
                 },
@@ -17443,7 +17490,7 @@
         },
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "GL Account",
           "schema": {
             "def": {
@@ -17467,6 +17514,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -123152,7 +123200,6 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "label": "Employee",
-          "description": "Who spent the money. Leave empty to file the report for yourself.",
           "placeholder": "Pick an employee",
           "columns": 6,
           "schema": {
@@ -123908,6 +123955,79 @@
         "canWrite": {
           "type": "text",
           "label": "Can write",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canCreate": {
+          "type": "text",
+          "label": "Can create an expense report",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFileForSelf": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFileForOthers": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canRecordBills": {
+          "type": "text",
+          "label": "Can record supplier bills",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManageEmployees": {
+          "type": "text",
+          "label": "Can manage employees",
           "hidden": true,
           "schema": {
             "def": {
@@ -139088,6 +139208,24 @@
                   },
                   "type": "string"
                 },
+                "sourceReference": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
                 "bookedDate": {
                   "def": {
                     "type": "string",
@@ -141416,6 +141554,24 @@
                       },
                       "type": "string"
                     },
+                    "sourceReference": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "bookedDate": {
                       "def": {
                         "type": "string",
@@ -141746,6 +141902,24 @@
                       "type": "string"
                     },
                     "type": "string"
+                  },
+                  "sourceReference": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
                   },
                   "bookedDate": {
                     "def": {

@@ -14157,7 +14157,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Centro de custo ou projeto",
           "description": "Só lançamentos atribuídos a esta dimensão, ponderados pela sua parte.",
           "schema": {
@@ -14176,6 +14176,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -14985,22 +14986,66 @@
                 "def": {
                   "type": "enum",
                   "entries": {
-                    "coa-setup": "coa-setup",
+                    "companies_companyId_onboard_POST": "companies_companyId_onboard_POST",
                     "coa-period-create": "coa-period-create",
                     "coa-journal-create": "coa-journal-create"
                   }
                 },
                 "type": "enum",
                 "enum": {
-                  "coa-setup": "coa-setup",
+                  "companies_companyId_onboard_POST": "companies_companyId_onboard_POST",
                   "coa-period-create": "coa-period-create",
                   "coa-journal-create": "coa-journal-create"
                 },
                 "options": [
-                  "coa-setup",
+                  "companies_companyId_onboard_POST",
                   "coa-period-create",
                   "coa-journal-create"
                 ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "primaryActionArgs": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "record",
+                  "keyType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "valueType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "record",
+                "keyType": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "valueType": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -15471,7 +15516,7 @@
         },
         "journalEntryId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Lançamento contábil",
           "schema": {
             "def": {
@@ -15489,6 +15534,7 @@
             },
             "type": "optional"
           },
+          "labelField": "entryNumber",
           "usage": {
             "request": "data"
           },
@@ -15851,7 +15897,7 @@
             "children": {
               "dimensionId": {
                 "type": "form_field",
-                "fieldType": "text",
+                "fieldType": "entity_picker",
                 "label": "Dimensão",
                 "schema": {
                   "def": {
@@ -15863,6 +15909,7 @@
                   },
                   "type": "string"
                 },
+                "labelField": "name",
                 "usage": {
                   "request": "data"
                 },
@@ -17446,7 +17493,7 @@
         },
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Conta contábil",
           "schema": {
             "def": {
@@ -17470,6 +17517,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -123155,7 +123203,6 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "label": "Funcionário",
-          "description": "Quem gastou o dinheiro. Deixe em branco para abrir o relatório em seu nome.",
           "placeholder": "Escolha um funcionário",
           "columns": 6,
           "schema": {
@@ -123911,6 +123958,79 @@
         "canWrite": {
           "type": "text",
           "label": "Pode editar",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canCreate": {
+          "type": "text",
+          "label": "Pode criar relatórios de despesas",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFileForSelf": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFileForOthers": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canRecordBills": {
+          "type": "text",
+          "label": "Pode registrar contas de fornecedores",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManageEmployees": {
+          "type": "text",
+          "label": "Pode gerenciar funcionários",
           "hidden": true,
           "schema": {
             "def": {
@@ -139091,6 +139211,24 @@
                   },
                   "type": "string"
                 },
+                "sourceReference": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
                 "bookedDate": {
                   "def": {
                     "type": "string",
@@ -141419,6 +141557,24 @@
                       },
                       "type": "string"
                     },
+                    "sourceReference": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "bookedDate": {
                       "def": {
                         "type": "string",
@@ -141749,6 +141905,24 @@
                       "type": "string"
                     },
                     "type": "string"
+                  },
+                  "sourceReference": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
                   },
                   "bookedDate": {
                     "def": {

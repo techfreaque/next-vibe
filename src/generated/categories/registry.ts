@@ -5035,7 +5035,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     order: 2,
     defaultEntryAlias: "accounting-dashboard",
     landing: {
-      actions: ["coa-setup", "coa-period-create", "coa-journal-create"],
+      actions: [
+        "companies_companyId_onboard_POST",
+        "coa-period-create",
+        "coa-journal-create",
+      ],
       contextualActions: true,
       overview: { alias: "accounting-dashboard", scope: "company" },
       destinations: [
@@ -8234,7 +8238,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
     defaultEntryAlias: "expense-reports",
     landing: {
       destinations: ["expense-reports"],
-      actions: ["expenses_report_create_POST"],
       destinationDescriptions: {
         "expense-reports": {
           "en-US": "Your reports, those to approve, to post and to pay back.",
@@ -8285,7 +8288,6 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "id-ID":
         "Struk karyawan, persetujuan atasan, pembukuan, dan penggantian biaya.",
     },
-    createActions: ["expenses_report_create_POST"],
     appHome: ["expense-reports"],
     launcher: { group: "money", order: 6 },
     subcategories: {

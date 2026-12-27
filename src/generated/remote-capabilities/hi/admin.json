@@ -59090,7 +59090,7 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "लागत केंद्र या प्रोजेक्ट",
           "description": "केवल इस आयाम को दी गई प्रविष्टियां, उनके हिस्से के अनुसार।",
           "schema": {
@@ -59109,6 +59109,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -59918,22 +59919,66 @@
                 "def": {
                   "type": "enum",
                   "entries": {
-                    "coa-setup": "coa-setup",
+                    "companies_companyId_onboard_POST": "companies_companyId_onboard_POST",
                     "coa-period-create": "coa-period-create",
                     "coa-journal-create": "coa-journal-create"
                   }
                 },
                 "type": "enum",
                 "enum": {
-                  "coa-setup": "coa-setup",
+                  "companies_companyId_onboard_POST": "companies_companyId_onboard_POST",
                   "coa-period-create": "coa-period-create",
                   "coa-journal-create": "coa-journal-create"
                 },
                 "options": [
-                  "coa-setup",
+                  "companies_companyId_onboard_POST",
                   "coa-period-create",
                   "coa-journal-create"
                 ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "primaryActionArgs": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "record",
+                  "keyType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "valueType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "record",
+                "keyType": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "valueType": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -60404,7 +60449,7 @@
         },
         "journalEntryId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "जर्नल एंट्री",
           "schema": {
             "def": {
@@ -60422,6 +60467,7 @@
             },
             "type": "optional"
           },
+          "labelField": "entryNumber",
           "usage": {
             "request": "data"
           },
@@ -60784,7 +60830,7 @@
             "children": {
               "dimensionId": {
                 "type": "form_field",
-                "fieldType": "text",
+                "fieldType": "entity_picker",
                 "label": "डाइमेंशन",
                 "schema": {
                   "def": {
@@ -60796,6 +60842,7 @@
                   },
                   "type": "string"
                 },
+                "labelField": "name",
                 "usage": {
                   "request": "data"
                 },
@@ -62379,7 +62426,7 @@
         },
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "जीएल खाता",
           "schema": {
             "def": {
@@ -62403,6 +62450,7 @@
             },
             "type": "optional"
           },
+          "labelField": "name",
           "usage": {
             "request": "data"
           },
@@ -213736,7 +213784,6 @@
           "type": "form_field",
           "fieldType": "entity_picker",
           "label": "कर्मचारी",
-          "description": "पैसा किसने खर्च किया। अपने लिए रिपोर्ट बनानी हो तो खाली छोड़ें।",
           "placeholder": "कर्मचारी चुनें",
           "columns": 6,
           "schema": {
@@ -214492,6 +214539,79 @@
         "canWrite": {
           "type": "text",
           "label": "बदलाव की अनुमति",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canCreate": {
+          "type": "text",
+          "label": "खर्च रिपोर्ट बना सकते हैं",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFileForSelf": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canFileForOthers": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canRecordBills": {
+          "type": "text",
+          "label": "सप्लायर बिल दर्ज कर सकते हैं",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "canManageEmployees": {
+          "type": "text",
+          "label": "कर्मचारियों का प्रबंधन कर सकते हैं",
           "hidden": true,
           "schema": {
             "def": {
@@ -230379,6 +230499,24 @@
                   },
                   "type": "string"
                 },
+                "sourceReference": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
                 "bookedDate": {
                   "def": {
                     "type": "string",
@@ -232707,6 +232845,24 @@
                       },
                       "type": "string"
                     },
+                    "sourceReference": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "bookedDate": {
                       "def": {
                         "type": "string",
@@ -233037,6 +233193,24 @@
                       "type": "string"
                     },
                     "type": "string"
+                  },
+                  "sourceReference": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
                   },
                   "bookedDate": {
                     "def": {

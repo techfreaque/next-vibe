@@ -138,7 +138,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/whats-new-november-2026": "46ef4399",
   "/story/blog/z-image-turbo-uncensored": "54df29ec",
   "/story/build-a-skill": "ed3587b0",
-  "/story/business": "7636d652",
+  "/story/business": "5070de96",
   "/story/careers": "72a39795",
   "/story/compare/unbottled-vs-character-ai": "a8ef5e54",
   "/story/compare/unbottled-vs-freedomgpt": "0d25c012",
