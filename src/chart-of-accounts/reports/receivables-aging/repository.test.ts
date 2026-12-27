@@ -34,7 +34,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, is_active boolean);
+    CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
     CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text);
     CREATE TABLE payment_invoices (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid, invoice_number text,
@@ -44,7 +44,7 @@ beforeAll(async () => {
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
     CREATE TABLE journal_entries (id uuid PRIMARY KEY, source_id uuid, source_type text, company_id uuid, status text, reversal_of_id uuid, reversed_by_id uuid);
     CREATE TABLE journal_entry_lines (account_id uuid, journal_entry_id uuid, amount numeric, currency text, type text);
-    INSERT INTO companies VALUES ('${company}', 'Demo Co', 'EUR', true), ('${other}', 'Another Co', 'EUR', true);
+    INSERT INTO companies (id, name, currency, is_active) VALUES ('${company}', 'Demo Co', 'EUR', true), ('${other}', 'Another Co', 'EUR', true);
     INSERT INTO company_members VALUES ('${company}', '${user.id}', true);
     INSERT INTO users VALUES ('${customer}', 'Atelier Nord');
     INSERT INTO payment_invoices (id, company_id, amount, currency, status, due_date, metadata, invoice_sequence_number)

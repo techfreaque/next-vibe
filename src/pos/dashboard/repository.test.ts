@@ -14,7 +14,7 @@ const user = crypto.randomUUID(),
 const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   await pg.exec(`
- create table companies(id uuid primary key, name text, currency text, is_active boolean);
+ create table companies(id uuid primary key, name text, currency text, country text, is_active boolean);
  create table company_members(user_id uuid,company_id uuid,is_active boolean,role text);
  create table pos_terminals(id uuid primary key, company_id uuid,name text,location text,currency text,is_active boolean);
  create table pos_sessions(id uuid primary key,terminal_id uuid,status text);
@@ -22,7 +22,7 @@ beforeAll(async () => {
  create table pos_refunds(id uuid primary key default gen_random_uuid(),order_id uuid,currency text,total numeric(12,4),created_at timestamp);
  `);
   await pg.query(
-    "insert into companies values ($1,'Shop','EUR',true),($2,'Other','EUR',true)",
+    "insert into companies (id, name, currency, is_active) values ($1,'Shop','EUR',true),($2,'Other','EUR',true)",
     [company, other],
   );
   await pg.query("insert into company_members values ($1,$2,true,$3)", [

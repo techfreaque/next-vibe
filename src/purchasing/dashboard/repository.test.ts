@@ -25,7 +25,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
-    create table companies(id uuid primary key,is_active boolean,name text,currency text);
+    create table companies(id uuid primary key,is_active boolean,name text,currency text,country text);
     create table company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean,invited_by_user_id uuid,joined_at timestamp,created_at timestamp,updated_at timestamp);
     ${CONTACT_PARTNERS_TEST_DDL}
     create table purchase_orders(id uuid default gen_random_uuid(), company_id uuid, vendor_id uuid, po_number text, status text,currency text,expected_delivery_date timestamp,total numeric,created_at timestamp default now());
@@ -35,7 +35,7 @@ beforeAll(async () => {
     create table journal_entries(id uuid,status text,reversed_by_id uuid,reversal_of_id uuid);
     create table bank_statement_lines(id uuid,company_id uuid,booked_date date,amount numeric,currency text,counterparty text,description text,supplier_bill_id uuid);
     create table bank_statement_line_splits(bank_statement_line_id uuid,company_id uuid,target_type text,bill_id uuid,account_id uuid,created_journal_entry_id uuid);
-    insert into companies values ('${company}',true,'Mill','PLN'),('${other}',true,'Other','EUR');
+    insert into companies (id,is_active,name,currency) values ('${company}',true,'Mill','PLN'),('${other}',true,'Other','EUR');
     insert into company_members(company_id,user_id,role,is_active) values ('${company}','${viewer}','${CompanyMemberRole.VIEWER}',true);
     insert into contact_partners(id,company_id,name,is_active,bank_counterparty_names,is_vendor) values ('${vendor}','${company}','Mill',true,'["mill paper"]',true);
     insert into account_nodes values ('${expense}','${company}','${AccountType.EXPENSE}',null);

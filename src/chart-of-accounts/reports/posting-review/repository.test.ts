@@ -183,7 +183,7 @@ async function bill({
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, is_active boolean);
+    CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
     CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
     CREATE TABLE account_nodes (id uuid PRIMARY KEY, company_id uuid, subtype text);
     CREATE TABLE journal_entries (
@@ -208,7 +208,7 @@ beforeAll(async () => {
     );
   `);
   await pg.query(
-    "INSERT INTO companies VALUES ($1,'Example Company','EUR',true),($2,'Other Company','EUR',true)",
+    "INSERT INTO companies (id, name, currency, is_active) VALUES ($1,'Example Company','EUR',true),($2,'Other Company','EUR',true)",
     [company, outsideCompany],
   );
   await pg.query(

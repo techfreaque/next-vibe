@@ -31,7 +31,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, is_active boolean);
+    CREATE TABLE companies (id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean);
     CREATE TABLE company_members (company_id uuid, user_id uuid, is_active boolean);
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), company_id uuid NOT NULL, supplier_name text NOT NULL,
@@ -51,7 +51,7 @@ beforeAll(async () => {
   `);
   await pg.exec(BANK_SPLIT_LEDGER_TEST_DDL);
   await pg.query(
-    "INSERT INTO companies VALUES ($1,'Alpine','EUR',true), ($2,'Other company','EUR',true)",
+    "INSERT INTO companies (id, name, currency, is_active) VALUES ($1,'Alpine','EUR',true), ($2,'Other company','EUR',true)",
     [companyId, otherCompanyId],
   );
   await pg.query(
