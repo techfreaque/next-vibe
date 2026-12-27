@@ -400,7 +400,11 @@ async function keepExisting(
   const indexes = new Map(
     await Promise.all(
       [...idsByRoot].map(async ([root, ids]) => {
-        const { entries, complete } = await indexLiveRoot(userId, root, ids);
+        const { entries, complete, aliases } = await indexLiveRoot(
+          userId,
+          root,
+          ids,
+        );
         const byKey = new Map(
           entries
             .filter((entry) => entry.nodeType === "file")
@@ -409,7 +413,7 @@ async function keepExisting(
               [entryKey(entry.path), entry.path],
             ]),
         );
-        return [root, { byKey, complete }] as const;
+        return [root, { byKey, complete, aliases }] as const;
       }),
     ),
   );
@@ -419,9 +423,13 @@ async function keepExisting(
     const root = getMountPrefix(hit.resultPath, locale);
     const index =
       root !== null && isLiveRoot(root) ? indexes.get(root) : undefined;
+    const pathKey = hit.resultPath.replace(/\.md$/, "");
     const resultPath = index
-      ? (index.byKey.get(hit.resultPath.replace(/\.md$/, "")) ??
-        index.byKey.get(entryKey(hit.resultPath)) ??
+      ? (index.byKey.get(pathKey) ??
+        index.aliases?.get(pathKey) ??
+        (index.aliases
+          ? undefined
+          : index.byKey.get(entryKey(hit.resultPath))) ??
         // Older than the listing reads: still there, keep it as found.
         (index.complete ? null : hit.resultPath))
       : hit.resultPath;
@@ -458,6 +466,7 @@ async function reportUnlisted(
     .where(
       and(
         eq(cortexNodes.userId, userId),
+        eq(cortexNodes.isDeleted, false),
         inArray(cortexNodes.path, [...paths]),
       ),
     );
@@ -469,6 +478,18 @@ async function reportUnlisted(
     logger.error("Cortex search dropped a hit that no listing shows", {
       root,
       dropped: dropped.length,
+      ...(root === "skills" && {
+        refusalDetail: {
+          legacyDefaultCount: dropped.filter(({ path }) =>
+            path.startsWith("/skills/default/"),
+          ).length,
+          mergedVariantCount: dropped.filter(({ path }) => path.includes("__"))
+            .length,
+          uuidCount: dropped.filter(({ path }) =>
+            isUuid(path.split("/").at(-1)?.replace(/\.md$/, "") ?? ""),
+          ).length,
+        },
+      }),
     });
   }
 }

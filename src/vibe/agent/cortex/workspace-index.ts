@@ -203,9 +203,17 @@ export async function indexLiveRoot(
   userId: string,
   root: LiveRoot,
   ids?: readonly string[],
-): Promise<{ entries: WorkspaceEntry[]; complete: boolean }> {
-  const { entries, complete } = await LIVE_ROOTS[root](userId, ids);
-  return { entries: entries.map(fromLiveEntry), complete };
+): Promise<{
+  entries: WorkspaceEntry[];
+  complete: boolean;
+  aliases?: LiveMountIndex["aliases"];
+}> {
+  const { entries, complete, aliases } = await LIVE_ROOTS[root](userId, ids);
+  return {
+    entries: entries.map(fromLiveEntry),
+    complete,
+    ...(aliases ? { aliases } : {}),
+  };
 }
 
 /**

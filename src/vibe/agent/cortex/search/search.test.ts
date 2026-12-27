@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import { and, eq, isNull, like, or } from "drizzle-orm";
+import { and, eq, inArray, isNull, like, or } from "drizzle-orm";
 import {
   DefaultFolderId,
   makeHeadlessContext,
@@ -243,6 +243,69 @@ describe("Cortex Search E2E", () => {
       }
     } finally {
       restoreEmbedding?.();
+    }
+  }, SEARCH_TIMEOUT);
+
+  it("finds historical skill paths under the current listed variant", async () => {
+    const slug = `${SKILL_SLUG}-legacy`;
+    const question = `${THREAD_TOKEN} legacy skill alias`;
+    const [skill] = await db
+      .insert(customSkills)
+      .values({
+        slug,
+        userId: user.id,
+        name: "Skill alias fixture",
+        description: question,
+        tagline: "Search fixture",
+        icon: "brain",
+        category: SkillCategory.ASSISTANT,
+        ownershipType: SkillOwnershipType.USER,
+        variants: [
+          {
+            id: "balanced",
+            modelSelection: DEFAULT_CHAT_MODEL_SELECTION,
+            isDefault: true,
+          },
+        ],
+      })
+      .returning({ id: customSkills.id });
+    if (!skill) {
+      expect.unreachable("Missing skill fixture");
+    }
+    const paths = [
+      `/skills/${slug}.md`,
+      `/skills/${skill.id}.md`,
+      `/skills/${slug}-balanced.md`,
+    ];
+    try {
+      for (const path of paths) {
+        await upsertVirtualNode(user.id, path, question);
+        const [node] = await db
+          .select({ id: cortexNodes.id })
+          .from(cortexNodes)
+          .where(and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path)));
+        if (!node) {
+          expect.unreachable("Missing index fixture");
+        }
+        await embedNodeNow(node.id, path, question);
+      }
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: searchEndpoint.GET,
+        data: { query: question, path: "/skills", maxResults: 15 },
+        user,
+      });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.results.map((hit) => hit.resultPath)).toEqual([
+          `/skills/${slug}__balanced`,
+        ]);
+      }
+    } finally {
+      await db
+        .delete(cortexNodes)
+        .where(and(eq(cortexNodes.userId, user.id), inArray(cortexNodes.path, paths)));
+      await db.delete(customSkills).where(eq(customSkills.id, skill.id));
     }
   }, SEARCH_TIMEOUT);
 

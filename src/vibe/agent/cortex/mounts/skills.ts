@@ -292,6 +292,14 @@ export async function indexSkills(userId: string): Promise<LiveMountIndex> {
     .orderBy(customSkills.name);
 
   const entries: VirtualListEntry[] = [];
+  const aliases = new Map<string, string | null>();
+  const addAlias = (alias: string, path: string): void => {
+    const previous = aliases.get(alias);
+    aliases.set(
+      alias,
+      previous === undefined || previous === path ? path : null,
+    );
+  };
 
   for (const s of rows) {
     const slug = s.slug ?? s.id;
@@ -300,33 +308,32 @@ export async function indexSkills(userId: string): Promise<LiveMountIndex> {
       ? Buffer.byteLength(s.systemPrompt, "utf8")
       : 0;
 
-    if (variants.length <= 1) {
-      // Single variant or no variants → one file
-      const variantId = variants[0]?.id ?? null;
+    for (const variant of variants.length === 0 ? [null] : variants) {
+      const variantId = variant?.id ?? null;
       const fileName = variantFileName(slug, variantId);
+      const path = `/skills/${parseSegment(fileName)}`;
       entries.push({
         name: fileName,
-        path: `/skills/${fileName.replace(/\.md$/, "")}`,
+        path,
         nodeType: "file" as const,
         size: promptSize,
         updatedAt: s.updatedAt.toISOString(),
       });
-    } else {
-      // Multiple variants → one file per variant
-      for (const v of variants) {
-        const fileName = variantFileName(slug, v.id);
-        entries.push({
-          name: fileName,
-          path: `/skills/${fileName.replace(/\.md$/, "")}`,
-          nodeType: "file" as const,
-          size: promptSize,
-          updatedAt: s.updatedAt.toISOString(),
-        });
+      if (variantId) {
+        addAlias(`/skills/${slug}-${variantId}`, path);
+        addAlias(`/skills/${formatSkillId(slug, variantId)}`, path);
       }
     }
+    // Bare slugs and UUIDs are readable as the default variant. Older index
+    // rows used both, even when the listing names the default by its variant.
+    const defaultVariant =
+      variants.find((variant) => variant.isDefault) ?? variants[0];
+    const defaultPath = `/skills/${parseSegment(variantFileName(slug, defaultVariant?.id ?? null))}`;
+    addAlias(`/skills/${slug}`, defaultPath);
+    addAlias(`/skills/${s.id}`, defaultPath);
   }
 
-  return { entries, complete: true };
+  return { entries, complete: true, aliases };
 }
 
 // ---------------------------------------------------------------------------

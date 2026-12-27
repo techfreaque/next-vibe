@@ -47,6 +47,8 @@ export interface LiveMountIndex {
   entries: VirtualListEntry[];
   /** False when the mount stopped at its scan limit: older entries exist. */
   complete: boolean;
+  /** Older paths that resolve to an entry. Null means the path is ambiguous. */
+  aliases?: ReadonlyMap<string, string | null>;
 }
 
 /** Context passed to mount write handlers - carries user identity + locale for native repos */
