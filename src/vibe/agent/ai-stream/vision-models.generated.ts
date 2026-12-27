@@ -26,8 +26,6 @@ export enum ImageVisionModelId {
   GEMINI_2_5_PRO = "gemini-2.5-pro",
   GEMINI_2_5_FLASH = "gemini-2.5-flash",
   GEMINI_2_5_FLASH_LITE = "gemini-2.5-flash-lite",
-  GROK_4_FAST = "grok-4-fast",
-  GROK_4 = "grok-4",
   GROK_4_3 = "grok-4.3",
   GROK_4_20 = "grok-4.20",
   CLAUDE_HAIKU_4_5 = "claude-haiku-4.5",

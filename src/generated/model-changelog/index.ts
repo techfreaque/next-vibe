@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: git history of the model registry and price factor files since 5ea48c1386
- * events: 2249
+ * events: 2259
  */
 
 import type { ModelChangelogEvent } from "next-vibe/agent/models/model-changelog/types";
@@ -14,6 +14,136 @@ export const MODEL_CHANGELOG_TRACKING_START = "2026-07-13";
 
 const events: ModelChangelogEvent[] = [];
 events.push(
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "hy4-uncensored",
+    modelType: "text",
+    name: "Hy4 Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 2.75052, to: 2.2921 },
+      { metric: "output", from: 7.64033, to: 6.36694 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "nemochonk-nano-95b-a7b-uncensored",
+    modelType: "text",
+    name: "NemoChonk Nano 95B Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 0.305613, to: 0.254678 },
+      { metric: "output", from: 1.22245, to: 1.01871 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "inkling-2-mini-uncensored",
+    modelType: "text",
+    name: "Inkling 2 Mini Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 0.305613, to: 0.254678 },
+      { metric: "output", from: 1.22245, to: 1.01871 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "inkling-2-small-uncensored",
+    modelType: "text",
+    name: "Inkling 2 Small Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 1.22245, to: 1.01871 },
+      { metric: "output", from: 4.88981, to: 4.07484 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "muse-glimmer-1.5-30b-uncensored",
+    modelType: "text",
+    name: "Muse Glimmer 1.5 30B Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 0.305613, to: 0.254678 },
+      { metric: "output", from: 1.22245, to: 1.01871 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "glm-5.4-uncensored",
+    modelType: "text",
+    name: "GLM 5.4 Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 2.37699, to: 1.69785 },
+      { metric: "output", from: 7.47054, to: 3.3957 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "qwen-3.8-27b-uncensored",
+    modelType: "text",
+    name: "Qwen 3.8 27B Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 0.611226, to: 0.509355 },
+      { metric: "output", from: 3.05613, to: 2.54678 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "kimi-k3.1-pro-uncensored",
+    modelType: "text",
+    name: "Kimi K3.1 Pro Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 4.5842, to: 3.82016 },
+      { metric: "output", from: 9.1684, to: 7.64033 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "kimi-k3.1-pro",
+    modelType: "text",
+    name: "Kimi K3.1 Pro",
+    content: "open",
+    priceChanges: [
+      { metric: "input", from: 0.447361, to: 0.584023 },
+      { metric: "output", from: 17.5032, to: 15.5739 },
+    ],
+  },
+  {
+    date: "2026-12-27",
+    commit: "6560bd9a91",
+    type: "repriced",
+    modelId: "glm-5.3-uncensored",
+    modelType: "text",
+    name: "GLM 5.3 Uncensored",
+    content: "uncensored",
+    priceChanges: [
+      { metric: "input", from: 2.03742, to: 0.662162 },
+      { metric: "output", from: 4.07484, to: 2.24116 },
+    ],
+  },
   {
     date: "2026-12-26",
     commit: "79194f45a0",
@@ -1395,6 +1525,8 @@ events.push(
       { metric: "character", from: 0.00327119, to: 0.00346362 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -1515,8 +1647,6 @@ events.push(
       { metric: "character", from: 0.00327119, to: 0.00346362 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -2933,6 +3063,8 @@ events.push(
       { metric: "character", from: 0.0056156, to: 0.00584023 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -3053,8 +3185,6 @@ events.push(
       { metric: "character", from: 0.00374374, to: 0.00389348 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -4471,6 +4601,8 @@ events.push(
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -4591,8 +4723,6 @@ events.push(
       { metric: "character", from: 0.00411811, to: 0.00428283 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -6009,6 +6139,8 @@ events.push(
       { metric: "character", from: 0.0149749, to: 0.0155739 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -6129,8 +6261,6 @@ events.push(
       { metric: "character", from: 0.0149749, to: 0.0155739 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "d8e453e1ad",
@@ -7547,6 +7677,8 @@ events.push(
       { metric: "second", from: 11.2247, to: 11.885 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -7667,8 +7799,6 @@ events.push(
       { metric: "image", from: 3.84846, to: 4.07484 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-21",
     commit: "797bbc36aa",
@@ -9162,6 +9292,8 @@ events.push(
     name: "Wan 3.0 Uncensored",
     content: "uncensored",
   },
+);
+events.push(
   {
     date: "2026-12-18",
     commit: "3195d6295c",
@@ -9252,8 +9384,6 @@ events.push(
     name: "Qwen 3.8 27B Abliterated (Heabsy)",
     content: "uncensored",
   },
-);
-events.push(
   {
     date: "2026-12-18",
     commit: "77b4fc5e6e",
@@ -10638,6 +10768,8 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -10758,8 +10890,6 @@ events.push(
       { metric: "character", from: 0.00545519, to: 0.0056156 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -12176,6 +12306,8 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -12296,8 +12428,6 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00411811 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -13714,6 +13844,8 @@ events.push(
       { metric: "character", from: 0.0145472, to: 0.0149749 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -13834,8 +13966,6 @@ events.push(
       { metric: "character", from: 0.0145472, to: 0.0149749 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-13",
     commit: "2352ee743a",
@@ -15236,6 +15366,8 @@ events.push(
       { metric: "character", from: 0.00400047, to: 0.00599718 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-07",
     commit: "0c1b970c8f",
@@ -15329,8 +15461,6 @@ events.push(
     name: "Jane (Voxtral Mini, frustrated)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -16393,6 +16523,8 @@ events.push(
     name: "Leda (Aura-2, nl-NL)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -16483,8 +16615,6 @@ events.push(
     name: "Iris (Aura-2, en-US)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "f5f7cbc509",
@@ -17550,6 +17680,8 @@ events.push(
     name: "Verse (GPT-4o mini TTS)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -17640,8 +17772,6 @@ events.push(
     name: "Alloy (GPT-4o mini TTS)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -18704,6 +18834,8 @@ events.push(
     name: "Mia (MAI-Voice, de-DE)",
     content: "mainstream",
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -18794,8 +18926,6 @@ events.push(
     name: "Jovial Man (MiniMax)",
     content: "mainstream",
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "21a908f09e",
@@ -19902,6 +20032,8 @@ events.push(
       { metric: "second", from: 22.7219, to: 19.822 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-06",
     commit: "85308136af",
@@ -20003,8 +20135,6 @@ events.push(
       { metric: "output", from: 2.77105, to: 0.909634 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-06",
     commit: "85308136af",
@@ -21424,6 +21554,8 @@ events.push(
       { metric: "output", from: 0.3653, to: 0.45059 },
     ],
   },
+);
+events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -21554,8 +21686,6 @@ events.push(
       { metric: "output", from: 0.65, to: 0.909198 },
     ],
   },
-);
-events.push(
   {
     date: "2026-12-04",
     commit: "dbc0fbc033",
@@ -22908,6 +23038,8 @@ events.push(
     name: "Kimi K3.1 Pro Uncensored",
     content: "uncensored",
   },
+);
+events.push(
   {
     date: "2026-11-16",
     commit: "0b2b439959",
@@ -23027,8 +23159,6 @@ events.push(
       { metric: "input", from: 0.247, to: 0.26 },
     ],
   },
-);
-events.push(
   {
     date: "2026-11-15",
     commit: "08c76937ed",
@@ -24203,6 +24333,8 @@ events.push(
     successorId: "gemini-3.8-flash",
     successorName: "Gemini 3.8 Flash",
   },
+);
+events.push(
   {
     date: "2026-11-07",
     commit: "26c90f6d07",
@@ -24313,8 +24445,6 @@ events.push(
     successorId: "claude-opus-5.5",
     successorName: "Claude Opus 5.5",
   },
-);
-events.push(
   {
     date: "2026-11-07",
     commit: "26c90f6d07",

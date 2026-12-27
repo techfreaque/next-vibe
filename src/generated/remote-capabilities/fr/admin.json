@@ -672131,14 +672131,6 @@
               "label": "models.names.GEMINI_2_5_FLASH_LITE"
             },
             {
-              "value": "grok-4-fast",
-              "label": "models.names.GROK_4_FAST"
-            },
-            {
-              "value": "grok-4",
-              "label": "models.names.GROK_4"
-            },
-            {
               "value": "grok-4.3",
               "label": "models.names.GROK_4_3"
             },
@@ -720265,14 +720257,6 @@
             {
               "value": "gemini-2.5-flash-lite",
               "label": "models.names.GEMINI_2_5_FLASH_LITE"
-            },
-            {
-              "value": "grok-4-fast",
-              "label": "models.names.GROK_4_FAST"
-            },
-            {
-              "value": "grok-4",
-              "label": "models.names.GROK_4"
             },
             {
               "value": "grok-4.3",
