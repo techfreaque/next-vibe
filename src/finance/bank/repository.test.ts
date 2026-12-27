@@ -49,15 +49,16 @@ beforeAll(async () => {
       exchange_rate numeric(16,8), description text
     );
     CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY, user_id uuid, company_id uuid, provider_invoice_id text,
+      id uuid PRIMARY KEY, user_id uuid, deleted_user_ref text, company_id uuid, provider_invoice_id text,
       invoice_number text, invoice_sequence_number int, amount numeric(10,2),
-      currency text, status text, invoice_url text, invoice_pdf text,
+      currency text, status text, invoice_url text, invoice_pdf text, invoice_date date,
       due_date timestamp, paid_at timestamp, callback_token text, notes text,
       journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(),
       updated_at timestamp DEFAULT now(),
       partner_id uuid,
       payment_terms_id uuid
     );
+    CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid, name text, notes text, is_vendor boolean);
     CREATE TABLE payment_bills (
       id uuid PRIMARY KEY, company_id uuid, supplier_name text, supplier_vat_number text,
       bill_number text, bill_date timestamp, due_date timestamp, currency text,
@@ -528,4 +529,78 @@ it("paginates company close evidence with both booking days included", async () 
     success: false,
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
   });
+});
+
+it("accepts only selected, current suggestions backed by a document reference", async () => {
+  const { BankReconciliationRepository: Bank } = await import("./repository");
+  const strong = await addJournalLeg(
+    "DEMO-REFERENCE-BOOKING",
+    LineType.DEBIT,
+    companyId,
+    secondAccountId,
+    "EUR",
+    JournalEntryStatus.POSTED,
+    "197.9900",
+  );
+  const weak = await addJournalLeg(
+    "DEMO-OTHER-BOOKING",
+    LineType.DEBIT,
+    companyId,
+    secondAccountId,
+    "EUR",
+    JournalEntryStatus.POSTED,
+    "216.9400",
+  );
+  await pg.query(
+    `INSERT INTO bank_statement_lines (company_id, account_id, transaction_id, booked_date, amount, currency, description)
+      VALUES ($1, $2, 'selected-strong', '2026-11-25', 197.99, 'EUR', 'DEMO-REFERENCE-BOOKING'),
+             ($1, $2, 'selected-weak', '2026-11-25', 216.94, 'EUR', 'Unreferenced bank credit')`,
+    [companyId, secondAccountId],
+  );
+  const list = await Bank.listOpen(
+    accountantId,
+    { companyId, accountId: secondAccountId, statementId: "all", page: 1 },
+    logger,
+    defaultLocale,
+  );
+  expect(list.success).toBe(true);
+  if (!list.success) {
+    return;
+  }
+  const exact = list.data.lines.find((line) => line.transactionId === "selected-strong")?.suggestion;
+  const review = list.data.lines.find((line) => line.transactionId === "selected-weak")?.suggestion;
+  expect(exact).toMatchObject({ targetId: strong, canAccept: true, basis: "reference" });
+  expect(review).toMatchObject({ targetId: weak, canAccept: false, basis: "amount_date" });
+  if (!exact || !review) {
+    return;
+  }
+  const scope = { companyId, accountId: secondAccountId, dryRun: false };
+  const skipped = await Bank.autoMatchAccount(
+    accountantId,
+    { ...scope, selected: [review, { ...exact, targetId: weak }] },
+    logger,
+    defaultLocale,
+  );
+  expect(skipped).toMatchObject({ success: true, data: { matchedCount: 0 } });
+
+  const before = await pg.query("SELECT * FROM journal_entry_lines ORDER BY id");
+  const applied = await Bank.autoMatchAccount(
+    accountantId,
+    { ...scope, selected: [exact] },
+    logger,
+    defaultLocale,
+  );
+  expect(applied).toMatchObject({
+    success: true,
+    data: { matchedCount: 1, items: [{ lineId: exact.lineId, targetId: strong, applied: true }] },
+  });
+  const result = await pg.query(
+    "SELECT transaction_id, matched_journal_line_id FROM bank_statement_lines WHERE id IN ($1, $2) ORDER BY transaction_id",
+    [exact.lineId, review.lineId],
+  );
+  expect(result.rows).toEqual([
+    { transaction_id: "selected-strong", matched_journal_line_id: strong },
+    { transaction_id: "selected-weak", matched_journal_line_id: null },
+  ]);
+  expect(await pg.query("SELECT * FROM journal_entry_lines ORDER BY id")).toEqual(before);
 });
