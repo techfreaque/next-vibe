@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { ApiProvider } from "../../models/models";
 import { extractLanguageModelRequestId } from "../../shared/provider-job-id";
+import { ChatModelId, getChatModelById } from "../models";
 import { REPEATED_EMPTY_RESPONSE_HEADER } from "./content-refusal-failover";
 import {
   createNanoGPT,
@@ -340,6 +341,67 @@ it("uses the request header for JSON and the replacement receipt for a streamed 
       }),
     }),
   );
+});
+
+it("routes a replaceable NanoGPT stream with no finish event to the configured alternate", async () => {
+  const reporter = createEndpointLogger(false, "en-US");
+  using error = spyOn(reporter, "error").mockImplementation(() => undefined);
+  const providerModel = "openuncensored/deepseek-v4.1-flash-1214-uncensored";
+  const replacementModel = "deepseek-v4.1-flash-1214-uncensored";
+  const stream = (id: string, events: string[]): Response =>
+    new Response(events.map((event) => `data: ${event}\n\n`).join(""), {
+      headers: { "content-type": "text/event-stream", "x-request-id": id },
+    });
+  const request = mock(async () =>
+    stream("fixture-incomplete", [
+      '{"choices":[{"index":0,"delta":{"content":"Partial"},"finish_reason":null}]}',
+    ]),
+  );
+  const alternate = mock(async () =>
+    stream("fixture-complete", [
+      '{"choices":[{"index":0,"delta":{"content":"Complete"},"finish_reason":"stop"}]}',
+      "[DONE]",
+    ]),
+  );
+  const model = createNanoGPT(
+    reporter,
+    Object.assign(request, { preconnect: fetch.preconnect }),
+    undefined,
+    undefined,
+    {
+      providerModel,
+      route: {
+        ...getChatModelById(ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED),
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: replacementModel,
+      },
+      send: alternate,
+    },
+  ).chat(providerModel);
+  try {
+    const result = streamText({
+      model,
+      prompt: "Offline fixture",
+      maxRetries: 0,
+      headers: { [ATTEMPT_REPLACE_HEADER]: "1" },
+    });
+    expect(await result.finishReason).toBe("stop");
+    expect(await result.text).toContain("Complete");
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(alternate).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream stream ended before the completion event",
+      expect.objectContaining({
+        providerRequestId: "fixture-incomplete",
+        recovered: true,
+        replacementReceipt: expect.objectContaining({
+          providerRequestId: "fixture-complete",
+        }),
+      }),
+    );
+  } finally {
+    clearRouteStalls();
+  }
 });
 
 it.each([false, true])(

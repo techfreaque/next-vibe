@@ -1857,6 +1857,7 @@ export function createNanoGPT(
         provider: "NanoGPT",
         model: requestModel,
       };
+      const owesNoAnswer = requestOwesNoAnswer(init?.body);
       return withBufferedToolCalls(
         await surfaceRefusalField(response, refusalField),
         {
@@ -1875,7 +1876,11 @@ export function createNanoGPT(
           logger,
           // A clean empty close after the answer and a silent rename is the
           // complete answer: the outcome (and the retry rows) say recovered.
-          owesNoAnswer: requestOwesNoAnswer(init?.body),
+          owesNoAnswer,
+          // A replaceable chat with a configured alternate can recover from
+          // EOF before finish, even if the gateway already sent answer text.
+          requiresTerminalEvent:
+            failover !== undefined && replaceVisibleRequested && !owesNoAnswer,
           retry: {
             replaceVisible: replaceVisibleRequested,
             signal: init?.signal,

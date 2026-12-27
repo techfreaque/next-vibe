@@ -2063,7 +2063,10 @@ async function* transformEvents(
         ) {
           const failedAt = performance.now();
           const attemptElapsedMs = Math.round(failedAt - openedAt);
-          const blockedBy = failoverBlockedBy();
+          // A clean transport close is still a failed attempt when its
+          // completion event is missing. Honor the same replacement opt-in
+          // as an abruptly closed body.
+          const blockedBy = failoverBlockedBy(true);
           if (!failedOver) {
             opts.onUpstreamStall?.({
               kind: "eof-before-finish",

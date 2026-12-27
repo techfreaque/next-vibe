@@ -565,7 +565,10 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
         headers: () => ({}),
         url: () => "https://provider.test/chat/completions",
         fetch: Object.assign(
-          async (...[, init]: Parameters<typeof fetch>): Promise<Response> => {
+          async (
+            _input: RequestInfo | URL,
+            init?: RequestInit,
+          ): Promise<Response> => {
             requests.push(typeof init?.body === "string" ? init.body : "");
             return requests.length === 1
               ? sse([text("Checking."), finish("tool_calls")])
@@ -1645,6 +1648,54 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       }),
     );
   });
+
+  it.each([true, false])(
+    "replaces incomplete answer text at clean EOF when opted in: %s",
+    async (replaceVisible) => {
+      const error = mock<typeof logger.error>(() => undefined);
+      const alternate = sse([
+        toolDelta(0, "{}", { id: "replacement-call", name: "lookup" }),
+        finish("tool_calls"),
+      ]);
+      const start = mock(async () => alternate);
+      const resend = mock(async () => new Response("", { status: 503 }));
+      const original = sse(
+        Array.from({ length: 7 }, (_, index) => text(`Answer chunk ${index}`)),
+      );
+      const result = await withBufferedToolCalls(original, {
+        provider: "NanoGPT",
+        providerModel: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+        logger: { ...logger, error },
+        retry: { resend, replaceVisible },
+        failover: {
+          route: "openuncensored:deepseek-v4.1-flash-1214-uncensored",
+          start,
+        },
+        requiresTerminalEvent: true,
+      }).text();
+
+      expect(resend).not.toHaveBeenCalled();
+      expect(start).toHaveBeenCalledTimes(replaceVisible ? 1 : 0);
+      if (replaceVisible) {
+        expect(result).toContain('"rule":"route-failover"');
+        expect(result).toContain('"finish_reason":"tool_calls"');
+        expect(result).toContain("replacement-call");
+      } else {
+        expect(result).toContain("Upstream connection closed before the completion event");
+      }
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] Upstream stream ended before the completion event",
+        expect.objectContaining({
+          upstreamFailureKind: "eof-before-finish",
+          recovered: replaceVisible,
+          streamFailureEvidence: expect.objectContaining({
+            doneMarker: false,
+            parsedEvents: 7,
+          }),
+        }),
+      );
+    },
+  );
 
   it.each([
     {
