@@ -874,11 +874,25 @@ export class SystemMailboxRepository {
     const subject = forwarded?.subject ?? parent.data.subject;
     let messageId = forwarded?.messageId ?? parent.data.messageId;
     let references = forwarded?.references ?? parent.data.references;
-    if (forwarded && forwardedFrom && !messageId) {
+    let reply = parent.data.unresolvedForward
+      ? undefined
+      : buildReplyHeaders(messageId, references);
+    let originalLookup:
+      | "not-needed"
+      | "not-configured"
+      | "no-unique-match"
+      | "matched" = "not-needed";
+    if (
+      forwarded &&
+      forwardedFrom &&
+      !reply &&
+      !parent.data.unresolvedForward
+    ) {
       const mailbox = resolveSupportMailbox(
         ticketMailSyncEnv,
         config.imap.host,
       );
+      originalLookup = "not-configured";
       if (mailbox) {
         try {
           const original = await findOriginalHeader(
@@ -888,6 +902,8 @@ export class SystemMailboxRepository {
           );
           messageId = original?.messageId ?? "";
           references = original?.references ?? [];
+          originalLookup = original ? "matched" : "no-unique-match";
+          reply = buildReplyHeaders(messageId, references);
         } catch (error) {
           logger.error(
             "Forwarded mail original lookup failed",
@@ -900,9 +916,6 @@ export class SystemMailboxRepository {
         }
       }
     }
-    const reply = parent.data.unresolvedForward
-      ? undefined
-      : buildReplyHeaders(messageId, references);
     const repliesToSelf =
       replyAddress?.toLowerCase() === config.address.toLowerCase();
     if (!reply || !replyAddress || repliesToSelf) {
@@ -917,6 +930,13 @@ export class SystemMailboxRepository {
           : !replyAddress
             ? "mail-reply-no-address"
             : "mail-reply-self-address",
+        {
+          forwarded: forwarded !== undefined,
+          unresolvedForward: parent.data.unresolvedForward === true,
+          messageIdPresent: messageId.trim().length > 0,
+          referenceCount: references.length,
+          originalLookup,
+        },
       );
     }
 

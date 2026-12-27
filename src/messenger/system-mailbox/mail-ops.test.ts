@@ -498,3 +498,29 @@ it("replies to the forwarded customer with the original thread headers", async (
     references: ["<ancestor@example.net>", originalMessageId],
   });
 });
+
+it("reports an unresolved forward without exposing its wrapper headers", async () => {
+  useLocalTestMailbox();
+  SystemMailboxRepository.deps.readMessage = async () => ({
+    ...parent,
+    unresolvedForward: true,
+  });
+  const result = await SystemMailboxRepository.reply(
+    { messageUid: parent.uid, uidValidity: parent.uidValidity, body: "Fixture", tagLinks: false },
+    undefined,
+    logger,
+    t,
+  );
+  expect(result.success).toBe(false);
+  expect(httpFailureSource(result)).toEqual({
+    stage: "handler-result",
+    denialCode: "mail-reply-invalid-message-id",
+    evidence: {
+      forwarded: false,
+      unresolvedForward: true,
+      messageIdPresent: true,
+      referenceCount: parent.references.length,
+      originalLookup: "not-needed",
+    },
+  });
+});
