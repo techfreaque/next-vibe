@@ -1734,9 +1734,12 @@ export function createNanoGPT(
         if (body.interrupted) {
           errorResponse.headers.delete("content-length");
         }
-        if (failureLogged) {
-          errorResponse.headers.set(PROVIDER_FAILURE_LOGGED_HEADER, "1");
-        }
+        errorResponse.headers.set(
+          failureLogged
+            ? PROVIDER_FAILURE_LOGGED_HEADER
+            : PROVIDER_FAILURE_PENDING_HEADER,
+          "1",
+        );
         if (repeatedEmptyResponse || repeatedBareGateway502) {
           const headers = new Headers(errorResponse.headers);
           if (repeatedEmptyResponse) {

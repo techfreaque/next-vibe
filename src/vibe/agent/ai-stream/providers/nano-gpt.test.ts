@@ -891,7 +891,12 @@ describe("NanoGPT upstream errors", () => {
       const error = spyOn(reporter, "error").mockImplementation(
         () => undefined,
       );
-      const request = mock(async () => rateLimited("0"));
+      const request = mock(async () =>
+        Response.json(
+          { error: { code: "model_overloaded", message: "Model overloaded" } },
+          { status: 429, headers: { "retry-after": "5" } },
+        ),
+      );
       const model = createNanoGPT(
         reporter,
         Object.assign(request, { preconnect: fetch.preconnect }),
@@ -899,9 +904,16 @@ describe("NanoGPT upstream errors", () => {
 
       await expect(
         generateText({ model, prompt: "Offline fixture", maxRetries: 0 }),
-      ).rejects.toMatchObject({ statusCode: 429 });
+      ).rejects.toMatchObject({
+        statusCode: 429,
+        responseHeaders: {
+          [PROVIDER_FAILURE_PENDING_HEADER]: "1",
+          "retry-after": "5",
+        },
+      });
       expect(error).not.toHaveBeenCalled();
       jest.advanceTimersByTime(65_000);
+      expect(error).toHaveBeenCalledTimes(1);
       expect(error).toHaveBeenCalledWith(
         "[NanoGPT] API Error",
         expect.objectContaining({
