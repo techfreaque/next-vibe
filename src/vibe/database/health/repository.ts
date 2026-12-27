@@ -16,6 +16,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
+import { withRouteFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { TasksT } from "../../tasks/i18n";
 import { rawPool } from "..";
@@ -30,18 +31,33 @@ import { DB_HEALTH_THRESHOLDS as THRESHOLDS } from "./constants";
 export function readProcMeminfo(): {
   totalKb: number;
   availableKb: number;
+  anonKb: number | null;
+  slabUnreclaimableKb: number | null;
+  shmemKb: number | null;
+  swapUsedKb: number | null;
 } | null {
   try {
     const raw = readFileSync("/proc/meminfo", "utf-8");
-    const total = parseInt(/MemTotal:\s+(\d+)/.exec(raw)?.[1] ?? "", 10);
-    const available = parseInt(
-      /MemAvailable:\s+(\d+)/.exec(raw)?.[1] ?? "",
-      10,
-    );
-    if (isNaN(total) || isNaN(available)) {
+    const readKb = (field: string): number | null => {
+      const value = new RegExp(`^${field}:\\s+(\\d+) kB$`, "m").exec(raw)?.[1];
+      return value === undefined ? null : Number(value);
+    };
+    const total = readKb("MemTotal");
+    const available = readKb("MemAvailable");
+    if (total === null || total === 0 || available === null) {
       return null;
     }
-    return { totalKb: total, availableKb: available };
+    const swapTotal = readKb("SwapTotal");
+    const swapFree = readKb("SwapFree");
+    return {
+      totalKb: total,
+      availableKb: available,
+      anonKb: readKb("AnonPages"),
+      slabUnreclaimableKb: readKb("SUnreclaim"),
+      shmemKb: readKb("Shmem"),
+      swapUsedKb:
+        swapTotal === null || swapFree === null ? null : swapTotal - swapFree,
+    };
   } catch {
     return null;
   }
@@ -225,21 +241,11 @@ export class DbHealthRepository {
 
     // Only "critical" fails the task. "warning" (slow-but-alive DB, high
     // memory/disk) is a degraded-but-healthy result: success with warnings.
-    if (status === "critical") {
-      return fail({
-        message: t("dbHealth.post.errors.systemAlert", {
-          status,
-          warnings: warnings.join("; "),
-        }),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      });
-    }
-
     if (warnings.length > 0) {
       // One row per condition: the measured values live in the metadata, not
       // the message (prod 12-11 15:59/16:05: one 80% disk condition on one
       // node became two rows because the message and metrics differed).
-      logger.warn(`[DbHealth] ${status}: ${warningKinds(warnings)}`, {
+      const evidence = {
         dbResponseMs,
         memoryUsedPct,
         processMemoryAvailable: nodeMem !== null,
@@ -254,7 +260,9 @@ export class DbHealthRepository {
             ? "procfs"
             : "unavailable",
         rssMb,
+        heapUsedMb,
         hostMemorySource: procMem ? "procfs" : "node-os",
+        hostMemory: procMem,
         diskUsedPct,
         // Free and total size in GB show how much space a cleanup must win
         // back (prod 5afa553f 12-11 18:40: 80% during a rolling deploy, both
@@ -264,7 +272,22 @@ export class DbHealthRepository {
         uptimeHours,
         bunVersion: process.versions.bun,
         nodeVersion: process.versions.node,
-      });
+      };
+      if (status === "critical") {
+        return withRouteFailureSource(
+          fail({
+            message: t("dbHealth.post.errors.systemAlert", {
+              status,
+              warnings: warnings.join("; "),
+            }),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          }),
+          "handler-result",
+          "db-health-critical",
+          evidence,
+        );
+      }
+      logger.warn(`[DbHealth] ${status}: ${warningKinds(warnings)}`, evidence);
     }
 
     return success(result);
