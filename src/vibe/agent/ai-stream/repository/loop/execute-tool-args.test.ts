@@ -1543,6 +1543,23 @@ describe("unwrapSelfToolEnvelope", () => {
     expect(unwrapSelfToolEnvelope(toolName, ["input"], outer)).toBe(outer);
   });
 
+  it("lifts a native call wrapped in two input envelopes, as text or object", () => {
+    const fields = ["query", "maxResults"];
+    const call = { query: "fixture" };
+    for (const wrapped of [
+      { toolName: "web-search", input: JSON.stringify({ input: call }) },
+      { toolName: "web-search", input: { input: call } },
+      { input: JSON.stringify({ input: JSON.stringify(call) }) },
+    ]) {
+      expect(unwrapSelfToolEnvelope("web-search", fields, wrapped)).toEqual(call);
+    }
+    const conflicting = { input: { input: { query: "a" }, query: "b" } };
+    expect(unwrapSelfToolEnvelope("web-search", fields, conflicting)).toEqual({
+      input: { query: "a" },
+      query: "b",
+    });
+  });
+
   it("removes the repeated name from an otherwise valid native call", () => {
     const input = {
       path: "/documents/fixture.md",

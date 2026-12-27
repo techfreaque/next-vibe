@@ -257,6 +257,38 @@ function toolsTakingFields(
   });
 }
 
+/**
+ * Tools that take most of these fields when none takes all of them (deepseek
+ * sent execute-tool { input: { name, title, description } } with no target,
+ * prod rNimmhmG): the names to choose from, best match first.
+ */
+function toolsPartlyTakingFields(
+  offered: readonly CreateApiEndpointAny[],
+  input: Record<string, WidgetData>,
+  user: JwtPayloadType,
+): string[] {
+  const keys = Object.keys(input);
+  if (keys.length < 2) {
+    return [];
+  }
+  const userRoles = filterUserPermissionRoles(user.roles);
+  return offered
+    .flatMap((endpoint) => {
+      const name = getPreferredToolName(endpoint);
+      if (name === EXECUTE_TOOL_ALIAS || endpoint.method === Methods.DELETE) {
+        return [];
+      }
+      const { shape } = generateInputSchema(endpoint, userRoles);
+      const shared = keys.filter((key) => Object.hasOwn(shape, key)).length;
+      return shared >= 2 && shared * 2 >= keys.length
+        ? [{ name, shared }]
+        : [];
+    })
+    .toSorted((a, b) => b.shared - a.shared)
+    .slice(0, 3)
+    .map(({ name }) => name);
+}
+
 function mixedToolInputIssue(
   offered: readonly CreateApiEndpointAny[],
   targetName: string,
@@ -759,10 +791,22 @@ export function createToolFromEndpoint(
       return;
     }
     if (targetName === EXECUTE_TOOL_ALIAS && !instanceId) {
+      const partly =
+        !chooseTarget &&
+        input &&
+        typeof input === "object" &&
+        !Array.isArray(input) &&
+        !(input instanceof Date)
+          ? toolsPartlyTakingFields(offeredTargets, input, context.user)
+          : [];
+      const partlyHint =
+        partly.length > 0
+          ? `These fields partly fit ${partly.join(", ")}. Set the outer toolName to the one you mean and send only the fields it takes; read them with {"toolName":"${TOOL_HELP_ALIAS}","input":{"toolName":"${partly[0]}"}}. `
+          : "";
       ctx.addIssue({
         code: "custom",
         path: ["toolName"],
-        message: `Nested execute-tool envelope is ambiguous. ${chooseTarget || selfTargetDetail(input)}${EXECUTE_TOOL_ENVELOPE_HINT}`,
+        message: `Nested execute-tool envelope is ambiguous. ${chooseTarget || partlyHint || selfTargetDetail(input)}${EXECUTE_TOOL_ENVELOPE_HINT}`,
       });
       return;
     }

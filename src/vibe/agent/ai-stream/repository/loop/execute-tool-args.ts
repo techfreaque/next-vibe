@@ -1496,7 +1496,10 @@ export function unwrapSelfToolEnvelope(
   // A native call can divide its own fields between the envelope and the
   // top level. Identical scalar duplicates carry the same argument.
   const lifted = { ...input, ...outerFields };
-  return viaDispatcher
+  // A second envelope inside the first (glm and deepseek sent web-search
+  // { input: "{\"input\": {query}}" }, prod qV4K1tTk) holds the same call:
+  // each pass removes one layer, so this ends.
+  return viaDispatcher || Object.hasOwn(lifted, "input")
     ? unwrapSelfToolEnvelope(toolName, schemaFields, lifted)
     : lifted;
 }

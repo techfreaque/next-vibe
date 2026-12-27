@@ -2357,6 +2357,16 @@ describe("model tool arguments", () => {
         expect(value.data?.toolName).toContain(target);
       }
     }
+    // Fields no tool takes whole: the refusal names the tools sharing most.
+    const partial = await schema.validate?.({
+      toolName: "execute-tool",
+      input: { title: "Plans", description: "Trains", unrelated: "x" },
+    });
+    expect(partial).toMatchObject({ success: false });
+    if (partial?.success === false) {
+      expect(partial.error.message).toContain("partly fit");
+      expect(partial.error.message).toContain(THREAD_RENAME_ALIAS);
+    }
     for (const [input, names] of [
       [{ query: "trains", maxResults: 5 }, [WEB_SEARCH_ALIAS, "cortex-search"]],
       [
