@@ -22,10 +22,13 @@ import { Section } from "@react-email/section";
 import { Text } from "@react-email/text";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { NEW_MESSAGE_ID } from "next-vibe/agent/chat/enum";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
+  type AgentEnvAvailability,
+  getEnvAvailability,
+} from "next-vibe/agent/env-availability";
+import {
+  countOfferedChatModels,
   getCurrentChatModelIds,
-  getModelCatalogCounts,
 } from "next-vibe/agent/models/all-models";
 import type { ModelChangelogContent } from "next-vibe/agent/models/model-changelog/types";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -82,8 +85,13 @@ export interface LifecycleModelCounts {
 }
 
 export async function loadModelCounts(): Promise<LifecycleModelCounts> {
-  const availability = await getEnvAvailability();
-  const { chat } = getModelCatalogCounts(false, availability, "all");
+  return lifecycleModelCounts(await getEnvAvailability());
+}
+
+function lifecycleModelCounts(
+  availability: AgentEnvAvailability,
+): LifecycleModelCounts {
+  const chat = countOfferedChatModels(false, availability, "all");
   return {
     modelCount: chat.total,
     mainstreamCount: chat.tiers.mainstream,
@@ -96,11 +104,6 @@ export async function loadModelCounts(): Promise<LifecycleModelCounts> {
 export interface NewChatModel {
   name: string;
   content: ModelChangelogContent;
-}
-
-/** Ids of the chat models users can pick right now (legacy excluded). */
-export async function loadCurrentChatModelIds(): Promise<Set<string>> {
-  return getCurrentChatModelIds(false, await getEnvAvailability());
 }
 
 /**
@@ -1025,16 +1028,46 @@ export interface RenderedLifecycleEmail {
   senderName: string;
 }
 
+async function loadLifecycleCatalog(counts?: LifecycleModelCounts): Promise<{
+  counts: LifecycleModelCounts;
+  currentIds: Set<string>;
+}> {
+  const availability = await getEnvAvailability();
+  return {
+    counts: counts ?? lifecycleModelCounts(availability),
+    currentIds: getCurrentChatModelIds(false, availability),
+  };
+}
+
+/** Load one fresh catalog lazily for a delivery run. */
+export function createLifecycleEmailRenderer(): typeof renderLifecycleEmail {
+  let catalog: ReturnType<typeof loadLifecycleCatalog> | undefined;
+  return async (input) => {
+    catalog ??= loadLifecycleCatalog().catch((error) => {
+      catalog = undefined;
+      return Promise.reject(error);
+    });
+    return renderWithCatalog(input, await catalog);
+  };
+}
+
 export async function renderLifecycleEmail(
   input: RenderLifecycleEmailInput,
 ): Promise<RenderedLifecycleEmail> {
+  return renderWithCatalog(input, await loadLifecycleCatalog(input.counts));
+}
+
+async function renderWithCatalog(
+  input: RenderLifecycleEmailInput,
+  catalog: Awaited<ReturnType<typeof loadLifecycleCatalog>>,
+): Promise<RenderedLifecycleEmail> {
   const { t } = scopedTranslation.scopedT(input.locale);
-  const counts = input.counts ?? (await loadModelCounts());
+  const counts = input.counts ?? catalog.counts;
   const context = buildCopyContext({
     locale: input.locale,
     now: input.now,
     lastActiveAt: input.lastActiveAt,
-    currentIds: await loadCurrentChatModelIds(),
+    currentIds: catalog.currentIds,
     marketingOk: input.marketingOk,
     graceEndsAt: input.graceEndsAt ?? null,
     hasUsedChat: input.hasUsedChat,

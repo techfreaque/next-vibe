@@ -65,7 +65,10 @@ import {
   mayMentionPlans,
   staggerDueAt,
 } from "./eligibility";
-import { renderLifecycleEmail } from "./emails";
+import {
+  createLifecycleEmailRenderer,
+  type renderLifecycleEmail,
+} from "./emails";
 import type { LifecycleExitReasonValue, LifecycleJourneyValue } from "./enum";
 import {
   LifecycleEnrollmentStatus,
@@ -596,12 +599,14 @@ export async function advanceDue(opts: {
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
   checkDomain?: CheckLifecycleDomain;
+  renderEmail?: typeof renderLifecycleEmail;
 }): Promise<AdvanceResult> {
   const result: AdvanceResult = { sent: 0, exited: 0, deferred: 0, failed: 0 };
   if (opts.settings.paused) {
     return result;
   }
 
+  const renderEmail = opts.renderEmail ?? createLifecycleEmailRenderer();
   const onlyEmails = opts.onlyEmails?.map(normalizeEmail);
   // One email per contact per run, even if the cap were 0.
   const handledEmails = new Set<string>();
@@ -678,6 +683,7 @@ export async function advanceDue(opts: {
         snapshot,
         blocked.has(address),
         opts,
+        renderEmail,
       );
       result[outcome] += 1;
       if (microsoft && outcome === "sent") {
@@ -821,6 +827,7 @@ async function processEnrollment(
     logger: EndpointLogger;
     checkDomain?: CheckLifecycleDomain;
   },
+  renderEmail: typeof renderLifecycleEmail,
 ): Promise<keyof AdvanceResult> {
   let enrollment = stored;
   const journey = LIFECYCLE_JOURNEYS[enrollment.journey];
@@ -987,7 +994,7 @@ async function processEnrollment(
     const locale = signup
       ? enrollment.locale
       : (snapshot.locale ?? enrollment.locale);
-    const rendered = await renderLifecycleEmail({
+    const rendered = await renderEmail({
       template: step.template,
       locale,
       email: enrollment.email,
@@ -1219,11 +1226,13 @@ export async function runLifecycle(opts: {
     ? signupEnrolled
     : signupEnrolled + (await enrollNew(enrollmentOptions));
   const transport = opts.transport ?? smtpLifecycleTransport;
+  const renderEmail = createLifecycleEmailRenderer();
   const advanced = await advanceDue({
     now,
     settings,
     transport,
     logger: opts.logger,
+    renderEmail,
     onlyEmails: opts.onlyEmails,
     signupOnly: opts.signupOnly,
     checkDomain: opts.checkDomain,
@@ -1236,6 +1245,7 @@ export async function runLifecycle(opts: {
     now,
     transport,
     logger: opts.logger,
+    renderEmail,
     onlyEmails: opts.onlyEmails,
   });
   return {

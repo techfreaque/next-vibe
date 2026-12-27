@@ -29,7 +29,10 @@ import { SubscriptionStatus } from "@/subscription/enum";
 
 import { lifecycleBillingNotices } from "./db";
 import { canSendBillingNotice } from "./eligibility";
-import { renderLifecycleEmail } from "./emails";
+import {
+  createLifecycleEmailRenderer,
+  type renderLifecycleEmail,
+} from "./emails";
 import { LifecycleSendStatus, LifecycleTemplate } from "./enum";
 import { loadSnapshots, normalizeEmail } from "./snapshots";
 import type { LifecycleTransport } from "./transport";
@@ -45,6 +48,7 @@ export async function sendPaymentFailedNotices(opts: {
   transport: LifecycleTransport;
   logger: EndpointLogger;
   onlyEmails?: readonly string[];
+  renderEmail?: typeof renderLifecycleEmail;
 }): Promise<BillingNoticeResult> {
   const result: BillingNoticeResult = { sent: 0, failed: 0, skipped: 0 };
   const onlyEmails = opts.onlyEmails?.map(normalizeEmail);
@@ -101,6 +105,7 @@ export async function sendPaymentFailedNotices(opts: {
     return result;
   }
   const snapshots = await loadSnapshots(pending.map((d) => d.email));
+  const renderEmail = opts.renderEmail ?? createLifecycleEmailRenderer();
 
   for (const row of pending) {
     const email = normalizeEmail(row.email);
@@ -125,7 +130,7 @@ export async function sendPaymentFailedNotices(opts: {
     const noticeId = claimed[0].id;
     try {
       const locale = snapshot.locale ?? defaultLocale;
-      const rendered = await renderLifecycleEmail({
+      const rendered = await renderEmail({
         template: LifecycleTemplate.PAYMENT_FAILED,
         locale,
         email,

@@ -364,7 +364,7 @@ const COUNT_KEY_BY_CONTENT_LEVEL: Record<
   [ContentLevel.UNCENSORED]: "uncensored",
 };
 
-function countOfferedChatModels(
+export function countOfferedChatModels(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
   scope: ModelCatalogScope,
