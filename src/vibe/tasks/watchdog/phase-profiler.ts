@@ -24,6 +24,7 @@ import type { SamplingProfile, SamplingProfileStackFrame } from "bun:jsc";
 import { coreEnv } from "../../core/env";
 import { Environment } from "../../env/env-util";
 import type { EndpointLogger } from "../../logger/types";
+import { loadProfilerClock, type ProfilerClockReading } from "./profiler-clock";
 import { RunningTaskRegistry } from "./registry";
 
 /** Keep sampling this long after the last phase ended (stall shows up after). */
@@ -287,23 +288,43 @@ export function summarizeTimerStall(
   sessionStart: number,
   sessionEnd: number,
   timer: TimerStall,
+  clock?: { start: ProfilerClockReading; end: ProfilerClockReading },
 ): TimerStall & {
   samples: number;
   possibleSamples: number;
   alignmentUncertaintyMs?: number;
   hotStacks: string;
+  hotFrames: string;
+  gcSamples: number;
   possibleHotStacks?: string;
 } {
   const stacks = new Map<string, number>();
+  const frames = new Map<string, number>();
   const possibleStacks = new Map<string, number>();
   const first = traces[0]?.timestamp ?? 0;
   const last = traces.at(-1)?.timestamp ?? 0;
+  // Verify the runtime's clock contract before using it. Other Bun builds
+  // may expose a different timestamp origin, and the relative bounds still
+  // work when the native clock cannot be loaded.
+  const aligned =
+    clock &&
+    first * 1000 >= clock.start.monotonicMs &&
+    last * 1000 <= clock.end.monotonicMs
+      ? {
+          min: Math.min(clock.start.offsetMinMs, clock.end.offsetMinMs),
+          max: Math.max(clock.start.offsetMaxMs, clock.end.offsetMaxMs),
+        }
+      : undefined;
   let samples = 0;
+  let gcSamples = 0;
   let possibleSamples = 0;
   for (const trace of traces) {
-    const earliest =
-      sessionStart + Math.floor((trace.timestamp - first) * 1000);
-    const latest = sessionEnd - Math.floor((last - trace.timestamp) * 1000);
+    const earliest = aligned
+      ? trace.timestamp * 1000 + aligned.min
+      : sessionStart + Math.floor((trace.timestamp - first) * 1000);
+    const latest = aligned
+      ? trace.timestamp * 1000 + aligned.max
+      : sessionEnd - Math.floor((last - trace.timestamp) * 1000);
     if (
       earliest > latest ||
       earliest > timer.endedAt ||
@@ -323,19 +344,27 @@ export function summarizeTimerStall(
     samples++;
     if (trace.frames.length > 0) {
       bump(stacks, stackKey(trace.frames));
+      bump(frames, frameKey(trace.frames[0]));
+      if (/\bgc\b|garbage\s*collect/i.test(trace.frames[0].name)) {
+        gcSamples++;
+      }
     }
   }
   return {
     ...timer,
     samples,
     possibleSamples,
-    alignmentUncertaintyMs: traces.length
-      ? Math.max(
-          0,
-          sessionEnd - sessionStart - Math.floor((last - first) * 1000),
-        )
-      : undefined,
+    alignmentUncertaintyMs: aligned
+      ? Math.ceil(aligned.max - aligned.min)
+      : traces.length
+        ? Math.max(
+            0,
+            sessionEnd - sessionStart - Math.floor((last - first) * 1000),
+          )
+        : undefined,
     hotStacks: topCounts(stacks, 3),
+    hotFrames: topCounts(frames, 5),
+    gcSamples,
     ...(possibleStacks.size > 0
       ? { possibleHotStacks: topCounts(possibleStacks, 3) }
       : {}),
@@ -347,6 +376,7 @@ function summarize(
   session: ProfileSession,
   samplingStartedAt: number,
   endedAt: number,
+  clock?: { start: ProfilerClockReading; end: ProfilerClockReading },
 ): StallProfile {
   const { traces, interval } = result.stackTraces;
   const [start, end] = longestStreak(traces, interval);
@@ -385,6 +415,7 @@ function summarize(
           samplingStartedAt,
           endedAt,
           session.timerStall,
+          clock,
         )
       : undefined,
     sessionStartedAt: session.startedAt,
@@ -491,7 +522,10 @@ function startSession(
 
   void (async (): Promise<void> => {
     try {
-      const jsc = await loadJsc();
+      const [jsc, readClock] = await Promise.all([
+        loadJsc(),
+        loadProfilerClock(),
+      ]);
       if (!jsc) {
         return;
       }
@@ -504,12 +538,20 @@ function startSession(
         }
       }
       const samplingStartedAt = Date.now();
+      const start = readClock?.();
       const result = await jsc.profile(
         () => sessionWindow,
         continuous ? CONTINUOUS_SAMPLE_INTERVAL_US : SAMPLE_INTERVAL_US,
       );
       const resultAt = Date.now();
-      const stall = summarize(result, session, samplingStartedAt, resultAt);
+      const end = readClock?.();
+      const stall = summarize(
+        result,
+        session,
+        samplingStartedAt,
+        resultAt,
+        start && end ? { start, end } : undefined,
+      );
       // The profiler's own close is main-thread work too. Record it so a lag
       // row that overlaps it says so (prod watchdog-self rows at 0 % steal
       // named only the ticker and PhaseProfiler.flush).
@@ -828,6 +870,8 @@ export function describeStallProfile(
         possibleSamples: number;
         uncertaintyMs?: number;
         possibleHotStacks?: string;
+        hotFrames?: string;
+        gcSamples: number;
       };
       profileWindowStartedAt?: string;
       profileWindowEndedAt?: string;
@@ -854,6 +898,8 @@ export function describeStallProfile(
       possibleSamples: timer.possibleSamples,
       uncertaintyMs: timer.alignmentUncertaintyMs,
       possibleHotStacks: timer.possibleHotStacks,
+      hotFrames: timer.hotFrames || undefined,
+      gcSamples: timer.gcSamples,
     },
     profileEvidence:
       profile.totalSamples === 0

@@ -12,7 +12,11 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { Environment } from "../../env/env-util";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
-import { describeStallProfile, PhaseProfiler } from "./phase-profiler";
+import {
+  describeStallProfile,
+  PhaseProfiler,
+  summarizeTimerStall,
+} from "./phase-profiler";
 import { RunningTaskRegistry } from "./registry";
 
 function blockTheLoopForProfilerTest(ms: number): number {
@@ -23,6 +27,34 @@ function blockTheLoopForProfilerTest(ms: number): number {
   }
   return acc;
 }
+
+it("locates a busy frame after idle time using the sampler's monotonic clock", () => {
+  const traces: SamplingProfile["stackTraces"]["traces"] = [
+    { timestamp: 100.3, frames: [] },
+    { timestamp: 100.8, frames: [] },
+  ];
+  const timer = { startedAt: 1_750, endedAt: 1_850 };
+  const start = {
+    monotonicMs: 100_000,
+    offsetMinMs: -99_000,
+    offsetMaxMs: -98_999,
+  };
+  const end = { ...start, monotonicMs: 101_000 };
+  expect(summarizeTimerStall(traces, 1_000, 2_000, timer).samples).toBe(0);
+  expect(summarizeTimerStall(traces, 1_000, 2_000, timer, { start, end })).toEqual(
+    expect.objectContaining({
+      samples: 1,
+      possibleSamples: 1,
+      alignmentUncertaintyMs: 1,
+    }),
+  );
+  expect(
+    summarizeTimerStall(traces, 1_000, 2_000, timer, {
+      start: end,
+      end,
+    }).samples,
+  ).toBe(0);
+});
 
 function fixtureSampler(streakMs: number, intervalMs = 1): {
   completeAtWindowEnd: () => Promise<void>;

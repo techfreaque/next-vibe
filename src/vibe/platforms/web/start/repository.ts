@@ -1223,6 +1223,7 @@ export class ServerStartRepository {
                   profileEvidence: profile?.profileEvidence,
                   timerStallSamples: profile?.timerStallSamples,
                   timerStallHotStacks: profile?.timerStallHotStacks,
+                  timerStallAlignment: profile?.timerStallAlignment,
                   gcSamples: profile?.gcSamples,
                   uptime: uptime2,
                   heapMb,
