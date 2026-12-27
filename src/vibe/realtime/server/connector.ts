@@ -53,7 +53,10 @@ import { buildUserWsChannel } from "../core/channel";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import { SYNC_DOMAINS } from "../core/sync-domain";
 import type { WsWireMessage } from "../core/types";
-import { parseWsFrame, WS_CONNECTOR_PEER_USER_PARAM } from "../core/types";
+import {
+  parseWsClientFrame,
+  WS_CONNECTOR_PEER_USER_PARAM,
+} from "../core/types";
 import bridgeDefinition from "../remote-event-bridge/definition";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -360,8 +363,17 @@ class WsConnection {
         });
       }
     });
+    let catchUpChannel = firstDropRequestId ? remoteEventChannel : null;
     ws.addEventListener("message", (event: MessageEvent) => {
-      this.onMessage(event);
+      if (this.ws !== ws) {
+        return;
+      }
+      this.onMessage(event, (channel) => {
+        if (channel === catchUpChannel) {
+          catchUpChannel = null;
+          this.doPullNow(ws);
+        }
+      });
     });
     ws.addEventListener("close", (event) => {
       if (everOpened && event.code === 1006) {
@@ -417,7 +429,7 @@ class WsConnection {
     });
   }
 
-  /** Socket opened: reset backoff, subscribe core + dynamic channels, kick sync. */
+  /** Socket opened: reset backoff and subscribe core + dynamic channels. */
   private onOpen(ws: WebSocket, remoteEventChannel: string | null): void {
     this.reconnectAttempt = 0;
     this.flushOpenWaiters(true);
@@ -431,6 +443,9 @@ class WsConnection {
           type: "subscribe",
           channel: remoteEventChannel,
           locale: defaultLocale,
+          // Ask for subscription readiness after a drop, without a replay
+          // cursor or read time. This channel also carries one-shot commands.
+          ...(this.firstDropRequestId ? { replay: true } : {}),
         }),
       );
     } else {
@@ -458,16 +473,13 @@ class WsConnection {
           error: err.message,
         });
       });
-
-    // NOTE: pull-on-connect sync is intentionally NOT fired here. onOpen runs on
-    // EVERY WS (re)open; syncing here re-ran a full pull on every reconnect. The
-    // initial cursor-based sync fires EXACTLY ONCE from the connect flow
-    // (openConnection → doPullNow); after that all state rides live WS remote
-    // events. A reconnect only re-subscribes channels (done above), no re-sync.
   }
 
   /** Route an inbound frame (or batch) to remote-event / control / channel handlers. */
-  private onMessage(event: MessageEvent): void {
+  private onMessage(
+    event: MessageEvent,
+    onSubscribed: (channel: string) => void,
+  ): void {
     try {
       const raw =
         typeof event.data === "string"
@@ -478,8 +490,14 @@ class WsConnection {
       if (!raw) {
         return;
       }
-      const frame = parseWsFrame(raw);
+      const frame = parseWsClientFrame(raw);
       if (!frame) {
+        return;
+      }
+      if ("type" in frame && frame.type !== "batch") {
+        if (frame.type === "subscribed") {
+          onSubscribed(frame.channel);
+        }
         return;
       }
 
@@ -737,25 +755,19 @@ class WsConnection {
     );
   }
 
-  /**
-   * Trigger the pull-on-connect exchange immediately via HTTP, without waiting
-   * for WS open. This is THE single entry point that starts the initial sync —
-   * called exactly once by the connect flow (openConnection). It is NOT wired
-   * to WS onOpen, so a WS reconnect never re-syncs; after this one pull, all
-   * state rides live WS remote events.
-   */
-  doPullNow(): void {
-    const { remoteUrl, token, leadId } = this.config;
-    // Tracked so a one-shot CLI connect finishes the sync before it closes
-    // the database pool (a server process never waits on it).
-    trackBackgroundWork(this.pullOnConnect(remoteUrl, token, leadId));
+  /** Initial HTTP sync, explicit sync, or catch-up after an admitted reconnect. */
+  doPullNow(socket?: WebSocket): void {
+    trackBackgroundWork(
+      this.pullOnConnect(socket).catch((error: Error) => {
+        this.logger.warn("[WsConnection] Could not start sync exchange", {
+          instanceId: this.instanceId,
+          ...databaseFailureDiagnostics(error),
+        });
+      }),
+    );
   }
 
-  private async pullOnConnect(
-    remoteUrl: string,
-    token: string,
-    leadId: string,
-  ): Promise<void> {
+  private async pullOnConnect(socket?: WebSocket): Promise<void> {
     const { acquireSyncSlot, releaseSyncSlot } =
       await import("../../remote-connection/sync/repository");
     if (this.stopped || (await isAccountSuspended(this.config.userId))) {
@@ -768,7 +780,9 @@ class WsConnection {
     const releasePullSlot = (): void => releaseSyncSlot(syncSlotKey, syncSlot);
     this.releasePullSlot = releasePullSlot;
     try {
-      if (this.stopped) {
+      // Another exchange may have held the slot until a newer socket joined.
+      // That socket has its own catch-up request.
+      if (this.stopped || (socket && this.ws !== socket)) {
         return;
       }
       const { applySyncPayloads, buildSyncPayloads } =
@@ -784,6 +798,28 @@ class WsConnection {
       } = await import("../../remote-connection/sync/capabilities-payload");
 
       const conn = this.config;
+      const { remoteUrl, token, leadId } = conn;
+      // Exchanges can also run in another local process. Read the checkpoint
+      // from storage so a short reconnect does not re-send the initial pages.
+      const [checkpoint] = await db
+        .select({
+          syncCursors: remoteConnections.syncCursors,
+          pushCursors: remoteConnections.pushCursors,
+          capabilitiesVersion: remoteConnections.capabilitiesVersion,
+          sentCapabilitiesVersion: remoteConnections.sentCapabilitiesVersion,
+          syncScope: remoteConnections.syncScope,
+        })
+        .from(remoteConnections)
+        .where(
+          and(
+            eq(remoteConnections.id, conn.id),
+            eq(remoteConnections.isActive, true),
+          ),
+        )
+        .limit(1);
+      if (!checkpoint) {
+        return;
+      }
       const { CAPABILITIES_VERSION } =
         await import("@/generated/remote-capabilities/version").catch(() => ({
           CAPABILITIES_VERSION: "unknown",
@@ -794,8 +830,8 @@ class WsConnection {
       // which is handled by the remote returning everything; don't send null values
       // as they fail remote ZodError validation.
       // null syncScope = unrestricted — all stored cursors are valid to send.
-      const storedCursors = conn.syncCursors ?? {};
-      const scope = conn.syncScope;
+      const storedCursors = checkpoint.syncCursors ?? {};
+      const scope = checkpoint.syncScope;
       const localSyncCursors: Record<string, SyncCursor> = {};
       const domainAllowed = (domain: string): boolean => {
         if (!scope) {
@@ -814,13 +850,13 @@ class WsConnection {
       // Bidirectional push (sync/spec.md → Connect-Time Push-Pull): serialize
       // OUR changes since the last successful push to this remote, scoped to
       // enabled domains. The remote applies them before serializing its reply.
-      const storedPushCursors = conn.pushCursors ?? {};
+      const storedPushCursors = checkpoint.pushCursors ?? {};
       const { syncPayloads: allPushPayloads, ourCursors: pushHighWater } =
         await buildSyncPayloads(
           storedPushCursors,
           conn.userId,
           this.logger,
-          conn.syncScope,
+          scope,
         );
       // Cap the combined push body by a byte budget. Each provider's
       // serializeFromCursor is already page-limited, but on a FRESH connect
@@ -859,7 +895,7 @@ class WsConnection {
       // Send OUR capabilities only when the peer has not yet confirmed
       // storing this exact version — once per change, never per exchange.
       const sendCapabilities =
-        conn.sentCapabilitiesVersion !== CAPABILITIES_VERSION;
+        checkpoint.sentCapabilitiesVersion !== CAPABILITIES_VERSION;
       const selfInstanceId = await ConnRepo.getLocalInstanceId(conn.userId);
 
       const body: Record<
@@ -870,7 +906,7 @@ class WsConnection {
         syncCursors: localSyncCursors,
         // Version of the PEER's snapshot we hold — the peer returns its
         // capabilities only when its current version differs.
-        capabilitiesVersion: conn.capabilitiesVersion ?? "none",
+        capabilitiesVersion: checkpoint.capabilitiesVersion ?? "none",
         // Version of OUR snapshot — stored by the peer with capabilitiesJson.
         senderCapabilitiesVersion: CAPABILITIES_VERSION,
       };
@@ -954,14 +990,12 @@ class WsConnection {
         return;
       }
 
-      if (data.syncPayloads) {
-        await applySyncPayloads(
-          data.syncPayloads,
-          conn.userId,
-          this.logger,
-          conn.syncScope,
-        );
-      }
+      const applied = await applySyncPayloads(
+        data.syncPayloads,
+        conn.userId,
+        this.logger,
+        scope,
+      );
       if (this.stopped) {
         return;
       }
@@ -981,9 +1015,14 @@ class WsConnection {
             )
             .parse(data.remoteCursors)
         : undefined;
-      const updatedCursors = parsedRemoteCursors
-        ? { ...storedCursors, ...parsedRemoteCursors }
-        : storedCursors;
+      const updatedCursors = { ...storedCursors };
+      for (const [domain, cursor] of Object.entries(
+        parsedRemoteCursors ?? {},
+      )) {
+        if (Object.hasOwn(applied, domain)) {
+          updatedCursors[domain] = cursor;
+        }
+      }
 
       // Advance pushCursors for domains we actually pushed — next connect
       // pushes only records newer than these high-water marks.
@@ -1315,11 +1354,10 @@ export function openConnection(config: ConnectionConfig): void {
     );
   }
   // Fire the ONE pull-on-connect for this fresh connection lifetime, over HTTP,
-  // independent of WS open (which can be delayed/flaky in dev, and absent
-  // entirely for direct-http). This is the sole sync per connect; from here on
-  // state rides live remote events (WS for reverse-ws legs, the HTTP event
-  // bridge for direct-http). For direct-http the transient `conn` exists only
-  // to run this pull and is then discarded (not registered).
+  // independent of WS open (which can be delayed in dev, and absent
+  // entirely for direct-http). Replacement sockets catch up after the
+  // bridge subscription is admitted. A direct-http connection only runs
+  // this pull and is never registered.
   conn.doPullNow();
 }
 

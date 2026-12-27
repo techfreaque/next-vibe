@@ -1,7 +1,8 @@
 import { PGlite } from "@electric-sql/pglite";
-import { expect, it, mock } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pg-proxy";
 
+import type { SyncCursor } from "../../remote-connection/db";
 import { parseWsClientMessage, type WsWireMessage } from "../core/types";
 import {
   WS_HEARTBEAT_TIMEOUT_CODE,
@@ -13,6 +14,14 @@ it("reconnects after a failed credentials read and links back to the dropped soc
   const initialSubscription = Promise.withResolvers<string | null>();
   const recoveredSubscription = Promise.withResolvers<string | null>();
   const liveEvent = Promise.withResolvers<string | null>();
+  const caughtUp = Promise.withResolvers<{
+    payload: string;
+    userId: string;
+  } | null>();
+  const oldCursor = { updatedAt: "2026-01-01T00:00:00.000Z" };
+  const newCursor = { updatedAt: "2026-01-02T00:00:00.000Z" };
+  const missedState = '["changed-during-disconnect"]';
+  const syncBodies: string[] = [];
   const instanceId = "connector-fixture";
   const liveChannel = "connector-test-live-channel";
   const ownerId = crypto.randomUUID();
@@ -41,13 +50,46 @@ it("reconnects after a failed credentials read and links back to the dropped soc
     return pg.query(query, params, { rowMode: "array" });
   });
   void mock.module("../../database", () => ({ db: testDb }));
+  void mock.module("../../remote-connection/sync/provider", () => ({
+    buildSyncPayloads: () =>
+      Promise.resolve({
+        syncPayloads: {},
+        ourCursors: {} satisfies Record<string, SyncCursor>,
+      }),
+    applySyncPayloads: (payloads: Record<string, string>, userId: string) => {
+      caughtUp.resolve({ payload: payloads["memories"] ?? "", userId });
+      return Promise.resolve({ memories: 1 });
+    },
+  }));
+  const { RemoteConnectionRepository } =
+    await import("../../remote-connection/repository");
+  const { CAPABILITIES_VERSION } =
+    await import("@/generated/remote-capabilities/version");
+  const localId = spyOn(
+    RemoteConnectionRepository,
+    "getLocalInstanceId",
+  ).mockResolvedValue("local-fixture");
   const { acquireConnection, closeConnection, getWsConnection } =
     await import("./connector");
   const server = Bun.serve<number>({
     hostname: "127.0.0.1",
     port: 0,
-    fetch(request, peer) {
+    async fetch(request, peer) {
       const { pathname, searchParams } = new URL(request.url);
+      if (pathname.endsWith("/remote-connection/sync")) {
+        syncBodies.push(await request.text());
+        return Response.json({
+          success: true,
+          data: {
+            syncPayloads: { memories: missedState },
+            remoteCursors: { memories: newCursor },
+            syncCounts: { memories: 1 },
+            remoteCapabilitiesVersion: "fixture-version",
+            capabilities: null,
+            serverTime: new Date().toISOString(),
+          },
+        });
+      }
       if (pathname !== "/ws") {
         // The session check between two attempts: this session is fine.
         return Response.json({ success: true, data: { instanceId: "peer" } });
@@ -91,15 +133,19 @@ it("reconnects after a failed credentials read and links back to the dropped soc
           socket.send(JSON.stringify(event));
         } else {
           recoveredSubscription.resolve(message);
+          const ready = JSON.stringify({
+            type: "subscribed",
+            channel: frame.channel,
+            cursor: 9,
+            complete: true,
+          });
+          socket.send(ready);
+          socket.send(ready);
         }
       },
     },
   });
-  const deadline = setTimeout(() => {
-    initialSubscription.resolve(null);
-    recoveredSubscription.resolve(null);
-    liveEvent.resolve(null);
-  }, 12_000);
+  let deadline: ReturnType<typeof setTimeout> | undefined;
   try {
     await pg.exec(`
       CREATE TABLE users (
@@ -127,25 +173,66 @@ it("reconnects after a failed credentials read and links back to the dropped soc
     // Connections of a suspended or banned owner are not served.
     await pg.query(`INSERT INTO users (id) VALUES ($1)`, [ownerId]);
     await pg.query(
-      `INSERT INTO remote_connections (user_id, instance_id, remote_url, token, lead_id, remote_user_id)
-       VALUES ($1, $2, $3, 'fixture-token', $4, $5)`,
+      `INSERT INTO remote_connections (user_id, instance_id, remote_url, token, lead_id, remote_user_id, sync_cursors, sent_capabilities_version)
+       VALUES ($1, $2, $3, 'fixture-token', $4, $5, $6, $7)`,
       [
         ownerId,
         instanceId,
         server.url.origin,
         crypto.randomUUID(),
         crypto.randomUUID(),
+        JSON.stringify({ memories: oldCursor }),
+        CAPABILITIES_VERSION,
       ],
     );
 
+    // Measure the socket recovery after the fixture database is ready.
+    deadline = setTimeout(() => {
+      initialSubscription.resolve(null);
+      recoveredSubscription.resolve(null);
+      liveEvent.resolve(null);
+      caughtUp.resolve(null);
+    }, 20_000);
     await acquireConnection(instanceId);
     getWsConnection(instanceId, ownerId)?.subscribe(liveChannel, (data) => {
       liveEvent.resolve(data.eventName);
     });
     const subscription = await initialSubscription.promise;
     expect(subscription).toBeTruthy();
-    expect(await recoveredSubscription.promise).toBe(subscription);
+    const recovered = await recoveredSubscription.promise;
+    expect(recovered).toBeTruthy();
+    const firstFrame = parseWsClientMessage(subscription ?? "");
+    const resumedFrame = parseWsClientMessage(recovered ?? "");
+    expect(resumedFrame).toMatchObject({
+      type: "subscribe",
+      replay: true,
+    });
+    if (
+      firstFrame?.type === "subscribe" &&
+      resumedFrame?.type === "subscribe"
+    ) {
+      expect(resumedFrame.channel).toBe(firstFrame.channel);
+      expect(resumedFrame.locale).toBe(firstFrame.locale);
+      expect(resumedFrame.since).toBeUndefined();
+      expect(resumedFrame.readAt).toBeUndefined();
+      expect(resumedFrame.readAgeMs).toBeUndefined();
+    }
     expect(await liveEvent.promise).toBe("fixture-delivered");
+    expect(await caughtUp.promise).toEqual({
+      payload: missedState,
+      userId: ownerId,
+    });
+    const { drainBackgroundWork } =
+      await import("../../core/utils/background-work");
+    expect(await drainBackgroundWork(3_000)).toBe(true);
+    expect(syncBodies).toHaveLength(1);
+    expect(JSON.parse(syncBodies[0])).toMatchObject({
+      syncCursors: { memories: oldCursor },
+    });
+    const { rows } = await pg.query<{
+      sync_cursors: Record<string, SyncCursor>;
+    }>("SELECT sync_cursors FROM remote_connections");
+    expect(rows[0]?.sync_cursors).toEqual({ memories: newCursor });
     expect(getWsConnection(instanceId, ownerId)?.isConnected()).toBe(true);
     expect(reconnectLookups).toEqual([
       [true, instanceId, ownerId],
@@ -161,6 +248,7 @@ it("reconnects after a failed credentials read and links back to the dropped soc
   } finally {
     clearTimeout(deadline);
     closeConnection(instanceId);
+    localId.mockRestore();
     // Every socket is closed by now (server close handlers ran for all of
     // them), but Bun 1.3 keeps pendingWebSockets at 1 for the socket the
     // server closed from its own message handler, so awaiting stop() never
@@ -168,4 +256,4 @@ it("reconnects after a failed credentials read and links back to the dropped soc
     void server.stop(true);
     await pg.close();
   }
-}, 15_000);
+}, 40_000);

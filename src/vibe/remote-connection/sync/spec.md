@@ -8,10 +8,10 @@
 
 Two mechanisms, no others:
 
-1. **Push-pull on connect** — every channel open runs one bidirectional HTTP exchange against the peer's `/remote-connection/sync` endpoint. The caller sends its pull cursors (`syncCursors`) _and_ its own changes since `pushCursors`; the server applies the pushed changes first, then returns its changes since the caller's cursors plus fresh cursors. Both cursor sets advance. One round trip.
+1. **Push-pull on connect and reconnect** — the initial connect runs one bidirectional HTTP exchange against the peer's `/remote-connection/sync` endpoint. A replacement reverse-WS connection runs the same exchange once the bridge subscription is admitted. The caller reads the stored pull cursors (`syncCursors`) and sends its changes since `pushCursors`. The server applies the pushed changes first, then returns its changes since the caller's cursors plus fresh cursors.
 2. **Live per-event relay while the channel is up** — every mutating endpoint declares its events with `remoteEvent: true, syncDomain: "<domain>"`. On mutation the emitter relays the typed event over the remote-event-bridge; the peer re-runs it via that route's `onRemoteEvent`. This is **not** a serialized sync payload on a sync channel — it is the endpoint's own event, scope-gated by `syncDomain`. See the Cross-Instance Relay section of [`../../system/unified-interface/websocket/spec.md`](../../system/unified-interface/websocket/spec.md).
 
-Missed live relays are caught by the next connect's push-pull. No background jobs, no cron pulls, no hash-diff layer. Task state never syncs.
+Push-pull recovers persisted changes that the registered providers can serialize, within their page limits. The replacement connector requests a subscription acknowledgement without a replay cursor or a page-read timestamp, so the hub sends no historical bridge events. Tool dispatches, task state and transient stream events are outside the cursor exchange.
 
 **Loop prevention:** the bridge stamps `originInstanceId` and drops any event whose origin equals this instance's self-id (echo-guard) — there is no `syncSource` write-context flag.
 
