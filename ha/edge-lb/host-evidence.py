@@ -1272,15 +1272,19 @@ def runtime_diagnostic_receipt(role, line, domain):
     elif role == "pdns":
         lower = line.lower()
         if "received question from socket which had no remote address, dropping" in lower:
-            # PowerDNS's TCP listener logs this when getpeername() fails right
-            # after accept(): the client reset its TCP connection before
-            # PowerDNS read the query ("Transport endpoint is not connected").
-            # No UDP packet is involved. Seen every few days at a fixed time
-            # per node (S1 ~05:2x, S2 ~15:0x UTC), i.e. an outside TCP check.
+            # PowerDNS 4.9 looks up the TCP peer after accept() and before any
+            # DNS read. Only ENOTCONN establishes that the peer was gone.
+            if "(transport endpoint is not connected)" not in lower:
+                return (
+                    "warn",
+                    "PowerDNS could not identify a TCP client before reading its query",
+                    {"pdnsCause": "tcp-peer-lookup-failed", "pdnsSocketStage": "before-query-read"},
+                    None,
+                )
             return (
                 "warn",
                 "PowerDNS closed a TCP query connection its client had already reset",
-                {"pdnsCause": "tcp-client-reset"},
+                {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"},
                 None,
             )
         if "axfr-out" in lower and "may not request axfr" in lower:

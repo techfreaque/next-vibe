@@ -2845,7 +2845,11 @@ class Evidence(unittest.TestCase):
         )
         self.assertEqual(
             host.runtime_diagnostic_receipt("pdns", "Dec 14 05:30:20 Received question from socket which had no remote address, dropping (Transport endpoint is not connected)", domain),
-            ("warn", "PowerDNS closed a TCP query connection its client had already reset", {"pdnsCause": "tcp-client-reset"}, None),
+            ("warn", "PowerDNS closed a TCP query connection its client had already reset", {"pdnsCause": "tcp-client-reset", "pdnsSocketStage": "before-query-read"}, None),
+        )
+        self.assertEqual(
+            host.runtime_diagnostic_receipt("pdns", "Dec 14 05:30:20 Received question from socket which had no remote address, dropping (Bad file descriptor)", domain),
+            ("warn", "PowerDNS could not identify a TCP client before reading its query", {"pdnsCause": "tcp-peer-lookup-failed", "pdnsSocketStage": "before-query-read"}, None),
         )
         self.assertEqual(
             host.runtime_diagnostic_receipt("wg-forward", "[ALERT] (1) : Server target/t is DOWN, reason: Layer4 timeout", domain),
