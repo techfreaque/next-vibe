@@ -131,7 +131,9 @@ it("reports a timed out image download without claiming the file is absent", asy
   });
   expect(error).toHaveBeenCalledWith(
     "[DescribeImage] Remote media could not be loaded",
-    expect.objectContaining({ mediaDownload: expect.objectContaining({ deadlineFired: true }) }),
+    expect.objectContaining({
+      mediaDownload: expect.objectContaining({ deadlineFired: true }),
+    }),
   );
   if (!result.success) {
     logToolCallFailure({
@@ -156,141 +158,154 @@ it("reports a timed out image download without claiming the file is absent", asy
 it.each(["inline", "truncated", "remote"])(
   "validates the %s image before sending it to vision",
   async (source) => {
-  const locale = "en-US";
-  const { t } = scopedTranslation.scopedT(locale);
-  const logger = createEndpointLogger(false, locale);
-  const model = imageVisionModelOptions.find(
-    (option) => option.id === ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-  );
-  if (!model) {
-    expect(model).toBeDefined();
-    return;
-  }
-  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
-    hasSystem: false,
-    forceSystem: false,
-  });
-  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(model);
-  spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
-  spyOn(CreditRepository, "deductCreditsForModelUsage").mockResolvedValue(
-    success({}),
-  );
-  spyOn(CreditRepository, "getBalance").mockResolvedValue(
-    success({
-      total: 100,
-      free: 100,
-      permanent: 0,
-      expiring: 0,
-      earned: 0,
-      capacity: 100,
-      expiresAt: null,
-    }),
-  );
-  let now = 0;
-  spyOn(performance, "now").mockImplementation(() => now);
-  const send = mock(async (_input: RequestInfo | URL, _init?: RequestInit) => {
-    now += 30_000;
-    return Response.json(
-      {
-        choices: [
-          { message: { content: "A red square." }, finish_reason: "stop" },
-        ],
-        usage: {
-          prompt_tokens: 10,
-          completion_tokens: 3,
-          total_tokens: 13,
-          cost: 0.0001,
-        },
-      },
-      {
-        headers: {
-          "x-request-id": "fixture-vision",
-          "cf-ray": "fixture-edge",
-          date: "Wed, 01 Jan 2025 12:00:00 GMT",
-          "x-unrelated": "private-fixture-header",
-        },
+    const locale = "en-US";
+    const { t } = scopedTranslation.scopedT(locale);
+    const logger = createEndpointLogger(false, locale);
+    const model = imageVisionModelOptions.find(
+      (option) =>
+        option.id === ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+    );
+    if (!model) {
+      expect(model).toBeDefined();
+      return;
+    }
+    spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+      hasSystem: false,
+      forceSystem: false,
+    });
+    spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(model);
+    spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
+    spyOn(CreditRepository, "deductCreditsForModelUsage").mockResolvedValue(
+      success({ charged: 0 }),
+    );
+    spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 100,
+        free: 100,
+        permanent: 0,
+        expiring: 0,
+        earned: 0,
+        capacity: 100,
+        expiresAt: null,
+      }),
+    );
+    let now = 0;
+    spyOn(performance, "now").mockImplementation(() => now);
+    const send = mock(
+      async (_input: RequestInfo | URL, _init?: RequestInit) => {
+        now += 30_000;
+        return Response.json(
+          {
+            choices: [
+              { message: { content: "A red square." }, finish_reason: "stop" },
+            ],
+            usage: {
+              prompt_tokens: 10,
+              completion_tokens: 3,
+              total_tokens: 13,
+              cost: 0.0001,
+            },
+          },
+          {
+            headers: {
+              "x-request-id": "fixture-vision",
+              "cf-ray": "fixture-edge",
+              date: "Wed, 01 Jan 2025 12:00:00 GMT",
+              "x-unrelated": "private-fixture-header",
+            },
+          },
+        );
       },
     );
-  });
-  spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
-    createNanoGPT(logger, Object.assign(send, { preconnect: fetch.preconnect })),
-  );
-  const callerToolCallId = "describe-image-timing-fixture";
-  const size = source === "remote" ? 512 : 8;
-  const pngBytes = await sharp({
-    create: { width: size, height: size, channels: 3, background: "#f00" },
-  }).png({ compressionLevel: 0 }).toBuffer();
-  const png = pngBytes.toString("base64");
-  const remoteUrl = "https://cdn.example.test/photo.png";
-  if (source === "remote") {
-    expect(model.providerModel).toBe("openuncensored/deepseek-v4.1-flash-1214-uncensored");
-    expect(pngBytes.byteLength).toBeGreaterThan(LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES);
-    spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
-      ok: true,
-      data: pngBytes,
-      mediaType: "image/png",
-      evidence: { disposition: "downloaded", redirectHops: 0 },
-    });
-  }
-  const result = await DescribeImageRepository.describeImage(
-    {
-      fileUrl: source === "remote"
-        ? remoteUrl
-        : `data:image/png;base64,${source === "truncated" ? png.slice(0, 40) : png}`,
-    },
-    {
-      isPublic: true,
-      leadId: crypto.randomUUID(),
-      roles: [UserPermissionRole.PUBLIC],
-    },
-    locale,
-    logger,
-    t,
-    undefined,
-    { ...rootlessToolExecutionContext(), callerToolCallId },
-  );
-
-  if (source === "truncated") {
-    expect(result).toMatchObject({
-      success: false,
-      errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
-      message: expect.stringContaining("Upload the image"),
-    });
-    expect(send).not.toHaveBeenCalled();
-    return;
-  }
-
-  expect(result).toMatchObject({
-    success: true,
-    data: { text: "A red square." },
-  });
-  expect(send).toHaveBeenCalledTimes(1);
-  if (source === "remote") {
-    expect(send.mock.calls[0]?.[1]?.body).toContain("data:image/png;base64,");
-  }
-  expect(takeMediaToolTiming(callerToolCallId)).toEqual({
-    tool: "describe_image",
-    resolveMs: 0,
-    downloadMs: 0,
-    attempts: [
+    spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
+      createNanoGPT(
+        logger,
+        Object.assign(send, { preconnect: fetch.preconnect }),
+      ),
+    );
+    const callerToolCallId = "describe-image-timing-fixture";
+    const size = source === "remote" ? 512 : 8;
+    const pngBytes = await sharp({
+      create: { width: size, height: size, channels: 3, background: "#f00" },
+    })
+      .png({ compressionLevel: 0 })
+      .toBuffer();
+    const png = pngBytes.toString("base64");
+    const remoteUrl = "https://cdn.example.test/photo.png";
+    if (source === "remote") {
+      expect(model.providerModel).toBe(
+        "openuncensored/deepseek-v4.1-flash-1214-uncensored",
+      );
+      expect(pngBytes.byteLength).toBeGreaterThan(
+        LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES,
+      );
+      spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+        ok: true,
+        data: pngBytes,
+        mediaType: "image/png",
+        evidence: { disposition: "downloaded", redirectHops: 0 },
+      });
+    }
+    const result = await DescribeImageRepository.describeImage(
       {
-        provider: model.apiProvider,
-        model: model.providerModel,
-        elapsedMs: 30_000,
-        requestId: "fixture-vision",
-        requestStartedAt: expect.any(String),
-        providerResponseDate: "2025-01-01T12:00:00.000Z",
-        edgeRequestId: "fixture-edge",
-        imageInput: {
-          delivery: "inline",
-          bytes: pngBytes.byteLength,
-        },
-        inputTokens: 10,
-        outputTokens: 3,
-        reasoningTokens: 0,
+        fileUrl:
+          source === "remote"
+            ? remoteUrl
+            : `data:image/png;base64,${source === "truncated" ? png.slice(0, 40) : png}`,
       },
-    ],
-  });
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      locale,
+      logger,
+      t,
+      undefined,
+      { ...rootlessToolExecutionContext(), callerToolCallId },
+    );
+
+    if (source === "truncated") {
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+        message: expect.stringContaining("Upload the image"),
+      });
+      expect(send).not.toHaveBeenCalled();
+      return;
+    }
+
+    expect(result).toMatchObject({
+      success: true,
+      data: { text: "A red square." },
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+    if (source === "remote") {
+      expect(send.mock.calls[0]?.[1]?.body).toContain("data:image/png;base64,");
+    }
+    expect(takeMediaToolTiming(callerToolCallId)).toEqual({
+      tool: "describe_image",
+      resolveMs: 0,
+      downloadMs: 0,
+      attempts: [
+        {
+          provider: model.apiProvider,
+          model: model.providerModel,
+          elapsedMs: 30_000,
+          requestId: "fixture-vision",
+          requestStartedAt: expect.any(String),
+          providerResponseDate: "2025-01-01T12:00:00.000Z",
+          edgeRequestId: "fixture-edge",
+          imageInput: {
+            delivery: "inline",
+            bytes: pngBytes.byteLength,
+          },
+          inputTokens: 10,
+          outputTokens: 3,
+          reasoningTokens: 0,
+        },
+      ],
+    });
   },
 );
 
@@ -600,78 +615,85 @@ it.each([
     guidance: "publicly accessible image",
     appApiLink: true,
   },
-] as const)("keeps the warning and returns actionable image guidance for $failure", async ({
-  failure,
-  guidance,
-  appApiLink,
-}) => {
-  const fileUrl = appApiLink
-    ? new URL("/api/en-US/agent/protected/image/fixture", coreEnv.NEXT_PUBLIC_APP_URL)
-    : new URL("https://storage.example.com/missing.png");
-  const logger = createEndpointLogger(false, "en-US");
-  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
-  const dispatch = spyOn(ProviderFactory, "getProviderForModel");
-  const { t } = scopedTranslation.scopedT("en-US");
-  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
-    hasSystem: false,
-    forceSystem: false,
-  });
-  spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
-    imageVisionModelOptions[0] ?? null,
-  );
-  spyOn(CreditRepository, "getBalance").mockResolvedValue(
-    success({
-      total: 100,
-      free: 100,
-      expiring: 0,
-      permanent: 0,
-      earned: 0,
-      capacity: 100,
-      expiresAt: null,
-    }),
-  );
-  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
-    ok: false,
-    evidence: {
-      host: fileUrl.hostname,
-      elapsedMs: 5,
-      redirectHops: 0,
-      ...failure,
-    },
-  });
-  const result = await DescribeImageRepository.describeImage(
-    { fileUrl: fileUrl.href },
-    {
-      isPublic: true,
-      leadId: crypto.randomUUID(),
-      roles: [UserPermissionRole.PUBLIC],
-    },
-    "en-US",
-    logger,
-    t,
-    undefined,
-    rootlessToolExecutionContext(),
-  );
-  expect(result).toMatchObject({
-    success: false,
-    errorType: ErrorResponseTypes.VALIDATION_ERROR,
-  });
-  if (!result.success) {
-    const response = wrapErrorResponse(result, logger, "en-US", endpoints.POST);
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      message: expect.stringContaining(guidance),
+] as const)(
+  "keeps the warning and returns actionable image guidance for $failure",
+  async ({ failure, guidance, appApiLink }) => {
+    const fileUrl = appApiLink
+      ? new URL(
+          "/api/en-US/agent/protected/image/fixture",
+          coreEnv.NEXT_PUBLIC_APP_URL,
+        )
+      : new URL("https://storage.example.com/missing.png");
+    const logger = createEndpointLogger(false, "en-US");
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const dispatch = spyOn(ProviderFactory, "getProviderForModel");
+    const { t } = scopedTranslation.scopedT("en-US");
+    spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+      hasSystem: false,
+      forceSystem: false,
     });
-  }
-  expect(dispatch).not.toHaveBeenCalled();
-  expect(warn).toHaveBeenCalledWith(
-    "[DescribeImage] Remote media could not be loaded",
-    expect.objectContaining({
-      ...(appApiLink ? { ownPathKind: "api" } : { placeholderHost: true }),
-      mediaDownload: expect.objectContaining(failure),
-    }),
-  );
-});
+    spyOn(ModalityResolver, "resolveImageVisionModel").mockReturnValue(
+      imageVisionModelOptions[0] ?? null,
+    );
+    spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 100,
+        free: 100,
+        expiring: 0,
+        permanent: 0,
+        earned: 0,
+        capacity: 100,
+        expiresAt: null,
+      }),
+    );
+    spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+      ok: false,
+      evidence: {
+        host: fileUrl.hostname,
+        elapsedMs: 5,
+        redirectHops: 0,
+        ...failure,
+      },
+    });
+    const result = await DescribeImageRepository.describeImage(
+      { fileUrl: fileUrl.href },
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      "en-US",
+      logger,
+      t,
+      undefined,
+      rootlessToolExecutionContext(),
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    if (!result.success) {
+      const response = wrapErrorResponse(
+        result,
+        logger,
+        "en-US",
+        endpoints.POST,
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        message: expect.stringContaining(guidance),
+      });
+    }
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      "[DescribeImage] Remote media could not be loaded",
+      expect.objectContaining({
+        ...(appApiLink ? { ownPathKind: "api" } : { placeholderHost: true }),
+        mediaDownload: expect.objectContaining(failure),
+      }),
+    );
+  },
+);
 
 it("a direct link whose host does not exist (NXDOMAIN) is an info receipt, not a warning", async () => {
   // Prod QwUKG2bot07kAVYP 2026-12-14: a model asked 8x for a made-up host.
@@ -802,7 +824,10 @@ it("tells the model a link that redirects to a sign-in page is not shared public
   expect(warn).not.toHaveBeenCalled();
   expect(info).toHaveBeenCalledWith(
     OperationalOutcome.REMOTE_MEDIA_SIGN_IN_REQUIRED,
-    expect.objectContaining({ tool: "describe-image", host: "drive.google.com" }),
+    expect.objectContaining({
+      tool: "describe-image",
+      host: "drive.google.com",
+    }),
   );
 });
 
@@ -971,9 +996,9 @@ it("follows the preview image a share page names (one hop)", async () => {
       expiresAt: null,
     }),
   );
-  const page = (body: string): Awaited<
-    ReturnType<typeof fixtureDownload.downloadVisionMedia>
-  > => ({
+  const page = (
+    body: string,
+  ): Awaited<ReturnType<typeof fixtureDownload.downloadVisionMedia>> => ({
     ok: true,
     data: new Uint8Array(Buffer.from(body)),
     mediaType: "text/html",
@@ -990,7 +1015,9 @@ it("follows the preview image a share page names (one hop)", async () => {
   });
   const download = spyOn(fixtureDownload, "downloadVisionMedia")
     .mockResolvedValueOnce(
-      page('<html><head><meta property="og:image" content="https://cdn.share.example/pic.png"></head></html>'),
+      page(
+        '<html><head><meta property="og:image" content="https://cdn.share.example/pic.png"></head></html>',
+      ),
     )
     .mockResolvedValueOnce(page("<html>still a page</html>"));
   await DescribeImageRepository.describeImage(

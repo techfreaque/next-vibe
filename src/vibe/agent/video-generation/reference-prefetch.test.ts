@@ -90,7 +90,7 @@ async function generate(
     }),
   );
   const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-    success(undefined),
+    success({ charged: 0 }),
   );
   spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
     Object.assign(async (): Promise<Response> => reference(), {
@@ -185,8 +185,8 @@ describe("video generation reference links", () => {
         buffer: readable ? Buffer.from(MP4_HEAD) : Buffer.alloc(0),
         contentType: "video/mp4",
       });
-      spyOn(storageUrls, "makeAbsoluteStorageUrl").mockImplementation(
-        (value) => new URL(value, "https://files.example.test").toString(),
+      spyOn(storageUrls, "makeAbsoluteStorageUrl").mockImplementation((value) =>
+        new URL(value, "https://files.example.test").toString(),
       );
       const provider = spyOn(
         openRouterProvider,
@@ -225,7 +225,11 @@ describe("video generation reference links", () => {
       const signed = URL.parse(frame?.url ?? "");
       expect(signed?.origin).toBe("https://files.example.test");
       expect(signed?.pathname).toBe(path);
-      expect(hasWellFormedSignedFileParams(signed?.searchParams ?? new URLSearchParams())).toBe(true);
+      expect(
+        hasWellFormedSignedFileParams(
+          signed?.searchParams ?? new URLSearchParams(),
+        ),
+      ).toBe(true);
     },
   );
 
@@ -328,7 +332,7 @@ it.each([
       }),
     );
     const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-      success(undefined),
+      success({ charged: 0 }),
     );
     const probe = spyOn(referenceProbe, "findUnusableReference");
     const png = await sharp({

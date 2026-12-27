@@ -61,7 +61,12 @@ async function usageSince(
   userId: string,
   since: Date,
 ): Promise<
-  Array<Pick<typeof creditTransactions.$inferSelect, "amount" | "modelId" | "fundingType">>
+  Array<
+    Pick<
+      typeof creditTransactions.$inferSelect,
+      "amount" | "modelId" | "fundingType"
+    >
+  >
 > {
   const leadIds = (
     await db
@@ -143,7 +148,9 @@ describe("Venice sound effect (recorded)", () => {
   const originalReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   const recorded =
     existsSync(fixtureFetch.cacheDir(PREFIX)) &&
-    readdirSync(fixtureFetch.cacheDir(PREFIX)).some((f) => f.endsWith("-res.json"));
+    readdirSync(fixtureFetch.cacheDir(PREFIX)).some((f) =>
+      f.endsWith("-res.json"),
+    );
 
   beforeAll(async () => {
     if (recorded) {
@@ -203,12 +210,17 @@ describe("Venice sound effect (recorded)", () => {
 
     const model = getSoundEffectModel(SoundEffectModelId.ELEVENLABS_SFX_V2);
     const expected = soundEffectCredits(model, 2);
-    expect(result.data.creditCost).toBe(expected);
+    // The free allowance pays the free price, and the result says so.
+    expect(result.data.creditCost).toBe(
+      toLedgerCredits(expected * getFreeTierCreditRatio(model.apiProvider)),
+    );
 
     const debits = await usageSince(buyer.user.id, since);
     expect(debits).toEqual([
       {
-        amount: -toLedgerCredits(expected * getFreeTierCreditRatio(model.apiProvider)),
+        amount: -toLedgerCredits(
+          expected * getFreeTierCreditRatio(model.apiProvider),
+        ),
         modelId: model.id,
         fundingType: CreditFundingType.FREE_ALLOWANCE,
       },
@@ -281,9 +293,12 @@ describe("Venice sound effect (recorded)", () => {
         }),
       ],
     });
-    expect(info.mock.calls.filter(([message]) =>
-      message === OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED,
-    )).toEqual([
+    expect(
+      info.mock.calls.filter(
+        ([message]) =>
+          message === OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED,
+      ),
+    ).toEqual([
       [
         OperationalOutcome.VENICE_SOUND_EFFECT_POLICY_REFUSED,
         expect.objectContaining({ stage: "queue", status: 422 }),

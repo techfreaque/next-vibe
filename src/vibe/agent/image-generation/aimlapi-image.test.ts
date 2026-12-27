@@ -254,16 +254,16 @@ describe("AI/ML API Seedream 5.5 Uncensored (recorded)", () => {
         0,
         ApiProvider.AIMLAPI,
       ).credits;
-      expect(result.data.creditCost).toBe(expected);
-
       // The buyer's free allowance covers both fixtures before its pack is
-      // used. The result quotes list price; the ledger uses the free tariff.
+      // used. The result and the ledger both name the free tariff.
       const debits = await usageSince(buyer.user.id, since);
       const expectedDebit = toLedgerCredits(
         expected * getFreeTierCreditRatio(ApiProvider.AIMLAPI),
       );
-      expect(toLedgerCredits(debits.reduce((sum, row) => sum - row.amount, 0)))
-        .toBe(expectedDebit);
+      expect(
+        toLedgerCredits(debits.reduce((sum, row) => sum - row.amount, 0)),
+      ).toBe(expectedDebit);
+      expect(result.data.creditCost).toBe(expectedDebit);
       expect(debits.map((row) => row.modelId)).toContain(
         ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
       );

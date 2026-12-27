@@ -302,7 +302,7 @@ export class SoundEffectRepository {
       });
       return success({
         audioUrl: uploaded.url,
-        creditCost,
+        creditCost: deducted.data.charged,
         generatedSeconds: seconds,
       });
     } finally {

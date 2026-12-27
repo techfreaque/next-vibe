@@ -557,7 +557,7 @@ export class MusicGenerationRepository {
 
       return success({
         audioUrl,
-        creditCost: finalCreditCost,
+        creditCost: deductResult.data.charged,
         durationSeconds: finalDurationSeconds,
       });
     } finally {

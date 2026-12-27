@@ -673,6 +673,7 @@ export class DescribeVideoRepository {
         creditCost,
       });
 
+      let charged = 0;
       if (creditCost > 0) {
         progress?.("video-billing");
         const deductResult =
@@ -703,12 +704,13 @@ export class DescribeVideoRepository {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
+        charged = deductResult.data.charged;
       }
 
       return success({
         text: description,
         model: usedModel.id,
-        creditCost,
+        creditCost: charged,
       });
     } catch (error) {
       const msg = parseError(error).message;

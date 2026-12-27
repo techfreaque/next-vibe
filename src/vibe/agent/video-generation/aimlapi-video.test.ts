@@ -207,7 +207,6 @@ describe("AI/ML API Seedance 2.5 Flash Uncensored (recorded)", () => {
     const spent = recordedUsdSpent();
     expect(spent).toBeGreaterThan(0);
     const expected = resolveMediaCharge(spent, 0, ApiProvider.AIMLAPI).credits;
-    expect(result.data.creditCost).toBe(expected);
 
     // The test account spends its signup allowance at the free tariff and
     // covers the rest from the funded pack at the paid tariff.
@@ -220,6 +219,7 @@ describe("AI/ML API Seedance 2.5 Flash Uncensored (recorded)", () => {
       )
       .reduce((sum, row) => sum - row.amount, 0);
     const totalDebit = debits.reduce((sum, row) => sum - row.amount, 0);
+    expect(result.data.creditCost).toBe(toLedgerCredits(totalDebit));
     expect(freeDebit).toBeGreaterThan(0);
     expect(totalDebit).toBeGreaterThan(freeDebit);
     const freeRatio = getFreeTierCreditRatio(ApiProvider.AIMLAPI);

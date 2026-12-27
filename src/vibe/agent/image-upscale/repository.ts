@@ -438,7 +438,7 @@ export class ImageUpscaleRepository {
       });
       return success({
         imageUrl,
-        creditCost,
+        creditCost: deducted.data.charged,
         width: outputSize.width,
         height: outputSize.height,
         appliedScale: factor,

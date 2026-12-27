@@ -26,7 +26,12 @@ it("records a Venice quote as estimated upstream cost and prefers a receipt when
   const { resolveMediaUpstreamCost } = await import("./media-generation");
   const quote = { quoteUsd: 2.6 };
   expect(
-    resolveMediaUpstreamCost(293.30044, ApiProvider.VENICE_AI, undefined, quote),
+    resolveMediaUpstreamCost(
+      293.30044,
+      ApiProvider.VENICE_AI,
+      undefined,
+      quote,
+    ),
   ).toMatchObject({
     upstreamCostUsd: 0,
     fallbackCostUsd: 2.6,
@@ -117,12 +122,20 @@ it("records a local media wallet refusal before generation and accepts the exact
     expect(cap).not.toHaveBeenCalled();
 
     const apiRequest = new NextRequest(
-      new URL("/api/en-GLOBAL/vibe/agent/image-generation", coreEnv.NEXT_PUBLIC_APP_URL),
+      new URL(
+        "/api/en-GLOBAL/vibe/agent/image-generation",
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      ),
       { method: "POST" },
     );
     const apiLogger = createEndpointLogger(false, "en-GLOBAL");
     spyOn(apiLogger, "info").mockImplementation(() => undefined);
-    setHttpSecurityContext(apiLogger, apiRequest.headers, undefined, apiRequest);
+    setHttpSecurityContext(
+      apiLogger,
+      apiRequest.headers,
+      undefined,
+      apiRequest,
+    );
     const apiRefusal = await checkMediaBalance(
       user,
       0.7,
@@ -175,9 +188,9 @@ it("records a local media wallet refusal before generation and accepts the exact
       studioLogger,
       mediaRoute(ImageGenModelId.FLUX_PRO),
     );
-    expect(!studioRefused.success && hasReportedHttpRefusal(studioRefused)).toBe(
-      true,
-    );
+    expect(
+      !studioRefused.success && hasReportedHttpRefusal(studioRefused),
+    ).toBe(true);
     expect(studioInfo).toHaveBeenCalledWith(
       OperationalOutcome.MEDIA_WALLET_BELOW_ESTIMATE,
       expect.objectContaining({
@@ -431,7 +444,10 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
       ),
     ).toBeNull();
     expect(onFailure).toHaveBeenCalledWith("unresolved-cortex-upload");
-    const externalUpload = new URL(ownUploadUrl.pathname, "https://cdn.example.com");
+    const externalUpload = new URL(
+      ownUploadUrl.pathname,
+      "https://cdn.example.com",
+    );
     expect(
       await resolveMediaReference(
         externalUpload.href,
@@ -487,13 +503,17 @@ describe("resolveMediaReference (own thread files)", () => {
       expect(caller).toBe(user);
       expect(inProcessCaller).toBe("describe_image");
 
-      const source = await resolveMediaSource(relative, user, logger, "en-GLOBAL");
+      const source = await resolveMediaSource(
+        relative,
+        user,
+        logger,
+        "en-GLOBAL",
+      );
       expect(source?.kind).toBe("bytes");
       if (source?.kind === "bytes") {
         expect(source.data).toBe(png);
         expect(source.mimeType).toBe("image/png");
       }
-
 
       // Same file under our origin or a legacy route resolves the same way,
       // even with accidental leading/trailing whitespace.
@@ -554,27 +574,57 @@ describe("media credit holds", () => {
     };
     const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(
       success({
-        total: 4, free: 4, permanent: 0, expiring: 0, earned: 0,
-        capacity: 7, expiresAt: null,
+        total: 4,
+        free: 4,
+        permanent: 0,
+        expiring: 0,
+        earned: 0,
+        capacity: 7,
+        expiresAt: null,
       }),
     );
-    const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(success(4));
-    const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(
-      success({ holdId: "speech-hold", granted: 1, available: 4, spendable: 4, reserved: 0 }),
+    const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(
+      success(4),
     );
-    const release = spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
+    const reserve = spyOn(
+      CreditRepository,
+      "reserveModelRequest",
+    ).mockResolvedValue(
+      success({
+        holdId: "speech-hold",
+        granted: 1,
+        available: 4,
+        spendable: 4,
+        reserved: 0,
+      }),
+    );
+    const release = spyOn(
+      CreditRepository,
+      "releaseCreditHolds",
+    ).mockResolvedValue(undefined);
     const refusal = fail({
       message: t("repository.slotFull"),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      allowance: { scope: "slot", remaining: 0, resetsAt: "2026-01-01T10:00:00.000Z" },
+      allowance: {
+        scope: "slot",
+        remaining: 0,
+        resetsAt: "2026-01-01T10:00:00.000Z",
+      },
     });
-    const gate = spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(refusal);
-    const formatter = spyOn({ message: () => t("repository.reservedByRunningReply") }, "message");
+    const gate = spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(
+      refusal,
+    );
+    const formatter = spyOn(
+      { message: () => t("repository.reservedByRunningReply") },
+      "message",
+    );
     try {
-      expect(await checkMediaBalance(
-        user, 1, "en-GLOBAL", logger, model,
-        { reserve: true, speech: { insufficientCredits: formatter } },
-      )).toEqual(refusal);
+      expect(
+        await checkMediaBalance(user, 1, "en-GLOBAL", logger, model, {
+          reserve: true,
+          speech: { insufficientCredits: formatter },
+        }),
+      ).toEqual(refusal);
       expect(release).toHaveBeenCalledWith(["speech-hold"], logger);
       expect(formatter).not.toHaveBeenCalled();
 
@@ -582,22 +632,28 @@ describe("media credit holds", () => {
       // per guest) and a same-origin client's planned slot refusal is
       // already reported by PublicCap.
       const { coreEnv } = await import("next-vibe/core/env");
-      const { hasReportedHttpRefusal, httpFailureSource, setHttpSecurityContext } =
-        await import("next-vibe/logger/security-event");
+      const {
+        hasReportedHttpRefusal,
+        httpFailureSource,
+        setHttpSecurityContext,
+      } = await import("next-vibe/logger/security-event");
       const { NextRequest } = await import("next-vibe/ui/lib/request");
       const httpRefusal = async (
         fetchSite: string,
       ): Promise<Awaited<ReturnType<typeof checkMediaBalance>>> => {
         const httpLogger = createEndpointLogger(false, "en-GLOBAL");
         const request = new NextRequest(
-          new URL("/api/en-GLOBAL/vibe/agent/speech-to-text", coreEnv.NEXT_PUBLIC_APP_URL),
+          new URL(
+            "/api/en-GLOBAL/vibe/agent/speech-to-text",
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ),
           { method: "POST", headers: { "sec-fetch-site": fetchSite } },
         );
         setHttpSecurityContext(httpLogger, request.headers, undefined, request);
-        return checkMediaBalance(
-          user, 1, "en-GLOBAL", httpLogger, model,
-          { reserve: true, speech: { insufficientCredits: formatter } },
-        );
+        return checkMediaBalance(user, 1, "en-GLOBAL", httpLogger, model, {
+          reserve: true,
+          speech: { insufficientCredits: formatter },
+        });
       };
       const sameOrigin = await httpRefusal("same-origin");
       expect(sameOrigin.success).toBe(false);
@@ -610,7 +666,9 @@ describe("media credit holds", () => {
         expect(hasReportedHttpRefusal(sameOrigin)).toBe(true);
       }
       const crossSite = await httpRefusal("cross-site");
-      expect(!crossSite.success && hasReportedHttpRefusal(crossSite)).toBe(false);
+      expect(!crossSite.success && hasReportedHttpRefusal(crossSite)).toBe(
+        false,
+      );
     } finally {
       gate.mockRestore();
       release.mockRestore();
@@ -673,7 +731,9 @@ describe("media credit holds", () => {
     const deduct = spyOn(
       CreditRepository,
       "deductCreditsForFeature",
-    ).mockResolvedValue(success({ deducted: 33.7, messageId: "tx-1" }));
+    ).mockResolvedValue(
+      success({ deducted: 33.7, charged: 33.7, messageId: "tx-1" }),
+    );
     const user = {
       isPublic: false as const,
       id: "22222222-2222-4222-8222-222222222222",
@@ -730,7 +790,9 @@ describe("media credit holds", () => {
       });
       const { hasReportedHttpRefusal, setHttpSecurityContext } =
         await import("next-vibe/logger/security-event");
-      expect(second.success ? null : hasReportedHttpRefusal(second)).toBe(false);
+      expect(second.success ? null : hasReportedHttpRefusal(second)).toBe(
+        false,
+      );
 
       // Same-origin browser requests mark the planned inFlight refusal as
       // already reported (the info row above holds the math), avoiding a

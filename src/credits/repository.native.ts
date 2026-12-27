@@ -223,7 +223,13 @@ export class CreditRepository {
     _t: CreditsT,
     // oxlint-disable-next-line no-unused-vars
     _locale: CountryLanguage,
-  ): Promise<ResponseType<{ messageId?: string; partialDeduction?: boolean }>> {
+  ): Promise<
+    ResponseType<{
+      messageId?: string;
+      partialDeduction?: boolean;
+      charged: number;
+    }>
+  > {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("deductCreditsForFeature is not implemented on native");
   }
@@ -457,7 +463,13 @@ export class CreditRepository {
     _attribution?: UsageAttribution,
     // oxlint-disable-next-line no-unused-vars -- required for type compatibility
     _upstreamCost?: UsageUpstreamCost,
-  ): Promise<ResponseType<{ messageId?: string; partialDeduction?: boolean }>> {
+  ): Promise<
+    ResponseType<{
+      messageId?: string;
+      partialDeduction?: boolean;
+      charged: number;
+    }>
+  > {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("deductCreditsForTTS is not implemented on native");
   }
@@ -477,7 +489,13 @@ export class CreditRepository {
     _attribution?: UsageAttribution,
     // oxlint-disable-next-line no-unused-vars -- required for type compatibility
     _upstreamCost?: UsageUpstreamCost,
-  ): Promise<ResponseType<{ messageId?: string; partialDeduction?: boolean }>> {
+  ): Promise<
+    ResponseType<{
+      messageId?: string;
+      partialDeduction?: boolean;
+      charged: number;
+    }>
+  > {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("deductCreditsForSTT is not implemented on native");
   }
@@ -499,7 +517,13 @@ export class CreditRepository {
     _t: CreditsT,
     // oxlint-disable-next-line no-unused-vars
     _locale: CountryLanguage,
-  ): Promise<ResponseType<{ messageId?: string; partialDeduction?: boolean }>> {
+  ): Promise<
+    ResponseType<{
+      messageId?: string;
+      partialDeduction?: boolean;
+      charged: number;
+    }>
+  > {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("deductCreditsForModelUsage is not implemented on native");
   }

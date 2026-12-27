@@ -143,12 +143,15 @@ interface SttFixture {
   info: Mock<EndpointLogger["info"]>;
   warn: Mock<EndpointLogger["warn"]>;
   providerAvailability: Mock<typeof providers.getEnvAvailability>;
-  submit: (file?: File) => Promise<ResponseType<SpeechToTextPostResponseOutput>>;
+  submit: (
+    file?: File,
+  ) => Promise<ResponseType<SpeechToTextPostResponseOutput>>;
 }
 
 function setup(
-  nanoResponse: (upload: FormDataEntryValue | null) => Response | Promise<Response> =
-    () => limited(),
+  nanoResponse: (
+    upload: FormDataEntryValue | null,
+  ) => Response | Promise<Response> = () => limited(),
   { sameModelAlternate = true }: { sameModelAlternate?: boolean } = {},
 ): SttFixture {
   agentEnv.NANO_GPT_DEV_API_KEY = "fixture-only";
@@ -174,21 +177,24 @@ function setup(
     }),
   );
   spyOn(ffmpeg, "scanAudioDuration").mockResolvedValue(60);
-  spyOn(CreditRepository, "reserveModelRequest").mockImplementation(async ({ desired }) =>
-    success({
-      holdId: crypto.randomUUID(),
-      granted: desired,
-      available: 50,
-      spendable: 50,
-      reserved: 0,
-    }),
+  spyOn(CreditRepository, "reserveModelRequest").mockImplementation(
+    async ({ desired }) =>
+      success({
+        holdId: crypto.randomUUID(),
+        granted: desired,
+        available: 50,
+        spendable: 50,
+        reserved: 0,
+      }),
   );
   spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(success(null));
   spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
   const deduction = spyOn(
     CreditRepository,
     "deductCreditsForSTT",
-  ).mockResolvedValue(success({}));
+  ).mockImplementation((_user, cost) =>
+    Promise.resolve(success({ charged: cost })),
+  );
   const error = mock<EndpointLogger["error"]>(() => undefined);
   const info = mock<EndpointLogger["info"]>(() => undefined);
   const warn = mock<EndpointLogger["warn"]>(() => undefined);
@@ -480,7 +486,9 @@ describe("STT upstream availability", () => {
       "[STT] Trying an alternate transcription route",
       expect.objectContaining({
         refusalDetail: expect.objectContaining({
-          sampleFailures: [expect.objectContaining({ ...receipt, kind: "upstream-status" })],
+          sampleFailures: [
+            expect.objectContaining({ ...receipt, kind: "upstream-status" }),
+          ],
           alternateSucceededChunks: 1,
           alternateReportedSpeech: true,
           alternateFailedChunks: 0,
@@ -504,7 +512,11 @@ describe("STT recording shorter than the provider minimum", () => {
   it("refuses a 75 ms Ogg Opus tap above the byte minimum without a provider call", async () => {
     // Prod aK63nM 2026-12-09: a 1,613-byte Firefox recording passed the 1 KB
     // minimum and NanoGPT answered "Audio validation failed".
-    const page = (granule: number, payload: number[], type: number): number[] => {
+    const page = (
+      granule: number,
+      payload: number[],
+      type: number,
+    ): number[] => {
       const header = new Uint8Array(27);
       header.set([..."OggS"].map((c) => c.charCodeAt(0)));
       header[5] = type;
@@ -717,7 +729,10 @@ describe("STT wallet refusal", () => {
       () => undefined,
     );
     const request = new NextRequest(
-      new URL("/api/en-US/vibe/agent/speech-to-text", coreEnv.NEXT_PUBLIC_APP_URL),
+      new URL(
+        "/api/en-US/vibe/agent/speech-to-text",
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      ),
       { method: "POST", headers: { "sec-fetch-site": "same-origin" } },
     );
     setHttpSecurityContext(browserLogger, request.headers, undefined, request);
@@ -859,8 +874,11 @@ describe("STT network failure diagnostics and failover", () => {
 
   it("fails over on empty-message socket codes and marks exhaustive network failures as already reported", async () => {
     const { createEndpointLogger } = await import("next-vibe/logger/server");
-    const { hasReportedHttpRefusal, httpFailureSource, setHttpSecurityContext } =
-      await import("next-vibe/logger/security-event");
+    const {
+      hasReportedHttpRefusal,
+      httpFailureSource,
+      setHttpSecurityContext,
+    } = await import("next-vibe/logger/security-event");
     const { NextRequest } = await import("next-vibe/ui/lib/request");
 
     // Primary fails with empty-message ECONNRESET -> alternate Eden succeeds.
@@ -950,7 +968,9 @@ describe("STT network failure diagnostics and failover", () => {
 describe("STT request cost", () => {
   it("only attributes a speech chunk to the provider after its first request, including an abort", async () => {
     const controller = new AbortController();
-    const recordProviderWait = mock((_provider: ApiProvider, _elapsedMs: number) => undefined);
+    const recordProviderWait = mock(
+      (_provider: ApiProvider, _elapsedMs: number) => undefined,
+    );
     const fixture = setup(() => {
       expect(recordProviderWait).not.toHaveBeenCalled();
       controller.abort();
@@ -961,7 +981,13 @@ describe("STT request cost", () => {
       return 1;
     });
     const result = await SpeechToTextRepository.transcribe(
-      [new File([new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)], "speech.webm", { type: "audio/webm" })],
+      [
+        new File(
+          [new Uint8Array(SpeechToTextRepository.MIN_AUDIO_BYTES)],
+          "speech.webm",
+          { type: "audio/webm" },
+        ),
+      ],
       user,
       locale,
       createEndpointLogger(false, locale),
@@ -1083,10 +1109,21 @@ describe("STT request cost", () => {
       debug: () => undefined,
       isDebugEnabled: false,
     };
-    expect(await ffmpeg.scanAudioDuration(file, new AbortController().signal, logger)).toBe(seconds);
+    expect(
+      await ffmpeg.scanAudioDuration(
+        file,
+        new AbortController().signal,
+        logger,
+      ),
+    ).toBe(seconds);
     const result = await SpeechToTextRepository.transcribe(
       [file],
-      { isPublic: false, id: crypto.randomUUID(), leadId: user.leadId, roles: [UserPermissionRole.CUSTOMER] },
+      {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: user.leadId,
+        roles: [UserPermissionRole.CUSTOMER],
+      },
       locale,
       logger,
       SttModelId.OPENAI_WHISPER,
@@ -1215,7 +1252,11 @@ describe("STT request cost", () => {
       data: { response: { text: "hello from qwen" } },
     });
     expect(transcode).toHaveBeenCalledTimes(1);
-    expect(transcode).toHaveBeenCalledWith(webmFile, logger, context.abortSignal);
+    expect(transcode).toHaveBeenCalledWith(
+      webmFile,
+      logger,
+      context.abortSignal,
+    );
     expect(uploaded).toEqual([
       {
         name: "audio.wav",
@@ -1298,15 +1339,27 @@ describe("STT request cost", () => {
 
   it("refuses a concurrent request when its full estimate cannot be held", async () => {
     const fixture = setup();
-    const reserve = spyOn(CreditRepository, "reserveModelRequest").mockResolvedValue(
-      success({ holdId: null, granted: 0, available: 0, spendable: 50, reserved: 50 }),
+    const reserve = spyOn(
+      CreditRepository,
+      "reserveModelRequest",
+    ).mockResolvedValue(
+      success({
+        holdId: null,
+        granted: 0,
+        available: 0,
+        spendable: 50,
+        reserved: 50,
+      }),
     );
     expect(await fixture.submit()).toMatchObject({
       success: false,
       errorType: { errorKey: "errorTypes.payment_required" },
     });
     expect(reserve).toHaveBeenCalledWith(
-      expect.objectContaining({ desired: expect.any(Number), minimum: expect.any(Number) }),
+      expect.objectContaining({
+        desired: expect.any(Number),
+        minimum: expect.any(Number),
+      }),
       expect.anything(),
       expect.anything(),
       locale,

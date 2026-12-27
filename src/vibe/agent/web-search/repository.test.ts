@@ -46,20 +46,25 @@ const hit = (url: string): { title: string; url: string; snippet: string } => ({
 const restores: Array<() => void> = [];
 beforeEach(() => {
   forgetEngineAnswers();
-  const reserve = spyOn(CreditRepository, "reserveModelRequest")
-    .mockImplementation(async ({ desired }) =>
-      success({
-        holdId: "search-hold",
-        granted: desired,
-        available: 10,
-        spendable: 10,
-        reserved: 0,
-      }),
-    );
-  const cap = spyOn(CreditRepository, "gateFreeTierCap")
-    .mockResolvedValue(success(null));
-  const release = spyOn(CreditRepository, "releaseCreditHolds")
-    .mockResolvedValue(undefined);
+  const reserve = spyOn(
+    CreditRepository,
+    "reserveModelRequest",
+  ).mockImplementation(async ({ desired }) =>
+    success({
+      holdId: "search-hold",
+      granted: desired,
+      available: 10,
+      spendable: 10,
+      reserved: 0,
+    }),
+  );
+  const cap = spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(
+    success(null),
+  );
+  const release = spyOn(
+    CreditRepository,
+    "releaseCreditHolds",
+  ).mockResolvedValue(undefined);
   restores.push(
     () => reserve.mockRestore(),
     () => cap.mockRestore(),
@@ -83,12 +88,16 @@ function stubEngine(
     return;
   }
   const available = spyOn(config, "isAvailable").mockReturnValue(true);
-  const search = spyOn(config, "search").mockImplementation(async (_query, options) => {
-    if (evidence) {
-      options.observeSupplier?.(evidence);
-    }
-    return Array.isArray(results) ? success({ usedProvider: id, results }) : results;
-  });
+  const search = spyOn(config, "search").mockImplementation(
+    async (_query, options) => {
+      if (evidence) {
+        options.observeSupplier?.(evidence);
+      }
+      return Array.isArray(results)
+        ? success({ usedProvider: id, results })
+        : results;
+    },
+  );
   restores.push(
     () => available.mockRestore(),
     () => search.mockRestore(),
@@ -155,7 +164,7 @@ describe("web search settlement", () => {
     const deduct = spyOn(
       CreditRepository,
       "deductCreditsForFeature",
-    ).mockResolvedValue(success({}));
+    ).mockResolvedValue(success({ charged: 0 }));
     restores.push(() => deduct.mockRestore());
 
     const toolCallId = "diverse-search-timing";
@@ -172,9 +181,7 @@ describe("web search settlement", () => {
     ]);
     const attributions = deduct.mock.calls.map((call) => call[6]);
     expect(attributions).toEqual([TOOL_COST_PROVIDERS.MOJEEK]);
-    expect(deduct.mock.calls[0]?.[1]).toBe(
-      FEATURE_COSTS.MOJEEK_SEARCH,
-    );
+    expect(deduct.mock.calls[0]?.[1]).toBe(FEATURE_COSTS.MOJEEK_SEARCH);
     expect(takeWebSearchTurnTiming(toolCallId)).toMatchObject({
       preferenceMs: expect.any(Number),
       settlementMs: expect.any(Number),
@@ -196,7 +203,12 @@ describe("web search settlement", () => {
   });
 
   it("logs one terminal error and preserves an empty response when every engine is empty", async () => {
-    const supplier = { status: 200, resultSectionPresent: false, suppliedCount: 0, acceptedCount: 0 };
+    const supplier = {
+      status: 200,
+      resultSectionPresent: false,
+      suppliedCount: 0,
+      acceptedCount: 0,
+    };
     stubEngine(SearchProvider.BRAVE, [], supplier);
     stubEngine(SearchProvider.MOJEEK, []);
     disableEngine(SearchProvider.YEP);
@@ -232,8 +244,18 @@ describe("web search settlement", () => {
   });
 
   it("counts a search every supplier answered with zero candidates as no matches, not an error (prod aPjKxA)", async () => {
-    const braveSupplier = { status: 200, resultSectionPresent: false, suppliedCount: 0, acceptedCount: 0 };
-    const mojeekSupplier = { status: 200, resultSectionPresent: true, suppliedCount: 0, acceptedCount: 0 };
+    const braveSupplier = {
+      status: 200,
+      resultSectionPresent: false,
+      suppliedCount: 0,
+      acceptedCount: 0,
+    };
+    const mojeekSupplier = {
+      status: 200,
+      resultSectionPresent: true,
+      suppliedCount: 0,
+      acceptedCount: 0,
+    };
     stubEngine(SearchProvider.BRAVE, [], braveSupplier);
     stubEngine(SearchProvider.MOJEEK, [], mojeekSupplier);
     disableEngine(SearchProvider.YEP);
@@ -257,8 +279,16 @@ describe("web search settlement", () => {
       expect.objectContaining({
         phases: expect.objectContaining({
           attempts: [
-            { provider: SearchProvider.BRAVE, outcome: "empty", supplier: braveSupplier },
-            { provider: SearchProvider.MOJEEK, outcome: "empty", supplier: mojeekSupplier },
+            {
+              provider: SearchProvider.BRAVE,
+              outcome: "empty",
+              supplier: braveSupplier,
+            },
+            {
+              provider: SearchProvider.MOJEEK,
+              outcome: "empty",
+              supplier: mojeekSupplier,
+            },
           ],
           resultCount: 0,
         }),
@@ -267,7 +297,12 @@ describe("web search settlement", () => {
   });
 
   it("keeps the error when we filtered supplied candidates down to zero", async () => {
-    const supplier = { status: 200, resultSectionPresent: true, suppliedCount: 4, acceptedCount: 0 };
+    const supplier = {
+      status: 200,
+      resultSectionPresent: true,
+      suppliedCount: 4,
+      acceptedCount: 0,
+    };
     stubEngine(SearchProvider.BRAVE, [], supplier);
     stubEngine(SearchProvider.MOJEEK, [], { ...supplier, suppliedCount: 0 });
     disableEngine(SearchProvider.YEP);
@@ -295,7 +330,7 @@ describe("web search settlement", () => {
     const deduct = spyOn(
       CreditRepository,
       "deductCreditsForFeature",
-    ).mockResolvedValue(success({}));
+    ).mockResolvedValue(success({ charged: 0 }));
     restores.push(
       () => warning.mockRestore(),
       () => error.mockRestore(),
@@ -342,20 +377,17 @@ describe("web search settlement", () => {
 
     expect(await run({}, Platform.AI)).toEqual(unavailable);
     expect(warning).toHaveBeenCalledTimes(2);
-    expect(warning).toHaveBeenCalledWith(
-      "Web search provider failed",
-      {
-        provider: SearchProvider.BRAVE,
-        phases: {
-          errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
-          nextProvider: SearchProvider.MOJEEK,
-          searchMode: "sequential",
-          admissionMs: expect.any(Number),
-          adapterMs: expect.any(Number),
-          supplierStatus: null,
-        },
+    expect(warning).toHaveBeenCalledWith("Web search provider failed", {
+      provider: SearchProvider.BRAVE,
+      phases: {
+        errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+        nextProvider: SearchProvider.MOJEEK,
+        searchMode: "sequential",
+        admissionMs: expect.any(Number),
+        adapterMs: expect.any(Number),
+        supplierStatus: null,
       },
-    );
+    });
     expect(error).toHaveBeenCalledWith(
       "Web search exhausted providers without results",
       undefined,
@@ -387,7 +419,7 @@ describe("web search settlement", () => {
     const deduct = spyOn(
       CreditRepository,
       "deductCreditsForFeature",
-    ).mockResolvedValue(success({}));
+    ).mockResolvedValue(success({ charged: 0 }));
     restores.push(
       () => warning.mockRestore(),
       () => deduct.mockRestore(),
@@ -398,20 +430,17 @@ describe("web search settlement", () => {
       data: { results: [hit("https://a.com/"), hit("https://b.com/")] },
     });
     expect(warning).toHaveBeenCalledTimes(1);
-    expect(warning).toHaveBeenCalledWith(
-      "Web search provider failed",
-      {
-        provider: SearchProvider.MOJEEK,
-        phases: {
-          errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
-          nextProvider: null,
-          searchMode: "diverse",
-          admissionMs: expect.any(Number),
-          adapterMs: expect.any(Number),
-          supplierStatus: null,
-        },
+    expect(warning).toHaveBeenCalledWith("Web search provider failed", {
+      provider: SearchProvider.MOJEEK,
+      phases: {
+        errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+        nextProvider: null,
+        searchMode: "diverse",
+        admissionMs: expect.any(Number),
+        adapterMs: expect.any(Number),
+        supplierStatus: null,
       },
-    );
+    });
   });
 
   // Prod DOwQSB1EY0dApPxM (2026-12-26): every search with two sources waited
@@ -427,7 +456,7 @@ describe("web search settlement", () => {
     const deduct = spyOn(
       CreditRepository,
       "deductCreditsForFeature",
-    ).mockResolvedValue(success({}));
+    ).mockResolvedValue(success({ charged: 0 }));
     restores.push(() => deduct.mockRestore());
   };
 
@@ -599,8 +628,10 @@ describe("web search settlement", () => {
     );
     const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const deduct = spyOn(CreditRepository, "deductCreditsForFeature")
-      .mockResolvedValue(success({}));
+    const deduct = spyOn(
+      CreditRepository,
+      "deductCreditsForFeature",
+    ).mockResolvedValue(success({ charged: 0 }));
     restores.push(
       () => info.mockRestore(),
       () => error.mockRestore(),
@@ -614,7 +645,9 @@ describe("web search settlement", () => {
     expect(error).not.toHaveBeenCalled();
     expect(deduct.mock.calls.map((call) => [call[1], call[6]])).toEqual([
       [
-        Number((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6)),
+        Number(
+          (FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6),
+        ),
         TOOL_COST_PROVIDERS.KAGI,
       ],
     ]);
@@ -647,7 +680,7 @@ describe("web search settlement", () => {
     const deduct = spyOn(
       CreditRepository,
       "deductCreditsForFeature",
-    ).mockResolvedValue(success({}));
+    ).mockResolvedValue(success({ charged: 0 }));
     restores.push(() => deduct.mockRestore());
 
     const result = await run({}, Platform.AI);
@@ -656,7 +689,9 @@ describe("web search settlement", () => {
     expect(deduct.mock.calls[0]?.[6]).toBe(TOOL_COST_PROVIDERS.KAGI);
     expect(deduct.mock.calls[0]?.[8]).toEqual(["search-hold"]);
     expect(deduct.mock.calls[0]?.[1]).toBe(
-      Number((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6)),
+      Number(
+        (FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6),
+      ),
     );
   });
 
@@ -665,23 +700,27 @@ describe("web search settlement", () => {
     disableEngine(SearchProvider.MOJEEK);
     disableEngine(SearchProvider.YEP);
     stubEngine(SearchProvider.KAGI, [hit("https://example.test/")]);
-    const reserve = spyOn(CreditRepository, "reserveModelRequest")
-      .mockResolvedValue(
-        success({
-          holdId: null,
-          granted: 0,
-          available: 0,
-          spendable: 0,
-          reserved: 0,
-        }),
-      );
+    const reserve = spyOn(
+      CreditRepository,
+      "reserveModelRequest",
+    ).mockResolvedValue(
+      success({
+        holdId: null,
+        granted: 0,
+        available: 0,
+        spendable: 0,
+        reserved: 0,
+      }),
+    );
     const result = await run({}, Platform.AI);
     expect(result).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     });
     expect(reserve).toHaveBeenCalledTimes(1);
-    expect(SEARCH_PROVIDER_REGISTRY[SearchProvider.KAGI]?.search).not.toHaveBeenCalled();
+    expect(
+      SEARCH_PROVIDER_REGISTRY[SearchProvider.KAGI]?.search,
+    ).not.toHaveBeenCalled();
   });
 
   it("releases the extra hold when the provider returns no search results", async () => {

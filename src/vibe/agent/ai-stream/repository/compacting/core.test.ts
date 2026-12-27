@@ -46,24 +46,28 @@ import { compactedSummaryWithMedia } from "./media-recovery";
 const successfulWrite: ModelMessage[] = [
   {
     role: "assistant",
-    content: [{
-      type: "tool-call",
-      toolCallId: "chapter",
-      toolName: "cortex-write",
-      input: { path: "chapter.md", content: "Chapter one" },
-    }],
+    content: [
+      {
+        type: "tool-call",
+        toolCallId: "chapter",
+        toolName: "cortex-write",
+        input: { path: "chapter.md", content: "Chapter one" },
+      },
+    ],
   },
   {
     role: "tool",
-    content: [{
-      type: "tool-result",
-      toolCallId: "chapter",
-      toolName: "cortex-write",
-      output: {
-        type: "json",
-        value: { responsePath: "/documents/book/chapter.md", size: 11 },
+    content: [
+      {
+        type: "tool-result",
+        toolCallId: "chapter",
+        toolName: "cortex-write",
+        output: {
+          type: "json",
+          value: { responsePath: "/documents/book/chapter.md", size: 11 },
+        },
       },
-    }],
+    ],
   },
 ];
 
@@ -106,12 +110,16 @@ it.each([
     const nearParasailWindow = outcome === "near-parasail-window";
     const minimaxSummary = outcome === "minimax-summary";
     const nanoGptSummary = outcome === "nano-gpt-qwen-summary";
-    const replacedNanoGptAttempt = outcome === "nano-gpt-failure-after-replacement";
+    const replacedNanoGptAttempt =
+      outcome === "nano-gpt-failure-after-replacement";
     const nanoGptFailure =
       outcome === "nano-gpt-terminal-failure" || replacedNanoGptAttempt;
     const kimiSummary = outcome === "kimi-summary";
     const completedSummary =
-      outcome === "flagship-summary" || minimaxSummary || nanoGptSummary || kimiSummary;
+      outcome === "flagship-summary" ||
+      minimaxSummary ||
+      nanoGptSummary ||
+      kimiSummary;
     const outer = new AbortController();
     // The summarizer has no wall-clock cap (prod 2026-12-18
     // YnImNMAQ-tHi9myL: a 600 s timer cut a live GLM summary).
@@ -158,17 +166,33 @@ it.each([
             if (nanoGptFailure) {
               const attempt = "compaction-terminal-fixture";
               markProviderRequestFailureLogged(attempt);
-              controller.enqueue({ type: "raw", rawValue: { nano_gpt_receipt_id: attempt } });
+              controller.enqueue({
+                type: "raw",
+                rawValue: { nano_gpt_receipt_id: attempt },
+              });
               if (replacedNanoGptAttempt) {
                 controller.enqueue({
                   type: "raw",
-                  rawValue: { unbottled_attempt_replaced: { rule: "upstream-body-read", host: "nano-gpt" } },
+                  rawValue: {
+                    unbottled_attempt_replaced: {
+                      rule: "upstream-body-read",
+                      host: "nano-gpt",
+                    },
+                  },
                 });
-                controller.enqueue({ type: "raw", rawValue: { nano_gpt_receipt_id: "compaction-unlogged-replacement" } });
+                controller.enqueue({
+                  type: "raw",
+                  rawValue: {
+                    nano_gpt_receipt_id: "compaction-unlogged-replacement",
+                  },
+                });
               }
               controller.enqueue({
                 type: "error",
-                error: new StreamProviderError({ message: "Service temporarily unavailable. Please try again later." }),
+                error: new StreamProviderError({
+                  message:
+                    "Service temporarily unavailable. Please try again later.",
+                }),
               });
               controller.close();
               return;
@@ -230,10 +254,9 @@ it.each([
             }
             controller.enqueue({
               type: "finish",
-              finishReason:
-                completedSummary
-                  ? { unified: "stop", raw: "stop" }
-                  : { unified: "length", raw: "length" },
+              finishReason: completedSummary
+                ? { unified: "stop", raw: "stop" }
+                : { unified: "length", raw: "length" },
               usage: {
                 inputTokens: {
                   total: 15,
@@ -259,23 +282,21 @@ it.each([
     });
 
     try {
-      const model =
-        minimaxSummary
-          ? ChatModelId.MINIMAX_M3_1_FLASH
-          : nanoGptSummary || nanoGptFailure
-            ? ChatModelId.QWEN4_UNCENSORED_TEE
+      const model = minimaxSummary
+        ? ChatModelId.MINIMAX_M3_1_FLASH
+        : nanoGptSummary || nanoGptFailure
+          ? ChatModelId.QWEN4_UNCENSORED_TEE
           : kimiSummary
             ? ChatModelId.KIMI_K3_1_PRO_UNCENSORED
-          : outcome === "input-context-exceeded" || nearParasailWindow
-            ? ChatModelId.UNCENSORED_LM_V1_2
-            : outcome === "length-finish"
-              ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
-              : ChatModelId.GLM_5_3_UNCENSORED;
-      const apiProvider =
-        minimaxSummary
-          ? ApiProvider.OPENROUTER
-          : nanoGptSummary || nanoGptFailure
-            ? ApiProvider.NANO_GPT
+            : outcome === "input-context-exceeded" || nearParasailWindow
+              ? ChatModelId.UNCENSORED_LM_V1_2
+              : outcome === "length-finish"
+                ? ChatModelId.GLM_5_3_FLASH_UNCENSORED
+                : ChatModelId.GLM_5_3_UNCENSORED;
+      const apiProvider = minimaxSummary
+        ? ApiProvider.OPENROUTER
+        : nanoGptSummary || nanoGptFailure
+          ? ApiProvider.NANO_GPT
           : outcome === "input-context-exceeded" || nearParasailWindow
             ? ApiProvider.UNCENSORED_AI
             : ApiProvider.OPENUNCENSORED;
@@ -292,22 +313,16 @@ it.each([
           // staged summaries (staged-summary.ts) would need more than
           // MAX_COMPACTING_STAGES stages.
           ...(outcome === "input-context-exceeded"
-            ? Array.from(
-                { length: 80 },
-                (): ModelMessage => ({
-                  role: "user",
-                  content: "fixture ".repeat(5_000),
-                }),
-              )
+            ? Array.from({ length: 80 }, (): ModelMessage => ({
+                role: "user",
+                content: "fixture ".repeat(5_000),
+              }))
             : []),
           ...(nearParasailWindow
-            ? Array.from(
-                { length: 10 },
-                (): ModelMessage => ({
-                  role: "user",
-                  content: "fixture ".repeat(2_300),
-                }),
-              )
+            ? Array.from({ length: 10 }, (): ModelMessage => ({
+                role: "user",
+                content: "fixture ".repeat(2_300),
+              }))
             : []),
           ...(completedSummary ? successfulWrite : []),
           {
@@ -407,7 +422,9 @@ it.each([
               ? "compaction-unlogged-replacement"
               : "compaction-terminal-fixture",
           );
-          expect(isProviderFailureLogged(result.error)).toBe(!replacedNanoGptAttempt);
+          expect(isProviderFailureLogged(result.error)).toBe(
+            !replacedNanoGptAttempt,
+          );
         }
         expect(emitDone).not.toHaveBeenCalled();
         return;
@@ -478,7 +495,9 @@ it.each([
         });
         expect(emitDone).toHaveBeenCalledWith(
           expect.objectContaining({
-            content: expect.stringContaining('- Saved "/documents/book/chapter.md"'),
+            content: expect.stringContaining(
+              '- Saved "/documents/book/chapter.md"',
+            ),
             providerJob: {
               providerJobId: "fixture-compaction-receipt",
             },
@@ -487,7 +506,11 @@ it.each([
         expect(recordCompaction).toHaveBeenCalledWith(
           expect.objectContaining({
             providerModel: modelConfig.providerModel,
-            requestedReasoningEffort: minimaxSummary ? null : nanoGptSummary ? "none" : "low",
+            requestedReasoningEffort: minimaxSummary
+              ? null
+              : nanoGptSummary
+                ? "none"
+                : "low",
             firstSummaryMs: expect.any(Number),
             midStreamPartition: {
               triggerTokens: 32_000,
@@ -507,8 +530,12 @@ it.each([
             edgeRequestId: "fixture-compaction-edge",
           }),
         );
-        expect(recordCompaction.mock.calls.at(-1)?.[0].lastSummaryMs).toEqual(expect.any(Number));
-        expect(recordCompaction.mock.calls.at(-1)?.[0].longestSummaryGapMs).toEqual(expect.any(Number));
+        expect(recordCompaction.mock.calls.at(-1)?.[0].lastSummaryMs).toEqual(
+          expect.any(Number),
+        );
+        expect(
+          recordCompaction.mock.calls.at(-1)?.[0].longestSummaryGapMs,
+        ).toEqual(expect.any(Number));
       } else {
         expect(result).toMatchObject({
           status: "no-finish",
@@ -537,7 +564,13 @@ it.each([
       ).toEqual(
         minimaxSummary
           ? undefined
-          : { reasoningEffort: nanoGptSummary ? "none" : outcome === "length-finish" ? "high" : "low" },
+          : {
+              reasoningEffort: nanoGptSummary
+                ? "none"
+                : outcome === "length-finish"
+                  ? "high"
+                  : "low",
+            },
       );
       const requestPrompt = JSON.stringify(
         providerModel.doStreamCalls[0]?.prompt,
@@ -545,20 +578,34 @@ it.each([
       expect(requestPrompt).toContain("Preserved answer.");
       if (minimaxSummary) {
         const messages = providerModel.doStreamCalls[0]?.prompt;
-        expect(messages?.some((message) => message.role === "tool")).toBe(false);
-        expect(messages?.some((message) =>
-          message.role === "assistant" &&
-          message.content.some((part) => part.type === "tool-call" || part.type === "tool-result"),
-        )).toBe(false);
+        expect(messages?.some((message) => message.role === "tool")).toBe(
+          false,
+        );
+        expect(
+          messages?.some(
+            (message) =>
+              message.role === "assistant" &&
+              message.content.some(
+                (part) =>
+                  part.type === "tool-call" || part.type === "tool-result",
+              ),
+          ),
+        ).toBe(false);
         expect(requestPrompt).toContain("Recorded tool activity");
         expect(requestPrompt).toContain("Recorded tool response");
         expect(requestPrompt).toContain("/documents/book/chapter.md");
       } else if (completedSummary) {
-        expect(providerModel.doStreamCalls[0]?.prompt.some((message) => message.role === "tool")).toBe(true);
+        expect(
+          providerModel.doStreamCalls[0]?.prompt.some(
+            (message) => message.role === "tool",
+          ),
+        ).toBe(true);
       }
       expect(requestPrompt).not.toContain("Omitted internal reasoning.");
       if (completedSummary) {
-        expect(requestPrompt).toContain("File changes reported by Cortex tools");
+        expect(requestPrompt).toContain(
+          "File changes reported by Cortex tools",
+        );
       } else {
         expect(emitDone).not.toHaveBeenCalled();
       }
@@ -595,7 +642,7 @@ it("records apiProvider and upstreamCost when billing a completed compaction str
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({ deducted: 1.5 }));
+  ).mockResolvedValue(success({ deducted: 1.5, charged: 1.5 }));
   const modelConfig = chatModelOptionsPool.find(
     (option) =>
       option.id === ChatModelId.KIMI_K3 &&
@@ -709,7 +756,7 @@ it("restarts the summary when the provider wrapper replaces a reset attempt", as
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({ deducted: 1.5 }));
+  ).mockResolvedValue(success({ deducted: 1.5, charged: 1.5 }));
   const modelConfig = chatModelOptionsPool.find(
     (option) =>
       option.id === ChatModelId.KIMI_K3 &&
@@ -809,7 +856,7 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({ deducted: 1 }));
+  ).mockResolvedValue(success({ deducted: 1, charged: 1 }));
   const summary = `The user asked for a trip plan. ${"Done again. ".repeat(200)}`;
   const providerModel = new MockLanguageModelV4({
     doStream: async (): Promise<LanguageModelV4StreamResult> => ({
@@ -823,7 +870,12 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
             type: "finish",
             finishReason: { unified: "stop", raw: "stop" },
             usage: {
-              inputTokens: { total: 100, noCache: 100, cacheRead: 0, cacheWrite: 0 },
+              inputTokens: {
+                total: 100,
+                noCache: 100,
+                cacheRead: 0,
+                cacheWrite: 0,
+              },
               outputTokens: { total: 600, text: 600, reasoning: 0 },
             },
           },
@@ -1028,7 +1080,7 @@ it("sends the route's own output maximum, never the expected summary size, and l
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({ deducted: 1 }));
+  ).mockResolvedValue(success({ deducted: 1, charged: 1 }));
   const providerModel = new MockLanguageModelV4({
     doStream: async (): Promise<LanguageModelV4StreamResult> => ({
       stream: new ReadableStream<LanguageModelV4StreamPart>({
@@ -1093,8 +1145,7 @@ it("sends the route's own output maximum, never the expected summary size, and l
       "[Compacting] Summary reached its output budget",
       expect.objectContaining({
         outputLimit: modelConfig.maxOutputTokens,
-        summaryChars: "The user is building firmware for a sensor board"
-          .length,
+        summaryChars: "The user is building firmware for a sensor board".length,
       }),
     );
   } finally {
@@ -1128,7 +1179,7 @@ it("summarizes a thread whose single attachment text is larger than the summariz
   const deductSpy = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({ deducted: 0.5 }));
+  ).mockResolvedValue(success({ deducted: 0.5, charged: 0.5 }));
   const emitDone = spyOn(ctx.dbWriter, "emitCompactingDone").mockResolvedValue(
     undefined,
   );
@@ -1575,13 +1626,15 @@ it("prices and holds the finalized summary input, including a bounded code marke
       expect.unreachable("a refused hold must prevent stream dispatch"),
   });
 
-  reserveHold.mockResolvedValue(success({
-    holdId: null,
-    granted: 0,
-    available: 0,
-    spendable: 0,
-    reserved: 0,
-  }));
+  reserveHold.mockResolvedValue(
+    success({
+      holdId: null,
+      granted: 0,
+      available: 0,
+      spendable: 0,
+      reserved: 0,
+    }),
+  );
   const outcome = await runCompactingLLM({
     compactingMessages: [
       { role: "assistant", content: code },
@@ -1602,11 +1655,19 @@ it("prices and holds the finalized summary input, including a bounded code marke
   });
 
   const base: ModelMessage[] = [
-    { role: "assistant", content: '[Source code block "```ts" in the original message. Summarize the surrounding context.]' },
+    {
+      role: "assistant",
+      content:
+        '[Source code block "```ts" in the original message. Summarize the surrounding context.]',
+    },
     { role: "user", content: closing },
   ];
   const tokens = estimateRequestMessageTokens(
-    withSummaryLengthLimit(base, SUMMARY_BUDGET_FLOOR_TOKENS, estimateRequestMessageTokens(base, modelConfig)),
+    withSummaryLengthLimit(
+      base,
+      SUMMARY_BUDGET_FLOOR_TOKENS,
+      estimateRequestMessageTokens(base, modelConfig),
+    ),
     modelConfig,
   );
   expect(outcome).toEqual({ status: "input-unaffordable" });
@@ -1614,7 +1675,11 @@ it("prices and holds the finalized summary input, including a bounded code marke
     expect.objectContaining({
       desired: ceilLedgerCredits(
         worstCaseInputCredits(modelConfig, tokens) +
-        worstCaseOutputCredits(modelConfig, SUMMARY_BUDGET_FLOOR_TOKENS, tokens),
+          worstCaseOutputCredits(
+            modelConfig,
+            SUMMARY_BUDGET_FLOOR_TOKENS,
+            tokens,
+          ),
       ),
     }),
     expect.anything(),

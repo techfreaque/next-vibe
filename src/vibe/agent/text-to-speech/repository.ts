@@ -610,7 +610,7 @@ export class TextToSpeechRepository {
       });
     }
     await reservation.releaseHold?.(true);
-    return success({ credits });
+    return success({ credits: deductResult.data.charged });
   }
 
   /** Bill once the provider's receipt is written; the audio is on its way. */

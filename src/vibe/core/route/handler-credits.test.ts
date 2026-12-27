@@ -79,13 +79,18 @@ afterEach(() => {
 /** Wallet stub: reserves holds when `sufficientBalance` is true, records deductions and releases. */
 function mockWallet(
   sufficientBalance: boolean,
-  deductResponse: ResponseType<{ messageId?: string; deducted?: number }> = success({}),
-  capResponse: Awaited<ReturnType<typeof CreditRepository.gateFreeTierCap>> = success(null),
+  deductResponse: ResponseType<{
+    messageId?: string;
+    deducted?: number;
+    charged: number;
+  }> = success({ charged: 0 }),
+  capResponse: Awaited<
+    ReturnType<typeof CreditRepository.gateFreeTierCap>
+  > = success(null),
 ): void {
-  const cap = spyOn(
-    CreditRepository,
-    "gateFreeTierCap",
-  ).mockImplementation(() => Promise.resolve(capResponse));
+  const cap = spyOn(CreditRepository, "gateFreeTierCap").mockImplementation(
+    () => Promise.resolve(capResponse),
+  );
   const reserve = spyOn(
     CreditRepository,
     "reserveModelRequest",
@@ -279,7 +284,7 @@ describe("generic handler credit billing", () => {
     // reserve refused the charge and the fetched page was thrown away.
     mockWallet(
       true,
-      success({}),
+      success({ charged: 0 }),
       fail({
         message: sharedT("errorTypes.payment_required"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,

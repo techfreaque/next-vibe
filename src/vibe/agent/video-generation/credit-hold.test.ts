@@ -34,36 +34,41 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     models.VideoGenModelId.VEO_3_1_LITE,
     models.VideoGenModelId.GEMINI_OMNI_1_2_FLASH,
     models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE,
-  ])("rejects a video reference before reserving credits for %s", async (model) => {
-    const { t } = scopedTranslation.scopedT("en-US");
-    const logger = createEndpointLogger(false, "en-US");
-    const balance = spyOn(media, "checkMediaBalance");
-    const request = definition.POST.requestSchema.parse({
-      model,
-      prompt: "Offline input fixture",
-      frameReferences: [{ url: "https://example.test/clip.mp4", role: "reference" }],
-    });
-    const result = await VideoGenerationRepository.generateVideo(
-      request,
-      {
-        isPublic: false,
-        id: crypto.randomUUID(),
-        leadId: crypto.randomUUID(),
-        roles: [UserPermissionRole.CUSTOMER],
-      },
-      "en-US",
-      logger,
-      t,
-      rootlessToolExecutionContext(),
-      Platform.AI,
-    );
-    expect(result).toMatchObject({
-      success: false,
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      expected: true,
-    });
-    expect(balance).not.toHaveBeenCalled();
-  });
+  ])(
+    "rejects a video reference before reserving credits for %s",
+    async (model) => {
+      const { t } = scopedTranslation.scopedT("en-US");
+      const logger = createEndpointLogger(false, "en-US");
+      const balance = spyOn(media, "checkMediaBalance");
+      const request = definition.POST.requestSchema.parse({
+        model,
+        prompt: "Offline input fixture",
+        frameReferences: [
+          { url: "https://example.test/clip.mp4", role: "reference" },
+        ],
+      });
+      const result = await VideoGenerationRepository.generateVideo(
+        request,
+        {
+          isPublic: false,
+          id: crypto.randomUUID(),
+          leadId: crypto.randomUUID(),
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        "en-US",
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+        Platform.AI,
+      );
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        expected: true,
+      });
+      expect(balance).not.toHaveBeenCalled();
+    },
+  );
 
   it("reserves before dispatch, settles the hold once on success, and releases on provider failure", async () => {
     const model = models.videoGenModelOptions.find(
@@ -90,19 +95,25 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       roles: [UserPermissionRole.CUSTOMER],
     };
     const releaseCalls: boolean[] = [];
-    const balance = spyOn(media, "checkMediaBalance").mockImplementation(async () =>
-      success({
-        tCredits,
-        holdId: "hold-kling-1",
-        releaseHold: async (settled = false) => {
-          releaseCalls.push(settled);
-        },
-      }),
+    const balance = spyOn(media, "checkMediaBalance").mockImplementation(
+      async () =>
+        success({
+          tCredits,
+          holdId: "hold-kling-1",
+          releaseHold: async (settled = false) => {
+            releaseCalls.push(settled);
+          },
+        }),
     );
-    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(success(undefined));
+    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
+      success({ charged: 0 }),
+    );
     spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
       Object.assign(
-        mock(async () => new Response(new Uint8Array([0, 0, 0, 8]), { status: 200 })),
+        mock(
+          async () =>
+            new Response(new Uint8Array([0, 0, 0, 8]), { status: 200 }),
+        ),
         { preconnect: fetch.preconnect },
       ),
     );
@@ -182,11 +193,13 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(handoff).toMatchObject({
       tool: "generate_video",
       deliveryMs: 0,
-      attempts: [{
-        requestId: "195872463",
-        provider: ApiProvider.MODELSLAB,
-        jobTiming: { pollCount: 0, initialEtaSeconds: 30 },
-      }],
+      attempts: [
+        {
+          requestId: "195872463",
+          provider: ApiProvider.MODELSLAB,
+          jobTiming: { pollCount: 0, initialEtaSeconds: 30 },
+        },
+      ],
     });
 
     const callerToolCallId = "failed-video-credit-hold";
@@ -206,7 +219,9 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     expect(recordJob).toHaveBeenCalledWith("provider-failed-job");
     expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
       tool: "generate_video",
-      attempts: [{ requestId: "provider-failed-job", provider: ApiProvider.MODELSLAB }],
+      attempts: [
+        { requestId: "provider-failed-job", provider: ApiProvider.MODELSLAB },
+      ],
     });
     expect(provider).toHaveBeenCalledTimes(2);
     expect(deduct).toHaveBeenCalledTimes(1);
@@ -223,7 +238,7 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
         success({ tCredits, holdId: "delivery-hold", releaseHold }),
       );
       const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-        success(undefined),
+        success({ charged: 0 }),
       );
       const videoUrl = "https://example.test/api/v1/videos/job/content";
       const downloadHeaders = { Authorization: "Bearer fixture" };
@@ -255,8 +270,10 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
       spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
         Object.assign(download, { preconnect: fetch.preconnect }),
       );
-      const upload = spyOn(storageIndex.getStorageAdapter(), "uploadFile")
-        .mockRejectedValue(new Error("fixture storage unavailable"));
+      const upload = spyOn(
+        storageIndex.getStorageAdapter(),
+        "uploadFile",
+      ).mockRejectedValue(new Error("fixture storage unavailable"));
       const result = await VideoGenerationRepository.generateVideo(
         definition.POST.requestSchema.parse({
           model: models.VideoGenModelId.GROK_IMAGINE_VIDEO_1_5_LITE,
@@ -278,12 +295,15 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
 
       expect(result).toMatchObject({
         success: false,
-        errorType: stage === "storage"
-          ? ErrorResponseTypes.INTERNAL_ERROR
-          : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        errorType:
+          stage === "storage"
+            ? ErrorResponseTypes.INTERNAL_ERROR
+            : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
       expect(provider).toHaveBeenCalledTimes(1);
-      expect(download).toHaveBeenCalledWith(videoUrl, { headers: downloadHeaders });
+      expect(download).toHaveBeenCalledWith(videoUrl, {
+        headers: downloadHeaders,
+      });
       expect(upload).toHaveBeenCalledTimes(stage === "storage" ? 1 : 0);
       expect(deduct).not.toHaveBeenCalled();
       expect(releaseHold).toHaveBeenCalledWith(false);
@@ -305,8 +325,13 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
     const balance = spyOn(media, "checkMediaBalance").mockResolvedValue(
       success({ tCredits, holdId: "studio-hold", releaseHold }),
     );
-    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(success(undefined));
-    const provider = spyOn(openRouterProvider, "generateVideoWithOpenRouter").mockResolvedValue(
+    const deduct = spyOn(media, "deductMediaCredits").mockImplementation(
+      (_user, cost) => Promise.resolve(success({ charged: cost })),
+    );
+    const provider = spyOn(
+      openRouterProvider,
+      "generateVideoWithOpenRouter",
+    ).mockResolvedValue(
       success({
         videoUrl: "https://example.test/clip.mp4",
         downloadHeaders: { Authorization: "Bearer fixture" },
@@ -329,7 +354,10 @@ describe("VideoGenerationRepository credit hold lifecycle", () => {
         { preconnect: fetch.preconnect },
       ),
     );
-    const upload = spyOn(storageIndex.getStorageAdapter(), "uploadFile").mockResolvedValue({
+    const upload = spyOn(
+      storageIndex.getStorageAdapter(),
+      "uploadFile",
+    ).mockResolvedValue({
       fileId: "clip.mp4",
       url: "https://example.test/stored.mp4",
       metadata: {

@@ -368,9 +368,12 @@ describe("My voices: voice cloning (recorded)", () => {
     expect(result.data.audioUrl.startsWith("data:")).toBe(false);
 
     const expected = calculateVoiceCloneCredits(SENTENCE.length);
-    expect(result.data.creditCost).toBe(expected);
-    const debits = await usageSince(owner.user.id, since);
     // The test account pays with free credits, which keep the older price.
+    expect(result.data.creditCost).toBeCloseTo(
+      freeCreditCost(expected, ApiProvider.OPENROUTER),
+      6,
+    );
+    const debits = await usageSince(owner.user.id, since);
     expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
       freeCreditCost(expected, ApiProvider.OPENROUTER),
       6,
@@ -746,8 +749,12 @@ describe("My voices: clone from chat attachment + human-only consent", () => {
     if (ttsResult.success) {
       storedAudio.push(ttsResult.data.audioUrl);
       expect(ttsResult.data.clonedVoiceId).toBe(aiCloned.data.customVoiceId);
-      expect(ttsResult.data.creditCost).toBe(
-        calculateVoiceCloneCredits(SENTENCE.length),
+      expect(ttsResult.data.creditCost).toBeCloseTo(
+        freeCreditCost(
+          calculateVoiceCloneCredits(SENTENCE.length),
+          ApiProvider.OPENROUTER,
+        ),
+        6,
       );
     }
   }, 300_000);

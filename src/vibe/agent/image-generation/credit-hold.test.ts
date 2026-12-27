@@ -83,7 +83,7 @@ describe("ImageGenerationRepository credit hold lifecycle", () => {
         }),
     );
     const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-      success(undefined),
+      success({ charged: 0 }),
     );
     const png = await sharp({
       create: {
@@ -120,6 +120,15 @@ describe("ImageGenerationRepository credit hold lifecycle", () => {
         success({
           imageUrl: "https://modelslab.example.test/image.png",
           providerJobId: "195872464",
+          jobTiming: {
+            submitMs: 1,
+            pollDelayMs: 0,
+            pollRequestMs: 0,
+            pollCount: 0,
+            failedPollCount: 0,
+            initialEtaSeconds: null,
+            providerGenerationTime: null,
+          },
         }),
       )
       .mockImplementationOnce(async () => {
@@ -147,7 +156,10 @@ describe("ImageGenerationRepository credit hold lifecycle", () => {
       "en-US",
       logger,
       t,
-      { ...rootlessToolExecutionContext(), callerToolCallId: "image-timing-fixture" },
+      {
+        ...rootlessToolExecutionContext(),
+        callerToolCallId: "image-timing-fixture",
+      },
       Platform.NEXT_API,
     );
     expect(ok.success, JSON.stringify(ok)).toBe(true);
@@ -155,12 +167,14 @@ describe("ImageGenerationRepository credit hold lifecycle", () => {
       tool: "generate_image",
       referenceMs: 0,
       deliveryMs: expect.any(Number),
-      attempts: [{
-        provider: ApiProvider.MODELSLAB,
-        model: model.providerModel,
-        elapsedMs: expect.any(Number),
-        requestId: "195872464",
-      }],
+      attempts: [
+        {
+          provider: ApiProvider.MODELSLAB,
+          model: model.providerModel,
+          elapsedMs: expect.any(Number),
+          requestId: "195872464",
+        },
+      ],
     });
     expect(balance.mock.calls[0]?.[5]).toEqual({ reserve: true });
     expect(deduct).toHaveBeenCalledTimes(1);

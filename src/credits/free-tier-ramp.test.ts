@@ -8,19 +8,29 @@
 
 import { afterAll, describe, expect, it, mock, spyOn } from "bun:test";
 import { eq, inArray } from "drizzle-orm";
-import { ChatModelId, getChatModelById } from "next-vibe/agent/ai-stream/models";
+import {
+  ChatModelId,
+  getChatModelById,
+} from "next-vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
-import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { createTestUser, deleteTestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import {
   FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
@@ -30,8 +40,17 @@ import {
 } from "@/products/constants";
 import * as models from "@/vibe/agent/models/models";
 
-import { creditPacks, creditTransactions, creditWallets, type UsageUpstreamCost } from "./db";
-import { CreditFundingType, CreditPackType, CreditTransactionType } from "./enum";
+import {
+  creditPacks,
+  creditTransactions,
+  creditWallets,
+  type UsageUpstreamCost,
+} from "./db";
+import {
+  CreditFundingType,
+  CreditPackType,
+  CreditTransactionType,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
 import { scopedTranslation as publicCapTranslation } from "./public-cap/i18n";
 import { PublicCapRepository } from "./public-cap/repository";
@@ -46,7 +65,9 @@ const settlementIds: string[] = [];
 /** Paid prices 25% above the free tier's (a ramp step in the future). */
 const RAMPED_RATIO = 0.8;
 
-async function guestUser(): Promise<Extract<JwtPayloadType, { isPublic: true }>> {
+async function guestUser(): Promise<
+  Extract<JwtPayloadType, { isPublic: true }>
+> {
   const { language, country } = getLanguageAndCountryFromLocale(defaultLocale);
   const [lead] = await db
     .insert(leads)
@@ -59,7 +80,11 @@ async function guestUser(): Promise<Extract<JwtPayloadType, { isPublic: true }>>
     })
     .returning({ id: leads.id });
   createdLeadIds.push(lead.id);
-  return { isPublic: true, leadId: lead.id, roles: [UserPermissionRole.PUBLIC] };
+  return {
+    isPublic: true,
+    leadId: lead.id,
+    roles: [UserPermissionRole.PUBLIC],
+  };
 }
 
 async function freeBalance(user: JwtPayloadType): Promise<number> {
@@ -81,7 +106,10 @@ async function charge(
       limitMessage: capT("repository.leadCapExceeded"),
     }),
   );
-  const incrementSpend = spyOn(PublicCapRepository, "incrementSpend").mockResolvedValue(undefined);
+  const incrementSpend = spyOn(
+    PublicCapRepository,
+    "incrementSpend",
+  ).mockResolvedValue(undefined);
   try {
     return await CreditRepository.deductCreditsForFeature(
       user,
@@ -105,7 +133,9 @@ afterAll(async () => {
       .where(inArray(providerGenerationAttempts.id, settlementIds));
   }
   if (createdLeadIds.length > 0) {
-    await db.delete(creditWallets).where(inArray(creditWallets.leadId, createdLeadIds));
+    await db
+      .delete(creditWallets)
+      .where(inArray(creditWallets.leadId, createdLeadIds));
     await db.delete(leads).where(inArray(leads.id, createdLeadIds));
   }
 });
@@ -113,18 +143,24 @@ afterAll(async () => {
 describe("free tier price ramp exemption", () => {
   it("prices free credits at the free markup, never above the listed price", () => {
     expect(models.getFreeTierCreditRatio()).toBeCloseTo(
-      (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE) / (1 + STANDARD_MARKUP_PERCENTAGE),
+      (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE) /
+        (1 + STANDARD_MARKUP_PERCENTAGE),
       9,
     );
-    expect(models.getFreeTierCreditRatio(models.ApiProvider.OPENROUTER)).toBeCloseTo(
-      (1 + FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE) / (1 + OPENROUTER_MARKUP_PERCENTAGE),
+    expect(
+      models.getFreeTierCreditRatio(models.ApiProvider.OPENROUTER),
+    ).toBeCloseTo(
+      (1 + FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE) /
+        (1 + OPENROUTER_MARKUP_PERCENTAGE),
       9,
     );
     expect(models.getFreeTierCreditRatio()).toBeLessThanOrEqual(1);
   });
 
   it("debits free credits at the free price when paid prices are higher", async () => {
-    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(RAMPED_RATIO);
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
     try {
       const user = await guestUser();
       const before = await freeBalance(user);
@@ -132,6 +168,11 @@ describe("free tier price ramp exemption", () => {
       const feature = `free-ramp-${user.leadId}`;
       const first = await charge(user, 10, feature);
       expect(first.success).toBe(true);
+      // Budgets count the listed 10; the payer is told what left the wallet.
+      expect(first.success && first.data).toMatchObject({
+        deducted: 10,
+        charged: 8,
+      });
       expect(await freeBalance(user)).toBeCloseTo(before - 8, 6);
       const rows = await db
         .select({ amount: creditTransactions.amount })
@@ -148,7 +189,9 @@ describe("free tier price ramp exemption", () => {
         .select({ type: creditTransactions.type })
         .from(creditTransactions)
         .where(eq(creditTransactions.feature, `${feature}-2`));
-      expect(ledger.every((row) => row.type === CreditTransactionType.USAGE)).toBe(true);
+      expect(
+        ledger.every((row) => row.type === CreditTransactionType.USAGE),
+      ).toBe(true);
     } finally {
       ratio.mockRestore();
     }
@@ -219,12 +262,16 @@ describe("free tier price ramp exemption", () => {
   }, 30_000);
 
   it("attributes supplier cost by usage covered when free and subscription credits split a charge", async () => {
-    const account = await createTestUser(`free-ramp-split-${crypto.randomUUID()}@example.com`);
+    const account = await createTestUser(
+      `free-ramp-split-${crypto.randomUUID()}@example.com`,
+    );
     if (!account.success) {
       return expect.unreachable("Expected a disposable subscriber account");
     }
     const { user } = account.data;
-    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(RAMPED_RATIO);
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
     try {
       await freeBalance(user);
       await db
@@ -263,7 +310,9 @@ describe("free tier price ramp exemption", () => {
         models.ApiProvider.OPENUNCENSORED,
       );
       if (!result.success || !result.data.messageId) {
-        return expect.unreachable("Expected an audited mixed-funding settlement");
+        return expect.unreachable(
+          "Expected an audited mixed-funding settlement",
+        );
       }
       settlementIds.push(result.data.messageId);
       const rows = await db
@@ -275,7 +324,9 @@ describe("free tier price ramp exemption", () => {
         .from(creditTransactions)
         .where(eq(creditTransactions.messageId, result.data.messageId));
       expect(rows).toHaveLength(2);
-      expect(rows.find(({ funding }) => funding === CreditFundingType.SUBSCRIPTION)).toMatchObject({
+      expect(
+        rows.find(({ funding }) => funding === CreditFundingType.SUBSCRIPTION),
+      ).toMatchObject({
         amount: -5,
         metadata: {
           upstreamCostUsd: expect.closeTo(0.9, 9),
@@ -366,11 +417,17 @@ describe("free tier price ramp exemption", () => {
         .from(creditTransactions)
         .where(eq(creditTransactions.messageId, messageId));
       expect(rows.length).toBeGreaterThan(0);
-      expect(rows.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(booked, 6);
+      expect(rows.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
+        booked,
+        6,
+      );
       expect(
         rows.reduce(
           (sum, row) =>
-            sum + ("absorbedCostUsd" in row.metadata ? (row.metadata.absorbedCostUsd ?? 0) : 0),
+            sum +
+            ("absorbedCostUsd" in row.metadata
+              ? (row.metadata.absorbedCostUsd ?? 0)
+              : 0),
           0,
         ),
       ).toBeCloseTo(absorbed, 6);
@@ -412,7 +469,9 @@ async function withMixedAccount(
   paid: number,
   body: (user: Extract<JwtPayloadType, { isPublic: false }>) => Promise<void>,
 ): Promise<void> {
-  const account = await createTestUser(`free-check-${crypto.randomUUID()}@example.com`);
+  const account = await createTestUser(
+    `free-check-${crypto.randomUUID()}@example.com`,
+  );
   if (!account.success) {
     return expect.unreachable("Expected a disposable account");
   }
@@ -445,7 +504,10 @@ async function withMixedAccount(
 }
 
 /** Hold id of a request that needs `cost` in full, or null when refused. */
-async function hold(user: JwtPayloadType, cost: number): Promise<string | null> {
+async function hold(
+  user: JwtPayloadType,
+  cost: number,
+): Promise<string | null> {
   const result = await CreditRepository.reserveModelRequest(
     {
       user,
@@ -471,7 +533,9 @@ async function release(holdId: string | null): Promise<void> {
 
 describe("checks before a turn admit exactly what the charge accepts", () => {
   it("admits a guest up to the listed value of the free credits", async () => {
-    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(RAMPED_RATIO);
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
     try {
       const user = await guestWithFree(8);
       const admitted = async (cost: number): Promise<boolean> => {
@@ -504,7 +568,9 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
   }, 30_000);
 
   it("admits free and paid credits together just below the limit, not above", async () => {
-    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(RAMPED_RATIO);
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
     try {
       // 4 free (5 listed) + 5 paid = 10 listed.
       await withMixedAccount(4, 5, async (user) => {
@@ -545,7 +611,9 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
 
   it("rounds a real price step to what the charge accepts", async () => {
     for (const ratioValue of [0.944444, 0.961539, 0.908217, 0.896437]) {
-      const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(ratioValue);
+      const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+        ratioValue,
+      );
       try {
         const user = await guestWithFree(19.374219);
         const probe = await CreditRepository.reserveModelRequest(
@@ -564,7 +632,11 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
           return expect.unreachable("Expected the whole wallet as a hold");
         }
         await release(probe.data.holdId);
-        const charged = await charge(user, probe.data.granted, `free-round-${user.leadId}`);
+        const charged = await charge(
+          user,
+          probe.data.granted,
+          `free-round-${user.leadId}`,
+        );
         expect(charged.success).toBe(true);
         // Nothing usable is left: the check gave away no more, no less.
         expect(await freeBalance(user)).toBeLessThanOrEqual(2 * STEP);
@@ -576,7 +648,9 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
 
   it("measures the daily free limit in the free credits a turn will spend", async () => {
     const user = await guestWithFree(20);
-    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(RAMPED_RATIO);
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
     const { t: capT } = publicCapTranslation.scopedT(defaultLocale);
     const limitMessage = capT("repository.leadCapExceeded");
     // The production cap gate is tested separately. Give this caller a fixed
@@ -584,11 +658,16 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
     const checkAllowance = spyOn(PublicCapRepository, "gate")
       .mockResolvedValueOnce(success({ remaining: 8, limitMessage }))
       .mockResolvedValueOnce(
-        fail({ message: limitMessage, errorType: ErrorResponseTypes.PAYMENT_REQUIRED }),
+        fail({
+          message: limitMessage,
+          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        }),
       )
       .mockResolvedValueOnce(success({ remaining: 8, limitMessage }));
     try {
-      const gate = (cost: number): ReturnType<typeof CreditRepository.gateFreeTierCap> =>
+      const gate = (
+        cost: number,
+      ): ReturnType<typeof CreditRepository.gateFreeTierCap> =>
         CreditRepository.gateFreeTierCap(
           user,
           undefined,
@@ -607,11 +686,9 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
       const above = await gate(10.01);
       expect(above.success).toBe(false);
       expect((await gate(10)).success).toBe(true);
-      expect(checkAllowance.mock.calls.map(([params]) => params.expectedCost)).toEqual([
-        RAMPED_RATIO,
-        8.008,
-        8,
-      ]);
+      expect(
+        checkAllowance.mock.calls.map(([params]) => params.expectedCost),
+      ).toEqual([RAMPED_RATIO, 8.008, 8]);
     } finally {
       checkAllowance.mockRestore();
       ratio.mockRestore();
@@ -619,7 +696,9 @@ describe("checks before a turn admit exactly what the charge accepts", () => {
   }, 30_000);
 
   it("keeps a partial charge beside another request's hold unchanged", async () => {
-    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(RAMPED_RATIO);
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
     const settle = async (
       user: JwtPayloadType,
       amount: number,

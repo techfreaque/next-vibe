@@ -58,25 +58,37 @@ describe("reference limits (pure)", () => {
       )?.kind,
     ).toBe("aspectRatio");
     expect(
-      checkReferenceLimits({ width: 20, height: 400 }, SEEDREAM_REFERENCE_LIMITS)
-        ?.kind,
+      checkReferenceLimits(
+        { width: 20, height: 400 },
+        SEEDREAM_REFERENCE_LIMITS,
+      )?.kind,
     ).toBe("aspectRatio");
     // Exactly 16:1 and 1:16 are allowed.
     expect(
-      checkReferenceLimits({ width: 1600, height: 100 }, SEEDREAM_REFERENCE_LIMITS),
+      checkReferenceLimits(
+        { width: 1600, height: 100 },
+        SEEDREAM_REFERENCE_LIMITS,
+      ),
     ).toBeNull();
     expect(
-      checkReferenceLimits({ width: 100, height: 1600 }, SEEDREAM_REFERENCE_LIMITS),
+      checkReferenceLimits(
+        { width: 100, height: 1600 },
+        SEEDREAM_REFERENCE_LIMITS,
+      ),
     ).toBeNull();
     expect(
       checkReferenceLimits({ width: 14, height: 14 }, SEEDREAM_REFERENCE_LIMITS)
         ?.kind,
     ).toBe("tooSmall");
     expect(
-      checkReferenceLimits({ width: 7000, height: 6000 }, SEEDREAM_REFERENCE_LIMITS)
-        ?.kind,
+      checkReferenceLimits(
+        { width: 7000, height: 6000 },
+        SEEDREAM_REFERENCE_LIMITS,
+      )?.kind,
     ).toBe("tooLarge");
-    expect(checkReferenceLimits({ width: 330, height: 10 }, undefined)).toBeNull();
+    expect(
+      checkReferenceLimits({ width: 330, height: 10 }, undefined),
+    ).toBeNull();
     expect(formatAspectRatio(33.03)).toBe("33:1");
     expect(formatAspectRatio(1 / 16)).toBe("1:16");
   });
@@ -129,10 +141,15 @@ async function harness(): Promise<{
     }),
   );
   const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-    success(undefined),
+    success({ charged: 0 }),
   );
   const png = await sharp({
-    create: { width: 8, height: 8, channels: 3, background: { r: 0, g: 0, b: 9 } },
+    create: {
+      width: 8,
+      height: 8,
+      channels: 3,
+      background: { r: 0, g: 0, b: 9 },
+    },
   })
     .png()
     .toBuffer();

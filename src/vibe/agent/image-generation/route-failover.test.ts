@@ -85,7 +85,7 @@ async function harness(): Promise<{
     }),
   );
   const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-    success(undefined),
+    success({ charged: 0 }),
   );
   const png = await sharp({
     create: {
@@ -143,7 +143,8 @@ const unavailable = () =>
   Promise.resolve(
     fail({
       message: tImage("post.errors.externalServiceError", {
-        message: "This model is temporarily unavailable. Retry later or use another model.",
+        message:
+          "This model is temporarily unavailable. Retry later or use another model.",
       }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
     }),
@@ -154,9 +155,7 @@ describe("same-model image route failover", () => {
 
   it("declares ModelsLab first and AI/ML API second for Nano Banana Pro", () => {
     expect(
-      models
-        .getImageGenRoutes(nanoBananaPro)
-        .map((route) => route.apiProvider),
+      models.getImageGenRoutes(nanoBananaPro).map((route) => route.apiProvider),
     ).toEqual([ApiProvider.MODELSLAB, ApiProvider.AIMLAPI]);
   });
 
@@ -170,7 +169,10 @@ describe("same-model image route failover", () => {
       onProviderJobId?.("modelslab-failed-job");
       return unavailable();
     });
-    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi").mockResolvedValue(
+    const aimlapi = spyOn(
+      aimlapiProvider,
+      "generateWithAimlapi",
+    ).mockResolvedValue(
       success({
         imageUrl: "https://cdn.example.test/pro.png",
         upstreamCostUsd: 0.25,
@@ -178,7 +180,11 @@ describe("same-model image route failover", () => {
       }),
     );
 
-    const result = await generate(nanoBananaPro, logger, "image-route-failover");
+    const result = await generate(
+      nanoBananaPro,
+      logger,
+      "image-route-failover",
+    );
     expect(result.success, JSON.stringify(result)).toBe(true);
     expect(modelsLab).toHaveBeenCalledTimes(1);
     expect(aimlapi).toHaveBeenCalledTimes(1);
@@ -195,8 +201,7 @@ describe("same-model image route failover", () => {
       ImageSize.SQUARE_1024,
       ImageQuality.STANDARD,
       false,
-    )
-      .creditCost;
+    ).creditCost;
     expect(deduct).toHaveBeenCalledTimes(1);
     const call = deduct.mock.calls[0];
     expect(call?.[1]).toBe(quoted);
@@ -244,8 +249,8 @@ describe("same-model image route failover", () => {
     spyOn(aimlapiProvider, "generateWithAimlapi").mockResolvedValue(
       fail({
         message: tImage("post.errors.externalServiceError", {
-        message: "The service is temporarily overloaded. (HTTP 529)",
-      }),
+          message: "The service is temporarily overloaded. (HTTP 529)",
+        }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
     );
@@ -264,7 +269,8 @@ describe("same-model image route failover", () => {
     spyOn(modelsLabProvider, "generateImageWithModelsLab").mockResolvedValue(
       fail({
         message: tImage("post.errors.externalServiceError", {
-          message: "Request blocked: NSFW content detected, service temporarily limited",
+          message:
+            "Request blocked: NSFW content detected, service temporarily limited",
         }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
@@ -290,8 +296,8 @@ describe("same-model image route failover", () => {
     spyOn(modelsLabProvider, "generateImageWithModelsLab").mockResolvedValue(
       fail({
         message: tImage("post.errors.externalServiceError", {
-        message: "The height field must not be greater than 1024",
-      }),
+          message: "The height field must not be greater than 1024",
+        }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
     );
@@ -305,20 +311,22 @@ describe("same-model image route failover", () => {
     const single = models.ImageGenModelId.NANO_BANANA_3;
     expect(models.getImageGenRoutes(single)).toHaveLength(1);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi").mockImplementation(
-      async ({ onProviderJobId }) => {
-        onProviderJobId?.("aiml-first-job");
-        onProviderJobId?.("aiml-retried-job");
-        return markMediaFailureLogged(
-          fail({
-            message: tImage("post.errors.externalServiceError", {
-              message: "The provider completed without returning any image output (HTTP 500)",
-            }),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    const aimlapi = spyOn(
+      aimlapiProvider,
+      "generateWithAimlapi",
+    ).mockImplementation(async ({ onProviderJobId }) => {
+      onProviderJobId?.("aiml-first-job");
+      onProviderJobId?.("aiml-retried-job");
+      return markMediaFailureLogged(
+        fail({
+          message: tImage("post.errors.externalServiceError", {
+            message:
+              "The provider completed without returning any image output (HTTP 500)",
           }),
-        );
-      },
-    );
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      );
+    });
     const modelsLab = spyOn(modelsLabProvider, "generateImageWithModelsLab");
     expect((await generate(single, logger, "image-single-route")).success).toBe(
       false,
@@ -364,7 +372,9 @@ describe("same-model image route failover", () => {
     ).toBe(false);
     expect(takeMediaToolTiming(callId)).toMatchObject({
       tool: "generate_image",
-      attempts: [{ provider: ApiProvider.AIMLAPI, requestId: "job-at-handoff" }],
+      attempts: [
+        { provider: ApiProvider.AIMLAPI, requestId: "job-at-handoff" },
+      ],
     });
   });
 
@@ -373,7 +383,11 @@ describe("same-model image route failover", () => {
     const fluxPro = models.ImageGenModelId.FLUX_PRO;
     expect(
       models.getImageGenRoutes(fluxPro).map((route) => route.apiProvider),
-    ).toEqual([ApiProvider.AIMLAPI, ApiProvider.MODELSLAB, ApiProvider.UNBOTTLED]);
+    ).toEqual([
+      ApiProvider.AIMLAPI,
+      ApiProvider.MODELSLAB,
+      ApiProvider.UNBOTTLED,
+    ]);
     spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
       ...(await envAvailability.getEnvAvailability()),
       modelsLab: true,
@@ -382,7 +396,9 @@ describe("same-model image route failover", () => {
     spyOn(modelsLabProvider, "generateImageWithModelsLab").mockImplementation(
       unavailable,
     );
-    spyOn(aimlapiProvider, "generateWithAimlapi").mockImplementation(unavailable);
+    spyOn(aimlapiProvider, "generateWithAimlapi").mockImplementation(
+      unavailable,
+    );
     const remote = spyOn(unbottledProvider, "generateImageWithUnbottled");
     expect((await generate(fluxPro, logger)).success).toBe(false);
     expect(remote).not.toHaveBeenCalled();
@@ -399,45 +415,59 @@ describe("same-model image route failover", () => {
       aiMlModel: "blackforestlabs/flux-pro-1.1-ultra",
       modelsLabModel: "flux-pro-1.1-ultra",
     },
-  ])("prefers the cheaper FLUX route and charges the quote on recovery for $model", async ({ model, aiMlModel, modelsLabModel }) => {
-    const { deduct, logger } = await harness();
-    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi")
-      .mockImplementation(unavailable);
-    const modelsLab = spyOn(modelsLabProvider, "generateImageWithModelsLab")
-      .mockResolvedValue(success({
-        imageUrl: "https://cdn.example.test/flux.png",
-        providerJobId: "modelslab-flux-fixture",
-        jobTiming: {
-          submitMs: 1,
-          pollDelayMs: 0,
-          pollRequestMs: 0,
-          pollCount: 0,
-          failedPollCount: 0,
-          initialEtaSeconds: null,
-          providerGenerationTime: null,
-        },
-      }));
-    const primary = models.getImageGenModelById(model);
-    if (!primary || !isModelOptionImageBased(primary)) {
-      expect.unreachable("FLUX must be image priced");
-    }
+  ])(
+    "prefers the cheaper FLUX route and charges the quote on recovery for $model",
+    async ({ model, aiMlModel, modelsLabModel }) => {
+      const { deduct, logger } = await harness();
+      const aimlapi = spyOn(
+        aimlapiProvider,
+        "generateWithAimlapi",
+      ).mockImplementation(unavailable);
+      const modelsLab = spyOn(
+        modelsLabProvider,
+        "generateImageWithModelsLab",
+      ).mockResolvedValue(
+        success({
+          imageUrl: "https://cdn.example.test/flux.png",
+          providerJobId: "modelslab-flux-fixture",
+          jobTiming: {
+            submitMs: 1,
+            pollDelayMs: 0,
+            pollRequestMs: 0,
+            pollCount: 0,
+            failedPollCount: 0,
+            initialEtaSeconds: null,
+            providerGenerationTime: null,
+          },
+        }),
+      );
+      const primary = models.getImageGenModelById(model);
+      if (!primary || !isModelOptionImageBased(primary)) {
+        expect.unreachable("FLUX must be image priced");
+      }
 
-    expect(primary.apiProvider).toBe(ApiProvider.AIMLAPI);
-    expect((await generate(model, logger)).success).toBe(true);
-    expect(aimlapi).toHaveBeenCalledTimes(1);
-    expect(aimlapi.mock.calls[0]?.[0].providerModel).toBe(aiMlModel);
-    expect(modelsLab).toHaveBeenCalledTimes(1);
-    expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe(modelsLabModel);
-    expect(deduct).toHaveBeenCalledTimes(1);
-    expect(deduct.mock.calls[0]?.[1]).toBe(
-      priceImageGeneration(primary, ImageSize.SQUARE_1024, ImageQuality.STANDARD, false).creditCost,
-    );
-    expect(deduct.mock.calls[0]?.[6]).toMatchObject({
-      modelId: model,
-      apiProvider: ApiProvider.MODELSLAB,
-      providerJobId: "modelslab-flux-fixture",
-    });
-  });
+      expect(primary.apiProvider).toBe(ApiProvider.AIMLAPI);
+      expect((await generate(model, logger)).success).toBe(true);
+      expect(aimlapi).toHaveBeenCalledTimes(1);
+      expect(aimlapi.mock.calls[0]?.[0].providerModel).toBe(aiMlModel);
+      expect(modelsLab).toHaveBeenCalledTimes(1);
+      expect(modelsLab.mock.calls[0]?.[0].providerModel).toBe(modelsLabModel);
+      expect(deduct).toHaveBeenCalledTimes(1);
+      expect(deduct.mock.calls[0]?.[1]).toBe(
+        priceImageGeneration(
+          primary,
+          ImageSize.SQUARE_1024,
+          ImageQuality.STANDARD,
+          false,
+        ).creditCost,
+      );
+      expect(deduct.mock.calls[0]?.[6]).toMatchObject({
+        modelId: model,
+        apiProvider: ApiProvider.MODELSLAB,
+        providerJobId: "modelslab-flux-fixture",
+      });
+    },
+  );
 
   it("uses the available ModelsLab route for FLUX without an AI/ML API key", async () => {
     const { logger } = await harness();
@@ -445,10 +475,14 @@ describe("same-model image route failover", () => {
       ...(await envAvailability.getEnvAvailability()),
       aimlApi: false,
     });
-    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi")
-      .mockImplementation(unavailable);
-    const modelsLab = spyOn(modelsLabProvider, "generateImageWithModelsLab")
-      .mockImplementation(unavailable);
+    const aimlapi = spyOn(
+      aimlapiProvider,
+      "generateWithAimlapi",
+    ).mockImplementation(unavailable);
+    const modelsLab = spyOn(
+      modelsLabProvider,
+      "generateImageWithModelsLab",
+    ).mockImplementation(unavailable);
 
     await generate(models.ImageGenModelId.FLUX_PRO, logger);
     expect(aimlapi).not.toHaveBeenCalled();
@@ -653,7 +687,11 @@ describe("polled provider job failures", () => {
       ],
       [
         { status: "failed", message: "Request failed, try new API call" },
-        { status: "success", id: 9102, output: ["https://cdn.example.test/z.png"] },
+        {
+          status: "success",
+          id: 9102,
+          output: ["https://cdn.example.test/z.png"],
+        },
       ],
     );
     const remote = spyOn(unbottledProvider, "generateImageWithUnbottled");
@@ -700,7 +738,11 @@ describe("polled provider job failures", () => {
           id: 9301,
           eta: 80,
         })),
-        { status: "success", id: 9301, output: ["https://cdn.example.test/s.png"] },
+        {
+          status: "success",
+          id: 9301,
+          output: ["https://cdn.example.test/s.png"],
+        },
       ],
     );
     const partials: WidgetData[] = [];

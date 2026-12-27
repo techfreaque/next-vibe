@@ -3,9 +3,16 @@
  * retry) must stop the stream — never silently hand out a free turn.
  */
 
-import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +21,10 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 
 import { createMessagesEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
-import { ApiProvider, chargeForProviderCredits } from "../../../../models/models";
+import {
+  ApiProvider,
+  chargeForProviderCredits,
+} from "../../../../models/models";
 import { ChatModelId } from "../../../models";
 import { scopedTranslation as streamTranslation } from "../../../stream/i18n";
 import { settleInferenceRelay } from "../../relay/billing";
@@ -48,7 +58,9 @@ function makeWriter(isIncognito = false): MessageDbWriter {
 }
 
 const deductionFailed = fail({
-  message: creditsScopedTranslation.scopedT(defaultLocale).t("errors.deductCreditsFailed"),
+  message: creditsScopedTranslation
+    .scopedT(defaultLocale)
+    .t("errors.deductCreditsFailed"),
   errorType: ErrorResponseTypes.INTERNAL_ERROR,
 });
 
@@ -58,8 +70,9 @@ describe("deductAndEmitCredits — fail closed", () => {
   });
 
   it("publishes the settled wallet charge on the compaction message", async () => {
-    const debit = vi.spyOn(CreditRepository, "deductCreditsForModelUsage")
-      .mockResolvedValue(success({ deducted: 2 }));
+    const debit = vi
+      .spyOn(CreditRepository, "deductCreditsForModelUsage")
+      .mockResolvedValue(success({ deducted: 2, charged: 2 }));
     const writer = makeWriter(true);
     const emit = vi.spyOn(writer.deps, "wsEmit");
     const messageId = crypto.randomUUID();
@@ -82,10 +95,12 @@ describe("deductAndEmitCredits — fail closed", () => {
       "tokens-updated",
       expect.objectContaining({
         responseData: {
-          messages: [expect.objectContaining({
-            id: messageId,
-            metadata: expect.objectContaining({ creditCost: 2 }),
-          })],
+          messages: [
+            expect.objectContaining({
+              id: messageId,
+              metadata: expect.objectContaining({ creditCost: 2 }),
+            }),
+          ],
         },
       }),
     );
@@ -142,16 +157,19 @@ describe("deductAndEmitCredits — fail closed", () => {
 
   it("reports two compactions, a tool and a final model step in the same ai-run total", async () => {
     vi.spyOn(CreditRepository, "deductCreditsForModelUsage")
-      .mockResolvedValueOnce(success({ deducted: 8 }))
-      .mockResolvedValueOnce(success({ deducted: 10 }))
+      .mockResolvedValueOnce(success({ deducted: 8, charged: 8 }))
+      .mockResolvedValueOnce(success({ deducted: 10, charged: 10 }))
       .mockResolvedValueOnce(
         success({
           deducted: 2,
+          charged: 2,
           partialDeduction: true,
           messageId: "fixture-ledger-message",
         }),
       );
-    vi.spyOn(CreditRepository, "deductCreditsForFeature").mockResolvedValue(success());
+    vi.spyOn(CreditRepository, "deductCreditsForFeature").mockResolvedValue(
+      success(),
+    );
     const writer = makeWriter(true);
     const info = vi.spyOn(writer.deps.logger, "info");
     const model = ChatModelId.GLM_5_3_UNCENSORED;
@@ -243,14 +261,19 @@ describe("deductAndEmitCredits — fail closed", () => {
       t: streamTranslation.scopedT(defaultLocale).t,
       preCallResults: [],
     });
-    expect(result).toMatchObject({ success: true, data: { text: "answer", creditCost: 27 } });
+    expect(result).toMatchObject({
+      success: true,
+      data: { text: "answer", creditCost: 27 },
+    });
   });
 
   it("reports the caller's settled debit on an inference relay, including partial and failed deductions", async () => {
     const ledger = vi
       .spyOn(CreditRepository, "deductCreditsForModelUsage")
-      .mockResolvedValueOnce(success({}))
-      .mockResolvedValueOnce(success({ deducted: 3, partialDeduction: true }))
+      .mockResolvedValueOnce(success({ charged: 0 }))
+      .mockResolvedValueOnce(
+        success({ deducted: 3, charged: 3, partialDeduction: true }),
+      )
       .mockResolvedValueOnce(deductionFailed);
     const request = {
       user,
@@ -262,7 +285,9 @@ describe("deductAndEmitCredits — fail closed", () => {
       logger: createEndpointLogger(false, defaultLocale),
       locale: defaultLocale,
     };
-    expect(await settleInferenceRelay(request)).toBe(chargeForProviderCredits(10));
+    expect(await settleInferenceRelay(request)).toBe(
+      chargeForProviderCredits(10),
+    );
     expect(await settleInferenceRelay(request)).toBe(3);
     expect(await settleInferenceRelay(request)).toBe(0);
     expect(ledger.mock.calls[0]?.[1]).toBe(chargeForProviderCredits(10));
@@ -271,7 +296,7 @@ describe("deductAndEmitCredits — fail closed", () => {
   it("an inference relay that delivered nothing is never billed the listed estimate", async () => {
     const ledger = vi
       .spyOn(CreditRepository, "deductCreditsForModelUsage")
-      .mockResolvedValue(success({}));
+      .mockResolvedValue(success({ charged: 0 }));
     const request = {
       user,
       model: ChatModelId.GLM_5_3_UNCENSORED,
@@ -281,10 +306,14 @@ describe("deductAndEmitCredits — fail closed", () => {
       logger: createEndpointLogger(false, defaultLocale),
       locale: defaultLocale,
     };
-    expect(await settleInferenceRelay({ ...request, deliveredOutput: false })).toBe(0);
+    expect(
+      await settleInferenceRelay({ ...request, deliveredOutput: false }),
+    ).toBe(0);
     expect(ledger).not.toHaveBeenCalled();
     // A provider that served output but reported no charge: listed estimate.
-    expect(await settleInferenceRelay({ ...request, deliveredOutput: true })).toBe(5);
+    expect(
+      await settleInferenceRelay({ ...request, deliveredOutput: true }),
+    ).toBe(5);
     expect(ledger.mock.calls[0]?.[1]).toBe(5);
     expect(ledger.mock.calls[0]?.[6]).toMatchObject({
       upstreamCostUsd: 0,
@@ -312,7 +341,7 @@ describe("deductAndEmitCredits — fail closed", () => {
   it("passes the serving API to model billing", async () => {
     const spy = vi
       .spyOn(CreditRepository, "deductCreditsForModelUsage")
-      .mockResolvedValue(success({}));
+      .mockResolvedValue(success({ charged: 0 }));
     const model = ChatModelId.GLM_5_3_UNCENSORED;
 
     await deductAndEmitCredits(makeWriter(), {

@@ -503,6 +503,7 @@ export class DescribeAudioRepository {
         creditCost,
       });
 
+      let charged = 0;
       if (creditCost > 0) {
         const deductResult =
           wireBilling.deduction ??
@@ -532,12 +533,13 @@ export class DescribeAudioRepository {
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
+        charged = deductResult.data.charged;
       }
 
       return success({
         text: description,
         model: usedModel.id,
-        creditCost,
+        creditCost: charged,
       });
     } catch (error) {
       const msg = parseError(error).message;

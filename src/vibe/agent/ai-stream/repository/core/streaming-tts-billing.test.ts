@@ -48,17 +48,19 @@ afterEach(() => {
 describe("streaming TTS billing", () => {
   it("sends the audio and ends the reply before the receipt, then bills its real cost", async () => {
     const receipt = Promise.withResolvers<TtsReportedCost>();
-    const synthesis = spyOn(TtsSynthesis, "run").mockImplementation((params) => {
-      expect(params.deferCost).toBe(true);
-      return Promise.resolve(
-        success({
-          audioUrl: "https://audio.example.test/chunk.mp3",
-          providerJobId: "gen-tts-fixture",
-          readCost: () => receipt.promise,
-          model: params.primary,
-        }),
-      );
-    });
+    const synthesis = spyOn(TtsSynthesis, "run").mockImplementation(
+      (params) => {
+        expect(params.deferCost).toBe(true);
+        return Promise.resolve(
+          success({
+            audioUrl: "https://audio.example.test/chunk.mp3",
+            providerJobId: "gen-tts-fixture",
+            readCost: () => receipt.promise,
+            model: params.primary,
+          }),
+        );
+      },
+    );
     const voices = spyOn(
       VoicesRepository,
       "resolveChatVoice",
@@ -66,7 +68,7 @@ describe("streaming TTS billing", () => {
     const debit = spyOn(
       CreditRepository,
       "deductCreditsForTTS",
-    ).mockResolvedValue(success({}));
+    ).mockResolvedValue(success({ charged: 0 }));
     restore.push(
       () => synthesis.mockRestore(),
       () => voices.mockRestore(),

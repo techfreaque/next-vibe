@@ -1150,6 +1150,7 @@ export class SpeechToTextRepository {
         onProviderJobId?.(providerJobs.providerJobId);
       }
 
+      let creditCost = 0;
       if (creditsNeeded > 0 || isOwnerMetered(user)) {
         // Deduct credits AFTER successful completion
         const deductResult = await CreditRepository.deductCreditsForSTT(
@@ -1181,6 +1182,7 @@ export class SpeechToTextRepository {
           });
         }
 
+        creditCost = deductResult.data.charged;
         if (deductResult.data.partialDeduction) {
           logger.debug("[STT] Partial credit deduction (insufficient funds)", {
             requestedCost: creditsNeeded,
@@ -1248,7 +1250,7 @@ export class SpeechToTextRepository {
       }
 
       return success({
-        creditCost: creditsNeeded,
+        creditCost,
         text,
         provider: modelOption.apiProvider,
         sttModelId: modelOption.id,

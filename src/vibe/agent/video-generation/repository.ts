@@ -1206,7 +1206,10 @@ export class VideoGenerationRepository {
                 .scopedT(locale)
                 .t("mediaRefusal.charged", {
                   provider: mediaRefusalProvider(videoModel) ?? "OpenRouter",
-                  credits: formatMediaRefusalCredits(refusalCredits, locale),
+                  credits: formatMediaRefusalCredits(
+                    deduction.data.charged,
+                    locale,
+                  ),
                 });
             }
             const refusal = withRouteFailureSource(
@@ -1787,7 +1790,7 @@ export class VideoGenerationRepository {
       return success({
         videoUrl,
         modelUsed: generated.modelUsed ?? videoModel.id,
-        creditCost: finalCreditCost,
+        creditCost: deductResult.data.charged,
         durationSeconds: finalDurationSeconds,
         outputResolution: generated.outputResolution ?? routeResolution,
       });

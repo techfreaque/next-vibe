@@ -7,6 +7,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import { creditTransactions } from "@/credits/db";
+import { toLedgerCredits } from "@/credits/precision";
 
 import { providerGenerationAttempts } from "../ai-stream/provider-costs/db";
 import {
@@ -15,7 +16,11 @@ import {
 } from "../ai-stream/testing/e2e-credit-user";
 import * as fixtureFetch from "../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../env";
-import { MEDIA_PROVIDER_REFUSAL_REASON } from "../models/media-refusal";
+import {
+  MEDIA_PROVIDER_REFUSAL_REASON,
+  mediaRefusalCredits,
+} from "../models/media-refusal";
+import { ApiProvider, getFreeTierCreditRatio } from "../models/models";
 import definition from "./definition";
 import { scopedTranslation } from "./i18n";
 import { VideoGenModelId } from "./models";
@@ -94,9 +99,6 @@ it.each([0, 0.31])(
       const result = await generate();
       expect(result.success).toBe(false);
       if (cost > 0) {
-        expect(!result.success && result.message).toContain(
-          "39.458974 credits charged",
-        );
         await generate();
       }
       expect(dispatch).toHaveBeenCalledTimes(cost > 0 ? 6 : 3);
@@ -111,10 +113,16 @@ it.each([0, 0.31])(
         expect(rows).toEqual([]);
       } else {
         expect(rows.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
-          39.458974,
-          6,
+          mediaRefusalCredits(cost, ApiProvider.OPENROUTER) *
+            getFreeTierCreditRatio(ApiProvider.OPENROUTER),
+          5,
         );
         expect(rows).not.toHaveLength(0);
+        // The refusal names what left the wallet, not the listed price.
+        const charged = rows.reduce((sum, row) => sum - row.amount, 0);
+        expect(!result.success && result.message).toContain(
+          `${toLedgerCredits(charged)} credits charged`,
+        );
         for (const { metadata } of rows) {
           expect(metadata).toMatchObject({
             reason: MEDIA_PROVIDER_REFUSAL_REASON,

@@ -42,9 +42,13 @@ const PROVIDER_IMAGE = "https://cdn.aimlapi.example.test/out.png";
 
 type FetchCall = { url: string };
 
-async function setup(reference: (url: string) => Response | Promise<Response>): Promise<{
+async function setup(
+  reference: (url: string) => Response | Promise<Response>,
+): Promise<{
   calls: FetchCall[];
-  provider: ReturnType<typeof spyOn<typeof aimlapiProvider, "generateWithAimlapi">>;
+  provider: ReturnType<
+    typeof spyOn<typeof aimlapiProvider, "generateWithAimlapi">
+  >;
   deduct: ReturnType<typeof spyOn<typeof media, "deductMediaCredits">>;
   releaseCalls: boolean[];
   png: Buffer;
@@ -68,7 +72,7 @@ async function setup(reference: (url: string) => Response | Promise<Response>): 
     }),
   );
   const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-    success(undefined),
+    success({ charged: 0 }),
   );
   const png = await sharp({
     create: {
@@ -223,7 +227,9 @@ describe("image generation reference links", () => {
     const controller = new AbortController();
     const { provider, deduct, releaseCalls } = await setup(() => {
       controller.abort();
-      return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+      return Promise.reject(
+        new DOMException("Fixture deadline", "TimeoutError"),
+      );
     });
     spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
     const callerToolCallId = "reference-header-deadline";
@@ -368,7 +374,9 @@ describe("image generation reference links", () => {
     });
     const png = await sharp({
       create: { width: 32, height: 32, channels: 3, background: "#fff" },
-    }).png().toBuffer();
+    })
+      .png()
+      .toBuffer();
     const ownFile = `data:image/png;base64,${png.toString("base64")}`;
     spyOn(media, "resolveMediaSource").mockResolvedValue({
       kind: "bytes",
@@ -386,11 +394,14 @@ describe("image generation reference links", () => {
   it("refuses a truncated raster after prefetch and releases the hold", async () => {
     const jpeg = await sharp({
       create: { width: 128, height: 128, channels: 3, background: "#fff" },
-    }).jpeg().toBuffer();
+    })
+      .jpeg()
+      .toBuffer();
     const { calls, provider, deduct, releaseCalls } = await setup(
-      () => new Response(new Uint8Array(jpeg.subarray(0, jpeg.length - 32)), {
-        headers: { "content-type": "image/jpeg" },
-      }),
+      () =>
+        new Response(new Uint8Array(jpeg.subarray(0, jpeg.length - 32)), {
+          headers: { "content-type": "image/jpeg" },
+        }),
     );
 
     const result = await run(SIGNED_CDN);

@@ -454,12 +454,20 @@ interface GetOrCreateLeadByIpResult {
 }
 interface DeductCreditsResult {
   partial: boolean;
+  /** In listed credits, the unit of prices, budgets and limits. */
   deducted: number;
+  /**
+   * What the wallets lost. Free credits keep the pre-ramp price, so this can
+   * be less than `deducted`. It is the amount to show to the payer.
+   */
+  charged: number;
   replayed?: boolean;
 }
 interface DeductForModelResult {
   messageId?: string;
   deducted?: number;
+  /** See DeductCreditsResult. */
+  charged: number;
   partialDeduction?: boolean;
   replayed?: boolean;
 }
@@ -616,9 +624,7 @@ export class CreditRepository {
       let leadWallets = await db
         .select()
         .from(creditWallets)
-        .where(
-          walletOfLeads(guestPoolWalletLeadIdsSql(leadId)),
-        );
+        .where(walletOfLeads(guestPoolWalletLeadIdsSql(leadId)));
 
       if (leadWallets.length === 0) {
         step = "create-wallet";
@@ -686,9 +692,7 @@ export class CreditRepository {
       let leadWallets = await db
         .select()
         .from(creditWallets)
-        .where(
-          walletOfLeads(guestPoolWalletLeadIdsSql(leadId)),
-        );
+        .where(walletOfLeads(guestPoolWalletLeadIdsSql(leadId)));
 
       // If no wallets exist, create wallet for the PRIMARY lead only
       if (!readOnly && leadWallets.length === 0) {
@@ -3601,10 +3605,7 @@ export class CreditRepository {
         .select()
         .from(creditPacks)
         .where(
-          and(
-            eq(creditPacks.walletId, paidWallet.id),
-            spendablePacks(now),
-          ),
+          and(eq(creditPacks.walletId, paidWallet.id), spendablePacks(now)),
         );
       for (const pack of packs) {
         if (!paidOnly || purchasedPack(pack)) {
@@ -3722,9 +3723,7 @@ export class CreditRepository {
         const poolWallets = await tx
           .select({ id: creditWallets.id, leadId: creditWallets.leadId })
           .from(creditWallets)
-          .where(
-            walletOfLeads(guestPoolWalletLeadIdsSql(spendingLeadId)),
-          )
+          .where(walletOfLeads(guestPoolWalletLeadIdsSql(spendingLeadId)))
           .orderBy(creditWallets.createdAt, creditWallets.id);
         const spendingOwner = await CreditRepository.findPoolOwner(
           spendingLeadId,
@@ -4344,7 +4343,7 @@ export class CreditRepository {
             settlement: feature === undefined ? "completed-turn" : "nested",
           }),
         });
-        return success({ deducted: 0, partial: false });
+        return success({ deducted: 0, charged: 0, partial: false });
       } catch (error) {
         logger.error("Failed to record owner usage", parseError(error), {
           modelId,
@@ -4558,6 +4557,7 @@ export class CreditRepository {
           const deducted = Number(walletRun.deducted);
           return success({
             deducted,
+            charged: deducted,
             partial:
               walletRun.partial ?? deducted < Number(walletRun.requested),
             replayed: true,
@@ -4588,6 +4588,7 @@ export class CreditRepository {
             const deducted = roundHoldCredits(Number(landed.deducted));
             return success({
               deducted,
+              charged: deducted,
               partial: deducted < amount,
               replayed: true,
             });
@@ -4608,6 +4609,7 @@ export class CreditRepository {
             .returning({ amount: creditHolds.amount });
           ownHeld = consumed.reduce((sum, hold) => sum + hold.amount, 0);
         }
+        let charged = 0;
         const settleDebit = async (
           deducted: number,
           partial: boolean,
@@ -4623,9 +4625,10 @@ export class CreditRepository {
             return success({
               partial: collected < amount,
               deducted: collected,
+              charged,
             });
           }
-          return success({ partial, deducted });
+          return success({ partial, deducted, charged });
         };
         if (amount === 0) {
           return settleDebit(0, false);
@@ -4744,7 +4747,10 @@ export class CreditRepository {
           primaryProviderJobId
         ) {
           const [settledRefusal] = await tx
-            .select({ id: creditTransactions.id })
+            .select({
+              rows: sql<string>`count(*)`,
+              charged: sql<string>`coalesce(-sum(${creditTransactions.amount}), 0)`,
+            })
             .from(creditTransactions)
             .where(
               and(
@@ -4756,9 +4762,9 @@ export class CreditRepository {
                 sql`${creditTransactions.metadata}->>'apiProvider' = ${apiProvider}`,
                 sql`${creditTransactions.metadata}->>'reason' = ${MEDIA_PROVIDER_REFUSAL_REASON}`,
               ),
-            )
-            .limit(1);
-          if (settledRefusal) {
+            );
+          if (Number(settledRefusal?.rows ?? 0) > 0) {
+            charged = roundHoldCredits(Number(settledRefusal.charged));
             return settleDebit(amount, false);
           }
         }
@@ -4772,6 +4778,7 @@ export class CreditRepository {
             metadata: UsageMetadata;
           },
         ): Promise<void> => {
+          charged = roundHoldCredits(charged - row.amount);
           const insert = tx.insert(creditTransactions).values({
             ...row,
             ...(deliveredAt ? { createdAt: deliveredAt } : {}),
@@ -6719,7 +6726,7 @@ export class CreditRepository {
       if (holdIds && holdIds.length > 0) {
         await CreditRepository.releaseCreditHolds(holdIds, logger);
       }
-      return success({});
+      return success({ charged: 0 });
     }
 
     try {
@@ -6821,6 +6828,7 @@ export class CreditRepository {
       return success({
         messageId: creditMessageId,
         deducted: result.data.deducted,
+        charged: result.data.charged,
       });
     } catch (error) {
       logger.error(`Error deducting credits for ${feature}`, {
@@ -6852,7 +6860,7 @@ export class CreditRepository {
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0 && !isOwnerMetered(user)) {
       logger.debug("Skipping TTS credit deduction - zero cost", { cost });
-      return success({});
+      return success({ charged: 0 });
     }
 
     try {
@@ -6954,7 +6962,11 @@ export class CreditRepository {
       if (!isOwnerMetered(user)) {
         CreditRepository.emitBalanceUpdate(user, logger, t, locale);
       }
-      return success({ messageId: creditMessageId, partialDeduction });
+      return success({
+        messageId: creditMessageId,
+        partialDeduction,
+        charged: result.data.charged,
+      });
     } catch (error) {
       logger.error("Failed to deduct TTS credits", parseError(error), {
         cost,
@@ -6983,7 +6995,7 @@ export class CreditRepository {
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0 && !isOwnerMetered(user)) {
       logger.debug("Skipping STT credit deduction - zero cost", { cost });
-      return success({});
+      return success({ charged: 0 });
     }
 
     try {
@@ -7053,7 +7065,11 @@ export class CreditRepository {
       if (!isOwnerMetered(user)) {
         CreditRepository.emitBalanceUpdate(user, logger, t, locale);
       }
-      return success({ messageId: creditMessageId, partialDeduction });
+      return success({
+        messageId: creditMessageId,
+        partialDeduction,
+        charged: result.data.charged,
+      });
     } catch (error) {
       logger.error("Failed to deduct STT credits", parseError(error), {
         cost,
@@ -7244,7 +7260,7 @@ export class CreditRepository {
         cost,
       });
       await CreditRepository.releaseCreditHolds(holdIds, logger);
-      return success({});
+      return success({ charged: 0 });
     }
 
     try {
@@ -7288,6 +7304,7 @@ export class CreditRepository {
             deducted,
             partialDeduction:
               prior.partial ?? deducted < Number(prior.requested),
+            charged: deducted,
             replayed: true,
           });
         }
@@ -7397,6 +7414,7 @@ export class CreditRepository {
         messageId: creditMessageId,
         partialDeduction,
         deducted: result.data.deducted,
+        charged: result.data.charged,
         ...(result.data.replayed ? { replayed: true } : {}),
       });
     } catch (error) {

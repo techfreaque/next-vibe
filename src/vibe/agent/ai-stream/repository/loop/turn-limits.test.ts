@@ -290,11 +290,12 @@ function makeToolLoop(params: {
               },
             ]
           : []),
-        ...(recorded?.finalAnswer ?? (recorded?.answer ? [recorded.answer] : []))
-          .map((content) => ({
-            id,
-            choices: [{ index: 0, delta: { content }, finish_reason: null }],
-          })),
+        ...(
+          recorded?.finalAnswer ?? (recorded?.answer ? [recorded.answer] : [])
+        ).map((content) => ({
+          id,
+          choices: [{ index: 0, delta: { content }, finish_reason: null }],
+        })),
         { id, choices: [{ index: 0, delta, finish_reason: null }] },
         {
           id,
@@ -326,7 +327,12 @@ function makeToolLoop(params: {
       return new Response(
         `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`,
         isOpenUncensored || typeof recorded?.args === "string"
-          ? { headers: { "content-type": "text/event-stream", "x-request-id": id } }
+          ? {
+              headers: {
+                "content-type": "text/event-stream",
+                "x-request-id": id,
+              },
+            }
           : undefined,
       );
     },
@@ -413,7 +419,10 @@ function makeToolLoop(params: {
 afterEach(() => mock.restore());
 
 it("keeps a paid tool in flight and checkpoints before opening another model request during drain", async () => {
-  const { loop, execute, replay, notice, settled } = makeToolLoop({ turnStepLimit: 5, creditBalance: 100_000 });
+  const { loop, execute, replay, notice, settled } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: 100_000,
+  });
   const entered = Promise.withResolvers<void>();
   const result = Promise.withResolvers<string>();
   execute.mockImplementation(() => {
@@ -433,7 +442,10 @@ it("keeps a paid tool in flight and checkpoints before opening another model req
     expect(execute).toHaveBeenCalledTimes(1);
     expect(notice).not.toHaveBeenCalled();
     expect(settled).not.toHaveBeenCalled();
-    expect(loop.p.ctx.drainHandoffBudget).toEqual({ remainingSteps: 4, remainingCredits: 0 });
+    expect(loop.p.ctx.drainHandoffBudget).toEqual({
+      remainingSteps: 4,
+      remainingCredits: 0,
+    });
   } finally {
     result.resolve("paid tool result");
     await run;
@@ -555,9 +567,7 @@ it("logs one error row when the provider wrapper already logged the failure", as
   const loggedError = spyOn(logger, "error").mockImplementation(
     () => undefined,
   );
-  const loggedInfo = spyOn(logger, "info").mockImplementation(
-    () => undefined,
-  );
+  const loggedInfo = spyOn(logger, "info").mockImplementation(() => undefined);
   const provider = createNanoGPT(
     logger,
     Object.assign(async () => new Response(null, { status: 500 }), {
@@ -668,7 +678,11 @@ function makeRenameReplay(
 }
 
 it("shows Continue at the saved endLoop boundary after completed tools", async () => {
-  const work = { toolName: "self-instance-id", input: {}, callbackMode: "wait" };
+  const work = {
+    toolName: "self-instance-id",
+    input: {},
+    callbackMode: "wait",
+  };
   const { loop, replay, dispatch, stored, notice, deduction, settled } =
     makeRenameReplay([
       { answer: "I started the audit.", args: work },
@@ -696,7 +710,11 @@ it("shows Continue at the saved endLoop boundary after completed tools", async (
 });
 
 it("shows no Continue when the endLoop step itself wrote the answer (T-216)", async () => {
-  const work = { toolName: "self-instance-id", input: {}, callbackMode: "wait" };
+  const work = {
+    toolName: "self-instance-id",
+    input: {},
+    callbackMode: "wait",
+  };
   const { loop, notice } = makeRenameReplay([
     { answer: "I started the audit.", args: work },
     { args: work },
@@ -763,7 +781,9 @@ it("delivers a refused generate_image call made next to a direct rename with end
   // generate_image through execute-tool with a relative inputMediaUrl and
   // rename-thread with endLoop in the same step. The turn ended without
   // another request, so the model never saw the refusal.
-  const realExecute = RouteExecuteRepository.execute.bind(RouteExecuteRepository);
+  const realExecute = RouteExecuteRepository.execute.bind(
+    RouteExecuteRepository,
+  );
   const { loop, replay, dispatch, requestBodies } = makeRenameReplay([
     {
       answer: "Here is your image.",
@@ -802,7 +822,11 @@ it("ends a visible answer plus a successful rename in one model step", async () 
 // Prod 2026-12-24..26 (41 turns, 19 users): the model wrote an introduction,
 // called a tool, then renamed the thread in a step of its own; the loop took
 // the introduction for the answer and ended the turn.
-const acting = { toolName: "self-instance-id", input: {}, callbackMode: "wait" };
+const acting = {
+  toolName: "self-instance-id",
+  input: {},
+  callbackMode: "wait",
+};
 
 const unansweredRenames: {
   name: string;
@@ -852,18 +876,21 @@ const unansweredRenames: {
   },
 ];
 
-it.each(unansweredRenames)("goes on to the answer when the rename comes $name", async ({ steps, requests }) => {
-  const { loop, replay, notice, requestBodies } = makeRenameReplay(steps);
-  loop.p.toolExecutionContext.headless = false;
-  await loop.run();
+it.each(unansweredRenames)(
+  "goes on to the answer when the rename comes $name",
+  async ({ steps, requests }) => {
+    const { loop, replay, notice, requestBodies } = makeRenameReplay(steps);
+    loop.p.toolExecutionContext.headless = false;
+    await loop.run();
 
-  expect(replay).toHaveBeenCalledTimes(requests);
-  // The next step keeps its tools: the model may have more to do.
-  expect(requestBodies.at(-1)).not.toContain('"tool_choice":"none"');
-  expect(notice).not.toHaveBeenCalled();
-  expect(loop.p.ctx.sdkStopReason).toBeNull();
-  expect(loop.p.ctx.sdkEndLoop.owesAnswer()).toBe(false);
-});
+    expect(replay).toHaveBeenCalledTimes(requests);
+    // The next step keeps its tools: the model may have more to do.
+    expect(requestBodies.at(-1)).not.toContain('"tool_choice":"none"');
+    expect(notice).not.toHaveBeenCalled();
+    expect(loop.p.ctx.sdkStopReason).toBeNull();
+    expect(loop.p.ctx.sdkEndLoop.owesAnswer()).toBe(false);
+  },
+);
 
 it("ends on the rename once the tool's result was answered", async () => {
   const { loop, replay, notice } = makeRenameReplay([
@@ -1141,7 +1168,9 @@ it("combines waiting speech after the first chunk before stopping the turn", asy
       expiresAt: null,
     }),
   );
-  spyOn(CreditRepository, "deductCreditsForTTS").mockResolvedValue(success({}));
+  spyOn(CreditRepository, "deductCreditsForTTS").mockResolvedValue(
+    success({ charged: 0 }),
+  );
   const speechDraining = Promise.withResolvers<void>();
   const flush = voice.flush.bind(voice);
   spyOn(voice, "flush").mockImplementation(() => {
@@ -1444,13 +1473,16 @@ it("counts an unknown tool name once the model's next request carried the catalo
   const { loop } = makeToolLoop({
     creditBalance: 100_000,
     timing,
-    recording: [{ toolName: "generate_image", args: { prompt: "A goldfinch." } }],
+    recording: [
+      { toolName: "generate_image", args: { prompt: "A goldfinch." } },
+    ],
   });
   spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
     withRouteFailureSource(
       fail({
         message: t("errors.toolExecutionErrorDetail", {
-          error: 'Tool "upload" was not found. Use tool-help to find the registered tool name and try again.',
+          error:
+            'Tool "upload" was not found. Use tool-help to find the registered tool name and try again.',
         }),
         errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
       }),
@@ -1965,7 +1997,9 @@ it("classifies an unrecognized tool name in onToolError as INVALID_REQUEST_ERROR
     type: "tool-error" as const,
     toolName: "invented_nonexistent_tool",
     toolCallId: "fixture-unknown-restricted",
-    error: new Error("Model tried to call unavailable tool 'invented_nonexistent_tool'."),
+    error: new Error(
+      "Model tried to call unavailable tool 'invented_nonexistent_tool'.",
+    ),
   };
   await onToolError(loop, partWithPending, {
     messageId: crypto.randomUUID(),
@@ -1991,7 +2025,9 @@ it("classifies an unrecognized tool name in onToolError as INVALID_REQUEST_ERROR
       toolName: "invented_unmatched_tool",
       toolCallId: "fixture-unknown-unmatched",
       input: {},
-      error: new Error("Model tried to call unavailable tool 'invented_unmatched_tool'."),
+      error: new Error(
+        "Model tried to call unavailable tool 'invented_unmatched_tool'.",
+      ),
     },
     undefined,
   );
@@ -2430,9 +2466,11 @@ it("corrects a rejected callback mode without rejecting the rename input", async
   expect(stored.mock.calls[0]?.[0].toolCall.error?.message).not.toContain(
     "detach",
   );
-  expect(warnings.mock.calls.find(
-    ([message]) => message === "[AI Stream] Invalid model tool arguments",
-  )?.[1]).toMatchObject({
+  expect(
+    warnings.mock.calls.find(
+      ([message]) => message === "[AI Stream] Invalid model tool arguments",
+    )?.[1],
+  ).toMatchObject({
     targetToolName: "rename-thread",
     issueKind: "wrapper-callback-invalid",
     toolValidationTurnEvidence: {
@@ -2458,9 +2496,7 @@ it("shows the correct envelope for a recursive execute-tool call", async () => {
   expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
     EXECUTE_TOOL_ENVELOPE_HINT,
   );
-  expect(requestBodies[1]).toContain(
-    EXECUTE_TOOL_ENVELOPE_HINT,
-  );
+  expect(requestBodies[1]).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
   const warning = warnings.mock.calls.find(
     ([message]) => message === "[AI Stream] Invalid model tool arguments",
   );
@@ -3101,12 +3137,14 @@ it("keeps the typed cause of a localized image dimension refusal", async () => {
   dispatch.mockResolvedValueOnce(
     withRouteFailureSource(
       fail({
-        message: imageGenTranslation.scopedT(locale).t("post.errors.referenceTooLarge", {
-          width: "5000",
-          height: "5000",
-          model: "Fixture",
-          maxMegapixels: "16",
-        }),
+        message: imageGenTranslation
+          .scopedT(locale)
+          .t("post.errors.referenceTooLarge", {
+            width: "5000",
+            height: "5000",
+            model: "Fixture",
+            maxMegapixels: "16",
+          }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
         expected: true,
       }),
@@ -3330,7 +3368,10 @@ it("classifies a rejected nested wrapper by the repaired envelope", async () => 
 it.each(["Hello!", "<think>Pick a title.</think>"])(
   "bounds rejected rename repairs when the model first writes %s",
   async (answer) => {
-    const missingInput = { toolName: "rename-thread", input: { threadId: "weekend-plans" } };
+    const missingInput = {
+      toolName: "rename-thread",
+      input: { threadId: "weekend-plans" },
+    };
     const { loop, replay, dispatch, stored, requestBodies } = makeRenameReplay([
       { answer, args: missingInput },
       { args: missingInput },
@@ -3393,7 +3434,10 @@ it("counts a rejected rename once the model's next request carried the error", a
 });
 
 it("stops a background turn after its second rejected rename", async () => {
-  const missingInput = { toolName: "rename-thread", input: { threadId: "weekend-plans" } };
+  const missingInput = {
+    toolName: "rename-thread",
+    input: { threadId: "weekend-plans" },
+  };
   const { loop, replay, dispatch, stored } = makeRenameReplay([
     { args: missingInput },
     { args: missingInput },
@@ -3411,7 +3455,10 @@ it("stops a background turn after its second rejected rename", async () => {
 
 it("says why the last rejected rename never reached the model", async () => {
   const timing = new TurnTiming(performance.now());
-  const missingInput = { toolName: "rename-thread", input: { threadId: "weekend-plans" } };
+  const missingInput = {
+    toolName: "rename-thread",
+    input: { threadId: "weekend-plans" },
+  };
   const { loop, warnings } = makeRenameReplay(
     [{ answer: "Hello!", args: missingInput }, { args: missingInput }],
     false,
@@ -3609,15 +3656,17 @@ it("counts a tool refusal the balance stop kept from the model as a stopped turn
     recording: [
       {
         toolName: "generate_image",
-        args: { prompt: "Draw a goldfinch.", inputMediaUrl: "https://example.test/reference" },
+        args: {
+          prompt: "Draw a goldfinch.",
+          inputMediaUrl: "https://example.test/reference",
+        },
       },
     ],
   });
   spyOn(RouteExecuteRepository, "execute").mockResolvedValue(
     fail({
       message: t("errors.toolExecutionErrorDetail", {
-        error:
-          "The link on example.test opens a web page, not an image file",
+        error: "The link on example.test opens a web page, not an image file",
       }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     }),
@@ -3824,7 +3873,11 @@ it.each(["before preparation", "after compaction"] as const)(
     );
     expect(admission.mock.calls.map(([params]) => params)).toEqual([
       { taskId, accruedModelCredits: 0, threadId: loop.p.threadId },
-      { taskId, accruedModelCredits: requestCredits, threadId: loop.p.threadId },
+      {
+        taskId,
+        accruedModelCredits: requestCredits,
+        threadId: loop.p.threadId,
+      },
       ...(stopPhase === "after compaction"
         ? [
             {
@@ -5215,93 +5268,97 @@ it.each([
   ["after reasoning", "I should explain the result clearly.", 388],
   // Prod n2JStfd_lW6WxvB9: GLM 5.3 Flash on Venice, no text and no reasoning.
   ["with nothing at all", undefined, 0],
-])("asks the model's next route for the answer when a route stops %s", async (...[, reasoning, reasoningTokens]) => {
-  // Prod 2026-12-23 (H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9): Obliteratus on
-  // Venice ended with finishReason "stop", reasoning tokens, and 0 content.
-  const veniceObliteratus = chatModelOptionsPool.find(
-    (option) =>
-      option.id === ChatModelId.KIMI_K3_1_PRO_OBLITERATUS &&
-      option.apiProvider === ApiProvider.VENICE_AI,
-  );
-  if (!veniceObliteratus) {
-    expect.unreachable("missing Venice Kimi K3.1 Pro Obliteratus route");
-  }
-  const { loop, replay, requestBodies, warnings } = makeRenameReplay(
-    [
-      {
-        finalAnswer: [],
-        reasoning,
-        reasoningTokens,
-        args: {},
-      },
-      {
-        finalAnswer: ["Here is the visible answer."],
-        args: {},
-      },
-    ],
-    false,
-    veniceObliteratus,
-  );
-  await stubObliteratusRoutes(true);
-  const { provider } = loop.p;
-  const routed = spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
-    provider,
-  );
-
-  await loop.run();
-
-  expect(routed).toHaveBeenCalledTimes(1);
-  expect(
-    requestBodies.map(
-      (body) => z.object({ model: z.string() }).parse(JSON.parse(body)).model,
-    ),
-  ).toEqual([
-    "obliteratus-kimi-k3-1-pro",
-    "obliteratus/kimi-k3.1-pro-obliterated",
-  ]);
-  expect(loop.p.modelConfig.apiProvider).toBe(ApiProvider.NANO_GPT);
-  expect(
-    warnings.mock.calls.filter(
-      ([message]) =>
-        message === "[AI Stream] Route ended the turn without an answer",
-    ),
-  ).toEqual([
-    [
-      expect.any(String),
-      expect.objectContaining({
-        apiProvider: ApiProvider.VENICE_AI,
-        providerModel: "obliteratus-kimi-k3-1-pro",
-        recovered: true,
-        answerRoute: {
-          apiProvider: ApiProvider.NANO_GPT,
-          providerModel: "obliteratus/kimi-k3.1-pro-obliterated",
+])(
+  "asks the model's next route for the answer when a route stops %s",
+  async (...[, reasoning, reasoningTokens]) => {
+    // Prod 2026-12-23 (H4g9I5BKynq7WET3 / n2JStfd_lW6WxvB9): Obliteratus on
+    // Venice ended with finishReason "stop", reasoning tokens, and 0 content.
+    const veniceObliteratus = chatModelOptionsPool.find(
+      (option) =>
+        option.id === ChatModelId.KIMI_K3_1_PRO_OBLITERATUS &&
+        option.apiProvider === ApiProvider.VENICE_AI,
+    );
+    if (!veniceObliteratus) {
+      expect.unreachable("missing Venice Kimi K3.1 Pro Obliteratus route");
+    }
+    const { loop, replay, requestBodies, warnings } = makeRenameReplay(
+      [
+        {
+          finalAnswer: [],
+          reasoning,
+          reasoningTokens,
+          args: {},
         },
-      }),
-    ],
-  ]);
+        {
+          finalAnswer: ["Here is the visible answer."],
+          args: {},
+        },
+      ],
+      false,
+      veniceObliteratus,
+    );
+    await stubObliteratusRoutes(true);
+    const { provider } = loop.p;
+    const routed = spyOn(
+      ProviderFactory,
+      "getProviderForModel",
+    ).mockReturnValue(provider);
 
-  expect(
-    warnings.mock.calls.filter(
-      ([message]) => message === "[AI Stream] Turn ended without answer text",
-    ),
-  ).toEqual([]);
-  expect(replay).toHaveBeenCalledTimes(2);
-  expect(loop.p.ctx.forcedAnswerStepUsed).toBe(true);
-  expect(loop.p.ctx.turnHasAnswerText).toBe(true);
-  expect(loop.p.ctx.emptyModelSteps).toBe(1);
-  expect(requestBodies[1]).toContain(
-    "Your previous response stopped without any visible reply",
-  );
-  const recoveryBody = z
-    .object({ tools: z.array(z.json()).optional() })
-    .parse(JSON.parse(requestBodies[1] ?? "{}"));
-  expect(recoveryBody.tools).toBeUndefined();
-  expect(
-    warnings.mock.calls.some(
-      ([message]) => message === "[AI Stream] Turn ended without answer text",
-    ),
-  ).toBe(false);
-});
+    await loop.run();
+
+    expect(routed).toHaveBeenCalledTimes(1);
+    expect(
+      requestBodies.map(
+        (body) => z.object({ model: z.string() }).parse(JSON.parse(body)).model,
+      ),
+    ).toEqual([
+      "obliteratus-kimi-k3-1-pro",
+      "obliteratus/kimi-k3.1-pro-obliterated",
+    ]);
+    expect(loop.p.modelConfig.apiProvider).toBe(ApiProvider.NANO_GPT);
+    expect(
+      warnings.mock.calls.filter(
+        ([message]) =>
+          message === "[AI Stream] Route ended the turn without an answer",
+      ),
+    ).toEqual([
+      [
+        expect.any(String),
+        expect.objectContaining({
+          apiProvider: ApiProvider.VENICE_AI,
+          providerModel: "obliteratus-kimi-k3-1-pro",
+          recovered: true,
+          answerRoute: {
+            apiProvider: ApiProvider.NANO_GPT,
+            providerModel: "obliteratus/kimi-k3.1-pro-obliterated",
+          },
+        }),
+      ],
+    ]);
+
+    expect(
+      warnings.mock.calls.filter(
+        ([message]) => message === "[AI Stream] Turn ended without answer text",
+      ),
+    ).toEqual([]);
+    expect(replay).toHaveBeenCalledTimes(2);
+    expect(loop.p.ctx.forcedAnswerStepUsed).toBe(true);
+    expect(loop.p.ctx.turnHasAnswerText).toBe(true);
+    expect(loop.p.ctx.emptyModelSteps).toBe(1);
+    expect(requestBodies[1]).toContain(
+      "Your previous response stopped without any visible reply",
+    );
+    const recoveryBody = z
+      .object({ tools: z.array(z.json()).optional() })
+      .parse(JSON.parse(requestBodies[1] ?? "{}"));
+    expect(recoveryBody.tools).toBeUndefined();
+    expect(
+      warnings.mock.calls.some(
+        ([message]) => message === "[AI Stream] Turn ended without answer text",
+      ),
+    ).toBe(false);
+  },
+);
 
 it("stops after one reasoning-only recovery attempt and does not retry length stops", async () => {
   const veniceObliteratus = chatModelOptionsPool.find(

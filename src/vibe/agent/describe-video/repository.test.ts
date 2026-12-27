@@ -233,14 +233,12 @@ async function describeClip(
   );
   // No second host of the model: the chain ends on the picked model.
   spyOn(ModalityResolver, "nextSameModelRoute").mockReturnValue(null);
-  spyOn(visionModels, "filterImageVisionModels").mockReturnValue([
-    imageModel,
-  ]);
+  spyOn(visionModels, "filterImageVisionModels").mockReturnValue([imageModel]);
   spyOn(spending, "protectedBalance").mockResolvedValue(success(100));
   const deduct = spyOn(
     CreditRepository,
     "deductCreditsForModelUsage",
-  ).mockResolvedValue(success({}));
+  ).mockResolvedValue(success({ charged: 0 }));
   spyOn(CreditRepository, "getBalance").mockResolvedValue(
     success({
       total: 100,
@@ -274,7 +272,10 @@ async function describeClip(
     });
   });
   spyOn(ProviderFactory, "getProviderForModel").mockReturnValue(
-    createNanoGPT(logger, Object.assign(send, { preconnect: fetch.preconnect })),
+    createNanoGPT(
+      logger,
+      Object.assign(send, { preconnect: fetch.preconnect }),
+    ),
   );
   const mp4 = testPatternMp4();
   spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
@@ -312,13 +313,14 @@ async function describeClip(
 
 it("stops a cancelled local video preparation before provider dispatch or debit", async () => {
   const controller = new AbortController();
-  const prepare = spyOn(videoCompaction, "compactVideoForVision").mockImplementation(
-    async (bytes, mimeType, _logger, signal) => {
-      expect(signal).toBe(controller.signal);
-      controller.abort();
-      return { bytes, mimeType, compacted: false, transcodeMs: 16 };
-    },
-  );
+  const prepare = spyOn(
+    videoCompaction,
+    "compactVideoForVision",
+  ).mockImplementation(async (bytes, mimeType, _logger, signal) => {
+    expect(signal).toBe(controller.signal);
+    controller.abort();
+    return { bytes, mimeType, compacted: false, transcodeMs: 16 };
+  });
   const { result, send, deduct } = await describeClip(
     () => new Response(null, { status: 500 }),
     controller.signal,
@@ -647,79 +649,82 @@ it("tags still-image inputs with describe-video-still-image-input", async () => 
   });
 });
 
-it.each([471, 403])("counts foreign CDN HTTP %i HTML blocks as blocked media instead of 404 (prod P34Hm9qYfoytqBZY, V-1r8R7tdr1EzzD2)", async (status) => {
-  const locale = "en-GLOBAL";
-  const logger = createEndpointLogger(false, locale);
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
-  const { t } = scopedTranslation.scopedT(locale);
-  spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
-    hasSystem: false,
-    forceSystem: false,
-  });
-  spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
-    videoVisionModelOptions[0] ?? null,
-  );
-  spyOn(CreditRepository, "getBalance").mockResolvedValue(
-    success({
-      total: 100,
-      free: 100,
-      expiring: 0,
-      permanent: 0,
-      earned: 0,
-      capacity: 100,
-      expiresAt: null,
-    }),
-  );
-  spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
-    ok: false,
-    evidence: {
-      host: "pix-fl.example.invalid",
-      status,
-      mimeType: "text/html",
-      elapsedMs: 4,
-      disposition: "http-failure",
-      redirectHops: 0,
-    },
-  });
+it.each([471, 403])(
+  "counts foreign CDN HTTP %i HTML blocks as blocked media instead of 404 (prod P34Hm9qYfoytqBZY, V-1r8R7tdr1EzzD2)",
+  async (status) => {
+    const locale = "en-GLOBAL";
+    const logger = createEndpointLogger(false, locale);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT(locale);
+    spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+      hasSystem: false,
+      forceSystem: false,
+    });
+    spyOn(ModalityResolver, "resolveVideoVisionModel").mockReturnValue(
+      videoVisionModelOptions[0] ?? null,
+    );
+    spyOn(CreditRepository, "getBalance").mockResolvedValue(
+      success({
+        total: 100,
+        free: 100,
+        expiring: 0,
+        permanent: 0,
+        earned: 0,
+        capacity: 100,
+        expiresAt: null,
+      }),
+    );
+    spyOn(fixtureDownload, "downloadVisionMedia").mockResolvedValue({
+      ok: false,
+      evidence: {
+        host: "pix-fl.example.invalid",
+        status,
+        mimeType: "text/html",
+        elapsedMs: 4,
+        disposition: "http-failure",
+        redirectHops: 0,
+      },
+    });
 
-  const result = await DescribeVideoRepository.describeVideo(
-    { fileUrl: "https://pix-fl.example.invalid/video.mp4" },
-    {
-      isPublic: true,
-      leadId: crypto.randomUUID(),
-      roles: [UserPermissionRole.PUBLIC],
-    },
-    locale,
-    logger,
-    t,
-    undefined,
-    rootlessToolExecutionContext(),
-  );
+    const result = await DescribeVideoRepository.describeVideo(
+      { fileUrl: "https://pix-fl.example.invalid/video.mp4" },
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      locale,
+      logger,
+      t,
+      undefined,
+      rootlessToolExecutionContext(),
+    );
 
-  expect(result).toMatchObject({
-    success: false,
-    errorType: ErrorResponseTypes.FORBIDDEN,
-  });
-  expect(httpFailureSource(result)).toEqual({
-    stage: "handler-result",
-    denialCode: "describe-video-remote-blocked",
-    evidence: {
-      disposition: "http-failure",
-      status,
-      host: "pix-fl.example.invalid",
-    },
-  });
-  expect(info).toHaveBeenCalledWith(
-    OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED,
-    expect.objectContaining({
-      tool: "describe-video",
-      host: "pix-fl.example.invalid",
-      status,
-    }),
-  );
-  expect(warn).not.toHaveBeenCalled();
-});
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(httpFailureSource(result)).toEqual({
+      stage: "handler-result",
+      denialCode: "describe-video-remote-blocked",
+      evidence: {
+        disposition: "http-failure",
+        status,
+        host: "pix-fl.example.invalid",
+      },
+    });
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.REMOTE_MEDIA_ACCESS_BLOCKED,
+      expect.objectContaining({
+        tool: "describe-video",
+        host: "pix-fl.example.invalid",
+        status,
+      }),
+    );
+    expect(warn).not.toHaveBeenCalled();
+  },
+);
 
 it("refuses 200 text/html web pages early with describe-video-web-page-input and resolves cloud-drive share links", async () => {
   const locale = "en-GLOBAL";

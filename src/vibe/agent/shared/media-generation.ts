@@ -682,8 +682,7 @@ export async function checkMediaBalance(
         fail({
           message:
             options.speech?.insufficientCredits?.(
-              reservation.data.availableBalance ??
-                reservation.data.available,
+              reservation.data.availableBalance ?? reservation.data.available,
             ) ??
             (heldByOtherRequest
               ? publicCapTranslation
@@ -896,7 +895,8 @@ export function resolveMediaUpstreamCost(
 /**
  * Settle credits for a delivered generation or a billed provider refusal.
  * Uses the credits scoped translation internally.
- * Returns a fail() if deduction fails.
+ * Returns what the wallet really paid (free credits can cost less than the
+ * listed price): the `creditCost` of a result. A fail() if deduction fails.
  */
 export async function deductMediaCredits(
   user: JwtPayloadType,
@@ -911,7 +911,7 @@ export async function deductMediaCredits(
   publicCapReservationId?: string | null,
   providerCostEstimate?: number | { quoteUsd: number },
   billedRefusal = false,
-): Promise<ResponseType<void>> {
+): Promise<ResponseType<{ charged: number }>> {
   const upstreamCost = resolveMediaUpstreamCost(
     creditCost,
     attribution.apiProvider,
@@ -977,7 +977,7 @@ export async function deductMediaCredits(
     );
   }
 
-  return success(undefined);
+  return success({ charged: deductResult.data.charged });
 }
 
 /**

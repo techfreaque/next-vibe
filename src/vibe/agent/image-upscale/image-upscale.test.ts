@@ -238,14 +238,23 @@ it("keeps the HTTP status of an unavailable image outside the tool response", as
   );
   try {
     const result = await ImageUpscaleRepository.upscale(
-      definition.POST.requestSchema.parse({ inputMediaUrl: "https://example.com/fixture.jpg" }),
-      { isPublic: true, leadId: crypto.randomUUID(), roles: [UserPermissionRole.PUBLIC] },
+      definition.POST.requestSchema.parse({
+        inputMediaUrl: "https://example.com/fixture.jpg",
+      }),
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
       defaultLocale,
       logger,
       t,
       makeHeadlessContext(undefined, undefined, "UTC"),
     );
-    expect(result).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
     expect(result.success ? null : httpFailureSource(result)).toMatchObject({
       denialCode: "image-upscale-source-download-failed",
       evidence: { httpStatus: 404, blocked: false },
@@ -339,7 +348,7 @@ describe("Venice upscale (recorded)", () => {
       width: 512,
       height: 512,
     });
-    expect(result.data.creditCost).toBe(upscaleCredits(2));
+    expect(result.data.creditCost).toBeCloseTo(freeDebit, 5);
 
     const debits = await usageSince(buyer.user.id, since);
     expect(debits.reduce((sum, row) => sum - row.amount, 0)).toBeCloseTo(
@@ -393,7 +402,7 @@ describe("Venice upscale (recorded)", () => {
         width: 500,
         height: 400,
         appliedScale: 2,
-        creditCost: upscaleCredits(2),
+        creditCost: expect.closeTo(freeDebit, 5),
       });
       const ref = result.data.imageUrl;
       expect(ref).toEndWith(".webp");

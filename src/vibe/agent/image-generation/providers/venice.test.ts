@@ -194,22 +194,24 @@ it("retries a Venice gateway 413 with a smaller copy of the edit reference", asy
     .png({ compressionLevel: 0 })
     .toBuffer();
   const references: Buffer[] = [];
-  const handler = mock(async (_input: RequestInfo | URL, init?: RequestInit) => {
-    const body: { image: string; prompt: string; aspect_ratio: string } =
-      JSON.parse(String(init?.body));
-    expect(body.prompt).toBe("fixture");
-    expect(body.aspect_ratio).toBe("9:16");
-    references.push(Buffer.from(body.image, "base64"));
-    if (references.length === 1) {
-      return new Response("<html>Payload Too Large</html>", {
-        status: 413,
-        headers: { "content-type": "text/html" },
+  const handler = mock(
+    async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body: { image: string; prompt: string; aspect_ratio: string } =
+        JSON.parse(String(init?.body));
+      expect(body.prompt).toBe("fixture");
+      expect(body.aspect_ratio).toBe("9:16");
+      references.push(Buffer.from(body.image, "base64"));
+      if (references.length === 1) {
+        return new Response("<html>Payload Too Large</html>", {
+          status: 413,
+          headers: { "content-type": "text/html" },
+        });
+      }
+      return new Response(new Uint8Array([1]), {
+        headers: { "content-type": "image/webp" },
       });
-    }
-    return new Response(new Uint8Array([1]), {
-      headers: { "content-type": "image/webp" },
-    });
-  });
+    },
+  );
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error");
   const result = await generateWithVenice({
@@ -598,7 +600,9 @@ it.each([
     const settle = spyOn(
       mediaGeneration,
       "deductMediaCredits",
-    ).mockResolvedValue(success());
+    ).mockImplementation((_user, cost) =>
+      Promise.resolve(success({ charged: cost })),
+    );
     const absorbed = spyOn(
       providerCostRecorder,
       "recordAbsorbedProviderCharge",
@@ -912,48 +916,49 @@ it.each(["stop", "replacement", "watchdog"])(
 it.each([
   { width: 6108, height: 8192, blocked: true },
   { width: 7680, height: 4320, blocked: false },
-])("checks Venice edit pixel bounds for $width×$height before dispatch", async ({
-  width,
-  height,
-  blocked,
-}) => {
-  const header = Buffer.alloc(24);
-  Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(header);
-  header.writeUInt32BE(width, 16);
-  header.writeUInt32BE(height, 20);
-  const logger = createEndpointLogger(false, "en-US");
-  const info = spyOn(logger, "info").mockImplementation(() => undefined);
-  const dispatch = mock(() =>
-    Promise.resolve(new Response(new Uint8Array(header), {
-      headers: { "content-type": "image/png" },
-    })),
-  );
-  const result = await generateWithVenice({
-    providerModel: "qwen-edit-uncensored",
-    prompt: "local fixture",
-    inputMediaUrl: `data:image/png;base64,${header.toString("base64")}`,
-    size: ImageSize.SQUARE_1024,
-    fetchImpl: Object.assign(dispatch, { preconnect: (): void => undefined }),
-    locale: "en-US",
-    logger,
-  });
-  if (blocked) {
-    expect(result).toMatchObject({
-      success: false,
-      expected: true,
-      errorType: ErrorResponseTypes.VALIDATION_ERROR,
-    });
-    expect(result.success ? "" : result.message).toContain("6108×8192");
-    expect(dispatch).not.toHaveBeenCalled();
-    expect(info).toHaveBeenCalledWith(
-      OperationalOutcome.REFERENCE_IMAGE_OUT_OF_LIMITS,
-      expect.objectContaining({ width, height, maxPixels: 33_177_600 }),
+])(
+  "checks Venice edit pixel bounds for $width×$height before dispatch",
+  async ({ width, height, blocked }) => {
+    const header = Buffer.alloc(24);
+    Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(header);
+    header.writeUInt32BE(width, 16);
+    header.writeUInt32BE(height, 20);
+    const logger = createEndpointLogger(false, "en-US");
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const dispatch = mock(() =>
+      Promise.resolve(
+        new Response(new Uint8Array(header), {
+          headers: { "content-type": "image/png" },
+        }),
+      ),
     );
-  } else {
-    expect(result.success).toBe(true);
-    expect(dispatch).toHaveBeenCalledTimes(1);
-  }
-});
+    const result = await generateWithVenice({
+      providerModel: "qwen-edit-uncensored",
+      prompt: "local fixture",
+      inputMediaUrl: `data:image/png;base64,${header.toString("base64")}`,
+      size: ImageSize.SQUARE_1024,
+      fetchImpl: Object.assign(dispatch, { preconnect: (): void => undefined }),
+      locale: "en-US",
+      logger,
+    });
+    if (blocked) {
+      expect(result).toMatchObject({
+        success: false,
+        expected: true,
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+      expect(result.success ? "" : result.message).toContain("6108×8192");
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(info).toHaveBeenCalledWith(
+        OperationalOutcome.REFERENCE_IMAGE_OUT_OF_LIMITS,
+        expect.objectContaining({ width, height, maxPixels: 33_177_600 }),
+      );
+    } else {
+      expect(result.success).toBe(true);
+      expect(dispatch).toHaveBeenCalledTimes(1);
+    }
+  },
+);
 
 it.each([404, 502])(
   "handles a direct reference HTTP %i before paid edit dispatch",
@@ -1130,10 +1135,13 @@ it("returns re-upload guidance for an edit that rejects only the image field", a
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);
   const send = mock(async (): Promise<Response> =>
-    Response.json({
-      error: "Invalid request parameters",
-      details: { image: { _errors: ["Invalid image"] } },
-    }, { status: 400 }),
+    Response.json(
+      {
+        error: "Invalid request parameters",
+        details: { image: { _errors: ["Invalid image"] } },
+      },
+      { status: 400 },
+    ),
   );
   const result = await generateWithVenice({
     providerModel: "firered-image-edit",

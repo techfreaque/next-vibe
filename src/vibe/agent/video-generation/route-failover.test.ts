@@ -73,177 +73,188 @@ describe("same-model video route failover", () => {
       name: "keeps waiting without another submission when the provider job is active",
       status: "processing",
     },
-  ])("$name", async ({ status }) => {
-    agentEnv.MODELSLAB_DEV_API_KEY = "fixture-only";
-    const logger = createEndpointLogger(false, "en-US");
-    const error = spyOn(logger, "error").mockImplementation(() => undefined);
-    const info = spyOn(logger, "info").mockImplementation(() => undefined);
-    spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
-      success(undefined),
-    );
-    spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
-      ...(await envAvailability.getEnvAvailability()),
-      modelsLab: true,
-      openRouter: true,
-    });
-    const { t: tCredits } = creditsTranslation.scopedT("en-US");
-    spyOn(media, "checkMediaBalance").mockResolvedValue(
-      success({
-        tCredits,
-        holdId: "hold-video-failover",
-        releaseHold: async (): Promise<void> => undefined,
-      }),
-    );
-    const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-      success(undefined),
-    );
-    const fetchUrl = `${V7}/fetch/7001`;
-    const urls: string[] = [];
-    spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
-      Object.assign(
-        mock(async (input: RequestInfo | URL) => {
-          const url = String(input);
-          urls.push(url);
-          const replay = { headers: { "x-vibe-fixture-replay": "true" } };
-          if (url === fetchUrl) {
-            return Response.json(
-              {
-                id: 7001,
-                status,
-                ...(status === "failed" && {
-                  message: "Request failed, try new API call",
-                }),
-              },
-              replay,
-            );
-          }
-          if (url.startsWith(V7)) {
-            return Response.json(
-              { id: 7001, status: "processing", eta: 80, fetch_result: fetchUrl },
-              replay,
-            );
-          }
-          return new Response(new Uint8Array([0, 0, 0, 8]), { status: 200 });
+  ])(
+    "$name",
+    async ({ status }) => {
+      agentEnv.MODELSLAB_DEV_API_KEY = "fixture-only";
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
+        success(undefined),
+      );
+      spyOn(envAvailability, "getEnvAvailability").mockResolvedValue({
+        ...(await envAvailability.getEnvAvailability()),
+        modelsLab: true,
+        openRouter: true,
+      });
+      const { t: tCredits } = creditsTranslation.scopedT("en-US");
+      spyOn(media, "checkMediaBalance").mockResolvedValue(
+        success({
+          tCredits,
+          holdId: "hold-video-failover",
+          releaseHold: async (): Promise<void> => undefined,
         }),
-        { preconnect: fetch.preconnect },
-      ),
-    );
-    spyOn(storageIndex.getStorageAdapter(), "uploadFile").mockResolvedValue({
-      url: "/api/en-US/vibe/agent/chat/threads/files/t/clip.mp4",
-      fileId: "clip.mp4",
-      metadata: {
-        id: "clip.mp4",
-        filename: "clip.mp4",
-        originalFilename: "clip.mp4",
-        mimeType: "video/mp4",
-        size: 4,
-        uploadedAt: new Date(),
-        threadId: "t",
-      },
-    });
-    const openRouter = spyOn(
-      openRouterProvider,
-      "generateVideoWithOpenRouter",
-    ).mockResolvedValue(
-      success({
-        videoUrl: "https://example.test/hailuo.mp4",
-        videoBuffer: Buffer.from([0x00, 0x00, 0x00, 0x18]),
+      );
+      const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
+        success({ charged: 0 }),
+      );
+      const fetchUrl = `${V7}/fetch/7001`;
+      const urls: string[] = [];
+      spyOn(fixtureFetch, "createFixtureFetch").mockReturnValue(
+        Object.assign(
+          mock(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            urls.push(url);
+            const replay = { headers: { "x-vibe-fixture-replay": "true" } };
+            if (url === fetchUrl) {
+              return Response.json(
+                {
+                  id: 7001,
+                  status,
+                  ...(status === "failed" && {
+                    message: "Request failed, try new API call",
+                  }),
+                },
+                replay,
+              );
+            }
+            if (url.startsWith(V7)) {
+              return Response.json(
+                {
+                  id: 7001,
+                  status: "processing",
+                  eta: 80,
+                  fetch_result: fetchUrl,
+                },
+                replay,
+              );
+            }
+            return new Response(new Uint8Array([0, 0, 0, 8]), { status: 200 });
+          }),
+          { preconnect: fetch.preconnect },
+        ),
+      );
+      spyOn(storageIndex.getStorageAdapter(), "uploadFile").mockResolvedValue({
+        url: "/api/en-US/vibe/agent/chat/threads/files/t/clip.mp4",
+        fileId: "clip.mp4",
+        metadata: {
+          id: "clip.mp4",
+          filename: "clip.mp4",
+          originalFilename: "clip.mp4",
+          mimeType: "video/mp4",
+          size: 4,
+          uploadedAt: new Date(),
+          threadId: "t",
+        },
+      });
+      const openRouter = spyOn(
+        openRouterProvider,
+        "generateVideoWithOpenRouter",
+      ).mockResolvedValue(
+        success({
+          videoUrl: "https://example.test/hailuo.mp4",
+          videoBuffer: Buffer.from([0x00, 0x00, 0x00, 0x18]),
+          providerJobId: "or-video-1",
+        }),
+      );
+
+      const quoted = models.getVideoGenModelById(hailuo);
+      if (!quoted) {
+        expect.unreachable("Hailuo 2.3 T2V must be in the catalog");
+      }
+      const request = definition.POST.requestSchema.parse({
+        model: hailuo,
+        prompt: "Ocean waves at dusk",
+      });
+      const callerToolCallId = `video-route-failover-${status}`;
+      const result = await VideoGenerationRepository.generateVideo(
+        request,
+        {
+          isPublic: false,
+          id: "22222222-2222-4222-8222-222222222222",
+          leadId: "11111111-1111-4111-8111-111111111111",
+          roles: [UserPermissionRole.CUSTOMER],
+        },
+        "en-US",
+        logger,
+        scopedTranslation.scopedT("en-US").t,
+        { ...rootlessToolExecutionContext(), callerToolCallId },
+        Platform.NEXT_API,
+      );
+
+      // Both paths start exactly one ModelsLab job.
+      expect(
+        urls.filter((url) => url.startsWith(V7) && url !== fetchUrl),
+      ).toHaveLength(1);
+      if (status === "processing") {
+        expect(!result.success && pendingVideoJobId(result)).toBe("7001");
+        expect(openRouter).not.toHaveBeenCalled();
+        expect(deduct).not.toHaveBeenCalled();
+        expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
+          tool: "generate_video",
+          attempts: [{ provider: ApiProvider.MODELSLAB, requestId: "7001" }],
+        });
+        return;
+      }
+
+      expect(result.success, JSON.stringify(result)).toBe(true);
+      expect(openRouter).toHaveBeenCalledTimes(1);
+      expect(info).toHaveBeenCalledWith(
+        "[ModelsLab Video] Provider-side job failure, next route takes over",
+        expect.objectContaining({ outcome: "failover-to-next-route" }),
+      );
+      expect(error).toHaveBeenCalledWith(
+        "[VideoGen] Provider route failed - same model retried on the next route",
+        expect.objectContaining({
+          failedProvider: ApiProvider.MODELSLAB,
+          failoverProvider: ApiProvider.OPENROUTER,
+          failedJobs: [
+            expect.objectContaining({
+              provider: "ModelsLab",
+              stage: "poll",
+              status: "failed",
+              jobId: "7001",
+            }),
+          ],
+        }),
+      );
+      expect(info).toHaveBeenCalledWith(
+        "[VideoGen] Same-model failover route answered",
+        expect.objectContaining({
+          servingRoute: `${ApiProvider.OPENROUTER}:minimax/hailuo-2.3`,
+          recovered: true,
+        }),
+      );
+      expect(
+        error.mock.calls.some(
+          ([message]) => message === "[ModelsLab Video] Job terminal failure",
+        ),
+      ).toBe(false);
+      // The quoted price, recorded against the serving route.
+      expect(deduct).toHaveBeenCalledTimes(1);
+      expect(deduct.mock.calls[0]?.[1]).toBe(
+        models.resolveVideoRequest(quoted, request).creditCost,
+      );
+      expect(deduct.mock.calls[0]?.[6]).toMatchObject({
+        modelId: hailuo,
+        apiProvider: ApiProvider.OPENROUTER,
         providerJobId: "or-video-1",
-      }),
-    );
-
-    const quoted = models.getVideoGenModelById(hailuo);
-    if (!quoted) {
-      expect.unreachable("Hailuo 2.3 T2V must be in the catalog");
-    }
-    const request = definition.POST.requestSchema.parse({
-      model: hailuo,
-      prompt: "Ocean waves at dusk",
-    });
-    const callerToolCallId = `video-route-failover-${status}`;
-    const result = await VideoGenerationRepository.generateVideo(
-      request,
-      {
-        isPublic: false,
-        id: "22222222-2222-4222-8222-222222222222",
-        leadId: "11111111-1111-4111-8111-111111111111",
-        roles: [UserPermissionRole.CUSTOMER],
-      },
-      "en-US",
-      logger,
-      scopedTranslation.scopedT("en-US").t,
-      { ...rootlessToolExecutionContext(), callerToolCallId },
-      Platform.NEXT_API,
-    );
-
-    // Both paths start exactly one ModelsLab job.
-    expect(urls.filter((url) => url.startsWith(V7) && url !== fetchUrl)).toHaveLength(1);
-    if (status === "processing") {
-      expect(!result.success && pendingVideoJobId(result)).toBe("7001");
-      expect(openRouter).not.toHaveBeenCalled();
-      expect(deduct).not.toHaveBeenCalled();
+      });
       expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
         tool: "generate_video",
-        attempts: [{ provider: ApiProvider.MODELSLAB, requestId: "7001" }],
-      });
-      return;
-    }
-
-    expect(result.success, JSON.stringify(result)).toBe(true);
-    expect(openRouter).toHaveBeenCalledTimes(1);
-    expect(info).toHaveBeenCalledWith(
-      "[ModelsLab Video] Provider-side job failure, next route takes over",
-      expect.objectContaining({ outcome: "failover-to-next-route" }),
-    );
-    expect(error).toHaveBeenCalledWith(
-      "[VideoGen] Provider route failed - same model retried on the next route",
-      expect.objectContaining({
-        failedProvider: ApiProvider.MODELSLAB,
-        failoverProvider: ApiProvider.OPENROUTER,
-        failedJobs: [
-          expect.objectContaining({
-            provider: "ModelsLab",
-            stage: "poll",
-            status: "failed",
-            jobId: "7001",
-          }),
+        attempts: [
+          {
+            provider: ApiProvider.MODELSLAB,
+            requestId: "7001",
+            jobTiming: { pollCount: 1, initialEtaSeconds: 80 },
+          },
+          { provider: ApiProvider.OPENROUTER, requestId: "or-video-1" },
         ],
-      }),
-    );
-    expect(info).toHaveBeenCalledWith(
-      "[VideoGen] Same-model failover route answered",
-      expect.objectContaining({
-        servingRoute: `${ApiProvider.OPENROUTER}:minimax/hailuo-2.3`,
-        recovered: true,
-      }),
-    );
-    expect(
-      error.mock.calls.some(
-        ([message]) => message === "[ModelsLab Video] Job terminal failure",
-      ),
-    ).toBe(false);
-    // The quoted price, recorded against the serving route.
-    expect(deduct).toHaveBeenCalledTimes(1);
-    expect(deduct.mock.calls[0]?.[1]).toBe(
-      models.resolveVideoRequest(quoted, request).creditCost,
-    );
-    expect(deduct.mock.calls[0]?.[6]).toMatchObject({
-      modelId: hailuo,
-      apiProvider: ApiProvider.OPENROUTER,
-      providerJobId: "or-video-1",
-    });
-    expect(takeMediaToolTiming(callerToolCallId)).toMatchObject({
-      tool: "generate_video",
-      attempts: [
-        {
-          provider: ApiProvider.MODELSLAB,
-          requestId: "7001",
-          jobTiming: { pollCount: 1, initialEtaSeconds: 80 },
-        },
-        { provider: ApiProvider.OPENROUTER, requestId: "or-video-1" },
-      ],
-    });
-  }, 30_000);
+      });
+    },
+    30_000,
+  );
 
   it("fails Veo 3.1 Fast over to ModelsLab when AI/ML API restricts the account family", async () => {
     const logger = createEndpointLogger(false, "en-US");
@@ -266,7 +277,7 @@ describe("same-model video route failover", () => {
       }),
     );
     const deduct = spyOn(media, "deductMediaCredits").mockResolvedValue(
-      success(undefined),
+      success({ charged: 0 }),
     );
     spyOn(storageIndex.getStorageAdapter(), "uploadFile").mockResolvedValue({
       url: "/api/en-US/vibe/agent/chat/threads/files/t/veo.mp4",
@@ -331,7 +342,10 @@ describe("same-model video route failover", () => {
       "en-US",
       logger,
       scopedTranslation.scopedT("en-US").t,
-      { ...rootlessToolExecutionContext(), callerToolCallId: "veo-policy-failover" },
+      {
+        ...rootlessToolExecutionContext(),
+        callerToolCallId: "veo-policy-failover",
+      },
       Platform.NEXT_API,
     );
 

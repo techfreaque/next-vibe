@@ -1378,7 +1378,7 @@ export class ImageGenerationRepository {
           return success(
             {
               imageUrl: "",
-              creditCost: refusalCredits,
+              creditCost: deduction.data.charged,
               modelUsed: imageRoute.id,
               refusal: {
                 ...refusal,
@@ -1386,7 +1386,10 @@ export class ImageGenerationRepository {
                   .scopedT(locale)
                   .t("mediaRefusal.charged", {
                     provider,
-                    credits: formatMediaRefusalCredits(refusalCredits, locale),
+                    credits: formatMediaRefusalCredits(
+                      deduction.data.charged,
+                      locale,
+                    ),
                   }),
               },
             },
@@ -1658,7 +1661,7 @@ export class ImageGenerationRepository {
 
       return success({
         imageUrl,
-        creditCost: finalCreditCost,
+        creditCost: deductResult.data.charged,
         modelUsed: imageRoute.id,
         ...deliveredSize(dimensions),
       });
