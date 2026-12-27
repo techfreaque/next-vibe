@@ -289,6 +289,9 @@ export async function register(): Promise<void> {
   // The managed renderer gets this flag at runtime. Build workers do not
   // listen for uncaught exceptions or need the geo table.
   if (process.env["NEXT_MANUAL_SIG_HANDLE"] === "true") {
+    // Charges and cost rows an earlier process could not write settle now.
+    const { startKeptWrites } = await import("@/vibe/database/kept-writes");
+    startKeptWrites();
     // Next's console formatter may omit all frames. Persist the original error
     // through the monitor so the renderer's normal error handling still runs.
     process.on("uncaughtExceptionMonitor", (error, origin) => {

@@ -520,6 +520,8 @@ export class StreamingTTSHandler {
       this.chargeMeter.consumePendingCost(model.apiProvider),
       reservation?.holdId,
       reservation?.publicCapReservationId,
+      // The chunk is with the listener.
+      { id: crypto.randomUUID() },
     );
     if (deductResult.success) {
       await reservation?.releaseHold?.(true);

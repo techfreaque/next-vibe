@@ -16,7 +16,7 @@ import {
   CreditUsageChannel,
 } from "./usage-channel";
 
-interface LedgerUsageContext {
+export interface LedgerUsageContext {
   attribution?: CreditUsageAttribution;
   incognitoThreadId?: string;
 }
@@ -40,6 +40,18 @@ export function currentCreditUsageChannel():
 
 export function currentIncognitoThreadId(): string | undefined {
   return storage().getStore()?.incognitoThreadId;
+}
+
+/** The whole context of the current charge, to restore it for a later debit. */
+export function currentLedgerUsage(): LedgerUsageContext {
+  return storage().getStore() ?? {};
+}
+
+export function runWithLedgerUsage<T>(
+  context: LedgerUsageContext,
+  run: () => T,
+): T {
+  return storage().run(context, run);
 }
 
 export function runWithCreditUsageChannel<T>(

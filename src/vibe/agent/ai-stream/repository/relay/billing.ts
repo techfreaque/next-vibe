@@ -96,6 +96,7 @@ export async function settleInferenceRelay(params: {
       undefined,
       params.executionLoad,
       params.assistantMessageId,
+      { id: crypto.randomUUID() },
     );
     if (result.success) {
       return result.data.deducted ?? charge;

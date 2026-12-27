@@ -312,9 +312,13 @@ export async function deductAndEmitCredits(
     return 0;
   }
 
-  const deduct = (): ReturnType<
-    typeof CreditRepository.deductCreditsForFeature
-  > =>
+  // One id for both attempts: the first may have committed before it failed,
+  // and a charge both could not place is settled later under the same id.
+  const chargeId = crypto.randomUUID();
+  const firstAttemptAt = new Date();
+  const deduct = (
+    attemptedSince?: Date,
+  ): ReturnType<typeof CreditRepository.deductCreditsForFeature> =>
     params.type === "model"
       ? CreditRepository.deductCreditsForModelUsage(
           params.user,
@@ -336,6 +340,7 @@ export async function deductAndEmitCredits(
             w.runMessages.get(params.assistantMessageId)?.landed !== false
             ? params.assistantMessageId
             : undefined,
+          { id: chargeId, attemptedSince },
         )
       : CreditRepository.deductCreditsForFeature(
           params.user,
@@ -363,7 +368,7 @@ export async function deductAndEmitCredits(
     await new Promise<void>((resolve) => {
       setTimeout(resolve, BILLING_RETRY_DELAY_MS);
     });
-    deductResult = await deduct();
+    deductResult = await deduct(firstAttemptAt);
   }
 
   if (deductResult.success) {
@@ -452,7 +457,8 @@ export async function deductAndEmitCredits(
 
   // Fail closed: an unbilled turn must not become a free loop. The output
   // already streamed cannot be recalled, so stop the stream before any
-  // further billed step/tool and leave a full record for reconciliation.
+  // further billed step/tool. A model charge the database could not take is
+  // kept under `chargeId` and settled once it answers (kept-charge.ts).
   w.billingFailed = true;
   const missingAccount =
     deductResult.errorType.errorKey === ErrorResponseTypes.NOT_FOUND.errorKey;
@@ -462,6 +468,7 @@ export async function deductAndEmitCredits(
       : "[MessageDbWriter] Credit deduction failed after retry — stopping stream (fail closed)",
     {
       amount: params.amount,
+      ...(params.type === "model" && !missingAccount ? { chargeId } : {}),
       feature: params.feature,
       type: params.type,
       model: params.type === "model" ? params.model : (params.model ?? null),

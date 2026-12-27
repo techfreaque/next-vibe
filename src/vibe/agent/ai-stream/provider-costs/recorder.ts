@@ -5,10 +5,16 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, trackPendingDbWork } from "next-vibe/database";
+import {
+  keepWrite,
+  type KeptWrite,
+  type KeptWriteResult,
+} from "next-vibe/database/kept-writes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { ApiProvider } from "../../models/models";
 import {
@@ -42,7 +48,7 @@ export function attemptRow(
   record: Readonly<GenerationAttemptRecord>,
   random: () => number = Math.random,
   absorptionReason?: NewProviderGenerationAttempt["absorptionReason"],
-): NewProviderGenerationAttempt {
+): NewProviderGenerationAttempt & { id: string } {
   const costKnown = record.reportedCostUsd !== null;
   return {
     id: record.id,
@@ -71,6 +77,71 @@ export function attemptRow(
   };
 }
 
+type AttemptRow = NewProviderGenerationAttempt & { id: string };
+
+async function upsertAttempt(
+  row: AttemptRow,
+  /** A kept row never overwrites one whose end was already written. */
+  keptEarlier = false,
+): Promise<void> {
+  await db
+    .insert(providerGenerationAttempts)
+    .values(row)
+    .onConflictDoUpdate({
+      target: providerGenerationAttempts.id,
+      set: {
+        generationId: row.generationId,
+        upstreamProvider: row.upstreamProvider,
+        endedBy: row.endedBy,
+        finishReason: row.finishReason,
+        reportedCostUsd: row.reportedCostUsd,
+        providerCostUsd: row.providerCostUsd,
+        costSource: row.costSource,
+        lookupState: row.lookupState,
+        settledAt: row.settledAt,
+        // A job already known to be uncharged (settleRefusedJobSoon) keeps
+        // its early lookup when this write lands after it.
+        nextLookupAt: sql`case when ${providerGenerationAttempts.ledgered} = false then ${providerGenerationAttempts.nextLookupAt} else excluded.next_lookup_at end`,
+        endedAt: row.endedAt,
+      },
+      setWhere: keptEarlier
+        ? isNull(providerGenerationAttempts.endedAt)
+        : undefined,
+    });
+}
+
+const keptAttemptDates = z.object({
+  nextLookupAt: z.coerce.date(),
+  startedAt: z.coerce.date(),
+  endedAt: z.coerce.date().nullish(),
+  settledAt: z.coerce.date().nullish(),
+});
+// Written by this file and by nothing else.
+const keptAttempt = z.custom<
+  Omit<AttemptRow, keyof z.infer<typeof keptAttemptDates>>
+>((value) => typeof value === "object" && value !== null && "id" in value);
+
+/** Cost rows the database refused earlier (database/kept-writes.ts). */
+export async function writeKeptAttempt(
+  entry: KeptWrite,
+  logger: EndpointLogger,
+): Promise<KeptWriteResult> {
+  const row = {
+    ...keptAttempt.parse(entry.payload),
+    ...keptAttemptDates.parse(entry.payload),
+  };
+  try {
+    await upsertAttempt(row, true);
+    return "written";
+  } catch (error) {
+    logger.warn("[ProviderCosts] A kept cost row is still waiting", {
+      attemptId: entry.id,
+      error: parseError(error).message,
+    });
+    return "unavailable";
+  }
+}
+
 export function createDbGenerationAttemptRecorder(
   logger: EndpointLogger,
   absorptionReason?: NewProviderGenerationAttempt["absorptionReason"],
@@ -81,27 +152,7 @@ export function createDbGenerationAttemptRecorder(
   ): Promise<void> => {
     const row = attemptRow(record, Math.random, absorptionReason);
     try {
-      await db
-        .insert(providerGenerationAttempts)
-        .values(row)
-        .onConflictDoUpdate({
-          target: providerGenerationAttempts.id,
-          set: {
-            generationId: row.generationId,
-            upstreamProvider: row.upstreamProvider,
-            endedBy: row.endedBy,
-            finishReason: row.finishReason,
-            reportedCostUsd: row.reportedCostUsd,
-            providerCostUsd: row.providerCostUsd,
-            costSource: row.costSource,
-            lookupState: row.lookupState,
-            settledAt: row.settledAt,
-            // A job already known to be uncharged (settleRefusedJobSoon) keeps
-            // its early lookup when this write lands after it.
-            nextLookupAt: sql`case when ${providerGenerationAttempts.ledgered} = false then ${providerGenerationAttempts.nextLookupAt} else excluded.next_lookup_at end`,
-            endedAt: row.endedAt,
-          },
-        });
+      await upsertAttempt(row);
     } catch (error) {
       logger.error(
         "[ProviderCosts] Failed to record an OpenRouter generation attempt",
@@ -112,6 +163,12 @@ export function createDbGenerationAttemptRecorder(
           httpStatus: record.httpStatus,
           endedBy: record.endedBy,
           reportedCostUsd: record.reportedCostUsd,
+          kept: keepWrite(
+            "provider-attempt",
+            row.id,
+            JSON.stringify(row),
+            logger,
+          ),
           error: parseError(error).message,
         },
       );
@@ -219,37 +276,38 @@ export async function recordAbsorbedProviderCharge(
     return;
   }
   const now = new Date();
+  const row: AttemptRow = {
+    id: crypto.randomUUID(),
+    apiProvider: charge.apiProvider,
+    generationId: charge.providerJobId,
+    modelId: charge.modelId,
+    providerModel: charge.providerModel,
+    httpStatus: charge.httpStatus,
+    endedBy: charge.endedBy ?? "http-error",
+    finishReason: charge.finishReason ?? null,
+    threadId: charge.threadId,
+    messageId: charge.messageId,
+    providerCostUsd: charge.costUsd,
+    costSource: charge.costSource ?? "catalog-price",
+    lastLookupFailure: charge.failure,
+    ...(charge.deferLedgerCheck
+      ? {
+          lookupState: "pending" as const,
+          ledgered: null,
+          nextLookupAt: firstLookupAt(now),
+          settledAt: null,
+        }
+      : {
+          lookupState: "settled" as const,
+          ledgered: false,
+          nextLookupAt: now,
+          settledAt: now,
+        }),
+    startedAt: charge.startedAt,
+    endedAt: now,
+  };
   try {
-    await db.insert(providerGenerationAttempts).values({
-      id: crypto.randomUUID(),
-      apiProvider: charge.apiProvider,
-      generationId: charge.providerJobId,
-      modelId: charge.modelId,
-      providerModel: charge.providerModel,
-      httpStatus: charge.httpStatus,
-      endedBy: charge.endedBy ?? "http-error",
-      finishReason: charge.finishReason ?? null,
-      threadId: charge.threadId,
-      messageId: charge.messageId,
-      providerCostUsd: charge.costUsd,
-      costSource: charge.costSource ?? "catalog-price",
-      lastLookupFailure: charge.failure,
-      ...(charge.deferLedgerCheck
-        ? {
-            lookupState: "pending" as const,
-            ledgered: null,
-            nextLookupAt: firstLookupAt(now),
-            settledAt: null,
-          }
-        : {
-            lookupState: "settled" as const,
-            ledgered: false,
-            nextLookupAt: now,
-            settledAt: now,
-          }),
-      startedAt: charge.startedAt,
-      endedAt: now,
-    });
+    await db.insert(providerGenerationAttempts).values(row);
   } catch (error) {
     logger.error(
       "[ProviderCosts] Failed to record an absorbed provider charge",
@@ -258,6 +316,12 @@ export async function recordAbsorbedProviderCharge(
         modelId: charge.modelId,
         providerJobId: charge.providerJobId,
         costUsd: charge.costUsd,
+        kept: keepWrite(
+          "provider-attempt",
+          row.id,
+          JSON.stringify(row),
+          logger,
+        ),
         error: parseError(error).message,
       },
     );

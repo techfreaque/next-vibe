@@ -1030,6 +1030,9 @@ async function bill(params: {
     params.holdIds,
     undefined,
     params.capId,
+    undefined,
+    undefined,
+    { id: crypto.randomUUID() },
   );
   if (!deducted.success) {
     logger.error(
@@ -1124,6 +1127,9 @@ async function billCutOffEstimate(params: {
     params.holdIds,
     undefined,
     params.capId,
+    undefined,
+    undefined,
+    { id: crypto.randomUUID() },
   );
   if (!deducted.success) {
     logger.error(`[${params.logTag}] Credit deduction failed after cut-off`, {

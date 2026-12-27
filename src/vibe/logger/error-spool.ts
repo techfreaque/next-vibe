@@ -55,23 +55,28 @@ interface ErrorSpool {
   close(): void;
 }
 
-export function openErrorSpool(directory: string): ErrorSpool {
+/** Open (or create) an owner-only SQLite file in WAL mode, on Bun or Node. */
+export function openLocalSqlite(
+  directory: string,
+  file: string,
+): NodeSqlite.DatabaseSync | BunSqlite.Database {
   mkdirSync(directory, { recursive: true, mode: 0o700 });
-  const path = join(directory, "events.sqlite");
+  const path = join(directory, file);
   closeSync(openSync(path, "a", 0o600));
   // Resolve the runtime's SQLite driver without webpack treating it as an app import.
   const loadBuiltin: LoadSqliteBuiltin = process
     .getBuiltinModule("node:module")
     .createRequire(join(process.cwd(), "package.json"));
-  const open = (): NodeSqlite.DatabaseSync | BunSqlite.Database => {
-    if (process.versions.bun) {
-      const { Database }: typeof BunSqlite = loadBuiltin("bun:sqlite");
-      return new Database(path, { strict: true });
-    }
-    const { DatabaseSync }: typeof NodeSqlite = loadBuiltin("node:sqlite");
-    return new DatabaseSync(path);
-  };
-  const db = open();
+  if (process.versions.bun) {
+    const { Database }: typeof BunSqlite = loadBuiltin("bun:sqlite");
+    return new Database(path, { strict: true });
+  }
+  const { DatabaseSync }: typeof NodeSqlite = loadBuiltin("node:sqlite");
+  return new DatabaseSync(path);
+}
+
+export function openErrorSpool(directory: string): ErrorSpool {
+  const db = openLocalSqlite(directory, "events.sqlite");
   let ready = false;
   try {
     db.exec("PRAGMA busy_timeout=1000");

@@ -257,6 +257,11 @@ interface UsageChargeMetadata
   cost: number;
   /** Listed credits the pool could not cover, repeated on each row of the charge. */
   uncollectedCredits?: number;
+  /**
+   * ISO time of the debit when the database was away at delivery. The row's
+   * createdAt is the delivery (kept-charge.ts).
+   */
+  bookedLateAt?: string;
   /** This row's share of the supplier cost absorbed by the platform. */
   absorbedCostUsd?: number;
   /** Reported USD, or the full reported plus catalog-priced cost for Venice. */

@@ -46,6 +46,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
   not,
   or,
   sql,
@@ -71,6 +72,10 @@ import {
   rawPool,
   trackPendingDbWork,
 } from "next-vibe/database";
+import {
+  dropKeptWrite,
+  type KeptWriteResult,
+} from "next-vibe/database/kept-writes";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
   leadLeadLinks,
@@ -234,7 +239,12 @@ import {
   sourceCondition,
   usageKindCondition,
 } from "./history/filters";
-import type { CreditsT } from "./i18n";
+import { type CreditsT, scopedTranslation as ledgerTranslation } from "./i18n";
+import {
+  type DeliveredCharge,
+  keepCharge,
+  type KeptCharge,
+} from "./kept-charge";
 import {
   monthlyFreeUsageCredits,
   monthlyFreeUsageTotal,
@@ -287,6 +297,21 @@ export interface CreditPool {
   poolId: string;
   poolType: string;
   relatedFreePool?: RelatedFreePool;
+}
+
+/**
+ * How far before the failure a repeated charge looks for its own rows: a
+ * commit whose answer got lost can be older than the error, and the app and
+ * database clocks differ. The charge id decides, this only bounds the scan.
+ */
+const KEPT_CHARGE_LOOKBACK_MS = 15 * 60_000;
+
+/** The ledger could not be read or written; every refusal has its own type. */
+function isStorageFailure(failure: ErrorResponseType): boolean {
+  return (
+    failure.errorType.errorKey === ErrorResponseTypes.INTERNAL_ERROR.errorKey ||
+    failure.errorType.errorKey === ErrorResponseTypes.DATABASE_ERROR.errorKey
+  );
 }
 
 /** Stable key of a pool for free-tier reservations (same in gate and deduction). */
@@ -4224,6 +4249,10 @@ export class CreditRepository {
     publicCapReservationId?: string | null,
     executionLoad?: UsageExecutionLoad,
     assistantMessageId?: string,
+    /** An earlier attempt of this charge may have committed since then. */
+    attemptedSince?: Date,
+    /** Booked late: the rows carry the delivery's date and are marked. */
+    deliveredAt?: Date,
   ): Promise<ResponseType<DeductCreditsResult>> {
     // Round amount to 6 decimal places to avoid floating point precision artifacts
     const roundedAmount = toLedgerCredits(amount);
@@ -4483,6 +4512,36 @@ export class CreditRepository {
             replayed: true,
           });
         }
+        if (attemptedSince) {
+          // The pool lock above serializes every attempt of one charge.
+          const [landed] = await tx
+            .select({
+              deducted: sql<string>`coalesce(-sum(${creditTransactions.amount}), 0)`,
+              rows: sql<string>`count(*)`,
+            })
+            .from(creditTransactions)
+            .where(
+              and(
+                inArray(
+                  creditTransactions.walletId,
+                  walletsForDeduction.map((wallet) => wallet.id),
+                ),
+                gte(
+                  creditTransactions.createdAt,
+                  new Date(attemptedSince.getTime() - KEPT_CHARGE_LOOKBACK_MS),
+                ),
+                eq(creditTransactions.messageId, messageId),
+              ),
+            );
+          if (Number(landed?.rows ?? 0) > 0) {
+            const deducted = roundHoldCredits(Number(landed.deducted));
+            return success({
+              deducted,
+              partial: deducted < amount,
+              replayed: true,
+            });
+          }
+        }
         const settlingHoldIds = walletRun
           ? [...new Set([...walletRun.holdIds, ...(holdIds ?? [])])]
           : holdIds;
@@ -4653,6 +4712,7 @@ export class CreditRepository {
         ): Promise<void> => {
           const insert = tx.insert(creditTransactions).values({
             ...row,
+            ...(deliveredAt ? { createdAt: deliveredAt } : {}),
             assistantMessageId,
             providerJobId: row.providerJobId ?? primaryProviderJobId,
             metadata: {
@@ -4661,6 +4721,9 @@ export class CreditRepository {
               ...(incognitoThreadId ? { threadId: incognitoThreadId } : {}),
               ...ledgerCost,
               ...pendingTokens,
+              ...(deliveredAt
+                ? { bookedLateAt: new Date().toISOString() }
+                : {}),
               // Keep each request's quota receipt once across split debits.
               gabQuotaCredits:
                 invoiceRows.length === 0
@@ -6719,6 +6782,7 @@ export class CreditRepository {
     upstreamCost?: UsageUpstreamCost,
     holdId?: string,
     publicCapReservationId?: string | null,
+    delivered?: DeliveredCharge,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0 && !isOwnerMetered(user)) {
       logger.debug("Skipping TTS credit deduction - zero cost", { cost });
@@ -6726,7 +6790,8 @@ export class CreditRepository {
     }
 
     try {
-      const creditMessageId = crypto.randomUUID();
+      const startedAt = new Date();
+      const creditMessageId = delivered?.id ?? crypto.randomUUID();
       let identifier: CreditIdentifier;
 
       if (user.isPublic && user.leadId) {
@@ -6765,9 +6830,36 @@ export class CreditRepository {
         holdId ? [holdId] : undefined,
         undefined,
         publicCapReservationId,
+        undefined,
+        undefined,
+        delivered?.attemptedSince,
       );
 
       if (!result.success) {
+        if (delivered && isStorageFailure(result)) {
+          CreditRepository.keepDelivered(
+            delivered,
+            {
+              user,
+              locale,
+              cost,
+              modelId: attribution?.modelId,
+              feature: CreditFeature.TEXT_TO_SPEECH,
+              upstreamCost,
+              apiProvider: attribution?.apiProvider,
+              providerJob: attribution
+                ? {
+                    providerJobId: attribution.providerJobId,
+                    providerJobIds: attribution.providerJobIds,
+                  }
+                : undefined,
+              publicCapReservationId,
+            },
+            logger,
+            startedAt,
+          );
+          return result;
+        }
         if (
           result.errorType.errorKey ===
             ErrorResponseTypes.PAYMENT_REQUIRED.errorKey ||
@@ -6907,6 +6999,139 @@ export class CreditRepository {
     }
   }
 
+  private static keepDelivered(
+    delivered: DeliveredCharge,
+    charge: KeptCharge,
+    logger: EndpointLogger,
+    deliveredAt: Date,
+  ): void {
+    const kept = keepCharge(delivered.id, charge, logger, deliveredAt);
+    logger.error(
+      "Delivered usage not charged yet: the ledger was unavailable",
+      {
+        chargeId: delivered.id,
+        cost: charge.cost,
+        model: charge.modelId ?? null,
+        feature: charge.feature ?? null,
+        kept,
+      },
+    );
+  }
+
+  /**
+   * A kept charge that is too old to book: the reader is not charged, the
+   * error names the amount. A first attempt that did commit is no loss.
+   */
+  static async reportUnbookedCharge(
+    delivered: { id: string; deliveredAt: Date },
+    charge: KeptCharge,
+    logger: EndpointLogger,
+  ): Promise<KeptWriteResult> {
+    try {
+      const at = delivered.deliveredAt.getTime();
+      const [landed] = await db
+        .select({ id: creditTransactions.id })
+        .from(creditTransactions)
+        .where(
+          and(
+            eq(creditTransactions.type, CreditTransactionType.USAGE),
+            gte(
+              creditTransactions.createdAt,
+              new Date(at - KEPT_CHARGE_LOOKBACK_MS),
+            ),
+            lte(
+              creditTransactions.createdAt,
+              new Date(at + KEPT_CHARGE_LOOKBACK_MS),
+            ),
+            eq(creditTransactions.messageId, delivered.id),
+          ),
+        )
+        .limit(1);
+      if (landed) {
+        return "written";
+      }
+    } catch (error) {
+      logger.warn("Kept charge could not be looked up", {
+        chargeId: delivered.id,
+        error: parseError(error).message,
+      });
+      return "unavailable";
+    }
+    logger.error(
+      "Delivered usage never charged: the ledger was away too long",
+      {
+        chargeId: delivered.id,
+        credits: charge.cost,
+        model: charge.modelId ?? null,
+        feature: charge.feature ?? null,
+        upstreamCostUsd: charge.upstreamCost?.upstreamCostUsd ?? null,
+        deliveredAt: delivered.deliveredAt.toISOString(),
+      },
+    );
+    return "refused";
+  }
+
+  /** Debit a charge kept through a database failure, exactly once. */
+  static async settleKeptCharge(
+    delivered: DeliveredCharge,
+    charge: KeptCharge,
+    logger: EndpointLogger,
+  ): Promise<KeptWriteResult> {
+    const identifier = CreditRepository.identifierForUser(charge.user);
+    if (!identifier) {
+      logger.error("Kept charge names no wallet owner", {
+        chargeId: delivered.id,
+        cost: charge.cost,
+      });
+      return "refused";
+    }
+    const { t } = ledgerTranslation.scopedT(charge.locale);
+    const result = await CreditRepository.deductCredits(
+      charge.user,
+      identifier,
+      charge.cost,
+      charge.modelId,
+      charge.feature,
+      delivered.id,
+      logger,
+      t,
+      charge.locale,
+      true,
+      charge.upstreamCost,
+      charge.apiProvider,
+      charge.tokenUsage,
+      charge.providerJob,
+      undefined,
+      undefined,
+      charge.publicCapReservationId,
+      charge.executionLoad,
+      charge.assistantMessageId,
+      delivered.attemptedSince,
+      delivered.deliveredAt,
+    );
+    if (result.success) {
+      if (!isOwnerMetered(charge.user, charge.executionLoad)) {
+        CreditRepository.emitBalanceUpdate(
+          charge.user,
+          logger,
+          t,
+          charge.locale,
+        );
+      }
+      return "written";
+    }
+    if (isStorageFailure(result)) {
+      return "unavailable";
+    }
+    logger.error("Kept charge refused by the ledger", {
+      chargeId: delivered.id,
+      cost: charge.cost,
+      model: charge.modelId ?? null,
+      errorType: result.errorType.errorKey,
+    });
+    return "refused";
+  }
+
   /**
    * Deduct credits for model usage with partial deduction allowed
    * If full amount cannot be deducted, deducts what's available (to 0) and returns success
@@ -6941,6 +7166,11 @@ export class CreditRepository {
     publicCapReservationId?: string | null,
     executionLoad?: UsageExecutionLoad,
     assistantMessageId?: string,
+    /**
+     * The answer was delivered: a database that cannot take the debit now gets
+     * it later (kept-charge.ts). A native run has its own recovery.
+     */
+    delivered?: DeliveredCharge,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0 && !nativeRun && !isOwnerMetered(user, executionLoad)) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
@@ -6952,7 +7182,9 @@ export class CreditRepository {
     }
 
     try {
-      const creditMessageId = nativeRun?.runId ?? crypto.randomUUID();
+      const startedAt = new Date();
+      const creditMessageId =
+        nativeRun?.runId ?? delivered?.id ?? crypto.randomUUID();
       const identifier = CreditRepository.identifierForUser(user);
       if (!identifier) {
         logger.error("No identifier for credit deduction", { model, cost });
@@ -7016,6 +7248,7 @@ export class CreditRepository {
         publicCapReservationId,
         executionLoad,
         assistantMessageId,
+        nativeRun ? undefined : delivered?.attemptedSince,
       );
 
       if (!result.success) {
@@ -7026,6 +7259,29 @@ export class CreditRepository {
           result.errorType.errorKey === ErrorResponseTypes.NOT_FOUND.errorKey ||
           creditPolicyReason(result.errorType.errorKey)
         ) {
+          return result;
+        }
+        if (isStorageFailure(result)) {
+          if (delivered && !nativeRun) {
+            CreditRepository.keepDelivered(
+              delivered,
+              {
+                user,
+                locale,
+                cost,
+                modelId: model,
+                upstreamCost,
+                apiProvider,
+                tokenUsage,
+                providerJob,
+                publicCapReservationId,
+                executionLoad,
+                assistantMessageId,
+              },
+              logger,
+              startedAt,
+            );
+          }
           return result;
         }
         // deductCredits has several silent fail paths (invalid amount, missing
@@ -7067,6 +7323,9 @@ export class CreditRepository {
         if (!isOwnerMetered(user, executionLoad)) {
           CreditRepository.emitBalanceUpdate(user, logger, t, locale);
         }
+      }
+      if (delivered?.attemptedSince) {
+        dropKeptWrite("credit-charge", delivered.id, logger);
       }
       return success({
         messageId: creditMessageId,

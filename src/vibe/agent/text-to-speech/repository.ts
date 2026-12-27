@@ -27,6 +27,7 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { UsageAttribution, UsageUpstreamCost } from "@/credits/db";
+import type { DeliveredCharge } from "@/credits/kept-charge";
 import { CreditRepository } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
@@ -433,10 +434,10 @@ export class TextToSpeechRepository {
       const settledReservation = reservation;
       // Bill the real upstream charge when the provider reported one,
       // otherwise the voice's own per-character rate. Same markup either way.
-      const bill = async ({
-        providerCostUsd,
-        unpricedCharacters,
-      }: TtsReportedCost): Promise<ResponseType<{ credits: number }>> => {
+      const bill = async (
+        { providerCostUsd, unpricedCharacters }: TtsReportedCost,
+        delivered?: DeliveredCharge,
+      ): Promise<ResponseType<{ credits: number }>> => {
         const actualCredits = calculateTtsCharge(
           modelOption,
           characterCount,
@@ -469,6 +470,7 @@ export class TextToSpeechRepository {
             providerCostUsd,
             unpricedCharacters,
           ),
+          delivered,
         });
       };
 
@@ -568,6 +570,8 @@ export class TextToSpeechRepository {
     characterCount: number;
     attribution: UsageAttribution;
     upstreamCost: UsageUpstreamCost | undefined;
+    /** Set when the audio is already with the listener. */
+    delivered?: DeliveredCharge;
   }): Promise<ResponseType<{ credits: number }>> {
     const { logger, t, reservation, credits, characterCount } = params;
     logger.debug("[TTS] Billing TTS request", {
@@ -586,6 +590,7 @@ export class TextToSpeechRepository {
       params.upstreamCost,
       reservation.holdId,
       reservation.publicCapReservationId,
+      params.delivered,
     );
     if (!deductResult.success) {
       logger.error("[TTS] Failed to deduct credits", {
@@ -611,7 +616,10 @@ export class TextToSpeechRepository {
   /** Bill once the provider's receipt is written; the audio is on its way. */
   private static settleLater(params: {
     readCost: () => Promise<TtsReportedCost>;
-    bill: (cost: TtsReportedCost) => Promise<ResponseType<{ credits: number }>>;
+    bill: (
+      cost: TtsReportedCost,
+      delivered: DeliveredCharge,
+    ) => Promise<ResponseType<{ credits: number }>>;
     reservation: MediaBalanceCheckResult;
     callbacks: StudioRunCallbacks;
     logger: EndpointLogger;
@@ -621,7 +629,9 @@ export class TextToSpeechRepository {
     billAfterDelivery(async () => {
       let credits: number | null = null;
       try {
-        const billed = await params.bill(await params.readCost());
+        const billed = await params.bill(await params.readCost(), {
+          id: crypto.randomUUID(),
+        });
         credits = billed.success ? billed.data.credits : null;
       } finally {
         settled.resolve(credits);
@@ -752,9 +762,10 @@ export class TextToSpeechRepository {
       if (providerJobId) {
         callbacks.recordProviderJobId?.(providerJobId);
       }
-      const bill = ({
-        providerCostUsd,
-      }: TtsReportedCost): Promise<ResponseType<{ credits: number }>> =>
+      const bill = (
+        { providerCostUsd }: TtsReportedCost,
+        delivered?: DeliveredCharge,
+      ): Promise<ResponseType<{ credits: number }>> =>
         TextToSpeechRepository.settle({
           user,
           locale,
@@ -773,6 +784,7 @@ export class TextToSpeechRepository {
             characterCount,
             providerCostUsd,
           ),
+          delivered,
         });
       let creditCost: number | undefined;
       if (readCost) {

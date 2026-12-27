@@ -337,7 +337,8 @@ let replayTimer: ReturnType<typeof setInterval> | undefined;
 let nextAttempt = 0;
 const REPLAY_INTERVAL = 30_000;
 
-function spoolDirectory(): string {
+/** Per-database directory on the volume that outlives the container. */
+export function spoolDirectory(): string {
   const directory = process.env["VIBE_ERROR_SPOOL_DIR"];
   if (directory) {
     return directory;
