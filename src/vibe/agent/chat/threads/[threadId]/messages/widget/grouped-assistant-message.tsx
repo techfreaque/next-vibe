@@ -1,10 +1,13 @@
 "use client";
 import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
-import { OwnerUsageFooter } from "next-vibe/agent/usage-meter/footer";
+import {
+  formatOwnerUsage,
+  OwnerUsageFooter,
+  usageFooterSources,
+} from "next-vibe/agent/usage-meter/footer";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Audio } from "next-vibe/ui/components/audio";
@@ -59,6 +62,7 @@ import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-param
 import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { scopedTranslation } from "../i18n";
+import { showsOwnerMetering, showsTurnCost } from "../usage-visibility";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { RemovedAttachments } from "./attachment-moderation";
 import { CompactingMessage } from "./compacting-message";
@@ -1097,17 +1101,25 @@ const MessageActionsWrapper = memo(function MessageActionsWrapper({
     ).then(setContentText);
   }, [isGroupStreaming, allMessages, locale, logger, user]);
 
-  const ownerUsage =
-    !user.isPublic &&
-    user.roles.includes(UserPermissionRole.ADMIN) &&
-    allMessages.some(
-      (message) => Object.keys(message.metadata?.usageMeter ?? {}).length > 0,
-    );
+  // The owner's metered receipt (never charged, only measured). The server
+  // sends it only to the owner of a non-shared thread; the root check keeps a
+  // public or shared view clean even from a cached private copy.
+  const ownerUsage = useMemo(
+    () =>
+      showsOwnerMetering(rootFolderId, user)
+        ? formatOwnerUsage(usageFooterSources(allMessages), locale)
+        : null,
+    [rootFolderId, user, allMessages, locale],
+  );
+
+  const costVisible = allMessages.some((message) =>
+    showsTurnCost(rootFolderId, message.authorId, user),
+  );
 
   // Use server-computed credit cost when available (correctly accounts for cache pricing).
   // Fall back to client-side calculation for older persisted messages that pre-date this feature.
   const creditCost = useMemo(() => {
-    if (ownerUsage) {
+    if (ownerUsage || !costVisible) {
       return null;
     }
     if (serverCreditCost !== null) {
@@ -1133,6 +1145,7 @@ const MessageActionsWrapper = memo(function MessageActionsWrapper({
     }
   }, [
     ownerUsage,
+    costVisible,
     serverCreditCost,
     model,
     promptTokens,
@@ -1432,8 +1445,15 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
           )}
         </Div>
 
-        {!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN) && (
-          <OwnerUsageFooter messages={allMessages} locale={locale} />
+        {/* Read-only demos render no action row, so the receipt stands
+            alone, inset like the message text. Everywhere else it is part of
+            the action row's metadata. */}
+        {hideActions && showsOwnerMetering(rootFolderId, user) && (
+          <OwnerUsageFooter
+            messages={allMessages}
+            locale={locale}
+            className="pl-2"
+          />
         )}
         {!hideActions && (
           <Div className="h-10 sm:h-8 flex items-center">

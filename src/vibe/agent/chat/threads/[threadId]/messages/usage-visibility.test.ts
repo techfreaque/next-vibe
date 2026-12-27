@@ -39,6 +39,7 @@ import {
   informativeUsageChannel,
   redactMessageForViewer,
   showsOwnerMetering,
+  showsTurnCost,
   stripPrivateMetadataFromWire,
   usageViewSurface,
 } from "./usage-visibility";
@@ -154,6 +155,31 @@ it("shows the receipt to the owner of a private thread only", () => {
   }
 });
 
+it("shows what a turn cost to the person who paid for it only", () => {
+  const row = { ...assistantRow(), metadata: { promptTokens: 100, creditCost: 7.3 } };
+  const cost = (
+    rootFolderId: DefaultFolderId,
+    userId: string | null,
+    viewer: JwtPayloadType,
+  ): number | undefined =>
+    redactMessageForViewer(row, { rootFolderId, userId }, viewer).metadata
+      ?.creditCost;
+
+  expect(cost(DefaultFolderId.PRIVATE, ownerId, owner)).toBe(7.3);
+  expect(cost(DefaultFolderId.PRIVATE, ownerId, reader)).toBeUndefined();
+  for (const root of [DefaultFolderId.PUBLIC, DefaultFolderId.SHARED]) {
+    expect(cost(root, ownerId, owner)).toBe(7.3);
+    expect(cost(root, ownerId, reader)).toBeUndefined();
+    expect(cost(root, ownerId, guest)).toBeUndefined();
+    // Asked in someone else's thread: the asker paid, not the thread owner.
+    expect(cost(root, reader.isPublic ? null : reader.id, owner)).toBe(7.3);
+    expect(showsTurnCost(root, ownerId, reader)).toBe(false);
+    expect(showsTurnCost(root, null, guest)).toBe(false);
+  }
+  // A guest's own incognito chat keeps its cost.
+  expect(showsTurnCost(DefaultFolderId.INCOGNITO, null, guest)).toBe(true);
+});
+
 it("strips the receipt from live events on a shared channel", () => {
   const stripped = stripPrivateMetadataFromWire({
     messages: [
@@ -213,6 +239,7 @@ it("names the channel only when it differs from the surface being read", () => {
 
   // A chat turn in a chat window says nothing new.
   expect(informativeUsageChannel(CreditUsageChannel.WEB, chat)).toBeNull();
+  expect(informativeUsageChannel(CreditUsageChannel.GUEST, chat)).toBeNull();
   expect(informativeUsageChannel(CreditUsageChannel.NATIVE, chat)).toBeNull();
   expect(informativeUsageChannel(CreditUsageChannel.INCOGNITO, chat)).toBeNull();
   expect(informativeUsageChannel(CreditUsageChannel.UNKNOWN, chat)).toBeNull();

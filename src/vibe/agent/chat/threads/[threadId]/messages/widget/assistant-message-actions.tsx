@@ -1,4 +1,8 @@
 "use client";
+import {
+  OwnerUsageStat,
+  type OwnerUsageSummary,
+} from "next-vibe/agent/usage-meter/footer";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -24,14 +28,12 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetItem,
   useWidgetNavigation,
+  useWidgetPlatform,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import React from "react";
 
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
-import {
-  CreditUsageChannel,
-  type CreditUsageChannelValue,
-} from "@/credits/usage-channel";
+import type { CreditUsageChannelValue } from "@/credits/usage-channel";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { mayStreamInRoot } from "../../../../../ai-stream/guest-stream-roots";
@@ -45,9 +47,11 @@ import { useTTSAudio } from "../../../../../text-to-speech/hooks";
 import type { TtsModelId } from "../../../../../text-to-speech/models";
 import { useReadAloudEstimate } from "../../../../../text-to-speech/voices/hooks";
 import { MessageReportAction } from "../../report/message-report-action";
+import { messagesUseResourceChannel } from "../constants";
 import type messagesDefinition from "../definition";
 import { removeMessage } from "../hooks/update-messages";
 import { scopedTranslation } from "../i18n";
+import { informativeUsageChannel, usageViewSurface } from "../usage-visibility";
 import { RemoveAttachmentAction } from "./attachment-moderation";
 import { CopyButton } from "./copy-button";
 import { useMessageGroupName } from "./embedded-context";
@@ -73,7 +77,8 @@ interface AssistantMessageActionsProps {
   streamingTime: number | null;
   creditCost: number | null;
   includesEarlierTurns?: boolean;
-  ownerUsage?: boolean;
+  /** The owner's metered receipt; null for everyone else. */
+  ownerUsage: OwnerUsageSummary | null;
   usageChannel?: typeof CreditUsageChannelValue;
   /** Hide TTS and interactive buttons. Used for read-only demos. */
   readOnly: boolean;
@@ -134,6 +139,10 @@ export function AssistantMessageActions({
   const isTouch = useTouchDevice();
   const { groupHover } = useMessageGroupName();
   const { push: navigate } = useWidgetNavigation();
+  const channelLabel = informativeUsageChannel(
+    usageChannel,
+    usageViewSurface(useWidgetPlatform()),
+  );
 
   // Check if this message is currently streaming
   const liveMessage = useWidgetItem<typeof messagesDefinition.GET>()(
@@ -201,7 +210,8 @@ export function AssistantMessageActions({
   return (
     <Div
       className={cn(
-        "flex items-center gap-1",
+        // Phones: no gaps, so buttons and stats share one line.
+        "flex items-center gap-0 sm:gap-1 min-w-0 max-w-full",
         "transition-opacity duration-150",
         // Touch devices: always visible but slightly transparent
         // Pointer devices: hidden until hover
@@ -337,16 +347,20 @@ export function AssistantMessageActions({
       )}
 
       {/* Stats - right-aligned: credits + tokens inline, details in hover popovers */}
-      {(ownerUsage ||
+      {(ownerUsage !== null ||
+        channelLabel !== null ||
         (creditCost !== null && creditCost !== undefined) ||
         (promptTokens !== null && promptTokens !== undefined) ||
         (completionTokens !== null && completionTokens !== undefined)) && (
         <StatsBar
           locale={locale}
           creditCost={creditCost ?? null}
+          crowded={
+            rootFolderId !== null && messagesUseResourceChannel(rootFolderId)
+          }
           includesEarlierTurns={includesEarlierTurns}
           ownerUsage={ownerUsage}
-          usageChannel={usageChannel}
+          channelLabel={channelLabel}
           promptTokens={promptTokens ?? null}
           completionTokens={completionTokens ?? null}
           cachedInputTokens={cachedInputTokens ?? null}
@@ -361,12 +375,13 @@ export function AssistantMessageActions({
   );
 }
 
-function StatsBar({
+export function StatsBar({
   locale,
   creditCost,
+  crowded,
   includesEarlierTurns,
   ownerUsage,
-  usageChannel,
+  channelLabel,
   promptTokens,
   completionTokens,
   cachedInputTokens,
@@ -378,9 +393,12 @@ function StatsBar({
 }: {
   locale: CountryLanguage;
   creditCost: number | null;
+  /** Public and shared rows carry one more button (Report). */
+  crowded: boolean;
   includesEarlierTurns?: boolean;
-  ownerUsage?: boolean;
-  usageChannel?: typeof CreditUsageChannelValue;
+  ownerUsage: OwnerUsageSummary | null;
+  /** Already filtered by informativeUsageChannel: null when it adds nothing. */
+  channelLabel: typeof CreditUsageChannelValue | null;
   promptTokens: number | null;
   completionTokens: number | null;
   cachedInputTokens: number | null;
@@ -403,37 +421,50 @@ function StatsBar({
       : null;
 
   const hasTimingData = timeToFirstToken !== null || streamingTime !== null;
+  const hasCost = ownerUsage !== null || creditCost !== null;
+  const totalTokens = (promptTokens ?? 0) + (completionTokens ?? 0);
 
   return (
-    <Div className="text-xs text-muted-foreground ml-auto flex items-center gap-1.5">
+    <Div className="text-xs text-muted-foreground ml-auto flex min-w-0 items-center gap-1 overflow-hidden pl-1 sm:gap-1.5 sm:pl-0 whitespace-nowrap">
+      {ownerUsage !== null && <OwnerUsageStat summary={ownerUsage} />}
       {creditCost !== null && (
         <Span>
           {formatCreditAmount(creditCost, locale)}{" "}
           {includesEarlierTurns
             ? t("widget.common.assistantMessageActions.creditsAcrossTurns")
             : t("widget.common.assistantMessageActions.credits")}
-          <Span className="ms-1.5">
-            {creditsTranslation
-              .scopedT(locale)
-              .t(usageChannel ?? CreditUsageChannel.UNKNOWN)}
-          </Span>
         </Span>
       )}
-      {ownerUsage && usageChannel && (
-        <Span>{creditsTranslation.scopedT(locale).t(usageChannel)}</Span>
+      {channelLabel !== null && (
+        <Span>
+          {hasCost && "• "}
+          {creditsTranslation.scopedT(locale).t(channelLabel)}
+        </Span>
       )}
 
       {(promptTokens !== null || completionTokens !== null) && (
         <Popover hint>
           <PopoverTrigger asChild>
             <Span className="text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors">
-              •{" "}
-              {((promptTokens ?? 0) + (completionTokens ?? 0)).toLocaleString(
-                numberLocale,
-              )}{" "}
-              {t("widget.common.assistantMessageActions.tokens")}
-              {cachedPercent !== null &&
-                ` · ${cachedPercent}% ${t("widget.common.assistantMessageActions.cached")}`}
+              {(hasCost || channelLabel !== null) && "• "}
+              {/* Narrow screens: compact count (14K) so the row fits. */}
+              <Span className="sm:hidden">
+                {new Intl.NumberFormat(numberLocale, {
+                  notation: "compact",
+                }).format(totalTokens)}
+              </Span>
+              <Span className="hidden sm:inline">
+                {totalTokens.toLocaleString(numberLocale)}
+              </Span>
+              <Span className={cn(crowded && hasCost && "hidden sm:inline")}>
+                {" "}
+                {t("widget.common.assistantMessageActions.tokens")}
+              </Span>
+              {cachedPercent !== null && (
+                <Span className="hidden sm:inline">
+                  {` · ${cachedPercent}% ${t("widget.common.assistantMessageActions.cached")}`}
+                </Span>
+              )}
             </Span>
           </PopoverTrigger>
           <PopoverContent
@@ -482,6 +513,32 @@ function StatsBar({
                   </Span>
                 </Div>
               )}
+              {/* Narrow screens hide the timing item in the row; its
+                  numbers move here so nothing is lost. */}
+              {timeToFirstToken !== null && (
+                <Div className="flex justify-between gap-4 sm:hidden">
+                  <Span className="text-muted-foreground">
+                    {t(
+                      "widget.common.assistantMessageActions.timeToFirstTokenTitle",
+                    )}
+                  </Span>
+                  <Span className="font-mono tabular-nums">
+                    {(timeToFirstToken / 1000).toFixed(2)}s
+                  </Span>
+                </Div>
+              )}
+              {streamingTime !== null && (
+                <Div className="flex justify-between gap-4 sm:hidden">
+                  <Span className="text-muted-foreground">
+                    {t(
+                      "widget.common.assistantMessageActions.streamingTimeTitle",
+                    )}
+                  </Span>
+                  <Span className="font-mono tabular-nums">
+                    {(streamingTime / 1000).toFixed(2)}s
+                  </Span>
+                </Div>
+              )}
             </Div>
           </PopoverContent>
         </Popover>
@@ -490,7 +547,7 @@ function StatsBar({
       {hasTimingData && (
         <Popover hint>
           <PopoverTrigger asChild>
-            <Span className="text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors">
+            <Span className="hidden sm:inline text-muted-foreground/70 cursor-pointer hover:text-muted-foreground transition-colors">
               •{" "}
               {timeToFirstToken !== null
                 ? t("widget.common.assistantMessageActions.timeToFirstToken", {

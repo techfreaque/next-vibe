@@ -9,6 +9,11 @@
  * value). Both describe the payer's account, so they reach only the thread
  * owner reading their own non-shared thread. Public and shared threads, other
  * readers and guests get the reply without them.
+ *
+ * What a turn cost in credits (`metadata.creditCost`) belongs to whoever paid
+ * for it: the thread owner, or in a public or shared thread the person who
+ * asked (the reply carries their author id). Other readers see tokens and
+ * speed, never the cost.
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -54,6 +59,50 @@ export function canSeeTurnBilling(
   );
 }
 
+/**
+ * Whether the viewer paid for this turn, as far as a reader of the thread can
+ * tell. Outside public and shared roots a thread is only open to its owner.
+ */
+export function showsTurnCost(
+  rootFolderId: DefaultFolderId,
+  authorId: string | null | undefined,
+  user: JwtPayloadType,
+): boolean {
+  return (
+    !messagesUseResourceChannel(rootFolderId) ||
+    (!user.isPublic && authorId === user.id)
+  );
+}
+
+function canReadTurnCost(
+  thread: UsageThreadView,
+  authorId: string | null,
+  user: JwtPayloadType,
+): boolean {
+  if (messagesUseResourceChannel(thread.rootFolderId)) {
+    return showsTurnCost(thread.rootFolderId, authorId, user);
+  }
+  return (
+    thread.userId === null || (!user.isPublic && thread.userId === user.id)
+  );
+}
+
+/** Drop the credits a turn cost from one stored message. */
+function redactTurnCost(message: ChatMessage, visible: boolean): ChatMessage {
+  const metadata = message.metadata;
+  if (
+    visible ||
+    !metadata ||
+    (metadata.creditCost === undefined && metadata.stepCreditCost === undefined)
+  ) {
+    return message;
+  }
+  return {
+    ...message,
+    metadata: { ...metadata, creditCost: undefined, stepCreditCost: undefined },
+  };
+}
+
 /** Drop the billing receipt from one stored message. */
 export function redactTurnBilling(
   message: ChatMessage,
@@ -79,9 +128,12 @@ export function redactMessageForViewer(
   thread: UsageThreadView,
   user: JwtPayloadType,
 ): ChatMessage {
-  const visible = redactTurnBilling(
-    redactCreditRefusal(message, thread.rootFolderId, user),
-    canSeeTurnBilling(thread, user),
+  const visible = redactTurnCost(
+    redactTurnBilling(
+      redactCreditRefusal(message, thread.rootFolderId, user),
+      canSeeTurnBilling(thread, user),
+    ),
+    canReadTurnCost(thread, message.authorId, user),
   );
   const { metadata } = visible;
   if (
@@ -195,6 +247,7 @@ export function usageViewSurface(
 
 const CHAT_CHANNELS: ReadonlyArray<typeof CreditUsageChannelValue> = [
   CreditUsageChannel.WEB,
+  CreditUsageChannel.GUEST,
   CreditUsageChannel.INCOGNITO,
   CreditUsageChannel.NATIVE,
 ];
@@ -202,7 +255,8 @@ const CHAT_CHANNELS: ReadonlyArray<typeof CreditUsageChannelValue> = [
 /**
  * The channel label, only when it tells the reader something: a turn sent
  * from a chat window is obvious in a chat window, a CLI/MCP turn is obvious
- * in the CLI, and "unknown" never informs. API key, remote instance, cron
+ * in the CLI. A turn without a channel (channels are recorded since
+ * 2026-12-13, and public threads withhold them) has nothing to say. API key, remote instance, cron
  * and sub-run turns always say where they came from.
  */
 export function informativeUsageChannel(
