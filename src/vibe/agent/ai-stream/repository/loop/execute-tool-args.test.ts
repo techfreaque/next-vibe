@@ -583,6 +583,28 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(conflict)).toBe(conflict);
   });
 
+  it("removes a numbered image aspect ratio only when it duplicates the first", () => {
+    const input = {
+      prompt: "Draw a cedar",
+      inputMediaUrl: "/uploads/reference.png",
+      aspectRatio: "16:9",
+    };
+    const duplicate = { ...input, aspectRatio2: "16:9" };
+    expect(normalizeExecuteToolArgs({ toolName: "generate_image", input: duplicate }))
+      .toEqual({ toolName: "generate_image", input });
+    expect(renameToolFieldAliases("generate_image", Object.keys(input), duplicate))
+      .toEqual(input);
+    for (const ambiguous of [
+      { ...input, aspectRatio2: "9:16" },
+      { prompt: input.prompt, aspectRatio2: "16:9" },
+    ]) {
+      expect(renameToolFieldAliases("generate_image", Object.keys(input), ambiguous))
+        .toBe(ambiguous);
+    }
+    expect(renameToolFieldAliases("generate_image", [...Object.keys(input), "aspectRatio2"], duplicate))
+      .toBe(duplicate);
+  });
+
   it("renames a describe tool's media-typed url to fileUrl (prod C9zUL1si)", () => {
     for (const [toolName, field] of [
       ["describe_video", "videoUrl"],

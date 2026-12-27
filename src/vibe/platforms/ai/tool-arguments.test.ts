@@ -3101,6 +3101,30 @@ describe("model tool arguments", () => {
     );
   });
 
+  it("explains the single input object for a rename and endLoop", () => {
+    const schema = z.object({
+      title: z.string().optional(),
+      description: z.string().optional(),
+      userRequested: z.boolean().optional(),
+    });
+    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const input = {
+      title: "Trip plans",
+      withToolName: "another tool",
+      input2: { description: "Comparing trains." },
+      callbackMode: "endLoop",
+    };
+    const rejected = validator.safeParse(input);
+    expect(rejected.success).toBe(false);
+    expect(rejected.error?.issues[0]?.message).toContain(
+      'put toolName: "rename-thread" and any callbackMode beside input',
+    );
+    expect(validator.safeParse({
+      title: input.title,
+      description: input.input2.description,
+    }).success).toBe(true);
+  });
+
   it("gives a brief-preview correction before dispatching an overlong thread rename", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

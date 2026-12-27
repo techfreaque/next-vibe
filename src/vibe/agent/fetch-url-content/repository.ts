@@ -3650,6 +3650,23 @@ export class FetchUrlContentRepository {
           targetNetworkFailure: networkFailure ?? null,
           targetRefusalPresented: Boolean(targetMessage) && !targetNoContent,
         },
+        // The latest sample keeps full lane timings. Keep the deciding signals
+        // and any supplier receipts per occurrence, even when a group recurs.
+        occurrenceEvidence: {
+          firstMode: firstAttempt?.mode,
+          firstProxyCode: firstAttempt?.proxyErrorCode,
+          firstSupplierRequestId:
+            firstAttempt?.providerStepEvidence?.supplierRequestId,
+          finalMode: lastCompletedLane?.mode,
+          finalProxyCode: lastCompletedLane?.proxyErrorCode,
+          finalSupplierRequestId:
+            lastCompletedLane?.providerStepEvidence?.supplierRequestId,
+          directOutcome: result.directLane?.outcome,
+          directPhase: result.directLane?.phase,
+          directRobotsStatus: result.directLane?.robotsStatus,
+          verifiedTargetStatus: targetStatusCode ?? null,
+          targetRefusalPresented: Boolean(targetMessage) && !targetNoContent,
+        },
       };
       const evidence = {
         ...requestEvidence,

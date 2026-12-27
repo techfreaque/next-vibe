@@ -654,6 +654,18 @@ export function unknownToolFields(
             : "Omit threadId",
         );
       } else if (
+        (key === "withToolName" || key === "input2") &&
+        properties &&
+        Object.hasOwn(properties, "title") &&
+        Object.hasOwn(properties, "description") &&
+        Object.hasOwn(properties, "userRequested")
+      ) {
+        const hint =
+          'Use one input object with title and description side by side. Omit withToolName and input2. For execute-tool, put toolName: "rename-thread" and any callbackMode beside input';
+        if (!hints.includes(hint)) {
+          hints.push(hint);
+        }
+      } else if (
         key === "threadTitleChanged" &&
         properties &&
         Object.hasOwn(properties, "title") &&

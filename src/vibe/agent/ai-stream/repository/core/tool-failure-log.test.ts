@@ -276,6 +276,14 @@ describe("logToolCallFailure", () => {
       denialCode: "image-reference-unavailable",
       denialEvidence: { referenceFailure: "not-owned", storedFilesShown: 0 },
     });
+    const report = error.mock.calls[0]?.[1];
+    expect(takeOccurrenceEvidence(report === undefined ? [] : [report]).evidence)
+      .toMatchObject({
+        toolName: "execute-tool",
+        targetToolName: "generate_image",
+        errorKey: ErrorResponseTypes.NOT_FOUND.errorKey,
+        denialCode: "image-reference-unavailable",
+      });
     expect(JSON.stringify(parsed)).not.toContain("image-reference-unavailable");
   });
 

@@ -350,6 +350,11 @@ export function logToolCallFailure(params: {
           .update(params.toolCallId)
           .digest("base64url")
           .slice(0, 12),
+        toolName: evidence.toolName,
+        targetToolName: evidence.targetToolName,
+        errorKey,
+        denialCode,
+        failureClass,
         model: evidence.model,
         callbackMode: evidence.callbackMode,
         messageDigest: evidence.messageDigest,

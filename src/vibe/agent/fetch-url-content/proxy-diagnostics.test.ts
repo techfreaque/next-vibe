@@ -2936,6 +2936,16 @@ describe("Scrappey proxy failures", () => {
           failureStage: "proxy-status",
           failureKind: "http-500-CODE-0031",
           upstreamStatus: 500,
+          occurrenceEvidence: expect.objectContaining({
+            firstMode: "browser",
+            firstProxyCode: "CODE-0059",
+            finalMode: "request",
+            finalProxyCode: "CODE-0031",
+            directOutcome: "robots-unavailable",
+            directRobotsStatus: 500,
+            verifiedTargetStatus: null,
+            targetRefusalPresented: false,
+          }),
           directLane: expect.objectContaining({
             outcome: "robots-unavailable",
             robotsStatus: 500,

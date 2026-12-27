@@ -1629,6 +1629,19 @@ export function renameToolFieldAliases(
 ): ArgsRecord {
   let result = args;
   if (
+    (toolName === IMAGE_GEN_ALIAS ||
+      toolName.endsWith(`__${IMAGE_GEN_ALIAS}`)) &&
+    (schemaFields === null ||
+      (schemaFields.includes("aspectRatio") &&
+        !schemaFields.includes("aspectRatio2"))) &&
+    typeof args["aspectRatio"] === "string" &&
+    args["aspectRatio2"] === args["aspectRatio"]
+  ) {
+    // A second aspect ratio with the same value still requests one output.
+    // Keep an absent or conflicting canonical value for validation.
+    result = without(args, "aspectRatio2");
+  }
+  if (
     toolName === CORTEX_MOVE_ALIAS &&
     (schemaFields === null ||
       (schemaFields.includes("from") && schemaFields.includes("to"))) &&
