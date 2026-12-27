@@ -7,6 +7,11 @@ import "server-only";
 import type { ProviderConfig } from "../../repository";
 import type { RunInput } from "../codex/run";
 
+export function resolveClaudeExecutable(): string | null {
+  // Bun's default lookup can retain the startup PATH after a test installs a fixture.
+  return Bun.which("claude", { PATH: process.env["PATH"] ?? "" });
+}
+
 export const claudeCodeConfig: ProviderConfig = {
   bin: "claude",
   routeId: "coding-agent",

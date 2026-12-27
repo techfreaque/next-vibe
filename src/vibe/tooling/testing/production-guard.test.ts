@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 
+import { resolveClaudeExecutable } from "../../agent/coding-agent/providers/claude-code/repository";
 import { assertTestEnvironment } from "./production-guard.mjs";
 import {
   createSeoContractRedirectTransport,
@@ -127,6 +128,19 @@ describe("test production guard", () => {
 
   describe("Bun launch", () => {
     const childTest = test.skipIf(process.env["TEST_GUARD_CHILD"] !== "1");
+
+    test.skipIf(process.platform === "win32")(
+      "resolves Claude to the test shim before any installed client",
+      () => {
+        const shim = fileURLToPath(
+          new URL("./no-coding-agents/claude", import.meta.url),
+        );
+        expect(resolveClaudeExecutable()).toBe(shim);
+        const result = Bun.spawnSync([shim], { stderr: "pipe" });
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.toString()).toContain("Put a fake first on the PATH.");
+      },
+    );
 
     test.each([projectRoot, nestedDirectory])(
       "validates the database before running tests from %s with the project config",

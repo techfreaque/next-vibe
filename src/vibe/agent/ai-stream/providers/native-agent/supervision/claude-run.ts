@@ -7,6 +7,7 @@ import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent
 import { z } from "zod";
 
 import { ClaudeNativeMapper } from "../../../../coding-agent/providers/claude-code/native-mapper";
+import { resolveClaudeExecutable } from "../../../../coding-agent/providers/claude-code/repository";
 import type {
   NativeEventSink,
   NativeTurnStatus,
@@ -57,7 +58,7 @@ export class SupervisedClaudeRun implements SupervisedNativeRunner {
     }
     const { launch } = this;
     const child = spawn(
-      "claude",
+      resolveClaudeExecutable() ?? "claude",
       [
         ...(launch.args ??
           claudeNativeArgs({

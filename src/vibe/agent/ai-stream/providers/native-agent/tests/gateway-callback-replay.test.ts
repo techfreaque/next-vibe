@@ -53,6 +53,7 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { chatSettings } from "../../../../chat/settings/db";
 import { createE2EUser, seedThread } from "../../../../chat/testing/e2e-seed";
 import { AntigravityRun } from "../../../../coding-agent/providers/antigravity/run";
+import { resolveClaudeExecutable } from "../../../../coding-agent/providers/claude-code/repository";
 import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
 import { cortexNodes } from "../../../../cortex/db";
 import { CortexMkdirRepository } from "../../../../cortex/mkdir/repository";
@@ -883,7 +884,7 @@ async function runCase(
           ? (process.env["PCV_CODEX_BIN"] ?? Bun.which("codex"))
           : capture.cli === "agy"
             ? agyCaptureBin
-            : Bun.which("claude");
+            : resolveClaudeExecutable();
       expect(bin).toBeTruthy();
       const version = Bun.spawnSync([bin ?? "", "--version"], {
         env: { PATH: process.env["PATH"] ?? "" },

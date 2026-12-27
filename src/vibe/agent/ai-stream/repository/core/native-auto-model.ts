@@ -11,6 +11,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 
 import { resolveAgyBinary } from "../../../coding-agent/providers/antigravity/run";
+import { resolveClaudeExecutable } from "../../../coding-agent/providers/claude-code/repository";
 import { resolveCodexBinary } from "../../../coding-agent/providers/codex/process";
 import type { UsageResponse } from "../../../coding-agent/usage/definition";
 import {
@@ -254,7 +255,7 @@ export interface ResolveAutoNativeModelOptions {
 
 function detectInstalledSubscriptions(): Set<Subscription> {
   const installed = new Set<Subscription>();
-  if (Bun.which("claude")) {
+  if (resolveClaudeExecutable()) {
     installed.add(QuotaProvider.CLAUDE_CODE);
   }
   if (typeof resolveCodexBinary(process.env) === "string") {

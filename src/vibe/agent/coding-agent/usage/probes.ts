@@ -7,6 +7,7 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { z } from "zod";
 
 import { resolveAgyBinary } from "../providers/antigravity/run";
+import { resolveClaudeExecutable } from "../providers/claude-code/repository";
 import { spawnCodexQuotaProbe } from "../providers/codex/process";
 import { AgentError } from "../types";
 import type { QuotaProbeFailureReason } from "./schema";
@@ -175,7 +176,7 @@ function runQuotaCommand(
 export async function probeClaudeQuota(
   signal: AbortSignal,
 ): Promise<Snapshot | QuotaProbeFailure> {
-  const binary = Bun.which("claude");
+  const binary = resolveClaudeExecutable();
   if (!binary) {
     return { probeFailure: "binary-unavailable" };
   }
