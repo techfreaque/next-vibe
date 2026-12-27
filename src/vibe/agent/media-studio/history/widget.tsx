@@ -65,6 +65,7 @@ import { type JSX, useEffect, useRef, useState } from "react";
 
 import {
   CREATE_KINDS,
+  CREATE_MODEL_PARAM,
   createHref,
   type CreateKind,
   imageToolHref,
@@ -438,15 +439,23 @@ function HistoryCard({
           item.transcript ??
             t("widget.chatPrompt", { url: absolute ?? "", prompt }),
         )}`;
-  const rerun = item.settings
+  const modelParam = CREATE_MODEL_PARAM[item.kind];
+  const recordedModel = item.settings?.[modelParam];
+  const rerunSettings =
+    item.model &&
+    (item.settings !== null || upscaled) &&
+    (typeof recordedModel !== "string" || recordedModel === "")
+      ? { ...item.settings, [modelParam]: item.model }
+      : item.settings;
+  const rerun = rerunSettings
     ? rerunHref(
         locale,
         item.kind,
-        item.settings,
+        rerunSettings,
         upscaled
           ? "upscale"
           : item.kind === "image" &&
-              typeof item.settings.inputMediaUrl === "string"
+              typeof rerunSettings.inputMediaUrl === "string"
             ? "edit"
             : undefined,
       )
