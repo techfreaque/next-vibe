@@ -151,6 +151,18 @@ describe("resolveSendParentId", () => {
     ).toBe("elsewhere");
   });
 
+  // Prod eJqPy_UiyvCN4EBp 2026-12-24: the parent was a message of another chat.
+  it("keeps a send that names another chat's message on the open branch", () => {
+    const sibling = msg("sibling", ChatMessageRole.USER, "a1");
+    expect(
+      resolveSendParentId({
+        threadMessages: [...thread, sibling],
+        explicitParentId: "elsewhere",
+        leafMessageId: "u2",
+      }),
+    ).toBe("stopped");
+  });
+
   it("returns null for an empty thread without explicit parent", () => {
     expect(
       resolveSendParentId({

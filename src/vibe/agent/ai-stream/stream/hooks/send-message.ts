@@ -30,7 +30,7 @@ import {
   isBackingFileGone,
 } from "./attachment-readability";
 import { getAudioQueue } from "./audio-queue";
-import { resolveSendParentId } from "./send-parent";
+import { isParentOfAnotherChat, resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
 import { selectIncognitoBranchHistory } from "./upload-limit";
@@ -211,6 +211,22 @@ export async function sendMessage(
         explicitParentId: params.parentId ?? null,
         leafMessageId,
       });
+      if (
+        isParentOfAnotherChat({
+          threadMessages,
+          explicitParentId: params.parentId ?? null,
+        })
+      ) {
+        logger.error("Send names a message the open chat does not have", {
+          threadId: threadIdToUse,
+          loadedThreadId: threadMessages[0]?.threadId ?? null,
+          loadedMessages: threadMessages.length,
+          requestedParentId: params.parentId ?? null,
+          usedParentId: parentMessageId,
+          leafMessageId,
+          rootFolderId: currentRootFolderId,
+        });
+      }
 
       // Server threads: never send messageHistory - server fetches from DB.
       // Incognito: send only the active branch from the latest compaction onward

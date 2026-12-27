@@ -22,6 +22,19 @@ export function isClientOnly(m: ChatMessage): boolean {
   );
 }
 
+/** The loaded chat has messages, and the named parent is not one of them. */
+export function isParentOfAnotherChat(params: {
+  threadMessages: readonly ChatMessage[];
+  explicitParentId: string | null;
+}): boolean {
+  const { threadMessages, explicitParentId } = params;
+  return (
+    explicitParentId !== null &&
+    threadMessages.length > 0 &&
+    !threadMessages.some((m) => m.id === explicitParentId)
+  );
+}
+
 /**
  * Pick the parent for a new user message from the cached thread messages.
  *
@@ -31,6 +44,11 @@ export function isClientOnly(m: ChatMessage): boolean {
  *   never stored. An explicit local error uses its closest stored ancestor so
  *   continuing an interrupted reply stays on that branch. An optimistic
  *   placeholder is resolved like a client-only leaf.
+ * - An explicit parent this chat does not hold is a message of another chat
+ *   (prod 2026-12-24 eJqPy_Ui: Continue sent while the open chat changed). The
+ *   server would put the message under the newest row of any branch, so it
+ *   goes to the end of the branch on screen. With nothing loaded there is
+ *   nothing to compare: the server decides.
  * - Otherwise walk DOWN from the start message (the explicit client-only
  *   parent, else leafMessageId) following the latest server-known child at
  *   each level. A client-only start climbs to its nearest server-known
@@ -51,7 +69,11 @@ export function resolveSendParentId(params: {
     : undefined;
   const explicitParentIsClientOnly =
     explicitParent !== undefined && isClientOnly(explicitParent);
-  if (explicitParentId && !explicitParentIsClientOnly) {
+  if (
+    explicitParentId &&
+    !explicitParentIsClientOnly &&
+    !isParentOfAnotherChat({ threadMessages, explicitParentId })
+  ) {
     return explicitParentId;
   }
   if (threadMessages.length === 0) {
