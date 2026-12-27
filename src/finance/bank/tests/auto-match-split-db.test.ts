@@ -128,9 +128,11 @@ beforeAll(async () => {
       tax_rate_id uuid,
       created_at timestamp DEFAULT now()
     );
+    CREATE TABLE finance_bank_privacy_settings (mapping_id uuid, mode text);
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY,
       user_id uuid NOT NULL,
+      deleted_user_ref text,
       company_id uuid,
       provider_invoice_id text NOT NULL,
       invoice_number text,
@@ -275,6 +277,7 @@ beforeAll(async () => {
       updated_at timestamp DEFAULT now() NOT NULL
     );
     CREATE TABLE finance_bank_feed_mappings (
+      id uuid DEFAULT gen_random_uuid(),
       consent_account_id uuid,
       actor_id uuid,
       company_id uuid,
