@@ -1643,9 +1643,17 @@ https://:{h2_ingress} {{
                 and isinstance(elapsed, (int, float))
                 for status, level, err_status, err_class, elapsed in upstream_rst_events
             ), upstream_rst_events
-            assert all("tcp" not in json.dumps(event) for event in access if "edge_error_class" in event), [
-                event for event in access if "edge_error_class" in event
+            # Caddy's opaque error ID can contain "tcp" by chance. Match Go
+            # network error text, including its operation and address separator.
+            raw_socket_errors = [
+                event for event in access
+                if "edge_error_class" in event
+                and any(
+                    f"{operation} tcp" in json.dumps(event)
+                    for operation in ("dial", "read", "write")
+                )
             ]
+            assert not raw_socket_errors, raw_socket_errors
             print("PASS: client cancellations keep their short-body receipt or abort class; upstream resets mid-upload remain 503 with their cause and elapsed time.")
             print("PASS: traced API writes and reads are kept in redacted write and read logs next to the 5xx failure log.")
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
