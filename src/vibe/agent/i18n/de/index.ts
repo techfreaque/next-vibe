@@ -1473,6 +1473,44 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash ohne Verweigerungen, von Abliteration.ai. 552B-MoE, starkes Reasoning, versteht Bilder, nutzt Tools. 1M Kontext. Es sagt nicht mehr nein, die Sichtweise von DeepSeek bleibt.",
         mimoV26FlashAbliterated:
           "Xiaomis MiMo V2.6 Flash mit entfernter Verweigerungsrichtung (abliteriert). Schnell, liest Bilder, ruft Tools auf, 1M Kontext. Gut für unzensierte Arbeit in großen Mengen, tauscht aber Tiefe gegen Tempo, und das Weltbild des Basismodells bleibt. Kostet mehr als das Doppelte von GLM 5.3 Flash Uncensored, das ein ähnliches Feld abdeckt.",
+        glm54Obliteratus:
+          "Diese unzensierte GLM-Variante von Obliteratus eignet sich für Code und Bildanalyse. Sie kann Werkzeuge aufrufen und mit unterschiedlicher Denktiefe arbeiten.",
+        museGlimmer15Abliterated:
+          "Diese unzensierte Muse-Version von UncensoredLabs hilft beim Schreiben und beim Entwickeln von Ideen. Sie kann Bilder lesen und Werkzeuge nutzen.",
+        glm54UncensoredPromo:
+          "Diese unzensierte GLM-Version kann Bilder lesen und Werkzeuge nutzen. Genau diese Variante ist bei NanoGPT zeitlich begrenzt verfügbar.",
+        cyberSeek1214:
+          "Diese unzensierte Variante von DealignAI unterstützt defensive Codeprüfungen. Sie kann Bildschirmfotos auswerten, Code erklären und Ergebnisse strukturiert ausgeben.",
+        hy41FlashUncensored:
+          "Diese unzensierte Textvariante auf Tencent-Basis läuft bei Lyber. Sie eignet sich für schnelle Gespräche und Werkzeugaufrufe.",
+        mistral5NanoAbliterated:
+          "Diese unzensierte Mistral-Variante von UncensoredLabs hilft bei schnellen Entwürfen und Fragen zu Bildern. Sie kann nachdenken und Werkzeuge aufrufen.",
+        glm54Abliterated:
+          "Diese eigenständige ablatierte GLM-Version eignet sich für lange Gespräche und Codeprüfungen. Sie verarbeitet auch Bilder und nutzt Werkzeuge.",
+        arlen1:
+          "Das unzensierte Modell von Abliteration basiert auf Kimi und ist für längere technische Aufgaben gedacht. Es kann Diagramme prüfen, Code analysieren und Werkzeuge nutzen.",
+        deepSeek1214Arnict:
+          "Arnicts eigenständige unzensierte Variante liefert direkte Antworten. Sie versteht Bilder und nutzt Werkzeuge bei ausgeschaltetem Denkmodus.",
+        deepSeek1214ArnictThinking:
+          "Bei Arnicts eigenständiger unzensierter Variante ist der Denkmodus aktiv. Sie kann Bilder lesen und Werkzeuge nutzen.",
+        qwen3CoderNextTee:
+          "Ein Assistent für Programmieraufgaben mit Text und Werkzeugen. NanoGPT prüft die geschützte Hardwareumgebung vor dem Senden der Anfrage.",
+        mistralNemoTee:
+          "Ein schlanker Textassistent für alltägliche Anweisungen und Werkzeugaufrufe. NanoGPT prüft die geschützte Hardwareumgebung vor dem Senden der Anfrage.",
+        qwen3Vl30bTee:
+          "Ein Modell für Anweisungen, Bildschirmfotos, Dokumente und Werkzeugaufrufe. NanoGPT prüft vorab die geschützte Hardwareumgebung.",
+        kimiK32Flash:
+          "Ein schnelles Denkmodell für Text, Bilder und Videos. Bei der Analyse visueller Inhalte kann es Werkzeuge aufrufen.",
+        ling33Flash:
+          "Ein Denkmodell für lange Gespräche, Code und Fragen zu Bildern. Der Denkmodus ist standardmäßig aktiv und lässt sich ausschalten.",
+        hy41Flash:
+          "Ein schnelles Modell von Tencent für Fragen zu Bildern, Schlussfolgerungen und Werkzeugaufrufe.",
+        hy41FlashTee:
+          "Dieses Tencent-Modell kann Schlussfolgerungen ziehen, Bilder lesen und Werkzeuge nutzen. NanoGPT prüft zuvor die geschützte Hardwareumgebung.",
+        claudeOpus56:
+          "Anthropics Spitzenmodell für komplexe Schlussfolgerungen, Codeprüfungen und längere Aufgaben mit Werkzeugen. Es verarbeitet Text und Bilder.",
+        claudeSonnet56:
+          "Anthropics Alltagsmodell für Schreibaufgaben, Programmierung und Arbeit mit Werkzeugen. Es verarbeitet Text und Bilder.",
         glm54Uncensored:
           "Z.ais neues Flaggschiff GLM 5.4, Verweigerungen entfernt. Code, lange Texte, Analyse und Tools, denkt vor der Antwort nach. Versteht Bilder, 1M Kontext. Teurer als GLM 5.3 Uncensored, das nur Text liest. Für politische Positionen gegen den Mainstream: UncensoredLM.",
         glm53Uncensored:

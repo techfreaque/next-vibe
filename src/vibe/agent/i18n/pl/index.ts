@@ -1461,6 +1461,44 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash bez odmów od Abliteration.ai. MoE 552B, mocne rozumowanie, rozumie obrazy, używa narzędzi. Kontekst 1M. Przestaje mówić nie, ale spojrzenie DeepSeeka zostaje.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash od Xiaomi z wyciętym kierunkiem odmów (abliteracja). Szybki, czyta obrazy, wywołuje narzędzia, 1M kontekstu. Dobry do dużych ilości pracy bez cenzury, ale głębię oddaje za szybkość, a światopogląd modelu bazowego zostaje. Kosztuje ponad dwa razy więcej niż GLM 5.3 Flash Uncensored, który robi podobne rzeczy.",
+        glm54Obliteratus:
+          "Nieocenzurowana odmiana GLM od Obliteratus do analizy kodu i obrazów. Obsługuje narzędzia i pozwala dobrać intensywność rozumowania.",
+        museGlimmer15Abliterated:
+          "Nieocenzurowana wersja Muse od UncensoredLabs do pisania i rozwijania pomysłów. Analizuje obrazy i korzysta z narzędzi.",
+        glm54UncensoredPromo:
+          "Nieocenzurowany wariant GLM, który rozumie obrazy i korzysta z narzędzi. Ta wersja jest dostępna w NanoGPT przez ograniczony czas.",
+        cyberSeek1214:
+          "Nieocenzurowany model DealignAI do defensywnego przeglądu kodu. Analizuje zrzuty ekranu, wyjaśnia kod i porządkuje wyniki.",
+        hy41FlashUncensored:
+          "Nieocenzurowany model tekstowy oparty na modelu Tencent, udostępniany przez Lyber. Nadaje się do szybkich rozmów i korzysta z narzędzi.",
+        mistral5NanoAbliterated:
+          "Nieocenzurowana odmiana Mistrala od UncensoredLabs do szybkich szkiców i pytań o obrazy. Obsługuje rozumowanie i narzędzia.",
+        glm54Abliterated:
+          "Osobna wersja GLM z osłabionym mechanizmem odmów, do długich rozmów i przeglądu kodu. Przyjmuje obrazy i korzysta z narzędzi.",
+        arlen1:
+          "Nieocenzurowany model Abliteration oparty na Kimi, przeznaczony do dłuższych zadań inżynierskich. Czyta diagramy, analizuje kod i korzysta z narzędzi.",
+        deepSeek1214Arnict:
+          "Niezależna nieocenzurowana wersja od Arnict, nastawiona na bezpośrednie odpowiedzi. Analizuje obrazy i obsługuje narzędzia przy wyłączonym trybie rozumowania.",
+        deepSeek1214ArnictThinking:
+          "Niezależna nieocenzurowana wersja od Arnict z włączonym trybem rozumowania. Analizuje obrazy i korzysta z narzędzi.",
+        qwen3CoderNextTee:
+          "Tekstowy asystent do programowania i pracy z narzędziami. NanoGPT weryfikuje sprzętową enklawę przed wysłaniem żądania.",
+        mistralNemoTee:
+          "Lekki asystent tekstowy do codziennych poleceń i pracy z narzędziami. NanoGPT weryfikuje sprzętową enklawę przed wysłaniem żądania.",
+        qwen3Vl30bTee:
+          "Model do wykonywania poleceń z obrazami, zrzutami ekranu i dokumentami. Obsługuje narzędzia, a NanoGPT najpierw sprawdza sprzętową enklawę.",
+        kimiK32Flash:
+          "Szybki model rozumujący, który przyjmuje tekst, obrazy i filmy. Podczas analizy materiałów wizualnych może korzystać z narzędzi.",
+        ling33Flash:
+          "Model rozumujący do długich rozmów, programowania i pytań o obrazy. Tryb rozumowania jest domyślnie włączony i można go wyłączyć.",
+        hy41Flash:
+          "Szybki model Tencent do analizy obrazów, rozumowania i pracy z narzędziami.",
+        hy41FlashTee:
+          "Model rozumujący Tencent, który analizuje obrazy i korzysta z narzędzi. NanoGPT weryfikuje wcześniej sprzętową enklawę.",
+        claudeOpus56:
+          "Flagowy model Anthropic do złożonego rozumowania, przeglądu kodu i dłuższej pracy z narzędziami. Przyjmuje tekst i obrazy.",
+        claudeSonnet56:
+          "Model Anthropic do codziennego pisania, programowania i pracy z narzędziami. Przyjmuje tekst i obrazy.",
         glm54Uncensored:
           "GLM 5.4, nowy flagowiec Z.ai, bez odmów. Kod, długie teksty, analiza i narzędzia, a przed odpowiedzią myśli. Rozumie obrazy, kontekst 1M. Droższy niż GLM 5.3 Uncensored, który czyta tylko tekst. Do politycznych opinii wbrew głównemu nurtowi weź UncensoredLM.",
         glm53Uncensored:

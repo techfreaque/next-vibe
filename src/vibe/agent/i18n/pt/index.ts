@@ -1490,6 +1490,44 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash sem recusas da Abliteration.ai. Usa mistura de especialistas com 552B de parâmetros, resolve problemas complexos, lê imagens, aciona ferramentas e tem 1M de contexto. Preserva a perspectiva do DeepSeek original.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash da Xiaomi com ablação do comportamento de recusa. É rápido, lê imagens, aciona ferramentas e tem 1M de contexto. Dá conta de tarefas sem censura em volume. Prioriza velocidade em vez de profundidade e mantém a visão de mundo do modelo-base. Custa mais que o dobro do GLM 5.3 Flash Uncensored, que cobre tarefas parecidas.",
+        glm54Obliteratus:
+          "Variante sem censura do GLM, criada pela Obliteratus para analisar código e imagens. Utiliza ferramentas e permite ajustar o esforço de raciocínio.",
+        museGlimmer15Abliterated:
+          "Versão sem censura do Muse da UncensoredLabs para escrever e explorar ideias. Lê imagens e utiliza ferramentas.",
+        glm54UncensoredPromo:
+          "Versão sem censura do GLM que lê imagens e utiliza ferramentas. Esta variante está disponível no NanoGPT por tempo limitado.",
+        cyberSeek1214:
+          "Modelo sem censura da DealignAI para revisão defensiva de código. Analisa capturas de ecrã, explica código e apresenta resultados estruturados.",
+        hy41FlashUncensored:
+          "Modelo de texto sem censura baseado num modelo da Tencent e disponibilizado pela Lyber. Destina-se a conversas rápidas e à utilização de ferramentas.",
+        mistral5NanoAbliterated:
+          "Variante sem censura do Mistral da UncensoredLabs para criar rascunhos rapidamente e responder a perguntas sobre imagens. Raciocina e utiliza ferramentas.",
+        glm54Abliterated:
+          "Versão distinta do GLM, modificada por ablação, para conversas longas e revisão de código. Aceita imagens e utiliza ferramentas.",
+        arlen1:
+          "Modelo sem censura da Abliteration, baseado no Kimi, para trabalhos de engenharia prolongados. Interpreta diagramas, analisa código e utiliza ferramentas.",
+        deepSeek1214Arnict:
+          "Variante independente e sem censura da Arnict para respostas diretas. Lê imagens e utiliza ferramentas com o modo de raciocínio desativado.",
+        deepSeek1214ArnictThinking:
+          "Variante independente e sem censura da Arnict com o modo de raciocínio ativo. Lê imagens e utiliza ferramentas.",
+        qwen3CoderNextTee:
+          "Assistente de programação que trabalha com texto e ferramentas. O NanoGPT verifica o ambiente protegido de hardware antes de enviar o pedido.",
+        mistralNemoTee:
+          "Assistente de texto leve para instruções do dia a dia e utilização de ferramentas. O NanoGPT verifica o ambiente protegido de hardware antes de enviar o pedido.",
+        qwen3Vl30bTee:
+          "Modelo de instruções para capturas de ecrã, documentos e utilização de ferramentas. O NanoGPT verifica o ambiente protegido de hardware antes de enviar o pedido.",
+        kimiK32Flash:
+          "Modelo de raciocínio rápido para texto, imagens e vídeo. Pode utilizar ferramentas ao analisar material visual.",
+        ling33Flash:
+          "Modelo de raciocínio para conversas longas, código e perguntas sobre imagens. O modo de raciocínio está ativo por predefinição e pode ser desligado.",
+        hy41Flash:
+          "Modelo rápido da Tencent para perguntas sobre imagens, raciocínio e utilização de ferramentas.",
+        hy41FlashTee:
+          "Modelo de raciocínio da Tencent que lê imagens e utiliza ferramentas. O NanoGPT verifica o ambiente protegido de hardware antes de enviar o pedido.",
+        claudeOpus56:
+          "Modelo de topo da Anthropic para raciocínio complexo, revisão de código e tarefas prolongadas com ferramentas. Aceita texto e imagens.",
+        claudeSonnet56:
+          "Modelo da Anthropic para escrever, programar e trabalhar com ferramentas no dia a dia. Aceita texto e imagens.",
         glm54Uncensored:
           "GLM 5.4, o novo modelo principal da Z.ai, sem recusas. Código, textos longos, análise e ferramentas, e raciocina antes de responder. Lê imagens, contexto de 1M. Custa mais que o GLM 5.3 Uncensored, que só lê texto. Para posições políticas contra o mainstream, use o UncensoredLM.",
         glm53Uncensored:

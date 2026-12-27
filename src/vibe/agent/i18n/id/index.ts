@@ -1491,6 +1491,44 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash dari Abliteration.ai yang sudah dilatih agar tidak menolak. Arsitektur MoE 552B dengan penalaran mendalam, pembacaan gambar, panggilan alat, dan konteks 1M. Sudut pandang DeepSeek tetap dipertahankan.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash dari Xiaomi dengan arah penolakan yang dihapus lewat ablasi. Cepat, membaca gambar, dan memanggil alat dengan konteks 1M. Cocok untuk pemakaian tanpa sensor dalam volume tinggi. Kecepatan diutamakan sehingga penalarannya kurang mendalam. Sudut pandang model dasar tetap berlaku. Harganya lebih dari dua kali GLM 5.3 Flash Uncensored, yang menangani tugas serupa.",
+        glm54Obliteratus:
+          "Varian GLM tanpa sensor dari Obliteratus untuk menalar tentang kode dan gambar. Model ini dapat memakai alat dan menyesuaikan tingkat penalarannya.",
+        museGlimmer15Abliterated:
+          "Varian Muse tanpa sensor dari UncensoredLabs untuk menulis dan mengembangkan ide. Model ini membaca gambar dan dapat memakai alat.",
+        glm54UncensoredPromo:
+          "Varian GLM tanpa sensor yang dapat membaca gambar dan memakai alat. Varian ini tersedia di NanoGPT untuk waktu terbatas.",
+        cyberSeek1214:
+          "Model tanpa sensor dari DealignAI untuk peninjauan kode defensif. Model ini dapat menelaah tangkapan layar, menjelaskan kode, dan menyajikan temuan terstruktur.",
+        hy41FlashUncensored:
+          "Model teks tanpa sensor berbasis Tencent yang dihosting Lyber. Cocok untuk percakapan singkat dan pemanggilan alat.",
+        mistral5NanoAbliterated:
+          "Varian Mistral tanpa sensor dari UncensoredLabs untuk membuat draf cepat dan menjawab pertanyaan tentang gambar. Model ini dapat menalar dan memakai alat.",
+        glm54Abliterated:
+          "Versi GLM terpisah yang dimodifikasi dengan ablasi untuk percakapan panjang dan peninjauan kode. Model ini menerima gambar dan memakai alat.",
+        arlen1:
+          "Model tanpa sensor dari Abliteration yang berbasis Kimi untuk pekerjaan rekayasa berdurasi panjang. Model ini membaca diagram, menganalisis kode, dan memakai alat.",
+        deepSeek1214Arnict:
+          "Varian independen tanpa sensor dari Arnict untuk jawaban langsung. Model ini membaca gambar dan memakai alat dengan mode penalaran nonaktif.",
+        deepSeek1214ArnictThinking:
+          "Varian independen tanpa sensor dari Arnict dengan mode penalaran aktif. Model ini membaca gambar dan memakai alat.",
+        qwen3CoderNextTee:
+          "Asisten pemrograman dengan input teks dan pemanggilan alat. NanoGPT memverifikasi enklave perangkat keras sebelum mengirim permintaan.",
+        mistralNemoTee:
+          "Asisten teks ringan untuk instruksi sehari-hari dan pemanggilan alat. NanoGPT memverifikasi enklave perangkat keras sebelum mengirim permintaan.",
+        qwen3Vl30bTee:
+          "Model instruksi untuk tangkapan layar, dokumen, dan pemanggilan alat. NanoGPT memverifikasi enklave perangkat keras sebelum mengirim permintaan.",
+        kimiK32Flash:
+          "Model penalaran cepat untuk teks, gambar, dan video. Model ini dapat memakai alat saat menganalisis materi visual.",
+        ling33Flash:
+          "Model penalaran untuk percakapan panjang, kode, dan pertanyaan tentang gambar. Mode penalaran aktif secara bawaan dan dapat dimatikan.",
+        hy41Flash:
+          "Model cepat dari Tencent untuk pertanyaan tentang gambar, penalaran, dan pemanggilan alat.",
+        hy41FlashTee:
+          "Model penalaran Tencent yang membaca gambar dan memakai alat. NanoGPT memverifikasi enklave perangkat keras sebelum mengirim permintaan.",
+        claudeOpus56:
+          "Model unggulan Anthropic untuk penalaran kompleks, peninjauan kode, dan tugas panjang dengan alat. Model ini menerima teks dan gambar.",
+        claudeSonnet56:
+          "Model Anthropic untuk menulis, membuat kode, dan bekerja dengan alat sehari-hari. Model ini menerima teks dan gambar.",
         glm54Uncensored:
           "GLM 5.4, andalan terbaru Z.ai, tanpa penolakan. Kode, tulisan panjang, analisis, dan tool, serta bernalar sebelum menjawab. Bisa membaca gambar, konteks 1M. Lebih mahal daripada GLM 5.3 Uncensored yang hanya membaca teks. Untuk pandangan politik yang melawan arus utama, pakai UncensoredLM.",
         glm53Uncensored:

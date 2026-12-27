@@ -1499,6 +1499,44 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash senza rifiuti, firmato Abliteration.ai. MoE da 552B, ragiona a fondo, legge immagini, usa strumenti. Contesto da 1M. Smette di dire no; l’impostazione di DeepSeek resta.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash di Xiaomi con la tendenza al rifiuto rimossa tramite abliterazione. Veloce, legge immagini, usa strumenti e ha 1M di contesto. Adatto a grandi volumi di lavoro senza censura. Privilegia la velocità rispetto alla profondità e conserva la prospettiva del modello di base. Costa più del doppio di GLM 5.3 Flash Uncensored, con capacità simili.",
+        glm54Obliteratus:
+          "Variante di GLM senza censura sviluppata da Obliteratus per ragionare su codice e immagini. Usa strumenti e consente di regolare l’intensità del ragionamento.",
+        museGlimmer15Abliterated:
+          "Versione di Muse senza censura di UncensoredLabs per scrivere ed esplorare idee. Legge immagini e usa strumenti.",
+        glm54UncensoredPromo:
+          "Versione di GLM senza censura capace di leggere immagini e usare strumenti. NanoGPT offre questa specifica variante per un periodo limitato.",
+        cyberSeek1214:
+          "Modello di DealignAI senza censura per la revisione difensiva del codice. Esamina schermate, spiega il codice e produce risultati strutturati.",
+        hy41FlashUncensored:
+          "Variante testuale senza censura basata su Tencent e ospitata da Lyber. È adatta alle conversazioni rapide e supporta le chiamate agli strumenti.",
+        mistral5NanoAbliterated:
+          "Variante di Mistral senza censura di UncensoredLabs per bozze veloci e domande sulle immagini. Ragiona e può usare strumenti.",
+        glm54Abliterated:
+          "Versione distinta di GLM modificata tramite ablazione per conversazioni lunghe e revisione del codice. Accetta immagini e usa strumenti.",
+        arlen1:
+          "Il modello senza censura di Abliteration, basato su Kimi, per attività ingegneristiche di lunga durata. Legge diagrammi, analizza codice e usa strumenti.",
+        deepSeek1214Arnict:
+          "Variante indipendente senza censura di Arnict per risposte dirette. Legge immagini e usa strumenti con il ragionamento disattivato.",
+        deepSeek1214ArnictThinking:
+          "Variante indipendente senza censura di Arnict con ragionamento attivo. Legge immagini e può usare strumenti.",
+        qwen3CoderNextTee:
+          "Assistente per la programmazione con testo e strumenti. NanoGPT verifica l’enclave hardware prima di inviare la richiesta.",
+        mistralNemoTee:
+          "Assistente testuale leggero per istruzioni quotidiane e chiamate agli strumenti. NanoGPT verifica l’enclave hardware prima di inviare la richiesta.",
+        qwen3Vl30bTee:
+          "Modello per istruzioni con schermate, documenti e strumenti. NanoGPT verifica l’enclave hardware prima di inviare la richiesta.",
+        kimiK32Flash:
+          "Modello di ragionamento rapido per testo, immagini e video. Può usare strumenti durante l’analisi visiva.",
+        ling33Flash:
+          "Modello di ragionamento per conversazioni lunghe, codice e domande sulle immagini. Il ragionamento è attivo per impostazione predefinita e si può disattivare.",
+        hy41Flash:
+          "Modello rapido di Tencent per domande sulle immagini, ragionamento e chiamate agli strumenti.",
+        hy41FlashTee:
+          "Modello di ragionamento di Tencent che legge immagini e usa strumenti. NanoGPT verifica l’enclave hardware prima di inviare la richiesta.",
+        claudeOpus56:
+          "Il modello di punta di Anthropic per il ragionamento complesso, la revisione del codice e le attività prolungate con strumenti. Accetta testo e immagini.",
+        claudeSonnet56:
+          "Il modello Anthropic per scrivere, programmare e lavorare con strumenti ogni giorno. Accetta testo e immagini.",
         glm54Uncensored:
           "GLM 5.4, il nuovo modello di punta di Z.ai, senza rifiuti. Codice, testi lunghi, analisi e strumenti, e ragiona prima di rispondere. Legge anche le immagini, contesto da 1M. Costa più di GLM 5.3 Uncensored, che legge solo testo. Per posizioni politiche contro il mainstream, scegli UncensoredLM.",
         glm53Uncensored:

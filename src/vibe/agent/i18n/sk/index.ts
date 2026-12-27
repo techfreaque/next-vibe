@@ -1486,6 +1486,44 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash bez odmietania od Abliteration.ai. Model MoE s 552 miliardami parametrov zvláda náročné uvažovanie, spracúva obrázky a volá nástroje. Kontext má 1 milión tokenov. Zachováva pohľad základného modelu DeepSeek.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash od Xiaomi s odstráneným odmietaním. Je rýchly, spracúva obrázky, volá nástroje a má kontext 1 milión tokenov. Hodí sa na veľké množstvo úloh bez cenzúry. Rýchlosť uprednostňuje pred hĺbkou a zachováva pohľad základného modelu. Pri podobných úlohách stojí viac ako dvojnásobok ceny GLM 5.3 Flash Uncensored.",
+        glm54Obliteratus:
+          "Necenzurovaná verzia GLM od Obliteratus na analýzu kódu a obrázkov. Dokáže používať nástroje a prispôsobiť hĺbku uvažovania.",
+        museGlimmer15Abliterated:
+          "Necenzurovaná verzia Muse od UncensoredLabs na písanie a rozvíjanie nápadov. Spracúva obrázky a používa nástroje.",
+        glm54UncensoredPromo:
+          "Necenzurovaná verzia GLM, ktorá spracúva obrázky a používa nástroje. Táto konkrétna verzia je na NanoGPT dostupná obmedzený čas.",
+        cyberSeek1214:
+          "Necenzurovaný model od DealignAI na obrannú kontrolu kódu. Dokáže analyzovať snímky obrazovky, vysvetliť kód a usporiadať zistenia.",
+        hy41FlashUncensored:
+          "Necenzurovaný textový model odvodený od modelu Tencent, ktorý prevádzkuje Lyber. Zvláda rýchle rozhovory a volanie nástrojov.",
+        mistral5NanoAbliterated:
+          "Necenzurovaná verzia Mistralu od UncensoredLabs na rýchle návrhy textu a otázky k obrázkom. Dokáže uvažovať a používať nástroje.",
+        glm54Abliterated:
+          "Samostatná verzia GLM upravená abláciou na dlhé rozhovory a kontrolu kódu. Prijíma obrázky a používa nástroje.",
+        arlen1:
+          "Necenzurovaný model od Abliteration postavený na Kimi pre dlhšie technické úlohy. Číta diagramy, analyzuje kód a používa nástroje.",
+        deepSeek1214Arnict:
+          "Samostatná necenzurovaná verzia od Arnict na priame odpovede. Spracúva obrázky a používa nástroje s vypnutým režimom uvažovania.",
+        deepSeek1214ArnictThinking:
+          "Samostatná necenzurovaná verzia od Arnict so zapnutým režimom uvažovania. Spracúva obrázky a používa nástroje.",
+        qwen3CoderNextTee:
+          "Programátorský asistent na prácu s textom a nástrojmi. NanoGPT pred odoslaním požiadavky overí chránené hardvérové prostredie.",
+        mistralNemoTee:
+          "Ľahký textový asistent na bežné pokyny a používanie nástrojov. NanoGPT pred odoslaním požiadavky overí chránené hardvérové prostredie.",
+        qwen3Vl30bTee:
+          "Model na spracovanie pokynov, snímok obrazovky a dokumentov pomocou nástrojov. NanoGPT pred odoslaním požiadavky overí chránené hardvérové prostredie.",
+        kimiK32Flash:
+          "Rýchly model na uvažovanie nad textom, obrázkami a videom. Pri analýze vizuálnych materiálov môže používať nástroje.",
+        ling33Flash:
+          "Model na dlhé rozhovory, programovanie a otázky k obrázkom. Režim uvažovania je predvolene zapnutý a dá sa vypnúť.",
+        hy41Flash:
+          "Rýchly model od Tencent na otázky k obrázkom, uvažovanie a používanie nástrojov.",
+        hy41FlashTee:
+          "Model od Tencent, ktorý uvažuje, spracúva obrázky a používa nástroje. NanoGPT pred odoslaním požiadavky overí chránené hardvérové prostredie.",
+        claudeOpus56:
+          "Vlajkový model od Anthropic na zložité uvažovanie, kontrolu kódu a dlhšiu prácu s nástrojmi. Prijíma text aj obrázky.",
+        claudeSonnet56:
+          "Model od Anthropic na každodenné písanie, programovanie a prácu s nástrojmi. Prijíma text aj obrázky.",
         glm54Uncensored:
           "GLM 5.4, nová vlajková loď Z.ai, bez odmietnutí. Kód, dlhé texty, analýza a nástroje, pred odpoveďou premýšľa. Rozumie obrázkom, kontext 1M. Drahší než GLM 5.3 Uncensored, ktorý číta len text. Na politické postoje proti hlavnému prúdu zvoľ UncensoredLM.",
         glm53Uncensored:

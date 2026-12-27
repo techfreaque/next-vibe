@@ -4,8 +4,6 @@
  * returns the report. Unit-tested in diff.test.ts.
  */
 
-import { CREDIT_VALUE_USD } from "@/products/constants";
-
 import { chatModelDefinitions } from "../../ai-stream/models";
 import { imageGenModelDefinitions } from "../../image-generation/models";
 import { musicGenModelDefinitions } from "../../music-generation/models";
@@ -22,8 +20,7 @@ import type {
 import {
   ApiProvider,
   calculateTokenCostUsd,
-  getProviderFundingFactor,
-  getProviderMarkupFactor,
+  providerUsdToCredits,
 } from "../models";
 import {
   EMAIL_SECTION_LIMIT,
@@ -525,10 +522,8 @@ export function findObservedCostGaps(
       continue;
     }
     const observedUsd =
-      ((sample.creditCost - OBSERVED_COST_ROUNDING_CREDITS) *
-        CREDIT_VALUE_USD) /
-      (getProviderMarkupFactor(ref.config.apiProvider) *
-        getProviderFundingFactor(ref.config.apiProvider));
+      (sample.creditCost - OBSERVED_COST_ROUNDING_CREDITS) /
+      providerUsdToCredits(1, ref.config);
     const entry = byRoute.get(routeKey) ?? {
       ratios: [],
       listedUsd: 0,

@@ -293,6 +293,26 @@ export enum ChatModelId {
   SUBQ_SAVANT_1_5 = "subq-savant-1.5",
   // Added 2026-12-23
   GLM_5_4_UNCENSORED = "glm-5.4-uncensored",
+  // Catalog scan 2026-12-27
+  GLM_5_4_OBLITERATUS = "glm-5.4-obliteratus",
+  MUSE_GLIMMER_1_5_ABLITERATED = "muse-glimmer-1.5-abliterated",
+  GLM_5_4_UNCENSORED_PROMO = "glm-5.4-uncensored-promo",
+  CYBERSEEK_1214 = "cyberseek-1214",
+  HY_4_1_FLASH_UNCENSORED = "hy4.1-flash-uncensored",
+  MISTRAL_5_NANO_ABLITERATED = "mistral-5-nano-abliterated",
+  GLM_5_4_ABLITERATED = "glm-5.4-abliterated",
+  ARLEN_1 = "arlen-1",
+  DEEPSEEK_1214_ARNICT = "deepseek-v4.1-flash-1214-arnict",
+  DEEPSEEK_1214_ARNICT_THINKING = "deepseek-v4.1-flash-1214-arnict-thinking",
+  QWEN3_CODER_NEXT_TEE = "qwen3-coder-next-tee",
+  MISTRAL_NEMO_TEE = "mistral-nemo-instruct-2407-tee",
+  QWEN3_VL_30B_TEE = "qwen3-vl-30b-a3b-instruct-tee",
+  KIMI_K3_2_FLASH = "kimi-k3.2-flash",
+  LING_3_3_FLASH = "ling-3.3-flash",
+  HY_4_1_FLASH = "hy4.1-flash",
+  HY_4_1_FLASH_TEE = "hy4.1-flash-tee",
+  CLAUDE_OPUS_5_6 = "claude-opus-5.6",
+  CLAUDE_SONNET_5_6 = "claude-sonnet-5.6",
 }
 
 // No OpenRouter routes for first-party OpenAI, Anthropic or Google models:
@@ -11844,6 +11864,671 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       toolCalling: true,
       sampling: HY_4_SAMPLING,
+    },
+  },
+  [ChatModelId.GLM_5_4_OBLITERATUS]: {
+    name: "Obliteratus GLM 5.4 Obliterated",
+    by: "obliteratus",
+    description: "chat.models.descriptions.glm54Obliteratus",
+    parameterCount: undefined,
+    contextWindow: 262_144, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-zdotai",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GLM_5_4_OBLITERATUS,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "obliteratus/glm-5.4-obliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.2, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 2.2, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.16, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 131_072,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
+  },
+  [ChatModelId.MUSE_GLIMMER_1_5_ABLITERATED]: {
+    name: "Muse Glimmer 1.5 Abliterated",
+    by: "uncensoredLabs",
+    description: "chat.models.descriptions.museGlimmer15Abliterated",
+    parameterCount: undefined,
+    contextWindow: 262_144, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-meta",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.MUSE_GLIMMER_1_5_ABLITERATED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "uncensoredlabs/muse-glimmer-1.5-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.04, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.16, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.004, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 65_536,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MUSE_GLIMMER_SAMPLING,
+    },
+  },
+  [ChatModelId.GLM_5_4_UNCENSORED_PROMO]: {
+    name: "GLM 5.4 Uncensored (Promo)",
+    by: "zAi",
+    description: "chat.models.descriptions.glm54UncensoredPromo",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-zdotai",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GLM_5_4_UNCENSORED_PROMO,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "z-ai/glm-5.4-uncensored:free",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 131_072,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.UNCENSORED,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
+  },
+  [ChatModelId.CYBERSEEK_1214]: {
+    name: "CyberSeek 1214",
+    by: "dealignAI",
+    description: "chat.models.descriptions.cyberSeek1214",
+    parameterCount: undefined,
+    contextWindow: 1_040_000, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.CYBERSEEK_1214,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "lyber/cyberseek-1214",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.33, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 1.33, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.033, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 262_144,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CODING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
+  },
+  [ChatModelId.HY_4_1_FLASH_UNCENSORED]: {
+    name: "HY4.1 Flash Uncensored NVFP4",
+    by: "lyber",
+    description: "chat.models.descriptions.hy41FlashUncensored",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "brain",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.HY_4_1_FLASH_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "lyber/hy4.1-flash-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.05, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.2, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.002, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 262_144,
+      },
+    ],
+    utilities: [ModelUtility.UNCENSORED, ModelUtility.CHAT, ModelUtility.FAST],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: HY_4_SAMPLING,
+    },
+  },
+  [ChatModelId.MISTRAL_5_NANO_ABLITERATED]: {
+    name: "Mistral 5 Nano Abliterated",
+    by: "uncensoredLabs",
+    description: "chat.models.descriptions.mistral5NanoAbliterated",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-mistralai",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.MISTRAL_5_NANO_ABLITERATED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "uncensoredlabs/mistral-5-nano-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.06, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.24, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.006, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 131_072,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CREATIVE,
+      ModelUtility.FAST,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: MISTRAL_5_SAMPLING,
+    },
+  },
+  [ChatModelId.GLM_5_4_ABLITERATED]: {
+    name: "GLM 5.4 Abliterated",
+    by: "zAi",
+    description: "chat.models.descriptions.glm54Abliterated",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-zdotai",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.GLM_5_4_ABLITERATED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "z-ai/glm-5.4-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 2, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.156, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 131_072,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "abliterated",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: GLM_5_SAMPLING,
+    },
+  },
+  [ChatModelId.ARLEN_1]: {
+    name: "Arlen 1",
+    by: "abliterationAI",
+    description: "chat.models.descriptions.arlen1",
+    parameterCount: 2700,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "shield-off",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.ARLEN_1,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "abliteration-ai/arlen-1",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 3, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 10, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.3, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 1_048_576,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CODING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
+  },
+  [ChatModelId.DEEPSEEK_1214_ARNICT]: {
+    name: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict FP8)",
+    by: "arnict",
+    description: "chat.models.descriptions.deepSeek1214Arnict",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_1214_ARNICT,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "arnict/deepseek-v4.1-flash-1214-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.1, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.2, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.015, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 262_144,
+      },
+    ],
+    utilities: [ModelUtility.UNCENSORED, ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.FAST],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.UNCENSORED,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
+  },
+  [ChatModelId.DEEPSEEK_1214_ARNICT_THINKING]: {
+    name: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict FP8 Thinking)",
+    by: "arnict",
+    description: "chat.models.descriptions.deepSeek1214ArnictThinking",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-deepseek",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.DEEPSEEK_1214_ARNICT_THINKING,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "arnict/deepseek-v4.1-flash-1214-uncensored:thinking",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.1, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.2, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.015, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 262_144,
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: DEEPSEEK_V4_SAMPLING,
+    },
+  },
+  [ChatModelId.QWEN3_CODER_NEXT_TEE]: {
+    name: "Qwen3 Coder Next TEE",
+    by: "alibaba",
+    description: "chat.models.descriptions.qwen3CoderNextTee",
+    parameterCount: 80,
+    contextWindow: 262_144, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.QWEN3_CODER_NEXT_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/qwen3-coder-next",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.11, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.8, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.0495, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 65_536,
+      },
+    ],
+    utilities: [ModelUtility.CHAT, ModelUtility.CODING],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_INSTRUCT_SAMPLING,
+    },
+  },
+  [ChatModelId.MISTRAL_NEMO_TEE]: {
+    name: "Mistral Nemo Instruct 2407 TEE",
+    by: "mistralAI",
+    description: "chat.models.descriptions.mistralNemoTee",
+    parameterCount: 12,
+    contextWindow: 131_072, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-mistralai",
+    inputs: ["text"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.MISTRAL_NEMO_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/mistral-nemo-instruct-2407",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.03, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.03, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.015, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 131_072,
+      },
+    ],
+    utilities: [ModelUtility.CHAT, ModelUtility.FAST],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+    },
+  },
+  [ChatModelId.QWEN3_VL_30B_TEE]: {
+    name: "Qwen3 VL 30B A3B Instruct TEE",
+    by: "alibaba",
+    description: "chat.models.descriptions.qwen3Vl30bTee",
+    parameterCount: 30,
+    contextWindow: 262_144, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.QWEN3_VL_30B_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/qwen3-vl-30b-a3b-instruct",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.17, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.65, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.085, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 65_536,
+      },
+    ],
+    utilities: [ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.FAST],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: QWEN_INSTRUCT_SAMPLING,
+    },
+  },
+  [ChatModelId.KIMI_K3_2_FLASH]: {
+    name: "Kimi K3.2 Flash",
+    by: "moonshotAI",
+    description: "chat.models.descriptions.kimiK32Flash",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-moonshotai",
+    inputs: ["text", "image", "video"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.KIMI_K3_2_FLASH,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "moonshotai/kimi-k3.2-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 1.2, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.006, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 943_718,
+      },
+    ],
+    utilities: [ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.REASONING, ModelUtility.FAST],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: KIMI_K3_SAMPLING,
+    },
+  },
+  [ChatModelId.LING_3_3_FLASH]: {
+    name: "Ling 3.3 Flash",
+    by: "inclusionAI",
+    description: "chat.models.descriptions.ling33Flash",
+    parameterCount: undefined,
+    contextWindow: 262_144, // updated: 2026-12-27 from nano-gpt-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.LING_3_3_FLASH,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "inclusionai/ling-3.3-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.3, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.9, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.06, // updated: 2026-12-27 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.ANALYSIS,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: LING_3_2_SAMPLING,
+    },
+  },
+  [ChatModelId.HY_4_1_FLASH]: {
+    name: "Hy4.1 Flash",
+    by: "tencent",
+    description: "chat.models.descriptions.hy41Flash",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.HY_4_1_FLASH,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "tencent/hy4.1-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.035, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.1405, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.0015, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 65_536,
+      },
+    ],
+    utilities: [ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.REASONING, ModelUtility.FAST],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: HY_4_SAMPLING,
+    },
+  },
+  [ChatModelId.HY_4_1_FLASH_TEE]: {
+    name: "Hy4.1 Flash TEE",
+    by: "tencent",
+    description: "chat.models.descriptions.hy41FlashTee",
+    parameterCount: undefined,
+    contextWindow: 1_048_576, // updated: 2026-12-27 from nano-gpt-api
+    icon: "brain",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.HY_4_1_FLASH_TEE,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "TEE/hy4.1-flash",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.15, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.6, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.015, // updated: 2026-12-27 from nano-gpt-api
+        maxOutputTokens: 65_536,
+      },
+    ],
+    utilities: [ModelUtility.CHAT, ModelUtility.VISION, ModelUtility.REASONING, ModelUtility.FAST],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.QUICK,
+    content: ContentLevel.OPEN,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: HY_4_SAMPLING,
+    },
+  },
+  [ChatModelId.CLAUDE_OPUS_5_6]: {
+    name: "Claude Opus 5.6",
+    by: "anthropic",
+    description: "chat.models.descriptions.claudeOpus56",
+    parameterCount: undefined,
+    contextWindow: 1_000_000, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-anthropic",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.CLAUDE_OPUS_5_6,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "anthropic/claude-opus-5.6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 4, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 20, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.2, // updated: 2026-12-27 from nano-gpt-api
+        cacheWriteTokenCost: 5.0,
+        cacheWrite1hTokenCost: 8.0,
+        maxOutputTokens: 128_000,
+      },
+    ],
+    utilities: [
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.BRILLIANT,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: CLAUDE_NO_SAMPLING,
+    },
+  },
+  [ChatModelId.CLAUDE_SONNET_5_6]: {
+    name: "Claude Sonnet 5.6",
+    by: "anthropic",
+    description: "chat.models.descriptions.claudeSonnet56",
+    parameterCount: undefined,
+    contextWindow: 1_000_000, // updated: 2026-12-27 from nano-gpt-api
+    icon: "si-anthropic",
+    inputs: ["text", "image"],
+    outputs: ["text"],
+    providers: [
+      {
+        id: ChatModelId.CLAUDE_SONNET_5_6,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "anthropic/claude-sonnet-5.6",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 2, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 10, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-27 from nano-gpt-api
+        cacheWriteTokenCost: 2.5,
+        cacheWrite1hTokenCost: 4.0,
+        maxOutputTokens: 128_000,
+      },
+    ],
+    utilities: [
+      ModelUtility.CHAT,
+      ModelUtility.VISION,
+      ModelUtility.REASONING,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
+    features: {
+      ...defaultFeatures,
+      toolCalling: true,
+      sampling: CLAUDE_NO_SAMPLING,
     },
   },
 };

@@ -432,6 +432,16 @@ describe("findObservedCostGaps", () => {
     expect(findObservedCostGaps(samples, refs)).toEqual([]);
   });
 
+  it("removes the route's failed-attempt factor from the charge", () => {
+    const grok = ref("x-ai/grok-4.7");
+    const samples = Array.from({ length: 12 }, () =>
+      turn(grok.modelId, 1, {
+        creditCost: providerUsdToCredits(0.2, grok.config) + 0.1,
+      }),
+    );
+    expect(findObservedCostGaps(samples, [grok])).toEqual([]);
+  });
+
   it("needs enough samples and ignores multi-step and tiny turns", () => {
     const samples = [
       ...Array.from({ length: 9 }, () => turn("ours-a/model", 3)),

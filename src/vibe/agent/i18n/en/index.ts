@@ -1478,6 +1478,44 @@ export const translations = {
           "Abliteration.ai's refusal-free DeepSeek V4.1 Flash. 552B MoE, reasons hard, reads images, calls tools. 1M context. It stops saying no; DeepSeek's own framing stays.",
         mimoV26FlashAbliterated:
           "Xiaomi's MiMo V2.6 Flash with the refusal direction ablated. Fast, reads images, calls tools, 1M context. Good for high-volume uncensored work, but it trades depth for speed, and the base model's worldview stays. Costs more than twice as much as GLM 5.3 Flash Uncensored, which covers similar ground.",
+        glm54Obliteratus:
+          "An uncensored GLM edit by Obliteratus for reasoning through code and images. It can call tools and adjust how much effort it spends thinking.",
+        museGlimmer15Abliterated:
+          "An uncensored Muse checkpoint from UncensoredLabs for writing and exploring ideas. It reads images and works with tools.",
+        glm54UncensoredPromo:
+          "An uncensored GLM checkpoint that reads images and calls tools. This exact build is offered for a limited time on NanoGPT.",
+        cyberSeek1214:
+          "DealignAI’s uncensored checkpoint for defensive code review. It can inspect screenshots, explain code and return structured findings.",
+        hy41FlashUncensored:
+          "An uncensored, text-only Tencent-derived checkpoint served by Lyber. It handles quick conversations and tool calls.",
+        mistral5NanoAbliterated:
+          "An uncensored Mistral edit from UncensoredLabs for fast drafting and visual questions. It can reason and call tools.",
+        glm54Abliterated:
+          "A separate abliterated GLM checkpoint for long conversations and code review. It takes images and can call tools.",
+        arlen1:
+          "Abliteration’s uncensored Kimi-based model for long engineering tasks. It can review diagrams, reason through code and call tools.",
+        deepSeek1214Arnict:
+          "Arnict’s independent uncensored checkpoint for direct answers. It reads images and calls tools with thinking turned off.",
+        deepSeek1214ArnictThinking:
+          "Arnict’s independent uncensored checkpoint with thinking enabled. It reads images and calls tools.",
+        qwen3CoderNextTee:
+          "A coding assistant for text and tool calls. NanoGPT verifies the hardware enclave before sending the request.",
+        mistralNemoTee:
+          "A lightweight text assistant for everyday instructions and tool calls. NanoGPT verifies the hardware enclave before sending the request.",
+        qwen3Vl30bTee:
+          "An instruction model for screenshots, documents and tool calls. NanoGPT verifies the hardware enclave before sending the request.",
+        kimiK32Flash:
+          "A fast reasoning model for text, images and video. It can call tools while working through visual material.",
+        ling33Flash:
+          "A reasoning model for long conversations, code and image questions. Thinking is on by default and can be turned off.",
+        hy41Flash:
+          "A fast Tencent model for image questions, reasoning and tool calls.",
+        hy41FlashTee:
+          "A Tencent reasoning model that reads images and calls tools. NanoGPT verifies the hardware enclave before sending the request.",
+        claudeOpus56:
+          "Anthropic’s flagship for complex reasoning, code review and extended work with tools. It reads text and images.",
+        claudeSonnet56:
+          "Anthropic’s everyday reasoning model for writing, coding and tool-based tasks. It reads text and images.",
         glm54Uncensored:
           "Z.ai's newest flagship, GLM 5.4, with its refusals removed. Code, long-form writing, analysis and tools, and it reasons before answering. Reads images, 1M context. Costs more than GLM 5.3 Uncensored, which is text only. For political takes against the mainstream, take UncensoredLM.",
         glm53Uncensored:

@@ -238,6 +238,101 @@ const chatRoutes: readonly (readonly [ChatModelId, ApiProvider, string])[] = [
     "deepseek/deepseek-v4.1-flash-1017-uncensored",
   ],
   [ChatModelId.QWEN_FLASH, ApiProvider.NANO_GPT, "alibaba/qwen-flash"],
+  [
+    ChatModelId.GLM_5_4_OBLITERATUS,
+    ApiProvider.NANO_GPT,
+    "obliteratus/glm-5.4-obliterated",
+  ],
+  [
+    ChatModelId.MUSE_GLIMMER_1_5_ABLITERATED,
+    ApiProvider.NANO_GPT,
+    "uncensoredlabs/muse-glimmer-1.5-abliterated",
+  ],
+  [
+    ChatModelId.GLM_5_4_UNCENSORED_PROMO,
+    ApiProvider.NANO_GPT,
+    "z-ai/glm-5.4-uncensored:free",
+  ],
+  [
+    ChatModelId.CYBERSEEK_1214,
+    ApiProvider.NANO_GPT,
+    "lyber/cyberseek-1214",
+  ],
+  [
+    ChatModelId.HY_4_1_FLASH_UNCENSORED,
+    ApiProvider.NANO_GPT,
+    "lyber/hy4.1-flash-abliterated",
+  ],
+  [
+    ChatModelId.MISTRAL_5_NANO_ABLITERATED,
+    ApiProvider.NANO_GPT,
+    "uncensoredlabs/mistral-5-nano-abliterated",
+  ],
+  [
+    ChatModelId.GLM_5_4_ABLITERATED,
+    ApiProvider.NANO_GPT,
+    "z-ai/glm-5.4-abliterated",
+  ],
+  [
+    ChatModelId.ARLEN_1,
+    ApiProvider.NANO_GPT,
+    "abliteration-ai/arlen-1",
+  ],
+  [
+    ChatModelId.DEEPSEEK_1214_ARNICT,
+    ApiProvider.NANO_GPT,
+    "arnict/deepseek-v4.1-flash-1214-uncensored",
+  ],
+  [
+    ChatModelId.DEEPSEEK_1214_ARNICT_THINKING,
+    ApiProvider.NANO_GPT,
+    "arnict/deepseek-v4.1-flash-1214-uncensored:thinking",
+  ],
+  [
+    ChatModelId.QWEN3_CODER_NEXT_TEE,
+    ApiProvider.NANO_GPT,
+    "TEE/qwen3-coder-next",
+  ],
+  [
+    ChatModelId.MISTRAL_NEMO_TEE,
+    ApiProvider.NANO_GPT,
+    "TEE/mistral-nemo-instruct-2407",
+  ],
+  [
+    ChatModelId.QWEN3_VL_30B_TEE,
+    ApiProvider.NANO_GPT,
+    "TEE/qwen3-vl-30b-a3b-instruct",
+  ],
+  [
+    ChatModelId.KIMI_K3_2_FLASH,
+    ApiProvider.NANO_GPT,
+    "moonshotai/kimi-k3.2-flash",
+  ],
+  [
+    ChatModelId.LING_3_3_FLASH,
+    ApiProvider.NANO_GPT,
+    "inclusionai/ling-3.3-flash",
+  ],
+  [
+    ChatModelId.HY_4_1_FLASH,
+    ApiProvider.NANO_GPT,
+    "tencent/hy4.1-flash",
+  ],
+  [
+    ChatModelId.HY_4_1_FLASH_TEE,
+    ApiProvider.NANO_GPT,
+    "TEE/hy4.1-flash",
+  ],
+  [
+    ChatModelId.CLAUDE_OPUS_5_6,
+    ApiProvider.NANO_GPT,
+    "anthropic/claude-opus-5.6",
+  ],
+  [
+    ChatModelId.CLAUDE_SONNET_5_6,
+    ApiProvider.NANO_GPT,
+    "anthropic/claude-sonnet-5.6",
+  ],
 ];
 
 const veniceVideoRoutes: readonly (readonly [
@@ -267,12 +362,14 @@ describe("December model catalog routes", () => {
   const openRouterKey = agentEnv.OPENROUTER_API_KEY;
   const veniceKey = agentEnv.VENICE_AI_DEV_API_KEY;
   const aimlApiKey = agentEnv.AIMLAPI_API_KEY;
+  const nanoKey = agentEnv.NANO_GPT_DEV_API_KEY;
 
   afterEach(() => {
     mock.restore();
     agentEnv.OPENROUTER_API_KEY = openRouterKey;
     agentEnv.VENICE_AI_DEV_API_KEY = veniceKey;
     agentEnv.AIMLAPI_API_KEY = aimlApiKey;
+    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
   });
 
   it.each([
@@ -295,6 +392,7 @@ describe("December model catalog routes", () => {
       agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
       agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
       agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
+      agentEnv.NANO_GPT_DEV_API_KEY = "local-provider-fixture";
       const option = chatModelOptionsPool.find(
         (route) =>
           route.id === modelId &&

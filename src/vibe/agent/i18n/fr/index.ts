@@ -1487,6 +1487,44 @@ export const translations: typeof enTranslations = {
           "DeepSeek V4.1 Flash sans refus, par Abliteration.ai. MoE de 552B, raisonne en profondeur, lit les images, appelle des outils. Contexte de 1M. Il ne dit plus non ; le cadrage propre à DeepSeek reste.",
         mimoV26FlashAbliterated:
           "MiMo V2.6 Flash de Xiaomi, direction de refus ablatée. Rapide, lit les images, appelle des outils, contexte de 1M. Bien pour le travail sans censure à gros volume, mais il sacrifie la profondeur à la vitesse, et la vision du monde du modèle de base reste. Coûte plus du double de GLM 5.3 Flash Uncensored, qui couvre un terrain similaire.",
+        glm54Obliteratus:
+          "Une variante non censurée de GLM mise au point par Obliteratus pour analyser du code et des images. Elle utilise des outils et permet d’ajuster l’effort de raisonnement.",
+        museGlimmer15Abliterated:
+          "Une variante non censurée de Muse signée UncensoredLabs pour écrire et explorer des idées. Elle lit les images et utilise des outils.",
+        glm54UncensoredPromo:
+          "Une version non censurée de GLM qui lit les images et utilise des outils. NanoGPT propose cette version précise pour une durée limitée.",
+        cyberSeek1214:
+          "Une variante non censurée de DealignAI pour la revue de code défensive. Elle analyse les captures d’écran, explique le code et produit des résultats structurés.",
+        hy41FlashUncensored:
+          "Une variante textuelle non censurée basée sur un modèle de Tencent et hébergée par Lyber. Elle convient aux échanges rapides et prend en charge les outils.",
+        mistral5NanoAbliterated:
+          "Une variante non censurée de Mistral signée UncensoredLabs pour les brouillons rapides et les questions sur des images. Elle raisonne et utilise des outils.",
+        glm54Abliterated:
+          "Une version distincte de GLM, modifiée par ablation, pour les longues conversations et la revue de code. Elle accepte les images et utilise des outils.",
+        arlen1:
+          "Le modèle non censuré d’Abliteration, basé sur Kimi, pour les travaux d’ingénierie de longue haleine. Il lit les schémas, analyse le code et utilise des outils.",
+        deepSeek1214Arnict:
+          "La variante indépendante non censurée d’Arnict pour des réponses directes. Elle lit les images et utilise des outils, avec le raisonnement désactivé.",
+        deepSeek1214ArnictThinking:
+          "La variante indépendante non censurée d’Arnict avec le raisonnement activé. Elle lit les images et utilise des outils.",
+        qwen3CoderNextTee:
+          "Un assistant de programmation qui fonctionne avec du texte et des outils. NanoGPT vérifie l’enclave matérielle avant d’envoyer la requête.",
+        mistralNemoTee:
+          "Un assistant textuel léger pour les consignes courantes et l’utilisation d’outils. NanoGPT vérifie l’enclave matérielle avant d’envoyer la requête.",
+        qwen3Vl30bTee:
+          "Un modèle d’instructions pour les captures d’écran, les documents et les outils. NanoGPT vérifie l’enclave matérielle avant d’envoyer la requête.",
+        kimiK32Flash:
+          "Un modèle de raisonnement rapide pour le texte, les images et la vidéo. Il peut utiliser des outils pendant l’analyse de contenus visuels.",
+        ling33Flash:
+          "Un modèle de raisonnement pour les conversations longues, le code et les questions sur des images. Le raisonnement est activé par défaut et peut être désactivé.",
+        hy41Flash:
+          "Un modèle rapide de Tencent pour répondre à des questions sur des images, raisonner et utiliser des outils.",
+        hy41FlashTee:
+          "Un modèle de raisonnement de Tencent qui lit les images et utilise des outils. NanoGPT vérifie l’enclave matérielle avant d’envoyer la requête.",
+        claudeOpus56:
+          "Le modèle phare d’Anthropic pour le raisonnement complexe, la revue de code et le travail prolongé avec des outils. Il accepte le texte et les images.",
+        claudeSonnet56:
+          "Un modèle d’Anthropic pour la rédaction, le code et le travail quotidien avec des outils. Il accepte le texte et les images.",
         glm54Uncensored:
           "GLM 5.4, le nouveau modèle phare de Z.ai, sans refus. Code, textes longs, analyse et outils, et il réfléchit avant de répondre. Il lit les images, contexte de 1M. Plus cher que GLM 5.3 Uncensored, qui ne lit que du texte. Pour des positions politiques à contre-courant, prenez UncensoredLM.",
         glm53Uncensored:
