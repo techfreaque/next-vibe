@@ -15,7 +15,9 @@ import {
   type ModelDefinition,
   type ModelOptionCreditBased,
   type ModelOptionTokenBased,
+  PROVIDER_MEDIA_LIMITS,
   RECEIPT_SETTLED_PROVIDERS,
+  type RouteMediaLimits,
 } from "../models/models";
 import {
   type FiltersModelSelection,
@@ -199,6 +201,20 @@ export function routeMaxOutputTokens(
     : Math.min(limit, routeContextWindow(def, provider));
 }
 
+/** Pictures and videos one request to this route may carry. */
+export function routeMediaLimits(
+  provider: ChatProviderConfig,
+): RouteMediaLimits {
+  return {
+    ...PROVIDER_MEDIA_LIMITS[provider.apiProvider],
+    ...("maxImagesPerRequest" in provider &&
+      provider.maxImagesPerRequest !== undefined && {
+        images: provider.maxImagesPerRequest,
+      }),
+    ...("mediaLimits" in provider ? provider.mediaLimits : undefined),
+  };
+}
+
 /** Context window of one route: its own catalog value when smaller, else the model's. */
 export function routeContextWindow(
   def: ModelDefinition,
@@ -287,6 +303,7 @@ function buildChatOption(
     parameterCount: def.parameterCount,
     contextWindow,
     maxOutputTokens: routeMaxOutputTokens(def, provider),
+    mediaLimits: routeMediaLimits(provider),
     icon: def.icon,
     providerModel: provider.providerModel,
     utilities: def.utilities,
@@ -768,10 +785,7 @@ export function getChatModelSuccessorSuggestion(
   return successorId === modelId
     ? null
     : getBestChatModel(
-        {
-          selectionType: ModelSelectionType.MANUAL,
-          manualModelId: successorId,
-        },
+        { selectionType: ModelSelectionType.MANUAL, manualModelId: successorId },
         user,
         availability,
       );

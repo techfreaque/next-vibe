@@ -255,7 +255,7 @@ export class ChatMediaNames {
     private readonly locale: CountryLanguage,
     private readonly logger: EndpointLogger,
     /** The model of this turn can call a tool that takes a chat file. */
-    private readonly offersMediaTools: boolean,
+    readonly offersMediaTools: boolean,
     /** What the media models set for this turn take (mediaModelsNote). */
     private readonly mediaModels = "",
   ) {}

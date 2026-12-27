@@ -34,6 +34,8 @@ export interface TokenPriceEntry {
   maxOutputTokens?: number;
   /** The provider's list says the model takes tool definitions natively */
   nativeTools?: boolean;
+  /** Most pictures one request to the model may carry */
+  maxImagesPerRequest?: number;
   inputs: Modality[];
   outputs: Modality[];
 }
@@ -162,6 +164,22 @@ export function collectTokenPriceUpdates(params: {
           field: "nativeTools",
           source,
           tsLiteral: String(entry.nativeTools),
+        });
+      }
+      if (
+        entry.maxImagesPerRequest !== undefined &&
+        !(
+          "maxImagesPerRequest" in providerConfig &&
+          providerConfig.maxImagesPerRequest === entry.maxImagesPerRequest
+        )
+      ) {
+        settingsUpdates.push({
+          enumKey,
+          apiProvider,
+          providerModel: providerConfig.providerModel,
+          field: "maxImagesPerRequest",
+          source,
+          tsLiteral: String(entry.maxImagesPerRequest),
         });
       }
       const primaryProvider = def.providers[0]?.apiProvider;

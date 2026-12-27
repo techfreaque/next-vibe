@@ -876,6 +876,14 @@ export interface ModelProviderConfigTokenBased {
    */
   nativeTools?: boolean;
   /**
+   * Most pictures THIS route takes in one request, from the provider's own
+   * catalog (Venice capabilities.maxImages, written by the price refresh) or
+   * from a rejection that named it. The whole chat counts.
+   */
+  maxImagesPerRequest?: number;
+  /** Further media limits of THIS route no provider catalog lists. */
+  mediaLimits?: RouteMediaLimits;
+  /**
    * A decided route (latency or reliability evidence) that serves this model
    * before cheaper routes whenever it is configured; the cheaper ones stay
    * its failover. It is also the listed price, so the price a user sees is
@@ -898,6 +906,35 @@ export interface ModelProviderConfigTokenBased {
   creditCostPerCharacter?: never;
   defaultDurationSeconds?: never;
 }
+/** What one request to a route may carry. Unset = no limit known. */
+export interface RouteMediaLimits {
+  /** Pictures, uploads and tool results together, from the whole chat. */
+  images?: number;
+  /** Pictures in a request that also carries a video. */
+  imagesWithVideo?: number;
+  videos?: number;
+  /** Base64 characters of all inline media, below the host's body limit. */
+  inlineChars?: number;
+}
+
+/**
+ * Limits that hold for every model of a provider. A route's own
+ * `mediaLimits` and `maxImagesPerRequest` win.
+ *
+ * NanoGPT: a third video gets 400 `video_attachment_limit_exceeded` (prod
+ * 2026-12-14); request bodies end at 32 MiB (docs, read 2026-12-27), the rest
+ * is room for the text. Pictures vary by route there.
+ * Venice: 3 videos (docs, read 2026-12-27). Pictures come from its model list.
+ * AI/ML API: 413 for a 27 MB body (prod), no limit documented.
+ */
+export const PROVIDER_MEDIA_LIMITS: Readonly<
+  Partial<Record<ApiProvider, RouteMediaLimits>>
+> = {
+  [ApiProvider.NANO_GPT]: { videos: 2, inlineChars: 28_000_000 },
+  [ApiProvider.VENICE_AI]: { videos: 3 },
+  [ApiProvider.AIMLAPI]: { inlineChars: 16_000_000 },
+};
+
 export interface ModelProviderConfigCreditBased {
   id: ChatModelId | ImageGenModelId | VideoGenModelId | MusicGenModelId;
   apiProvider: ApiProvider;
@@ -1189,6 +1226,8 @@ export interface ModelOptionBase extends CreditCostInput {
    * model's). Unset = unknown: the request carries no output budget.
    */
   maxOutputTokens?: number;
+  /** Pictures and videos one request to this route may carry. */
+  mediaLimits?: RouteMediaLimits;
   /** Icon key from ICON_REGISTRY for UI display */
   icon: IconKey;
   /** Provider-specific model identifier */

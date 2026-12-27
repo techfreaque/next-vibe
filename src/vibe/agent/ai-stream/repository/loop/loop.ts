@@ -115,10 +115,7 @@ import {
   readNanoGptStreamReceiptId,
 } from "../../providers/shared/upstream-cost";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import {
-  capModelMessageImages,
-  rememberAnnouncedImageCap,
-} from "../context/attachments";
+import { rememberAnnouncedImageLimit } from "../context/media-limits";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
@@ -1192,7 +1189,6 @@ export class StreamLoop implements StreamLoopState {
       true,
     );
     if (switchedModel) {
-      messages = capModelMessageImages(messages, this.p.modelConfig);
       effectiveBudgetModel = await getOpenUncensoredBudgetModel(
         switchedModel,
         this.p.modelConfig,
@@ -1490,11 +1486,10 @@ export class StreamLoop implements StreamLoopState {
     const cleaned = sanitizeStepMessages(this.p.messages, (phase) =>
       this.p.timing?.phase(phase),
     );
-    const baseMessages = this.p.tools
+    const messages = this.p.tools
       ? this.answerUnansweredToolCalls({ messages: cleaned }, cleaned, 0)
           .messages
       : cleaned;
-    let messages = capModelMessageImages(baseMessages, this.p.modelConfig);
     let inputTokens = await this.estimateStepInput(messages);
     const switchedInitialModel = await this.trySwitchToWiderContextRoute(
       inputTokens,
@@ -1502,7 +1497,6 @@ export class StreamLoop implements StreamLoopState {
       false,
     );
     if (switchedInitialModel) {
-      messages = capModelMessageImages(baseMessages, this.p.modelConfig);
       inputTokens = await this.estimateStepInput(messages);
     }
     const languageModel = switchedInitialModel ?? this.buildLanguageModel();
@@ -3259,10 +3253,10 @@ export class StreamLoop implements StreamLoopState {
         },
       );
       // The route named its image cap in the rejection: later requests of
-      // this process keep the newest images within it (context/attachments).
+      // this process keep the newest images within it (context/media-limits).
       const announcedImageCap =
         upstreamReason === "errors.tooManyImages"
-          ? rememberAnnouncedImageCap(this.p.modelConfig, errorText)
+          ? rememberAnnouncedImageLimit(this.p.modelConfig, errorText)
           : null;
       const failedHttpAttempts = retryError?.errors
         .slice(-5)

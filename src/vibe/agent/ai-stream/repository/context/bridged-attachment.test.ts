@@ -5,7 +5,6 @@
  * paid for another bridge call).
  */
 
-import type { ModelMessage } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -30,8 +29,6 @@ import { ChatModelId } from "../../models-definitions";
 import type { MessageVariant } from "../core/modality-resolver";
 import {
   attachmentsOverNativeCap,
-  capModelMessageImages,
-  rememberAnnouncedImageCap,
   supportsAttachmentNatively,
 } from "./attachments";
 import {
@@ -393,28 +390,6 @@ const media = (
 const imagesInRange = (from: number, to: number): ReturnType<typeof media>[] =>
   Array.from({ length: to - from + 1 }, (...[, i]) => media("image", from + i));
 
-const toolImageMsg = (id: number): ModelMessage => ({
-  role: "tool",
-  content: [
-    {
-      type: "tool-result",
-      toolCallId: `call-${id}`,
-      toolName: "view_image",
-      output: {
-        type: "content",
-        value: [
-          { type: "text", text: `frame ${id}` },
-          {
-            type: "image-data",
-            data: "iVBORw0KGgo=",
-            mediaType: "image/png",
-          },
-        ],
-      },
-    },
-  ],
-});
-
 describe("Venice takes at most 3 videos per request (documented limit)", () => {
   const veniceVideoModel = chatModelOptionsPool.find(
     (option) =>
@@ -521,7 +496,8 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
       ],
       argon,
     );
-    expect([...over]).toEqual(["att-image-1", "att-image-2", "att-image-3"]);
+    // Older pictures go until half the limit is free, the new message stays.
+    expect([...over]).toEqual(imagesInRange(1, 5).map(({ id }) => id));
   });
 
   it("keeps every image native without a video", () => {
@@ -574,7 +550,7 @@ it.each([ApiProvider.NANO_GPT, ApiProvider.AIMLAPI])(
       userMessage(images.slice(30), []),
     ];
     const over = attachmentsOverNativeCap(history, model);
-    expect([...over]).toEqual(images.slice(0, 20).map(({ id }) => id));
+    expect([...over]).toEqual(images.slice(0, 30).map(({ id }) => id));
     expect(
       attachmentsOverNativeCap([userMessage(images.slice(30), [])], model).size,
     ).toBe(0);
@@ -598,7 +574,10 @@ it.each([
       return;
     }
     const images = Array.from({ length: 29 }, (...[, index]) =>
-      imageAttachment(`image-${index + 1}.png`, "iVBORw0KGgo="),
+      imageAttachment(
+        `image-${index + 1}.png`,
+        Buffer.from(`\x89PNG\r\n\x1a\n${index}`, "latin1").toString("base64"),
+      ),
     );
     const older = images.slice(0, 19);
     const newest = images.slice(19);
@@ -615,72 +594,41 @@ it.each([
       older.map((image) => image.id),
     );
 
+    const context = rootlessToolExecutionContext();
+    const logger = createEndpointLogger(false, defaultLocale);
+    startChatMediaNames(
+      context,
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000001",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      defaultLocale,
+      logger,
+      true,
+    );
     const result = await toAiSdkMessages(
       messages,
-      createEndpointLogger(false, defaultLocale),
+      logger,
       "UTC",
       DefaultFolderId.PRIVATE,
       model,
       false,
-      rootlessToolExecutionContext(),
+      context,
     );
     const serialized = JSON.stringify(result);
     expect(serialized.match(/"type":"image"/g)?.length).toBe(10);
     expect(serialized).toContain("Description of image-1.png");
     expect(serialized).toContain("Description of image-19.png");
+    // Named as missing, and no part is left for a paid description.
+    expect(
+      serialized.match(/call agent-view-image with the name above/g)?.length,
+    ).toBe(19);
+    expect(serialized).not.toContain("overNativeCap");
   },
 );
 
-describe("a route that announces its image cap in a rejection (prod 2026-12-18)", () => {
-  const capped = new Set([
-    `${ApiProvider.VENICE_AI}:qwen-3-6-plus`,
-    `${ApiProvider.VENICE_AI}:obliteratus-kimi-k3-1-pro`,
-    `${ApiProvider.NANO_GPT}:obliteratus/kimi-k3.1-pro-obliterated`,
-    `${ApiProvider.NANO_GPT}:google/gemini-4-argon`,
-    `${ApiProvider.NANO_GPT}:google/gemini-4-neon`,
-    `${ApiProvider.AIMLAPI}:google/gemini-4-neon`,
-  ]);
-  const model = chatModelOptionsPool.find(
-    (option) =>
-      option.apiProvider === ApiProvider.OPENROUTER &&
-      option.inputs.includes("image") &&
-      !capped.has(`${option.apiProvider}:${option.providerModel}`),
-  );
-  const images = Array.from({ length: 15 }, (...[, index]) =>
-    imageAttachment(`image-${index + 1}.png`, "iVBORw0KGgo="),
-  );
-
-  it("keeps the newest images within the announced cap on the next request", () => {
-    expect(model).toBeDefined();
-    if (!model) {
-      return;
-    }
-    expect(
-      attachmentsOverNativeCap([userMessage(images, [])], model).size,
-    ).toBe(0);
-    expect(
-      rememberAnnouncedImageCap(
-        model,
-        "This request includes 15 image inputs. A maximum of 10 image inputs is allowed per request. Reduce the number of images and try again. HTTP 400",
-      ),
-    ).toBe(10);
-    expect([
-      ...attachmentsOverNativeCap([userMessage(images, [])], model),
-    ]).toEqual(images.slice(0, 5).map(({ id }) => id));
-  });
-
-  it("ignores a rejection that names no number", () => {
-    expect(model).toBeDefined();
-    if (!model) {
-      return;
-    }
-    expect(
-      rememberAnnouncedImageCap(model, "image_input_limit_exceeded"),
-    ).toBeNull();
-  });
-});
-
-describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-1xM)", () => {
+describe("pictures over the limit are bridged for a model without tools (prod 2026-12-19 cxvuMESMEw7e-1xM)", () => {
   const kimiNano = chatModelOptionsPool.find(
     (option) =>
       option.apiProvider === ApiProvider.NANO_GPT &&
@@ -700,7 +648,7 @@ describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-
       createEndpointLogger(false, defaultLocale),
       "UTC",
       DefaultFolderId.PRIVATE,
-      kimiNano,
+      { ...kimiNano, supportsTools: false },
       false,
       rootlessToolExecutionContext(),
     );
@@ -744,47 +692,6 @@ describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-
       ),
     ).toBe(true);
     expect(attachmentPartNeedsBridge({ type: "text" }, ["text"])).toBe(false);
-  });
-
-  it("caps combined user and tool-result images in ModelMessage[] to the route limit", () => {
-    expect(kimiNano).toBeDefined();
-    if (!kimiNano) {
-      return;
-    }
-    const messages: ModelMessage[] = [
-      {
-        role: "user",
-        content: [
-          { type: "text", text: "compare these" },
-          { type: "image", image: "iVBORw0KGgo=", mediaType: "image/png" },
-          { type: "image", image: "iVBORw0KGgo=", mediaType: "image/png" },
-        ],
-      },
-      ...Array.from({ length: 10 }, (...[, idx]) => toolImageMsg(idx + 1)),
-    ];
-    const capped = capModelMessageImages(messages, kimiNano);
-    const remainingUserImages =
-      capped[0]?.role === "user" && Array.isArray(capped[0].content)
-        ? capped[0].content.filter((part) => part.type === "image")
-        : [];
-    const remainingToolImages = capped
-      .slice(1)
-      .flatMap((msg) =>
-        msg.role === "tool" && Array.isArray(msg.content)
-          ? msg.content.flatMap((part) =>
-              part.type === "tool-result" && part.output.type === "content"
-                ? part.output.value.filter(
-                    (entry) => entry.type === "image-data",
-                  )
-                : [],
-            )
-          : [],
-      );
-    // 2 user images + 10 tool images = 12 -> oldest 2 omitted, newest 10 kept.
-    expect(remainingUserImages).toHaveLength(0);
-    expect(remainingToolImages).toHaveLength(10);
-    // Under-cap returns the exact same array reference.
-    expect(capModelMessageImages(capped, kimiNano)).toBe(capped);
   });
 });
 

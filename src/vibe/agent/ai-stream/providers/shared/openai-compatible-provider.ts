@@ -46,6 +46,7 @@ import {
   processProviderJsonOffThread,
 } from "./provider-request-json";
 import { surfaceRefusalField } from "./refusal-field";
+import { wireMediaChars } from "./request-media";
 import {
   type OpenAIResponse,
   processStreamingResponseWithToolCalls,
@@ -438,7 +439,7 @@ export function createPromptEngineeredProvider(
             counts.inline += 1;
             counts.longestInlineChars = Math.max(
               counts.longestInlineChars,
-              url.length,
+              wireMediaChars(url),
             );
           } else if (typeof url === "string" && /^https?:\/\//i.test(url)) {
             counts.remote += 1;
@@ -492,9 +493,12 @@ export function createPromptEngineeredProvider(
         ...(observedFailure && {
           occurrenceEvidence: { model: parsedBody.model, ...observedFailure },
         }),
-        requestChars: bodyString.length,
+        requestChars: wireMediaChars(bodyString),
         providerStepEvidence: {
-          requestBytes: Buffer.byteLength(bodyString),
+          requestBytes:
+            Buffer.byteLength(bodyString) +
+            wireMediaChars(bodyString) -
+            bodyString.length,
           imageSources,
         },
       });

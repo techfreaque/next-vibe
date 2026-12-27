@@ -70,6 +70,8 @@ interface VeniceModel {
     capabilities?: {
       supportsVision?: boolean;
       supportsFunctionCalling?: boolean;
+      /** Most pictures in one request. A larger one gets a 400. */
+      maxImages?: number;
     };
   };
 }
@@ -120,6 +122,7 @@ const veniceModelsResponseSchema: z.ZodType<{ data?: VeniceModel[] }> =
                 .object({
                   supportsVision: z.boolean().optional(),
                   supportsFunctionCalling: z.boolean().optional(),
+                  maxImages: z.number().int().positive().optional(),
                 })
                 .optional(),
             })
@@ -174,6 +177,7 @@ function toEntry(model: VeniceModel): TokenPriceEntry | undefined {
     contextWindow,
     maxOutputTokens: model.model_spec?.maxCompletionTokens,
     nativeTools: model.model_spec?.capabilities?.supportsFunctionCalling,
+    maxImagesPerRequest: model.model_spec?.capabilities?.maxImages,
     inputs,
     outputs: ["text"],
   };

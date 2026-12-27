@@ -58,6 +58,7 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "../../providers/shared/refusal-field";
+import { RequestMedia } from "../../providers/shared/request-media";
 import {
   bindProviderRequestBody,
   waitForProviderResponse,
@@ -141,10 +142,16 @@ export class ProviderFactory {
     // fails over to): a cancel before response headers is stored as an
     // estimated attempt (cancelled-before-headers.ts).
     // A refused request keeps the provider's reason (provider-failure-detail.ts).
+    // Inline media stays out of the request JSON until the last fetch.
+    // The chat and our own tools send as many pictures as the route takes.
+    const media = new RequestMedia(
+      mode === "api" ? null : modelOption,
+      failoverRoute,
+    );
     const rawFetchImpl = withProviderRequestBudget(
       withProviderFailureDetail(
         withCancelledBeforeHeadersEstimate(
-          createFixtureFetch(toolExecutionContext, logger),
+          media.fetch(createFixtureFetch(toolExecutionContext, logger)),
           [modelOption, failoverRoute],
           logger,
           {
@@ -203,21 +210,21 @@ export class ProviderFactory {
         });
 
       case ApiProvider.UNCENSORED_AI:
-        return createUncensoredAI(
+        return media.provider(createUncensoredAI(
           logger,
           fetchImpl,
           modelOption,
           recordAbsorbedCharge,
-        );
+        ));
 
       case ApiProvider.FREEDOMGPT:
-        return createFreedomGPT(logger, fetchImpl);
+        return media.provider(createFreedomGPT(logger, fetchImpl));
 
       case ApiProvider.GAB_AI:
-        return createGabAI(logger, fetchImpl);
+        return media.provider(createGabAI(logger, fetchImpl));
 
       case ApiProvider.VENICE_AI:
-        return createVeniceAI(
+        return media.provider(createVeniceAI(
           logger,
           fetchImpl,
           clientCache,
@@ -225,17 +232,19 @@ export class ProviderFactory {
             threadId: toolExecutionContext.threadId,
             messageId: toolExecutionContext.aiMessageId,
           }),
-        );
+        ));
 
       case ApiProvider.NANO_GPT: {
         if (mode === "bridge") {
-          return createNanoGPT(
-            logger,
-            fetchImpl,
-            clientCache,
-            modelOption.id,
-            undefined,
-            failoverRoute !== undefined,
+          return media.provider(
+            createNanoGPT(
+              logger,
+              fetchImpl,
+              clientCache,
+              modelOption.id,
+              undefined,
+              failoverRoute !== undefined,
+            ),
           );
         }
         const send =
@@ -259,7 +268,7 @@ export class ProviderFactory {
                   isVeniceClaude55(failoverRoute.providerModel)
                 ? createVeniceAI(logger, fetchImpl).chatCompletionRequest
                 : undefined;
-        return createNanoGPT(
+        return media.provider(createNanoGPT(
           logger,
           fetchImpl,
           clientCache,
@@ -273,11 +282,11 @@ export class ProviderFactory {
               }
             : undefined,
           mode === "chat-stream" && failoverRoute !== undefined,
-        );
+        ));
       }
 
       case ApiProvider.OPENUNCENSORED:
-        return createOpenUncensored(
+        return media.provider(createOpenUncensored(
           logger,
           fetchImpl,
           clientCache,
@@ -285,19 +294,19 @@ export class ProviderFactory {
           rawFetchImpl,
           failoverRoute,
           recordAbsorbedCharge,
-        );
+        ));
 
       case ApiProvider.AIMLAPI:
-        return createAimlApi(
+        return media.provider(createAimlApi(
           logger,
           fetchImpl,
           recordAbsorbedCharge,
           modelOption.id,
           toolExecutionContext.aimlapiSafetyIdentifier,
-        );
+        ));
 
       case ApiProvider.COMPUTE_CHEAP:
-        return createComputeCheap(logger, fetchImpl);
+        return media.provider(createComputeCheap(logger, fetchImpl));
 
       default: {
         // Records every chat-completion attempt (resends included) the
@@ -497,11 +506,11 @@ export class ProviderFactory {
             "X-OpenRouter-Categories": "general-chat,roleplay,personal-agent",
           },
         });
-        return {
-          chat: (modelId) =>
+        return media.provider({
+          chat: (modelId: string) =>
             preserveMalformedOpenRouterToolInput(provider.chat(modelId)),
           generationAttempts,
-        };
+        });
       }
     }
   }

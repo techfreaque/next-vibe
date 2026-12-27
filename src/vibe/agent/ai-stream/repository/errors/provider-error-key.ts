@@ -118,11 +118,12 @@ const REASONING_BUDGET_EXHAUSTED_PATTERN =
  * (NanoGPT 400 `image_input_limit_exceeded`, "This request includes 18 image
  * inputs. A maximum of 10 image inputs is allowed per request", prod
  * 2026-12-18 on obliterated Kimi). Used to read the generic stream error;
- * the route's cap is remembered (rememberAnnouncedImageCap), so Continue
- * sends the newest images natively and bridges the older ones.
+ * chat requests go out once more within the stated limit
+ * (providers/shared/request-media.ts). Venice words it "At most 10 image(s)
+ * may be provided in one request" (prod 2026-12-27).
  */
 const IMAGE_INPUT_LIMIT_PATTERN =
-  /\bimage_input_limit_exceeded\b|\bmaximum of \d+ image inputs?\b|\btoo many (?:images|image inputs)\b/i;
+  /\bimage_input_limit_exceeded\b|\b(?:maximum of|at most) \d+ image(?:\(s\)|s)?(?: inputs?)?(?!\w)|\btoo many (?:images|image inputs)\b/i;
 
 /**
  * The provider ended the request at its own maximum request duration

@@ -17,7 +17,6 @@ import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
 import { isJsonRecord } from "../../providers/openrouter/routing";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
-import { capModelMessageImages } from "../context/attachments";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { truncateToContextWindow } from "../context/token-budget";
 import {
@@ -456,12 +455,9 @@ export async function prepareStep(
   ).finally(() => cortexDone?.());
 
   return {
-    messages: capModelMessageImages(
-      sanitizeStepMessages(
-        withFinalStepNote(updatedMessages),
-        startMessagePhase,
-      ),
-      state.p.modelConfig,
+    messages: sanitizeStepMessages(
+      withFinalStepNote(updatedMessages),
+      startMessagePhase,
     ),
     ...finalStepGuard,
   };

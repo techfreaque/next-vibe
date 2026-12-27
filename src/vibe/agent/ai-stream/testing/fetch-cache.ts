@@ -914,7 +914,9 @@ async function engineFetch(
         ? init.body
         : init.body instanceof URLSearchParams
           ? init.body.toString()
-          : JSON.stringify(init.body);
+          : init.body instanceof Uint8Array
+            ? new TextDecoder().decode(init.body)
+            : JSON.stringify(init.body);
   }
 
   // ── Ordinal vs content-addressing ──────────────────────────────────────────

@@ -94,6 +94,7 @@ import {
   surfaceRefusalField,
   surfaceStreamRefusal,
 } from "./shared/refusal-field";
+import { wireMediaChars } from "./shared/request-media";
 import { bindProviderRequestBody } from "./shared/stream-transport";
 import { forwardWireObserver } from "./shared/stream-transport";
 import {
@@ -575,7 +576,7 @@ async function describeRequestShape(
   if (!parsed.success) {
     return {
       model: undefined,
-      requestShape: { chars: body.length, parsed: false },
+      requestShape: { chars: wireMediaChars(body), parsed: false },
     };
   }
   const request = parsed.value;
@@ -628,7 +629,7 @@ async function describeRequestShape(
       if (encodedImage) {
         maxInlineImageChars = Math.max(
           maxInlineImageChars,
-          url.length - encodedImage[0].length,
+          wireMediaChars(url) - encodedImage[0].length,
         );
       }
     } else {
@@ -655,7 +656,7 @@ async function describeRequestShape(
       if (encodedVideo) {
         maxInlineVideoChars = Math.max(
           maxInlineVideoChars,
-          url.length - encodedVideo[0].length,
+          wireMediaChars(url) - encodedVideo[0].length,
         );
       }
     } else {
@@ -684,7 +685,7 @@ async function describeRequestShape(
       },
     }),
     requestShape: {
-      chars: body.length,
+      chars: wireMediaChars(body),
       parsed: true,
       messages: request.messages.length,
       // Muse Ember rejected the messages field on a plain-text request.

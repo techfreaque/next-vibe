@@ -47,6 +47,7 @@ import {
 } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { surfaceRefusalField } from "./shared/refusal-field";
+import { wireMediaChars } from "./shared/request-media";
 import {
   summarizeUpstreamError,
   upstreamErrorResponse,
@@ -171,7 +172,7 @@ export function createComputeCheap(
         logger.error(`[${COMPUTE_CHEAP_LABEL}] Network error`, {
           error: fetched.error.message,
           model,
-          requestChars: body?.length ?? 0,
+          requestChars: wireMediaChars(body ?? ""),
         });
         holdRoute(model, "provider-unreachable", null);
       }
@@ -205,7 +206,7 @@ export function createComputeCheap(
       requestId,
       kind,
       model,
-      requestChars: body?.length ?? 0,
+      requestChars: wireMediaChars(body ?? ""),
     });
     if (kind === "insufficient-balance") {
       holdAccount(response, upstreamError.body);

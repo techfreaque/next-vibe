@@ -487,6 +487,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.1, // updated: 2026-12-22 from venice-api
         outputTokenCost: 0.45, // updated: 2026-12-22 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         maxOutputTokens: 8192, // updated: 2026-12-09 from venice-api
       },
@@ -533,6 +534,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.25, // updated: 2026-12-22 from venice-api
         outputTokenCost: 1, // updated: 2026-12-22 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         maxOutputTokens: 4096, // updated: 2026-12-09 from venice-api
       },
@@ -649,6 +651,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.3125, // updated: 2026-12-22 from venice-api
         outputTokenCost: 1.875, // updated: 2026-12-22 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         pricingTiers: [
           {
@@ -902,6 +905,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.0825, // updated: 2026-12-22 from venice-api
         outputTokenCost: 0.275, // updated: 2026-12-22 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.0165, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
@@ -6917,6 +6921,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 4, // updated: 2026-12-16 from venice-api
         outputTokenCost: 20, // updated: 2026-12-16 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.2, // updated: 2026-12-16 from venice-api
         cacheWriteTokenCost: 5, // updated: 2026-12-16 from venice-api
@@ -7026,6 +7031,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 2, // updated: 2026-12-16 from venice-api
         outputTokenCost: 10, // updated: 2026-12-16 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.1, // updated: 2026-12-16 from venice-api
         cacheWriteTokenCost: 2.5, // updated: 2026-12-16 from venice-api
@@ -7763,6 +7769,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 4, // updated: 2026-12-08 from nano-gpt-api
         outputTokenCost: 20, // updated: 2026-12-08 from nano-gpt-api
+        // 11 pictures next to a video get a 400, 39 without one pass (probe 2026-12-14).
+        mediaLimits: { imagesWithVideo: 10 },
         cacheReadTokenCost: 0.2, // updated: 2026-12-08 from nano-gpt-api
         cacheWriteTokenCost: 0.375, // updated: 2026-12-08 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from nano-gpt-api
@@ -8600,6 +8608,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         preferred: true,
         inputTokenCost: 3, // updated: 2026-12-16 from nano-gpt-api
         outputTokenCost: 15, // updated: 2026-12-16 from nano-gpt-api
+        // Its failover, AI/ML API, gets the same body and refused 27 MB with a 413.
+        mediaLimits: { inlineChars: 16_000_000 },
         cacheReadTokenCost: 0.15, // updated: 2026-12-16 from nano-gpt-api
         cacheWriteTokenCost: 0, // updated: 2026-12-16 from nano-gpt-api
         inputs: ["text", "image"],
@@ -8750,6 +8760,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.165, // updated: 2026-12-22 from venice-api
         outputTokenCost: 0.66, // updated: 2026-12-22 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.004125, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
@@ -9728,6 +9739,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 1, // updated: 2026-12-06 from venice-api
         outputTokenCost: 3.875, // updated: 2026-12-06 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.0625, // updated: 2026-12-06 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-09 from venice-api
@@ -9843,6 +9855,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.04, // updated: 2026-12-06 from venice-api
         outputTokenCost: 0.3, // updated: 2026-12-06 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         maxOutputTokens: 65536, // updated: 2026-12-09 from venice-api
       },
@@ -10042,6 +10055,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 8, // updated: 2026-12-12 from venice-api
         outputTokenCost: 40, // updated: 2026-12-12 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.4, // updated: 2026-12-12 from venice-api
         cacheWriteTokenCost: 10, // updated: 2026-12-12 from venice-api
@@ -10266,6 +10280,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.625, // updated: 2026-12-22 from venice-api
         outputTokenCost: 1.25, // updated: 2026-12-22 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.0625, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-17 from venice-api
@@ -10582,6 +10597,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.15, // updated: 2026-12-16 from venice-api
         outputTokenCost: 0.6, // updated: 2026-12-16 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.0075, // updated: 2026-12-16 from venice-api
         maxOutputTokens: 262144, // updated: 2026-12-16 from venice-api
@@ -10747,6 +10763,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 1, // updated: 2026-12-22 from venice-api
         outputTokenCost: 5, // updated: 2026-12-22 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.1, // updated: 2026-12-22 from venice-api
         maxOutputTokens: 131072, // updated: 2026-12-16 from venice-api
@@ -10758,6 +10775,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 2, // updated: 2026-12-16 from nano-gpt-api
         outputTokenCost: 10, // updated: 2026-12-16 from nano-gpt-api
+        // 400 image_input_limit_exceeded, "A maximum of 10 image inputs" (prod 2026-12-18).
+        maxImagesPerRequest: 10,
         cacheReadTokenCost: 0.2, // updated: 2026-12-16 from nano-gpt-api
         maxOutputTokens: 131072, // updated: 2026-12-16 from nano-gpt-api
       },
@@ -11309,6 +11328,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.168, // updated: 2026-12-27 from venice-api
         outputTokenCost: 0.48, // updated: 2026-12-27 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.02, // updated: 2026-12-27 from venice-api
         maxOutputTokens: 262144,
@@ -11368,6 +11388,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.084, // updated: 2026-12-27 from venice-api
         outputTokenCost: 0.24, // updated: 2026-12-27 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.01, // updated: 2026-12-27 from venice-api
         maxOutputTokens: 262144,
@@ -11437,6 +11458,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 0.3, // updated: 2026-12-21 from venice-api
         outputTokenCost: 1.2, // updated: 2026-12-21 from venice-api
+        maxImagesPerRequest: 10, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
         cacheReadTokenCost: 0.04, // updated: 2026-12-21 from venice-api
         inputs: ["text", "image"],

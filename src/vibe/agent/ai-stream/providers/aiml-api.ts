@@ -63,6 +63,7 @@ import { logProviderRequest } from "./shared/debug-file-logger";
 import { withGeminiThoughtSignatures } from "./shared/gemini-thought-signature";
 import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
 import { surfaceRefusalField } from "./shared/refusal-field";
+import { wireMediaChars } from "./shared/request-media";
 import {
   aimlApiCostExtractor,
   readAimlApiCostUsd,
@@ -304,7 +305,7 @@ export function createAimlApi(
         logger.error(`[${AIML_API_LABEL}] Network error`, {
           error: fetched.error.message,
           model,
-          requestChars: body?.length ?? 0,
+          requestChars: wireMediaChars(body ?? ""),
           ...(firstOccurrence ? { errorShape: shape } : {}),
         });
         holdRoute(model, "provider-unreachable", null);
@@ -447,7 +448,7 @@ export function createAimlApi(
       body: upstreamError.summary,
       cfRay: upstreamError.cfRay,
       model,
-      requestChars: body?.length ?? 0,
+      requestChars: wireMediaChars(body ?? ""),
       ...(shape.accessDenialDigest && {
         accessDenialDigest: shape.accessDenialDigest,
         occurrenceEvidence: {

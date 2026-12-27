@@ -88,6 +88,7 @@ import {
 } from "./bridged-attachment";
 import { extractDocumentTextCached } from "./document-text-cache";
 import { resolveImageMediaType } from "./image-media-type";
+import { leftOutPictureText, namesStoredPicture } from "./media-limits";
 import { isNativeToolCall, nativeToolCallText } from "./native-tool-text";
 import { collapseRepeatedUserText } from "./repeated-user-text";
 import { buildToolResultOutput, nameToolOutput } from "./tool-output";
@@ -427,8 +428,10 @@ export async function toAiSdkMessage(
   fetchImpl: typeof globalThis.fetch = fetch,
   /**
    * Attachments the model takes natively but the request cannot carry
-   * natively (route cap, attachmentsOverNativeCap): they reach it as
-   * bridged text like an unsupported modality.
+   * (route limit, attachmentsOverNativeCap). A picture is named, with the
+   * description it already has, and the model opens it with a tool. Without
+   * a tool or a stored file, and for a video, a description is made like for
+   * an unsupported modality.
    */
   overNativeCapIds: ReadonlySet<string> = new Set(),
   locale: CountryLanguage = defaultLocale,
@@ -600,6 +603,21 @@ export async function toAiSdkMessage(
                 ),
               )
             : null;
+          const label = contentParts.at(-1);
+          if (
+            isImage &&
+            overNativeCapIds.has(attachment.id) &&
+            (mediaNames
+              ? mediaNames.offersMediaTools
+              : modelConfig?.supportsTools) &&
+            namesStoredPicture(label?.type === "text" ? label.text : undefined)
+          ) {
+            contentParts.push({
+              type: "text",
+              text: leftOutPictureText(true, cachedDescription),
+            });
+            continue;
+          }
           if (bridgeLabels && cachedDescription) {
             contentParts.push({
               type: "text",
@@ -1285,7 +1303,7 @@ export async function toAiSdkMessages(
   // re-dispatches the tool. Marking the original as resolved lets us render a
   // terminal "completed, result delivered below" status instead.
   const resolvedDispatchToolCallIds = new Set<string>();
-  // Media beyond the route's per-request caps go in as bridged text.
+  // Media beyond what one request to this route holds.
   const overNativeCapIds = attachmentsOverNativeCap(messages, modelConfig);
   // taskId each async dispatch returned, keyed by its toolCallId - named in
   // the note that marks the deferred delivery (see deferredDeliveryNote).
