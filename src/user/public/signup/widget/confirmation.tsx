@@ -153,12 +153,12 @@ export function SignupConfirmationStep({
   const unavailableRef = useRef(false);
   const focusedBounce = useRef(false);
   const addressActionsRef = useRef<HTMLDivElement>(null);
-  const signupConfirmedOnServer = useCallback(
-    async (id: string): Promise<boolean> => {
+  const readStatusAfterLostWrite = useCallback(
+    async (id: string): Promise<SignupPatchResponseOutput | null> => {
       // A hidden tab's requests get frozen or dropped: ask once the person
       // is back. Leaving the page ends the wait and keeps the failure.
       if (!(await untilVisible())) {
-        return false;
+        return null;
       }
       const check = await executeMutation({
         endpoint: definition.PATCH,
@@ -168,11 +168,11 @@ export function SignupConfirmationStep({
         locale,
         logger: withLogContext(logger, {
           signupStatusPoll: true,
-          signupLostConfirmProof: true,
+          signupLostWriteProof: true,
         }),
         options: { retryIdempotentTransport: true },
       });
-      return check.success && check.data.alreadyConfirmed === true;
+      return check.success ? check.data : null;
     },
     [user, locale, logger],
   );
@@ -180,6 +180,7 @@ export function SignupConfirmationStep({
     async (
       data: SignupPatchRequestOutput,
       background = false,
+      previousChallenge?: SignupPatchResponseOutput,
     ): Promise<boolean> => {
       if (busyRef.current) {
         return false;
@@ -193,7 +194,18 @@ export function SignupConfirmationStep({
         !data.newEmail;
       const generation = ++revision.current;
       let redirecting = false;
-      const lostConfirm = { admitted: false };
+      const { pendingId: id } = data;
+      const lostConfirmation: { status: SignupPatchResponseOutput | null } = {
+        status: null,
+      };
+      const checkLostWrite =
+        id && data.code
+          ? async (): Promise<boolean> => {
+              const next = await readStatusAfterLostWrite(id);
+              lostConfirmation.status = next?.alreadyConfirmed ? next : null;
+              return lostConfirmation.status !== null;
+            }
+          : undefined;
       if (!background) {
         busyRef.current = true;
         setBusy(true);
@@ -209,6 +221,7 @@ export function SignupConfirmationStep({
           logger: withLogContext(logger, {
             signupStatusPoll: statusPoll,
             signupStatusKnown: hasStatus.current,
+            signupResend: data.resend === true,
           }),
           options: {
             // Code and magic-link confirmations are safe to resend after a
@@ -226,35 +239,38 @@ export function SignupConfirmationStep({
             // A resend or email-change write without a code/token stays
             // non-retried on transport loss.
             retryPreRequestTransport: false,
-            // A code the server accepted while the browser lost the answer
-            // (prod 2026-12-09 B6HWKh: confirmed at 00:05:25, the tab was
-            // hidden and the PATCH failed 49.7 s later) is not a failed
-            // confirmation. The status poll on return already sends the
-            // person to sign-in; this proof lets the log say so too.
-            confirmLostWrite:
-              data.code && data.pendingId
-                ? async (): Promise<boolean> => {
-                    lostConfirm.admitted = await signupConfirmedOnServer(
-                      data.pendingId ?? "",
-                    );
-                    return lostConfirm.admitted;
-                  }
-                : undefined,
+            // A code accepted elsewhere leads to sign-in even if the answer
+            // and its session cookie were lost.
+            confirmLostWrite: checkLostWrite,
           },
         });
         if (revision.current !== generation) {
           return false;
         }
-        if (!response.success && lostConfirm.admitted) {
-          // The code was accepted; only the answer (and its session cookie)
-          // was lost. Same state as a signup finished elsewhere: sign in.
-          unavailableRef.current = true;
-          setError("");
-          setUnavailable(true);
-          setConfirmedElsewhere(true);
-          return false;
+        let next = response.success ? response.data : lostConfirmation.status;
+        if (
+          !response.success &&
+          (response.noHttpResponse || response.interruptedWriteResponse) &&
+          id &&
+          data.resend &&
+          previousChallenge?.resendAt !== undefined
+        ) {
+          // A lost resend reply does not authorize another email. Refresh
+          // the read-only status and show the newer challenge if it exists.
+          const current = await readStatusAfterLostWrite(id);
+          if (revision.current !== generation) {
+            return false;
+          }
+          if (
+            current?.alreadyConfirmed ||
+            (current?.address === previousChallenge.address &&
+              current.resendAt !== undefined &&
+              current.resendAt > previousChallenge.resendAt)
+          ) {
+            next = current;
+          }
         }
-        if (!response.success) {
+        if (!response.success && next === null) {
           if (
             data.code &&
             response.errorType.errorKey ===
@@ -287,10 +303,13 @@ export function SignupConfirmationStep({
           }
           return statusPoll && response.noHttpResponse === true;
         }
-        if (response.data.alreadyConfirmed) {
+        if (next === null) {
+          return false;
+        }
+        if (next.alreadyConfirmed) {
           unavailableRef.current = true;
           setError("");
-          setStatus(response.data);
+          setStatus(next);
           setUnavailable(true);
           setConfirmedElsewhere(true);
           return false;
@@ -299,16 +318,16 @@ export function SignupConfirmationStep({
           setError("");
         }
         hasStatus.current = true;
-        setStatus(response.data);
-        if (response.data.redirectTo) {
+        setStatus(next);
+        if (next.redirectTo) {
           if (platform !== Platform.CLI && platform !== Platform.MCP) {
             redirecting = true;
             unavailableRef.current = true;
             busyRef.current = true;
             setBusy(true);
             await finishBrowserSignup(
-              response.data.redirectTo,
-              response.data.incognitoAccountId,
+              next.redirectTo,
+              next.incognitoAccountId,
               logger,
             );
           }
@@ -325,7 +344,7 @@ export function SignupConfirmationStep({
       }
       return false;
     },
-    [user, locale, logger, platform, signupConfirmedOnServer],
+    [user, locale, logger, platform, readStatusAfterLostWrite],
   );
   useEffect(() => {
     if (linkToken && !fired.current) {
@@ -597,7 +616,9 @@ export function SignupConfirmationStep({
                       type="button"
                       variant="ghost"
                       disabled={busy || seconds > 0}
-                      onClick={() => void run({ pendingId, resend: true })}
+                      onClick={() =>
+                        void run({ pendingId, resend: true }, false, status)
+                      }
                     >
                       {seconds
                         ? t("confirmation.countdown", { seconds })

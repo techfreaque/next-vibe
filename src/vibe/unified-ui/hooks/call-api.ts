@@ -2639,16 +2639,20 @@ async function callApiTracked<TEndpoint extends CreateApiEndpointAny>(
       diag.bodyReadEvidence?.["appDeadline"] === null &&
       diag.bodyReadEvidence["responseBodyPresent"] === true;
     diag.cancelledByBrowser = abortedReadBody;
-    const retryableKeepaliveLoss =
-      retryOf === undefined &&
-      diag.keepalive === true &&
-      diag.phase === "fetch" &&
-      interruptedResponse;
     const retryablePreRequestLoss =
       retryPreRequestTransport &&
       diag.phase === "fetch" &&
       interruptedResponse &&
       isNoRequestStartTiming(diag);
+    // Keepalive lets an in-flight write finish after the page leaves. It
+    // provides no evidence the server did not receive it and cannot override
+    // the action's retry policy (a signup resend can send two emails).
+    const retryableKeepaliveLoss =
+      retryOf === undefined &&
+      diag.keepalive === true &&
+      diag.phase === "fetch" &&
+      interruptedResponse &&
+      (isIdempotentRead || isTelemetryBeacon || retryablePreRequestLoss);
     const endsWithPage =
       (isIdempotentRead || retryablePreRequestLoss) &&
       !isUserActionWrite(endpoint, requestData);
@@ -3272,8 +3276,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   // deleted favorite, the receipt of a delivered incognito turn, another
   // signup code (prod RLuIkiTysK3RUqY7), a setting changed just before (prod
   // a_YdKZQAtIFQSIjI: page left 0.7 s after the POST, it never arrived). Apart
-  // from the named user actions only writes a resend cannot run twice, because
-  // a lost keepalive is resent.
+  // from the named user actions, only writes a resend cannot run twice use
+  // keepalive here. The retry policy separately decides whether to resend.
   const isPageExitSafeWrite =
     isUserActionWrite(endpoint, requestData) ||
     endpoint.resendSafe === true ||

@@ -9,6 +9,7 @@ import { identityEnv } from "next-vibe/identity/env";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { E2E_HYDRATION_TIMEOUT_MS } from "next-vibe/tooling/testing/e2e/config";
 import { submitAndConfirmSignup } from "next-vibe/tooling/testing/e2e/signup";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -165,6 +166,72 @@ describe("E2E: signup page", () => {
       } finally {
         await sender.close();
       }
+    },
+  );
+
+  e2e.it(
+    "shows the newer challenge after a hidden tab loses the resend reply",
+    async ({ gotoReady, page }) => {
+      const address = "resend-fixture@example.com";
+      const priorResendAt = Date.now() - 60_000;
+      let resendCount = 0;
+      let statusReads = 0;
+      await page.route(
+        (url) => url.pathname.endsWith("/user/public/signup"),
+        async (route) => {
+          if (route.request().method() !== "PATCH") {
+            return route.fallback();
+          }
+          const parsed = signupEndpoints.PATCH.requestSchema.safeParse(
+            route.request().postDataJSON(),
+          );
+          if (parsed.data?.resend) {
+            resendCount++;
+            await page.evaluate(() => {
+              Object.defineProperty(document, "visibilityState", {
+                configurable: true,
+                value: "hidden",
+              });
+              document.dispatchEvent(new Event("visibilitychange"));
+            });
+            return route.abort("failed");
+          }
+          statusReads++;
+          await route.fulfill({
+            json: {
+              success: true,
+              data: {
+                address,
+                resendAt: resendCount ? Date.now() + 60_000 : priorResendAt,
+                message: t("confirmation.sent", { email: address }),
+              },
+            },
+          });
+        },
+      );
+      const resend = page.getByRole("button", { name: t("confirmation.resend") });
+      await gotoReady(`${SIGNUP_PAGE}?pending=${crypto.randomUUID()}`, () =>
+        resend.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
+      );
+      const failed = page.waitForEvent("requestfailed", {
+        predicate: (request) =>
+          request.method() === "PATCH" &&
+          request.url().includes("/user/public/signup"),
+      });
+      await resend.click();
+      await failed;
+      expect(statusReads).toBe(1);
+      await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          value: "visible",
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await resend.waitFor({ state: "hidden" });
+      expect(await page.getByRole("alert").count()).toBe(0);
+      expect(statusReads).toBe(2);
+      expect(resendCount).toBe(1);
     },
   );
 
