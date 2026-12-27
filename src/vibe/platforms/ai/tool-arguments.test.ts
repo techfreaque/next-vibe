@@ -942,6 +942,7 @@ describe("model tool arguments", () => {
         "cortex-search",
         "credits-history",
         "contact-form",
+        "run_code",
         "generate_video",
         "extract_video_frame",
         "tool-help",
@@ -999,14 +1000,27 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       "url is required to read one page; add query only to filter that page.",
     );
-    expect(privateTools.systemPrompt).not.toContain(
-      "wait (wait for a remote result)",
-    );
     expect(privateTools.systemPrompt).toContain(
       "Use async modes for long tasks whose result can arrive later.",
     );
-    expect(privateTools.systemPrompt).toContain("Choose from detach (");
-    expect(guestTools.systemPrompt).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
+    expect(privateTools.systemPrompt).toContain(
+      "Choose from detach, wakeUp, endLoop, approve.",
+    );
+    // The envelope and what each mode does reach the model once, on the tool.
+    const dispatch = privateTools.tools?.["execute-tool"];
+    expect(dispatch?.description).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
+    expect(privateTools.systemPrompt).not.toContain(EXECUTE_TOOL_ENVELOPE_HINT);
+    expect(
+      JSON.stringify(await asSchema(dispatch?.inputSchema).jsonSchema),
+    ).toContain("result is automatically injected into the thread");
+    // No safe-integer noise, no fields only our own pages set, and a general
+    // note shared by two tools (download links) stands once.
+    expect(privateTools.systemPrompt).not.toContain("9007199254740991");
+    expect(privateTools.systemPrompt).not.toContain("catalogNavigation");
+    expect(privateTools.systemPrompt).not.toContain("chatSkillId");
+    expect(
+      privateTools.systemPrompt.match(/always show each one as a markdown link/g),
+    ).toHaveLength(1);
     expect(guestTools.systemPrompt).toContain(
       '{"toolName":"tool-help","input":{"toolName":"catalog-name"}}',
     );
@@ -1294,7 +1308,7 @@ describe("model tool arguments", () => {
       '{"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
     );
     expect(accountTools.systemPrompt).toContain(
-      "Use startLine for the first line and maxLines to limit how many lines are returned. Omit maxLines to read the whole file.",
+      "To read a fixed number of lines, send startLine and maxLines.",
     );
     expect(accountTools.systemPrompt).toContain(
       "send the smaller line number as startLine and the larger line number as endLine",
@@ -1320,7 +1334,7 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       "Omit model. Video description uses the configured model.",
     );
-    expect(accountTools.systemPrompt).toContain(
+    expect(accountTools.tools?.["execute-tool"]?.description).toContain(
       "Write the answer to the user in the assistant message.",
     );
     expect(guestTools.systemPrompt).toContain(
@@ -1583,9 +1597,12 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       "For an explicit model, check supportedResolutions in the models tool before setting resolution.",
     );
-    expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
-    expect(accountTools.systemPrompt).not.toContain("detach (");
-    expect(accountTools.systemPrompt).not.toContain("wakeUp (");
+    const offeredModes = /Choose from ([^.]+)\./.exec(
+      accountTools.systemPrompt,
+    )?.[1];
+    expect(offeredModes).toContain("endLoop");
+    expect(offeredModes).not.toContain("detach");
+    expect(offeredModes).not.toContain("wakeUp");
   });
 
   it("keeps omitted defaults and recognized spelling variants exactly as sent", () => {

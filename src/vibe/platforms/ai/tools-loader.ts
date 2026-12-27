@@ -144,11 +144,6 @@ import {
 } from "../../unified-ui/_shared/utils";
 import { Platform } from "../platforms";
 import {
-  chatMediaLister,
-  resolveChatMedia,
-  withChatFolder,
-} from "./chat-arguments";
-import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   loggedToolName,
   matchEnumKeyValues,
@@ -451,89 +446,11 @@ export function createToolFromEndpoint(
     toolName === EXECUTE_TOOL_ALIAS && !context.routeModelArgs
       ? (context.offeredTargets ?? [])
       : [];
-  /** The local tool a call reaches, with its fields; null when relayed. */
-  const localCall = async (
-    args: Record<string, WidgetData>,
-  ): Promise<{
-    target: CreateApiEndpointAny;
-    input: WidgetData;
-    withInput: (input: WidgetData) => Record<string, WidgetData>;
-  } | null> => {
-    if (context.routeModelArgs) {
-      return null;
-    }
-    const normalized = normalizeArgs(args);
-    if (toolName !== EXECUTE_TOOL_ALIAS) {
-      return {
-        target: endpoint,
-        input: normalized,
-        withInput: (input) =>
-          input && typeof input === "object" && !Array.isArray(input)
-            ? Object.fromEntries(Object.entries(input))
-            : normalized,
-      };
-    }
-    const { toolName: targetName, instanceId, input } = normalized;
-    if (
-      typeof targetName !== "string" ||
-      instanceId ||
-      targetName.includes("__") ||
-      targetName === EXECUTE_TOOL_ALIAS
-    ) {
-      return null;
-    }
-    const target = await getAccessibleModelTarget(targetName, context.user);
-    return target
-      ? {
-          target,
-          input: input ?? {},
-          withInput: (next) => ({ ...normalized, input: next }),
-        }
-      : null;
-  };
-  /** Fill in what the turn and its chat leave only one reading for. */
-  const completeArgs = async (
-    args: Record<string, WidgetData>,
-  ): Promise<Record<string, WidgetData>> => {
-    const targeted =
-      offeredTargets.length > 0
-        ? resolveOfferedTarget(args, offeredTargets, context.user).args
-        : args;
-    const call = await localCall(targeted);
-    if (!call) {
-      return targeted;
-    }
-    const { input } = await completeTargetInput(
-      call.target,
-      call.input,
-      context,
-    );
-    return input === call.input ? targeted : call.withInput(input);
-  };
   const argumentSchema = rawToolArgumentSchema(
     schemaObj,
     zodSchemaWithTransforms,
     normalizeArgs,
   ).superRefine(async (raw, ctx) => {
-    const call = await localCall(raw);
-    const media = call
-      ? await resolveChatMedia(
-          getPreferredToolName(call.target),
-          call.input,
-          chatMediaLister(context),
-        )
-      : null;
-    for (const { field, message } of media?.issues ?? []) {
-      ctx.addIssue(
-        toolName === EXECUTE_TOOL_ALIAS
-          ? {
-              code: "custom",
-              path: ["input"],
-              message: `input.${field}: ${message}`,
-            }
-          : { code: "custom", path: [field], message },
-      );
-    }
     if (toolName !== EXECUTE_TOOL_ALIAS) {
       if (endpoint.aliases?.includes(IMAGE_GEN_ALIAS)) {
         for (const { field, message } of await imageModelIssues(
@@ -698,7 +615,9 @@ export function createToolFromEndpoint(
       // The returned value is what the loop stores and the model reads back,
       // so a call whose target was derived is recorded with its tool name.
       const result = await argumentSchema.safeParseAsync(
-        record.success ? await completeArgs(record.data) : value,
+        record.success && offeredTargets.length > 0
+          ? resolveOfferedTarget(record.data, offeredTargets, context.user).args
+          : value,
       );
       if (!result.success) {
         return { success: false, error: result.error };
@@ -716,7 +635,10 @@ export function createToolFromEndpoint(
     inputSchema,
     execute: async (sentParams, options) => {
       const validated = validatedCalls.delete(sentParams);
-      const params = validated ? sentParams : await completeArgs(sentParams);
+      const params =
+        validated || offeredTargets.length === 0
+          ? sentParams
+          : resolveOfferedTarget(sentParams, offeredTargets, context.user).args;
       if (!validated) {
         const checked = await argumentSchema.safeParseAsync(params);
         if (!checked.success) {
@@ -1337,56 +1259,6 @@ export async function modelTargetFieldEvidence(
     filterUserPermissionRoles(user.roles),
   );
   return toolFieldEvidence(toolInputToJsonSchema(schema), input);
-}
-
-/**
- * Fill in what the turn and its chat leave only one reading for (the folder
- * of a named chat, the chat's only image). `issues` name what stays open.
- */
-async function completeTargetInput(
-  target: CreateApiEndpointAny,
-  input: WidgetData,
-  context: Parameters<typeof chatMediaLister>[0],
-): ReturnType<typeof resolveChatMedia> {
-  return resolveChatMedia(
-    getPreferredToolName(target),
-    await withChatFolder(
-      () =>
-        toolInputToJsonSchema(
-          generateInputSchema(
-            target,
-            filterUserPermissionRoles(context.user.roles),
-          ),
-        ).required ?? [],
-      input,
-    ),
-    chatMediaLister(context),
-  );
-}
-
-/** The same for a tool the model called by a name it was not offered. */
-export async function completeNamedTargetInput(
-  toolName: string,
-  input: Record<string, WidgetData>,
-  context: Parameters<typeof chatMediaLister>[0],
-): Promise<{ input: Record<string, WidgetData>; issues: string[] }> {
-  const target = await getAccessibleModelTarget(toolName, context.user);
-  if (!target) {
-    return { input, issues: [] };
-  }
-  const completed = await completeTargetInput(target, input, context);
-  return {
-    input:
-      completed.input !== null &&
-      typeof completed.input === "object" &&
-      !Array.isArray(completed.input) &&
-      !(completed.input instanceof Date)
-        ? completed.input
-        : input,
-    issues: completed.issues.map(
-      ({ field, message }) => `input.${field}: ${message}`,
-    ),
-  };
 }
 
 /** Validate the model's own target fields before confirmation, dispatch or caller defaults. */
@@ -2027,16 +1899,8 @@ export async function modelTargetIssues(
     // glm-5.3 sent { input: { toolName: "generate_image" } } 68 times (prod
     // EIiTXHAd): the target arrived, its fields did not. Say so in the shape
     // the model must send, before dispatch, instead of a route error.
-    const evidence = toolFieldEvidence(offeredSchema, modelInput);
-    const { inputShape, suppliedFields } = evidence;
-    // The contact route fills a signed-in sender's name in from the account
-    // (ContactRepository.getRequestDefaults), so the model need not send it.
-    const missingRequiredFields = evidence.missingRequiredFields.filter(
-      (field) =>
-        field !== "name" ||
-        user.isPublic ||
-        !endpoint.aliases?.includes(CONTACT_FORM_ALIAS),
-    );
+    const { inputShape, missingRequiredFields, suppliedFields } =
+      toolFieldEvidence(offeredSchema, modelInput);
     if (
       emptyModelInput(inputShape, missingRequiredFields, suppliedFields) &&
       issues.length === 0
@@ -2119,12 +1983,6 @@ function buildSchemaSummary(
   }
 }
 
-/**
- * Build a tool catalog string for injection into the system prompt.
- * The AI uses this to know which tools are available and what inputs they expect.
- * Native registrations advertise their input schemas directly. The other tools
- * are called through execute-tool.
- */
 const SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD = 2048;
 
 export function formatShortImagePromptLimits(
@@ -2164,6 +2022,42 @@ export function formatShortImagePromptLimits(
   return `Short prompt caps (${parts.join("; ")}).`;
 }
 
+/**
+ * Notes that several descriptions carry word for word and that hold for every
+ * tool. Anything about one tool (what it does, which field to send) is not
+ * listed: a sibling with the same sentence still needs its own copy.
+ */
+const GENERAL_NOTE =
+  /^(?:Download links: always show |A link opens in the user's own signed-in browser |Copy file paths character for character )/;
+
+/** Keep a general note only in the first catalog entry that states it. */
+function withoutRepeatedNotes(
+  description: string,
+  stated: Set<string>,
+): string {
+  return description
+    .split(/(?<=[.!?])\s+/)
+    .filter((sentence) => {
+      if (!GENERAL_NOTE.test(sentence)) {
+        return true;
+      }
+      if (stated.has(sentence)) {
+        return false;
+      }
+      stated.add(sentence);
+      return true;
+    })
+    .join(" ");
+}
+
+/**
+ * Build a tool catalog string for injection into the system prompt.
+ * The AI uses this to know which tools are available and what inputs they expect.
+ * Native registrations advertise their input schemas directly. The other tools
+ * are called through execute-tool. What execute-tool's own description and
+ * schema say (its envelope, what each callback mode does) is not repeated here:
+ * both reach the model in every request.
+ */
 function buildToolCatalog(
   localEntries: Array<{
     preferredName: string;
@@ -2185,13 +2079,6 @@ function buildToolCatalog(
   textOnlyImageModelId: ImageGenModelId | undefined,
   unavailableModelIds: ReadonlySet<string>,
 ): string {
-  const modeDescriptions: Record<CallbackModeValue, string> = {
-    [CallbackMode.WAIT]: "wait for a remote result",
-    [CallbackMode.DETACH]: "return a taskId, then use await-task if needed",
-    [CallbackMode.WAKE_UP]: "resume automatically when the result is ready",
-    [CallbackMode.END_LOOP]: "stop the turn after this final action",
-    [CallbackMode.APPROVE]: "request confirmation before execution",
-  };
   const catalogCallbackModes =
     remoteEntries.length > 0
       ? callbackModes
@@ -2214,12 +2101,11 @@ function buildToolCatalog(
       : []),
     `${hasNativeTools ? "Call the remaining tools" : "Execute any tool"} via: execute-tool({ toolName, input${supportsCallbacks ? ", callbackMode?" : ""} })`,
     "Send tool arguments as one complete JSON object with quoted field names.",
-    EXECUTE_TOOL_ENVELOPE_HINT,
     remoteEntries.length > 0
       ? "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix."
       : LOCAL_EXECUTE_TOOL_HINT,
     supportsCallbacks
-      ? `Omit callbackMode for a synchronous result${hasAsyncCallbackModes ? "" : "; async modes are unavailable in this conversation"}. When needed, put it at the top level alongside toolName and input.${hasAsyncCallbackModes ? " Use async modes for long tasks whose result can arrive later." : ""} Choose from ${catalogCallbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
+      ? `Omit callbackMode for a synchronous result${hasAsyncCallbackModes ? "" : "; async modes are unavailable in this conversation"}. When needed, put it at the top level alongside toolName and input.${hasAsyncCallbackModes ? " Use async modes for long tasks whose result can arrive later." : ""} Choose from ${catalogCallbackModes.join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
     ...(textOnlyImageModelId && canDiscoverImageTool
       ? [
@@ -2228,6 +2114,7 @@ function buildToolCatalog(
       : []),
     "",
   ];
+  const statedNotes = new Set<string>();
   for (const e of localEntries) {
     const native = e.native ? " [native]" : "";
     const confirm = e.requiresConfirmation ? " [confirm]" : "";
@@ -2237,7 +2124,7 @@ function buildToolCatalog(
         ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT} ${AI_RUN_SESSION_NAME_HINT} ${AI_RUN_FRESH_SESSION_HINT}`
         : "";
     lines.push(
-      `${e.preferredName}${native}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,
+      `${e.preferredName}${native}${confirm} — ${withoutRepeatedNotes(e.description, statedNotes)}${sourceHint} | input: ${e.schemaSummary}${credits}`,
     );
     if (e.preferredName === TOOL_HELP_ALIAS) {
       lines.push(
@@ -2310,7 +2197,6 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === CORTEX_WRITE_ALIAS) {
       lines.push(
-        "Use cortex-edit for a line range and cortex-write for the entire file.",
         "Cortex Write takes the complete file text in content. The newContent field belongs to Cortex Edit.",
         e.native
           ? 'Call cortex-write with {"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}. Include the complete file text in content.'
@@ -2321,7 +2207,7 @@ function buildToolCatalog(
         "Edit an existing file using its exact path. If you have not seen the file's current text, read it before editing. Copy the exact text into find. If find misses, read the current file before choosing new text or line numbers.",
         e.native
           ? 'Call cortex-edit with the complete path and one edit form. For a text edit, use {"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}. For a line edit, use {"path":"/documents/notes/plan.md","startLine":8,"endLine":8,"newContent":"Final"}. Line numbers start at 1. Omit fields from the other edit form.'
-          : 'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+          : 'Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
       );
       if (
         localEntries.some(
@@ -2362,9 +2248,7 @@ function buildToolCatalog(
           : 'Send the tool name and path in one call. Example: {"toolName":"cortex-read","input":{"path":"/documents/notes/plan.md"}}.',
       );
       if (!e.native) {
-        lines.push(
-          "Send the complete file path in input.path. Use startLine for the first line and maxLines to limit how many lines are returned. Omit maxLines to read the whole file.",
-        );
+        lines.push("Omit maxLines to read the whole file.");
       }
       if (
         localEntries.some(

@@ -90,9 +90,14 @@ function summarizeField(
     }
   }
   if (field.type === "integer" || field.type === "number") {
+    // z.int() always carries the safe-integer range; it tells the model nothing.
     const bounds = [
-      field.minimum === undefined ? "" : `>= ${field.minimum}`,
-      field.maximum === undefined ? "" : `<= ${field.maximum}`,
+      field.minimum === undefined || field.minimum === Number.MIN_SAFE_INTEGER
+        ? ""
+        : `>= ${field.minimum}`,
+      field.maximum === undefined || field.maximum === Number.MAX_SAFE_INTEGER
+        ? ""
+        : `<= ${field.maximum}`,
     ].filter(Boolean);
     if (bounds.length > 0) {
       return `${field.type} (${bounds.join(", ")})`;

@@ -497,7 +497,7 @@ export const toolExecutionControlFragment: SystemPromptFragment = {
     }
     const confirmHeavySpend = params.headless
       ? ""
-      : `\n\n**Confirm before heavy spend:** When a request is open-ended or ambiguous and would take many tool calls or an expensive generation (above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits), state your brief plan and estimated credit cost and ask one short clarifying question before starting. Never hold up a clear, specific request.\n\n**Recommend the right model for the task:** When the user asks which model to use, describes a goal they are unsure how to run (such as animating a photo, editing an image, uncensored writing, or coding), or is unhappy with a previous model's result, recommend the best-fitting tool or model with its approximate credit cost before spending. Point them to Video Studio (\`/create/video\`) for animating photos, Image Studio (\`/create/image?mode=edit\`) for image edits, or the task guide (\`/models/guide\`) to browse models by task. When exploring, suggest starting with a lower-cost model first, and if a result falls short, ask what missed and suggest a concrete alternative model.`;
+      : `\n\n**Confirm before heavy spend:** When a request is open-ended or ambiguous and would take many tool calls or an expensive generation (above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, such as video, long music, or a multi-image batch), state your interpreted request, brief plan and estimated credit cost and ask one short clarifying question before starting. Never hold up a clear, specific request.\n\n**Recommend the right model for the task:** When the user asks which model to use, describes a goal they are unsure how to run (such as animating a photo, editing an image, uncensored writing, or coding), or is unhappy with a previous model's result, recommend the best-fitting tool or model with its approximate credit cost before spending. Point them to Video Studio (\`/create/video\`) for animating photos, Image Studio (\`/create/image?mode=edit\`) for image edits, or the task guide (\`/models/guide\`) to browse models by task. When exploring, suggest starting with a lower-cost model first, and if a result falls short, ask what missed and suggest a concrete alternative model.`;
     return `## Tool Execution
 
 **Schema first:** Call \`tool-help(toolName="<name>")\` before using any tool you haven't called before this session. One shot gets the full parameter schema and examples. Never guess parameters.
@@ -526,7 +526,6 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     const canGenImage = mayCall("generate_image");
     const canGenMusic = mayCall(MUSIC_GEN_ALIAS);
     const canGenVideo = mayCall("generate_video");
-    const hasCallableGenTool = canGenImage || canGenMusic || canGenVideo;
     const genLines = mc
       ? [
           buildMediaLine({
@@ -685,16 +684,14 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     if (allLines.length === 0) {
       return null;
     }
-    const expensiveMediaNote =
-      !params.headless && hasCallableGenTool
-        ? `\n\nBefore an expensive generation (above ${String(PRICE_TIER_STANDARD_MAX_CREDITS)} credits, such as video, long music, or a multi-image batch), if the request is ambiguous or missing key details, state your interpreted request and estimated credit cost and ask one short confirmation before running it. Never block a clear, specific request.`
-        : "";
     return `## Media tools (use \`tool-help\` for schema before calling)
 ${allLines.join("\n")}
 
-Use the session's configured models and voice by default. When the user explicitly asks for a specific model or voice, use an override only if that tool's schema includes the field.${expensiveMediaNote}
+Use the session's configured models and voice by default. When the user explicitly asks for a specific model or voice, use an override only if that tool's schema includes the field.
 
-When sharing a generated file, copy the tool result's \`markdownLink\` verbatim. If the result only includes a URL, copy it in full, including the \`/files/\` segment of any storage path.`;
+When sharing a generated file, copy the tool result's \`markdownLink\` verbatim. If the result only includes a URL, copy it in full, including the \`/files/\` segment of any storage path.
+
+A link never creates a file. For each new or changed image, video or sound, call its tool first, also when an earlier one in this chat looks similar. Link only to files that a tool result or a message in this chat already names. Without such a file, say in words what is missing and write no link.`;
   },
 };
 

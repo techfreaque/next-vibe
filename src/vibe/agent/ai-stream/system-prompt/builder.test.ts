@@ -463,8 +463,10 @@ describe("system prompt tool availability", () => {
     );
     expect(systemPrompt).not.toContain("credits per image.");
     expect(systemPrompt).toContain(
-      "state your interpreted request and estimated credit cost and ask one short confirmation before running it. Never block a clear, specific request.",
+      "state your interpreted request, brief plan and estimated credit cost and ask one short clarifying question before starting.",
     );
+    // The rule stands once, not again in the media section.
+    expect(systemPrompt.match(/estimated credit cost/g)).toHaveLength(1);
 
     const { systemPrompt: headlessPrompt } = await buildSystemPrompt({
       ...params,
@@ -476,9 +478,7 @@ describe("system prompt tool availability", () => {
       "**Recommend the right model for the task:**",
     );
     expect(headlessPrompt).not.toContain("Costs about");
-    expect(headlessPrompt).not.toContain(
-      "ask one short confirmation before running it",
-    );
+    expect(headlessPrompt).not.toContain("estimated credit cost");
   });
 });
 
