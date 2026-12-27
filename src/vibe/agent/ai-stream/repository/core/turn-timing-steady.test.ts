@@ -3269,7 +3269,15 @@ it("names a wait in our provider concurrency gate as our own phase, never the ve
     attempt?.observeRead(512, now, "chunk");
     now = 32_000;
     attempt?.end("eof");
-    timing.sdkStepEnded(0, now, now, {}, { toolCalls: [], content: [] });
+    timing.sdkStepEnded(0, now, now, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        finishReason: "stop",
+        hasText: true,
+        firstOutputMs: 31_000,
+      },
+    });
     expect(timing.snapshot().steps[0]?.attempts[0]?.providerGateWaitMs).toBe(30_000);
     expect(JSON.stringify(timing.snapshot())).not.toContain(gateRelease.requestId);
     expect(JSON.stringify(timing.ledgerSummary())).not.toContain(

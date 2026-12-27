@@ -2246,6 +2246,19 @@ export class TurnTiming {
       const timedStep = this.steps.find(
         (candidate) => candidate.index === step.index,
       );
+      const singleAttempt =
+        timedStep?.attempts.length === 1 ? timedStep.attempts[0] : undefined;
+      // SDK timing starts before admission. Keep the queue in its local
+      // warning instead of attributing it again to the provider.
+      const gateWaitMs = singleAttempt?.providerGateWaitMs ?? 0;
+      const sdkProviderMs =
+        step.sdkProviderMs === undefined
+          ? undefined
+          : Math.max(0, step.sdkProviderMs - gateWaitMs);
+      const sdkFirstOutputMs =
+        completion?.firstOutputMs === undefined
+          ? undefined
+          : Math.max(0, completion.firstOutputMs - gateWaitMs);
       const streamedChars = timedStep
         ? this.stepOutputChars.get(timedStep)
         : undefined;
@@ -2268,11 +2281,11 @@ export class TurnTiming {
             )
           : undefined;
       const steadyWriting =
-        step.sdkProviderMs !== undefined &&
+        sdkProviderMs !== undefined &&
         steadyOutput({
-          providerMs: step.sdkProviderMs,
+          providerMs: sdkProviderMs,
           outputTokens: droppedStreamTokens ?? completion?.outputTokens,
-          firstOutputMs: completion?.firstOutputMs,
+          firstOutputMs: sdkFirstOutputMs,
           finishReason:
             droppedStreamTokens === undefined
               ? completion?.finishReason
@@ -2479,18 +2492,17 @@ export class TurnTiming {
       const outputGapMs = bufferedQuiet(completion?.longestOutputGapMs)
         ? undefined
         : completion?.longestOutputGapMs;
-      const slowFirstOutput =
-        (completion?.firstOutputMs ?? 0) >= firstOutputThreshold;
+      const slowFirstOutput = (sdkFirstOutputMs ?? 0) >= firstOutputThreshold;
       const slowOutputGap = (outputGapMs ?? 0) >= SLOW_PHASE_MS;
       const steadyStream =
         !hasSlowProviderWait &&
         !hasSlowResendPreparation &&
-        step.sdkProviderMs !== undefined &&
-        step.sdkProviderMs >= generationThreshold
+        sdkProviderMs !== undefined &&
+        sdkProviderMs >= generationThreshold
           ? steadyOutput({
-              providerMs: step.sdkProviderMs,
+              providerMs: sdkProviderMs,
               outputTokens: completion?.outputTokens,
-              firstOutputMs: completion?.firstOutputMs,
+              firstOutputMs: sdkFirstOutputMs,
               longestOutputGapMs: outputGapMs,
               finishReason: completion?.finishReason,
               firstOutputThresholdMs: firstOutputThreshold,
@@ -2505,8 +2517,8 @@ export class TurnTiming {
             longestOutputGapMs: completion?.longestOutputGapMs,
             bufferedToolInputChars,
           }),
-          ...(completion?.firstOutputMs !== undefined &&
-            completion.firstOutputMs > firstByteThreshold && {
+          ...(sdkFirstOutputMs !== undefined &&
+            sdkFirstOutputMs > firstByteThreshold && {
               hiddenReasoningTokens,
             }),
         });
@@ -2534,10 +2546,10 @@ export class TurnTiming {
         !hasSlowProviderWait &&
         !hasSlowResendPreparation &&
         !observedResend &&
-        step.sdkProviderMs !== undefined &&
+        sdkProviderMs !== undefined &&
         (slowFirstOutput ||
           slowOutputGap ||
-          step.sdkProviderMs >= generationThreshold)
+          sdkProviderMs >= generationThreshold)
       ) {
         // A measured output pause identifies the wait. The full generation
         // duration includes productive work and would always outscore it.
@@ -2546,11 +2558,11 @@ export class TurnTiming {
         if (!steadyWriting && !slowFirstOutput && !slowOutputGap) {
           consider(
             "provider-stream",
-            step.sdkProviderMs,
+            sdkProviderMs,
             step.index,
             undefined,
             generationThreshold,
-            step.sdkProviderMs,
+            sdkProviderMs,
           );
         }
         // The SDK's first output is after our own stream processing. When
@@ -2559,8 +2571,6 @@ export class TurnTiming {
         // prompt-format tool call or an echoed tool result. Prod 2026-12-19
         // 4P9fw0YC: Uncensored LM sent text 3.7 s after the request, the
         // turn showed it 31 s later, and the warning blamed the vendor.
-        const singleAttempt =
-          timedStep?.attempts.length === 1 ? timedStep.attempts[0] : undefined;
         const singleWire = singleAttempt
           ? this.providerWireOutput.get(singleAttempt)
           : undefined;
@@ -2601,9 +2611,9 @@ export class TurnTiming {
                 0,
                 singleWire.first.receivedAtMs - singleAttempt.sentAtMs,
               )
-            : completion?.firstOutputMs === undefined
+            : sdkFirstOutputMs === undefined
               ? undefined
-              : completion.firstOutputMs - wireToSdkOutputMs;
+              : sdkFirstOutputMs - wireToSdkOutputMs;
         consider(
           "provider-first-output",
           vendorFirstOutputMs,
@@ -2654,7 +2664,7 @@ export class TurnTiming {
         if (nativeTailStart !== undefined && nativeTailEnd !== undefined) {
           nativeHeldUpperBound = Math.max(
             0,
-            step.sdkProviderMs - (nativeTailEnd - nativeTailStart),
+            sdkProviderMs - (nativeTailEnd - nativeTailStart),
           );
           if (sdkGap && outputGapMs !== undefined) {
             const sdkGapMs = sdkGap.endAtMs - sdkGap.startAtMs;
