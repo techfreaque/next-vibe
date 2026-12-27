@@ -378,7 +378,7 @@ describe("system prompt tool availability", () => {
     }
   });
 
-  it("hides customer-only run_code from guests even when the skill whitelist includes it", async () => {
+  it("keeps role checks and tool discovery when Uncensored Coder inherits tools", async () => {
     // Prod 2026-12-22 Ni1CVsKKvJJj_y9Y: promptToolFilter checked the skill
     // whitelist without endpoint allowedRoles, so webFragment advertised
     // run_code to guests on uncensored-coder and DeepSeek hit 403 insufficientRoles.
@@ -414,6 +414,43 @@ describe("system prompt tool availability", () => {
       rootFolderId: DefaultFolderId.PRIVATE,
       toolExecutionContext: rootlessToolExecutionContext(),
     });
+    expect(customerCoder.systemPrompt).not.toContain("## Media tools");
+    expect(customerCoder.systemPrompt).toContain(
+      "Native output formats: image",
+    );
+    expect(customerCoder.systemPrompt).toContain("`tool-help`");
+    const { ExecuteToolGuards } =
+      await import("next-vibe/execute-tool/repository/guards");
+    const customer = {
+      isPublic: false as const,
+      id: crypto.randomUUID(),
+      leadId: params.user.leadId,
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const toolPermissions = (
+      skillId: string,
+    ): ReturnType<typeof ExecuteToolGuards.resolveToolPermissions> =>
+      ExecuteToolGuards.resolveToolPermissions({
+        skillId,
+        favoriteId: undefined,
+        logger: params.logger,
+        user: customer,
+        rootFolderId: DefaultFolderId.PRIVATE,
+        applyAiPreferences: false,
+      });
+    const [coderTools, uncensoredCoderTools] = await Promise.all([
+      toolPermissions("coder"),
+      toolPermissions("uncensored-coder__deepseek"),
+    ]);
+    expect(uncensoredCoderTools.availableTools).toEqual(
+      coderTools.availableTools,
+    );
+    expect(
+      ExecuteToolGuards.checkToolPermission(
+        "describe_image",
+        uncensoredCoderTools,
+      ),
+    ).toBeNull();
     expect(customerCoder.systemPrompt).toContain("`run_code`");
     expect(customerCoder.systemPrompt).not.toContain(
       "Making files (xlsx, docx, pdf, csv, charts) or running code needs a free account.",

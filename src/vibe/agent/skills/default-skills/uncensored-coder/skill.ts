@@ -1,13 +1,6 @@
-import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
-
 import { ChatModelId } from "../../../ai-stream/models";
 import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
-import {
-  THREAD_MESSAGES_ALIAS,
-  THREAD_MESSAGE_SEARCH_TOOL,
-} from "../../../chat/threads/[threadId]/messages/constants";
-import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
@@ -30,7 +23,6 @@ import {
   VIDEO_GEN,
   VOICE,
 } from "../_shared/media-presets";
-import { delegationTools, workspaceTools } from "../_shared/workspace-tools";
 
 const media = {
   imageGenModelSelection: IMAGE_GEN.uncensoredCheap,
@@ -49,27 +41,8 @@ export const uncensoredCoderSkill: Skill = {
   icon: "code-2",
   category: SkillCategory.CODING,
   ownershipType: SkillOwnershipType.SYSTEM,
-  availableTools: [
-    tool(WEB_SEARCH_ALIAS),
-    tool(FETCH_URL_SHORT_ALIAS),
-    tool(TOOL_HELP_ALIAS),
-    // T-166: sketches and project files need a durable download link.
-    ...workspaceTools("organize"),
-    tool(THREAD_MESSAGES_ALIAS),
-    tool(THREAD_MESSAGE_SEARCH_TOOL),
-    tool(THREAD_MEDIA_LIST_ALIAS),
-    // Written 7 h before run_code existed (3d4019627e, a10ddfb937, 2026-12-14),
-    // so the sandbox was missing from the one coding skill with a whitelist:
-    // DeepSeek called run-code and got not_in_whitelist (prod 2026-12-20
-    // ebjvm6FO). The tool's own role check still answers guests.
-    tool(RUN_CODE_ALIAS),
-    // T-250: the coding skills without a list (coder, hacker, hermes) can hand
-    // work to other agents; this one was never meant to differ.
-    ...delegationTools(),
-  ],
-  // T-228: run-code was only whitelisted, so every variant (Ramen Budget
-  // included) listed just search and fetch and told the user Run Code was
-  // missing. Pinned tools are what the model sees; the whitelist only permits.
+  // Inherit callable tools from the shared policy, as the other coding skills do.
+  // Keep the tools shown by default independent of that policy.
   pinnedTools: [
     tool(WEB_SEARCH_ALIAS),
     tool(FETCH_URL_SHORT_ALIAS),
