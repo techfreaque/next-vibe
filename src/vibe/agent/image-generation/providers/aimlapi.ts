@@ -44,6 +44,7 @@ import { scopedTranslation } from "../i18n";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
+  isProviderModelUnderMaintenance,
   isUndecodableImageReference,
 } from "../provider-error";
 import { aimlapiEndUserBlocks } from "./aimlapi-end-user-block";
@@ -311,7 +312,7 @@ export function aimlapiImageFailureClass(
   status: number,
   errorMessage: string,
 ): string {
-  if (/\bthe model is under maintenance\b/i.test(errorMessage)) {
+  if (isProviderModelUnderMaintenance(errorMessage)) {
     return "model-maintenance";
   }
   if (/overloaded/i.test(errorMessage)) {

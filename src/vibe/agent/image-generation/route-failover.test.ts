@@ -355,6 +355,33 @@ describe("same-model image route failover", () => {
     ).toBe(false);
   });
 
+  it("offers another available image model during Seedream maintenance without resubmitting or billing", async () => {
+    const { deduct, logger } = await harness();
+    const seedream = models.ImageGenModelId.SEEDREAM_5_5_UNCENSORED;
+    const model = models.getImageGenModelById(seedream);
+    const aimlapi = spyOn(aimlapiProvider, "generateWithAimlapi").mockResolvedValue(
+      markMediaFailureLogged(
+        fail({
+          message: tImage("post.errors.externalServiceError", {
+            message: "The model is under maintenance, please contact support. (HTTP 500)",
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      ),
+    );
+    const result = await generate(seedream, logger);
+    expect(!result.success && result.message).toContain(
+      `${model?.name} can't make images right now`,
+    );
+    expect(!result.success && result.message).toMatch(/Models that can: .+\. Pick one/);
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    expect(aimlapi).toHaveBeenCalledTimes(1);
+    expect(deduct).not.toHaveBeenCalled();
+  });
+
   it("keeps the active provider receipt when image generation moves to the background", async () => {
     const { logger } = await harness();
     const callId = "image-handoff";

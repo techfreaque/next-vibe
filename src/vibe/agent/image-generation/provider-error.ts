@@ -104,9 +104,16 @@ export function isRouteUnavailable(
   );
 }
 
+export function isProviderModelUnderMaintenance(message: string): boolean {
+  return /\bthe model is under maintenance\b/i.test(message);
+}
+
 export function classifyImageProviderError(
   message: string,
 ): ImageProviderFailureKindValue {
+  if (isProviderModelUnderMaintenance(message)) {
+    return ImageProviderFailureKind.OUTAGE;
+  }
   if (PROVIDER_BALANCE_PATTERNS.some((pattern) => pattern.test(message))) {
     return ImageProviderFailureKind.PROVIDER_BALANCE;
   }

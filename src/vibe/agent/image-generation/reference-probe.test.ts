@@ -94,6 +94,24 @@ describe("probeReferenceUrl", () => {
     });
     expect(result?.reason).toBe("unreachable");
   });
+
+  test.each(["ImageGen", "VideoGen"] as const)(
+    "keeps the provider's maintenance failure when a %s reference has expired",
+    async (logTag) => {
+      const request = mock(() => new Response("", { status: 404 }));
+      const result = await findUnusableReference({
+        urls: [PAGE],
+        fetchImpl: fetchReturning(request),
+        logger: createEndpointLogger(false, defaultLocale),
+        logTag,
+        model: "fixture-model",
+        provider: "aimlapi",
+        providerError: "The model is under maintenance, please contact support. (HTTP 500)",
+      });
+      expect(result).toBeNull();
+      expect(request).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe("findUnusableReference on a host that does not exist", () => {

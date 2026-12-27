@@ -49,6 +49,7 @@ import {
   sharePageImageUrl,
 } from "../shared/remote-media-reference";
 import { describeAudioContainer } from "../speech-to-text/audio-container";
+import { isProviderModelUnderMaintenance } from "./provider-error";
 
 export type ReferenceProbeResult =
   | {
@@ -187,6 +188,10 @@ export async function findUnusableReference(params: {
 }): Promise<Extract<ReferenceProbeResult, { usable: false }> | null> {
   const { urls, fetchImpl, logger, logTag, model, provider, providerError } =
     params;
+  // An expired source link cannot explain a model-wide maintenance refusal.
+  if (isProviderModelUnderMaintenance(providerError)) {
+    return null;
+  }
   const publicUrls = urls.filter((url) => /^https?:\/\//i.test(url));
   for (const [index, url] of publicUrls.slice(0, 4).entries()) {
     const result = await probeReferenceUrl({ url, fetchImpl });

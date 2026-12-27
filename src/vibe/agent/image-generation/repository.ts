@@ -144,6 +144,7 @@ import { getImagePromptLimit } from "./prompt-limits";
 import {
   classifyImageProviderError,
   ImageProviderFailureKind,
+  isProviderModelUnderMaintenance,
   isRouteUnavailable,
 } from "./provider-error";
 import {
@@ -1256,6 +1257,25 @@ export class ImageGenerationRepository {
             ErrorResponseTypes.VALIDATION_ERROR.errorKey
         ) {
           return generationResult;
+        }
+        if (isProviderModelUnderMaintenance(generationResult.message)) {
+          const models = servableModelNames(
+            filterImageGenModels(null, user, environment).filter(
+              (candidate) =>
+                candidate.content === modelConfig.content &&
+                (!inputMediaUrl || candidate.inputs.includes("image")),
+            ),
+            modelConfig.id,
+          );
+          if (models) {
+            return fail({
+              message: t("post.errors.pickedModelUnavailable", {
+                model: modelConfig.name,
+                models,
+              }),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            });
+          }
         }
         // A third-party reference link the provider could not use (a web page,
         // a 404): name the link problem, not the provider's wording.
