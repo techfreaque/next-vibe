@@ -410,7 +410,19 @@ export function HelpToolsWidget(): JSX.Element {
   const toolPageFrame = useToolPageFrame();
   const toolPageNested = useToolPageNested();
   const listInset = toolPageFrame !== null || toolPageNested ? "" : "px-4";
-  const user = useWidgetUser();
+  const sessionUser = useWidgetUser();
+  const response = useWidgetValue<typeof definition.GET>();
+  const navigationViewerRoles = response?.navigationViewerRoles;
+  const navigationScope = response?.navigationScope;
+  const user = useMemo(() => {
+    if (sessionUser.isPublic || !navigationViewerRoles || !navigationScope) {
+      return sessionUser;
+    }
+    const viewer = { ...sessionUser, roles: navigationViewerRoles };
+    return isToolNavigationScopeForViewer(navigationScope, viewer)
+      ? viewer
+      : sessionUser;
+  }, [navigationScope, navigationViewerRoles, sessionUser]);
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const platform = useWidgetPlatform();
@@ -514,7 +526,6 @@ export function HelpToolsWidget(): JSX.Element {
   );
   const [toolHistory, setToolHistory] = useState<string | null>(null);
   const returnsToPalette = toolHistory === PALETTE_RETURN_STATE;
-  const response = useWidgetValue<typeof definition.GET>();
   const endpointResponse = useWidgetResponse();
   const shellUser = resolveEffectiveUser(user, activeViewAsRole);
   const accountOnly = isSelfCatalogActor(

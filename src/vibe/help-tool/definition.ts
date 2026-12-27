@@ -24,7 +24,11 @@ import {
 import { DefaultFolderId } from "../core/execution-context";
 import { installationModuleIds } from "../core/installation-modules/catalog";
 import { WidgetDataSchema } from "../core/utils/json";
-import { UserPermissionRole, UserRole } from "../identity/roles/enum";
+import {
+  UserPermissionRole,
+  UserRole,
+  UserRoleDB,
+} from "../identity/roles/enum";
 import { Platform } from "../platforms/platforms";
 import { SharedCollection } from "../realtime/core/account-collection";
 import { lazyWidget } from "../unified-ui/_shared/lazy-widget";
@@ -431,6 +435,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "admin.workspaces",
         schema: z.string().optional(),
+      }),
+      navigationViewerRoles: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.array(z.enum(UserRoleDB)).optional(),
       }),
 
       catalogCheckedAt: responseField(scopedTranslation, {
