@@ -29,17 +29,28 @@ export class CortexRulesRepository {
   static async activeRules({
     userId,
     threadId,
+    answerRecord,
     locale,
     logger,
     t,
   }: {
     userId: string;
     threadId: string | undefined;
+    answerRecord?: string;
     locale: CountryLanguage;
     logger: EndpointLogger;
     t: CortexRulesT;
   }): Promise<ResponseType<CortexRulesResponseOutput>> {
     try {
+      if (answerRecord === "none") {
+        return success({
+          fromRecord: true,
+          recordedAt: null,
+          changed: false,
+          note: t("get.state.none"),
+          rules: [],
+        });
+      }
       const [loaded, [record]] = await Promise.all([
         loadPinnedRules(userId),
         threadId
@@ -53,12 +64,21 @@ export class CortexRulesRepository {
                 and(
                   eq(cortexRuleRecords.threadId, threadId),
                   eq(cortexRuleRecords.userId, userId),
+                  answerRecord
+                    ? eq(cortexRuleRecords.id, answerRecord)
+                    : undefined,
                 ),
               )
               .orderBy(desc(cortexRuleRecords.createdAt))
               .limit(1)
           : [],
       ]);
+      if (answerRecord && !record) {
+        return fail({
+          message: t("get.errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
       const next = toCarriedRules(loaded);
       const { t: tCortex } = cortexTranslation.scopedT(locale);
       const hashNow = new Map(next.map((rule) => [rule.id, rule.hash]));

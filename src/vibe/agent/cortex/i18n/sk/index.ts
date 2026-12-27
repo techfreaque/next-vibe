@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  receipt: {
+    read: "Prečítané súbory: {{read}} z {{total}}",
+    changed: "Zmenené: {{count}}",
+    rules: "Aktívne pravidlá: {{count}}",
+    title: "Čo tento chat prečítal v tvojom Cortexe, čo zmenila táto odpoveď a ktoré pripnuté súbory platia",
+  },
   pin: {
     loaded: "Pravidlo: tento súbor sa načíta do každej konverzácie.",
     notLoaded: "Uložené, ale nie je to pravidlo: konverzácia vidí tento súbor, iba keď sa hodí k téme alebo ho niekto otvorí. Pripni ho, aby sa načítal do každej konverzácie.",

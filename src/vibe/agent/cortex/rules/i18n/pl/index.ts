@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Rozmowa", description: "ID rozmowy. Zostaw puste, aby zobaczyć, co wczyta nowa rozmowa." },
     },
     state: {
-      sent: "To zawierała ostatnia wiadomość tej rozmowy.",
+      sent: "Te reguły zostały uwzględnione w zapytaniu.",
       next: "Dla tej rozmowy nic jeszcze nie zapisano. To wczyta następna wiadomość.",
       upcoming: "To wczyta następna wiadomość.",
       changed: "Od tego czasu przypięte pliki się zmieniły. Następna wiadomość użyje nowego stanu.",

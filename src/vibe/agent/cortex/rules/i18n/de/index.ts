@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Gespräch", description: "ID des Gesprächs. Leer lassen, um zu sehen, was ein neues Gespräch lädt." },
     },
     state: {
-      sent: "Das hat die letzte Nachricht dieses Gesprächs mitbekommen.",
+      sent: "Diese Regeln waren in der Anfrage enthalten.",
       next: "Für dieses Gespräch ist noch nichts aufgezeichnet. Das lädt die nächste Nachricht.",
       upcoming: "Das lädt die nächste Nachricht.",
       changed: "Deine angehefteten Dateien haben sich seitdem geändert. Ab der nächsten Nachricht gilt der neue Stand.",

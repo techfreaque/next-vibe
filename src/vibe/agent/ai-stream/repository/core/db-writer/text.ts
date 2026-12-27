@@ -305,6 +305,7 @@ export function emitTokensUpdated(
     creditCost?: number;
     stepCreditCost?: number;
     turnMeter?: MessageMetadata["turnMeter"];
+    cortexReceipt?: MessageMetadata["cortexReceipt"];
   },
 ): void {
   w.deps.wsEmit("tokens-updated", {
@@ -329,6 +330,7 @@ export function emitTokensUpdated(
                 : currentCreditUsageChannel()?.channel,
             stepCreditCost: params.stepCreditCost,
             turnMeter: params.turnMeter,
+            cortexReceipt: params.cortexReceipt,
             finishReason: params.finishReason ?? undefined,
           },
         },

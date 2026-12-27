@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  receipt: {
+    read: "{{read}} fichiers lus sur {{total}}",
+    changed: "Modifiés : {{count}}",
+    rules: "Règles actives : {{count}}",
+    title: "Ce que cette conversation a lu dans votre Cortex, ce que cette réponse a modifié et les fichiers épinglés qui s'appliquent",
+  },
   pin: {
     loaded: "Règle : ce fichier est chargé dans chaque conversation.",
     notLoaded: "Enregistré, mais ce n’est pas une règle : une conversation ne voit ce fichier que s’il correspond au sujet ou s’il est ouvert. Épingle-le pour le charger dans chaque conversation.",

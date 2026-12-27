@@ -68,6 +68,15 @@ const { GET } = createEndpoint({
         schema: z.uuid().optional(),
       }),
 
+      answerRecord: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.fields.threadId.label" as const,
+        description: "get.fields.threadId.description" as const,
+        hidden: true,
+        includeInCacheKey: true,
+        schema: z.union([z.uuid(), z.literal("none")]).optional(),
+      }),
       // false: nothing recorded yet, this is what the next message will load.
       fromRecord: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

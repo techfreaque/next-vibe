@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Konverzácia", description: "ID konverzácie. Nechaj prázdne, ak chceš vidieť, čo načíta nová konverzácia." },
     },
     state: {
-      sent: "Toto obsahovala posledná správa tejto konverzácie.",
+      sent: "Tieto pravidlá boli súčasťou požiadavky.",
       next: "Pre túto konverzáciu ešte nie je nič zaznamenané. Toto načíta ďalšia správa.",
       upcoming: "Toto načíta ďalšia správa.",
       changed: "Pripnuté súbory sa odvtedy zmenili. Ďalšia správa použije nový stav.",

@@ -182,6 +182,15 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
       includesEarlierTurns: tolerant(z.literal(true)),
     }),
   ),
+  cortexReceipt: tolerant(
+    z.object({
+      filesRead: z.number().int().nonnegative(),
+      filesTotal: z.number().int().nonnegative(),
+      filesChanged: z.number().int().nonnegative(),
+      rules: z.number().int().nonnegative(),
+      ruleRecordId: z.uuid().nullable(),
+    }),
+  ),
   creditCost: tolerant(z.number()),
   usageChannel: tolerant(z.enum(CreditUsageChannel)),
   usageMeter: tolerant(usageMeterMetadataSchema),

@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  receipt: {
+    read: "{{total}} में से {{read}} फ़ाइलें पढ़ी गईं",
+    changed: "{{count}} बदली गईं",
+    rules: "{{count}} नियम लागू",
+    title: "इस चैट ने आपके Cortex में क्या पढ़ा, इस जवाब ने क्या बदला और कौन सी पिन की गई फ़ाइलें लागू हैं",
+  },
   pin: {
     loaded: "नियम: यह फ़ाइल हर बातचीत में लोड होती है।",
     notLoaded: "सेव है, पर नियम नहीं: बातचीत यह फ़ाइल तभी देखती है जब वह विषय से मेल खाए या खोली जाए। हर बातचीत में लोड करने के लिए इसे पिन करें।",

@@ -219,6 +219,7 @@ export class MessageDbWriter {
     creditCost?: number;
     stepCreditCost?: number;
     turnMeter?: MessageMetadata["turnMeter"];
+    cortexReceipt?: MessageMetadata["cortexReceipt"];
   }): void {
     textWrites.emitTokensUpdated(
       this,
@@ -669,6 +670,7 @@ export class MessageDbWriter {
       creditCost?: number | null;
       turnTiming?: MessageMetadata["turnTiming"];
       turnMeter?: MessageMetadata["turnMeter"];
+      cortexReceipt?: MessageMetadata["cortexReceipt"];
     },
   ): Promise<void> {
     return this.engine.writeTokenMetadataOnly(

@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Percakapan", description: "ID percakapan. Kosongkan untuk melihat apa yang dimuat percakapan baru." },
     },
     state: {
-      sent: "Inilah yang dibawa pesan terakhir percakapan ini.",
+      sent: "Aturan ini disertakan dalam permintaan.",
       next: "Belum ada catatan untuk percakapan ini. Inilah yang akan dimuat pesan berikutnya.",
       upcoming: "Inilah yang akan dimuat pesan berikutnya.",
       changed: "File sematanmu sudah berubah sejak itu. Pesan berikutnya memakai keadaan yang baru.",

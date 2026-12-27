@@ -4,6 +4,12 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
+  receipt: {
+    read: "{{read}} von {{total}} Dateien gelesen",
+    changed: "geändert: {{count}}",
+    rules: "aktive Regeln: {{count}}",
+    title: "Was dieser Chat in deinem Cortex gelesen hat, was diese Antwort geändert hat und welche angehefteten Dateien gelten",
+  },
   pin: {
     loaded: "Regel: Diese Datei wird in jedes Gespräch geladen.",
     notLoaded: "Gespeichert, aber keine Regel: Ein Gespräch sieht diese Datei nur, wenn sie zum Thema passt oder geöffnet wird. Hefte sie an, damit sie in jedes Gespräch geladen wird.",

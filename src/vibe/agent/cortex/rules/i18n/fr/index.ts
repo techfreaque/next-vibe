@@ -11,7 +11,7 @@ export const translations: typeof enTranslations = {
       threadId: { label: "Conversation", description: "ID de la conversation. Laisse vide pour voir ce que charge une nouvelle conversation." },
     },
     state: {
-      sent: "Voici ce que contenait le dernier message de cette conversation.",
+      sent: "Ces règles faisaient partie de la requête.",
       next: "Rien n’est encore enregistré pour cette conversation. Voici ce que chargera le prochain message.",
       upcoming: "Voici ce que chargera le prochain message.",
       changed: "Tes fichiers épinglés ont changé depuis. Le prochain message utilisera le nouvel état.",

@@ -9,7 +9,7 @@ export const translations = {
       threadId: { label: "Chat", description: "ID of the chat. Leave empty to see what a new chat loads." },
     },
     state: {
-      sent: "This is what the last message of this chat carried.",
+      sent: "These rules were included in the request.",
       next: "Nothing was recorded for this chat yet. This is what the next message will load.",
       upcoming: "This is what the next message will load.",
       changed: "Your pinned files have changed since. The next message uses the new state.",
