@@ -7,7 +7,17 @@ import "server-only";
 
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
-import { and, eq, gte, inArray, isNotNull, max, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  max,
+  or,
+  sql,
+} from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { getLocaleFromLanguageAndCountry } from "next-vibe/core/i18n/core/language-utils";
@@ -568,20 +578,29 @@ async function loadPoolCredits(
   }
 
   const lastUsageByUser = new Map<string, Date>();
+  // Walk the existing (wallet_id, created_at) index backwards and stop at
+  // the first usage row. Grouping and taking max reads the whole ledger.
+  const latestUsage = db
+    .select({ createdAt: creditTransactions.createdAt })
+    .from(creditTransactions)
+    .where(
+      and(
+        eq(creditTransactions.walletId, creditWallets.id),
+        eq(creditTransactions.type, CreditTransactionType.USAGE),
+      ),
+    )
+    .orderBy(desc(creditTransactions.createdAt))
+    .limit(1)
+    .as("latest_usage");
   for (const ids of chunk([...ownerByWallet.keys()])) {
     const usageRows = await db
       .select({
-        walletId: creditTransactions.walletId,
-        last: max(creditTransactions.createdAt),
+        walletId: creditWallets.id,
+        last: latestUsage.createdAt,
       })
-      .from(creditTransactions)
-      .where(
-        and(
-          inArray(creditTransactions.walletId, ids),
-          eq(creditTransactions.type, CreditTransactionType.USAGE),
-        ),
-      )
-      .groupBy(creditTransactions.walletId);
+      .from(creditWallets)
+      .innerJoinLateral(latestUsage, sql`true`)
+      .where(inArray(creditWallets.id, ids));
     for (const r of usageRows) {
       const owner = ownerByWallet.get(r.walletId);
       if (!owner || !r.last) {
