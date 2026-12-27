@@ -4048,12 +4048,12 @@ describe("Scrappey proxy failures", () => {
     }
   });
 
-  it("reuses request mode on repeat exact-URL fetches after browser CODE-0048 407 fails and request verifies 404", async () => {
+  it("reuses request mode on repeat exact-URL fetches after browser CODE-0053 407 fails and request verifies 404", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
     const service = FetchUrlContentRepository.getFetchUrlService();
     const fetchUrl = service.fetchUrl.bind(service);
-    const url = `https://example.test/code-0048-${crypto.randomUUID()}`;
+    const url = `https://example.test/code-0053-${crypto.randomUUID()}`;
     const modes: string[] = [];
     const fixture: typeof fetch = Object.assign(
       async (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
@@ -4067,7 +4067,7 @@ describe("Scrappey proxy failures", () => {
           return Response.json(
             {
               data: "error",
-              error: "CODE-0048",
+              error: "CODE-0053",
               solution: { verified: false, statusCode: 407 },
             },
             { status: 500 },
@@ -4106,6 +4106,17 @@ describe("Scrappey proxy failures", () => {
       });
       expect(modes).toEqual(["browser", "request"]);
       expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          occurrenceEvidence: expect.objectContaining({
+            firstProxyCode: "CODE-0053",
+            finalMode: "request",
+            verifiedTargetStatus: 404,
+            requestPreferenceSaved: true,
+          }),
+        }),
+      );
 
       const second = await FetchUrlContentRepository.fetchUrl(
         url,
@@ -5722,7 +5733,7 @@ describe("Quiet browser hedge", () => {
     }
   });
 
-  it("keeps supplier session receipts on recovered CODE-0048 failures and remembers the host as quiet-browser", async () => {
+  it("keeps both lane receipts on recovered CODE-0053 failures and remembers the host as quiet-browser", async () => {
     const restore = withShortHedge();
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
@@ -5735,7 +5746,7 @@ describe("Quiet browser hedge", () => {
     const write = spyOn(getStorageAdapter(), "uploadFile").mockImplementation(
       () => Promise.reject(new Error("Fixture cache disabled")),
     );
-    const host = `recovered-code48-${crypto.randomUUID()}.test`;
+    const host = `recovered-code53-${crypto.randomUUID()}.test`;
     const firstUrl = `https://${host}/first`;
     const secondUrl = `https://${host}/second`;
     const sessionId = crypto.randomUUID();
@@ -5758,16 +5769,16 @@ describe("Quiet browser hedge", () => {
             statusCode: 200,
             verified: true,
           },
-        });
+        }, { headers: { "x-request-id": "fixture-success-request" } });
       },
       async () => {
-        // Stay quiet past the 5 ms hedge mark, then fail with CODE-0048 407.
+        // Stay quiet past the 5 ms hedge mark, then fail with CODE-0053 407.
         await Bun.sleep(15);
         return Response.json(
           {
             data: "error",
             session: sessionId,
-            error: "CODE-0048",
+            error: "CODE-0053",
             timeElapsed: 14,
             solution: { verified: false, statusCode: 407 },
           },
@@ -5805,7 +5816,7 @@ describe("Quiet browser hedge", () => {
           upstreamStatus: 500,
           targetStatusCode: 407,
           solutionVerified: false,
-          proxyErrorCode: "CODE-0048",
+          proxyErrorCode: "CODE-0053",
           proxyBodyStatus: "error",
           proxyBodyRead: "complete",
           proxyReportedElapsedMs: 14,
@@ -5814,6 +5825,23 @@ describe("Quiet browser hedge", () => {
           providerStepEvidence: expect.objectContaining({
             command: "request.get",
             requestTypeField: "omitted",
+          }),
+          laneMemory: "none",
+          requestModePreference: expect.objectContaining({ saved: true }),
+          recoveryLane: expect.objectContaining({
+            mode: "request",
+            solutionVerified: true,
+            targetStatusCode: 200,
+            targetUrlRelation: "same-url",
+            supplierRequestId: "fixture-success-request",
+          }),
+          occurrenceEvidence: expect.objectContaining({
+            failedMode: "browser",
+            failedProxyCode: "CODE-0053",
+            recoveredBy: "request",
+            recoveredSupplierRequestId: "fixture-success-request",
+            verifiedTargetStatus: 200,
+            requestPreferenceSaved: true,
           }),
           targetHost: host,
         }),
@@ -5897,7 +5925,7 @@ describe("Quiet browser hedge", () => {
     }
   });
 
-  it("keeps peer-header and deadline receipts when a hedged request times out and browser recovers", async () => {
+  it.each(["deadline", "CODE-0002"])("keeps the recovery receipt when the hedged request fails with %s", async (failure) => {
     const restore = withShortHedge();
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "test-scrappey-key";
@@ -5927,7 +5955,17 @@ describe("Quiet browser hedge", () => {
           typeof init?.body === "string" &&
           init.body.includes('"requestType":"request"');
         if (isRequest) {
-          return hanging(init?.signal);
+          if (failure === "deadline") {
+            return hanging(init?.signal);
+          }
+          return Response.json(
+            {
+              data: "error",
+              error: "CODE-0002",
+              solution: { verified: false, statusCode: 202 },
+            },
+            { status: 500 },
+          );
         }
         await Bun.sleep(45);
         return Response.json({
@@ -5964,19 +6002,38 @@ describe("Quiet browser hedge", () => {
           scraperMode: "request",
           startedAt: expect.any(String),
           deadlineMs: 20,
-          deadlineFired: true,
-          failureStage: "proxy-headers",
-          failureKind: "deadline",
-          isTimeout: true,
+          ...(failure === "deadline"
+            ? {
+                deadlineFired: true,
+                failureStage: "proxy-headers",
+                failureKind: "deadline",
+                isTimeout: true,
+              }
+            : {
+                deadlineFired: false,
+                failureStage: "proxy-status",
+                failureKind: "http-500-CODE-0002",
+                proxyErrorCode: "CODE-0002",
+                targetStatusCode: 202,
+                isTimeout: false,
+              }),
           otherAttemptsAtStart: expect.any(Number),
           otherAttemptsAtFinish: expect.any(Number),
           providerStepEvidence: expect.objectContaining({
             command: "request.get",
             requestTypeField: "request",
-            peerHeadersDuringAttempt: expect.objectContaining({
-              browser: expect.any(Number),
-              request: expect.any(Number),
+            ...(failure === "deadline" && {
+              peerHeadersDuringAttempt: expect.objectContaining({
+                browser: expect.any(Number),
+                request: expect.any(Number),
+              }),
             }),
+          }),
+          recoveryLane: expect.objectContaining({
+            mode: "browser",
+            solutionVerified: true,
+            targetStatusCode: 200,
+            targetUrlRelation: "same-url",
           }),
           targetHost: host,
         }),

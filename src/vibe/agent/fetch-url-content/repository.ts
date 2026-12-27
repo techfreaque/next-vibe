@@ -2611,6 +2611,8 @@ class FetchUrlService {
       proxyErrorCode: result.proxyErrorCode,
       proxyReportedElapsedMs: result.proxyReportedElapsedMs,
       supplierAntibotProvider: result.supplierAntibotProvider,
+      supplierRequestId: result.supplierRequestId,
+      supplierEdgeRay: result.supplierEdgeRay,
       ...(!result.ok &&
         result.challengeMarker && { challengeMarker: result.challengeMarker }),
       solutionVerified: result.solutionVerified,
@@ -3666,6 +3668,7 @@ export class FetchUrlContentRepository {
             : "scrappey",
         attemptCount: phases.length,
         phases,
+        laneMemory: result.laneMemory,
         ...(result.directOnlyReason && {
           directOnlyReason: result.directOnlyReason,
         }),
@@ -3699,6 +3702,8 @@ export class FetchUrlContentRepository {
           finalProxyCode: lastCompletedLane?.proxyErrorCode,
           finalSupplierRequestId:
             lastCompletedLane?.providerStepEvidence?.supplierRequestId,
+          laneMemory: result.laneMemory,
+          requestPreferenceSaved: result.requestModePreference?.saved,
           directOutcome: result.directLane?.outcome,
           directPhase: result.directLane?.phase,
           directRobotsStatus: result.directLane?.robotsStatus,
@@ -4227,6 +4232,19 @@ export class FetchUrlContentRepository {
             attempt.mode !== scraperWinner.mode && attempt.cancelledByHedge,
         )
       : undefined;
+    // Keep the lane decision with the supplier failure. The success counter
+    // is a separate log and cannot explain the next repeat of this fingerprint.
+    const recoveryLane = scraperWinner && {
+      mode: scraperWinner.mode,
+      startedAt: scraperWinner.startedAt,
+      elapsedMs: scraperWinner.elapsedMs,
+      hedgeStartedAtMs: scraperWinner.hedgeStartedAtMs,
+      solutionVerified: scraperWinner.solutionVerified,
+      targetStatusCode: statusCode,
+      targetUrlRelation: scraperWinner.targetUrlEvidence?.reportedRelation,
+      supplierRequestId: scraperWinner.supplierRequestId,
+      supplierEdgeRay: scraperWinner.supplierEdgeRay,
+    };
     for (const attempt of phases) {
       if (
         attempt.ok ||
@@ -4242,6 +4260,21 @@ export class FetchUrlContentRepository {
         provider: "scrappey",
         recovered: true,
         recoveredBy,
+        recoveryLane,
+        laneMemory: result.laneMemory,
+        requestModePreference: result.requestModePreference,
+        occurrenceEvidence: {
+          failedMode: attempt.mode,
+          failedProxyCode: attempt.proxyErrorCode,
+          failedSupplierRequestId: attempt.supplierRequestId,
+          recoveredBy,
+          recoveredSupplierRequestId: recoveryLane?.supplierRequestId,
+          verifiedTargetStatus: recoveryLane?.solutionVerified
+            ? statusCode
+            : null,
+          laneMemory: result.laneMemory,
+          requestPreferenceSaved: result.requestModePreference?.saved,
+        },
         scraperMode: attempt.mode,
         startedAt: attempt.startedAt,
         deadlineMs: attempt.deadlineMs,
