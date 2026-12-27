@@ -19,7 +19,6 @@ import {
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
 import {
   CHAT_LARGE_UPLOAD_MAX_BYTES,
   CHAT_LARGE_UPLOAD_MAX_FILES,
@@ -59,13 +58,33 @@ export function selectIncognitoBranchHistory(
   if (!parentMessageId || threadMessages.length === 0) {
     return [];
   }
-  const selected = selectLiveHistory(
-    walkBranch(threadMessages, parentMessageId).filter(
-      isIncludedInIncognitoHistory,
-    ),
-  );
-
   const messageMap = new Map(threadMessages.map((msg) => [msg.id, msg]));
+  const branch: ChatMessage[] = [];
+  const visited = new Set<string>();
+  let currentId: string | null = parentMessageId;
+
+  while (currentId && !visited.has(currentId)) {
+    visited.add(currentId);
+    const msg = messageMap.get(currentId);
+    if (!msg) {
+      break;
+    }
+    branch.push(msg);
+    currentId = msg.parentId;
+  }
+
+  branch.reverse();
+  const filtered = branch.filter(isIncludedInIncognitoHistory);
+  const lastSuccessfulCompactingIdx = filtered.findLastIndex(
+    (msg) =>
+      msg.metadata?.isCompacting === true &&
+      msg.metadata.compactingFailed !== true,
+  );
+  const selected =
+    lastSuccessfulCompactingIdx >= 0
+      ? filtered.slice(lastSuccessfulCompactingIdx)
+      : filtered;
+
   const selectedIds = new Set(selected.map((msg) => msg.id));
   const pendingTools: ChatMessage[] = [];
   for (const msg of threadMessages) {

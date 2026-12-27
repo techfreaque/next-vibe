@@ -531,18 +531,16 @@ export class MessagesRepository {
             eq(chatMessages.role, ChatMessageRole.TOOL),
           ),
         );
-      // By time, next to the batch at the end of the branch. The branch itself
-      // keeps its order: kept messages are older than their summary.
       for (const sibling of siblings) {
         if (!branchIds.has(sibling.id)) {
-          const before = branchMessages.findLastIndex(
-            (m) =>
-              m.id === siblingAssistantParentId ||
-              m.createdAt.getTime() <= sibling.createdAt.getTime(),
-          );
-          branchMessages.splice(before + 1, 0, sibling);
+          branchMessages.push(sibling);
         }
       }
+      // Re-sort after appending siblings
+      branchMessages.sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      );
     }
 
     logger.debug("Fetched branch message history via recursive CTE", {

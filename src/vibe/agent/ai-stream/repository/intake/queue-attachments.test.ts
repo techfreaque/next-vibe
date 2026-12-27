@@ -393,6 +393,7 @@ describe("the dequeued run gets the queued send's files", () => {
           ctx: {
             currentParentId,
             lastParentId: currentParentId,
+            pendingQueueParentId: null,
             sequenceId: crypto.randomUUID(),
             queueInjectedInStream: false,
             dbWriter: { wsEmit: () => undefined },

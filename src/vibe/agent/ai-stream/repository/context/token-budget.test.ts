@@ -292,8 +292,8 @@ describe("promptFitsContextWindow", () => {
 describe("decidePreStreamCompacting", () => {
   const base = {
     messagesToCompactCount: 12,
-    priorSummaryTokens: 0,
     effectiveTrigger: 30_000,
+    routeCapTokens: 140_000,
     contextWindow: 200_000,
     compactingDisabled: false,
   };
@@ -342,17 +342,15 @@ describe("decidePreStreamCompacting", () => {
     ).toBe(false);
   });
 
-  it("compacts over a slow route's cap only when that gets back under it", () => {
-    const decide = (summarizableTokens: number): boolean =>
-      decidePreStreamCompacting({
-        ...base,
-        effectiveTrigger: 24_000,
-        slowRouteCapTokens: 24_000,
-        totalTokens: 30_000,
-        summarizableTokens,
-      }).shouldCompact;
-    expect(decide(9_000)).toBe(true);
-    expect(decide(8_000)).toBe(false);
+  it("compacts over the route cap even when little is freed", () => {
+    const decision = decidePreStreamCompacting({
+      ...base,
+      routeCapTokens: 24_000,
+      effectiveTrigger: 24_000,
+      totalTokens: 30_000,
+      summarizableTokens: 8_000,
+    });
+    expect(decision.shouldCompact).toBe(true);
   });
 
   it("always compacts at 85% of the context window, never when disabled", () => {

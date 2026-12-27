@@ -54,7 +54,7 @@ import {
 } from "../../../core/execution-context";
 import { remoteConnections } from "../../../remote-connection/db";
 import { RemoteConnectionRepository } from "../../../remote-connection/repository";
-import { type ChatMessage, chatThreads, type ToolCall } from "../../chat/db";
+import { chatThreads, type ToolCall } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
@@ -135,10 +135,7 @@ import {
   StreamErrorType,
 } from "./core/constants";
 import type { SetupCreditRefusal } from "./core/credit-validator-handler";
-import {
-  IncognitoTurnDeliveryCollector,
-  NO_DELIVERY_STORE,
-} from "./core/incognito-delivery";
+import { IncognitoTurnDeliveryCollector } from "./core/incognito-delivery";
 import { ProviderFactory } from "./core/infra";
 import { LocalStreamRuns } from "./core/local-stream-runs";
 import { resolveModelSkill } from "./core/modality-resolver";
@@ -2015,16 +2012,6 @@ export class AiStreamRepository {
       isIncognito && !relayReceiver
         ? new IncognitoTurnDeliveryCollector(user, threadResultThreadId)
         : null;
-    // An inference relay stores nothing here, but still names its own rows.
-    const incognitoRun =
-      incognitoDelivery ??
-      (isIncognito
-        ? new IncognitoTurnDeliveryCollector(
-            user,
-            threadResultThreadId,
-            NO_DELIVERY_STORE,
-          )
-        : null);
 
     // Create emitter on the messages channel - events are owned by messages endpoint.
     const wsEmit: MessagesWsEmit = createMessagesEmitter(
@@ -2038,7 +2025,7 @@ export class AiStreamRepository {
       {
         relayToCaller: relayReceiver === true && isIncognito,
         observePublish: (event, envelope) => {
-          incognitoRun?.observePublish(event, envelope);
+          incognitoDelivery?.observePublish(event, envelope);
           return timing.observePublish(event, envelope.responseData);
         },
       },
@@ -2133,13 +2120,6 @@ export class AiStreamRepository {
             confirmationParentLeafId,
           });
         ctx.turnTiming = timing;
-        if (incognitoRun) {
-          const sent = data.messageHistory ?? [];
-          ctx.readIncognitoRows = (): ChatMessage[] => [
-            ...sent,
-            ...incognitoRun.rows(),
-          ];
-        }
         ctx.reportRunProgress = (): void => reportRunProgress();
 
         // Tear down the stream-control pub/sub subscription when the stream ends
@@ -2581,7 +2561,6 @@ export class AiStreamRepository {
                   model: data.model,
                   modelConfig: compactingModel.modelConfig,
                   creditBalance,
-                  triggerTokens: effectiveCompactTrigger,
                   skill: data.skill,
                   providerModel: compactingModel.providerModel,
                   abortSignal: streamAbortController.signal,

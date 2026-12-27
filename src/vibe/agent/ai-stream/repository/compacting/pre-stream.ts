@@ -59,8 +59,6 @@ export class CompactingHandler {
     model: ChatModelId;
     modelConfig: ChatModelOption;
     creditBalance: number;
-    /** The trigger this compaction ran on; the summary's length follows it. */
-    triggerTokens: number;
     skill: string | null;
     providerModel: Parameters<typeof streamText>[0]["model"];
     abortSignal: AbortSignal;
@@ -165,7 +163,6 @@ export class CompactingHandler {
       modelConfig: params.modelConfig,
       remainingCredits:
         params.creditBalance - ctx.dbWriter.totalCreditsDeducted,
-      triggerTokens: params.triggerTokens,
       model,
       compactingMessageId,
       threadId,

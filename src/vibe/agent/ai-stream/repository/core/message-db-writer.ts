@@ -471,8 +471,6 @@ export class MessageDbWriter {
     messagesToCompact: Array<{ createdAt: Date; id: string }>;
     createdAt: Date;
     containsMediaReferences: boolean;
-    keptMessageIds?: string[];
-    compactedMessageCount?: number;
   }): Promise<void> {
     return compactingWrites.emitCompactingMessageCreated(this, params);
   }

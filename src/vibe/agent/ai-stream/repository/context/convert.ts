@@ -20,9 +20,8 @@ import { z } from "zod";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
-import type { ChatMessage, MessageMetadata, ToolCall } from "../../../chat/db";
+import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { isSummaryRow } from "../../../chat/live-history";
 import { decodeReasoningText } from "../../../chat/reasoning-content";
 import {
   buildStorageFilePath,
@@ -52,7 +51,6 @@ import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt
 import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-signature";
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
-import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
 import { isDocumentMimeType } from "../handlers/attachments";
 import {
   decodeAttachmentText,
@@ -310,41 +308,6 @@ function replayedSignature(
         modelConfig.providerModel,
       )
     : null;
-}
-
-/**
- * A stored summary reads like the running turn's own (mid-stream-partition.ts):
- * a system message of its own. As an assistant text the next step's tool calls
- * merged into it, and a later compacting kept the old summary verbatim.
- */
-function summaryMessage(
-  content: string | null,
-  files: MessageMetadata["compactedAttachments"],
-): ModelMessage | null {
-  const summary = content?.trim();
-  if (!summary) {
-    return null;
-  }
-  // A summary replaced the messages that carried these files: keep each
-  // stored file's path so the model can still open it (T-96).
-  const lines = (files ?? []).map((file) => {
-    const ref = parseStorageFileRef(file.url);
-    const path = ref
-      ? buildStorageFilePath(ref.threadId, ref.filename)
-      : file.url;
-    return `- ${file.filename} (${file.mimeType}): ${path}`;
-  });
-  return {
-    role: "system",
-    content: [
-      `${MID_STREAM_SUMMARY_PREFIX}${summary}`,
-      ...(lines.length > 0
-        ? [
-            `[Files the user shared in the summarized messages. The summary holds none of their content; they are still stored. Pass a path to a file or image tool to open one.]\n${lines.join("\n")}`,
-          ]
-        : []),
-    ].join("\n\n"),
-  };
 }
 
 /**
@@ -763,9 +726,6 @@ export async function toAiSdkMessage(
       return { content: contentParts, role: "user" };
     }
     case ChatMessageRole.ASSISTANT: {
-      if ("metadata" in message && isSummaryRow(message)) {
-        return summaryMessage(content, message.metadata?.compactedAttachments);
-      }
       const assistantParts: Array<Exclude<AssistantContent, string>[number]> =
         [];
 
@@ -821,6 +781,26 @@ export async function toAiSdkMessage(
 
       if (strippedContent) {
         assistantParts.push({ type: "text", text: strippedContent });
+      }
+
+      // A summary replaced the messages that carried these files: keep each
+      // stored file's path so the model can still open it (T-96).
+      const compactedFiles =
+        "metadata" in message && message.metadata?.isCompacting
+          ? (message.metadata.compactedAttachments ?? [])
+          : [];
+      if (strippedContent && compactedFiles.length > 0) {
+        const lines = compactedFiles.map((file) => {
+          const ref = parseStorageFileRef(file.url);
+          const path = ref
+            ? buildStorageFilePath(ref.threadId, ref.filename)
+            : file.url;
+          return `- ${file.filename} (${file.mimeType}): ${path}`;
+        });
+        assistantParts.push({
+          type: "text",
+          text: `[Files the user shared in the summarized messages. The summary holds none of their content; they are still stored. Pass a path to a file or image tool to open one.]\n${lines.join("\n")}`,
+        });
       }
 
       // Add generated image so the model can see its own previous output.

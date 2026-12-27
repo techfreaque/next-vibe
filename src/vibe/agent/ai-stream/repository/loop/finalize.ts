@@ -1307,7 +1307,7 @@ export async function complete(
       messageId: ctx.currentAssistantMessageId,
       contentLength: ctx.currentAssistantContent.length,
     });
-    await state.finalizeAssistant({
+    await finalizeAssistant(state, {
       currentAssistantMessageId: ctx.currentAssistantMessageId,
       currentAssistantContent: ctx.currentAssistantContent,
       isInReasoningBlock: ctx.isInReasoningBlock,

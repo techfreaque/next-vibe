@@ -74,7 +74,6 @@ import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
 import { useBranchManagement } from "../hooks/use-branch-management";
 import { useCollapseState } from "../hooks/use-collapse-state";
-import { useAwaitAnswer } from "../hooks/use-await-answer";
 import { useIncognitoReplayRecovery } from "../hooks/use-incognito-replay-recovery";
 import { useMessageEditorStore } from "../hooks/use-message-editor-store";
 import { useMessageOperations } from "../hooks/use-operations";
@@ -141,14 +140,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   const messagesData = useWidgetSelector<typeof messagesDefinition.GET>()(
     (d) => d,
-  );
-
-  useAwaitAnswer(
-    activeThreadId === NEW_MESSAGE_ID ? null : activeThreadId,
-    currentRootFolderId,
-    user?.isPublic ? user.leadId : user?.id,
-    messagesData?.streamingState,
-    logger,
   );
 
   const activeThreadMessages: ChatMessage[] = useMemo(() => {

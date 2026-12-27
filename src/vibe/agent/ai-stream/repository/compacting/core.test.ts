@@ -1017,8 +1017,9 @@ it("sizes the summary budget from the input it replaces, with a floor", () => {
   expect(summaryOutputBudget(200_000)).toBe(40_000);
 });
 
-it("sends the route's own output maximum, never the expected summary size, and logs a summary that reaches it", async () => {
-  // Prod 2026-12-19..23: 39 summaries stopped at their budget in mid-text.
+it("caps the summary at its budget instead of the route's output limit and logs a budget hit", async () => {
+  // Prod LcN3GFJrMkHohPcD: a DeepSeek summary with the route's full 131K
+  // output limit streamed 230,336 chars for 898 s.
   const { logger, ctx, modelConfig } = budgetTestSetup();
   expect(modelConfig.maxOutputTokens ?? 0).toBeGreaterThan(
     SUMMARY_BUDGET_FLOOR_TOKENS,
@@ -1081,7 +1082,7 @@ it("sends the route's own output maximum, never the expected summary size, and l
       logger,
     });
     expect(providerModel.doStreamCalls[0]?.maxOutputTokens).toBe(
-      modelConfig.maxOutputTokens,
+      SUMMARY_BUDGET_FLOOR_TOKENS,
     );
     // Kept as written, never a silent cut.
     expect(result).toEqual({
@@ -1092,7 +1093,7 @@ it("sends the route's own output maximum, never the expected summary size, and l
     expect(warnSpy).toHaveBeenCalledWith(
       "[Compacting] Summary reached its output budget",
       expect.objectContaining({
-        outputLimit: modelConfig.maxOutputTokens,
+        outputLimit: SUMMARY_BUDGET_FLOOR_TOKENS,
         summaryChars: "The user is building firmware for a sensor board"
           .length,
       }),
@@ -1677,7 +1678,7 @@ it("refuses a summary when other requests of the pool hold the credits it needs"
   );
 });
 
-it("never cuts a summary at a partial hold and frees the hold when it fails", async () => {
+it("caps a summary's output at a partial hold and frees the hold when it fails", async () => {
   const { ctx, logger } = holdTestContext();
   const modelConfig = kimiRoute();
   let desired = 0;
@@ -1728,8 +1729,9 @@ it("never cuts a summary at a partial hold and frees the hold when it fails", as
   expect(result.status).toBe("stream-error");
   expect(minimum).toBeLessThan(desired);
   const maxOutputTokens = providerModel.doStreamCalls[0]?.maxOutputTokens;
-  // The grant buys ~8192 tokens; the request still carries the route's own
-  // maximum within the context room.
-  expect(maxOutputTokens).toBeGreaterThan(SUMMARY_BUDGET_FLOOR_TOKENS);
+  expect(maxOutputTokens).toBeDefined();
+  // Kimi K3 is a reasoning summarizer: the minimum grant buys ~8192 tokens.
+  expect(maxOutputTokens).toBeLessThan(8192 * 1.01);
+  expect(maxOutputTokens).toBeGreaterThanOrEqual(8192);
   expect(releaseHolds).toHaveBeenCalledWith(["partial-hold"], logger);
 });

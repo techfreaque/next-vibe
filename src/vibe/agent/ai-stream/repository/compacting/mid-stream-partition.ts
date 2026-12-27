@@ -83,10 +83,7 @@ export function buildMidStreamSummaryMessages(
   ];
 }
 
-/** The summary of a compacted history, stored or made in the running turn. */
-export function isPriorSummary(
-  message: Pick<ModelMessage, "role" | "content">,
-): boolean {
+function isPriorSummary(message: ModelMessage): boolean {
   return (
     message.role === "system" &&
     typeof message.content === "string" &&
@@ -241,8 +238,7 @@ export const MID_STREAM_KEEP_TOOL_STEPS = 3;
 
 /** Share of the trigger the summarized part must always reach. */
 export const MID_STREAM_MIN_MIDDLE_SHARE = 0.25;
-/** Expected size of a first summary; later ones are expected as long as the
- *  last one was (planMidStreamCompacting). */
+/** Expected size of the summary that replaces the summarized part. */
 export const MID_STREAM_SUMMARY_SHARE = 0.1;
 
 export interface MidStreamCompactingPlanInput {
@@ -251,14 +247,10 @@ export interface MidStreamCompactingPlanInput {
   /** The part a compacting replaces: earlier history, prior summaries of
    *  this turn and the middle turns (estimated). */
   summarizableTokens: number;
-  /** Real size of the summary already in the prompt, part of the above. */
-  priorSummaryTokens: number;
   /** The compacting trigger (tokens). */
   threshold: number;
-  /** Where the prompt stops fitting the window (getMustFitTokens). */
+  /** The model's hard ceiling (context-window share or route cap). */
   hardCapTokens: number;
-  /** The route's speed cap (getSlowRouteCap), if it has one. */
-  slowRouteCapTokens?: number;
 }
 
 export type MidStreamCompactingPlan =
@@ -286,30 +278,14 @@ export type MidStreamCompactingPlan =
  * stays), capped at one full trigger: with a small irreducible part it runs
  * at the trigger as before, with a large one the trigger rises to the
  * irreducible part plus one trigger, so the turn compacts once per trigger's
- * worth of new tokens. A smaller one still runs in two cases: the prompt is
- * about to outgrow the context window, or it is over a slow route's cap and
- * the summary brings it back under. When the fixed part alone fills that cap
- * no summary can, so the rule above decides; the prompt then grows to at most
- * the fixed part, the summary and one more trigger.
+ * worth of new tokens. Only over the model's hard cap does a smaller one
+ * still run, because the prompt must fit.
  */
 export function planMidStreamCompacting(
   input: MidStreamCompactingPlanInput,
 ): MidStreamCompactingPlan {
-  const {
-    promptTokens,
-    summarizableTokens,
-    priorSummaryTokens,
-    threshold,
-    hardCapTokens,
-    slowRouteCapTokens,
-  } = input;
-  // A chat's summaries keep their length: models follow the word target only
-  // loosely. After summaries of 12-16k tokens at a 32k trigger the next one
-  // ran 5 tool calls later, because each was counted as shrinking to 3.2k.
-  const summaryTokens = Math.max(
-    Math.floor(threshold * MID_STREAM_SUMMARY_SHARE),
-    priorSummaryTokens,
-  );
+  const { promptTokens, summarizableTokens, threshold, hardCapTokens } = input;
+  const summaryTokens = Math.floor(threshold * MID_STREAM_SUMMARY_SHARE);
   const minMiddleTokens = Math.floor(threshold * MID_STREAM_MIN_MIDDLE_SHARE);
   const irreducibleTokens = Math.max(0, promptTokens - summarizableTokens);
   const projectedTokens = irreducibleTokens + summaryTokens;
@@ -334,13 +310,8 @@ export function planMidStreamCompacting(
   if (freedTokens >= minFreed) {
     return { compact: true, projectedTokens, freedTokens };
   }
-  const mustFit = promptTokens >= Math.max(hardCapTokens, threshold);
-  const backUnderRouteCap =
-    slowRouteCapTokens !== undefined &&
-    promptTokens >= slowRouteCapTokens &&
-    projectedTokens < slowRouteCapTokens;
   if (
-    (mustFit || backUnderRouteCap) &&
+    promptTokens >= Math.max(hardCapTokens, threshold) &&
     summarizableTokens >= minMiddleTokens &&
     freedTokens > 0
   ) {

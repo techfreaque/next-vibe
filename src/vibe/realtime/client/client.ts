@@ -1866,8 +1866,6 @@ function reportDrop(
 
 interface SubscriptionRecovery {
   logger: EndpointLogger;
-  /** When the replacement socket opened. */
-  startedAt: number;
   evidence: Record<string, LoggerMetadata>;
   pending: Set<string>;
   incomplete: boolean;
@@ -1940,9 +1938,6 @@ function armSubscriptionDeadline(recovery: SubscriptionRecovery): void {
 
 function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
   const now = Date.now();
-  pageLifecycle().checkDeviceSleep();
-  const wokeAt = pageLifecycle().lastWakeAt();
-  const http = browserHttpPathSince(recovery.startedAt);
   recovery.logger.error(
     "[WS Client] Reconnected socket did not restore subscriptions",
     {
@@ -1956,16 +1951,6 @@ function reportUnrestoredSubscriptions(recovery: SubscriptionRecovery): void {
         (recovery.visibleSince === null ? 0 : now - recovery.visibleSince),
       subscriptionHiddenWaitMs: recovery.hiddenWaitMs,
       streamSend: sharedWs?.sendEvidence?.() ?? null,
-      // The drop evidence above describes the old socket; these the new one.
-      newSocketLastFrameAgeMs: lastFrameAt === null ? null : now - lastFrameAt,
-      newSocketHeartbeatAgeMs:
-        lastHeartbeatAt === null ? null : now - lastHeartbeatAt,
-      deviceWokeAfterReopenMs:
-        wokeAt !== null && wokeAt > recovery.startedAt
-          ? wokeAt - recovery.startedAt
-          : null,
-      edgeAnsweredHttpAfterReopenMs: http.firstEdgeAnswerAfterMs,
-      httpFailedAfterReopenMs: http.lastFailure?.afterMs ?? null,
     },
   );
   clearSubscriptionRecovery();
@@ -2047,7 +2032,6 @@ function verifyReconnectedSubscriptions(
   const visible = isTabVisible();
   const recovery: SubscriptionRecovery = {
     logger,
-    startedAt: now,
     evidence,
     pending,
     incomplete: false,
@@ -2509,53 +2493,6 @@ function livenessTick(): void {
   );
   if (isTabVisible() && isOnline() && now - resumedAt >= LIVENESS_TICK_MS) {
     checkSocketHeartbeat?.(now);
-    askWhenHeartbeatOverdue(now);
-  }
-}
-
-/** Channels with a running answer: the page knows that events are due. */
-const awaitedChannels = new Map<string, number>();
-
-/** Mark a channel as awaiting events. Returns the release function. */
-export function awaitChannelEvents(channel: string): () => void {
-  awaitedChannels.set(channel, (awaitedChannels.get(channel) ?? 0) + 1);
-  let released = false;
-  return (): void => {
-    if (released) {
-      return;
-    }
-    released = true;
-    const left = (awaitedChannels.get(channel) ?? 1) - 1;
-    if (left > 0) {
-      awaitedChannels.set(channel, left);
-    } else {
-      awaitedChannels.delete(channel);
-    }
-  };
-}
-
-/**
- * The hub writes something at least every ping interval. One overdue write
- * while an answer runs is reason to ask, not to give up: a live socket
- * answers with what was missed, a silent one is replaced long before the
- * heartbeat deadline. A healthy socket never gets here, so it costs nothing.
- */
-function askWhenHeartbeatOverdue(now: number): void {
-  const lastInboundAt = Math.max(lastHeartbeatAt ?? 0, lastFrameAt ?? 0);
-  if (
-    awaitedChannels.size === 0 ||
-    resumeProbe !== null ||
-    lastInboundAt === 0 ||
-    now - lastInboundAt < HUB_PING_INTERVAL_MS + LIVENESS_TICK_MS
-  ) {
-    return;
-  }
-  for (const channel of awaitedChannels.keys()) {
-    if (channels.get(channel)?.acked) {
-      // One answer proves the socket for every channel on it.
-      void confirmChannelDelivery(channel);
-      return;
-    }
   }
 }
 

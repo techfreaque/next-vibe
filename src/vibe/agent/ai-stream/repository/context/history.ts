@@ -15,7 +15,6 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage, ToolCall } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import {
   type ChatModelId,
@@ -60,9 +59,32 @@ export async function fetchBranchMessages(params: {
 
   if (isIncognito && messageHistory) {
     // For incognito: walk up parent chain in messageHistory array
-    const branchMessages = selectLiveHistory(
-      walkBranch(messageHistory, parentMessageId),
-    );
+    const branchMessages: ChatMessage[] = [];
+    const messageMap = new Map(messageHistory.map((m) => [m.id, m]));
+
+    // Start from parentMessageId (the message the new user message will reply to)
+    // Walk up the chain INCLUDING this message
+    let currentId: string | null = parentMessageId;
+    // A corrupt parentId cycle must end the walk instead of looping forever.
+    const visited = new Set<string>();
+
+    while (currentId && !visited.has(currentId)) {
+      visited.add(currentId);
+      const msg = messageMap.get(currentId);
+      if (!msg) {
+        break;
+      }
+      branchMessages.push(msg);
+
+      // Stop if we hit a compacting message (include it, then stop)
+      if (msg.metadata?.isCompacting) {
+        break;
+      }
+
+      currentId = msg.parentId;
+    }
+
+    branchMessages.reverse(); // Oldest first
     logger.debug("[fetchBranchMessages] Incognito branch messages fetched", {
       count: branchMessages.length,
       parentMessageId,
@@ -269,15 +291,25 @@ export async function buildMessageContext(
 
   if (params.isIncognito && params.messageHistory) {
     historySource = "client";
-    // Incognito: the passed history, cut to what the last summary left.
-    history = selectLiveHistory(params.messageHistory);
+    // Incognito: use passed message history, but trim at the last successful
+    // compacting message so we don't send the full uncompacted history
+    // alongside the compacting summary.
+    const lastSuccessfulCompactingIdx = params.messageHistory.findLastIndex(
+      (m) =>
+        m.metadata?.isCompacting === true &&
+        m.metadata.compactingFailed !== true,
+    );
+    history =
+      lastSuccessfulCompactingIdx >= 0
+        ? params.messageHistory.slice(lastSuccessfulCompactingIdx)
+        : params.messageHistory;
     params.logger.debug(
       "[BuildMessageContext] Using passed message history (incognito)",
       {
         operation: params.operation,
         historyLength: history.length,
         originalLength: params.messageHistory.length,
-        trimmedAtCompacting: history.length < params.messageHistory.length,
+        trimmedAtCompacting: lastSuccessfulCompactingIdx >= 0,
       },
     );
   } else if (!params.isIncognito && params.threadId) {

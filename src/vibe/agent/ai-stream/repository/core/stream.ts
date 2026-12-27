@@ -23,7 +23,6 @@ import type {
 } from "../../../../core/execution-context";
 import { bubbleFolderActivity } from "../../../chat/bubble-folder-activity";
 import {
-  type ChatMessage,
   chatThreads,
   type MessageMetadata,
   type ToolCall,
@@ -261,8 +260,17 @@ export class ToolExecutionContextImpl {
    *  Prevents processNextQueuedMessage from double-processing in the finally block. */
   queueInjectedInStream = false;
 
-  /** Rows an incognito run can name: the sent history plus what it wrote. */
-  readIncognitoRows: (() => ChatMessage[]) | null = null;
+  /**
+   * Set by prepareStep when a queued message is injected mid-stream.
+   * finish-step-handler reads this and overrides currentParentId after the normal
+   * parent chain update. This avoids a race where tool-result processing resets
+   * ctx.lastParentId after prepareStep has already set it to the queued message.
+   *
+   * Flow: prepareStep fires (AI SDK) → sets this → tool-result event processed
+   * (resets lastParentId) → finish-step event processed → reads this → overrides
+   * currentParentId → step-1 AI message gets correct parentId.
+   */
+  pendingQueueParentId: string | null = null;
 
   /** wakeUp payloads that arrived via pub/sub while this stream is LIVE.
    *  Drained by prepareStep (wakeup-injection): the deferred result is written

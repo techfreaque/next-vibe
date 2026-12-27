@@ -125,13 +125,6 @@ function createDefaultStore(
   };
 }
 
-/** For a run whose caller owns the mailbox (inference relay). */
-export const NO_DELIVERY_STORE: IncognitoDeliveryStore = {
-  get: async () => null,
-  setWithTtl: async () => undefined,
-  delete: async () => undefined,
-};
-
 let defaultDeliveryStore: IncognitoDeliveryStore = createDefaultStore();
 
 const isoDateOrDateSchema = z
@@ -375,11 +368,6 @@ export class IncognitoTurnDeliveryCollector {
     if (!this.finished) {
       this.enqueueWrite(ThreadStreamingState.STREAMING, null);
     }
-  }
-
-  /** The rows this run published so far. */
-  rows(): ChatMessage[] {
-    return [...this.messages.values()];
   }
 
   /** Persist the finalized turn before `stream-finished` is emitted. */

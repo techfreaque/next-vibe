@@ -189,7 +189,9 @@ export async function onFilePart(
 
     // Advance parent pointer to synthetic tool (if present) so text that follows
     // becomes its child rather than a sibling of the tool message.
-    state.advanceTip(syntheticToolMessageId ?? messageId);
+    state.advanceTip(syntheticToolMessageId ?? messageId, {
+      clearPendingQueueParent: false,
+    });
 
     // Close the empty assistant message (clears isStreaming on the frontend).
     ctx.dbWriter.emitContentDoneRaw({

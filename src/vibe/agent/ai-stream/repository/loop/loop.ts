@@ -168,8 +168,6 @@ import {
   formatPendingToolLabel,
   trackActiveLoop,
 } from "./active-loops";
-import { reportMissingFileLinks } from "./answer-file-links";
-import { ConsumedSteps } from "./consumed-steps";
 import {
   type NativeGrantStop,
   type RequestHoldOutcome,
@@ -543,9 +541,6 @@ export class StreamLoop implements StreamLoopState {
 
   /** Outcomes of discovered tools the loop runs itself (./fallback-tool-outputs.ts). */
   readonly fallbackToolOutputs = new FallbackToolOutputs();
-
-  /** Steps whose rows the consumer has written (./consumed-steps.ts). */
-  private readonly consumedSteps = new ConsumedSteps();
 
   /** Attempts a wrapper replaced mid-step (./replaced-attempts.ts). */
   private readonly replacedAttempts = new ReplacedAttempts();
@@ -952,15 +947,6 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     const stepNumber = steps.length;
-    // Preparation writes at the chain tip (summary, wakeUp result, queued
-    // message): the finished step's rows must be there first.
-    const stepWritten = await this.consumedSteps.written(
-      stepNumber,
-      this.p.streamAbortController.signal,
-    );
-    if (!stepWritten) {
-      return null;
-    }
     // The SDK uses the previous request plus the tool results after toModelOutput.
     const priorPromptEstimate = await this.estimateStepInput(
       [...this.lastPromptMessages],
@@ -1009,7 +995,7 @@ export class StreamLoop implements StreamLoopState {
     const { ctx } = this.p;
     const systemPrompt = project
       ? await project.refresh(
-          ctx.lastParentId ?? ctx.currentParentId,
+          ctx.pendingQueueParentId ?? ctx.lastParentId ?? ctx.currentParentId,
           messages,
           ctx.dbWriter.assistantEmbedPromise ?? undefined,
         )
@@ -2475,7 +2461,6 @@ export class StreamLoop implements StreamLoopState {
       },
     );
     let sawFinish = false;
-    this.consumedSteps.start();
     try {
       for (
         let next = await reader.read();
@@ -2574,7 +2559,6 @@ export class StreamLoop implements StreamLoopState {
       reader.close();
       this.discardToolInputs();
       this.fallbackToolOutputs.close();
-      this.consumedSteps.close();
     }
     return { sawFinish, terminated: false };
   }
@@ -2728,7 +2712,6 @@ export class StreamLoop implements StreamLoopState {
       ctx.stepStreamedOutputChars = 0;
       setPhase("step-finalization");
       const { shouldAbort } = await this.onFinishStep();
-      this.consumedSteps.finishStep();
 
       // Flush and reset TTS between steps so the generationChain doesn't grow
       // unboundedly across a multi-step run. Each step gets a clean chain;
@@ -2842,7 +2825,9 @@ export class StreamLoop implements StreamLoopState {
           ctx.lastAssistantMessageId = result.currentAssistantMessageId;
         }
 
-        this.advanceTip(result.pendingToolMessage.messageId);
+        this.advanceTip(result.pendingToolMessage.messageId, {
+          clearPendingQueueParent: false,
+        });
 
         // Expose the current tool message ID to toolExecutionContext.
         // tools-loader execute() wrapper reads from ctx.pendingToolMessages
@@ -2968,7 +2953,9 @@ export class StreamLoop implements StreamLoopState {
           // Same tip-rewind guard as tool-result below: a matched pending
           // entry means the chain already advanced at tool-call time.
           if (!pending) {
-            this.advanceTip(result.currentParentId);
+            this.advanceTip(result.currentParentId, {
+              clearPendingQueueParent: false,
+            });
           }
           ctx.pendingToolMessages.delete(effectiveToolCallId);
         }
@@ -3035,7 +3022,9 @@ export class StreamLoop implements StreamLoopState {
         // the chain). Only advance when the handler created a NEW message
         // (no pending entry - provider-executed tools).
         if (!pending) {
-          this.advanceTip(result.currentParentId);
+          this.advanceTip(result.currentParentId, {
+            clearPendingQueueParent: false,
+          });
         }
         ctx.pendingToolMessages.delete(effectiveToolCallId);
 
@@ -3381,8 +3370,11 @@ export class StreamLoop implements StreamLoopState {
   // ─── per-part handlers ──────────────────────────────────────────────────────
 
   /** See loop/text-parts.ts (advanceTip) for the full contract. */
-  advanceTip(messageId: string | null): void {
-    return advanceTip(this, messageId);
+  advanceTip(
+    messageId: string | null,
+    opts: { clearPendingQueueParent: boolean },
+  ): void {
+    return advanceTip(this, messageId, opts);
   }
 
   /**
@@ -3471,7 +3463,12 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (result.wasCreated) {
-      this.advanceTip(result.currentAssistantMessageId);
+      // If pendingQueueParentId was the parent for this new message, the chain
+      // has advanced past the compacting point - advanceTip clears it so
+      // finish-step and onToolCall don't re-apply the compacting ID as parent.
+      this.advanceTip(result.currentAssistantMessageId, {
+        clearPendingQueueParent: true,
+      });
       // Reset estimated token counter for the new message
       ctx.lastEstimatedTokenEmitLength = 0;
     }
@@ -3507,7 +3504,10 @@ export class StreamLoop implements StreamLoopState {
     }
 
     if (result.wasCreated) {
-      this.advanceTip(result.currentAssistantMessageId);
+      // Chain advanced past the compacting point — clear deferred override.
+      this.advanceTip(result.currentAssistantMessageId, {
+        clearPendingQueueParent: true,
+      });
       // Notify TTS handler of the new message ID so subsequent text-deltas
       // can be processed. Reasoning content is inside <think> tags and will
       // be automatically skipped by ttsHandler.addDelta(), but the messageId
@@ -3686,15 +3686,7 @@ export class StreamLoop implements StreamLoopState {
     promptTokens: number | null | undefined;
     completionTokens: number | null | undefined;
   }): Promise<void> {
-    await finalizeAssistant(this, params);
-    await reportMissingFileLinks({
-      answer: params.currentAssistantContent,
-      promptMessages: this.lastPromptMessages,
-      threadId: this.p.threadId,
-      isIncognito: this.p.isIncognito,
-      modelConfig: this.p.modelConfig,
-      logger: this.p.logger,
-    });
+    return finalizeAssistant(this, params);
   }
 
   // ─── prepareStep pipeline ───────────────────────────────────────────────────
