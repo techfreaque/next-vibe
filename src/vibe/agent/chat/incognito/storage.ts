@@ -761,28 +761,37 @@ function removeThreadMessages(
 /**
  * Save message to storage
  * Uses a queue to prevent concurrent writes from causing race conditions
+ * @returns the message as stored, with the files only this browser holds
  */
 export async function saveMessage(
   message: ChatMessage,
   logger: EndpointLogger,
-): Promise<void> {
+): Promise<ChatMessage> {
   // Never persist optimistic placeholders - they are ephemeral UI state and
   // would show as orphaned branches on reload.
   if (message.metadata?.isOptimistic) {
-    return;
+    return message;
   }
 
-  await writeMessages(logger, { threadId: message.threadId }, (messages) => {
+  return writeMessages(logger, { threadId: message.threadId }, (messages) => {
     const savedTool = messages[message.id]?.metadata?.toolCall;
     if (
       savedTool?.status === "completed" &&
       savedTool.toolCallId === message.metadata?.toolCall?.toolCallId &&
       hasPendingVideo(message)
     ) {
-      return { changed: false, result: undefined };
+      return { changed: false, result: message };
     }
-    messages[message.id] = message;
-    return { changed: true, result: undefined };
+    // The server's echo of a sent message never carries its files. When the
+    // page had not cached the message yet (a new chat), the bare echo replaced
+    // the saved row and the pictures were gone for every later turn.
+    const files = messages[message.id]?.metadata?.attachments;
+    const stored: ChatMessage =
+      files && message.metadata?.attachments === undefined
+        ? { ...message, metadata: { ...message.metadata, attachments: files } }
+        : message;
+    messages[message.id] = stored;
+    return { changed: true, result: stored };
   });
 }
 

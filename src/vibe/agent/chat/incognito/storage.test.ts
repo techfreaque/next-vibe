@@ -90,6 +90,22 @@ function message(id: string, parentId: string | null = null): ChatMessage {
   };
 }
 
+it("keeps the files of a sent message when the server's bare echo replaces it", async () => {
+  const { getMessagesForThread, saveMessage } = storage;
+  const attachments = [
+    { id: "a", url: "", filename: "beach.png", mimeType: "image/png", size: 3, data: "YWJj" },
+  ];
+  await saveMessage({ ...message("sent"), metadata: { attachments } }, logger);
+  const stored = await saveMessage(message("sent"), logger);
+  expect(stored.metadata?.attachments).toEqual(attachments);
+  const [row] = await getMessagesForThread("thread", logger);
+  expect(row?.metadata?.attachments).toEqual(attachments);
+  // Taking the files off on purpose says so.
+  await saveMessage({ ...message("sent"), metadata: { attachments: [] } }, logger);
+  const [cleared] = await getMessagesForThread("thread", logger);
+  expect(cleared?.metadata?.attachments).toEqual([]);
+});
+
 it("serializes deletes with other writes and preserves child branches on reload", async () => {
   const {
     deleteMessage,
