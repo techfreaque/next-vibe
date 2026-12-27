@@ -31,6 +31,8 @@ const SystemMailInboxContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.SystemMailInboxContainer })),
 );
 
+export const SYSTEM_MAIL_INBOX_DEFAULTS = { limit: 20, unreadOnly: false };
+
 const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
@@ -62,7 +64,12 @@ const { GET } = createEndpoint({
         placeholder: "inbox.fields.limit.placeholder",
         columns: 6,
         includeInCacheKey: true,
-        schema: z.coerce.number().int().min(1).max(200).default(20),
+        schema: z.coerce
+          .number()
+          .int()
+          .min(1)
+          .max(200)
+          .default(SYSTEM_MAIL_INBOX_DEFAULTS.limit),
       }),
       unreadOnly: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -71,7 +78,7 @@ const { GET } = createEndpoint({
         description: "inbox.fields.unreadOnly.description",
         columns: 6,
         includeInCacheKey: true,
-        schema: z.boolean().default(false),
+        schema: z.boolean().default(SYSTEM_MAIL_INBOX_DEFAULTS.unreadOnly),
       }),
 
       beforeUid: requestField(scopedTranslation, {
@@ -215,7 +222,7 @@ const { GET } = createEndpoint({
 
   examples: {
     requests: {
-      default: { limit: 20, unreadOnly: false, folder: MailListFolder.INBOX },
+      default: { ...SYSTEM_MAIL_INBOX_DEFAULTS, folder: MailListFolder.INBOX },
     },
     responses: {
       default: {
