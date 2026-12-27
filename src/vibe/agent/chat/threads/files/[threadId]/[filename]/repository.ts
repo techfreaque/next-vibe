@@ -1409,14 +1409,23 @@ export class ChatFileRepository {
     );
     const { source } = lookup;
     if (source === null) {
+      // A file id that was never stored in a chat the caller may read: hand
+      // an in-process tool (the AI) the caller's real files there. Prod
+      // 2026-12-19 to 12-26: models invented file ids in 28 calls, and every
+      // answer only said "not found", so they guessed again.
+      const ownFilePaths =
+        lookup.ownFilePaths ??
+        (inProcessCaller !== undefined &&
+        user &&
+        lookup.denialCode === "attachment-thread-has-no-matching-file"
+          ? await ChatFileRepository.ownFilePathsIn(data.threadId, user, logger)
+          : undefined);
       return {
         buffer: Buffer.alloc(0),
         contentType: "text/plain",
         failure: lookup.denialCode,
         refusal: lookup.refusal,
-        ...(lookup.ownFilePaths !== undefined && {
-          ownFilePaths: lookup.ownFilePaths,
-        }),
+        ...(ownFilePaths !== undefined && { ownFilePaths }),
       };
     }
     let failure = "attachment-content-missing";
@@ -1438,20 +1447,17 @@ export class ChatFileRepository {
         }
         failure = "attachment-content-read-failed";
       }
-      // A file id never stored in a thread the caller may read: hand an
-      // in-process tool (the AI) the caller's real files there, as the
-      // thread-less branch does. Prod 2026-12-19: describe_image was called
-      // with 12 invented file ids in one chat; each answer only said "not
-      // found", so the model guessed again.
+      // The file is listed but its bytes are gone: same answer.
       if (inProcessCaller !== undefined && user) {
-        const namespaceFiles = await getStorageAdapter()
-          .listFilesByThread(source.threadId)
-          .catch(() => null);
         return {
           buffer: Buffer.alloc(0),
           contentType: "text/plain",
           failure,
-          ownFilePaths: ownStoredFilePaths(namespaceFiles, user),
+          ownFilePaths: await ChatFileRepository.ownFilePathsIn(
+            source.threadId,
+            user,
+            logger,
+          ),
         };
       }
     } catch (error) {
@@ -1466,6 +1472,23 @@ export class ChatFileRepository {
       });
     }
     return { buffer: Buffer.alloc(0), contentType: "text/plain", failure };
+  }
+
+  /** Paths of the caller's own files stored under one chat, newest first. */
+  private static async ownFilePathsIn(
+    threadId: string,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+  ): Promise<string[]> {
+    try {
+      return ownStoredFilePaths(
+        await getStorageAdapter().listFilesByThread(threadId),
+        user,
+      );
+    } catch (error) {
+      logger.error("Own chat files could not be listed", parseError(error));
+      return [];
+    }
   }
 
   static async getFileResponse(

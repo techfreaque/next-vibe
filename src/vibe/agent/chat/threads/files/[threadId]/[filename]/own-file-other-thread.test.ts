@@ -23,6 +23,7 @@ import {
   forgetStoredFileOwner,
   recordStoredFileOwner,
 } from "../../../../storage/owner-index/index-store";
+import { buildStorageFilePath } from "../../../../storage/storage-url";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -118,6 +119,43 @@ describe("own file named under another thread id", () => {
           defaultLocale,
         ),
       ).toMatchObject({ threadId: fileThreadId, filename: file.filename });
+    }
+  });
+
+  it("answers an AI tool that invents a file id with the caller's own paths", async () => {
+    const listing = spyOn(
+      getStorageAdapter(),
+      "listFilesByThread",
+    ).mockResolvedValue(
+      [owner, stranger].map(({ user }, index) => ({
+        id: file.fileId,
+        threadId: fileThreadId,
+        filename: index === 0 ? file.filename : "other-person.png",
+        originalFilename: file.name,
+        mimeType: file.mimeType,
+        size: file.bytes,
+        uploadedAt: new Date(),
+        uploadedBy: user.id,
+      })),
+    );
+    const read = (caller?: string): ReturnType<typeof ChatFileRepository.getFile> =>
+      ChatFileRepository.getFile(
+        { threadId: fileThreadId, filename: `${crypto.randomUUID()}.png` },
+        owner.user,
+        logger,
+        defaultLocale,
+        caller,
+      );
+    try {
+      const missing = await read("describe-image");
+      expect(missing.failure).toBe("attachment-thread-has-no-matching-file");
+      expect(missing.ownFilePaths).toEqual([
+        buildStorageFilePath(fileThreadId, file.filename),
+      ]);
+      // A browser request is not told what else the chat holds.
+      expect((await read()).ownFilePaths).toBeUndefined();
+    } finally {
+      listing.mockRestore();
     }
   });
 
