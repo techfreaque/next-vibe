@@ -47,7 +47,7 @@ import {
 } from "../../checkout/risk-hold";
 import { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
-import { getWhopCredentials } from "../../providers/whop/config";
+import * as whopConfig from "../../providers/whop/config";
 import {
   mapWhopWebhook,
   WHOP_PAYMENT_HELD_EVENT,
@@ -159,7 +159,7 @@ spyOn(EmailSendingRepository, "sendEmail").mockImplementation((params) => {
 });
 
 const logger = createEndpointLogger(false, "en-US");
-const secret = getWhopCredentials().webhookSecret;
+const secret = whopConfig.getWhopCredentials().webhookSecret;
 const realFetch = globalThis.fetch;
 
 interface WhopCall {
@@ -507,22 +507,33 @@ it("previews only the eligible-card review rule without writing to Whop", async 
         },
       ],
     });
-  const result = await planWhopPaymentRules(false, logger, false, true);
-  expect(result).toMatchObject({
-    ok: true,
-    plan: {
-      applied: false,
-      rules: [
-        {
-          key: ManagedWhopRule.RISK_SCORE_REVIEW,
-          action: "review",
-          conditions: "amount_in_usd gt 0",
-          status: "active",
-        },
-      ],
-    },
+  const credentials = spyOn(whopConfig, "getWhopCredentials").mockReturnValue({
+    environment: "sandbox",
+    baseUrl: "https://whop.example.test/api/v1",
+    accountId: "biz_fixture",
+    apiKey: "fixture",
+    webhookSecret: undefined,
   });
-  expect(calls.every(({ method }) => method === "GET")).toBe(true);
+  try {
+    const result = await planWhopPaymentRules(false, logger, false, true);
+    expect(result).toMatchObject({
+      ok: true,
+      plan: {
+        applied: false,
+        rules: [
+          {
+            key: ManagedWhopRule.RISK_SCORE_REVIEW,
+            action: "review",
+            conditions: "amount_in_usd gt 0",
+            status: "active",
+          },
+        ],
+      },
+    });
+    expect(calls.every(({ method }) => method === "GET")).toBe(true);
+  } finally {
+    credentials.mockRestore();
+  }
 });
 
 function watchedPaymentBody(data: { [key: string]: Json }): string {
