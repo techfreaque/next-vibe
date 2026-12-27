@@ -121,6 +121,11 @@ export interface LifecycleWindow {
    * NAVIGATION_LEAD_MS instead of TEARDOWN_LEAD_MS.
    */
   cancelledByBrowser?: boolean;
+  /**
+   * Start of an interrupted browser load. An active document navigation
+   * during that load can cancel it before the destination is ready.
+   */
+  navigationInterruptibleSince?: number;
 }
 
 export interface PageLifecycleEnv {
@@ -294,10 +299,18 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
     const leadMs = span.cancelledByBrowser
       ? NAVIGATION_LEAD_MS
       : TEARDOWN_LEAD_MS;
+    const navigationInterruption =
+      span.navigationInterruptibleSince !== undefined &&
+      documentNavigation !== null &&
+      documentNavigation.at >= span.navigationInterruptibleSince &&
+      documentNavigation.at <= failedAt &&
+      documentNavigation.isActive() &&
+      pagehide?.persisted === false;
     if (
       pagehide !== null &&
       pagehide.at >= startedAt &&
-      pagehide.at - failedAt <= leadMs
+      pagehide.at >= failedAt &&
+      (pagehide.at - failedAt <= leadMs || navigationInterruption)
     ) {
       const hiddenAtFailure = !stateAt(
         failedAt,
@@ -314,7 +327,9 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
           evidence: {
             pagehideAfterFailureMs: pagehide.at - failedAt,
             hiddenAtFailure,
-            teardownLeadMs: leadMs,
+            ...(navigationInterruption && documentNavigation
+              ? { documentNavigationOffsetMs: documentNavigation.at - failedAt }
+              : { teardownLeadMs: leadMs }),
           },
         };
       }

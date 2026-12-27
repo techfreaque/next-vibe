@@ -123,7 +123,23 @@ describe("page lifecycle", () => {
       transportPagehidePersisted: false,
       lifecycle: { reason: null },
     });
+    const interruptedLoad = { ...span, navigationInterruptibleSince: startedAt };
+    expect(page.lifecycle.lifecycleCause(interruptedLoad)).toEqual({
+      reason: "teardown",
+      evidence: {
+        documentNavigationOffsetMs: -10,
+        hiddenAtFailure: false,
+        pagehideAfterFailureMs: 1_083,
+      },
+    });
+    expect(
+      page.lifecycle.lifecycleCause({
+        ...span,
+        navigationInterruptibleSince: startedAt + 21,
+      }),
+    ).toBeNull();
     navigation.abort();
+    expect(page.lifecycle.lifecycleCause(interruptedLoad)).toBeNull();
     expect(page.lifecycle.lifecycleEvidence(span)).not.toHaveProperty(
       "documentNavigationOffsetMs",
     );

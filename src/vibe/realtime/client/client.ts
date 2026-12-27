@@ -54,6 +54,7 @@ import {
   DEVICE_SLEEP_MIN_MS,
   type DeviceSleep,
   type LifecycleReason,
+  type LifecycleWindow,
   pageLifecycle,
   WAKE_SETTLE_MS,
 } from "../../logger/page-lifecycle";
@@ -1548,10 +1549,7 @@ function dropEvidence(
     // Teardown, BFCache, offline, device sleep or a frozen page, named by the
     // one module that decides it for every transport.
     ...(pendingDrop
-      ? pageLifecycle().lifecycleEvidence({
-          startedAt: pendingDrop.closedAtMs,
-          failedAt: pendingDrop.closedAtMs,
-        })
+      ? pageLifecycle().lifecycleEvidence(dropLifecycleWindow(pendingDrop))
       : {}),
     browserTransportDetail: pendingDrop
       ? browserTransportComparison("http", pendingDrop.closedAtMs)
@@ -1718,6 +1716,17 @@ function streamEndedWithPageRequests(drop: DropInfo): boolean {
 const BROWSER_CUT_STREAM =
   /^event-stream-(?:network|read-failed):(?:TypeError|AbortError)$/;
 
+function dropLifecycleWindow(drop: DropInfo): LifecycleWindow {
+  return {
+    startedAt: drop.closedAtMs,
+    failedAt: drop.closedAtMs,
+    ...(BROWSER_CUT_STREAM.test(drop.reason ?? "") && {
+      navigationInterruptibleSince:
+        drop.closedAtMs - (drop.connectedForMs ?? 0) - drop.handshakeMs,
+    }),
+  };
+}
+
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "deadline" | "pagehide" | "cookie-loss",
@@ -1841,10 +1850,8 @@ function reportDrop(
             pendingHandshake !== null &&
             !pendingHandshake.timedOut &&
             !pendingHandshake.errorObserved)))) &&
-    pageLifecycle().lifecycleCause({
-      startedAt: pendingDrop.closedAtMs,
-      failedAt: pendingDrop.closedAtMs,
-    })?.reason === "teardown"
+    pageLifecycle().lifecycleCause(dropLifecycleWindow(pendingDrop))?.reason ===
+      "teardown"
   ) {
     // The browser tore down an open realtime connection right before
     // dispatching pagehide: Chromium/WebKit reject the streaming GET body with
