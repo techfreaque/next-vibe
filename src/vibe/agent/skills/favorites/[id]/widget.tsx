@@ -618,7 +618,7 @@ export function FavoriteEditContainer({
   return (
     <Div className="flex flex-col gap-0">
       {/* Top Actions: Back, Delete, Submit */}
-      <Div className="flex flex-row items-center gap-2 border-b border-border px-3 py-2">
+      <Div className="flex flex-row flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         {activeSelector !== null ? (
           <Button
             type="button"
