@@ -112,10 +112,20 @@ export function CortexWriteWidget({
                       : t("post.response.updated.text")}
                   </Badge>
                   <Badge variant="outline">{formatBytes(value.size)}</Badge>
+                  {value.pinned ? (
+                    <Badge
+                      variant={value.pinFits === false ? "warning" : "outline"}
+                    >
+                      {t("post.response.pinned.text")}
+                    </Badge>
+                  ) : null}
                 </Div>
               </Div>
             </CardContent>
           </Card>
+          {value.note ? (
+            <Span className="text-xs text-muted-foreground">{value.note}</Span>
+          ) : null}
           <RevisionChanges
             path={value.responsePath}
             diff={value.diff}
