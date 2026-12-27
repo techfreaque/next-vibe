@@ -40,6 +40,7 @@ beforeAll(async () => {
       error_type text,
       stack_trace text,
       metadata jsonb,
+      recent_evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
       occurrences integer NOT NULL DEFAULT 1,
       resolved boolean NOT NULL DEFAULT false,
       resolution_note text,
@@ -462,4 +463,83 @@ it("keeps the resolution note, who and when on the row through a reopen", async 
     resolutionNote: null,
     resolvedBy: null,
   });
+});
+
+it("saves a handover note on open members without reopening resolved siblings", async () => {
+  const message = "Synthetic handover case";
+  const resolvedAt = new Date("2026-11-25T10:00:00Z");
+  await db.insert(errorLogs).values([
+    { fingerprint: "handover-a", message },
+    { fingerprint: "handover-b", message, resolvedAt },
+    {
+      fingerprint: "handover-c",
+      message,
+      resolved: true,
+      resolutionNote: "Reviewed",
+    },
+  ]);
+
+  const result = await ErrorLogsRepository.updateStatus(
+    PATCH.requestSchema.parse({
+      similarTo: "handover-a",
+      handoverNote: "  Reproduce with the test account.  ",
+    }),
+    undefined,
+    t,
+    logger,
+  );
+  expect(result.success && result.data).toMatchObject({
+    responseResolved: false,
+    affectedRows: 2,
+  });
+
+  const list = await ErrorLogsRepository.getLogs(
+    GET.requestSchema.parse({ search: message, group: false }),
+    t,
+    logger,
+  );
+  expect(list.success && list.data.logs).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        fingerprint: "handover-a",
+        resolved: false,
+        resolutionNote: "Reproduce with the test account.",
+        resolvedAt: null,
+      }),
+      expect.objectContaining({
+        fingerprint: "handover-b",
+        resolved: false,
+        resolutionNote: "Reproduce with the test account.",
+        resolvedAt: resolvedAt.toISOString(),
+      }),
+    ]),
+  );
+  const { rows } = await pg.query<{
+    resolved: boolean;
+    resolution_note: string;
+  }>(
+    "SELECT resolved, resolution_note FROM error_logs WHERE fingerprint = 'handover-c'",
+  );
+  expect(rows).toEqual([{ resolved: true, resolution_note: "Reviewed" }]);
+
+  await db.insert(errorLogs).values({
+    fingerprint: "handover-new",
+    message,
+    occurrences: 10,
+  });
+  const grouped = await ErrorLogsRepository.getLogs(
+    GET.requestSchema.parse({
+      search: message,
+      group: true,
+      status: ErrorLogStatusFilter.ACTIVE,
+    }),
+    t,
+    logger,
+  );
+  expect(grouped.success && grouped.data.logs).toEqual([
+    expect.objectContaining({
+      fingerprint: "handover-new",
+      resolutionNote: "Reproduce with the test account.",
+    }),
+  ]);
 });

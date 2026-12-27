@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "Système",
 
   errors: {
+    chooseUpdate: "Choisissez un statut ou saisissez une note de passation.",
     repositoryInternalError: "Une erreur interne s'est produite",
     fetchErrorLogs:
       "Impossible de récupérer les journaux d'erreurs : {{error}}",
@@ -189,11 +190,17 @@ export const translations: typeof enTranslations = {
   patch: {
     title: "Mettre à jour un journal d'erreurs",
     titleShort: "Mettre à jour le journal",
-    description: "Résoudre ou rouvrir un journal d'erreurs par empreinte",
+    description:
+      "Résolvez ou rouvrez des groupes d’erreurs, ou enregistrez une note de passation sur un groupe ouvert.",
     tags: {
       monitoring: "Surveillance",
     },
     fields: {
+      handoverNote: {
+        label: "Note de passation",
+        description:
+          "Enregistre une note sur les erreurs ouvertes. Laissez le champ de statut vide.",
+      },
       resolutionNote: {
         label: "Note de résolution",
         description:
@@ -489,6 +496,10 @@ export const translations: typeof enTranslations = {
       reopen: "Rouvrir",
     },
     detail: {
+      editNote: "Modifier la note de passation",
+      saveNote: "Enregistrer la note",
+      cancelNote: "Annuler",
+      noteFailed: "Impossible d’enregistrer la note.",
       resolution: "Dernière résolution",
       resolutionMeta: "{{date}}, par {{by}}",
       resolvedWithoutNote: "Résolu sans note",

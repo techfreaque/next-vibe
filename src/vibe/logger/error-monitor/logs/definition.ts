@@ -77,7 +77,7 @@ const logRowSchema = z.object({
   fingerprint: z.string(),
   occurrences: z.number(),
   resolved: z.boolean(),
-  /** Why the last resolve was right (kept when the class recurs) */
+  /** Handover note or last resolution, kept when the class recurs. */
   resolutionNote: z.string().nullable(),
   resolvedBy: z.string().nullable(),
   resolvedAt: z.string().nullable(),
@@ -539,7 +539,14 @@ export const { PATCH } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "patch.fields.resolved.label",
         description: "patch.fields.resolved.description",
-        schema: z.boolean(),
+        schema: z.boolean().optional(),
+      }),
+      handoverNote: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXTAREA,
+        label: "patch.fields.handoverNote.label",
+        description: "patch.fields.handoverNote.description",
+        schema: z.string().trim().min(1).max(2000).optional(),
       }),
       resolutionNote: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -640,6 +647,11 @@ export const { PATCH } = createEndpoint({
         resolved: true,
         resolutionNote:
           "Root cause: the retry ignored Retry-After. Fixed in 1b0311f52e.",
+      },
+      handover: {
+        similarTo: "abc123",
+        handoverNote:
+          "Reproduced on a test account. Check the request trace next.",
       },
       bulk: {
         fingerprints: ["abc123", "def456"],

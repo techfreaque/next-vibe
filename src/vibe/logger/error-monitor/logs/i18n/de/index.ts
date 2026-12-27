@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "System",
 
   errors: {
+    chooseUpdate: "Einen Status angeben oder eine Übergabenotiz eingeben.",
     repositoryInternalError: "Ein interner Fehler ist aufgetreten",
     fetchErrorLogs:
       "Fehlerprotokolle konnten nicht abgerufen werden: {{error}}",
@@ -189,11 +190,16 @@ export const translations: typeof enTranslations = {
     title: "Fehlerprotokoll aktualisieren",
     titleShort: "Protokoll aktualisieren",
     description:
-      "Ein Fehlerprotokoll nach Fingerprint lösen oder wieder öffnen",
+      "Fehlergruppen als behoben markieren, erneut öffnen oder eine Übergabenotiz zu einer offenen Gruppe speichern.",
     tags: {
       monitoring: "Überwachung",
     },
     fields: {
+      handoverNote: {
+        label: "Übergabenotiz",
+        description:
+          "Speichert eine Notiz zu offenen Fehlern. Das Statusfeld leer lassen.",
+      },
       resolutionNote: {
         label: "Lösungsnotiz",
         description:
@@ -489,6 +495,10 @@ export const translations: typeof enTranslations = {
       reopen: "Wieder öffnen",
     },
     detail: {
+      editNote: "Übergabenotiz bearbeiten",
+      saveNote: "Notiz speichern",
+      cancelNote: "Abbrechen",
+      noteFailed: "Die Notiz konnte nicht gespeichert werden.",
       resolution: "Letzte Lösung",
       resolutionMeta: "{{date}}, von {{by}}",
       resolvedWithoutNote: "Ohne Notiz gelöst",

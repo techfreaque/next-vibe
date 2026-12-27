@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "सिस्टम",
 
   errors: {
+    chooseUpdate: "स्थिति चुनें या कार्य हस्तांतरण का नोट लिखें।",
     repositoryInternalError: "इंटरनल एरर आया",
     fetchErrorLogs: "एरर लॉग नहीं मिल सके: {{error}}",
     updateErrorLog: "एरर लॉग स्टेटस अपडेट नहीं हो सका: {{error}}",
@@ -183,11 +184,16 @@ export const translations: typeof enTranslations = {
   patch: {
     title: "एरर लॉग अपडेट करें",
     titleShort: "लॉग अपडेट करें",
-    description: "fingerprint से किसी एरर लॉग को सुलझाएँ या दोबारा खोलें",
+    description:
+      "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें।",
     tags: {
       monitoring: "मॉनिटरिंग",
     },
     fields: {
+      handoverNote: {
+        label: "कार्य हस्तांतरण का नोट",
+        description: "खुली त्रुटियों पर नोट सहेजें। स्थिति का फ़ील्ड खाली छोड़ें।",
+      },
       resolutionNote: {
         label: "समाधान नोट",
         description:
@@ -479,6 +485,10 @@ export const translations: typeof enTranslations = {
       reopen: "दोबारा खोलें",
     },
     detail: {
+      editNote: "हस्तांतरण का नोट संपादित करें",
+      saveNote: "नोट सहेजें",
+      cancelNote: "रद्द करें",
+      noteFailed: "नोट सहेजा नहीं जा सका।",
       resolution: "अंतिम समाधान",
       resolutionMeta: "{{date}}, {{by}} द्वारा",
       resolvedWithoutNote: "बिना नोट के हल किया गया",

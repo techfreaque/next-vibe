@@ -5,6 +5,7 @@ export const translations = {
   category: "System",
 
   errors: {
+    chooseUpdate: "Set a status or enter a handover note.",
     repositoryInternalError: "An internal error occurred",
     fetchErrorLogs: "Failed to fetch error logs: {{error}}",
     updateErrorLog: "Failed to update error log status: {{error}}",
@@ -182,11 +183,17 @@ export const translations = {
   patch: {
     title: "Update Error Log",
     titleShort: "Update Log",
-    description: "Resolve or reopen an error log by fingerprint",
+    description:
+      "Resolve or reopen error groups, or save a handover note on an open group.",
     tags: {
       monitoring: "Monitoring",
     },
     fields: {
+      handoverNote: {
+        label: "Handover note",
+        description:
+          "Save a note on open errors. Leave the status field unset.",
+      },
       resolutionNote: {
         label: "Resolution note",
         description:
@@ -480,6 +487,10 @@ export const translations = {
       reopen: "Reopen",
     },
     detail: {
+      editNote: "Edit handover note",
+      saveNote: "Save note",
+      cancelNote: "Cancel",
+      noteFailed: "Could not save the note.",
       resolution: "Last resolution",
       resolutionMeta: "{{date}} by {{by}}",
       resolvedWithoutNote: "Resolved without a note",

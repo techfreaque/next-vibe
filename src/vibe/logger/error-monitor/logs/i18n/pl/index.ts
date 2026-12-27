@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "System",
 
   errors: {
+    chooseUpdate: "Ustaw stan lub wpisz notatkę do przekazania sprawy.",
     repositoryInternalError: "Wystąpił błąd wewnętrzny",
     fetchErrorLogs: "Nie udało się pobrać logów błędów: {{error}}",
     updateErrorLog: "Nie udało się zaktualizować statusu logu błędu: {{error}}",
@@ -185,11 +186,17 @@ export const translations: typeof enTranslations = {
   patch: {
     title: "Aktualizuj log błędu",
     titleShort: "Aktualizuj log",
-    description: "Rozwiąż lub otwórz ponownie log błędu według odcisku palca",
+    description:
+      "Oznacz grupy błędów jako rozwiązane, otwórz je ponownie lub zapisz notatkę do przekazania otwartej sprawy.",
     tags: {
       monitoring: "Monitorowanie",
     },
     fields: {
+      handoverNote: {
+        label: "Notatka do przekazania sprawy",
+        description:
+          "Zapisz notatkę do otwartych błędów. Pozostaw pole stanu puste.",
+      },
       resolutionNote: {
         label: "Notatka o rozwiązaniu",
         description:
@@ -485,6 +492,10 @@ export const translations: typeof enTranslations = {
       reopen: "Otwórz ponownie",
     },
     detail: {
+      editNote: "Edytuj notatkę do przekazania sprawy",
+      saveNote: "Zapisz notatkę",
+      cancelNote: "Anuluj",
+      noteFailed: "Nie udało się zapisać notatki.",
       resolution: "Ostatnie rozwiązanie",
       resolutionMeta: "{{date}}, przez {{by}}",
       resolvedWithoutNote: "Rozwiązane bez notatki",

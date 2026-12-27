@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "Sistem",
 
   errors: {
+    chooseUpdate: "Pilih status atau tulis catatan serah terima.",
     repositoryInternalError: "Terjadi kesalahan internal",
     fetchErrorLogs: "Gagal mengambil log kesalahan: {{error}}",
     updateErrorLog: "Gagal memperbarui status log kesalahan: {{error}}",
@@ -186,11 +187,16 @@ export const translations: typeof enTranslations = {
     title: "Perbarui log kesalahan",
     titleShort: "Perbarui log",
     description:
-      "Tandai log kesalahan selesai atau buka kembali berdasarkan fingerprint",
+      "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka.",
     tags: {
       monitoring: "Pemantauan",
     },
     fields: {
+      handoverNote: {
+        label: "Catatan serah terima",
+        description:
+          "Simpan catatan pada galat yang masih terbuka. Biarkan kolom status kosong.",
+      },
       resolutionNote: {
         label: "Catatan penyelesaian",
         description:
@@ -486,6 +492,10 @@ export const translations: typeof enTranslations = {
       reopen: "Buka kembali",
     },
     detail: {
+      editNote: "Edit catatan serah terima",
+      saveNote: "Simpan catatan",
+      cancelNote: "Batal",
+      noteFailed: "Catatan tidak dapat disimpan.",
       resolution: "Penyelesaian terakhir",
       resolutionMeta: "{{date}}, oleh {{by}}",
       resolvedWithoutNote: "Diselesaikan tanpa catatan",

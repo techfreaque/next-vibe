@@ -19,6 +19,7 @@ import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Filter } from "next-vibe/ui/components/icons/Filter";
 import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Pre } from "next-vibe/ui/components/pre";
 import {
@@ -38,9 +39,10 @@ import {
 } from "next-vibe/ui/components/sheet";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { Textarea } from "next-vibe/ui/components/textarea";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { type JSX, useState } from "react";
+import { type JSX, useId, useState } from "react";
 
 import { Platform } from "../../../platforms/platforms";
 import { cn } from "../../../unified-ui/_shared/cn";
@@ -215,6 +217,7 @@ function ErrorLogRow({
   isNew,
   grouped,
   onToggleResolved,
+  onSaveNote,
   onFocus,
   onSimilar,
 }: {
@@ -229,9 +232,13 @@ function ErrorLogRow({
   /** Row stands for every class with this message */
   grouped: boolean;
   onToggleResolved: () => void;
+  onSaveNote: (note: string) => Promise<boolean>;
   onFocus: () => void;
 }): JSX.Element {
   const [expanded, setExpanded] = useState(false);
+  const noteId = useId();
+  const [noteDraft, setNoteDraft] = useState<string | null>(null);
+  const [noteFailed, setNoteFailed] = useState(false);
   const t = useWidgetTranslation<typeof endpoints.GET>();
   const locale = useWidgetLocale();
   const widgetIsInteractive = useWidgetIsInteractive();
@@ -242,6 +249,11 @@ function ErrorLogRow({
   const sep =
     platform === Platform.CLI || platform === Platform.MCP ? "  ·  " : "";
   const showDetails = expanded || isFocused;
+  const canEditNote =
+    isInteractive &&
+    !log.resolved &&
+    platform !== Platform.CLI &&
+    platform !== Platform.MCP;
 
   return (
     <Div
@@ -529,11 +541,13 @@ function ErrorLogRow({
               </Div>
             </Div>
           )}
-          {(log.resolutionNote || log.resolvedAt) && (
+          {(log.resolutionNote || (log.resolved && log.resolvedAt)) && (
             <Div className="flex min-w-0 flex-col gap-1">
               <Span className="text-xs font-medium">
-                {t("widget.detail.resolution")}
-                {log.resolvedAt && (
+                {log.resolved
+                  ? t("widget.detail.resolution")
+                  : t("patch.fields.handoverNote.label")}
+                {log.resolved && log.resolvedAt && (
                   <Span className="ml-2 font-normal text-muted-foreground">
                     {t("widget.detail.resolutionMeta", {
                       date: date(log.resolvedAt),
@@ -545,6 +559,72 @@ function ErrorLogRow({
               <Pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted/50 p-3 text-xs [overflow-wrap:anywhere]">
                 {log.resolutionNote ?? t("widget.detail.resolvedWithoutNote")}
               </Pre>
+            </Div>
+          )}
+          {canEditNote && (
+            <Div className="flex flex-col items-start gap-2">
+              {noteDraft === null ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => setNoteDraft(log.resolutionNote ?? "")}
+                >
+                  {t("widget.detail.editNote")}
+                </Button>
+              ) : (
+                <>
+                  <Label htmlFor={noteId}>
+                    {t("patch.fields.handoverNote.label")}
+                  </Label>
+                  <Textarea
+                    id={noteId}
+                    value={noteDraft}
+                    onChange={(event) => setNoteDraft(event.target.value)}
+                    maxLength={2000}
+                    rows={3}
+                    disabled={pending}
+                  />
+                  <Div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={pending || !noteDraft.trim()}
+                      onClick={() => {
+                        void (async (): Promise<void> => {
+                          setNoteFailed(false);
+                          const saved = await onSaveNote(noteDraft.trim());
+                          if (saved) {
+                            setNoteDraft(null);
+                          } else {
+                            setNoteFailed(true);
+                          }
+                        })();
+                      }}
+                    >
+                      {t("widget.detail.saveNote")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={pending}
+                      onClick={() => {
+                        setNoteDraft(null);
+                        setNoteFailed(false);
+                      }}
+                    >
+                      {t("widget.detail.cancelNote")}
+                    </Button>
+                  </Div>
+                  {noteFailed && (
+                    <Span role="alert" className="text-sm text-destructive">
+                      {t("widget.detail.noteFailed")}
+                    </Span>
+                  )}
+                </>
+              )}
             </Div>
           )}
           {log.stackTrace && (
@@ -710,6 +790,32 @@ export function ErrorLogsContainer(): JSX.Element {
       setLastAction({ ...action, settled: true });
       void read?.refetch();
     });
+  };
+
+  const saveHandoverNote = async (
+    log: ErrorLog,
+    handoverNote: string,
+  ): Promise<boolean> => {
+    const submit = patchEndpoint.update?.submit;
+    if (!submit || pendingFingerprint || patchEndpoint.update?.isSubmitting) {
+      return false;
+    }
+    setLastAction(null);
+    setFailedFingerprint(null);
+    setPendingFingerprint(log.fingerprint);
+    try {
+      const saved = await submit(
+        grouped && log.similar > 0
+          ? { similarTo: log.fingerprint, handoverNote }
+          : { fingerprint: log.fingerprint, handoverNote },
+      );
+      if (saved) {
+        await read?.refetch();
+      }
+      return saved;
+    } finally {
+      setPendingFingerprint(null);
+    }
   };
 
   const resolveShown = (fingerprints: string[]): void => {
@@ -1418,6 +1524,7 @@ export function ErrorLogsContainer(): JSX.Element {
                       failedFingerprint === log.fingerprint
                     }
                     onToggleResolved={() => toggleResolved(withConfirmed(log))}
+                    onSaveNote={(note) => saveHandoverNote(log, note)}
                     onFocus={() => {
                       form.setValue("search", "", { shouldDirty: true });
                       setText("fingerprint", log.fingerprint);
@@ -1509,6 +1616,14 @@ export function UpdateErrorLogContainer({
             field={field.children.fingerprint}
           />
           <TextFieldWidget fieldName="id" field={field.children.id} />
+          <TextFieldWidget
+            fieldName="similarTo"
+            field={field.children.similarTo}
+          />
+          <TextareaFieldWidget
+            fieldName="handoverNote"
+            field={field.children.handoverNote}
+          />
           <BooleanFieldWidget
             fieldName="resolved"
             field={field.children.resolved}

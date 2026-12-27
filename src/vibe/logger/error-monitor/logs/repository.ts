@@ -276,7 +276,18 @@ export class ErrorLogsRepository {
             fingerprint: errorLogs.fingerprint,
             occurrences: errorLogs.occurrences,
             resolved: errorLogs.resolved,
-            resolutionNote: errorLogs.resolutionNote,
+            // The most frequent class can change after the group gets a note.
+            resolutionNote: grouped
+              ? sql<string | null>`COALESCE(${errorLogs.resolutionNote}, (
+                  SELECT sibling.resolution_note FROM ${errorLogs} sibling
+                  WHERE NOT "error_logs"."resolved"
+                    AND NOT sibling.resolved
+                    AND sibling.message = "error_logs"."message"
+                    AND sibling.resolution_note IS NOT NULL
+                  ORDER BY sibling.occurrences DESC, sibling.fingerprint
+                  LIMIT 1
+                ))`
+              : errorLogs.resolutionNote,
             resolvedBy: errorLogs.resolvedBy,
             resolvedAt: errorLogs.resolvedAt,
             level: errorLogs.level,
@@ -721,7 +732,7 @@ export class ErrorLogsRepository {
    * earlier fix); a reopen keeps the last resolution for the next reader.
    */
   static statusChange(
-    data: Pick<ErrorLogsPatchRequestOutput, "resolved" | "resolutionNote">,
+    data: { resolved: boolean; resolutionNote?: string },
     userId: string | undefined,
     now: Date,
   ): {
@@ -742,7 +753,21 @@ export class ErrorLogsRepository {
     t: ErrorLogsT,
     logger: EndpointLogger,
   ): Promise<ResponseType<ErrorLogsPatchResponseOutput>> {
-    const change = ErrorLogsRepository.statusChange(data, userId, new Date());
+    const noteOnly = data.handoverNote !== undefined;
+    if (noteOnly ? data.resolved !== undefined : data.resolved === undefined) {
+      return fail({
+        message: t("errors.chooseUpdate"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const resolved = data.resolved ?? false;
+    const change = noteOnly
+      ? { resolutionNote: data.handoverNote }
+      : ErrorLogsRepository.statusChange(
+          { resolved, resolutionNote: data.resolutionNote },
+          userId,
+          new Date(),
+        );
     try {
       if (data.similarTo) {
         const updated = await db
@@ -751,11 +776,19 @@ export class ErrorLogsRepository {
           .where(
             and(
               sql`${errorLogs.message} = (SELECT e.message FROM ${errorLogs} e WHERE e.fingerprint = ${data.similarTo})`,
-              eq(errorLogs.resolved, !data.resolved),
+              eq(errorLogs.resolved, noteOnly ? false : !resolved),
             ),
           )
           .returning({ fingerprint: errorLogs.fingerprint });
         if (updated.length === 0) {
+          if (noteOnly) {
+            return ErrorLogsRepository.unmatchedStatusSelector(
+              "similarTo",
+              [data.similarTo],
+              logger,
+              t,
+            );
+          }
           const [target] = await db
             .select({ fingerprint: errorLogs.fingerprint })
             .from(errorLogs)
@@ -772,7 +805,7 @@ export class ErrorLogsRepository {
         }
         return success({
           responseFingerprint: data.similarTo,
-          responseResolved: data.resolved,
+          responseResolved: resolved,
           affectedRows: updated.length,
           affectedFingerprints: updated.map((row) => row.fingerprint),
         });
@@ -781,7 +814,12 @@ export class ErrorLogsRepository {
         const updated = await db
           .update(errorLogs)
           .set(change)
-          .where(inArray(errorLogs.fingerprint, data.fingerprints))
+          .where(
+            and(
+              inArray(errorLogs.fingerprint, data.fingerprints),
+              noteOnly ? eq(errorLogs.resolved, false) : undefined,
+            ),
+          )
           .returning({ fingerprint: errorLogs.fingerprint });
         if (updated.length === 0) {
           return ErrorLogsRepository.unmatchedStatusSelector(
@@ -793,7 +831,7 @@ export class ErrorLogsRepository {
         }
         return success({
           responseFingerprint: updated.map((r) => r.fingerprint).join(","),
-          responseResolved: data.resolved,
+          responseResolved: resolved,
           affectedRows: updated.length,
         });
       }
@@ -837,7 +875,12 @@ export class ErrorLogsRepository {
       const result = await db
         .update(errorLogs)
         .set(change)
-        .where(eq(errorLogs.fingerprint, fingerprint))
+        .where(
+          and(
+            eq(errorLogs.fingerprint, fingerprint),
+            noteOnly ? eq(errorLogs.resolved, false) : undefined,
+          ),
+        )
         .returning({ id: errorLogs.id });
 
       if (result.length === 0) {
@@ -858,7 +901,7 @@ export class ErrorLogsRepository {
 
       return success({
         responseFingerprint: fingerprint,
-        responseResolved: data.resolved,
+        responseResolved: resolved,
         affectedRows: result.length,
       });
     } catch (error) {

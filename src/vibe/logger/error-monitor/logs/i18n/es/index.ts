@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "Sistema",
 
   errors: {
+    chooseUpdate: "Indica un estado o escribe una nota de traspaso.",
     repositoryInternalError: "Se produjo un error interno",
     fetchErrorLogs: "Fallado para buscar registros de errores: {{error}}",
     updateErrorLog: "Failed to update error log status: {{error}}",
@@ -185,11 +186,17 @@ export const translations: typeof enTranslations = {
   patch: {
     title: "Actualizar el registro de errores",
     titleShort: "Actualización",
-    description: "Resolver o reabrir un registro de error por huella dactilar",
+    description:
+      "Resuelve o reabre grupos de errores, o guarda una nota de traspaso en un grupo abierto.",
     tags: {
       monitoring: "Monitoreo",
     },
     fields: {
+      handoverNote: {
+        label: "Nota de traspaso",
+        description:
+          "Guarda una nota sobre los errores abiertos. Deja el campo de estado sin definir.",
+      },
       resolutionNote: {
         label: "Nota de resolución",
         description:
@@ -485,6 +492,10 @@ export const translations: typeof enTranslations = {
       reopen: "Reabrir",
     },
     detail: {
+      editNote: "Editar nota de traspaso",
+      saveNote: "Guardar nota",
+      cancelNote: "Cancelar",
+      noteFailed: "No se pudo guardar la nota.",
       resolution: "Última resolución",
       resolutionMeta: "{{date}}, por {{by}}",
       resolvedWithoutNote: "Resuelto sin nota",

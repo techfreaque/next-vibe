@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "Sistema",
 
   errors: {
+    chooseUpdate: "Defina um status ou escreva uma nota de passagem de turno.",
     repositoryInternalError: "Ocorreu um erro interno",
     fetchErrorLogs: "Falha ao consultar os registros de erros: {{error}}",
     updateErrorLog:
@@ -186,11 +187,17 @@ export const translations: typeof enTranslations = {
   patch: {
     title: "Atualizar registro de erro",
     titleShort: "Atualizar registro",
-    description: "Resolva ou reabra um registro de erro pelo fingerprint",
+    description:
+      "Resolva ou reabra grupos de erros, ou salve uma nota de passagem de turno em um grupo aberto.",
     tags: {
       monitoring: "Monitoramento",
     },
     fields: {
+      handoverNote: {
+        label: "Nota de passagem de turno",
+        description:
+          "Salve uma nota nos erros em aberto. Deixe o campo de status em branco.",
+      },
       resolutionNote: {
         label: "Nota de resolução",
         description:
@@ -487,6 +494,10 @@ export const translations: typeof enTranslations = {
       reopen: "Reabrir",
     },
     detail: {
+      editNote: "Editar nota de passagem de turno",
+      saveNote: "Salvar nota",
+      cancelNote: "Cancelar",
+      noteFailed: "Não foi possível salvar a nota.",
       resolution: "Última resolução",
       resolutionMeta: "{{date}}, por {{by}}",
       resolvedWithoutNote: "Resolvido sem nota",

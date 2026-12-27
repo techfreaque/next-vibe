@@ -7,6 +7,8 @@ export const translations: typeof enTranslations = {
   category: "Sistema",
 
   errors: {
+    chooseUpdate:
+      "Imposta uno stato oppure scrivi una nota di passaggio di consegne.",
     repositoryInternalError: "Si è verificato un errore interno",
     fetchErrorLogs: "Non riuscito a recuperare i log di errore: {{error}}",
     updateErrorLog:
@@ -187,11 +189,16 @@ export const translations: typeof enTranslations = {
     title: "Aggiorna il registro degli errori",
     titleShort: "Aggiorna il log",
     description:
-      "Risolvere o riaprire un registro di errore con le impronte digitali",
+      "Risolvi o riapri gruppi di errori oppure salva una nota di passaggio di consegne su un gruppo aperto.",
     tags: {
       monitoring: "Monitoraggio",
     },
     fields: {
+      handoverNote: {
+        label: "Nota di passaggio di consegne",
+        description:
+          "Salva una nota sugli errori aperti. Lascia vuoto il campo dello stato.",
+      },
       resolutionNote: {
         label: "Nota di risoluzione",
         description:
@@ -489,6 +496,10 @@ export const translations: typeof enTranslations = {
       reopen: "Riaprire",
     },
     detail: {
+      editNote: "Modifica la nota di passaggio di consegne",
+      saveNote: "Salva nota",
+      cancelNote: "Annulla",
+      noteFailed: "Impossibile salvare la nota.",
       resolution: "Ultima risoluzione",
       resolutionMeta: "{{date}}, da {{by}}",
       resolvedWithoutNote: "Risolto senza nota",

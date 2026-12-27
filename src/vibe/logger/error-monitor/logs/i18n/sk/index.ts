@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
   category: "Systém",
 
   errors: {
+    chooseUpdate: "Nastavte stav alebo napíšte poznámku k odovzdaniu.",
     repositoryInternalError: "Nastala interná chyba.",
     fetchErrorLogs: "Chybové záznamy sa nepodarilo načítať: {{error}}",
     updateErrorLog:
@@ -187,11 +188,16 @@ export const translations: typeof enTranslations = {
     title: "Aktualizovať záznam o chybe",
     titleShort: "Aktualizovať záznam",
     description:
-      "Označiť chybu ako vyriešenú alebo ju znova otvoriť podľa odtlačku",
+      "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny.",
     tags: {
       monitoring: "Monitorovanie",
     },
     fields: {
+      handoverNote: {
+        label: "Poznámka k odovzdaniu",
+        description:
+          "Uložte poznámku k otvoreným chybám. Pole stavu nechajte prázdne.",
+      },
       resolutionNote: {
         label: "Poznámka k vyriešeniu",
         description:
@@ -488,6 +494,10 @@ export const translations: typeof enTranslations = {
       reopen: "Znovu otvoriť",
     },
     detail: {
+      editNote: "Upraviť poznámku k odovzdaniu",
+      saveNote: "Uložiť poznámku",
+      cancelNote: "Zrušiť",
+      noteFailed: "Poznámku sa nepodarilo uložiť.",
       resolution: "Posledné vyriešenie",
       resolutionMeta: "{{date}}, {{by}}",
       resolvedWithoutNote: "Vyriešené bez poznámky",
