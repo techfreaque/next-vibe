@@ -147,6 +147,11 @@ const { POST } = createEndpoint({
         type: WidgetType.TEXT,
         schema: z.array(openedIncognitoChatSchema).optional(),
       }),
+      refusedPaths: responseField(scopedTranslation, {
+        hidden: true,
+        type: WidgetType.TEXT,
+        schema: z.array(z.string()).max(SIGNED_URLS_MAX_PATHS).optional(),
+      }),
       missingReasons: responseField(scopedTranslation, {
         hidden: true,
         type: WidgetType.TEXT,

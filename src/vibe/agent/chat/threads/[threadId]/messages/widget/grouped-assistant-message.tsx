@@ -273,7 +273,7 @@ function MediaActions({
   type: "image" | "audio" | "video";
   locale: CountryLanguage;
   model?: string | null;
-}): JSX.Element {
+}): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const [copied, setCopied] = useState(false);
@@ -321,6 +321,10 @@ function MediaActions({
     const filename = `generated-${type}-${Date.now()}.${ext}`;
     downloadFromUrl(filename, downloadUrl);
   }, [downloadUrl, type]);
+
+  if (downloadUrl === null) {
+    return null;
+  }
 
   const copyLabel = copied
     ? t("widget.common.generatedMediaActions.copied")
@@ -536,7 +540,11 @@ const AssistantContentMessage = memo(
           />
         ) : null}
         {/* Generated Media (image / audio / video) */}
-        {mediaUrl && failedUrl === mediaUrl ? (
+        {mediaUrl &&
+        (failedUrl === mediaUrl ||
+          ((generatedMedia?.type === "audio" ||
+            generatedMedia?.type === "video") &&
+            playbackUrl === null)) ? (
           <DeletedMediaPlaceholder locale={locale} unavailable />
         ) : generatedMedia ? (
           generatedMedia.type === "image" && generatedMedia.url ? (
@@ -962,7 +970,9 @@ const MessagesList = memo(function MessagesList({
                 {segment.images.length > 0 && (
                   <StepImages images={segment.images} locale={locale} />
                 )}
-                {segment.files.length > 0 && <StepFiles files={segment.files} />}
+                {segment.files.length > 0 && (
+                  <StepFiles files={segment.files} />
+                )}
               </Div>
             );
           }

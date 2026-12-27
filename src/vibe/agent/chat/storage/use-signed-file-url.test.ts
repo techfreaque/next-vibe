@@ -23,6 +23,7 @@ interface SignedUrlsAnswer {
   signedPaths: string[];
   expiresAt?: number;
   missingReasons?: Record<string, number>;
+  refusedPaths?: string[];
   onRequest?: () => void;
 }
 
@@ -66,6 +67,7 @@ void mock.module("next-vibe/unified-ui/hooks/mutation-executor", () => ({
       ...(answer.missingReasons
         ? { missingReasons: answer.missingReasons }
         : {}),
+      ...(answer.refusedPaths ? { refusedPaths: answer.refusedPaths } : {}),
     });
   },
 }));
@@ -274,6 +276,37 @@ describe("signing requests", () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  it("replaces a cached link on a confirmed refusal and keeps a cookie link on an inconclusive lookup", async () => {
+    const { chatFileLinkKey, currentChatFileLink, requestSignedLink } =
+      await hook();
+    const user = viewer();
+    const { logger } = capturingLogger();
+    const context = { user, logger, locale: defaultLocale };
+    const refused = filePath();
+    const inconclusive = filePath();
+    const request = (path: string): void =>
+      requestSignedLink(context, chatFileLinkKey(user, path), path);
+    answer = { ok: true, signedPaths: [refused] };
+    request(refused);
+    await settle();
+    expect(currentChatFileLink(user, refused)).toContain("fileSig=");
+
+    answer = {
+      ok: true,
+      signedPaths: [],
+      refusedPaths: [refused],
+      missingReasons: { "missing-in-thread": 1, "not-available": 1 },
+    };
+    request(refused);
+    request(inconclusive);
+    await settle();
+    expect(currentChatFileLink(user, refused)).toBeNull();
+    expect(currentChatFileLink(user, inconclusive)).toBe(
+      `${inconclusive}?via=fallback`,
+    );
+    expect(currentChatFileLink(viewer(), refused)).toBeUndefined();
   });
 
   it("warns when the server leaves a path unsigned and marks its fallback", async () => {

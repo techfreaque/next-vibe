@@ -11,8 +11,8 @@
  * expire. The element waits for its signed link: a cookie link handed to an
  * iOS/WebKit download or player leaves the session and is refused (prod
  * j0n461orP0hAqWSU, MobileSafari CFNetwork fetching an .mp4). Only a real
- * signing failure (logged) falls back to the cookie link, marked `via=fallback`
- * so a refused fetch of it names this path.
+ * signing or storage failure falls back to the cookie link, marked
+ * `via=fallback`. The app shows explicit access refusals as unavailable.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -59,8 +59,10 @@ interface SignContext {
 
 /** Signed links by viewer + path; renewal keeps the old link until the new one arrives. */
 const cache = new Map<string, CachedLink>();
-/** Paths the server would not sign or whose request failed: marked cookie link. */
-const unsigned = new Set<string>();
+const FILE_UNAVAILABLE = Symbol("file-unavailable");
+type LinkSnapshot = string | typeof FILE_UNAVAILABLE | null | undefined;
+
+const unsigned = new Map<string, "fallback" | "unavailable">();
 const listeners = new Map<string, Set<() => void>>();
 interface SigningSession {
   viewer: string;
@@ -143,6 +145,7 @@ async function flush(): Promise<void> {
         });
       }
     }
+    const refused = new Set(response.success ? response.data.refusedPaths : []);
     const missing = chunk.filter(([, path]) => !signed.has(path)).length;
     if (!response.success || missing > 0) {
       context.logger.warn("Chat file links could not be signed", {
@@ -171,8 +174,11 @@ async function flush(): Promise<void> {
       if (link) {
         cache.set(key, link);
         unsigned.delete(key);
+      } else if (refused.has(path)) {
+        cache.delete(key);
+        unsigned.set(key, "unavailable");
       } else {
-        unsigned.add(key);
+        unsigned.set(key, "fallback");
       }
       notify(key);
     }
@@ -208,8 +214,8 @@ export function requestSignedLink(
 /**
  * The link to use for a chat media element or download: a signed link for a
  * stored chat file, `undefined` while it is being made (render no src or
- * link yet), the original `src` for anything else, and the `via=fallback`
- * cookie link when signing failed.
+ * link yet), `null` for a definitively refused stored file, the original
+ * `src` for anything else, or the cookie link after a signing failure.
  */
 export function useSignedChatFileUrl(
   src: string | null | undefined,
@@ -227,7 +233,7 @@ export function useSignedChatFileUrl(
   );
   const snapshot = useSyncExternalStore(
     subscribeKey,
-    (): string | null | undefined => linkSnapshot(key),
+    (): LinkSnapshot => linkSnapshot(key),
     (): undefined => undefined,
   );
 
@@ -237,10 +243,10 @@ export function useSignedChatFileUrl(
     if (!key || !path) {
       return undefined;
     }
-    const refresh = (): void => {
+    const refresh = (afterResume = false): void => {
       const needsLink = cache.has(key)
         ? !isFresh(key, Date.now())
-        : !unsigned.has(key);
+        : afterResume || !unsigned.has(key);
       if (needsLink) {
         requestSignedLink({ user, logger, locale }, key, path);
       }
@@ -248,9 +254,19 @@ export function useSignedChatFileUrl(
     };
     refresh();
     const lifecycle = pageLifecycle();
-    const stopVisible = lifecycle.onPageLifecycle("visible", refresh);
-    const stopRestore = lifecycle.onPageLifecycle("pageshow", refresh);
-    const stopWake = lifecycle.onPageLifecycle("device-wake", refresh);
+    const refreshAfterResume = (): void => refresh(true);
+    const stopVisible = lifecycle.onPageLifecycle(
+      "visible",
+      refreshAfterResume,
+    );
+    const stopRestore = lifecycle.onPageLifecycle(
+      "pageshow",
+      refreshAfterResume,
+    );
+    const stopWake = lifecycle.onPageLifecycle(
+      "device-wake",
+      refreshAfterResume,
+    );
     return (): void => {
       stopVisible();
       stopRestore();
@@ -289,8 +305,8 @@ export function useSignedChatFileUrl(
   return resolveChatFileLink(src, path, snapshot);
 }
 
-/** The cached signed link (string), a failed signing (null) or pending (undefined). */
-function linkSnapshot(key: string | null): string | null | undefined {
+/** Only a confirmed access refusal uses the unavailable state. */
+function linkSnapshot(key: string | null): LinkSnapshot {
   if (!key) {
     return null;
   }
@@ -298,7 +314,11 @@ function linkSnapshot(key: string | null): string | null | undefined {
   if (link && link.expiresAtMs > Date.now()) {
     return link.url;
   }
-  return unsigned.has(key) ? null : undefined;
+  const refusal = unsigned.get(key);
+  if (refusal === "unavailable") {
+    return FILE_UNAVAILABLE;
+  }
+  return refusal === "fallback" ? null : undefined;
 }
 
 /**
@@ -309,13 +329,16 @@ function linkSnapshot(key: string | null): string | null | undefined {
 export function resolveChatFileLink(
   src: string | null | undefined,
   path: string | null,
-  snapshot: string | null | undefined,
+  snapshot: LinkSnapshot,
 ): string | null | undefined {
   if (!path || !src) {
     return src;
   }
   if (snapshot === undefined) {
     return undefined;
+  }
+  if (snapshot === FILE_UNAVAILABLE) {
+    return null;
   }
   return snapshot
     ? mergeSignedFileQuery(src, snapshot)

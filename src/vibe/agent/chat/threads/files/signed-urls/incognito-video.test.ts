@@ -194,7 +194,11 @@ test("an unsigned result records the internal denial without including storage p
     );
     expect(result).toMatchObject({
       success: true,
-      data: { urls: [], missingReasons: { "missing-in-thread": 1 } },
+      data: {
+        urls: [],
+        missingReasons: { "missing-in-thread": 1 },
+        refusedPaths: [path],
+      },
     });
     expect(warn.mock.calls).toEqual([
       [

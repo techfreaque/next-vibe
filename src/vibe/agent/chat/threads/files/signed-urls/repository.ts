@@ -1,7 +1,8 @@
 /**
  * Signed chat file links: each requested path gets a short-lived link only
  * when the caller passes the same access check the file route runs.
- * Paths the caller may not read are left out; the page keeps its cookie link.
+ * The page gets the requested paths that the access check refused, so it
+ * can show them as unavailable. Signing or storage failures can use cookies.
  */
 
 import "server-only";
@@ -59,6 +60,7 @@ export class SignedChatFileUrlsRepository {
     request: NextRequest | undefined,
   ): Promise<ResponseType<SignedChatFileUrlsResponseOutput>> {
     const urls: SignedChatFileUrlsResponseOutput["urls"] = [];
+    const refusedPaths: string[] = [];
     const missingReasons: Record<string, number> = {};
     const denialCodes: Record<string, number> = {};
     const recordMissing = (reason: string, denialCode: string): void => {
@@ -103,6 +105,7 @@ export class SignedChatFileUrlsRepository {
     for (const path of uniquePaths) {
       const ref = parseStorageFileRef(path);
       if (!ref || !isStorageThreadUuid(ref.threadId)) {
+        refusedPaths.push(path);
         recordMissing("not-available", "invalid-storage-reference");
         continue;
       }
@@ -114,6 +117,12 @@ export class SignedChatFileUrlsRepository {
         request,
       );
       if (!lookup.source) {
+        if (
+          lookup.denialCode !== "attachment-metadata-read-failed" &&
+          lookup.denialCode !== "attachment-thread-check-failed"
+        ) {
+          refusedPaths.push(path);
+        }
         recordMissing(
           SignedChatFileUrlsRepository.classifyUnsignedReason(
             lookup.denialCode,
@@ -140,12 +149,16 @@ export class SignedChatFileUrlsRepository {
         },
       });
     }
+    const refusal = {
+      ...(hasMissingReasons ? { missingReasons } : {}),
+      ...(refusedPaths.length > 0 ? { refusedPaths } : {}),
+    };
     const recovery = data.incognitoVideoResults;
     if (!recovery) {
       return success({
         urls,
         ...openedChats,
-        ...(hasMissingReasons ? { missingReasons } : {}),
+        ...refusal,
       });
     }
 
@@ -187,7 +200,7 @@ export class SignedChatFileUrlsRepository {
       urls,
       recoveredVideos,
       ...openedChats,
-      ...(hasMissingReasons ? { missingReasons } : {}),
+      ...refusal,
     });
   }
 }

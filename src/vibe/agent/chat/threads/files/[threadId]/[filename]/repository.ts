@@ -703,6 +703,7 @@ export class ChatFileRepository {
   ): Promise<
     { source: StoredFileSource } | { source: null; denialCode: string }
   > {
+    await pendingUploadSettled(data.filename);
     const lookup = await ChatFileRepository.lookupFileSource(
       data,
       user,
@@ -1342,14 +1343,20 @@ export class ChatFileRepository {
       }
     }
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
-      // Older thread attachments can still be served without a sidecar.
-      return {
-        source: {
-          threadId: data.threadId,
-          filename: data.filename,
-          contentType: fileMetadata?.mimeType ?? "application/octet-stream",
-        },
-      };
+      // Older files may not have a metadata sidecar. Check for their bytes
+      // before returning a source, so signing cannot issue a dead file link.
+      const legacyFile = fileMetadata
+        ? null
+        : await getStorageAdapter().getFileStat(data.threadId, data.filename);
+      if (fileMetadata || legacyFile) {
+        return {
+          source: {
+            threadId: data.threadId,
+            filename: data.filename,
+            contentType: fileMetadata?.mimeType ?? "application/octet-stream",
+          },
+        };
+      }
     }
     if (fileMetadata === undefined) {
       return { source: null, denialCode: "attachment-metadata-read-failed" };

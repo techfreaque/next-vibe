@@ -199,6 +199,11 @@ function FileAttachmentItem({
   return <GenericAttachment attachment={attachment} displayUrl={displayUrl} />;
 }
 
+function UnavailableAttachment(): JSX.Element {
+  const locale = useWidgetLocale();
+  return <DeletedMediaPlaceholder locale={locale} unavailable />;
+}
+
 function ImageAttachment({
   attachment,
   displayUrl,
@@ -206,16 +211,15 @@ function ImageAttachment({
   attachment: FileAttachment;
   displayUrl: string | null;
 }): JSX.Element {
-  const locale = useWidgetLocale();
   const retry = useImageLoadRetry(displayUrl);
   // Opening or saving the full image may leave the page's session (iOS
   // download, Quick Look): use the signed link once it is there.
   const openUrl = useSignedChatFileUrl(displayUrl);
 
-  if (retry.failed) {
+  if (retry.failed || (displayUrl !== null && openUrl === null)) {
     return (
       <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">
-        <DeletedMediaPlaceholder locale={locale} unavailable />
+        <UnavailableAttachment />
         <FileFooter attachment={attachment} displayUrl={displayUrl} />
       </Div>
     );
@@ -262,6 +266,9 @@ function VideoAttachment({
   // QuickTime/HEVC in Chrome leaves a black, dead player): then show the file
   // row instead; the file itself is fine.
   const retry = useImageLoadRetry(playbackUrl ?? null);
+  if (displayUrl !== null && playbackUrl === null) {
+    return <UnavailableAttachment />;
+  }
   if (displayUrl !== null && retry.failed) {
     return (
       <GenericAttachment attachment={attachment} displayUrl={displayUrl} />
@@ -322,13 +329,17 @@ function AudioAttachment({
           </ExternalLink>
         )}
       </Div>
-      <Audio
-        src={playbackUrl ?? undefined}
-        controls
-        preload="metadata"
-        className="w-full h-9"
-        style={{ display: "block" }}
-      />
+      {displayUrl !== null && playbackUrl === null ? (
+        <UnavailableAttachment />
+      ) : (
+        <Audio
+          src={playbackUrl ?? undefined}
+          controls
+          preload="metadata"
+          className="w-full h-9"
+          style={{ display: "block" }}
+        />
+      )}
     </Div>
   );
 }
@@ -397,6 +408,9 @@ function FileFooter({
         <Div className="text-[10px] text-muted-foreground">
           {formatFileSize(attachment.size)}
         </Div>
+        {showIcon && displayUrl !== null && downloadUrl === null && (
+          <UnavailableAttachment />
+        )}
       </Div>
       {displayUrl && downloadUrl && (
         <ExternalLink

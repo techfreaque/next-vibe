@@ -207,10 +207,16 @@ const MarkdownLink = memo(function MarkdownLink({
   href?: string;
   children?: ReactNode;
 }): JSX.Element {
+  const { locale } = useTranslation();
   return (
     <MarkdownFileLink src={href}>
       {(fileLink) =>
-        fileLink === undefined && href !== undefined ? (
+        fileLink === null ? (
+          <span className="text-muted-foreground">
+            {children} (
+            {mediaHistoryTranslation.scopedT(locale).t("delete.unavailable")})
+          </span>
+        ) : fileLink === undefined && href !== undefined ? (
           <span className={MARKDOWN_LINK_CLASS}>{children}</span>
         ) : (
           <ExternalLinkComponent
@@ -1454,27 +1460,35 @@ const MarkdownImage = memo(function MarkdownImage({
     return (
       <span className="my-6 block w-fit max-w-full">
         <MarkdownFileLink src={trimmedSrc}>
-          {(videoSrc) => (
-            <Video
-              key={isLocalStorageUrl ? storageRetry.key : undefined}
-              src={videoSrc ?? undefined}
-              controls
-              playsInline
-              preload="metadata"
-              onLoadedMetadata={
-                isLocalStorageUrl ? storageRetry.onLoad : undefined
-              }
-              onError={(event) => {
-                if (isLocalStorageUrl) {
-                  handleStorageMediaError(event.currentTarget, "video");
-                } else {
-                  setFailedSrc(trimmedSrc);
+          {(videoSrc) =>
+            videoSrc === null ? (
+              <span className="text-sm text-muted-foreground">
+                {mediaHistoryTranslation
+                  .scopedT(locale)
+                  .t("delete.unavailable")}
+              </span>
+            ) : (
+              <Video
+                key={isLocalStorageUrl ? storageRetry.key : undefined}
+                src={videoSrc ?? undefined}
+                controls
+                playsInline
+                preload="metadata"
+                onLoadedMetadata={
+                  isLocalStorageUrl ? storageRetry.onLoad : undefined
                 }
-              }}
-              aria-label={alt}
-              className="max-w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg"
-            />
-          )}
+                onError={(event) => {
+                  if (isLocalStorageUrl) {
+                    handleStorageMediaError(event.currentTarget, "video");
+                  } else {
+                    setFailedSrc(trimmedSrc);
+                  }
+                }}
+                aria-label={alt}
+                className="max-w-full rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg"
+              />
+            )
+          }
         </MarkdownFileLink>
         {alt && (
           <span className="mt-2 block text-center text-sm italic text-slate-500 dark:text-slate-400">
