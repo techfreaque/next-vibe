@@ -1,12 +1,18 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { paymentDisputes, paymentTransactions } from "../db";
-import { PaymentProvider, PaymentStatus } from "../enum";
+import {
+  DisputeStatus,
+  type DisputeStatusValue,
+  PaymentProvider,
+  type PaymentProviderValue,
+  PaymentStatus,
+} from "../enum";
 import {
   hydrateAccountCardIdentities,
   resolveRelatedCardPaymentAnchors,
@@ -19,8 +25,45 @@ import {
 } from "./provider-evidence";
 import { sendRiskReviewAlert } from "./review-alert";
 
-/** Issuer reasons that say "the cardholder did not make this payment". */
-const fraudReasons = new Set(["dispute_alert", "fraud", "fraudulent"]);
+/** What the card issuer or the provider reported about a payment. */
+export type IssuerEvent =
+  | { kind: "alert"; type: string | null; autoRefunded: boolean | null }
+  | { kind: "dispute"; status: typeof DisputeStatusValue };
+
+/**
+ * Who returns the money of the flagged payment, per event (Whop API docs and
+ * our own deliveries). `null`: not a claim of the customer, nothing happens.
+ * - `refund`: nobody acts until we do, and a refund still prevents the
+ *   chargeback: an early fraud warning, an alert the provider did not refund,
+ *   and an inquiry (`warning_*`).
+ * - `settled`: the money is back or being pulled by the bank: an alert the
+ *   provider refunded, a Visa RDR case, a chargeback in any open state, lost
+ *   or prevented.
+ * - `unknown`: the event does not say, a person decides.
+ */
+export function flaggedPaymentAction(
+  event: IssuerEvent,
+): "refund" | "settled" | "unknown" | null {
+  if (event.kind === "dispute") {
+    switch (event.status) {
+      case DisputeStatus.WON:
+      case DisputeStatus.WARNING_CLOSED:
+        return null;
+      case DisputeStatus.WARNING_NEEDS_RESPONSE:
+      case DisputeStatus.WARNING_UNDER_REVIEW:
+        return "refund";
+      default:
+        return "settled";
+    }
+  }
+  if (event.autoRefunded || event.type === "rapid_dispute_resolution") {
+    return "settled";
+  }
+  return event.autoRefunded === false &&
+    (event.type === "early_fraud_warning" || event.type === "dispute_alert")
+    ? "refund"
+    : "unknown";
+}
 
 type Evidence = Pick<
   CardPaymentEvidence,
@@ -30,25 +73,25 @@ type Evidence = Pick<
 export interface IssuerFlagCandidate {
   id: string;
   userId: string;
+  provider: typeof PaymentProviderValue;
   amount: string;
   currency: string;
   evidence: Evidence | undefined;
 }
 
 /**
- * Which captured payments to give back after the card issuer flagged one.
- * Only one case refunds on its own: the issuer named fraud, and another
- * payment came from the same buyer profile on the same account without 3D
- * Secure. Everything else is for a person to decide: a linked account (also
- * with the same card), a verified payment or one without evidence, a dispute
- * that is not about fraud, and the flagged payment itself, which the issuer
- * may be reversing right now.
+ * Which captured payments to give back after the card issuer flagged one, for
+ * whatever reason: every payment of the same buyer profile on the same account
+ * without 3D Secure, and the flagged payment itself where nobody else returns
+ * its money. A person decides on the rest: linked accounts (also with the same
+ * card), verified payments and payments without evidence. Stripe refuses a
+ * refund while its inquiry is open, so that flagged payment goes there too.
  */
 export function decideIssuerFlag(
   flagged: {
     id: string;
     userId: string;
-    reason: string | null;
+    action: ReturnType<typeof flaggedPaymentAction>;
     evidence?: Evidence;
   },
   candidates: readonly IssuerFlagCandidate[],
@@ -58,12 +101,13 @@ export function decideIssuerFlag(
   const profile = flagged.evidence?.providerAccount;
   for (const candidate of candidates) {
     const clear =
-      fraudReasons.has(flagged.reason ?? "") &&
-      candidate.id !== flagged.id &&
-      candidate.userId === flagged.userId &&
-      Boolean(profile) &&
-      candidate.evidence?.providerAccount === profile &&
-      candidate.evidence?.threeDsVerified === false;
+      candidate.id === flagged.id
+        ? flagged.action === "refund" &&
+          candidate.provider === PaymentProvider.WHOP
+        : candidate.userId === flagged.userId &&
+          Boolean(profile) &&
+          candidate.evidence?.providerAccount === profile &&
+          candidate.evidence?.threeDsVerified === false;
     (clear ? refund : review).push(candidate);
   }
   return { refund, review };
@@ -107,6 +151,10 @@ export interface IssuerFlagDeps {
     input: { userId: string; paymentIds: string[] },
     logger: EndpointLogger,
   ) => Promise<boolean>;
+  resume: (
+    owner: { caseId: string; userId: string },
+    logger: EndpointLogger,
+  ) => Promise<void>;
 }
 
 const defaultDeps: IssuerFlagDeps = {
@@ -128,22 +176,89 @@ const defaultDeps: IssuerFlagDeps = {
     await maybeSendCompletedProtectiveRefund(result.data, logger);
     return true;
   },
+  resume: async (owner, logger) => {
+    const [
+      { resumeCaseAwaitingBalance },
+      { maybeSendCompletedProtectiveRefund },
+    ] = await Promise.all([
+      import("./protective-refund/engine"),
+      import("./protective-refund/send-mail"),
+    ]);
+    const result = await resumeCaseAwaitingBalance(owner, logger);
+    if (result.success) {
+      await maybeSendCompletedProtectiveRefund(result.data, logger);
+    }
+  },
 };
+
+/** The refund engine and the ops mail read why a payment is given back. */
+async function markIssuerFlag(
+  paymentIds: string[],
+  flaggedId: string,
+  reason: string | null,
+): Promise<void> {
+  await db
+    .update(paymentTransactions)
+    .set({
+      metadata: sql`coalesce(${paymentTransactions.metadata}, '{}'::jsonb) || jsonb_build_object('issuerFlag', jsonb_build_object('paymentId', ${flaggedId}::text, 'reason', ${reason}::text))`,
+    })
+    .where(inArray(paymentTransactions.id, paymentIds));
+}
+
+/**
+ * Issuers often flag several payments of one card within seconds. The first
+ * event starts a case with all of them, and the engine leaves a payment with a
+ * warning of its own alone, because the provider may be refunding it. That
+ * payment's own event says whether it is: continue the case from there.
+ */
+async function resumeAlertedPayment(
+  paymentId: string,
+  userId: string,
+  action: ReturnType<typeof flaggedPaymentAction>,
+  reason: string | null,
+  resume: (owner: { caseId: string; userId: string }) => Promise<void>,
+): Promise<void> {
+  if (action === "unknown") {
+    return;
+  }
+  const [reopened] = await db
+    .update(protectiveRefundPayments)
+    .set({ status: "pending" })
+    .where(
+      and(
+        eq(protectiveRefundPayments.paymentId, paymentId),
+        eq(protectiveRefundPayments.status, "unsupported"),
+        isNull(protectiveRefundPayments.dispatchStartedAt),
+      ),
+    )
+    .returning({ caseId: protectiveRefundPayments.caseId });
+  if (!reopened) {
+    return;
+  }
+  if (action === "refund") {
+    await markIssuerFlag([paymentId], paymentId, reason);
+  }
+  await resume({ caseId: reopened.caseId, userId });
+}
 
 /**
  * The card issuer flagged a payment (fraud alert, early fraud warning or
  * dispute): review every captured card payment of the buyer and of accounts
  * linked by the same card or device, before each one costs its own alert fee.
- * That includes the flagged payment when the warning came without a refund or
- * dispute. Payments already refunded, disputed or in a protective case are
- * left out; the refund engine also re-reads each payment at the provider, so
- * nothing is paid back twice. Never throws.
+ * Payments already refunded, with a dispute of their own or in a protective
+ * case are left out, and so is the flagged payment once its money is on the
+ * way back. The refund engine re-reads each payment at the provider right
+ * before it refunds, so nothing is paid back twice. Never throws.
  */
 export async function reviewIssuerFlag(
-  input: { transactionId: string; reason: string | null },
+  input: { transactionId: string; reason: string | null; event: IssuerEvent },
   logger: EndpointLogger,
   deps: IssuerFlagDeps = defaultDeps,
 ): Promise<{ refund: string[]; review: string[] }> {
+  const action = flaggedPaymentAction(input.event);
+  if (!action) {
+    return { refund: [], review: [] };
+  }
   try {
     const columns = {
       id: paymentTransactions.id,
@@ -162,6 +277,9 @@ export async function reviewIssuerFlag(
       return { refund: [], review: [] };
     }
     const { userId } = flagged;
+    await resumeAlertedPayment(flagged.id, userId, action, input.reason, (owner) =>
+      deps.resume(owner, logger),
+    );
     await hydrateAccountCardIdentities(userId);
     const linked = await resolveRelatedCardPaymentAnchors(userId, logger);
     const open = await db
@@ -180,11 +298,20 @@ export async function reviewIssuerFlag(
           ]),
           eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
           isNull(protectiveRefundPayments.paymentId),
-          notExists(
-            db
-              .select({ id: paymentDisputes.id })
-              .from(paymentDisputes)
-              .where(eq(paymentDisputes.transactionId, paymentTransactions.id)),
+          action === "settled"
+            ? ne(paymentTransactions.id, flagged.id)
+            : undefined,
+          or(
+            // An inquiry is the flagged payment's own dispute row.
+            eq(paymentTransactions.id, flagged.id),
+            notExists(
+              db
+                .select({ id: paymentDisputes.id })
+                .from(paymentDisputes)
+                .where(
+                  eq(paymentDisputes.transactionId, paymentTransactions.id),
+                ),
+            ),
           ),
         ),
       );
@@ -196,7 +323,7 @@ export async function reviewIssuerFlag(
       {
         id: flagged.id,
         userId,
-        reason: input.reason,
+        action,
         evidence: evidence.get(flagged.id),
       },
       open.flatMap((payment) =>
@@ -205,6 +332,7 @@ export async function reviewIssuerFlag(
               {
                 id: payment.id,
                 userId: payment.userId,
+                provider: payment.provider,
                 amount: payment.amount,
                 currency: payment.currency,
                 evidence: evidence.get(payment.id),
@@ -216,13 +344,7 @@ export async function reviewIssuerFlag(
     const refundIds = decision.refund.map(({ id }) => id);
     let started = false;
     if (refundIds.length) {
-      // The refund's ops mail reads why the payment was given back.
-      await db
-        .update(paymentTransactions)
-        .set({
-          metadata: sql`coalesce(${paymentTransactions.metadata}, '{}'::jsonb) || jsonb_build_object('issuerFlag', jsonb_build_object('paymentId', ${flagged.id}::text, 'reason', ${input.reason}::text))`,
-        })
-        .where(inArray(paymentTransactions.id, refundIds));
+      await markIssuerFlag(refundIds, flagged.id, input.reason);
       started = await deps.refund({ userId, paymentIds: refundIds }, logger);
     }
     const describe = (row: IssuerFlagCandidate): string =>
@@ -238,8 +360,8 @@ export async function reviewIssuerFlag(
           ...(decision.refund.length
             ? [
                 started
-                  ? "Same buyer, no 3D Secure. Protective refund started, each confirmed refund sends its own mail:"
-                  : "Same buyer, no 3D Secure, but the protective refund could not start. Refund by hand:",
+                  ? "Same buyer. Protective refund started, each confirmed refund sends its own mail:"
+                  : "Same buyer, but the protective refund could not start. Refund by hand:",
                 ...decision.refund.map(describe),
               ]
             : []),
@@ -266,7 +388,11 @@ export async function reviewIssuerFlag(
 
 /** Whop's own alert event also covers warnings it does not refund itself. */
 export async function reviewWhopIssuerAlert(
-  input: { providerPaymentId: string; reason: string | null },
+  input: {
+    providerPaymentId: string;
+    reason: string | null;
+    event: IssuerEvent;
+  },
   logger: EndpointLogger,
 ): Promise<void> {
   const [payment] = await db
@@ -289,7 +415,36 @@ export async function reviewWhopIssuerAlert(
     return;
   }
   await reviewIssuerFlag(
-    { transactionId: payment.id, reason: input.reason },
+    { transactionId: payment.id, reason: input.reason, event: input.event },
     logger,
   );
+}
+
+/** A protective refund of ours returned this payment's money, or is on its way. */
+export async function isRefundedByUs(
+  provider: typeof PaymentProviderValue,
+  providerPaymentId: string,
+): Promise<boolean> {
+  const [row] = await db
+    .select({ id: protectiveRefundPayments.paymentId })
+    .from(protectiveRefundPayments)
+    .innerJoin(
+      paymentTransactions,
+      eq(paymentTransactions.id, protectiveRefundPayments.paymentId),
+    )
+    .where(
+      and(
+        eq(paymentTransactions.provider, provider),
+        eq(paymentTransactions.providerPaymentIntentId, providerPaymentId),
+        // Not `awaiting_balance`: nothing has left yet.
+        inArray(protectiveRefundPayments.status, [
+          "dispatching",
+          "ambiguous",
+          "confirmed",
+          "refunded",
+        ]),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }

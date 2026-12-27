@@ -578,7 +578,7 @@ function mapIssuerAlert(envelope: WhopEnvelope): WhopMapResult {
   if (!parsed.success) {
     return { kind: "ignored", reason: "dispute alert payload unreadable" };
   }
-  const { id, payment_id: paymentId, reason, type } = parsed.data;
+  const { id, payment_id: paymentId, reason, type, auto_refunded } = parsed.data;
   return {
     kind: "event",
     event: {
@@ -588,7 +588,10 @@ function mapIssuerAlert(envelope: WhopEnvelope): WhopMapResult {
         id,
         payment_intent: paymentId,
         reason: reason ?? undefined,
-        status: type ?? undefined,
+        issuerAlert: {
+          type: type ?? null,
+          autoRefunded: auto_refunded ?? null,
+        },
       },
     },
   };

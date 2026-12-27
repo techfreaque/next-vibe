@@ -926,6 +926,11 @@ export class PaymentRepository {
               {
                 providerPaymentId: eventData.payment_intent,
                 reason: eventData.reason ?? null,
+                event: {
+                  kind: "alert",
+                  type: eventData.issuerAlert?.type ?? null,
+                  autoRefunded: eventData.issuerAlert?.autoRefunded ?? null,
+                },
               },
               logger,
             );
@@ -1216,6 +1221,7 @@ export class PaymentRepository {
       }
     }
     const { PaymentClawbackRepository } = await import("./refund/clawback");
+    const { isRefundedByUs } = await import("./risk/issuer-flag");
     const isNowPayments = provider === PaymentProvider.NOWPAYMENTS;
     const base = {
       paymentIntentId: isNowPayments ? null : (data.payment_intent ?? null),
@@ -1261,6 +1267,13 @@ export class PaymentRepository {
           disputeId: data.id,
           status: data.status,
         });
+        return success();
+      }
+      if (
+        base.paymentIntentId &&
+        (await isRefundedByUs(provider, base.paymentIntentId))
+      ) {
+        // An inquiry we refunded: the money is back, the credits stay revoked.
         return success();
       }
       const restore = await PaymentClawbackRepository.restoreWonDispute(
@@ -1350,7 +1363,16 @@ export class PaymentRepository {
     let customerNotice: ReversalCustomerNotice = issuerDispute
       ? "not sent"
       : "provider delivery unknown";
-    if (issuerDispute && result.data.userId && result.data.revokedCredits > 0) {
+    if (
+      issuerDispute &&
+      result.data.userId &&
+      result.data.revokedCredits > 0 &&
+      // Our own protective refund ends the plan and mails the customer.
+      !(
+        base.paymentIntentId &&
+        (await isRefundedByUs(provider, base.paymentIntentId))
+      )
+    ) {
       const { PaymentDisputeNoticeRepository } =
         await import("./refund/dispute-notice/repository");
       const notice = await PaymentDisputeNoticeRepository.handle(

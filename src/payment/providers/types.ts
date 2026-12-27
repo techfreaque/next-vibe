@@ -156,6 +156,8 @@ export interface WebhookData {
    * before it was refunded, e.g. a Whop auto-refund on an Ethoca alert.
    */
   disputeAlerted?: boolean;
+  /** Issuer alert: what the issuer sent, and whether the money is back. */
+  issuerAlert?: { type: string | null; autoRefunded: boolean | null };
   /**
    * Refund: the provider's refund object itself (Whop sends one per refund),
    * stored as a payment_refunds row. Stripe charges carry only the

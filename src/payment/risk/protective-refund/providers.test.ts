@@ -86,6 +86,7 @@ test("Stripe refunds the remaining captured charge with the stable request key a
       providerSessionId: null,
       providerInvoiceId: null,
       mode: CheckoutMode.PAYMENT,
+      metadata: null,
     };
     const before = await protectiveRefundProvider.inspectPayment(payment);
     expect(before).toMatchObject({
@@ -190,6 +191,7 @@ test("Whop issues a full refund by payment ID and reconciles the actual refund I
       providerSessionId: null,
       providerInvoiceId: null,
       mode: CheckoutMode.PAYMENT,
+      metadata: null,
     };
     const before = await protectiveRefundProvider.inspectPayment(payment);
     expect(before).toMatchObject({ state: "ready" });
@@ -433,6 +435,7 @@ test("Whop falls back to GET /payments/{id} when GET /refunds is empty or errors
       providerSessionId: null,
       providerInvoiceId: null,
       mode: CheckoutMode.SUBSCRIPTION,
+      metadata: null,
     };
     const emptyResult = await protectiveRefundProvider.inspectPayment(
       payment,
@@ -559,6 +562,40 @@ test("Whop active dispute is detected in both inspection and refund refusal", ()
     state: "unsupported",
     diagnostic: { reason: "payment_disputed" },
   });
+
+  // The warning on this payment is why we refund it: nobody else does.
+  const warned = {
+    id: "pay_warned",
+    status: "paid",
+    refundable: true,
+    currency: "usd",
+    total: 20,
+    dispute_alerted_at: "2026-12-23T17:00:00.000Z",
+  };
+  for (const substatus of ["succeeded", "dispute_warning_needs_response"]) {
+    const payment = { ...warned, substatus };
+    expect(inspectWhopRefunds(payment, []).state).toBe("unsupported");
+    expect(inspectWhopRefunds(payment, [], true).state).toBe("ready");
+  }
+  // A chargeback, or a refund already on its way, is never refunded again.
+  for (const substatus of [
+    "dispute_needs_response",
+    "dispute_under_review",
+    "dispute_lost",
+    "open_dispute",
+    "auto_refunded",
+  ]) {
+    expect(
+      inspectWhopRefunds({ ...warned, substatus }, [], true).state,
+    ).not.toBe("ready");
+  }
+  expect(
+    inspectWhopRefunds(
+      { ...warned, substatus: "succeeded" },
+      [{ id: "rf_pending", status: "pending", amount: 20, currency: "usd" }],
+      true,
+    ).state,
+  ).toBe("ambiguous");
 
   const disputedSubstatus = inspectWhopRefunds(
     {

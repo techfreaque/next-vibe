@@ -3,6 +3,7 @@ import "server-only";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import Stripe from "stripe";
+import { z } from "zod";
 
 import type { paymentTransactions } from "../../db";
 import { CheckoutMode, PaymentProvider } from "../../enum";
@@ -30,6 +31,7 @@ type Payment = Pick<
   | "providerSessionId"
   | "providerInvoiceId"
   | "mode"
+  | "metadata"
 >;
 type CardProvider = typeof PaymentProvider.WHOP | typeof PaymentProvider.STRIPE;
 
@@ -96,10 +98,32 @@ export function isWhopActiveDispute(status: number, message: string): boolean {
 
 const WHOP_DISPUTED_SUBSTATUSES = new Set([
   "disputed",
+  "open_dispute",
+  "dispute_needs_response",
+  "dispute_under_review",
+  "dispute_won",
+  "dispute_lost",
+  "dispute_closed",
   "unresolved",
   "resolution_lost",
   "resolution_won",
 ]);
+/** An inquiry: no money moved, a refund still prevents the chargeback. */
+const WHOP_INQUIRY_SUBSTATUSES = new Set([
+  "dispute_warning",
+  "dispute_warning_needs_response",
+  "dispute_warning_under_review",
+]);
+
+const issuerFlagMetadata = z.object({
+  issuerFlag: z.object({ paymentId: z.string() }),
+});
+
+/** The issuer flag review chose this very payment: nobody else refunds it. */
+function isFlaggedForRefund(payment: Payment): boolean {
+  const parsed = issuerFlagMetadata.safeParse(payment.metadata);
+  return parsed.success && parsed.data.issuerFlag.paymentId === payment.id;
+}
 
 export interface ProtectiveRefundProvider {
   inspectPayment(
@@ -196,6 +220,8 @@ function whopReceipt(
 export function inspectWhopRefunds(
   payment: WhopPayment,
   refunds: WhopRefund[],
+  /** A pre-dispute warning on this payment is why we refund it. */
+  flaggedForRefund = false,
 ): RefundInspection {
   const subscriptionId = payment.membership_id ?? null;
   const settled = whopMoney(payment.total, payment.currency ?? null);
@@ -378,8 +404,11 @@ export function inspectWhopRefunds(
     };
   }
   if (
-    payment.dispute_alerted_at ||
-    (payment.substatus && WHOP_DISPUTED_SUBSTATUSES.has(payment.substatus))
+    (payment.dispute_alerted_at && !flaggedForRefund) ||
+    (payment.substatus &&
+      (WHOP_DISPUTED_SUBSTATUSES.has(payment.substatus) ||
+        (WHOP_INQUIRY_SUBSTATUSES.has(payment.substatus) &&
+          !flaggedForRefund)))
   ) {
     return {
       state: "unsupported",
@@ -496,7 +525,11 @@ async function inspectWhopPayment(
     }
     refunds.push(...page.data.data);
     if (page.data.page_info?.has_next_page !== true) {
-      const inspection = inspectWhopRefunds(result.data, refunds);
+      const inspection = inspectWhopRefunds(
+        result.data,
+        refunds,
+        isFlaggedForRefund(payment),
+      );
       if (inspection.state === "ambiguous" || inspection.state === "failed") {
         // A refund the provider accepted but still settles is the normal first
         // answer after dispatch (prod 2026-12-14: confirmed 40 s later). The

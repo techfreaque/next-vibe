@@ -371,7 +371,7 @@ export async function sendReversalOpsMail(
             ? "card issuer dispute"
             : row.trigger
               ? row.trigger === "risk_rule" && paymentMetadata?.issuerFlag
-                ? `automatic refund: the card issuer flagged payment ${paymentMetadata.issuerFlag.paymentId} of the same buyer (${paymentMetadata.issuerFlag.reason ?? "no reason given"})`
+                ? `automatic refund: the card issuer flagged ${paymentMetadata.issuerFlag.paymentId === row.payment.id ? "this payment" : `payment ${paymentMetadata.issuerFlag.paymentId} of the same buyer`} (${paymentMetadata.issuerFlag.reason ?? "no reason given"})`
                 : protectiveTriggers[row.trigger]
               : providerRefundTrigger(
                   meta,

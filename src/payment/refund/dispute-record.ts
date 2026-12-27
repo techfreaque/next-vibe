@@ -37,6 +37,8 @@ const statusByProvider: Record<string, typeof DisputeStatusValue> = {
   needs_response: DisputeStatus.NEEDS_RESPONSE,
   under_review: DisputeStatus.UNDER_REVIEW,
   charge_refunded: DisputeStatus.CHARGE_REFUNDED,
+  // Whop: the customer was refunded before any ruling.
+  prevented: DisputeStatus.CHARGE_REFUNDED,
   won: DisputeStatus.WON,
   lost: DisputeStatus.LOST,
 };
@@ -157,13 +159,15 @@ export async function recordProviderDispute(
   if (!inserted) {
     return "unchanged";
   }
-  if (input.status !== DisputeStatus.WON) {
-    // One flagged payment puts the buyer's other payments in question.
-    const { reviewIssuerFlag } = await import("../risk/issuer-flag");
-    await reviewIssuerFlag(
-      { transactionId: payment.id, reason: input.reason },
-      logger,
-    );
-  }
+  // One flagged payment puts the buyer's other payments in question.
+  const { reviewIssuerFlag } = await import("../risk/issuer-flag");
+  await reviewIssuerFlag(
+    {
+      transactionId: payment.id,
+      reason: input.reason,
+      event: { kind: "dispute", status: input.status },
+    },
+    logger,
+  );
   return "recorded";
 }

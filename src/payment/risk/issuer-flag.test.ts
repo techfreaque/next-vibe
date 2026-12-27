@@ -25,9 +25,13 @@ import {
   RefundStatus,
 } from "../enum";
 import { mapWhopWebhook, WHOP_ISSUER_ALERT_EVENT } from "../providers/whop/events";
+import { disputeStatusFromProvider } from "../refund/dispute-record";
 import { reversalOpsMailConfig, sendReversalOpsMail } from "../refund/ops-mail";
 import {
   decideIssuerFlag,
+  flaggedPaymentAction,
+  isRefundedByUs,
+  type IssuerEvent,
   type IssuerFlagCandidate,
   type IssuerFlagDeps,
   reviewIssuerFlag,
@@ -44,7 +48,7 @@ const buyer = { providerAccount: "buyer-1", threeDsVerified: false };
 const flagged = {
   id: "flagged",
   userId: "u1",
-  reason: "dispute_alert",
+  action: "settled" as const,
   evidence: buyer,
 };
 const candidate = (
@@ -55,6 +59,7 @@ const candidate = (
   id,
   userId,
   evidence,
+  provider: PaymentProvider.WHOP,
   amount: "20.00",
   currency: "USD",
 });
@@ -79,8 +84,8 @@ describe("decideIssuerFlag", () => {
   });
 
   it("refunds the same buyer on the same account without 3D Secure", () => {
-    for (const reason of ["dispute_alert", "fraud", "fraudulent"]) {
-      expect(split({ ...flagged, reason }, [mine])).toEqual(refunded);
+    for (const action of ["refund", "settled", "unknown"] as const) {
+      expect(split({ ...flagged, action }, [mine])).toEqual(refunded);
     }
   });
 
@@ -115,16 +120,76 @@ describe("decideIssuerFlag", () => {
     ).toEqual(reviewed("p"));
   });
 
-  it("never refunds on a dispute that is not about fraud", () => {
-    for (const reason of ["product_not_received", null]) {
-      expect(split({ ...flagged, reason }, [mine])).toEqual(reviewed("mine"));
+  it("refunds the flagged payment itself only where nobody else does", () => {
+    // Its own 3D Secure result does not matter: the warning is about it.
+    const self = candidate("flagged", "u1", { ...buyer, threeDsVerified: true });
+    expect(split({ ...flagged, action: "refund" }, [self])).toEqual({
+      refund: ["flagged"],
+      review: [],
+    });
+    expect(split({ ...flagged, action: "unknown" }, [self])).toEqual(
+      reviewed("flagged"),
+    );
+    expect(
+      split({ ...flagged, action: "refund" }, [
+        { ...self, provider: PaymentProvider.STRIPE },
+      ]),
+    ).toEqual(reviewed("flagged"));
+  });
+});
+
+describe("flaggedPaymentAction", () => {
+  const alert = (
+    type: string | null,
+    autoRefunded: boolean | null,
+  ): ReturnType<typeof flaggedPaymentAction> =>
+    flaggedPaymentAction({ kind: "alert", type, autoRefunded });
+  const dispute = (status: string): ReturnType<typeof flaggedPaymentAction> =>
+    flaggedPaymentAction({
+      kind: "dispute",
+      status: disputeStatusFromProvider(status),
+    });
+
+  it("early fraud warning: ours to refund unless the provider already did", () => {
+    expect(alert("early_fraud_warning", false)).toBe("refund");
+    expect(alert("early_fraud_warning", true)).toBe("settled");
+  });
+
+  it("dispute alert: ours to refund when the provider did not", () => {
+    expect(alert("dispute_alert", false)).toBe("refund");
+    expect(alert("dispute_alert", true)).toBe("settled");
+  });
+
+  it("Visa rapid dispute resolution: the network already refunded", () => {
+    expect(alert("rapid_dispute_resolution", false)).toBe("settled");
+  });
+
+  it("an alert that does not say goes to a person", () => {
+    expect(alert("dispute_alert", null)).toBe("unknown");
+    expect(alert("new_type", false)).toBe("unknown");
+  });
+
+  it("inquiry: no money moved, ours to refund", () => {
+    expect(dispute("warning_needs_response")).toBe("refund");
+    expect(dispute("warning_under_review")).toBe("refund");
+  });
+
+  it("chargeback: the bank pulls the money", () => {
+    for (const status of [
+      "needs_response",
+      "under_review",
+      "generating_response",
+      "lost",
+      "prevented",
+      "charge_refunded",
+    ]) {
+      expect(dispute(status)).toBe("settled");
     }
   });
 
-  it("never refunds the flagged payment itself", () => {
-    expect(split(flagged, [candidate("flagged", "u1", buyer)])).toEqual(
-      reviewed("flagged"),
-    );
+  it("a won dispute and a withdrawn inquiry trigger nothing", () => {
+    expect(dispute("won")).toBeNull();
+    expect(dispute("warning_closed")).toBeNull();
   });
 });
 
@@ -138,6 +203,7 @@ it("maps a Whop early fraud warning to the issuer alert event", () => {
         payment_id: "pay_fixture",
         type: "early_fraud_warning",
         reason: "fraud",
+        auto_refunded: false,
       },
     },
     { membership: null, payment: null },
@@ -151,7 +217,7 @@ it("maps a Whop early fraud warning to the issuer alert event", () => {
         id: "dspa_fixture",
         payment_intent: "pay_fixture",
         reason: "fraud",
-        status: "early_fraud_warning",
+        issuerAlert: { type: "early_fraud_warning", autoRefunded: false },
       },
     },
   });
@@ -236,8 +302,36 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
         refunds.push(request);
         return starts;
       },
+      resume: async ({ caseId: resumed }) => {
+        resumes.push(resumed);
+      },
     };
-    const input = { transactionId: flaggedId, reason: "dispute_alert" };
+    const resumes: string[] = [];
+    const settled: IssuerEvent = {
+      kind: "dispute",
+      status: DisputeStatus.NEEDS_RESPONSE,
+    };
+    const warning: IssuerEvent = {
+      kind: "alert",
+      type: "early_fraud_warning",
+      autoRefunded: false,
+    };
+    const input = {
+      transactionId: flaggedId,
+      reason: "product_not_received",
+      event: settled,
+    };
+    // A dispute we won or one that was withdrawn: nothing happens.
+    for (const status of [DisputeStatus.WON, DisputeStatus.WARNING_CLOSED]) {
+      expect(
+        await reviewIssuerFlag(
+          { ...input, event: { kind: "dispute", status } },
+          logger,
+          deps,
+        ),
+      ).toEqual({ refund: [], review: [] });
+    }
+    expect(alerts).toEqual([]);
     expect(await reviewIssuerFlag(input, logger, deps)).toEqual({
       refund: [open],
       review: [],
@@ -251,24 +345,36 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       .from(paymentTransactions)
       .where(eq(paymentTransactions.id, open));
     expect(marked?.metadata).toMatchObject({
-      issuerFlag: { paymentId: flaggedId, reason: "dispute_alert" },
+      issuerFlag: { paymentId: flaggedId, reason: "product_not_received" },
     });
 
     starts = false;
     await reviewIssuerFlag(input, logger, deps);
     expect(alerts[1]).toContain("could not start");
 
-    // A warning without a refund or dispute leaves the flagged payment open:
-    // a person decides on it.
+    // The flagged payment itself: refunded by us on a warning nobody acted
+    // on, left alone once the bank or the provider returns its money.
     refunds.length = 0;
+    const own = { transactionId: open, reason: "fraud" };
+    expect(
+      await reviewIssuerFlag({ ...own, event: settled }, logger, deps),
+    ).toEqual({ refund: [], review: [] });
+    expect(
+      await reviewIssuerFlag({ ...own, event: warning }, logger, deps),
+    ).toEqual({ refund: [open], review: [] });
+    // An inquiry has a dispute row of its own and is still ours to refund.
     expect(
       await reviewIssuerFlag(
-        { transactionId: open, reason: "fraud" },
+        {
+          transactionId: disputed,
+          reason: null,
+          event: { kind: "dispute", status: DisputeStatus.WARNING_NEEDS_RESPONSE },
+        },
         logger,
         deps,
       ),
-    ).toEqual({ refund: [], review: [open] });
-    expect(refunds).toEqual([]);
+    ).toEqual({ refund: expect.arrayContaining([disputed, open]), review: [] });
+    await reviewIssuerFlag(input, logger, deps);
 
     // Once the payment sits in a protective case, no alert picks it up again.
     const caseId = crypto.randomUUID();
@@ -281,11 +387,45 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
     await db
       .insert(protectiveRefundPayments)
       .values({ caseId, paymentId: open });
+    refunds.length = 0;
     expect(await reviewIssuerFlag(input, logger, deps)).toEqual({
       refund: [],
       review: [],
     });
     expect(refunds).toEqual([]);
+    expect(resumes).toEqual([]);
+    const [paid] = await db
+      .select({ intent: paymentTransactions.providerPaymentIntentId })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, open));
+    const refundedByUs = (): Promise<boolean> =>
+      isRefundedByUs(PaymentProvider.WHOP, paid?.intent ?? "");
+    expect(await refundedByUs()).toBe(false);
+    await db
+      .update(protectiveRefundPayments)
+      .set({ status: "refunded" })
+      .where(eq(protectiveRefundPayments.paymentId, open));
+    expect(await refundedByUs()).toBe(true);
+
+    // The engine left it alone because of a warning of its own: that
+    // warning's event continues the case, once.
+    await db
+      .update(protectiveRefundPayments)
+      .set({ status: "unsupported" })
+      .where(eq(protectiveRefundPayments.paymentId, open));
+    expect(await refundedByUs()).toBe(false);
+    await reviewIssuerFlag({ ...own, event: warning }, logger, deps);
+    await reviewIssuerFlag({ ...own, event: warning }, logger, deps);
+    expect(resumes).toEqual([caseId]);
+    expect(refunds).toEqual([]);
+    await db
+      .update(paymentTransactions)
+      .set({
+        metadata: {
+          issuerFlag: { paymentId: flaggedId, reason: "product_not_received" },
+        },
+      })
+      .where(eq(paymentTransactions.id, open));
 
     // The confirmed refund mails amount, reason and dossier link.
     await db.insert(paymentRefunds).values({
@@ -313,7 +453,7 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       expect(mail?.ccEmail).toBe(ccEmail);
       expect(mail?.text).toContain("Amount: 20.00 USD");
       expect(mail?.text).toContain(
-        `the card issuer flagged payment ${flaggedId} of the same buyer (dispute_alert)`,
+        `the card issuer flagged payment ${flaggedId} of the same buyer (product_not_received)`,
       );
       expect(mail?.text).toContain(`Dossier: ${dossierUrl(userId)}`);
     } finally {

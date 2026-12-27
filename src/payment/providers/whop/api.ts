@@ -195,6 +195,7 @@ export const whopDisputeAlertSchema = z.object({
   payment_id: z.string(),
   type: z.string().nullable().optional(),
   reason: z.string().nullable().optional(),
+  auto_refunded: z.boolean().nullable().optional(),
 });
 
 export const whopCheckoutConfigurationSchema = z.object({
