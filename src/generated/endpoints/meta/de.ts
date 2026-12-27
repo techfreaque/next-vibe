@@ -29805,7 +29805,7 @@ const chunk2: EndpointMeta[] = [
     title: "Checkout-Zustand",
     titleShort: "Checkout-Zustand",
     description:
-      "Mailt hi@ und thea@, wenn Checkouts geöffnet werden, aber niemand zahlt: 5 oder mehr in 12 Stunden ohne Zahlung, oder 24 Stunden lang kein bezahlter Checkout. Höchstens eine Mail alle 12 Stunden.",
+      "Meldet ungewöhnlich viele unbezahlte Checkouts für den jeweiligen Zahlungsanbieter und die Tageszeit.",
     icon: "bell",
     category: "payments",
     subCategory: "Management",

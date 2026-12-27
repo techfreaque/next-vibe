@@ -29802,7 +29802,7 @@ const chunk2: EndpointMeta[] = [
     title: "Stav platieb",
     titleShort: "Stav platieb",
     description:
-      "Pošle mail na hi@ a thea@, keď sa platby otvárajú, ale nikto nezaplatí: aspoň 5 za 12 hodín bez úhrady alebo 24 hodín bez zaplatenej platby. Najviac jeden mail za 12 hodín.",
+      "Upozorní na nezvyčajne veľa nedokončených platieb u daného poskytovateľa v rovnakom čase dňa.",
     icon: "bell",
     category: "payments",
     subCategory: "Management",

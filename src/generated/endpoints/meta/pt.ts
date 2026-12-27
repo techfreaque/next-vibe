@@ -29839,7 +29839,7 @@ const chunk2: EndpointMeta[] = [
     title: "Saúde do checkout",
     titleShort: "Saúde do checkout",
     description:
-      "Avisa hi@ e thea@ quando checkouts são abertos mas ninguém paga: 5 ou mais em 12 horas sem nenhum pago, ou 24 horas sem um checkout pago. No máximo um e-mail a cada 12 horas.",
+      "Envia um alerta quando há mais pagamentos por concluir do que é habitual para esse prestador e horário.",
     icon: "bell",
     category: "payments",
     subCategory: "Management",

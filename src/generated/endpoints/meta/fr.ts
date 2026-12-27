@@ -29876,7 +29876,7 @@ const chunk2: EndpointMeta[] = [
     title: "Santé des paiements",
     titleShort: "Santé paiements",
     description:
-      "Prévient hi@ et thea@ quand des paiements s’ouvrent sans que personne ne paie : 5 ou plus en 12 heures sans aucun encaissement, ou 24 heures sans paiement réussi. Un mail au plus toutes les 12 heures.",
+      "Envoie une alerte quand le nombre de paiements non finalisés est inhabituel pour le prestataire et l’heure de la journée.",
     icon: "bell",
     category: "payments",
     subCategory: "Management",

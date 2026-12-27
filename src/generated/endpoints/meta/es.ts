@@ -29842,7 +29842,7 @@ const chunk2: EndpointMeta[] = [
     title: "Estado del pago",
     titleShort: "Estado del pago",
     description:
-      "Avisa a hi@ y thea@ cuando se abren pagos pero nadie paga: 5 o más en 12 horas sin ninguno cobrado, o 24 horas sin un solo pago. Como mucho un correo cada 12 horas.",
+      "Avisa cuando hay más pagos sin completar de lo habitual para ese proveedor y esa hora del día.",
     icon: "bell",
     category: "payments",
     subCategory: "Management",
