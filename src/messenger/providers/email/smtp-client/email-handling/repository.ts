@@ -92,6 +92,7 @@ export class EmailHandlingRepository {
 
               const {
                 jsx,
+                text,
                 toEmail,
                 toName,
                 subject,
@@ -120,6 +121,7 @@ export class EmailHandlingRepository {
               const emailSendResult = await EmailSendingRepository.sendEmail(
                 {
                   jsx,
+                  ...(text === undefined ? {} : { text }),
                   subject,
                   templateId: emailData.template.meta.id,
                   toEmail,

@@ -1,6 +1,11 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  mailNext: {
+    review: "Zahlungsrisiko prüfen",
+    reason: "Öffne die Zahlungsübersicht und prüfe das auffällige Muster.",
+    none: "Kein Handlungsbedarf.",
+  },
   category: "Ops-Benachrichtigungen",
   template: {
     signup: {

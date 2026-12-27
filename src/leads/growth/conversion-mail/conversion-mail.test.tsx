@@ -206,10 +206,9 @@ describe("rendering", () => {
     expect(body).toContain("ja***@gmail.com");
     expect(body).toContain("English (United States) / Germany");
     expect(body).not.toContain("en-US / DE");
-    expect(body).toContain("arg.userId=");
+    expect(body).toContain("/ops/account/");
     expect(body).toContain("Most used model");
-    // No remote content: the logo is an inline cid image, nothing else loads
-    expect(body).toContain('src="cid:');
+    // The operator layout loads no external assets.
     expect(body).not.toMatch(/src="https?:/);
   });
 
@@ -238,7 +237,7 @@ describe("rendering", () => {
   it("renders without attribution (unknown, no broken links)", async () => {
     const body = await html(empty);
     preview("signup-no-attribution", body);
-    expect(body).toContain("unknown");
+    expect(body).not.toContain("unknown");
     expect(body).not.toContain(">Direct</span>");
     expect(body).not.toContain('href=""');
     expect(body).not.toContain("Prior purchases");
@@ -444,7 +443,7 @@ describe("shared referrer label", () => {
   });
 });
 
-it("renders attempt names, masked card details and status only for the two ops inboxes", async () => {
+it("renders only attempt counts for the two ops inboxes", async () => {
   const riskMail: ConversionMailProps = {
     ...conversionMailExample,
     highPaymentRisk: true,
@@ -471,25 +470,22 @@ it("renders attempt names, masked card details and status only for the two ops i
     const body = await html(riskMail, defaultLocale, to);
     for (const content of [
       "Cardholder attempts",
-      "12:12 UTC",
-      "Kawin Silarom",
-      "กวิน ศิลารมย์",
-      "6842",
-      "Thailand",
       "Declined",
       "Paid",
       "ka***@example.test",
     ]) {
       expect(body).toContain(content);
     }
+    expect(body).not.toContain("6842");
+    expect(body).not.toContain("Kawin Silarom");
     preview("subscription-cardholder-risk", body);
   }
   expect(
     await html(riskMail, defaultLocale, "support@example.test"),
-  ).not.toContain("Kawin Silarom");
+  ).not.toContain("Cardholder attempts");
   expect(
     await html({ ...riskMail, kind: ConversionKind.SIGNUP }),
-  ).not.toContain("Kawin Silarom");
+  ).not.toContain("Cardholder attempts");
 });
 
 it("puts the purchase cluster counts in the conversion alert subject", () => {

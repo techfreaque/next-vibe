@@ -1,4 +1,9 @@
 export const translations = {
+  mailNext: {
+    review: "Review payment risk",
+    reason: "Open the payment risk record and check the flagged pattern.",
+    none: "No action needed.",
+  },
   category: "Ops notifications",
   template: {
     signup: {

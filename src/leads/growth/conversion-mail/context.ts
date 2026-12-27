@@ -17,6 +17,7 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
@@ -28,6 +29,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
 import { ipNetworkLookup } from "@/leads/geo/asn/lookup";
+import { getInternalMailModelName } from "@/messenger/internal-mail-model-name";
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { decimalToMinor } from "@/payment/money";
@@ -49,7 +51,6 @@ import { knownCountry } from "@/payment/risk/rules";
 import {
   cardRiskLabels,
   purchaseRiskLabels,
-  strongSignalCount,
 } from "@/payment/risk/signals";
 import { loadSignupNetwork } from "@/payment/risk/signup-evidence";
 import { referralCodes, userReferrals } from "@/referral/db";
@@ -235,14 +236,14 @@ export function formatDuration(ms: number): string {
   return rest ? `${String(days)}d ${String(rest)}h` : `${String(days)}d`;
 }
 
-/** "2026-11-29 14:05 UTC" */
-export function formatUtc(date: Date, locale: CountryLanguage): string {
+function formatOperatorTime(date: Date, locale: CountryLanguage): string {
+  const timeZone = getDefaultTimezone(locale);
   const format = new Intl.DateTimeFormat(stableIntlLocale(locale), {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "UTC",
+    timeZone,
   });
-  return `${format.format(date)} UTC`;
+  return `${format.format(date)} ${timeZone}`;
 }
 
 export function formatMoney(
@@ -305,7 +306,7 @@ export function formatTimeline(
   const parts: string[] = [];
   if (times.firstVisitAt) {
     parts.push(
-      t("value.firstVisit", { date: formatUtc(times.firstVisitAt, locale) }),
+      t("value.firstVisit", { date: formatOperatorTime(times.firstVisitAt, locale) }),
       t("value.signup", {
         duration: formatDuration(
           times.signedUpAt.getTime() - times.firstVisitAt.getTime(),
@@ -314,7 +315,7 @@ export function formatTimeline(
     );
   } else {
     parts.push(
-      t("value.signupAt", { date: formatUtc(times.signedUpAt, locale) }),
+      t("value.signupAt", { date: formatOperatorTime(times.signedUpAt, locale) }),
     );
   }
   if (times.paidAt) {
@@ -725,7 +726,7 @@ export async function loadConversionContext(
     journey &&
     journey.lastChannel !== journey.firstChannel &&
     journey.lastTouchAt.getTime() > journey.firstTouchAt.getTime()
-      ? `${journey.lastChannel}${journey.lastLandingPath ? ` -> ${journey.lastLandingPath}` : ""} (${formatUtc(journey.lastTouchAt, locale)})`
+      ? `${journey.lastChannel}${journey.lastLandingPath ? ` -> ${journey.lastLandingPath}` : ""} (${formatOperatorTime(journey.lastTouchAt, locale)})`
       : "";
 
   const revenue = payments
@@ -784,12 +785,10 @@ export async function loadConversionContext(
         ? ""
         : Math.round(balance).toLocaleString(stableIntlLocale(locale)),
     balanceAfterPurchase: Boolean(providerSessionId) && !input.creditsDeferred,
-    // Chatted before first models were recorded: unknown, not "none".
-    firstModel:
-      journey?.firstModel ?? (journey?.firstChatAt ? t("value.unknown") : ""),
+    firstModel: journey?.firstModel ? getInternalMailModelName(journey.firstModel) ?? "" : "",
     topModel: topModel
       ? t("value.topModel", {
-          model: topModel.modelId,
+          model: getInternalMailModelName(topModel.modelId) ?? t("value.unknown"),
           credits: Math.round(topModel.credits).toLocaleString(
             stableIntlLocale(locale),
           ),
@@ -799,19 +798,12 @@ export async function loadConversionContext(
     signupNetwork,
     paymentNetwork,
     attemptActivity,
-    cardholderAttempts: showCardholderAttempts
-      ? activity?.cardholderAttempts?.map(
-          ({ attemptedAt, name, last4, country, status }) => ({
-            time: formatUtc(attemptedAt, locale),
-            name: name?.includes("@") ? maskEmail(name) : name?.trim() || "",
-            last4: last4 ?? "",
-            country: knownCountry(country) ?? "",
-            status,
-          }),
-        )
+    cardholderAttemptCounts: showCardholderAttempts
+      ? (activity?.cardholderAttempts ?? []).reduce((counts, { status }) => {
+          counts[status] += 1;
+          return counts;
+        }, { failed: 0, open: 0, paid: 0, refunded: 0 })
       : undefined,
-    highPaymentRisk:
-      strongSignalCount(paymentRisk, purchasesRisk, attemptActivity) >= 2,
     adminUserUrl: adminUserUrl(input.userId, appUrl, undefined, locale),
     adminBillingUrl: paid
       ? adminUserUrl(input.userId, appUrl, "billing", locale)

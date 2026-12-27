@@ -21,7 +21,6 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
-import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import type {
   EmailRenderSkip,
   EmailResolvedData,
@@ -52,6 +51,7 @@ import {
   type ConversionMailProps,
   conversionMailPropsSchema,
 } from "./conversion.email";
+import { renderConversionLayout } from "./layout";
 import { scopedTranslation } from "./i18n";
 import { conversionMailRecipients } from "./recipients";
 
@@ -127,13 +127,7 @@ async function renderForUser(
     toName: toEmail,
     subject: composeConversionSubject(props, t, locale),
     leadId: userId,
-    jsx: ConversionAdminMail({
-      props,
-      t,
-      locale,
-      recipientEmail: toEmail,
-      tracking: createTrackingContext(locale),
-    }),
+    ...renderConversionLayout(props, t, locale, toEmail),
   });
 }
 

@@ -12,13 +12,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { CampaignType } from "@/messenger/accounts/enum";
-import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 
 import { type ConversionMailInput, loadConversionContext } from "./context";
-import {
-  composeConversionSubject,
-  ConversionAdminMail,
-} from "./conversion.email";
+import { composeConversionSubject } from "./conversion.email";
+import { renderConversionLayout } from "./layout";
 import { scopedTranslation } from "./i18n";
 import {
   canReceiveCardholderAttempts,
@@ -52,13 +49,7 @@ export async function sendConversionAdminMail(
     for (const to of recipients) {
       const result = await EmailSendingRepository.sendEmail(
         {
-          jsx: ConversionAdminMail({
-            props,
-            t,
-            locale,
-            recipientEmail: to,
-            tracking: createTrackingContext(locale),
-          }),
+          ...renderConversionLayout(props, t, locale, to),
           subject,
           toEmail: to,
           toName: to,

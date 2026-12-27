@@ -6,35 +6,20 @@
  * Privacy: masked email, no IP address, no raw user agent.
  */
 
-import { Link } from "@react-email/link";
-import { Section } from "@react-email/section";
 import {
   type CountryLanguage,
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
-import {
-  formatCountryDisplayName,
-  formatLocaleAndCountryDisplayName,
-} from "next-vibe/core/i18n/core/display-names";
-import {
-  type CSSProperties,
-  Fragment,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import type { ReactElement } from "react";
 import { z } from "zod";
 
-import { formatIpNetwork, networkSchema } from "@/leads/geo/asn/network-type";
-import { scopedTranslation as geoTranslation } from "@/leads/geo/i18n";
-import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
+import { networkSchema } from "@/leads/geo/asn/network-type";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { paymentAttemptActivitySchema } from "@/payment/risk/attempt-activity";
-import { describePaymentAttemptActivity } from "@/payment/risk/signals";
 
-import { hostOf } from "../attribution";
-import { missingReferrerLabel } from "../referrer-label";
 import type { ConversionMailT, ConversionMailTranslationKey } from "./i18n";
-import { canReceiveCardholderAttempts } from "./recipients";
+import { renderConversionLayout } from "./layout";
 
 export const ConversionKind = {
   SIGNUP: "signup",
@@ -106,6 +91,7 @@ export const conversionMailPropsSchema = z.object({
   paymentNetwork: networkSchema.optional(),
   attemptActivity: paymentAttemptActivitySchema.optional(),
   highPaymentRisk: z.boolean().optional(),
+  cardholderAttemptCounts: z.record(z.enum(["failed", "open", "paid", "refunded"]), z.number()).optional(),
   cardholderAttempts: z
     .array(
       z.object({
@@ -122,16 +108,6 @@ export const conversionMailPropsSchema = z.object({
 });
 
 export type ConversionMailProps = z.infer<typeof conversionMailPropsSchema>;
-
-const TITLE_KEYS = {
-  signup: "title.signup",
-  subscriptionNew: "title.subscriptionNew",
-  subscriptionReturning: "title.subscriptionReturning",
-  subscriptionRenewal: "title.subscriptionRenewal",
-  subscriptionSwitch: "title.subscriptionSwitch",
-  subscriptionChange: "title.subscriptionChange",
-  pack: "title.pack",
-} as const satisfies Record<ConversionKindValue, ConversionMailTranslationKey>;
 
 const SUBJECT_KEYS = {
   signup: "subject.signup",
@@ -188,7 +164,6 @@ export function ConversionAdminMail({
   t,
   locale,
   recipientEmail,
-  tracking,
 }: {
   props: ConversionMailProps;
   t: ConversionMailT;
@@ -196,305 +171,5 @@ export function ConversionAdminMail({
   recipientEmail: string;
   tracking: TrackingContext;
 }): ReactElement {
-  const { t: geoT } = geoTranslation.scopedT(locale);
-  const unknown = t("value.unknown");
-  const none = t("value.none");
-  const referrerHost = hostOf(props.referrerUrl);
-  const direct = t("value.direct");
-  const referrerNote = missingReferrerLabel(
-    props.referrerSource ??
-      (props.landingPath && props.sourceShort !== direct
-        ? props.sourceShort
-        : null),
-    locale,
-  );
-  const text = (value: string, fallback: string = unknown): ReactNode =>
-    value || <span style={mutedStyle}>{fallback}</span>;
-  const link = (href: string, label?: string): ReactNode =>
-    href ? (
-      <Link href={href} style={linkStyle}>
-        {label ?? href}
-      </Link>
-    ) : (
-      <span style={mutedStyle}>{unknown}</span>
-    );
-  const paid = props.kind !== ConversionKind.SIGNUP;
-  const hasPrevious =
-    props.kind === ConversionKind.SUBSCRIPTION_SWITCH ||
-    props.kind === ConversionKind.SUBSCRIPTION_CHANGE;
-
-  return (
-    <EmailTemplate
-      locale={locale}
-      title={t(TITLE_KEYS[props.kind])}
-      previewText={t("preview", {
-        source: props.sourceShort || unknown,
-        landing: props.landingPath
-          ? shortPath(props.landingPath)
-          : props.landingNote || unknown,
-      })}
-      recipientEmail={recipientEmail}
-      tracking={tracking}
-    >
-      <Section style={boxStyle}>
-        <table style={tableStyle} cellPadding={0} cellSpacing={0}>
-          <tbody>
-            <Heading label={t("section.who")} />
-            <Row label={t("row.user")}>
-              {props.maskedEmail}
-              <br />
-              <span style={monoStyle}>{props.userId}</span>
-            </Row>
-            {paid && (
-              <Row label={t("row.offer")}>
-                <strong>{text(props.offer)}</strong>
-              </Row>
-            )}
-            {paid && (
-              <Row label={t("row.payment")}>
-                {text(
-                  props.amount && props.provider
-                    ? t("value.paymentVia", {
-                        amount: props.amount,
-                        provider: props.provider,
-                      })
-                    : props.amount || props.provider,
-                )}
-              </Row>
-            )}
-            {hasPrevious && (
-              <Row label={t("row.previous")}>{text(props.previous)}</Row>
-            )}
-            <Row label={t("row.localeCountry")}>
-              {text(
-                formatLocaleAndCountryDisplayName(
-                  props.locale,
-                  props.country,
-                  locale,
-                ),
-              )}
-            </Row>
-            <Row label={t("row.device")}>{text(props.device)}</Row>
-
-            <Heading label={t("section.source")} />
-            <Row label={t("row.firstSource")}>
-              <strong>{text(props.sourceLabel)}</strong>
-            </Row>
-            <Row label={t("row.landing")}>
-              {props.landingUrl
-                ? link(props.landingUrl)
-                : text(props.landingNote)}
-            </Row>
-            <Row label={t("row.referrer")}>
-              {referrerHost
-                ? link(props.referrerUrl, referrerHost)
-                : text(
-                    "",
-                    referrerNote || (props.landingPath ? direct : unknown),
-                  )}
-            </Row>
-            {props.lastCampaign && (
-              <Row label={t("row.lastCampaign")}>{props.lastCampaign}</Row>
-            )}
-            <Row label={t("row.signupPath")}>
-              {props.signupUrl
-                ? link(
-                    props.signupUrl,
-                    t("value.signupVia", {
-                      flow: props.signupFlow || unknown,
-                      path: props.signupUrl,
-                    }),
-                  )
-                : text(props.signupFlow)}
-            </Row>
-            {paid && (
-              <Row label={t("row.lastPage")}>{link(props.lastPageUrl)}</Row>
-            )}
-            <Row label={t("row.timeline")}>{text(props.timeline)}</Row>
-
-            <Heading label={t("section.value")} />
-            {paid && (
-              <Row label={t("row.purchases")}>{text(props.purchases)}</Row>
-            )}
-            {paid && <Row label={t("row.revenue")}>{text(props.revenue)}</Row>}
-            <Row
-              label={t(
-                props.balanceAfterPurchase
-                  ? "row.balanceAfterPurchase"
-                  : "row.balance",
-              )}
-            >
-              {text(props.balance)}
-            </Row>
-            <Row label={t("row.firstModel")}>
-              {text(props.firstModel, none)}
-            </Row>
-            <Row label={t("row.topModel")}>{text(props.topModel, none)}</Row>
-
-            <Heading label={t("section.risk")} />
-            {props.signupNetwork && (
-              <Row label={geoT("network.signup")}>
-                {formatIpNetwork(
-                  props.signupNetwork,
-                  geoT(`network.${props.signupNetwork.kind}`),
-                )}
-              </Row>
-            )}
-            {paid && props.paymentNetwork && (
-              <Row label={geoT("network.payment")}>
-                {formatIpNetwork(
-                  props.paymentNetwork,
-                  geoT(`network.${props.paymentNetwork.kind}`),
-                )}
-              </Row>
-            )}
-            {(props.signupNetwork || props.paymentNetwork) && (
-              <Row label={geoT("network.attribution")}>
-                {link("https://db-ip.com", "DB-IP")}
-              </Row>
-            )}
-            <Row label={t("row.abuse")}>
-              {props.abuse ? (
-                <span style={warnStyle}>{props.abuse}</span>
-              ) : (
-                <span style={mutedStyle}>{none}</span>
-              )}
-            </Row>
-            <Row label={t("row.admin")}>
-              {link(props.adminUserUrl, t("value.openUser"))}
-              {paid && props.adminBillingUrl ? (
-                <span style={spacedStyle}>
-                  {link(props.adminBillingUrl, t("value.openBilling"))}
-                </span>
-              ) : null}
-            </Row>
-            {describePaymentAttemptActivity(props.attemptActivity, locale).map(
-              ({ title, fields }) => (
-                <Fragment key={title}>
-                  <Heading label={title} />
-                  {fields.map(({ label, value }) => (
-                    <Row key={label} label={label}>
-                      {value}
-                    </Row>
-                  ))}
-                </Fragment>
-              ),
-            )}
-            {paid &&
-              canReceiveCardholderAttempts(recipientEmail) &&
-              Boolean(props.cardholderAttempts?.length) && (
-                <>
-                  <Heading label={t("cardholderAttempts.heading")} />
-                  {props.cardholderAttempts?.map(
-                    ({ time, name, last4, country, status }, index) => (
-                      <Row key={`${time}:${String(index)}`} label={time}>
-                        {[
-                          name || unknown,
-                          last4 ? `•••• ${last4}` : unknown,
-                          (country &&
-                            formatCountryDisplayName(country, locale)) ||
-                            unknown,
-                          t(`cardholderAttempts.${status}`),
-                        ].join(" · ")}
-                      </Row>
-                    ),
-                  )}
-                </>
-              )}
-          </tbody>
-        </table>
-      </Section>
-      <div style={footnoteStyle}>{t("footer")}</div>
-    </EmailTemplate>
-  );
+  return renderConversionLayout(props, t, locale, recipientEmail).jsx;
 }
-
-function Heading({ label }: { label: string }): ReactElement {
-  return (
-    <tr>
-      <td colSpan={2} style={headingStyle}>
-        {label}
-      </td>
-    </tr>
-  );
-}
-
-function Row({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}): ReactElement {
-  return (
-    <tr>
-      <td style={labelStyle}>{label}</td>
-      <td style={valueStyle}>{children}</td>
-    </tr>
-  );
-}
-
-const boxStyle: CSSProperties = {
-  backgroundColor: "#f8fafc",
-  borderRadius: "10px",
-  border: "1px solid #e2e8f0",
-  padding: "8px 16px 14px",
-  marginBottom: "16px",
-};
-
-const tableStyle: CSSProperties = {
-  width: "100%",
-  borderCollapse: "collapse",
-  fontSize: "13px",
-  lineHeight: "1.45",
-  color: "#1f2937",
-};
-
-const headingStyle: CSSProperties = {
-  paddingTop: "14px",
-  paddingBottom: "4px",
-  fontSize: "11px",
-  fontWeight: "700",
-  letterSpacing: "0.06em",
-  textTransform: "uppercase",
-  color: "#64748b",
-  borderBottom: "1px solid #e2e8f0",
-};
-
-const labelStyle: CSSProperties = {
-  width: "34%",
-  padding: "6px 12px 6px 0",
-  verticalAlign: "top",
-  fontWeight: "600",
-  color: "#475569",
-};
-
-const valueStyle: CSSProperties = {
-  padding: "6px 0",
-  verticalAlign: "top",
-  wordBreak: "break-word",
-};
-
-const linkStyle: CSSProperties = {
-  color: "#2563eb",
-  textDecoration: "none",
-  wordBreak: "break-all",
-};
-
-const mutedStyle: CSSProperties = { color: "#94a3b8" };
-
-const spacedStyle: CSSProperties = { marginLeft: "14px" };
-
-const warnStyle: CSSProperties = { color: "#b91c1c", fontWeight: "600" };
-
-const monoStyle: CSSProperties = {
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-  fontSize: "11px",
-  color: "#64748b",
-};
-
-const footnoteStyle: CSSProperties = {
-  fontSize: "11px",
-  color: "#94a3b8",
-  textAlign: "center",
-};

@@ -9,6 +9,8 @@ interface InternalMailFigure {
   comparison?: string;
 }
 
+type InternalMailCell = string | { label: string; href: string };
+
 export interface InternalMailContent {
   locale: CountryLanguage;
   headline: string;
@@ -22,7 +24,7 @@ export interface InternalMailContent {
   tables?: readonly {
     title: string;
     columns: readonly string[];
-    rows: readonly (readonly string[])[];
+    rows: readonly (readonly InternalMailCell[])[];
   }[];
   sections?: readonly { title: string; paragraphs: readonly string[] }[];
   action?: { title: string; text: string };
@@ -65,6 +67,7 @@ const darkStyles = `
   .operator-body { background-color: #111827 !important; color: #eef4fb !important; }
   .operator-card { background-color: #1c283b !important; color: #eef4fb !important; }
   .operator-muted { color: #bdcbe0 !important; }
+  .operator-link { color: #a9ccff !important; }
   .operator-panel { background-color: #263650 !important; }
   .operator-card td, .operator-card th { border-color: #42526b !important; }
 }
@@ -72,6 +75,10 @@ const darkStyles = `
 
 const plainFigure = ({ label, value, comparison }: InternalMailFigure): string =>
     `${label ? `${label}: ` : ""}${value}${comparison ? ` (${comparison})` : ""}`;
+
+function plainCell(value: InternalMailCell): string {
+  return typeof value === "string" ? value : `${value.label} (${value.href})`;
+}
 
 export function renderInternalMail({
   locale,
@@ -95,7 +102,7 @@ export function renderInternalMail({
     chart && [chart.title, chart.summary].join("\n"),
     ...populatedTables.map(({ title, rows, columns }) =>
       [title, ...rows.map((row) =>
-        row.map((value, index) => value && (index === 0 || !columns[index]
+        row.map(plainCell).map((value, index) => value && (index === 0 || !columns[index]
           ? value
           : `${columns[index]}: ${value}`)).filter(Boolean).join(" · "),
       )].join("\n"),
@@ -184,15 +191,21 @@ export function renderInternalMail({
               <div key={title}>
                 <h2 style={heading}>{title}</h2>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
-                  <thead>
+                  {columns.length > 0 && <thead>
                     <tr>{columns.map((column, index) => (
                       <th key={index} scope="col" style={cell}>{column}</th>
                     ))}</tr>
-                  </thead>
+                  </thead>}
                   <tbody>
                     {rows.map((row, index) => (
                       <tr key={index}>{row.map((value, column) => (
-                        <td key={column} style={cell}>{value}</td>
+                        <td key={column} style={cell}>
+                          {typeof value === "string" ? value : (
+                            <a className="operator-link" href={value.href} style={{ color: "#174e9e" }}>
+                              {value.label}
+                            </a>
+                          )}
+                        </td>
                       ))}</tr>
                     ))}
                   </tbody>

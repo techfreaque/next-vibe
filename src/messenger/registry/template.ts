@@ -109,6 +109,7 @@ export interface EmailResolvedData {
   toName: string;
   subject: string;
   jsx: JSX.Element;
+  text?: string;
   replyToEmail?: string;
   replyToName?: string;
   senderName?: string;
