@@ -53,6 +53,17 @@ const NO_COUNTS: EdgeServedStore = {
   read: () => Promise.resolve(null),
 };
 
+/** An edge that served nothing in the minute holding `gapAt`. */
+function gapAt(gapAtMs: number): EdgeServedStore {
+  return {
+    add: () => Promise.resolve(),
+    read: (_node, minutes) =>
+      Promise.resolve(
+        minutes.map((minute) => (minute === Math.floor(gapAtMs / 60_000) ? 0 : 37)),
+      ),
+  };
+}
+
 describe("visitor network outage check", () => {
   it("reclassifies only with the client's failed HTTP, a weak link and our edge serving every minute", async () => {
     const check = await checkVisitorNetworkOutage(report(), store(null));
@@ -246,5 +257,53 @@ describe("visitor network outage check", () => {
       store(null),
     );
     expect(check.verdict).toBe("visitor-network");
+  });
+
+  /** Prod iIHsrs2ZhZxkFPH7 12-27: closed at the S2 swap, hidden until the wake. */
+  const hiddenDrop = {
+    httpAcrossClose: null,
+    hiddenAtClose: true,
+    handshakeContext: { documentEdgeTimingNode: "s2" },
+    httpAfterClose: {
+      lastFailureRequestId: "4cca4500-b11d-4209-8f9d-af2e86b04d2d",
+      edgeAnsweredSinceClose: false,
+    },
+    firstFailedRetry: { startedAtMs: CLOSED_AT + 383_000 },
+    retryHandshakes: [{ startedAtMs: CLOSED_AT + 387_000 }],
+  };
+
+  it("proves the edge only for the minutes a tab hidden at the close was trying", async () => {
+    // The minute of the close (the swap) is a gap; the attempts began six minutes later.
+    const check = await checkVisitorNetworkOutage(
+      report({ ...hiddenDrop, reportedAtMs: CLOSED_AT + 480_000 }),
+      gapAt(CLOSED_AT),
+    );
+    expect(check.verdict).toBe("visitor-network");
+  });
+
+  it("still keeps the error when the gap is inside the attempts of a hidden tab", async () => {
+    const check = await checkVisitorNetworkOutage(
+      report({ ...hiddenDrop, reportedAtMs: CLOSED_AT + 480_000 }),
+      gapAt(CLOSED_AT + 390_000),
+    );
+    expect(check).toMatchObject({
+      verdict: "kept-error",
+      evidence: { reason: "edge-gap-minute" },
+    });
+  });
+
+  it("starts at the close when the tab was visible", async () => {
+    const check = await checkVisitorNetworkOutage(
+      report({
+        ...hiddenDrop,
+        hiddenAtClose: false,
+        reportedAtMs: CLOSED_AT + 480_000,
+      }),
+      gapAt(CLOSED_AT),
+    );
+    expect(check).toMatchObject({
+      verdict: "kept-error",
+      evidence: { reason: "edge-gap-minute" },
+    });
   });
 });

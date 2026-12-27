@@ -97,6 +97,37 @@ function kept(reason: string, extra: MetaRecord = {}): VisitorNetworkCheck {
   return { verdict: "kept-error", evidence: { reason, ...extra } };
 }
 
+/**
+ * The proof that our edge served others must cover the time the page was
+ * trying to reach it. A tab that was hidden when the socket closed makes no
+ * attempt until it wakes (the retries wait for the tab), so a deploy swap
+ * minute during the hidden stretch says nothing about the failed attempts
+ * (prod iIHsrs2ZhZxkFPH7 12-27: closed 20:24:50 at the S2 swap, hidden until
+ * 20:31:13, six timed-out handshakes with S2 serving 100+ requests a minute).
+ * A request that was in flight across the close is an attempt at the close
+ * itself, so that window still starts there.
+ */
+function attemptWindowStart(
+  drop: MetaRecord,
+  closedAt: number,
+  reportedAt: number,
+): number {
+  if (drop["hiddenAtClose"] !== true || asRecord(drop["httpAcrossClose"])) {
+    return closedAt;
+  }
+  const retries = drop["retryHandshakes"];
+  const starts = [
+    num(asRecord(drop["firstFailedRetry"])?.["startedAtMs"]),
+    ...(Array.isArray(retries)
+      ? retries.map((retry) => num(asRecord(retry)?.["startedAtMs"]))
+      : []),
+  ].filter(
+    (start): start is number =>
+      start !== null && start >= closedAt && start <= reportedAt,
+  );
+  return starts.length === 0 ? closedAt : Math.min(...starts);
+}
+
 /** Runs both proofs for one deadline report. Never throws. */
 export async function checkVisitorNetworkOutage(
   metadata: ClientLogRequestOutput["metadata"],
@@ -189,11 +220,12 @@ export async function checkVisitorNetworkOutage(
   if (nodes.length === 0) {
     return kept("edge-node-unknown", { network });
   }
+  const windowStart = attemptWindowStart(drop, closedAt, reportedAt);
   const served: MetaRecord = {};
   for (const node of nodes) {
     const servedWindow = await readEdgeServedWindow(
       node,
-      closedAt,
+      windowStart,
       reportedAt,
       store,
     );
