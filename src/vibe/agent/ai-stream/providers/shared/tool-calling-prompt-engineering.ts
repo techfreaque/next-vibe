@@ -134,10 +134,10 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
     .join("\n\n");
 
   const offered = new Set(tools.map((tool) => tool.function.name));
-  const imageArguments = {
-    prompt: "Restore the faded colors in the photograph.",
-    inputMediaUrl: "https://example.com/photo.jpg",
-  };
+  // A new picture, never an edit: the edit example taught two models to send
+  // a reference nobody had given, 27 times on example.com itself (prod
+  // 2026-12-13..24), and to models that take text only.
+  const imageArguments = { prompt: "A goldfinch on a garden fence" };
   const hasImageTool = offered.has(IMAGE_GEN_ALIAS);
   const hasDispatcher = offered.has(EXECUTE_TOOL_ALIAS);
   const imageEditGuidance =
@@ -146,7 +146,7 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
           .map((model) => model.id)
           .join(
             ", ",
-          )}. Omit model to use automatic selection if no model was selected. If the selected model accepts text only, ask for a compatible model before submitting. Send one reference URL in inputMediaUrl. If the edit needs several references, ask which one to use.`
+          )}. Omit model to use automatic selection if no model was selected. If the selected model accepts text only, ask for a compatible model before submitting. Send one reference URL in inputMediaUrl, copied from this chat. For a new picture leave inputMediaUrl out. If the edit needs several references, ask which one to use.`
       : "";
   const dispatcherGuidance = hasDispatcher
     ? `\nFor a catalog tool, set name to ${EXECUTE_TOOL_ALIAS}. Its arguments object must contain toolName with the exact catalog name and input with that tool's actual fields. Include both fields on every call, including after an error. When essential details are missing, ask for them in a normal reply.`

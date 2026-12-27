@@ -95,14 +95,26 @@ describe("model tool arguments", () => {
       selectionType: ModelSelectionType.MANUAL,
       manualModelId: ChatModelId.GPT_6_2_SOL,
     };
-    const issues = await modelTargetIssues("skill-create", { ...skill, modelSelection }, user);
+    const issues = await modelTargetIssues(
+      "skill-create",
+      { ...skill, modelSelection },
+      user,
+    );
     expect(issues).toHaveLength(1);
     expect(issues[0]).toContain("Unknown key 'modelSelection' in input.");
-    expect(issues[0]).toContain("Put modelSelection inside the intended entry in variants.");
-    expect(await modelTargetIssues("skill-create", {
-      ...skill,
-      variants: [{ id: "default", isDefault: true, modelSelection }],
-    }, user)).toEqual([]);
+    expect(issues[0]).toContain(
+      "Put modelSelection inside the intended entry in variants.",
+    );
+    expect(
+      await modelTargetIssues(
+        "skill-create",
+        {
+          ...skill,
+          variants: [{ id: "default", isDefault: true, modelSelection }],
+        },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("explains quoted tool-help pagination when the other field is numeric", async () => {
@@ -112,10 +124,12 @@ describe("model tool arguments", () => {
       leadId: crypto.randomUUID(),
       roles: [UserRole.CUSTOMER],
     };
-    expect(await modelTargetIssues("tool-help", { page: 1, pageSize: "2.5" }, user))
-      .toContain("input.pageSize: Send a positive JSON integer without quotes.");
-    expect(await modelTargetIssues("tool-help", { page: 1, pageSize: 2 }, user))
-      .toEqual([]);
+    expect(
+      await modelTargetIssues("tool-help", { page: 1, pageSize: "2.5" }, user),
+    ).toContain("input.pageSize: Send a positive JSON integer without quotes.");
+    expect(
+      await modelTargetIssues("tool-help", { page: 1, pageSize: 2 }, user),
+    ).toEqual([]);
   });
 
   it("explains how to filter tool-help by a subcategory", async () => {
@@ -125,10 +139,16 @@ describe("model tool arguments", () => {
       leadId: crypto.randomUUID(),
       roles: [UserRole.CUSTOMER],
     };
-    expect(await modelTargetIssues("tool-help", { subCategory: "Generation" }, user))
-      .toContainEqual(expect.stringContaining("Use input.category with a category or subcategory name"));
-    expect(await modelTargetIssues("tool-help", { category: "Generation" }, user))
-      .toEqual([]);
+    expect(
+      await modelTargetIssues("tool-help", { subCategory: "Generation" }, user),
+    ).toContainEqual(
+      expect.stringContaining(
+        "Use input.category with a category or subcategory name",
+      ),
+    );
+    expect(
+      await modelTargetIssues("tool-help", { category: "Generation" }, user),
+    ).toEqual([]);
   });
 
   it("directs a media inspection request away from thread-media-list", async () => {
@@ -158,12 +178,13 @@ describe("model tool arguments", () => {
       roles: [UserRole.CUSTOMER],
     };
     const request = { text: "x".repeat(5001) };
-    expect(await modelTargetIssues("text-to-speech", request, user))
-      .toContainEqual(
-        expect.stringContaining(
-          "split the text at paragraph or sentence boundaries",
-        ),
-      );
+    expect(
+      await modelTargetIssues("text-to-speech", request, user),
+    ).toContainEqual(
+      expect.stringContaining(
+        "split the text at paragraph or sentence boundaries",
+      ),
+    );
     expect(
       await modelTargetIssues("text-to-speech", { text: "An excerpt" }, user),
     ).toEqual([]);
@@ -176,11 +197,23 @@ describe("model tool arguments", () => {
       leadId: crypto.randomUUID(),
       roles: [UserRole.CUSTOMER],
     };
-    expect(await modelTargetIssues("studio-defaults", { video: { duration: 5 } }, user))
-      .toContainEqual(expect.stringContaining("use studio-defaults-save with kind"));
+    expect(
+      await modelTargetIssues(
+        "studio-defaults",
+        { video: { duration: 5 } },
+        user,
+      ),
+    ).toContainEqual(
+      expect.stringContaining("use studio-defaults-save with kind"),
+    );
     expect(await modelTargetIssues("studio-defaults", {}, user)).toEqual([]);
-    expect(await modelTargetIssues("studio-defaults-save", { kind: "video", duration: 5 }, user))
-      .toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "studio-defaults-save",
+        { kind: "video", duration: 5 },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("validates the normalized favorite-delete path parameter", async () => {
@@ -199,12 +232,19 @@ describe("model tool arguments", () => {
     if (parsed.success) {
       const normalized = normalizeExecuteToolArgs(parsed.data);
       expect(normalized.input).toEqual({ id: "example-favorite" });
-      expect(await modelTargetIssues(toolName, normalized.input, user))
-        .toEqual([]);
-      expect(await modelTargetIssues(toolName, {
-        id: "example-favorite",
-        favoriteId: "different-favorite",
-      }, user)).toContainEqual(expect.stringContaining("Unknown key 'favoriteId'"));
+      expect(await modelTargetIssues(toolName, normalized.input, user)).toEqual(
+        [],
+      );
+      expect(
+        await modelTargetIssues(
+          toolName,
+          {
+            id: "example-favorite",
+            favoriteId: "different-favorite",
+          },
+          user,
+        ),
+      ).toContainEqual(expect.stringContaining("Unknown key 'favoriteId'"));
     }
   });
 
@@ -215,12 +255,21 @@ describe("model tool arguments", () => {
       leadId: crypto.randomUUID(),
       roles: [UserRole.CUSTOMER],
     };
-    const files = Array.from({ length: 51 }, (_, index) => `/documents/input-${index}.txt`);
+    const files = Array.from(
+      { length: 51 },
+      (_, index) => `/documents/input-${index}.txt`,
+    );
     const input = { code: "print(1)", files };
     expect(await modelTargetIssues("run_code", input, user)).toContain(
       "input.files: Send at most 50 items. This call included 51.",
     );
-    expect(await modelTargetIssues("run_code", { ...input, files: files.slice(0, 50) }, user)).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "run_code",
+        { ...input, files: files.slice(0, 50) },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("names the complete Cortex Edit form when a wrapped edit nests its path", async () => {
@@ -232,14 +281,24 @@ describe("model tool arguments", () => {
     };
     const edit = { find: "Draft", replace: "Final" };
     const path = "/documents/notes/plan.md";
-    expect(await modelTargetIssues("cortex-edit", {
-      ...edit,
-      toolName: "cortex-edit",
-      input: path,
-    }, user)).toContainEqual(expect.stringContaining(
-      "Put the complete file path, find text and replacement together in input",
-    ));
-    expect(await modelTargetIssues("cortex-edit", { path, ...edit }, user)).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        {
+          ...edit,
+          toolName: "cortex-edit",
+          input: path,
+        },
+        user,
+      ),
+    ).toContainEqual(
+      expect.stringContaining(
+        "Put the complete file path, find text and replacement together in input",
+      ),
+    );
+    expect(
+      await modelTargetIssues("cortex-edit", { path, ...edit }, user),
+    ).toEqual([]);
   });
 
   it("explains the complete file form when Cortex Write receives newContent", async () => {
@@ -250,10 +309,18 @@ describe("model tool arguments", () => {
       roles: [UserRole.CUSTOMER],
     };
     const path = "/documents/notes/plan.md";
-    expect(await modelTargetIssues("cortex-write", { path, newContent: "Draft" }, user))
-      .toContain("Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.");
-    expect(await modelTargetIssues("cortex-write", { path, content: "Draft" }, user))
-      .toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "cortex-write",
+        { path, newContent: "Draft" },
+        user,
+      ),
+    ).toContain(
+      "Send the complete file text in input.content for cortex-write. To change only part of a file, use cortex-edit with a text match or a line range.",
+    );
+    expect(
+      await modelTargetIssues("cortex-write", { path, content: "Draft" }, user),
+    ).toEqual([]);
   });
 
   it("explains both edit forms when Cortex Edit receives content and a path", async () => {
@@ -265,20 +332,25 @@ describe("model tool arguments", () => {
     };
     const path = "/documents/notes/plan.md";
     const content = "Replacement text";
-    const schema = toolInputToJsonSchema(z.strictObject({
-      path: z.string(),
-      find: z.string().optional(),
-      replace: z.string().nullable().optional(),
-      startLine: z.number().optional(),
-      endLine: z.number().optional(),
-      newContent: z.string().optional(),
-    }));
+    const schema = toolInputToJsonSchema(
+      z.strictObject({
+        path: z.string(),
+        find: z.string().optional(),
+        replace: z.string().nullable().optional(),
+        startLine: z.number().optional(),
+        endLine: z.number().optional(),
+        newContent: z.string().optional(),
+      }),
+    );
     const hint = expect.stringContaining(
       "If content is the complete replacement file, call cortex-write with path and content.",
     );
-    expect(unknownToolFields(schema, { path, content }, "arguments")).toContainEqual(hint);
-    expect(await modelTargetIssues("cortex-edit", { path, content }, user))
-      .toContainEqual(hint);
+    expect(
+      unknownToolFields(schema, { path, content }, "arguments"),
+    ).toContainEqual(hint);
+    expect(
+      await modelTargetIssues("cortex-edit", { path, content }, user),
+    ).toContainEqual(hint);
   });
 
   it("explains where memory flags belong in a Cortex Write request", async () => {
@@ -296,10 +368,17 @@ describe("model tool arguments", () => {
     expect(issues).toContain(
       "Send the full memory path in input.path. Put pinned and archived in YAML frontmatter inside input.content.",
     );
-    expect(await modelTargetIssues("cortex-write", {
-      path: "/memories/preferences.md",
-      content: "---\npinned: true\narchived: false\n---\nFixture preference",
-    }, user)).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "cortex-write",
+        {
+          path: "/memories/preferences.md",
+          content:
+            "---\npinned: true\narchived: false\n---\nFixture preference",
+        },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("directs a skill category lookup to the query field", async () => {
@@ -309,16 +388,30 @@ describe("model tool arguments", () => {
       leadId: crypto.randomUUID(),
       roles: [UserRole.CUSTOMER],
     };
-    expect(await modelTargetIssues("skills", {
-      category: "writing",
-      page: 1,
-      pageSize: 10,
-    }, user)).toContain("Use input.query to search skill names, descriptions, and categories.");
-    expect(await modelTargetIssues("skills", {
-      query: "writing",
-      page: 1,
-      pageSize: 10,
-    }, user)).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "skills",
+        {
+          category: "writing",
+          page: 1,
+          pageSize: 10,
+        },
+        user,
+      ),
+    ).toContain(
+      "Use input.query to search skill names, descriptions, and categories.",
+    );
+    expect(
+      await modelTargetIssues(
+        "skills",
+        {
+          query: "writing",
+          page: 1,
+          pageSize: 10,
+        },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("explains how to supply the audio for a video merge", async () => {
@@ -334,14 +427,23 @@ describe("model tool arguments", () => {
       audioMode: "mix",
       videoAudioVolume: 0.5,
     };
-    expect(await modelTargetIssues("mux_video_audio", request, user))
-      .toContainEqual(expect.stringContaining(
+    expect(
+      await modelTargetIssues("mux_video_audio", request, user),
+    ).toContainEqual(
+      expect.stringContaining(
         "Copy the exact audio URL from an upload or a successful audio tool result into input.audioUrl.",
-      ));
-    expect(await modelTargetIssues("mux_video_audio", {
-      ...request,
-      audioUrl: "https://example.test/sound.mp3",
-    }, user)).toEqual([]);
+      ),
+    );
+    expect(
+      await modelTargetIssues(
+        "mux_video_audio",
+        {
+          ...request,
+          audioUrl: "https://example.test/sound.mp3",
+        },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("explains where to get the file URL for a media description", async () => {
@@ -352,14 +454,23 @@ describe("model tool arguments", () => {
       roles: [UserRole.CUSTOMER],
     };
     const request = { context: "Describe the foreground" };
-    expect(await modelTargetIssues("describe_image", request, user))
-      .toContainEqual(expect.stringContaining(
+    expect(
+      await modelTargetIssues("describe_image", request, user),
+    ).toContainEqual(
+      expect.stringContaining(
         "Copy the exact URL of a supplied file or a successful tool result into input.fileUrl.",
-      ));
-    expect(await modelTargetIssues("describe_image", {
-      ...request,
-      fileUrl: "https://example.test/fixture.png",
-    }, user)).toEqual([]);
+      ),
+    );
+    expect(
+      await modelTargetIssues(
+        "describe_image",
+        {
+          ...request,
+          fileUrl: "https://example.test/fixture.png",
+        },
+        user,
+      ),
+    ).toEqual([]);
     expect(await modelTargetIssues("describe_audio", {}, user)).toEqual([
       expect.stringContaining(
         "Copy the exact URL of a supplied file or a successful tool result into input.fileUrl.",
@@ -367,13 +478,15 @@ describe("model tool arguments", () => {
     ]);
     const audio = z.object({ fileUrl: z.string() });
     expect(
-      rawToolArgumentSchema(toolInputToJsonSchema(audio), audio)
-        .safeParse({}).error?.issues,
-    ).toContainEqual(expect.objectContaining({
-      message: expect.stringContaining(
-        "Copy the exact URL of a supplied file or a successful tool result into fileUrl.",
-      ),
-    }));
+      rawToolArgumentSchema(toolInputToJsonSchema(audio), audio).safeParse({})
+        .error?.issues,
+    ).toContainEqual(
+      expect.objectContaining({
+        message: expect.stringContaining(
+          "Copy the exact URL of a supplied file or a successful tool result into fileUrl.",
+        ),
+      }),
+    );
   });
 
   it("explains both edit forms when Cortex Edit wraps itself", async () => {
@@ -384,14 +497,34 @@ describe("model tool arguments", () => {
       roles: [UserRole.CUSTOMER],
     };
     const path = "/documents/notes/plan.md";
-    expect(await modelTargetIssues("cortex-edit", {
-      toolName: "cortex-edit",
-      input: { path, findText: "Draft" },
-    }, user)).toContainEqual(expect.stringContaining(
-      "Use path, find, and replace for a text edit, or path, startLine, endLine, and newContent for a line edit.",
-    ));
-    expect(await modelTargetIssues("cortex-edit", { path, find: "Draft", replace: "Final" }, user)).toEqual([]);
-    expect(await modelTargetIssues("cortex-edit", { path, startLine: 1, endLine: 2, newContent: "Final" }, user)).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        {
+          toolName: "cortex-edit",
+          input: { path, findText: "Draft" },
+        },
+        user,
+      ),
+    ).toContainEqual(
+      expect.stringContaining(
+        "Use path, find, and replace for a text edit, or path, startLine, endLine, and newContent for a line edit.",
+      ),
+    );
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        { path, find: "Draft", replace: "Final" },
+        user,
+      ),
+    ).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "cortex-edit",
+        { path, startLine: 1, endLine: 2, newContent: "Final" },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("keeps the exception and tool alias when a definition fails to load", async () => {
@@ -576,18 +709,24 @@ describe("model tool arguments", () => {
         `To search the web, call ${WEB_SEARCH_ALIAS} with {"query":...}`,
       ),
     ]);
-    expect(await modelTargetIssues(
-      FETCH_URL_ALIAS,
-      { url: "https://example.test/article", raw: true },
-      signed,
-    )).toEqual([
-      expect.stringContaining("Omit raw. Send url to read the page text, and add query only to filter it"),
+    expect(
+      await modelTargetIssues(
+        FETCH_URL_ALIAS,
+        { url: "https://example.test/article", raw: true },
+        signed,
+      ),
+    ).toEqual([
+      expect.stringContaining(
+        "Omit raw. Send url to read the page text, and add query only to filter it",
+      ),
     ]);
-    expect(await modelTargetIssues(
-      FETCH_URL_ALIAS,
-      { url: "https://example.test/article" },
-      signed,
-    )).toEqual([]);
+    expect(
+      await modelTargetIssues(
+        FETCH_URL_ALIAS,
+        { url: "https://example.test/article" },
+        signed,
+      ),
+    ).toEqual([]);
     // prod EIiTXHAd: glm-5.3 named generate_image and sent none of its fields.
     expect(await modelTargetIssues("generate_image", {}, signed)).toEqual([
       expect.stringContaining(
@@ -724,16 +863,27 @@ describe("model tool arguments", () => {
   });
 
   it("explains unsupported speech style while preserving the explicit voice", () => {
-    const schema = toolInputToJsonSchema(z.object({
-      text: z.string(),
-      voiceId: z.string().optional(),
-      customVoiceId: z.string().optional(),
-      language: z.string().optional(),
-    }));
-    const speech = { text: "Fixture text", voiceId: "example-voice", language: "en" };
+    const schema = toolInputToJsonSchema(
+      z.object({
+        text: z.string(),
+        voiceId: z.string().optional(),
+        customVoiceId: z.string().optional(),
+        language: z.string().optional(),
+      }),
+    );
+    const speech = {
+      text: "Fixture text",
+      voiceId: "example-voice",
+      language: "en",
+    };
     for (const path of ["arguments", "input"]) {
-      expect(unknownToolFields(schema, { ...speech, style: "expressive" }, path))
-        .toContainEqual(expect.stringContaining("Use a catalog voiceId or a previously uploaded customVoiceId"));
+      expect(
+        unknownToolFields(schema, { ...speech, style: "expressive" }, path),
+      ).toContainEqual(
+        expect.stringContaining(
+          "Use a catalog voiceId or a previously uploaded customVoiceId",
+        ),
+      );
       expect(unknownToolFields(schema, speech, path)).toEqual([]);
     }
   });
@@ -743,7 +893,11 @@ describe("model tool arguments", () => {
       description: z.string().min(10).max(500),
       title: z.string().max(100).optional(),
     });
-    expect(toolSchemaSummary(toolInputToJsonSchema(schema), { showTextBounds: true })).toBe(
+    expect(
+      toolSchemaSummary(toolInputToJsonSchema(schema), {
+        showTextBounds: true,
+      }),
+    ).toBe(
       "{ description: string (10–500 characters), title?: string (up to 100 characters) }",
     );
   });
@@ -755,13 +909,22 @@ describe("model tool arguments", () => {
       leadId: crypto.randomUUID(),
       roles: [UserRole.CUSTOMER],
     };
-    const issues = await modelTargetIssues("tool-help", {
-      toolName: "describe_image",
-      input: { fileUrl: "https://example.test/private.png", context: "Fixture" },
-    }, user);
-    expect(issues).toContainEqual(expect.stringContaining(
-      'set the outer toolName to "describe_image" and copy the target\'s arguments directly into input',
-    ));
+    const issues = await modelTargetIssues(
+      "tool-help",
+      {
+        toolName: "describe_image",
+        input: {
+          fileUrl: "https://example.test/private.png",
+          context: "Fixture",
+        },
+      },
+      user,
+    );
+    expect(issues).toContainEqual(
+      expect.stringContaining(
+        'set the outer toolName to "describe_image" and copy the target\'s arguments directly into input',
+      ),
+    );
     expect(issues.join(" ")).not.toContain("private.png");
   });
 
@@ -806,16 +969,32 @@ describe("model tool arguments", () => {
   });
 
   it("keeps a search query and parameters from being sent as a page address", () => {
-    const schema = toolInputToJsonSchema(z.object({
-      url: z.string(),
-      query: z.string().optional(),
-      saveTo: z.string().optional(),
-    }));
+    const schema = toolInputToJsonSchema(
+      z.object({
+        url: z.string(),
+        query: z.string().optional(),
+        saveTo: z.string().optional(),
+      }),
+    );
     for (const path of ["arguments", "input"]) {
-      expect(unknownToolFields(schema, { query: "Vienna trains", parameters: "{}" }, path))
-        .toContainEqual(expect.stringContaining("Omit parameters. To read a page, supply its exact public HTTP or HTTPS address in url"));
-      expect(unknownToolFields(schema, { url: "https://example.com", query: "trains" }, path))
-        .toEqual([]);
+      expect(
+        unknownToolFields(
+          schema,
+          { query: "Vienna trains", parameters: "{}" },
+          path,
+        ),
+      ).toContainEqual(
+        expect.stringContaining(
+          "Omit parameters. To read a page, supply its exact public HTTP or HTTPS address in url",
+        ),
+      );
+      expect(
+        unknownToolFields(
+          schema,
+          { url: "https://example.com", query: "trains" },
+          path,
+        ),
+      ).toEqual([]);
     }
   });
 
@@ -826,51 +1005,80 @@ describe("model tool arguments", () => {
       leadId: crypto.randomUUID(),
       roles: [UserRole.CUSTOMER],
     };
-    const schema = toolInputToJsonSchema(z.object({
-      path: z.string(),
-      startByte: z.number().optional(),
-      maxLines: z.number().optional(),
-    }));
+    const schema = toolInputToJsonSchema(
+      z.object({
+        path: z.string(),
+        startByte: z.number().optional(),
+        maxLines: z.number().optional(),
+      }),
+    );
     expect(unknownToolFields(schema, {}, "arguments")).toContainEqual(
-      expect.stringContaining("Use a file path from the conversation or a Cortex result"),
+      expect.stringContaining(
+        "Use a file path from the conversation or a Cortex result",
+      ),
     );
     expect(await modelTargetIssues("cortex-read", {}, user)).toEqual([
       expect.stringContaining("Ask for the file if you cannot identify it"),
     ]);
-    expect(await modelTargetIssues("cortex-read", { path: "/documents/notes.md" }, user))
-      .toEqual([]);
+    expect(
+      await modelTargetIssues(
+        "cortex-read",
+        { path: "/documents/notes.md" },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("requires a destination before a Cortex Write with content can run", () => {
-    const schema = toolInputToJsonSchema(z.object({
-      path: z.string(),
-      content: z.string(),
-      createParents: z.boolean().optional(),
-    }));
+    const schema = toolInputToJsonSchema(
+      z.object({
+        path: z.string(),
+        content: z.string(),
+        createParents: z.boolean().optional(),
+      }),
+    );
     const content = "Fixture text";
     for (const path of ["arguments", "input"]) {
       expect(unknownToolFields(schema, { content }, path)).toContainEqual(
-        expect.stringContaining(`${path}.path: Supply the full destination path`),
+        expect.stringContaining(
+          `${path}.path: Supply the full destination path`,
+        ),
       );
-      expect(unknownToolFields(schema, { path: "/documents/fixture.md", content }, path)).toEqual([]);
+      expect(
+        unknownToolFields(
+          schema,
+          { path: "/documents/fixture.md", content },
+          path,
+        ),
+      ).toEqual([]);
     }
   });
 
   it("asks for the finished file instead of saving a Cortex Write description", () => {
-    const schema = toolInputToJsonSchema(z.object({
-      path: z.string(),
-      content: z.string(),
-      createParents: z.boolean().optional(),
-    }));
+    const schema = toolInputToJsonSchema(
+      z.object({
+        path: z.string(),
+        content: z.string(),
+        createParents: z.boolean().optional(),
+      }),
+    );
     for (const path of ["arguments", "input"]) {
-      expect(unknownToolFields(schema, { description: "Draft a plan" }, path))
-        .toContainEqual(expect.stringContaining("If the description is only a brief, draft the file first"));
+      expect(
+        unknownToolFields(schema, { description: "Draft a plan" }, path),
+      ).toContainEqual(
+        expect.stringContaining(
+          "If the description is only a brief, draft the file first",
+        ),
+      );
     }
   });
 
   it("places the file path and text together in a wrapped Cortex Write call", () => {
     const schema = toolInputToJsonSchema(
-      z.object({ toolName: z.string(), input: z.record(z.string(), z.string()) }),
+      z.object({
+        toolName: z.string(),
+        input: z.record(z.string(), z.string()),
+      }),
     );
     const path = "/documents/example.md";
     const supplied = {
@@ -883,22 +1091,26 @@ describe("model tool arguments", () => {
     expect(unknownToolFields(schema, supplied, "arguments")[0]).toContain(
       "Send both path and the complete file text in input. Remove the extra cortex_write field",
     );
-    expect(unknownToolFields(
-      schema,
-      { toolName: "cortex-write", input: { path, content: "Fixture text" } },
-      "arguments",
-    )).toEqual([]);
+    expect(
+      unknownToolFields(
+        schema,
+        { toolName: "cortex-write", input: { path, content: "Fixture text" } },
+        "arguments",
+      ),
+    ).toEqual([]);
   });
 
   it("explains how to correct a direct Cortex line edit with an extra input field", () => {
-    const schema = toolInputToJsonSchema(z.object({
-      path: z.string(),
-      startLine: z.number().optional(),
-      endLine: z.number().optional(),
-      newContent: z.string().optional(),
-      find: z.string().optional(),
-      replace: z.string().optional(),
-    }));
+    const schema = toolInputToJsonSchema(
+      z.object({
+        path: z.string(),
+        startLine: z.number().optional(),
+        endLine: z.number().optional(),
+        newContent: z.string().optional(),
+        find: z.string().optional(),
+        replace: z.string().optional(),
+      }),
+    );
     const edit = {
       path: "/documents/example.md",
       startLine: 3,
@@ -906,7 +1118,13 @@ describe("model tool arguments", () => {
       newContent: "Fixture replacement",
     };
 
-    expect(unknownToolFields(schema, { ...edit, input: "Extra input" }, "arguments")[0]).toContain(
+    expect(
+      unknownToolFields(
+        schema,
+        { ...edit, input: "Extra input" },
+        "arguments",
+      )[0],
+    ).toContain(
       "Send path, startLine, endLine, and newContent at the top level and omit input",
     );
     expect(unknownToolFields(schema, edit, "arguments")).toEqual([]);
@@ -964,12 +1182,21 @@ describe("model tool arguments", () => {
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
     const availability = await providerAvailability.getEnvAvailability();
-    const mediaProviders = spyOn(providerAvailability, "getEnvAvailability").mockResolvedValue({
+    const mediaProviders = spyOn(
+      providerAvailability,
+      "getEnvAvailability",
+    ).mockResolvedValue({
       ...availability,
       aimlApi: true,
       veniceAI: true,
     });
-    const [guestTools, accountTools, privateTools, nativeVideoTools, imageOnlyVideoTools] = await Promise.all([
+    const [
+      guestTools,
+      accountTools,
+      privateTools,
+      nativeVideoTools,
+      imageOnlyVideoTools,
+    ] = await Promise.all([
       loadTools({ ...options, user: guest }),
       loadTools({ ...options, user: account }),
       loadTools({
@@ -980,7 +1207,16 @@ describe("model tool arguments", () => {
           rootFolderId: DefaultFolderId.PRIVATE,
         },
       }),
-      loadTools({ ...options, user: account, nativeToolAliases: ["generate_video", "cortex-edit", "thread-export", "contact-form"] }),
+      loadTools({
+        ...options,
+        user: account,
+        nativeToolAliases: [
+          "generate_video",
+          "cortex-edit",
+          "thread-export",
+          "contact-form",
+        ],
+      }),
       loadTools({
         ...options,
         user: account,
@@ -1031,7 +1267,9 @@ describe("model tool arguments", () => {
     expect(privateTools.systemPrompt).not.toContain("catalogNavigation");
     expect(privateTools.systemPrompt).not.toContain("chatSkillId");
     expect(
-      privateTools.systemPrompt.match(/always show each one as a markdown link/g),
+      privateTools.systemPrompt.match(
+        /always show each one as a markdown link/g,
+      ),
     ).toHaveLength(1);
     expect(guestTools.systemPrompt).toContain(
       '{"toolName":"tool-help","input":{"toolName":"catalog-name"}}',
@@ -1042,14 +1280,22 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       "Put name and message inside input for contact-form. Use subject for the category.",
     );
-    expect(await modelTargetIssues("contact-form", {
-      description: "Fixture support question",
-      category: "help",
-      threadUrl: "https://example.test/fixture-thread",
-    }, account)).toEqual(expect.arrayContaining([
-      expect.stringContaining("Use name and message"),
-      expect.stringContaining("threadId and threadRootFolderId"),
-    ]));
+    expect(
+      await modelTargetIssues(
+        "contact-form",
+        {
+          description: "Fixture support question",
+          category: "help",
+          threadUrl: "https://example.test/fixture-thread",
+        },
+        account,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("Use name and message"),
+        expect.stringContaining("threadId and threadRootFolderId"),
+      ]),
+    );
     const supportInput = {
       name: "Fixture User",
       message: "Fixture support question",
@@ -1063,8 +1309,13 @@ describe("model tool arguments", () => {
       const nativeSchema = asSchema(nativeSupport.inputSchema);
       const nativeJsonSchema = await nativeSchema.jsonSchema;
       const nativeCallbackProp = nativeJsonSchema.properties?.callbackMode;
-      expect(typeof nativeCallbackProp === "object" && nativeCallbackProp !== null).toBe(true);
-      if (typeof nativeCallbackProp === "object" && nativeCallbackProp !== null) {
+      expect(
+        typeof nativeCallbackProp === "object" && nativeCallbackProp !== null,
+      ).toBe(true);
+      if (
+        typeof nativeCallbackProp === "object" &&
+        nativeCallbackProp !== null
+      ) {
         expect(nativeCallbackProp.description).toContain(
           "async modes are unavailable in this conversation",
         );
@@ -1076,8 +1327,9 @@ describe("model tool arguments", () => {
       if (refused && !refused.success) {
         expect(refused.error.message).toContain("Send to support");
       }
-      expect(await nativeSchema.validate?.({ ...supportInput, shareThread: false }))
-        .toMatchObject({ success: true });
+      expect(
+        await nativeSchema.validate?.({ ...supportInput, shareThread: false }),
+      ).toMatchObject({ success: true });
       expect(
         await nativeSchema.validate?.({
           ...supportInput,
@@ -1096,16 +1348,20 @@ describe("model tool arguments", () => {
           "Choose a supported callback mode",
         );
       }
-      expect(await asSchema(privateExecute.inputSchema).validate?.({
-        toolName: "contact-form", input: supportInput,
-      })).toMatchObject({ success: true });
+      expect(
+        await asSchema(privateExecute.inputSchema).validate?.({
+          toolName: "contact-form",
+          input: supportInput,
+        }),
+      ).toMatchObject({ success: true });
     }
     const savedMessages = accountTools.tools?.["execute-tool"];
     expect(savedMessages).toBeDefined();
     if (savedMessages) {
       const schema = asSchema(savedMessages.inputSchema);
       const refused = await schema.validate?.({
-        toolName: "contact-form", input: supportInput,
+        toolName: "contact-form",
+        input: supportInput,
       });
       expect(refused).toMatchObject({ success: false });
       if (refused && !refused.success) {
@@ -1115,34 +1371,58 @@ describe("model tool arguments", () => {
       const wrongContext = await schema.validate?.(request);
       expect(wrongContext).toMatchObject({ success: false });
       if (wrongContext && !wrongContext.success) {
-        expect(wrongContext.error.message).toContain("Incognito history is stored locally.");
+        expect(wrongContext.error.message).toContain(
+          "Incognito history is stored locally.",
+        );
       }
       const threadId = crypto.randomUUID();
-      expect(await schema.validate?.({
-        ...request,
-        input: { ...request.input, rootFolderId: DefaultFolderId.INCOGNITO, threadId },
-      })).toMatchObject({ success: false });
-      expect(await schema.validate?.({
-        ...request,
-        input: { ...request.input, rootFolderId: DefaultFolderId.PRIVATE, threadId },
-      })).toMatchObject({ success: true });
+      expect(
+        await schema.validate?.({
+          ...request,
+          input: {
+            ...request.input,
+            rootFolderId: DefaultFolderId.INCOGNITO,
+            threadId,
+          },
+        }),
+      ).toMatchObject({ success: false });
+      expect(
+        await schema.validate?.({
+          ...request,
+          input: {
+            ...request.input,
+            rootFolderId: DefaultFolderId.PRIVATE,
+            threadId,
+          },
+        }),
+      ).toMatchObject({ success: true });
 
-      const exportRequest = { toolName: "thread-export", input: { threadId: activeThreadId } };
+      const exportRequest = {
+        toolName: "thread-export",
+        input: { threadId: activeThreadId },
+      };
       const localExport = await schema.validate?.(exportRequest);
       expect(localExport).toMatchObject({ success: false });
       if (localExport && !localExport.success) {
-        expect(localExport.error.message).toContain("Incognito history is stored locally.");
+        expect(localExport.error.message).toContain(
+          "Incognito history is stored locally.",
+        );
       }
-      expect(await schema.validate?.({
-        ...exportRequest,
-        input: { threadId },
-      })).toMatchObject({ success: true });
+      expect(
+        await schema.validate?.({
+          ...exportRequest,
+          input: { threadId },
+        }),
+      ).toMatchObject({ success: true });
     }
     const nativeExport = nativeVideoTools.tools?.["thread-export"];
     expect(nativeExport).toBeDefined();
-    expect(await (nativeExport && asSchema(nativeExport.inputSchema).validate?.({
-      threadId: activeThreadId,
-    }))).toMatchObject({ success: false });
+    expect(
+      await (nativeExport &&
+        asSchema(nativeExport.inputSchema).validate?.({
+          threadId: activeThreadId,
+        })),
+    ).toMatchObject({ success: false });
     expect(privateTools.systemPrompt).toContain(
       "Put the exact taskId returned by a detach call in input.taskId.",
     );
@@ -1248,14 +1528,21 @@ describe("model tool arguments", () => {
             "Omit scale. Image generation uses the selected model's supported output sizes",
           );
         }
-        expect(await schema.validate?.({
-          toolName: "generate_image",
-          input: imageInput,
-        })).toMatchObject({ success: true });
-        expect(await schema.validate?.({
-          toolName: "generate_image",
-          input: { model: ImageGenModelId.CHROMA, input: { prompt: "An orchard" } },
-        })).toMatchObject({ success: true });
+        expect(
+          await schema.validate?.({
+            toolName: "generate_image",
+            input: imageInput,
+          }),
+        ).toMatchObject({ success: true });
+        expect(
+          await schema.validate?.({
+            toolName: "generate_image",
+            input: {
+              model: ImageGenModelId.CHROMA,
+              input: { prompt: "An orchard" },
+            },
+          }),
+        ).toMatchObject({ success: true });
       }
     }
     expect(accountTools.systemPrompt).toContain(
@@ -1372,8 +1659,14 @@ describe("model tool arguments", () => {
     expect(nativeEdit).toBeDefined();
     if (nativeEdit) {
       const editSchema = asSchema(nativeEdit.inputSchema);
-      const editInput = { path: "/documents/notes/plan.md", newContent: "Final" };
-      const missingPath = await editSchema.validate?.({ find: "Draft", newContent: "Final" });
+      const editInput = {
+        path: "/documents/notes/plan.md",
+        newContent: "Final",
+      };
+      const missingPath = await editSchema.validate?.({
+        find: "Draft",
+        newContent: "Final",
+      });
       expect(missingPath).toMatchObject({ success: false });
       if (missingPath && !missingPath.success) {
         expect(missingPath.error.message).toContain(
@@ -1390,8 +1683,12 @@ describe("model tool arguments", () => {
           "call cortex-write with path and content",
         );
       }
-      expect(await modelTargetIssues("cortex-edit", editInput, account)).toEqual([
-        expect.stringContaining("Add startLine and endLine to use newContent in a line edit"),
+      expect(
+        await modelTargetIssues("cortex-edit", editInput, account),
+      ).toEqual([
+        expect.stringContaining(
+          "Add startLine and endLine to use newContent in a line edit",
+        ),
       ]);
       for (const [range, missing] of [
         [{ startLine: 3 }, "endLine"],
@@ -1401,18 +1698,29 @@ describe("model tool arguments", () => {
         const partialNative = await editSchema.validate?.(partialRange);
         expect(partialNative).toMatchObject({ success: false });
         if (partialNative && !partialNative.success) {
-          expect(partialNative.error.message).toContain(`Add ${missing} to complete`);
+          expect(partialNative.error.message).toContain(
+            `Add ${missing} to complete`,
+          );
         }
-        expect(await modelTargetIssues("cortex-edit", partialRange, account)).toEqual([
-          expect.stringContaining(`Add ${missing} to complete`),
-        ]);
+        expect(
+          await modelTargetIssues("cortex-edit", partialRange, account),
+        ).toEqual([expect.stringContaining(`Add ${missing} to complete`)]);
       }
       const withoutTarget = { ...editInput, replace: "Other replacement" };
-      expect(await editSchema.validate?.(withoutTarget)).toMatchObject({ success: false });
-      expect(await modelTargetIssues("cortex-edit", withoutTarget, account)).toEqual([
+      expect(await editSchema.validate?.(withoutTarget)).toMatchObject({
+        success: false,
+      });
+      expect(
+        await modelTargetIssues("cortex-edit", withoutTarget, account),
+      ).toEqual([
         expect.stringContaining("send find and replace for a text edit"),
       ]);
-      const invalidRange = { ...editInput, path: "notes", startLine: 1, endLine: 0 };
+      const invalidRange = {
+        ...editInput,
+        path: "notes",
+        startLine: 1,
+        endLine: 0,
+      };
       const invalidNative = await editSchema.validate?.(invalidRange);
       expect(invalidNative).toMatchObject({ success: false });
       if (invalidNative && !invalidNative.success) {
@@ -1420,9 +1728,9 @@ describe("model tool arguments", () => {
           "Line numbers start at 1 and the range includes both endpoints",
         );
       }
-      expect(await modelTargetIssues("cortex-edit", invalidRange, account)).toEqual([
-        expect.stringContaining("copy that line into find"),
-      ]);
+      expect(
+        await modelTargetIssues("cortex-edit", invalidRange, account),
+      ).toEqual([expect.stringContaining("copy that line into find")]);
       const reversedRange = {
         ...editInput,
         path: "/documents/example.md",
@@ -1436,13 +1744,19 @@ describe("model tool arguments", () => {
           "The endLine must be at or after startLine",
         );
       }
-      expect(await modelTargetIssues("cortex-edit", reversedRange, account)).toEqual([
+      expect(
+        await modelTargetIssues("cortex-edit", reversedRange, account),
+      ).toEqual([
         expect.stringContaining("The endLine must be at or after startLine"),
       ]);
-      expect(await editSchema.validate?.({ ...editInput, startLine: 1, endLine: 1 })).toMatchObject({
+      expect(
+        await editSchema.validate?.({ ...editInput, startLine: 1, endLine: 1 }),
+      ).toMatchObject({
         success: true,
       });
-      expect(await editSchema.validate?.({ ...editInput, find: "Draft" })).toMatchObject({
+      expect(
+        await editSchema.validate?.({ ...editInput, find: "Draft" }),
+      ).toMatchObject({
         success: true,
       });
     }
@@ -1513,27 +1827,49 @@ describe("model tool arguments", () => {
           );
         }
       }
-      expect(await wrappedSchema.validate?.({
-        ...request,
-        input: { ...request.input, frameReferences: [{ url: "https://example.test/frame.png", role: "first" }] },
-      })).toMatchObject({ success: true });
-      expect(await wrappedSchema.validate?.({
+      expect(
+        await wrappedSchema.validate?.({
+          ...request,
+          input: {
+            ...request.input,
+            frameReferences: [
+              { url: "https://example.test/frame.png", role: "first" },
+            ],
+          },
+        }),
+      ).toMatchObject({ success: true });
+      expect(
+        await wrappedSchema.validate?.({
+          ...request,
+          input: {
+            ...request.input,
+            targetResolution: "720p",
+            firstFrame: { url: "https://example.test/frame.png" },
+          },
+        }),
+      ).toMatchObject({ success: true });
+      expect(
+        await wrappedSchema.validate?.({
+          ...request,
+          input: {
+            ...request.input,
+            frameReferences: [
+              { url: "https://example.test/frame.png", role: "reference" },
+            ],
+          },
+        }),
+      ).toMatchObject({ success: true });
+      const requestWithResolution = {
         ...request,
         input: {
           ...request.input,
-          targetResolution: "720p",
-          firstFrame: { url: "https://example.test/frame.png" },
+          model: VideoGenModelId.WAN_2_7_T2V,
+          resolution: "480p",
         },
-      })).toMatchObject({ success: true });
-      expect(await wrappedSchema.validate?.({
-        ...request,
-        input: { ...request.input, frameReferences: [{ url: "https://example.test/frame.png", role: "reference" }] },
-      })).toMatchObject({ success: true });
-      const requestWithResolution = {
-        ...request,
-        input: { ...request.input, model: VideoGenModelId.WAN_2_7_T2V, resolution: "480p" },
       };
-      const unsupportedResolution = await wrappedSchema.validate?.(requestWithResolution);
+      const unsupportedResolution = await wrappedSchema.validate?.(
+        requestWithResolution,
+      );
       expect(unsupportedResolution).toMatchObject({ success: false });
       if (unsupportedResolution && !unsupportedResolution.success) {
         expect(unsupportedResolution.error.message).toContain("720p, 1080p");
@@ -1541,10 +1877,12 @@ describe("model tool arguments", () => {
           "If the user required this resolution, explain the model limit and ask before changing it.",
         );
       }
-      expect(await wrappedSchema.validate?.({
-        ...requestWithResolution,
-        input: { ...requestWithResolution.input, resolution: "720p" },
-      })).toMatchObject({ success: true });
+      expect(
+        await wrappedSchema.validate?.({
+          ...requestWithResolution,
+          input: { ...requestWithResolution.input, resolution: "720p" },
+        }),
+      ).toMatchObject({ success: true });
     }
     const nativeVideo = nativeVideoTools.tools?.["generate_video"];
     expect(nativeVideo).toBeDefined();
@@ -1565,26 +1903,41 @@ describe("model tool arguments", () => {
       if (retired && !retired.success) {
         expect(retired.error.message).toContain("Sora 2 Pro was retired");
       }
-      expect(await videoSchema.validate?.({
+      expect(
+        await videoSchema.validate?.({
+          ...request,
+          model: VideoGenModelId.WAN_2_7_T2V,
+          resolution: "480p",
+        }),
+      ).toMatchObject({ success: false });
+      const imageModel = {
         ...request,
-        model: VideoGenModelId.WAN_2_7_T2V,
-        resolution: "480p",
-      })).toMatchObject({ success: false });
-      const imageModel = { ...request, model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED };
-      expect(await videoSchema.validate?.(imageModel)).toMatchObject({ success: false });
-      expect(await videoSchema.validate?.({
-        ...imageModel,
-        targetResolution: "720p",
-        firstFrame: { url: "https://example.test/frame.png" },
-      })).toMatchObject({ success: true });
-      expect(await videoSchema.validate?.({
-        ...imageModel,
-        frameReferences: [{ url: "https://example.test/end.png", role: "last" }],
-      })).toMatchObject({ success: false });
-      expect(await videoSchema.validate?.({
-        ...imageModel,
-        inputMediaUrl: "https://example.test/frame.png",
-      })).toMatchObject({ success: true });
+        model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
+      };
+      expect(await videoSchema.validate?.(imageModel)).toMatchObject({
+        success: false,
+      });
+      expect(
+        await videoSchema.validate?.({
+          ...imageModel,
+          targetResolution: "720p",
+          firstFrame: { url: "https://example.test/frame.png" },
+        }),
+      ).toMatchObject({ success: true });
+      expect(
+        await videoSchema.validate?.({
+          ...imageModel,
+          frameReferences: [
+            { url: "https://example.test/end.png", role: "last" },
+          ],
+        }),
+      ).toMatchObject({ success: false });
+      expect(
+        await videoSchema.validate?.({
+          ...imageModel,
+          inputMediaUrl: "https://example.test/frame.png",
+        }),
+      ).toMatchObject({ success: true });
       const malformed = await videoSchema.validate?.({
         input: request,
         model: "wan-3-0-uncensored",
@@ -1599,7 +1952,9 @@ describe("model tool arguments", () => {
         );
         expect(malformed.error.message).toContain("Use duration in seconds");
       }
-      expect(await videoSchema.validate?.({ ...request, duration: 5 })).toMatchObject({
+      expect(
+        await videoSchema.validate?.({ ...request, duration: 5 }),
+      ).toMatchObject({
         success: true,
       });
     }
@@ -1656,7 +2011,9 @@ describe("model tool arguments", () => {
       input: '{"code":"print(1)" unrelated',
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues.map((issue) => issue.message).join("\n")).toContain(
+    expect(
+      result.error?.issues.map((issue) => issue.message).join("\n"),
+    ).toContain(
       `Escape quotes and line breaks inside code. Example: ${JSON.stringify(example)}.`,
     );
     expect(argumentsSchema.safeParse(example).success).toBe(true);
@@ -1745,7 +2102,9 @@ describe("model tool arguments", () => {
     expect(result.systemPrompt).toContain(
       "Use a favorite ID returned by favorites.",
     );
-    expect(result.systemPrompt).toContain("A run without name always starts new.");
+    expect(result.systemPrompt).toContain(
+      "A run without name always starts new.",
+    );
     expect(result.systemPrompt).toContain(
       "Use the local tool name exactly as listed, without an instance prefix. Omit instanceId.",
     );
@@ -1769,32 +2128,46 @@ describe("model tool arguments", () => {
     });
     // Every unnamed run starts new, so fresh asks for what happens anyway.
     expect(unnamedFresh).toMatchObject({ success: true });
-    const namedInput = { ...input, name: "fixture-session", favoriteId: "fixture" };
+    const namedInput = {
+      ...input,
+      name: "fixture-session",
+      favoriteId: "fixture",
+    };
     const namedIncognito = await schema.validate?.({
       toolName: "ai-run",
       input: namedInput,
     });
     expect(namedIncognito).toMatchObject({ success: false });
     if (namedIncognito?.success === false) {
-      expect(namedIncognito.error.message).toContain("To keep the requested placement, omit name and fresh.");
+      expect(namedIncognito.error.message).toContain(
+        "To keep the requested placement, omit name and fresh.",
+      );
     }
     const namedBackground = {
       ...namedInput,
       rootFolderId: DefaultFolderId.BACKGROUND,
     };
-    expect(await schema.validate?.({
-      toolName: "ai-run",
-      input: namedBackground,
-    })).toMatchObject({ success: true });
-    expect(await modelTargetIssues("ai-run", namedBackground, user, "model", {
-      user,
-      locale: defaultLocale,
-      platform: Platform.AI,
-      toolExecutionContext: {
-        ...rootlessToolExecutionContext(),
-        rootFolderId: DefaultFolderId.INCOGNITO,
-      },
-    })).toEqual([expect.stringContaining("Named ai-run sessions are unavailable in this conversation.")]);
+    expect(
+      await schema.validate?.({
+        toolName: "ai-run",
+        input: namedBackground,
+      }),
+    ).toMatchObject({ success: true });
+    expect(
+      await modelTargetIssues("ai-run", namedBackground, user, "model", {
+        user,
+        locale: defaultLocale,
+        platform: Platform.AI,
+        toolExecutionContext: {
+          ...rootlessToolExecutionContext(),
+          rootFolderId: DefaultFolderId.INCOGNITO,
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining(
+        "Named ai-run sessions are unavailable in this conversation.",
+      ),
+    ]);
     for (const modelSource of [
       { skill: "fixture" },
       { favoriteId: "fixture" },
@@ -2174,7 +2547,11 @@ describe("model tool arguments", () => {
     expect(
       await modelTargetIssues(
         "cortex-edit",
-        { path: "/documents/notes/plan.md", find: "Draft", newContent: "Final" },
+        {
+          path: "/documents/notes/plan.md",
+          find: "Draft",
+          newContent: "Final",
+        },
         user,
       ),
     ).toEqual([]);
@@ -2211,6 +2588,7 @@ describe("model tool arguments", () => {
     expect(tools.systemPrompt).toContain(
       `The selected image model (${ImageGenModelId.CHROMA}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
     );
+    expect(tools.systemPrompt).not.toContain("to edit that image");
     const discoveryTools = await loadTools({
       requestedTools: ["tool-help"],
       locale,
@@ -2245,18 +2623,24 @@ describe("model tool arguments", () => {
         expect(result.error.message).toContain("approve");
       }
     }
-    expect(await modelTargetIssues(
-      IMAGE_GEN_ALIAS,
-      { ...input, model: ImageGenModelId.CHROMA },
-      user,
-    )).toEqual([expect.stringContaining(ImageGenModelId.CHROMA)]);
-    expect(await wrappedSchema.validate?.({
-      toolName: IMAGE_GEN_ALIAS,
-      input: { ...input, model: ImageGenModelId.FLUX_2_PRO },
-    })).toMatchObject({ success: true });
-    expect(await nativeSchema.validate?.({
-      prompt: input.prompt,
-    })).toMatchObject({ success: true });
+    expect(
+      await modelTargetIssues(
+        IMAGE_GEN_ALIAS,
+        { ...input, model: ImageGenModelId.CHROMA },
+        user,
+      ),
+    ).toEqual([expect.stringContaining(ImageGenModelId.CHROMA)]);
+    expect(
+      await wrappedSchema.validate?.({
+        toolName: IMAGE_GEN_ALIAS,
+        input: { ...input, model: ImageGenModelId.FLUX_2_PRO },
+      }),
+    ).toMatchObject({ success: true });
+    expect(
+      await nativeSchema.validate?.({
+        prompt: input.prompt,
+      }),
+    ).toMatchObject({ success: true });
     const limit = getImagePromptLimit(ImageGenModelId.CHROMA, false);
     const longPrompt = { prompt: "x".repeat(limit + 1) };
     for (const [schema, args] of [
@@ -2269,9 +2653,11 @@ describe("model tool arguments", () => {
         expect(result.error.message).toContain("takes prompts up to");
       }
     }
-    expect(await nativeSchema.validate?.({
-      prompt: "x".repeat(limit),
-    })).toMatchObject({ success: true });
+    expect(
+      await nativeSchema.validate?.({
+        prompt: "x".repeat(limit),
+      }),
+    ).toMatchObject({ success: true });
   });
 
   it("checks the filter-selected image model for references and prompt length", async () => {
@@ -2314,7 +2700,9 @@ describe("model tool arguments", () => {
         inputMediaUrl: "https://example.test/fixture.png",
       };
       const overLimit = {
-        prompt: "x".repeat(getImagePromptLimit(ImageGenModelId.CHROMA, false) + 1),
+        prompt: "x".repeat(
+          getImagePromptLimit(ImageGenModelId.CHROMA, false) + 1,
+        ),
       };
       for (const [schema, args] of [
         [nativeSchema, input],
@@ -2329,10 +2717,12 @@ describe("model tool arguments", () => {
         success: false,
         error: { message: expect.stringContaining("takes prompts up to") },
       });
-      expect(await wrappedSchema.validate?.({
-        toolName: IMAGE_GEN_ALIAS,
-        input: { ...input, model: ImageGenModelId.FLUX_2_PRO },
-      })).toMatchObject({ success: true });
+      expect(
+        await wrappedSchema.validate?.({
+          toolName: IMAGE_GEN_ALIAS,
+          input: { ...input, model: ImageGenModelId.FLUX_2_PRO },
+        }),
+      ).toMatchObject({ success: true });
     } finally {
       select.mockRestore();
     }
@@ -2349,12 +2739,12 @@ describe("model tool arguments", () => {
       toolInputToJsonSchema(schema),
       schema,
     );
-    expect(validator.safeParse({
-      input: '{"prompt":"unfinished fixture',
-      inputMediaUrl: "https://example.test/fixture.png",
-    }).error?.message).toContain(
-      "Send the complete prompt as prompt alongside inputMediaUrl",
-    );
+    expect(
+      validator.safeParse({
+        input: '{"prompt":"unfinished fixture',
+        inputMediaUrl: "https://example.test/fixture.png",
+      }).error?.message,
+    ).toContain("Send the complete prompt as prompt alongside inputMediaUrl");
     const result = validator.safeParse({
       prompt: "A paper kite",
       tryAgain: true,
@@ -2367,9 +2757,9 @@ describe("model tool arguments", () => {
       "Omit result. The tool returns its result after the call",
     );
     expect(
-      validator.safeParse({ prompt: "Offline fixture", nsfw: true }).error?.message,
+      validator.safeParse({ prompt: "Offline fixture", nsfw: true }).error
+        ?.message,
     ).toContain("Omit nsfw. The selected image model and the user's consent");
-
   });
 
   it.each(["input", "toolParams"])(
@@ -2392,31 +2782,36 @@ describe("model tool arguments", () => {
     },
   );
 
-  it.each(["toolName2", "toolname"])("keeps lookup names separate when the model uses %s", async (extraName) => {
-    const user: JwtPrivatePayloadType = {
-      isPublic: false,
-      id: crypto.randomUUID(),
-      leadId: crypto.randomUUID(),
-      roles: [UserPermissionRole.CUSTOMER],
-    };
-    expect(
-      await modelTargetIssues(
-        "tool-help",
-        { toolName: "cortex-read", [extraName]: "cortex-list" },
-        user,
-      ),
-    ).toEqual([
-      expect.stringContaining(
-        "Send one toolName per lookup. Call tool-help separately for each exact name",
-      ),
-    ]);
-  });
+  it.each(["toolName2", "toolname"])(
+    "keeps lookup names separate when the model uses %s",
+    async (extraName) => {
+      const user: JwtPrivatePayloadType = {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      };
+      expect(
+        await modelTargetIssues(
+          "tool-help",
+          { toolName: "cortex-read", [extraName]: "cortex-list" },
+          user,
+        ),
+      ).toEqual([
+        expect.stringContaining(
+          "Send one toolName per lookup. Call tool-help separately for each exact name",
+        ),
+      ]);
+    },
+  );
 
   it("points a URL-only dispatch to the missing target without guessing it", () => {
     expect(
-      argumentsSchema.safeParse({ input: { url: "https://example.test/" } }).error
-        ?.message,
-    ).toContain("Keep url inside input and put the exact tool name from the catalog in the outer toolName");
+      argumentsSchema.safeParse({ input: { url: "https://example.test/" } })
+        .error?.message,
+    ).toContain(
+      "Keep url inside input and put the exact tool name from the catalog in the outer toolName",
+    );
   });
 
   it("keeps a native contact request with nested fields invalid", () => {
@@ -2425,7 +2820,10 @@ describe("model tool arguments", () => {
       category: z.string(),
       message: z.string(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const result = validator.safeParse({
       input: { category: "support", message: "Example support request" },
     });
@@ -2540,14 +2938,23 @@ describe("model tool arguments", () => {
       description: z.string().optional(),
       userRequested: z.boolean().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const input = {
       title: "Trip plans",
       description: "Comparing overnight trains.",
     };
-    expect(validator.safeParse({ ...input, threadTitleChanged: true }).error?.message)
-      .toContain("Omit threadTitleChanged. Use title and description to rename the conversation");
-    expect(validator.safeParse({ ...input, userRequested: true }).success).toBe(true);
+    expect(
+      validator.safeParse({ ...input, threadTitleChanged: true }).error
+        ?.message,
+    ).toContain(
+      "Omit threadTitleChanged. Use title and description to rename the conversation",
+    );
+    expect(validator.safeParse({ ...input, userRequested: true }).success).toBe(
+      true,
+    );
   });
 
   it("gives a brief-preview correction before dispatching an overlong thread rename", async () => {
@@ -2559,14 +2966,24 @@ describe("model tool arguments", () => {
     };
     const title = "Fixture title";
     const description = "x".repeat(1001);
-    expect(await modelTargetIssues("rename-thread", { title, description }, user)).toEqual([
+    expect(
+      await modelTargetIssues("rename-thread", { title, description }, user),
+    ).toEqual([
       "input.description: Write a short thread preview of at most 1000 characters. Omit description if you are only changing the title.",
     ]);
-    expect(await modelTargetIssues("rename-thread", { title }, user)).toEqual([]);
-    expect(await modelTargetIssues("rename-thread", {
-      title,
-      description: description.slice(0, -1),
-    }, user)).toEqual([]);
+    expect(await modelTargetIssues("rename-thread", { title }, user)).toEqual(
+      [],
+    );
+    expect(
+      await modelTargetIssues(
+        "rename-thread",
+        {
+          title,
+          description: description.slice(0, -1),
+        },
+        user,
+      ),
+    ).toEqual([]);
   });
 
   it("explains the folder field when a chat-list alias is not a known root", async () => {
@@ -2577,8 +2994,14 @@ describe("model tool arguments", () => {
       roles: [UserRole.CUSTOMER],
     };
     const folderId = crypto.randomUUID();
-    const issues = await modelTargetIssues("agent-chat-threads", { folderId, limit: 10 }, user);
-    expect(issues.join(" ")).toContain("Use subFolderId for the exact ID of a saved folder");
+    const issues = await modelTargetIssues(
+      "agent-chat-threads",
+      { folderId, limit: 10 },
+      user,
+    );
+    expect(issues.join(" ")).toContain(
+      "Use subFolderId for the exact ID of a saved folder",
+    );
     expect(issues.join(" ")).not.toContain(folderId);
   });
 
@@ -2588,14 +3011,26 @@ describe("model tool arguments", () => {
       startLine: z.number().optional(),
       maxLines: z.number().optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const path = "/documents/notes/plan.md";
-    expect(validator.safeParse({ path, find: "draft", replace: "final" }).error?.message)
-      .toContain("To replace text, call cortex-edit with path, find and replace.");
-    expect(validator.safeParse({ path, find: "draft", maxLines: 5 }).error?.message)
-      .toContain("Omit find. To locate text, call cortex-search with query if that tool is available.");
+    expect(
+      validator.safeParse({ path, find: "draft", replace: "final" }).error
+        ?.message,
+    ).toContain(
+      "To replace text, call cortex-edit with path, find and replace.",
+    );
+    expect(
+      validator.safeParse({ path, find: "draft", maxLines: 5 }).error?.message,
+    ).toContain(
+      "Omit find. To locate text, call cortex-search with query if that tool is available.",
+    );
     expect(validator.safeParse({ path, maxLines: 5 }).success).toBe(true);
-    expect(validator.safeParse({ path, startLine: 3, maxLines: 5 }).success).toBe(true);
+    expect(
+      validator.safeParse({ path, startLine: 3, maxLines: 5 }).success,
+    ).toBe(true);
   });
 
   it("points malformed video reference fields to the supported duration and frame roles", () => {
@@ -2632,9 +3067,14 @@ describe("model tool arguments", () => {
     const schema = z.object({
       prompt: z.string(),
       duration: z.number().optional(),
-      frameReferences: z.array(z.object({ url: z.string(), role: z.string() })).optional(),
+      frameReferences: z
+        .array(z.object({ url: z.string(), role: z.string() }))
+        .optional(),
     });
-    const validator = rawToolArgumentSchema(toolInputToJsonSchema(schema), schema);
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(schema),
+      schema,
+    );
     const sourceVideoUrl = "https://example.test/clip.mp4";
     const input = {
       prompt: "Extend the clip",
@@ -2777,7 +3217,10 @@ describe("model tool arguments", () => {
     expect(normalizeExecuteToolArgs(request)).toEqual(repaired);
     const remote = { ...request, instanceId: "fixture-peer" };
     expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
-    const conflict = { ...request, input: { ...request.input, prompt: "A harbor" } };
+    const conflict = {
+      ...request,
+      input: { ...request.input, prompt: "A harbor" },
+    };
     expect(normalizeExecuteToolArgs(conflict)).toEqual(conflict);
   });
 
@@ -2877,7 +3320,10 @@ describe("model tool arguments", () => {
 
   it("keeps a text used as a field name out of the log (prod 7EKdNcoh)", () => {
     const story = "Anna opened the door.\n\nNobody was there. ".repeat(20);
-    const raw = { toolName: "run_code", input: { code: "1 + 1", [story]: "2 + 2" } };
+    const raw = {
+      toolName: "run_code",
+      input: { code: "1 + 1", [story]: "2 + 2" },
+    };
     const name = `[text as field name, ${story.length} chars]`;
     expect(toolArgsForLog(raw)).toEqual({
       toolName: "run_code",
@@ -2953,7 +3399,7 @@ describe("model tool arguments", () => {
 
     const looseRunCode = {
       toolName: "run_code",
-      input: '{"code": "import re\nprint(re.findall(r\'\\d+\', \'a1\'))"',
+      input: "{\"code\": \"import re\nprint(re.findall(r'\\d+', 'a1'))\"",
     };
     expect(normalizeExecuteToolArgs(looseRunCode)).toEqual({
       toolName: "run_code",
@@ -3019,9 +3465,15 @@ describe("model tool arguments", () => {
           { path, startLine: 3, endLine: 5, newContent: "Fixture text" },
           scope,
         )[0],
-      ).toContain("call cortex-edit with path, startLine, endLine, and newContent");
+      ).toContain(
+        "call cortex-edit with path, startLine, endLine, and newContent",
+      );
       expect(
-        unknownToolFields(searchSchema, { path, startLine: 3, maxLines: 5 }, scope)[0],
+        unknownToolFields(
+          searchSchema,
+          { path, startLine: 3, maxLines: 5 },
+          scope,
+        )[0],
       ).toContain("call cortex-read with path, startLine, and maxLines");
       expect(
         unknownToolFields(

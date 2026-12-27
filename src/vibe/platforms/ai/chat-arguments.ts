@@ -246,7 +246,12 @@ export async function resolveChatMedia(
   return {
     input: { ...input, frameReferences: resolved },
     issues: resolved.some(isBareFrame)
-      ? [{ field: "frameReferences", message: filesHint("image", files) }]
+      ? [
+          {
+            field: "frameReferences",
+            message: `${filesHint("image", files)}${files.length === 0 ? " If the video model accepts a prompt alone, leave frameReferences out for a new video." : ""}`,
+          },
+        ]
       : [],
   };
 }

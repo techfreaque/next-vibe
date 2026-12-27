@@ -685,10 +685,7 @@ export function createToolFromEndpoint(
       !(input instanceof Date)
         ? toolsTakingFields(offeredTargets, input, context.user)
         : [];
-    if (
-      fitting.length > 0 &&
-      !fitting.includes(getPreferredName(targetName))
-    ) {
+    if (fitting.length > 0 && !fitting.includes(getPreferredName(targetName))) {
       ctx.addIssue({
         code: "custom",
         path: ["input"],
@@ -2464,7 +2461,9 @@ function buildToolCatalog(
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         `Keep prompt concise and within the selected image model's character limit.${shortPromptCaps ? ` ${shortPromptCaps}` : ""} If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.`,
-        "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
+        // Not with a text-only model selected: the invitation to edit
+        // outweighed the notice above that it takes no reference.
+        `A refusal result or empty imageUrl means no image was created.${textOnlyImageModelId ? "" : " Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image."}`,
         "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link. Image editing accepts only one reference image in inputMediaUrl.",
         `${textOnlyModels.length > 0 ? `These image models take text only, so never send them inputMediaUrl: ${textOnlyModels.join(", ")}.` : "Some image models take text only."} If the model in use is one of them, ask the user to approve a compatible model before submitting the edit.`,
         "Each call submits a new generation request. Omit tryAgain. Describe what to avoid in prompt.",

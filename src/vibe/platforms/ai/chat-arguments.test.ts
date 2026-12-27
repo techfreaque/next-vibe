@@ -172,6 +172,18 @@ describe("media a tool call left out or misnamed", () => {
       ],
     });
     expect(issues[0]?.field).toBe("frameReferences");
+    // Prod EhLzeJ_j: a start frame made up in a chat without any picture.
+    const none = await resolveChatMedia(
+      "generate_video",
+      {
+        prompt: "run",
+        frameReferences: [
+          { url: "https://example.com/start.jpg", role: "first" },
+        ],
+      },
+      lists(),
+    );
+    expect(none.issues[0]?.message).toContain("leave frameReferences out");
   });
 });
 

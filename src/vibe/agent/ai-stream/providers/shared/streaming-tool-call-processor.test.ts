@@ -64,7 +64,14 @@ it("cancels the upstream SSE read and skips the empty-stream retry when the cons
   const resend = mock(async () => new Response(null));
   const upstream = new Response(new ReadableStream<Uint8Array>({ cancel }));
   const stream = await processStreamingResponseWithToolCalls(
-    upstream, logger, "UncensoredAI", true, undefined, true, undefined, undefined,
+    upstream,
+    logger,
+    "UncensoredAI",
+    true,
+    undefined,
+    true,
+    undefined,
+    undefined,
     { resend },
   );
   await stream.body?.cancel("consumer stopped");
@@ -112,18 +119,29 @@ it("completes at DONE even when the supplier leaves its response body open", asy
 
 it("ends at DONE after a supplier error and preserves the reported usage", async () => {
   const cancel = mock(() => undefined);
-  const response = new Response(new ReadableStream<Uint8Array>({
-    start(controller): void {
-      controller.enqueue(new TextEncoder().encode([
-        'data: {"error":\rdata: {"message":"Provider unavailable","code":"server_error"}}',
-        'data: {"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":1,"total_tokens":5}}',
-        "data: [DONE]",
-        "",
-      ].join("\r\r")));
-    },
-    cancel,
-  }));
-  const processed = await processStreamingResponseWithToolCalls(response, logger, "UncensoredAI", true);
+  const response = new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller): void {
+        controller.enqueue(
+          new TextEncoder().encode(
+            [
+              'data: {"error":\rdata: {"message":"Provider unavailable","code":"server_error"}}',
+              'data: {"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":1,"total_tokens":5}}',
+              "data: [DONE]",
+              "",
+            ].join("\r\r"),
+          ),
+        );
+      },
+      cancel,
+    }),
+  );
+  const processed = await processStreamingResponseWithToolCalls(
+    response,
+    logger,
+    "UncensoredAI",
+    true,
+  );
   const output = await processed.text();
 
   expect(output).toContain("Provider unavailable");
@@ -146,15 +164,16 @@ it("keeps an empty attempt unrecovered when its replacement sends partial text a
     undefined,
     undefined,
     {
-      resend: async () => new Response(
-        'data: {"id":"fixture-partial-replacement","choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n',
-        {
-          headers: {
-            "content-type": "text/event-stream",
-            "x-request-id": "fixture-partial-proxy",
+      resend: async () =>
+        new Response(
+          'data: {"id":"fixture-partial-replacement","choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n',
+          {
+            headers: {
+              "content-type": "text/event-stream",
+              "x-request-id": "fixture-partial-proxy",
+            },
           },
-        },
-      ),
+        ),
     },
   );
 
@@ -331,7 +350,7 @@ describe("generateToolSystemPrompt", () => {
     expect(promptFor("cortex-write")).not.toContain("generate_image");
   });
 
-  it("shows one reference in the right place for each image tool form", () => {
+  it("shows a new picture as the example and states the one-reference rule", () => {
     const native = promptFor("generate_image");
     const wrapped = promptFor("execute-tool");
     const unrelated = promptFor("cortex-write");
@@ -340,11 +359,13 @@ describe("generateToolSystemPrompt", () => {
     expect(native).toContain(guidance);
     expect(wrapped).toContain(guidance);
     expect(unrelated).not.toContain(guidance);
+    // A model copies what the example shows, a made-up link included.
+    expect(`${native}${wrapped}`).not.toContain("example.com/photo");
     expect(native).toContain(
-      '{"name":"generate_image","arguments":{"prompt":"Restore the faded colors in the photograph.","inputMediaUrl":"https://example.com/photo.jpg"}}',
+      '{"name":"generate_image","arguments":{"prompt":"A goldfinch on a garden fence"}}',
     );
     expect(wrapped).toContain(
-      '{"name":"execute-tool","arguments":{"toolName":"generate_image","input":{"prompt":"Restore the faded colors in the photograph.","inputMediaUrl":"https://example.com/photo.jpg"}}}',
+      '{"name":"execute-tool","arguments":{"toolName":"generate_image","input":{"prompt":"A goldfinch on a garden fence"}}}',
     );
   });
 });
@@ -395,8 +416,15 @@ describe("echoed tool results", () => {
       });
     });
     const out = await processStreamingResponseWithToolCalls(
-      upstream([RESULT], "stop"), streamLogger, "UncensoredAI", true,
-      undefined, true, undefined, undefined, { resend },
+      upstream([RESULT], "stop"),
+      streamLogger,
+      "UncensoredAI",
+      true,
+      undefined,
+      true,
+      undefined,
+      undefined,
+      { resend },
     );
     const text = await out.text();
 
@@ -427,8 +455,15 @@ describe("echoed tool results", () => {
       });
     });
     const out = await processStreamingResponseWithToolCalls(
-      upstream([RESULT], "stop"), { ...logger, warn }, "UncensoredAI", true,
-      undefined, true, undefined, undefined, { resend },
+      upstream([RESULT], "stop"),
+      { ...logger, warn },
+      "UncensoredAI",
+      true,
+      undefined,
+      true,
+      undefined,
+      undefined,
+      { resend },
     );
     const text = await out.text();
 
@@ -451,8 +486,15 @@ describe("echoed tool results", () => {
   it("keeps the answer without a re-send when text follows the echo", async () => {
     const resend = mock(async () => new Response(null));
     const out = await processStreamingResponseWithToolCalls(
-      upstream([RESULT, "Done."], "stop"), logger, "UncensoredAI", true,
-      undefined, true, undefined, undefined, { resend },
+      upstream([RESULT, "Done."], "stop"),
+      logger,
+      "UncensoredAI",
+      true,
+      undefined,
+      true,
+      undefined,
+      undefined,
+      { resend },
     );
     expect(await out.text()).toContain('"content":"Done."');
     expect(resend).not.toHaveBeenCalled();
@@ -488,11 +530,12 @@ describe("echoed tool results", () => {
 describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () => {
   it("carries the logged response id on a synthetic incomplete-stream error", async () => {
     const responseId = "fixture-incomplete-sse-response";
-    const send = mock(async () =>
-      new Response(
-        `data: ${JSON.stringify({ id: responseId, model: "fixture" })}\n\n`,
-        { headers: { "content-type": "text/event-stream" } },
-      ),
+    const send = mock(
+      async () =>
+        new Response(
+          `data: ${JSON.stringify({ id: responseId, model: "fixture" })}\n\n`,
+          { headers: { "content-type": "text/event-stream" } },
+        ),
     );
     const provider = createUncensoredAI(
       logger,
@@ -532,8 +575,15 @@ describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () =
   it("re-sends once and marks the cut text for replacement when the consumer allows it", async () => {
     const resend = mock(replacement);
     const out = await processStreamingResponseWithToolCalls(
-      cutStream(), logger, "UncensoredAI", true, undefined, true, undefined,
-      undefined, { resend, replaceVisible: true },
+      cutStream(),
+      logger,
+      "UncensoredAI",
+      true,
+      undefined,
+      true,
+      undefined,
+      undefined,
+      { resend, replaceVisible: true },
     );
     const text = await out.text();
 
@@ -548,8 +598,15 @@ describe("connection closed mid-answer (prod lpitc5DpkV0qd6eI 2026-12-18)", () =
   it("keeps the incomplete-stream error without the replace marker consent", async () => {
     const resend = mock(replacement);
     const out = await processStreamingResponseWithToolCalls(
-      cutStream(), logger, "UncensoredAI", true, undefined, true, undefined,
-      undefined, { resend },
+      cutStream(),
+      logger,
+      "UncensoredAI",
+      true,
+      undefined,
+      true,
+      undefined,
+      undefined,
+      { resend },
     );
     const text = await out.text();
 
@@ -764,11 +821,18 @@ describe("processStreamingResponseWithToolCalls", () => {
         start(controller): void {
           const frames = [
             { id, choices: [{ index: 0, delta: { content: "Partial" } }] },
-            { error: { code: "response_budget_exhausted", message: "Output budget exhausted" } },
+            {
+              error: {
+                code: "response_budget_exhausted",
+                message: "Output budget exhausted",
+              },
+            },
           ];
           controller.enqueue(
             new TextEncoder().encode(
-              frames.map((frame) => `data: ${JSON.stringify(frame)}\n\n`).join(""),
+              frames
+                .map((frame) => `data: ${JSON.stringify(frame)}\n\n`)
+                .join(""),
             ),
           );
         },
@@ -783,8 +847,12 @@ describe("processStreamingResponseWithToolCalls", () => {
     );
     const reader = processed.body?.getReader();
     try {
-      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain("Partial");
-      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain("response_budget_exhausted");
+      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain(
+        "Partial",
+      );
+      expect(new TextDecoder().decode((await reader?.read())?.value)).toContain(
+        "response_budget_exhausted",
+      );
       expect(isProviderRequestFailureLogged(id)).toBe(true);
       expect(error).toHaveBeenCalledTimes(1);
       expect(error).toHaveBeenCalledWith(
@@ -805,7 +873,7 @@ describe("processStreamingResponseWithToolCalls", () => {
     const error = mock(() => undefined);
     const response = new Response(
       'data: {"choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n' +
-      'data: {"error":{"code":"insufficient_credit_authorization","message":"Account authorization refused."}}\n\n',
+        'data: {"error":{"code":"insufficient_credit_authorization","message":"Account authorization refused."}}\n\n',
     );
     const processed = await processStreamingResponseWithToolCalls(
       response,
@@ -820,7 +888,9 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
       "[GabAI] Upstream refused the stream credit authorization",
-      expect.objectContaining({ upstreamErrorCode: "insufficient_credit_authorization" }),
+      expect.objectContaining({
+        upstreamErrorCode: "insufficient_credit_authorization",
+      }),
     );
   });
 
@@ -933,10 +1003,13 @@ describe("processStreamingResponseWithToolCalls", () => {
   it("records the provider receipt for a malformed block beside a valid call", async () => {
     const error = mock(() => undefined);
     const result = await run(
-      upstream([
-        '<tool_calls>[{"arguments":{"q":"fixture"},"dangling"}]</tool_calls>',
-        '<tool_calls>[{"name":"lookup","arguments":{"q":"valid"}}]</tool_calls>',
-      ], "stop"),
+      upstream(
+        [
+          '<tool_calls>[{"arguments":{"q":"fixture"},"dangling"}]</tool_calls>',
+          '<tool_calls>[{"name":"lookup","arguments":{"q":"valid"}}]</tool_calls>',
+        ],
+        "stop",
+      ),
       true,
       { ...logger, error },
     );
@@ -1026,7 +1099,10 @@ describe("processStreamingResponseWithToolCalls", () => {
     const warn = mock(() => undefined);
     const error = mock(() => undefined);
     const output = await run(
-      upstream(["Answer.\n", "<tool_calls>\n", "[ ]", "\n</tool_calls>"], "stop"),
+      upstream(
+        ["Answer.\n", "<tool_calls>\n", "[ ]", "\n</tool_calls>"],
+        "stop",
+      ),
       true,
       { ...logger, warn, error },
       [{ type: "function", function: { name: "execute-tool" } }],
@@ -1050,7 +1126,10 @@ describe("processStreamingResponseWithToolCalls", () => {
     expect(output.toolCalls).toEqual([]);
     expect(warn).toHaveBeenCalledWith(
       "[test] Tool-call markup did not parse",
-      expect.objectContaining({ finishReason: "tool_calls", markupBodyShape: "[]" }),
+      expect.objectContaining({
+        finishReason: "tool_calls",
+        markupBodyShape: "[]",
+      }),
     );
   });
 
@@ -1364,8 +1443,14 @@ describe("processStreamingResponseWithToolCalls", () => {
     });
     // More than brackets after the arguments: back to the model as invalid input.
     expect(
-      unfinishedToolCall('<tool_calls>[{"name": "lookup", "arguments": {"q": 1}, "x": {}}'),
-    ).toMatchObject({ name: "lookup", arguments: {}, rawArguments: '{"q": 1}, "x": {}}' });
+      unfinishedToolCall(
+        '<tool_calls>[{"name": "lookup", "arguments": {"q": 1}, "x": {}}',
+      ),
+    ).toMatchObject({
+      name: "lookup",
+      arguments: {},
+      rawArguments: '{"q": 1}, "x": {}}',
+    });
   });
 
   it("keeps nameless unfinished markup out of the call list", () => {
@@ -1517,87 +1602,93 @@ describe("response shape of a reasoning-only step (prod 2026-12-14 H4g9I5BKynq7W
     { finishReason: "stop", upstreamToolCallChunks: 0 },
     { finishReason: "tool_calls", upstreamToolCallChunks: 0 },
     { finishReason: "tool_calls", upstreamToolCallChunks: 1 },
-  ])("records the output shape for a Venice $finishReason finish with $upstreamToolCallChunks native tool chunks", async ({ finishReason, upstreamToolCallChunks }) => {
-    const lines = [
-      {
-        id: "x",
-        choices: [
-          { index: 0, delta: { reasoning_content: "fixture reasoning" } },
-        ],
-      },
-      { id: "x", choices: [{ index: 0, delta: { content: "\n\n" } }] },
-      // A field we do not read is named in the shape, never its value.
-      { id: "x", choices: [{ index: 0, delta: { refusal_note: "x" } }] },
-      ...(upstreamToolCallChunks > 0
-        ? [{ id: "x", choices: [{ index: 0, delta: { tool_calls: [{}] } }] }]
-        : []),
-      { id: "x", choices: [{ index: 0, delta: {}, finish_reason: finishReason }] },
-      {
-        id: "x",
-        choices: [],
-        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
-        cost: { usd: 0.0001 },
-      },
-    ];
-    const send = mock(() =>
-      Promise.resolve(
-        new Response(
-          `${lines.map((line) => `data: ${JSON.stringify(line)}\n\n`).join("")}data: [DONE]\n\n`,
-          {
-            headers: {
-              "Content-Type": "text/event-stream",
-              "x-request-id": "fixture-venice-receipt",
-              "cf-ray": "fixture-venice-edge",
-              date: "Wed, 01 Jan 2025 12:00:00 GMT",
+  ])(
+    "records the output shape for a Venice $finishReason finish with $upstreamToolCallChunks native tool chunks",
+    async ({ finishReason, upstreamToolCallChunks }) => {
+      const lines = [
+        {
+          id: "x",
+          choices: [
+            { index: 0, delta: { reasoning_content: "fixture reasoning" } },
+          ],
+        },
+        { id: "x", choices: [{ index: 0, delta: { content: "\n\n" } }] },
+        // A field we do not read is named in the shape, never its value.
+        { id: "x", choices: [{ index: 0, delta: { refusal_note: "x" } }] },
+        ...(upstreamToolCallChunks > 0
+          ? [{ id: "x", choices: [{ index: 0, delta: { tool_calls: [{}] } }] }]
+          : []),
+        {
+          id: "x",
+          choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
+        },
+        {
+          id: "x",
+          choices: [],
+          usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+          cost: { usd: 0.0001 },
+        },
+      ];
+      const send = mock(() =>
+        Promise.resolve(
+          new Response(
+            `${lines.map((line) => `data: ${JSON.stringify(line)}\n\n`).join("")}data: [DONE]\n\n`,
+            {
+              headers: {
+                "Content-Type": "text/event-stream",
+                "x-request-id": "fixture-venice-receipt",
+                "cf-ray": "fixture-venice-edge",
+                date: "Wed, 01 Jan 2025 12:00:00 GMT",
+              },
             },
-          },
+          ),
         ),
-      ),
-    );
-    const provider = createPromptEngineeredProvider(
-      logger,
-      Object.assign(send, { preconnect: fetch.preconnect }),
-      {
-        label: "Venice.ai",
-        provider: "venice-ai",
-        apiKey: "fixture",
-        logTag: "fixture",
-        url: () => "https://provider.invalid/chat/completions",
-        waitForUsage: true,
-        upstreamCostProvider: ApiProvider.VENICE_AI,
-      },
-    );
-    const result = streamText({
-      model: provider.compatibleChat("fixture-model"),
-      prompt: "offline fixture",
-    });
-    expect((await result.text).trim()).toBe("");
-    const metadata = await result.providerMetadata;
-    expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toEqual({
-      reasoningFieldChars: 17,
-      contentChars: 2,
-      visibleChars: 2,
-      whitespaceOnlyContent: true,
-      inlineThinkOpenTags: 0,
-      inlineThinkCloseTags: 0,
-      toolMarkupDetected: false,
-      toolCallCount: 0,
-      echoedToolResults: 0,
-      finishReason,
-      requestToolResultCount: 0,
-      requestUserMessageCount: 1,
-      requestLastRole: "user",
-      wireLastRole: "user",
-      wireLastConversationRole: "user",
-      wireTrailingSystemMessageCount: 0,
-      requestToolsEnabled: false,
-      providerRequestId: "fixture-venice-receipt",
-      providerEdgeRequestId: "fixture-venice-edge",
-      providerResponseDate: "2025-01-01T12:00:00.000Z",
-      upstreamToolCallChunks,
-      unreadDeltaFields: "refusal_note",
-    });
-  });
+      );
+      const provider = createPromptEngineeredProvider(
+        logger,
+        Object.assign(send, { preconnect: fetch.preconnect }),
+        {
+          label: "Venice.ai",
+          provider: "venice-ai",
+          apiKey: "fixture",
+          logTag: "fixture",
+          url: () => "https://provider.invalid/chat/completions",
+          waitForUsage: true,
+          upstreamCostProvider: ApiProvider.VENICE_AI,
+        },
+      );
+      const result = streamText({
+        model: provider.compatibleChat("fixture-model"),
+        prompt: "offline fixture",
+      });
+      expect((await result.text).trim()).toBe("");
+      const metadata = await result.providerMetadata;
+      expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toEqual({
+        reasoningFieldChars: 17,
+        contentChars: 2,
+        visibleChars: 2,
+        whitespaceOnlyContent: true,
+        inlineThinkOpenTags: 0,
+        inlineThinkCloseTags: 0,
+        toolMarkupDetected: false,
+        toolCallCount: 0,
+        echoedToolResults: 0,
+        finishReason,
+        requestToolResultCount: 0,
+        requestUserMessageCount: 1,
+        requestLastRole: "user",
+        wireLastRole: "user",
+        wireLastConversationRole: "user",
+        wireTrailingSystemMessageCount: 0,
+        requestToolsEnabled: false,
+        providerRequestId: "fixture-venice-receipt",
+        providerEdgeRequestId: "fixture-venice-edge",
+        providerResponseDate: "2025-01-01T12:00:00.000Z",
+        upstreamToolCallChunks,
+        unreadDeltaFields: "refusal_note",
+      });
+    },
+  );
 });
 
 it("runs a tool call the gateway parsed into native tool_calls", async () => {
@@ -1680,7 +1771,9 @@ it.each([
   {
     source: "gateway-native",
     raw: {
-      tool_calls: [{ index: 0, function: { name: "execute-tool", arguments: "" } }],
+      tool_calls: [
+        { index: 0, function: { name: "execute-tool", arguments: "" } },
+      ],
     },
     gatewayArgumentChars: 0,
     deltaCount: 1,
@@ -1691,41 +1784,54 @@ it.each([
     gatewayArgumentChars: undefined,
     deltaCount: 0,
   },
-])("keeps the upstream receipt for empty $source tool arguments", async ({
-  source,
-  raw,
-  gatewayArgumentChars,
-  deltaCount,
-}) => {
-  const responseId = `chatcmpl-empty-${source}`;
-  const events = [
-    { id: responseId, choices: [{ index: 0, delta: { content: "Answer. " } }] },
-    { id: responseId, choices: [{ index: 0, delta: raw, finish_reason: "tool_calls" }] },
-  ].map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
-  const response = new Response(`${events.join("")}data: [DONE]\n\n`, {
-    headers: { "x-request-id": "request-empty-tool" },
-  });
-  const processed = await processStreamingResponseWithToolCalls(
-    response, logger, "Venice.ai", true, undefined, true, [
+])(
+  "keeps the upstream receipt for empty $source tool arguments",
+  async ({ source, raw, gatewayArgumentChars, deltaCount }) => {
+    const responseId = `chatcmpl-empty-${source}`;
+    const events = [
       {
-        type: "function",
-        function: {
-          name: "execute-tool",
-          description: "Execute tool",
-          parameters: { type: "object", properties: { toolName: { type: "string" } } },
-        },
+        id: responseId,
+        choices: [{ index: 0, delta: { content: "Answer. " } }],
       },
-    ],
-  );
-  expect(await processed.text()).toContain('"arguments":"{}"');
-  expect(takeToolCallWireEvidence(`call_${responseId}_0`)).toMatchObject({
-    providerRequestId: "request-empty-tool",
-    promptSource: source,
-    gatewayArgumentChars,
-    deltaCount,
-    finalChars: 2,
-  });
-});
+      {
+        id: responseId,
+        choices: [{ index: 0, delta: raw, finish_reason: "tool_calls" }],
+      },
+    ].map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`);
+    const response = new Response(`${events.join("")}data: [DONE]\n\n`, {
+      headers: { "x-request-id": "request-empty-tool" },
+    });
+    const processed = await processStreamingResponseWithToolCalls(
+      response,
+      logger,
+      "Venice.ai",
+      true,
+      undefined,
+      true,
+      [
+        {
+          type: "function",
+          function: {
+            name: "execute-tool",
+            description: "Execute tool",
+            parameters: {
+              type: "object",
+              properties: { toolName: { type: "string" } },
+            },
+          },
+        },
+      ],
+    );
+    expect(await processed.text()).toContain('"arguments":"{}"');
+    expect(takeToolCallWireEvidence(`call_${responseId}_0`)).toMatchObject({
+      providerRequestId: "request-empty-tool",
+      promptSource: source,
+      gatewayArgumentChars,
+      deltaCount,
+      finalChars: 2,
+    });
+  },
+);
 
 it("recovers embedded <tool_calls> markup leaked into a gateway-parsed native tool name", async () => {
   // Prod 2026-12-22 de6d8c8e (T-203): Venice parsed stray reasoning plus a
@@ -1862,7 +1968,7 @@ it("recovers same-line JSON after </think> leaked into a gateway native tool nam
 
 it("recovers unwrapped GLM <arg_key> markup leaked into a gateway native tool name", async () => {
   const leakedName =
-    "execute-tool<arg_key>toolName</arg_key><arg_value>cortex-list</arg_value><arg_key>input</arg_key><arg_value>{\"path\":\"/documents\"}</arg_value>";
+    'execute-tool<arg_key>toolName</arg_key><arg_value>cortex-list</arg_value><arg_key>input</arg_key><arg_value>{"path":"/documents"}</arg_value>';
   const chunks = [
     {
       choices: [
@@ -1994,11 +2100,42 @@ it("reports confirmed prompt-format tool-call tail chunks as tool-input wire eve
   const timing = new TurnTiming(performance.now() - 65_000);
   timing.startStep(0);
   const chunks = [
-    { choices: [{ index: 0, delta: { content: "Checking now. " }, finish_reason: null }] },
-    { choices: [{ index: 0, delta: { content: "<tool_" }, finish_reason: null }] },
-    { choices: [{ index: 0, delta: { content: 'call>\n{"name":"execute-tool",' }, finish_reason: null }] },
-    { choices: [{ index: 0, delta: { content: '"arguments":{"toolName":"cortex-list","input":{"path":"/"}}}' }, finish_reason: null }] },
-    { choices: [{ index: 0, delta: { content: "\n</tool_call>" }, finish_reason: null }] },
+    {
+      choices: [
+        { index: 0, delta: { content: "Checking now. " }, finish_reason: null },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "<tool_" }, finish_reason: null },
+      ],
+    },
+    {
+      choices: [
+        {
+          index: 0,
+          delta: { content: 'call>\n{"name":"execute-tool",' },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        {
+          index: 0,
+          delta: {
+            content:
+              '"arguments":{"toolName":"cortex-list","input":{"path":"/"}}}',
+          },
+          finish_reason: null,
+        },
+      ],
+    },
+    {
+      choices: [
+        { index: 0, delta: { content: "\n</tool_call>" }, finish_reason: null },
+      ],
+    },
     { choices: [{ index: 0, delta: { content: "" }, finish_reason: "stop" }] },
   ];
   const sse = `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`;
@@ -2073,10 +2210,8 @@ it("reports confirmed prompt-format tool-call tail chunks as tool-input wire eve
 
 it("recovers a 1024-char gateway-truncated <tool_calls> block leaked into function.name (prod DZWEvd3gIKMqjcpw)", async () => {
   const prefix = `${"Reasoning about /documents/note.md.\n".repeat(24)}<tool_calls>\n[{"name":"execute-tool","arguments":{"toolName":"cortex-write","input":{"path":"/documents/note.md","content":"`;
-  const leakedName = `${prefix}${"x".repeat(Math.max(0, 1024 - prefix.length))}`.slice(
-    0,
-    1024,
-  );
+  const leakedName =
+    `${prefix}${"x".repeat(Math.max(0, 1024 - prefix.length))}`.slice(0, 1024);
   expect(leakedName).toHaveLength(1024);
 
   const chunks = [
@@ -2366,7 +2501,8 @@ it("recovers tagless name>{json} and single-line prose+<tag>+{json} leaked into 
       expectedNeedle: '\\"prompt\\":\\"red fox in snow\\"',
     },
     {
-      label: "single-line prose + non-tool angle tag + execute-tool shorthand JSON",
+      label:
+        "single-line prose + non-tool angle tag + execute-tool shorthand JSON",
       leakedName:
         'Searching now <result> {"toolName":"web-search","input":{"query":"alpine trail"}}</result>',
       expectedNeedle: '\\"query\\":\\"alpine trail\\"',
