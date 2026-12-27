@@ -334,6 +334,17 @@ const OLE_HEADER_SIGNATURE = Buffer.from([
 const ZIP_EOCD_MAX_TAIL_BYTES = 65_557;
 
 /**
+ * True when the buffer carries a ZIP End of Central Directory record, the
+ * one thing every OOXML container needs. Shared by every reader that has to
+ * tell a broken or non-ZIP upload from a failure on our side.
+ */
+export function hasZipEndOfCentralDirectory(buffer: Buffer): boolean {
+  return buffer
+    .subarray(Math.max(0, buffer.length - ZIP_EOCD_MAX_TAIL_BYTES))
+    .includes(ZIP_EOCD_SIGNATURE);
+}
+
+/**
  * Extract text from a DOCX buffer.
  */
 async function extractDocxText(
@@ -345,7 +356,6 @@ async function extractDocxText(
     // even though extractRawText returns a promise.
     return documentText(await extractDocxTextInWorker(buffer));
   } catch (error) {
-    const tailStart = Math.max(0, buffer.length - ZIP_EOCD_MAX_TAIL_BYTES);
     const evidence = {
       error: error instanceof Error ? error.message : String(error),
       sizeBytes: buffer.length,
@@ -360,9 +370,7 @@ async function extractDocxText(
         buffer
           .subarray(0, OLE_HEADER_SIGNATURE.length)
           .equals(OLE_HEADER_SIGNATURE),
-      hasEndOfCentralDirectory: buffer
-        .subarray(tailStart)
-        .includes(ZIP_EOCD_SIGNATURE),
+      hasEndOfCentralDirectory: hasZipEndOfCentralDirectory(buffer),
     };
     // DOCX is an OOXML ZIP archive. When mammoth/jszip throws on a buffer
     // without a ZIP End of Central Directory record (renamed legacy .doc or

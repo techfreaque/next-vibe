@@ -198,7 +198,12 @@ it("counts and bounds a backfill, finds upload contents, and respects file delet
       name: "invalid.docx",
       mimeType:
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      bytes: Buffer.from("Not an Office archive"),
+      // A password-protected or renamed legacy Office file starts with the
+      // OLE header and has no ZIP directory.
+      bytes: Buffer.concat([
+        Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+        Buffer.from("Not an Office archive"),
+      ]),
     });
     await seedMessage(owner, threadId, "A mislabeled file", {
       attachment: invalidDocx,
@@ -207,15 +212,9 @@ it("counts and bounds a backfill, finds upload contents, and respects file delet
     try {
       expect(await backfillUploadText({ ...budget, dryRun: false }, logger))
         .toMatchObject({ attempted: 1, failed: 1 });
-      expect(indexError).toHaveBeenCalledWith(
-        "Upload contents could not be indexed",
-        {
-          mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          stage: "extract",
-          errorName: "Error",
-          errorCode: 13,
-        },
-      );
+      // Nothing failed on our side: the extractor classifies the file as
+      // having no ZIP container, so no indexing error is logged.
+      expect(indexError).not.toHaveBeenCalled();
     } finally {
       indexError.mockRestore();
     }

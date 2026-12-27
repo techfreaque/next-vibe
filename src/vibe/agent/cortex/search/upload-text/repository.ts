@@ -7,6 +7,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import {
   extractDocumentText,
+  hasZipEndOfCentralDirectory,
   isDocumentMimeType,
 } from "../../../ai-stream/repository/handlers/attachments";
 import { chatMessages, chatThreads } from "../../../chat/db";
@@ -97,12 +98,19 @@ async function extract(
   if (mime === POWERPOINT_MIME) {
     return readPowerPointText(bytes);
   }
-  if (
-    mime.startsWith("application/vnd.openxmlformats-officedocument.") &&
-    !withinOfficeArchiveBudget(bytes)
-  ) {
-    logger.error("Office upload exceeds decompression budget", { mime });
-    return null;
+  if (mime.startsWith("application/vnd.openxmlformats-officedocument.")) {
+    // A renamed legacy file, a password-protected (OLE) file or a truncated
+    // upload has no ZIP directory to measure. The document extractor already
+    // classifies exactly that case (no ZIP container, nothing failed on our
+    // side), so it decides; a readable archive still gets the size budget and
+    // any other unzip failure stays an error with its stage and code.
+    if (
+      hasZipEndOfCentralDirectory(bytes) &&
+      !withinOfficeArchiveBudget(bytes)
+    ) {
+      logger.error("Office upload exceeds decompression budget", { mime });
+      return null;
+    }
   }
   const result = await extractDocumentText(bytes, mime, logger);
   if (result.text !== null) {
