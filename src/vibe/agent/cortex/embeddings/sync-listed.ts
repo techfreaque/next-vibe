@@ -29,7 +29,6 @@ import { chatSearches } from "../mounts/searches";
 import { threadFileName } from "../mounts/threads";
 import { uploadKey } from "../mounts/uploads";
 import { indexLiveRoot, type LiveRoot } from "../workspace-index";
-import { removeVirtualRows, syncVirtualNodeToEmbedding } from "./sync-virtual";
 
 interface SyncContext {
   /** Fixture chain and payer of the embedding call. */
@@ -90,6 +89,8 @@ async function writeRows(
   changed: boolean,
   { toolExecutionContext, logger }: SyncContext,
 ): Promise<void> {
+  // Loaded on use: its callers start long before anything is embedded.
+  const { syncVirtualNodeToEmbedding } = await import("./sync-virtual");
   const present = await rowPaths(userId, listed);
   for (const path of listed) {
     const row = present.get(path);
@@ -176,6 +177,7 @@ export async function forgetUploads(
   }
   await logged(logger, "/uploads", async () => {
     const { entries } = await indexLiveRoot(userId, "/uploads", [threadId]);
+    const { removeVirtualRows } = await import("./sync-virtual");
     const held = new Set(entries.map((entry) => uploadKey(entry.path)));
     await removeVirtualRows(
       userId,
@@ -216,6 +218,7 @@ export async function syncThreadRows(
 
     const path = `/threads/${thread.rootFolderId}/${threadFileName(thread)}`;
     if ((await rowPaths(userId, [path])).size === 0) {
+      const { syncVirtualNodeToEmbedding } = await import("./sync-virtual");
       await syncVirtualNodeToEmbedding(
         userId,
         path,

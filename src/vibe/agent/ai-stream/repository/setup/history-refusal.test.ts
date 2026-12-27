@@ -6,8 +6,10 @@ import { TurnTiming } from "next-vibe/agent/ai-stream/repository/core/turn-timin
 import * as intake from "next-vibe/agent/ai-stream/repository/intake/messages";
 import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
 import { scopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
+import { chatSettings } from "next-vibe/agent/chat/settings/db";
 import { ThreadsRepository } from "next-vibe/agent/chat/threads/repository";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
+import { customSkills } from "next-vibe/agent/skills/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -20,6 +22,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { setHttpSecurityContext } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import * as modelCredit from "./model-credit-phase";
@@ -33,18 +36,8 @@ const logger = createEndpointLogger(false, defaultLocale);
 
 beforeAll(async () => {
   // Stream setup reads the default skill's overrides before the history check.
-  await pg.exec(`
-    CREATE TABLE custom_skills (
-      slug text, compact_trigger integer, denied_tools jsonb, active_tools jsonb,
-      visible_tools jsonb, memory_limit integer, tool_guardrails jsonb,
-      voice_model_selection text,
-      stt_model_selection text, image_vision_model_selection text,
-      video_vision_model_selection text, audio_vision_model_selection text,
-      image_gen_model_selection text, music_gen_model_selection text,
-      video_gen_model_id text, variants jsonb
-    );
-    CREATE TABLE chat_settings (user_id uuid, active_favorite_id text);
-  `);
+  await pg.exec(looseTable(customSkills));
+  await pg.exec(looseTable(chatSettings));
 });
 afterAll(async () => {
   await pg.close();
