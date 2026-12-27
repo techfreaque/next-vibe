@@ -346,6 +346,7 @@ http://:{ingress} {{
     log unbottled_failures
     import {work}/websocket-access.caddy
     import {work}/api-request-access.caddy
+    log_append edge_request_id {{http.request.uuid}}
     log_append upstream {{rp.upstream.host}}
     log_append edge_phase {{http.vars.edge_phase}}
     log_append edge_first_failure_status {{http.vars.edge_first_failure_status}}
@@ -1535,6 +1536,21 @@ https://:{h2_ingress} {{
             for event in api_reads:
                 assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
                 assert event.get("edge_ingress_request_id"), event
+            # Every other read leaves the edge's ids and status, never its path.
+            page_reads = [
+                event for event in access
+                if event["logger"] == "http.log.access.unbottled_page_read"
+            ]
+            # A file the edge answers itself never reaches an inner hop and has no ids.
+            forwarded = [event for event in page_reads if event.get("edge_ingress_request_id")]
+            assert len(forwarded) > 10, page_reads
+            page_ids = {event["edge_request_id"] for event in forwarded}
+            assert not page_ids & {event.get("edge_request_id") for event in api_reads + api_writes}, forwarded
+            for event in page_reads:
+                assert not {
+                    "request", "resp_headers", "user_id", "upstream", "edge_path", "api_request_id", "ws_request_id",
+                } & event.keys(), event
+                assert "status" in event, event
             evidence = [
                 (event.get("status"), event.get("edge_phase"),
                  event.get("edge_first_failure_status"), event.get("edge_replayed"),

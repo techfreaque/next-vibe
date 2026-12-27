@@ -838,9 +838,13 @@ EDGE_UPLOAD_RECEIPT_MESSAGE = "Edge upload receipt"  # same string in request-re
 API_WRITE_LOGGER = "http.log.access.unbottled_api_write"
 API_READ_LOGGER = "http.log.access.unbottled_api_read"
 API_ACCESS_LOGGERS = (API_WRITE_LOGGER, API_READ_LOGGER)
+# Reads that carry no browser request id: only the edge's own ids and the status.
+PAGE_READ_LOGGER = "http.log.access.unbottled_page_read"
 WS_ACCESS_LOGGER = "http.log.access.unbottled_websocket"
 WS_CLOSE_LOGGER = "http.handlers.reverse_proxy.ws_close"
-CLIENT_TRANSPORT_LOGGERS = (*API_ACCESS_LOGGERS, WS_ACCESS_LOGGER, WS_CLOSE_LOGGER)
+CLIENT_TRANSPORT_LOGGERS = (
+    *API_ACCESS_LOGGERS, PAGE_READ_LOGGER, WS_ACCESS_LOGGER, WS_CLOSE_LOGGER,
+)
 HTTP_PROTOCOLS = ("HTTP/1.0", "HTTP/1.1", "HTTP/2.0", "HTTP/3.0")
 TRANSPORT_ROUTE_PHASES = (
     "ingress", "drained-peer-admission", "peer-relay", "readiness",
@@ -869,7 +873,11 @@ def client_transport_record(event, timestamp):
     logger = event.get("logger")
     if logger not in CLIENT_TRANSPORT_LOGGERS:
         return None
-    id_key = "api_request_id" if logger in API_ACCESS_LOGGERS else "ws_request_id"
+    id_key = (
+        "api_request_id" if logger in API_ACCESS_LOGGERS
+        else "edge_request_id" if logger == PAGE_READ_LOGGER
+        else "ws_request_id"
+    )
     request_id = request_uuid(event.get(id_key))
     if not request_id:
         return None
@@ -995,7 +1003,7 @@ def public_read_ended_cleanly(receipt):
     logger, status = receipt.get("logger"), receipt.get("status")
     if type(status) is not int:
         return None
-    if logger == API_READ_LOGGER and status < 500:
+    if logger in (API_READ_LOGGER, PAGE_READ_LOGGER) and status < 500:
         return originating_edge_request_id(receipt)
     # Caddy records 0 (native reverse_proxy cancel before response headers) or
     # 499 when the incoming request cancels before the WebSocket upgrade or
@@ -1678,10 +1686,13 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             ):
                 transport = client_transport_archive(clean_content, timestamp)
                 if transport:
-                    db.execute(
-                        "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
-                        (timestamp[:10], name, json.dumps(transport)),
-                    )
+                    # A page read names no browser request, so its line proves
+                    # nothing beyond the id kept in public_disconnects.
+                    if transport["logger"] != PAGE_READ_LOGGER:
+                        db.execute(
+                            "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
+                            (timestamp[:10], name, json.dumps(transport)),
+                        )
                     proof = public_write_abandoned(transport) or public_read_ended_cleanly(
                         transport
                     )

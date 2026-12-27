@@ -59,3 +59,33 @@ log unbottled_api_read {
 log_name @browser_api_read unbottled_failures unbottled_api_read
 log_append @browser_api_read api_method {http.request.method}
 log_append @browser_api_read api_http_protocol {http.request.proto}
+# The same receipt for every other read (pages, page data, media): the browser
+# that leaves before the first byte or mid-body makes the inner hop report
+# "aborting with incomplete response", and without a public receipt nothing
+# proved who left (prod rd2tYT 2026-12-27 16:39:59: 66d68bcd, a page left after
+# 147 ms). Only the edge's own ids, status and timing stay in it, no path.
+# Health probes, static files and the WebSocket (own log) are left out.
+log unbottled_page_read {
+	no_hostname
+	format filter {
+		wrap json
+		fields {
+			request delete
+			resp_headers delete
+			user_id delete
+			upstream delete
+			edge_path delete
+			crawler_path delete
+			asset_path delete
+		}
+	}
+}
+@page_read {
+	method GET HEAD
+	not path /ws /ws/events /_ha/* /_next/static/* /images/*
+	not {
+		path /api/*
+		header_regexp X-Request-Id ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+	}
+}
+log_name @page_read unbottled_failures unbottled_page_read

@@ -1162,6 +1162,48 @@ class Evidence(unittest.TestCase):
                 else:
                     self.assertEqual(reports, 1)
 
+    def test_public_page_receipt_proves_the_inner_read_cancel(self):
+        """Prod rd2tYT 2026-12-27 16:39:59 S2: a browser left a page after 147 ms.
+        The origin hop logged "reading: context canceled", the public hop nothing."""
+        edge_id = "abababab-abab-4bab-8bab-abababababab"
+        timestamp = "2026-12-27T16:39:59.0442717Z"
+        inner = f"{timestamp} " + json.dumps({
+            "logger": "http.handlers.reverse_proxy", "level": "warn",
+            "msg": "aborting with incomplete response",
+            "error": "reading: context canceled", "upstream": "fixture-app:3000",
+            "request": {
+                "remote_ip": "127.0.0.1", "proto": "HTTP/1.1", "method": "GET",
+                "host": "example.test", "uri": "/en-US/story/blog/fixture",
+                "headers": {"X-Vibe-Edge-Request-Id": [edge_id]},
+            },
+        }) + "\n"
+        def access(**fields):
+            return f"{timestamp} " + json.dumps({
+                "level": "info", "logger": host.PAGE_READ_LOGGER,
+                "msg": "handled request", "duration": 0.147, "status": 0,
+                "edge_ingress_request_id": edge_id, "edge_request_id": edge_id, **fields,
+            }) + "\n"
+        for receipt, proven in (
+            (access(), True),
+            (access(status=200), True),
+            ("", False),
+            (access(edge_request_id="efefefef-efef-4fef-8fef-efefefefefef"), False),
+            (access(edge_error_class="upstream-timeout", status=503), False),
+        ):
+            with self.subTest(receipt=receipt), closing(sqlite3.connect(":memory:")) as db:
+                edge.spool(db)
+                db.execute("CREATE TABLE lines(day,source,line)")
+                for start, stdout in enumerate([receipt + inner, ""], 1):
+                    proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(),
+                                     **{"wait.return_value": 0})
+                    with mock_container_logs(proc), patch.object(host, "RELAY_PROOF_WAIT_SECONDS", 0):
+                        host.collect_logs(db, "caddy", start, start + 1, "caddy",
+                                          {"node": "s2", "domain": "example.test"})
+                rows = [json.loads(r[0]) for r in db.execute("SELECT line FROM lines")]
+                self.assertFalse([r for r in rows if r.get("logger") == host.PAGE_READ_LOGGER])
+                self.assertEqual([r["level"] for r in rows], ["info" if proven else "warn"])
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM reports").fetchone()[0], 0 if proven else 1)
+
     def test_relayed_write_receipt_is_not_client_proof(self):
         """A status 0 at the relayed hop means the relaying edge left, not the browser."""
         receipt = {
