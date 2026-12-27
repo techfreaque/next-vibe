@@ -29,6 +29,8 @@ const preparationBreakdown = z
     cortexRefresh: optionalMs,
     /** Part of cortexRefresh spent waiting for the message embedding. */
     cortexEmbedWait: optionalMs,
+    messageJsonEncoding: tolerantMs,
+    messageJsonValidation: tolerantMs,
   })
   .optional();
 
@@ -46,6 +48,8 @@ export const turnPhasesSchema = z.object({
   compaction: optionalMs,
   initialCreditHold: optionalMs,
   attachmentBridge: optionalMs,
+  messageJsonEncoding: optionalMs,
+  messageJsonValidation: optionalMs,
 });
 
 /**

@@ -35,7 +35,6 @@ import type {
 import {
   APICallError,
   InvalidToolInputError,
-  modelMessageSchema,
   NoOutputGeneratedError,
   RetryError,
   streamText as aiStreamText,
@@ -59,7 +58,6 @@ import {
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { isDrainRequested } from "next-vibe/platforms/web/drain";
-import { z } from "zod";
 
 import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
 import { PublicCapRepository } from "@/credits/public-cap/repository";
@@ -191,11 +189,11 @@ import {
 import {
   chatSamplingParams,
   classifySdkOutputChunk,
+  EMPTY_ANSWER_INSTRUCTIONS,
   endLoopNeedsAnswerStep,
   isAnswerHousekeepingCall,
   isThreadRenameCall,
   needsAnswerRetry,
-  EMPTY_ANSWER_INSTRUCTIONS,
 } from "./helpers";
 import { extractMediaPrompt, onFilePart } from "./media-parts";
 import { checkNativeTurnAdmission } from "./native-admission";
@@ -214,7 +212,12 @@ import type {
   StreamLoopState,
 } from "./state";
 import { estimateStepInputTokens } from "./step-input-estimate";
-import { onFinishStep, onStepFinish, prepareStep } from "./steps";
+import {
+  onFinishStep,
+  onStepFinish,
+  prepareStep,
+  sanitizeStepMessages,
+} from "./steps";
 import {
   advanceTip,
   ensureAssistantMessage,
@@ -1424,11 +1427,9 @@ export class StreamLoop implements StreamLoopState {
     }
     // JSON-reparse sanitizes tool results containing Drizzle dates before the
     // SDK validates messages. Price the same prompt we will actually send.
-    const cleaned =
-      z
-        .array(modelMessageSchema)
-        .safeParse(JSON.parse(JSON.stringify(this.p.messages))).data ??
-      this.p.messages;
+    const cleaned = sanitizeStepMessages(this.p.messages, (phase) =>
+      this.p.timing?.phase(phase),
+    );
     const baseMessages = this.p.tools
       ? this.answerUnansweredToolCalls({ messages: cleaned }, cleaned, 0)
           .messages

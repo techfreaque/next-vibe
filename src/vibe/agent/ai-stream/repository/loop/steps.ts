@@ -20,11 +20,11 @@ import { ApiProvider, calculateCreditCost } from "../../../models/models";
 import { withActiveProviderReceiptId } from "../../../shared/provider-job-id";
 import { TtsSynthesis } from "../../../text-to-speech/synthesis";
 import { settledBudgetCredits } from "../../../usage-meter/budget";
+import { isJsonRecord } from "../../providers/openrouter/routing";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
 import { capModelMessageImages } from "../context/attachments";
 import { shrinkConsumedToolResults } from "../context/old-tool-result-shrink";
 import { truncateToContextWindow } from "../context/token-budget";
-import { isJsonRecord } from "../../providers/openrouter/routing";
 import {
   AbortReason,
   getModelCompactTriggerCap,
@@ -308,6 +308,11 @@ export async function prepareStep(
   // context/old-tool-result-shrink.ts for the cost / prompt-cache tradeoff.
   const shrunk = shrinkConsumedToolResults(rawStepMessages);
   const stepMessages = shrunk.messages;
+  const { ctx, timing } = state.p;
+  const startMessagePhase = (
+    phase: MessageNormalizationPhase,
+  ): (() => void) | undefined =>
+    timing?.stepPreparationPhase(stepNumber, phase);
   if (shrunk.stats.shrunkResults > 0) {
     state.p.logger.debug("[prepareStep] Shortened consumed tool results", {
       stepNumber,
@@ -333,10 +338,10 @@ export async function prepareStep(
       },
     );
     return {
-      messages: sanitizeStepMessages([
-        ...messages,
-        { role: "system", content: ANSWER_STEP_INSTRUCTIONS },
-      ]),
+      messages: sanitizeStepMessages(
+        [...messages, { role: "system", content: ANSWER_STEP_INSTRUCTIONS }],
+        startMessagePhase,
+      ),
       toolChoice: "none",
     };
   };
@@ -350,7 +355,6 @@ export async function prepareStep(
 
   // Runs before cortex refresh so the refreshed context is applied
   // to the compacted messages (not the full accumulated history).
-  const { ctx, timing } = state.p;
   const compactionDone = timing?.stepPreparationPhase(stepNumber, "compaction");
   const compacted = await performMidStreamCompacting(
     state,
@@ -456,19 +460,32 @@ export async function prepareStep(
 
   return {
     messages: capModelMessageImages(
-      sanitizeStepMessages(withFinalStepNote(updatedMessages)),
+      sanitizeStepMessages(
+        withFinalStepNote(updatedMessages),
+        startMessagePhase,
+      ),
       state.p.modelConfig,
     ),
     ...finalStepGuard,
   };
 }
 
-/** Normalize Drizzle dates and SDK tool output before the next SDK step. */
-function sanitizeStepMessages(messages: ModelMessage[]): ModelMessage[] {
-  return (
-    z.array(modelMessageSchema).safeParse(JSON.parse(JSON.stringify(messages)))
-      .data ?? messages
-  );
+type MessageNormalizationPhase =
+  | "messageJsonEncoding"
+  | "messageJsonValidation";
+
+/** Normalize Drizzle dates and SDK tool output before sending model messages. */
+export function sanitizeStepMessages(
+  messages: ModelMessage[],
+  startPhase: (phase: MessageNormalizationPhase) => (() => void) | undefined,
+): ModelMessage[] {
+  const endEncoding = startPhase("messageJsonEncoding");
+  const encoded = JSON.stringify(messages);
+  endEncoding?.();
+  const endValidation = startPhase("messageJsonValidation");
+  const parsed = z.array(modelMessageSchema).safeParse(JSON.parse(encoded));
+  endValidation?.();
+  return parsed.data ?? messages;
 }
 
 async function performMidStreamCompacting(
