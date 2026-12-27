@@ -385,3 +385,24 @@ describe("models without a configured provider key are hidden", () => {
     ).toBe(true);
   });
 });
+
+describe("live route holds do not change the public catalogs", () => {
+  const held: AgentEnvAvailability = {
+    ...PROD_LIKE,
+    heldRoutes: [
+      {
+        apiProvider: "openrouter",
+        until: Date.now() + 60_000,
+        code: "test-hold",
+      },
+    ],
+  };
+
+  test("model facts, media facts and sitemap entries are the same object and list with a hold", () => {
+    expect(listModelFacts(held)).toEqual(listModelFacts(PROD_LIKE));
+    expect(listMediaFacts(held)).toBe(listMediaFacts(PROD_LIKE));
+    expect(
+      collectSitemapEntries(held).map((entry) => entry.path),
+    ).toEqual(collectSitemapEntries(PROD_LIKE).map((entry) => entry.path));
+  });
+});

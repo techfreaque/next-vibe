@@ -9,6 +9,7 @@
 
 import { resolveIdAlias } from "next-vibe/agent/chat/slugify";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -223,10 +224,11 @@ let modelSitemapSnapshot:
     }
   | undefined;
 
-function modelSitemapEntries(availability: AgentEnvAvailability): {
+function modelSitemapEntries(requested: AgentEnvAvailability): {
   pages: readonly SitemapEntry[];
   comparisons: readonly SitemapEntry[];
 } {
+  const availability = withoutRouteHolds(requested);
   const key = JSON.stringify(availability);
   if (modelSitemapSnapshot?.key === key) {
     return modelSitemapSnapshot;

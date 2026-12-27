@@ -17,6 +17,7 @@ import type {
   ModelChangelogPriceChange,
 } from "next-vibe/agent/models/model-changelog/types";
 import type { ModelRetirement } from "next-vibe/agent/models/models";
+import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -183,12 +184,13 @@ let slugIndexSnapshot:
 function catalogSlugs(
   availability: AgentEnvAvailability,
 ): ReadonlyMap<string, string> {
-  const key = JSON.stringify(availability);
+  const configured = withoutRouteHolds(availability);
+  const key = JSON.stringify(configured);
   if (slugIndexSnapshot?.key === key) {
     return slugIndexSnapshot.slugs;
   }
   const index = new Map<string, string>();
-  const all = listAllCatalogEntries({ availability });
+  const all = listAllCatalogEntries({ availability: configured });
   for (const entries of Object.values(all)) {
     for (const entry of entries) {
       if (entry.slug !== null) {

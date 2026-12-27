@@ -23,6 +23,7 @@ import {
   PRICE_REFERENCE_STT_SECONDS,
   PRICE_REFERENCE_TTS_CHARS,
 } from "next-vibe/agent/models/models";
+import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import type {
   ContentLevelValue,
   IntelligenceLevelValue,
@@ -179,12 +180,13 @@ const cache = new Map<string, MediaModelFacts[]>();
 export function listMediaFacts(
   availability: AgentEnvAvailability,
 ): MediaModelFacts[] {
-  const key = JSON.stringify(availability);
+  const configured = withoutRouteHolds(availability);
+  const key = JSON.stringify(configured);
   const cached = cache.get(key);
   if (cached !== undefined) {
     return cached;
   }
-  const built = buildAll(availability);
+  const built = buildAll(configured);
   cache.set(key, built);
   return built;
 }

@@ -37,6 +37,7 @@ import {
   type PricedRoute,
   type UncensoredModelMethod,
 } from "next-vibe/agent/models/models";
+import { withoutRouteHolds } from "next-vibe/agent/route-availability";
 import {
   type TokenTariff,
   tokenTariffs,
@@ -428,8 +429,9 @@ export function getModelFacts(
   id: ChatModelId,
   availability: AgentEnvAvailability,
 ): ModelFacts | null {
+  const configured = withoutRouteHolds(availability);
   return publicChatModelIds.has(id)
-    ? getCachedModelFacts(id, availability, factsForFlags(availability))
+    ? getCachedModelFacts(id, configured, factsForFlags(configured))
     : null;
 }
 
@@ -438,9 +440,10 @@ export function listModelFacts(
   availability: AgentEnvAvailability,
 ): ModelFacts[] {
   const result: ModelFacts[] = [];
-  const cached = factsForFlags(availability);
+  const configured = withoutRouteHolds(availability);
+  const cached = factsForFlags(configured);
   for (const id of PUBLIC_CHAT_MODEL_IDS) {
-    const facts = getCachedModelFacts(id, availability, cached);
+    const facts = getCachedModelFacts(id, configured, cached);
     if (facts !== null) {
       result.push(facts);
     }
@@ -452,13 +455,14 @@ export function listModelFacts(
 export async function warmModelFacts(
   availability: AgentEnvAvailability,
 ): Promise<void> {
-  const cached = factsForFlags(availability);
+  const configured = withoutRouteHolds(availability);
+  const cached = factsForFlags(configured);
   if (cached.size === PUBLIC_CHAT_MODEL_IDS.length) {
     return;
   }
   const sliceSize = 12;
   for (const [index, id] of PUBLIC_CHAT_MODEL_IDS.entries()) {
-    getCachedModelFacts(id, availability, cached);
+    getCachedModelFacts(id, configured, cached);
     if ((index + 1) % sliceSize === 0) {
       await new Promise<void>((resolve) => {
         setImmediate(resolve);

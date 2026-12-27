@@ -23,6 +23,21 @@ export interface HeldRoute {
 }
 
 /**
+ * The same availability without the live route holds. Cached public catalogs
+ * (model pages, sitemap, changelog) key on the availability and must show the
+ * configured routes: a hold lasts minutes, would rebuild every snapshot cold
+ * on the request path (prod 2026-12-27 20:01 indexnow-submit, 260 ms) and
+ * would drop a model page from the sitemap while its provider is paused.
+ */
+export function withoutRouteHolds<
+  T extends { readonly heldRoutes?: readonly HeldRoute[] },
+>(availability: T): T {
+  return availability.heldRoutes === undefined
+    ? availability
+    : { ...availability, heldRoutes: undefined };
+}
+
+/**
  * The model family of a provider model id: its vendor prefix
  * ("anthropic/claude-sonnet-5.5" -> "anthropic"). An id without a prefix is
  * its own family, so a hold never spreads to models it cannot name.
