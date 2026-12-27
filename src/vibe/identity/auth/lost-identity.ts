@@ -93,7 +93,16 @@ export async function renewGuestIdentity(
   if (cookiesBlocked) {
     return false;
   }
-  renewal ??= requestDocument(logger).finally(() => {
+  renewal ??= (async (): Promise<RenewalResult> => {
+    // A cookie-less refusal can mean a cleared jar or blocked storage. The
+    // latter cannot keep a replacement identity, even when the document
+    // successfully sends Set-Cookie.
+    cookiesBlocked = !(await storesCookies(logger));
+    if (cookiesBlocked) {
+      return { ready: false, documentLeadState: null };
+    }
+    return await requestDocument(logger);
+  })().finally(() => {
     renewal = null;
   });
   const result = await renewal;
@@ -117,6 +126,6 @@ async function storesCookies(logger: EndpointLogger): Promise<boolean> {
 export async function explainLostIdentity(
   logger: EndpointLogger,
 ): Promise<"cookies-blocked" | "refused"> {
-  cookiesBlocked = !(await storesCookies(logger));
+  cookiesBlocked ||= !(await storesCookies(logger));
   return cookiesBlocked ? "cookies-blocked" : "refused";
 }

@@ -207,9 +207,9 @@ describe("a page that lost its identity", () => {
     storesCookies = false;
     const blocked = await write();
     expect(blocked.success ? null : blocked.message).toContain("cookies");
-    expect(calls()).toHaveLength(2);
+    expect(calls()).toHaveLength(1);
     await write();
-    expect(calls()).toHaveLength(3);
-    expect(documents()).toHaveLength(1);
+    expect(calls()).toHaveLength(2);
+    expect(documents()).toHaveLength(0);
   });
 });
