@@ -1,11 +1,9 @@
 /**
  * Request-id propagation: callApi mints one id per call, sends it as
- * x-request-id, and stamps it on its own failure report; the Next handler
- * adopts a well-formed client id (else mints one); the server logger stamps it
- * on every persisted row without splitting the error_logs fingerprint.
+ * x-request-id, and stamps it on its own failure report. The server half is in
+ * core/route/request-id.test.ts: these cases stage a browser on the global
+ * scope, and server modules (the database start-up) would run inside it.
  */
-
-import { hostname } from "node:os";
 
 import {
   afterAll,
@@ -121,31 +119,6 @@ function requestIdsOf(row: LogRow): string[] {
   }
   return ids;
 }
-
-interface PersistCall {
-  extraMeta: LoggerMetadata[];
-  ignoreKeys: ReadonlySet<string> | undefined;
-}
-const persisted: PersistCall[] = [];
-
-type PersistArgs = [
-  level: string,
-  message: string,
-  error: LoggerMetadata,
-  extraMeta: LoggerMetadata[],
-  locale: string,
-  options?: { fingerprintIgnoreKeys?: ReadonlySet<string> },
-];
-
-void mock.module("../../logger/db-persist", () => ({
-  startErrorLogReplay: (): void => {},
-  persistErrorLog: (...args: PersistArgs): void => {
-    persisted.push({
-      extraMeta: args[3],
-      ignoreKeys: args[5]?.fingerprintIgnoreKeys,
-    });
-  },
-}));
 
 const originalFetch = globalThis.fetch;
 const sentHeaders: Array<Partial<Record<string, string>>> = [];
@@ -2926,11 +2899,19 @@ describe("request id propagation", () => {
       globalThis,
       "window",
     );
-    const page = new EventTarget();
-    Object.defineProperty(globalThis, "window", {
-      configurable: true,
-      value: page,
-    });
+    let page = new EventTarget();
+    // Each probe is a page of its own: after a final pagehide no page starts
+    // another request, and one started in the same millisecond counts as cut
+    // by it.
+    const openPage = (): void => {
+      page = new EventTarget();
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: page,
+      });
+      resetBrowserTransportEvidenceForTests();
+    };
+    openPage();
     const { callApi } = await import("./call-api");
     const { OperationalOutcome } =
       await import("../../logger/operational-outcomes");
@@ -3003,9 +2984,7 @@ describe("request id propagation", () => {
       // 2. Leaving while an active retry is pending retains the first
       // failure, even when pagehide followed it almost immediately.
       rows.length = 0;
-      // These probes are independent. Previous drops would activate sibling
-      // request backoff before this probe's retry can reach pagehide.
-      resetBrowserTransportEvidenceForTests();
+      openPage();
       fetchFailures = 1;
       queuedResponses.push(pagehideRetry.promise);
       const interruptedResult = callApi<CreateApiEndpointAny>(
@@ -3035,7 +3014,7 @@ describe("request id propagation", () => {
 
       // 3. Leaving later during the retry retains the same evidence.
       rows.length = 0;
-      resetBrowserTransportEvidenceForTests();
+      openPage();
       const slowPagehideRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
       queuedResponses.push(slowPagehideRetry.promise);
@@ -3106,7 +3085,7 @@ describe("request id propagation", () => {
       // Attempt 1 with retryOutcome: "pending", do not emit a duplicate error
       // row for Retry 1 (prod 3o-uGXOeL5Iwts0q + _YWar9kTzQ1n649w).
       rows.length = 0;
-      resetBrowserTransportEvidenceForTests();
+      openPage();
       const failAfterPagehide = Promise.withResolvers<Response>();
       fetchFailures = 1;
       queuedResponses.push(failAfterPagehide.promise);
@@ -3138,7 +3117,7 @@ describe("request id propagation", () => {
       // 5. Hiding before unload also cannot erase a read that failed while
       // the page was visible and whose retry never completed.
       rows.length = 0;
-      resetBrowserTransportEvidenceForTests();
+      openPage();
       const hiddenUnloadRetry = Promise.withResolvers<Response>();
       fetchFailures = 1;
       queuedResponses.push(hiddenUnloadRetry.promise);
@@ -6991,48 +6970,6 @@ describe("request id propagation", () => {
       } else {
         Reflect.deleteProperty(navigator, "serviceWorker");
       }
-    }
-  });
-
-  it("server adopts a well-formed client id and mints one otherwise", async () => {
-    const { resolveRequestId } = await import("../../core/route/next-handler");
-    const { NextRequest } = await import("next-vibe/ui/lib/request");
-    const id = "4b0c1d7e-8f1a-4c2b-9d3e-5f6a7b8c9d0e";
-    const withId = new NextRequest("http://localhost/api/en-GLOBAL/x", {
-      headers: { [REQUEST_ID_HEADER_NAME]: id },
-    });
-    expect(resolveRequestId(withId)).toBe(id);
-
-    const hostile = new NextRequest("http://localhost/api/en-GLOBAL/x", {
-      headers: { [REQUEST_ID_HEADER_NAME]: "<script>alert(1)</script>" },
-    });
-    const minted = resolveRequestId(hostile);
-    expect(minted).not.toContain("<");
-    expect(minted.length).toBeGreaterThanOrEqual(8);
-  });
-
-  it("server logger stamps requestId on persisted rows, outside the fingerprint", async () => {
-    const previous = process.env["VIBE_LOG_TARGET"];
-    process.env["VIBE_LOG_TARGET"] = "db";
-    try {
-      const { createEndpointLogger } = await import("../../logger/server");
-      const logger = createEndpointLogger(false, "en-GLOBAL", {
-        requestId: "req-abc12345",
-      });
-      logger.error("server failure", { endpoint: "x/GET" });
-      logger.warn("server warning");
-    } finally {
-      process.env["VIBE_LOG_TARGET"] = previous;
-    }
-    const last = persisted.slice(-2);
-    expect(last).toHaveLength(2);
-    for (const call of last) {
-      expect(call.extraMeta).toContainEqual({
-        requestId: "req-abc12345",
-        node: hostname(),
-      });
-      expect(call.ignoreKeys?.has("requestId")).toBe(true);
-      expect(call.ignoreKeys?.has("node")).toBe(true);
     }
   });
 
