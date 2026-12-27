@@ -209,6 +209,8 @@ switch_app_local() (
   url="$(cat .ha-database-url)"
   cp .ha-database-url ".ha-database-url.bak-$ts"; cp .env ".env.bak.failover-$ts"
   [ -f .ha-overrides ] && cp .ha-overrides ".ha-overrides.bak-$ts"
+  # Only this failover's copies stay on the box.
+  find . -maxdepth 1 -type f \( -name '.env.bak.failover-*' -o -name '.ha-database-url.bak-*' -o -name '.ha-overrides.bak-*' \) ! -name "*-$ts" -delete
   # postgres://s2app:<pw>@192.0.2.1:5432/... -> @pg-replica:5432/...
   [[ "$url" == postgres*://*@*/* ]] || return 1
   printf '%s\n' "$url" | sed -E "s#@[^/]+/#@${HA_LOCAL_DB_HOST:-pg-replica}:5432/#" > .ha-database-url.new

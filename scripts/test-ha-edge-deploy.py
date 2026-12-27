@@ -478,3 +478,47 @@ for node in ("s1", "s2"):
     for recorded in ("yes", "no"):
         verify_rollback_inspection(node, recorded)
 print("PASS HA rollback handoff, drain ownership and canary receipts on both nodes")
+
+
+def verify_env_copies():
+    """A node keeps one private copy of its previous .env, the last different one."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        (root / "ha/scripts").mkdir(parents=True)
+        (root / "ha/scripts/merge-env.py").write_text(
+            "import shutil, sys\nshutil.copy(sys.argv[1], sys.argv[3])\n")
+        (root / ".ha-database-url").write_text("fixture")
+        (root / ".env").write_text("A=first\n")
+        (root / ".env").chmod(0o644)
+        for stale in ("20260101000000", "20260102000000"):
+            (root / f".env.bak.deploy-{stale}").write_text("A=stale\n")
+        (root / ".env.bak-by-hand").write_text("A=hand\n")
+        script = (SCRIPTS / "deploy-ha-node.sh").read_text()
+        block = script[script.index("if [ -f .env.from-s1 ]; then"):script.index("# 2. Validate and stage")]
+
+        def deploy(content):
+            (root / ".env.from-s1").write_text(content)
+            subprocess.run(["bash", "-euo", "pipefail", "-c", "log() { :; }\n" + block],
+                           cwd=root, check=True, timeout=10)
+            return sorted(root.glob(".env.bak.deploy-*"))
+
+        for repeat in range(2):  # the second run is the same deploy again
+            copies = deploy("A=second\n")
+            assert [c.read_text() for c in copies] == ["A=first\n"], (repeat, copies)
+            assert copies[0].stat().st_mode & 0o777 == 0o600
+            assert (root / ".env").read_text() == "A=second\n"
+        assert (root / ".env.bak-by-hand").exists()
+
+
+verify_env_copies()
+
+failover = (SCRIPTS.parent / "ha/failover/ha-failover.sh").read_text()
+with tempfile.TemporaryDirectory() as tmp:
+    names = [".env.bak.failover-", ".ha-database-url.bak-", ".ha-overrides.bak-"]
+    for name in names:
+        for stamp in ("1", "2"):
+            (Path(tmp) / f"{name}{stamp}").touch()
+    (Path(tmp) / ".env").touch()
+    cleanup = next(line for line in failover.splitlines() if ".env.bak.failover-*" in line)
+    subprocess.run(["bash", "-euc", "ts=2\n" + cleanup], cwd=tmp, check=True, timeout=10)
+    assert sorted(p.name for p in Path(tmp).iterdir()) == sorted([".env", *[f"{n}2" for n in names]])

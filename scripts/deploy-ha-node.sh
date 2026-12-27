@@ -63,13 +63,18 @@ fi
 # 1. Env: Server 1's .env is the source of truth for identity/keys/URLs.
 if [ -f .env.from-s1 ]; then
   if [ -f ha/scripts/merge-env.py ] && [ -f .ha-database-url ]; then
-    cp .env ".env.bak.deploy-$(date -u +%Y%m%d%H%M%S)"
     OVR=(); [ -f .ha-overrides ] && OVR=(.ha-overrides)
     python3 ha/scripts/merge-env.py .env.from-s1 .env .env.next .ha-database-url "${OVR[@]}"
     chmod 600 .env.next
+    # The node keeps one copy: the last .env that differed from the current one,
+    # which is what a rollback needs. A repeated deploy does not replace it.
+    if ! cmp -s .env .env.next; then
+      env_backup=".env.bak.deploy-$(date -u +%Y%m%d%H%M%S)"
+      install -m 600 .env "$env_backup"
+      find . -maxdepth 1 -type f -name '.env.bak.deploy-*' ! -name "$env_backup" -delete
+    fi
     mv .env.next .env
     log "env merged from Server 1"
-    ls -1t .env.bak.deploy-* 2>/dev/null | tail -n +6 | xargs -r rm -f
   else
     log "WARN: .env.from-s1 present but merge-env.py or .ha-database-url missing; keeping current .env"
   fi
