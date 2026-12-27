@@ -155,7 +155,7 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
     ? `\nCall ${IMAGE_GEN_ALIAS} directly as the name of the tool for image generation and edits.`
     : "";
   const dispatcherGuidance = hasDispatcher
-    ? `\nFor a catalog tool, set name to ${EXECUTE_TOOL_ALIAS}. Its arguments object must contain toolName with the exact catalog name and input with that tool's actual fields. Include both fields on every call, including after an error. When essential details are missing, ask for them in a normal reply.`
+    ? `\nCall a tool directly when its own schema is listed above. For other catalog tools, set name to ${EXECUTE_TOOL_ALIAS}. Its arguments object must contain toolName with the exact catalog name and input with that tool's actual fields. Include both fields on every call, including after an error. When essential details are missing, ask for them in a normal reply.`
     : "";
   const examples = [
     {
@@ -171,7 +171,6 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
       arguments: {
         path: "/memories/note.md",
         content: "User prefers dark mode.",
-        callbackMode: "endLoop",
       },
     },
     // Show the direct call when its schema is offered and the dispatcher

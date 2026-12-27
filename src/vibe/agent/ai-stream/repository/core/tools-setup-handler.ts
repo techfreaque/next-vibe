@@ -178,6 +178,8 @@ export class ToolsSetupHandler {
           nativeCandidates = [
             CORTEX_EDIT_ALIAS,
             CORTEX_READ_ALIAS,
+            // A long file body has one JSON encoding when sent directly.
+            CORTEX_WRITE_ALIAS,
             FETCH_URL_ALIAS,
             IMAGE_GEN_ALIAS,
             // Inside execute-tool a script is JSON in JSON: this host sent 45

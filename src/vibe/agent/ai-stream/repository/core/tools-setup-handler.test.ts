@@ -78,6 +78,30 @@ it("keeps an explicit pin list, the permission list and denied tools", async () 
   ).not.toContain("run_code");
 });
 
+it.each([
+  ChatModelId.GLM_5_3_UNCENSORED,
+  ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+])("offers a flat Cortex Write schema on %s only when permitted", async (id) => {
+  const modelConfig: Setup["modelConfig"] = {
+    ...setup.modelConfig,
+    id,
+    apiProvider: ApiProvider.OPENUNCENSORED,
+    providerModel: id,
+  };
+  const pinnedTools = [{ toolId: "cortex-write" }];
+  expect(await offered({ modelConfig, pinnedTools })).toEqual([
+    "cortex-write",
+    "execute-tool",
+  ]);
+  expect(
+    await offered({
+      modelConfig,
+      pinnedTools,
+      availableTools: [{ toolId: "web-search" }],
+    }),
+  ).toEqual(["execute-tool"]);
+});
+
 it("offers the image schema directly to NanoGPT DeepSeek when it is permitted", async () => {
   const modelConfig: Setup["modelConfig"] = {
     ...setup.modelConfig,

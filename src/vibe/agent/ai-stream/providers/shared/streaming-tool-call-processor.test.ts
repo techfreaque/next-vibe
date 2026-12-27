@@ -339,7 +339,7 @@ describe("generateToolSystemPrompt", () => {
     expect(limited).not.toContain("web-search");
     expect(limited).not.toContain("fetch-url-content");
     expect(promptFor("cortex-write")).toContain(
-      '{"name":"cortex-write","arguments":',
+      '{"name":"cortex-write","arguments":{"path":"/memories/note.md","content":"User prefers dark mode."}}',
     );
   });
 
