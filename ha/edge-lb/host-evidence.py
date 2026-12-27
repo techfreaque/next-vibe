@@ -1544,12 +1544,21 @@ def runtime_diagnostic_receipt(role, line, domain):
 def docker_refusal(lower, dmsg):
     """Why the daemon refused and on which API route, both from fixed vocabularies."""
     found = {}
-    reason = next((name for text, name in DOCKER_REASONS if text in lower), None)
-    if reason:
-        found["dockerReason"] = reason
     route = DOCKER_API_ROUTE.search(dmsg)
     if route:
         found["dockerApi"] = route.group(1)
+    reason = next((name for text, name in DOCKER_REASONS if text in lower), None)
+    if (
+        reason is None
+        and found.get("dockerApi") == "get /containers/{name:.*}/top"
+        and 'error-response="unexpected pid ' in lower
+        and "strconv.atoi:" in lower
+        and "invalid syntax" in lower
+    ):
+        # A multiword ps field before PID shifts the column Docker reads.
+        reason = "top-format-invalid-pid"
+    if reason:
+        found["dockerReason"] = reason
     return found
 
 

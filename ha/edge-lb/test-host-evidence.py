@@ -1350,6 +1350,19 @@ class Evidence(unittest.TestCase):
             self.assertEqual({key: receipt[2].get(key) for key in expected}, expected)
             self.assertNotIn("secret", json.dumps(receipt))
 
+    def test_docker_top_misaligned_pid_has_a_bounded_reason(self):
+        message = (
+            'level=error msg="Handler for GET /containers/{name:.*}/top returned error" '
+            'error-response="Unexpected pid \'secret\': strconv.Atoi: parsing \\"secret\\": invalid syntax"'
+        )
+        entry = {"_SYSTEMD_UNIT": "docker.service", "MESSAGE": message}
+        receipt = host.journal_diagnostic_receipt(entry, "app")
+        self.assertEqual(receipt[:2], ("error", "Docker daemon error"))
+        self.assertEqual(receipt[2]["dockerReason"], "top-format-invalid-pid")
+        self.assertNotIn("secret", json.dumps(receipt))
+        entry["MESSAGE"] = message.replace("/top returned", "/stats returned")
+        self.assertNotIn("dockerReason", host.journal_diagnostic_receipt(entry, "app")[2])
+
     def test_journal_exec_failures_match_only_exact_terminal_events(self):
         exec_refs = ("a" * 64, "b" * 64, "c" * 64)
         raw = "\n".join(
