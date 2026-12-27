@@ -21908,6 +21908,7 @@ const chunk2: EndpointMeta[] = [
             botLeads: { value: 640, previous: 410 },
             unknownLeads: { value: 12, previous: 9 },
             signups: { value: 38, previous: 31 },
+            automatedSignups: { value: 0, previous: 0 },
             firstChats: { value: 210, previous: 180 },
             payers: { value: 6, previous: 4 },
           },
@@ -21955,6 +21956,7 @@ const chunk2: EndpointMeta[] = [
             botLeads: { value: 640, previous: 410 },
             unknownLeads: { value: 12, previous: 9 },
             signups: { value: 38, previous: 31 },
+            automatedSignups: { value: 0, previous: 0 },
             firstChats: { value: 210, previous: 180 },
             payers: { value: 6, previous: 4 },
           },
@@ -27833,26 +27835,13 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     title: "Stav odberu newslettera",
     titleShort: "Stav odberu newslettera",
-    description: "Overiť stav odberu newslettera pre e-mailovú adresu",
+    description: "Ukáže, či dostávate newsletter a či je vaša adresa potvrdená",
     icon: "newspaper",
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: [],
     examples: {
-      inputs: {
-        basic: { email: "user@example.com" },
-        subscribed: { email: "subscribed@example.com" },
-        unsubscribed: { email: "unsubscribed@example.com" },
-        own: {},
-      },
       responses: {
-        basic: { subscribed: true, status: "SUBSCRIBED", confirmed: true },
-        subscribed: { subscribed: true, status: "SUBSCRIBED", confirmed: true },
-        unsubscribed: {
-          subscribed: false,
-          status: "UNSUBSCRIBED",
-          confirmed: false,
-        },
         own: {
           subscribed: true,
           status: "SUBSCRIBED",
@@ -55816,7 +55805,7 @@ const chunk5: EndpointMeta[] = [
     title: "Spustiť Python",
     titleShort: "Python",
     description:
-      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie nevráti žiadny výstup: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
+      'Spúšťa Python 3 v sandboxe nad súbormi používateľa v Cortexe. Slúži na vytváranie a konverziu súborov (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafy ako PNG) a na čistenie, filtrovanie, spájanie, triedenie a sumarizáciu dát. Pripravené na import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Bez shellu, podprocesov a vlákien. Systémové písma tu nie sú: v Pillow použi ImageFont.load_default(size=24). Bez siete a bez pip: dáta najprv stiahni cez fetch-url (saveTo), potom ich načítaj tu. Súbory: Cortex je dostupný na svojich bežných cestách. Každý textový súbor v /documents a /memories je k dispozícii. Uložené súbory (xlsx, pdf...) a cesty /uploads/... a /gens/... sa načítajú, keď ich kód uvádza ako reťazcový literál alebo ich zadáš vo files (priečinok načíta všetky svoje súbory). Výsledky ukladaj do /documents/ (napr. /documents/exports/report.xlsx): nové alebo zmenené súbory sa tam uložia do Cortexu a vrátia sa s odkazom na stiahnutie. Všetko zapísané inde (pracovný adresár /work, /tmp) sa zahodí. Nový priečinok najprv vytvorte: os.makedirs("/documents/exports", exist_ok=True). V inkognito chatoch je Cortex vypnutý: zadaj vlastné URL súborov vo files (objavia sa v /inputs/) a výsledky zapisuj do /outputs/. Každé volanie beží v novom interpreteri (medzi volaniami sa nič nezachováva). Limity na jedno spustenie: 120 sekúnd CPU, 1,5 GB pamäte, 5 minút, 50 výstupných súborov s veľkosťou najviac 50 MB. Čakanie aj sleep sa rátajú do 5 minút. Zastavené spustenie nevráti žiadny výstup: prácu, ktorá môže prekročiť limit, rozdeľ na viac volaní, z ktorých každé uloží medzivýsledok do /documents/. stdout a stderr sa vrátia (dlhý výstup sa skráti v strede), chyba Pythonu sa vráti ako error s tracebackom. Odkazy na stiahnutie: vždy ich uvádzaj ako markdown odkaz [názov súboru](url), nikdy v spätných apostrofoch ani v bloku kódu. Odkaz funguje v prehliadači prihláseného používateľa (cookie), po kliknutí alebo v novej karte; nie je určený pre nástroje fetch ani iné relácie.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",

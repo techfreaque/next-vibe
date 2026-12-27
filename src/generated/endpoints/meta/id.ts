@@ -21907,6 +21907,7 @@ const chunk2: EndpointMeta[] = [
             botLeads: { value: 640, previous: 410 },
             unknownLeads: { value: 12, previous: 9 },
             signups: { value: 38, previous: 31 },
+            automatedSignups: { value: 0, previous: 0 },
             firstChats: { value: 210, previous: 180 },
             payers: { value: 6, previous: 4 },
           },
@@ -21954,6 +21955,7 @@ const chunk2: EndpointMeta[] = [
             botLeads: { value: 640, previous: 410 },
             unknownLeads: { value: 12, previous: 9 },
             signups: { value: 38, previous: 31 },
+            automatedSignups: { value: 0, previous: 0 },
             firstChats: { value: 210, previous: 180 },
             payers: { value: 6, previous: 4 },
           },
@@ -27829,26 +27831,14 @@ const chunk2: EndpointMeta[] = [
     aliases: [],
     title: "Status langganan buletin",
     titleShort: "Status langganan buletin",
-    description: "Cek apakah alamat email tertentu berlangganan buletin",
+    description:
+      "Menampilkan apakah Anda menerima buletin dan apakah alamat Anda sudah dikonfirmasi",
     icon: "newspaper",
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: [],
     examples: {
-      inputs: {
-        basic: { email: "user@example.com" },
-        subscribed: { email: "subscribed@example.com" },
-        unsubscribed: { email: "unsubscribed@example.com" },
-        own: {},
-      },
       responses: {
-        basic: { subscribed: true, status: "SUBSCRIBED", confirmed: true },
-        subscribed: { subscribed: true, status: "SUBSCRIBED", confirmed: true },
-        unsubscribed: {
-          subscribed: false,
-          status: "UNSUBSCRIBED",
-          confirmed: false,
-        },
         own: {
           subscribed: true,
           status: "SUBSCRIBED",
@@ -55818,7 +55808,7 @@ const chunk5: EndpointMeta[] = [
     title: "Jalankan Python",
     titleShort: "Python",
     description:
-      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. Menunggu dan sleep ikut dihitung dalam 5 menit. Run yang dihentikan tidak mengembalikan output: bagi pekerjaan yang bisa melewati batas ke beberapa panggilan yang masing-masing menyimpan hasil antara di /documents/. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
+      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Tanpa shell, subproses, atau thread. Tidak ada font sistem: di Pillow gunakan ImageFont.load_default(size=24). Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. Menunggu dan sleep ikut dihitung dalam 5 menit. Run yang dihentikan tidak mengembalikan output: bagi pekerjaan yang bisa melewati batas ke beberapa panggilan yang masing-masing menyimpan hasil antara di /documents/. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",

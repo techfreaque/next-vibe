@@ -21946,6 +21946,7 @@ const chunk2: EndpointMeta[] = [
             botLeads: { value: 640, previous: 410 },
             unknownLeads: { value: 12, previous: 9 },
             signups: { value: 38, previous: 31 },
+            automatedSignups: { value: 0, previous: 0 },
             firstChats: { value: 210, previous: 180 },
             payers: { value: 6, previous: 4 },
           },
@@ -21993,6 +21994,7 @@ const chunk2: EndpointMeta[] = [
             botLeads: { value: 640, previous: 410 },
             unknownLeads: { value: 12, previous: 9 },
             signups: { value: 38, previous: 31 },
+            automatedSignups: { value: 0, previous: 0 },
             firstChats: { value: 210, previous: 180 },
             payers: { value: 6, previous: 4 },
           },
@@ -27884,26 +27886,13 @@ const chunk2: EndpointMeta[] = [
     title: "Statut de la newsletter",
     titleShort: "Statut newsletter",
     description:
-      "Vérifier le statut d'abonnement à la newsletter d'une adresse e-mail",
+      "Indique si vous recevez la newsletter et si votre adresse est confirmée",
     icon: "newspaper",
     category: "newsletter",
     subCategory: "Subscriptions",
     tags: [],
     examples: {
-      inputs: {
-        basic: { email: "user@example.com" },
-        subscribed: { email: "subscribed@example.com" },
-        unsubscribed: { email: "unsubscribed@example.com" },
-        own: {},
-      },
       responses: {
-        basic: { subscribed: true, status: "SUBSCRIBED", confirmed: true },
-        subscribed: { subscribed: true, status: "SUBSCRIBED", confirmed: true },
-        unsubscribed: {
-          subscribed: false,
-          status: "UNSUBSCRIBED",
-          confirmed: false,
-        },
         own: {
           subscribed: true,
           status: "SUBSCRIBED",
@@ -55962,7 +55951,7 @@ const chunk5: EndpointMeta[] = [
     title: "Exécuter du Python",
     titleShort: "Python",
     description:
-      "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats incognito, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. Les attentes et sleep comptent dans les 5 minutes. Une exécution arrêtée ne renvoie rien : découpez un traitement qui risque de dépasser une limite en plusieurs appels qui enregistrent chacun un résultat intermédiaire sous /documents/. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu), une erreur Python revient dans error avec la trace (traceback). Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
+      "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Pas de shell, de sous-processus ni de threads. Aucune police système : avec Pillow, utilisez ImageFont.load_default(size=24). Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats incognito, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. Les attentes et sleep comptent dans les 5 minutes. Une exécution arrêtée ne renvoie rien : découpez un traitement qui risque de dépasser une limite en plusieurs appels qui enregistrent chacun un résultat intermédiaire sous /documents/. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu), une erreur Python revient dans error avec la trace (traceback). Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     icon: "code",
     category: "ai",
     subCategory: "Tools",
