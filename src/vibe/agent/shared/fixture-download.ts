@@ -32,7 +32,10 @@ export type FixtureDownloadEvidence = {
   status?: number;
   mimeType?: string;
   byteLength?: number;
-  transportStage?: "headers" | "body";
+  transportStage?: "url-check" | "headers" | "body";
+  /** Hop that was in progress when the transfer stopped, without its path. */
+  transportHost?: string;
+  transportHop?: number;
   callerAborted?: boolean;
   redirectHops?: number;
   terminalOwnPathKind?: ReturnType<typeof describeOwnMediaPath>["ownPathKind"];
@@ -346,7 +349,9 @@ export async function downloadVisionMedia(
   options: { deadlineMs?: number } = {},
 ): Promise<VisionMediaDownload> {
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
-  let transportStage: "headers" | "body" = "headers";
+  let transportStage: "url-check" | "headers" | "body" = "url-check";
+  let transportHost = url.hostname;
+  let transportHop = -1;
   const startedAt = performance.now();
   const host = url.hostname;
   const deadline = new AbortController();
@@ -378,6 +383,16 @@ export async function downloadVisionMedia(
         terminalOwnPathKind = describeOwnMediaPath(
           URL.parse(outcome.finalUrl ?? ""),
         ).ownPathKind;
+      },
+      undefined,
+      (progress) => {
+        if (progress.stage === "start") {
+          transportStage = "url-check";
+          transportHost = progress.host ?? host;
+          transportHop += 1;
+        } else {
+          transportStage = "headers";
+        }
       },
     );
     if (!response) {
@@ -505,6 +520,8 @@ export async function downloadVisionMedia(
       evidence: {
         disposition: "transport-failure",
         transportStage,
+        transportHost,
+        transportHop,
         callerAborted: toolExecutionContext.abortSignal.aborted,
         deadlineFired:
           deadline.signal.aborted && !toolExecutionContext.abortSignal.aborted,

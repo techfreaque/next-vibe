@@ -14,6 +14,7 @@ import "server-only";
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import { Environment } from "../../env/env-util";
@@ -78,7 +79,7 @@ interface PublicTargetCheck {
 }
 
 export type PublicUrlCheckProgress =
-  | { stage: "start" }
+  | { stage: "start"; host: string | null }
   | {
       stage: "complete";
       elapsedMs: number;
@@ -250,7 +251,10 @@ export async function fetchPublicUrl(
       return null;
     }
     const checkStartedAt = onCheckProgress && performance.now();
-    onCheckProgress?.({ stage: "start" });
+    onCheckProgress?.({
+      stage: "start",
+      host: URL.parse(current)?.hostname || null,
+    });
     const { refusal, pinnedAddress, dnsOutcome } = init.signal
       ? await inspectPublicHttpUrlBeforeAbort(current, init.signal)
       : await inspectPublicHttpUrl(current);
