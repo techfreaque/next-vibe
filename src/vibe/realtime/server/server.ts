@@ -112,6 +112,11 @@ import {
 import { EventStreamPeer } from "./event-stream-peer";
 import { handleHttpProxy } from "./http-proxy";
 import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
+import {
+  cancelPendingSubscribes,
+  endSubscribe,
+  startSubscribe,
+} from "./pending-subscribes";
 import { getPubSubAdapter } from "./pubsub/index";
 import type { RealtimePeer, WsConnectionDataWithProxy } from "./realtime-peer";
 import {
@@ -463,6 +468,9 @@ async function syncSubscription(
   }
   const queue: WsWireMessage[] = [];
   queues.set(channel, queue);
+  // An unsubscribe drops the queue. If the list opened again meanwhile, the
+  // channel is subscribed but belongs to the newer replay.
+  const isCurrent = (): boolean => queues.get(channel) === queue;
 
   const adapter = getPubSubAdapter();
   let result: ReplayPrepareResult;
@@ -496,7 +504,7 @@ async function syncSubscription(
     }
     // Read once per process; null outside the production image.
     const serverBuild = await readServerBuildId();
-    if (!ws.data.channels.has(channel)) {
+    if (!isCurrent()) {
       return; // unsubscribed (or closed) while the replay was read
     }
 
@@ -548,16 +556,18 @@ async function syncSubscription(
         ...(serverBuild ? { serverBuild } : {}),
       }),
       {
-        shouldContinue: () => ws.data.channels.has(channel),
+        shouldContinue: isCurrent,
         drainQueued: drainQueue,
       },
     );
     totalSentEvents = result.events.length + queuedFlushed;
+    if (!isCurrent()) {
+      return;
+    }
   } finally {
-    queues.delete(channel);
-  }
-  if (!ws.data.channels.has(channel)) {
-    return;
+    if (isCurrent()) {
+      queues.delete(channel);
+    }
   }
   const replayWriteReports = ws.data.replayWriteReports ?? 0;
   if (
@@ -657,8 +667,17 @@ function unsubscribeFromAll(ws: RealtimePeer): void {
 
 /**
  * One client frame (subscribe / unsubscribe), whichever transport carried it:
- * a /ws socket message or a frame POSTed for a /ws/events stream. Same
- * account check, frame validation, channel authorization and replay for both.
+ * a /ws socket message or a frame POSTed for a /ws/events stream. Same frame
+ * validation, channel authorization and replay for both.
+ *
+ * The frame is read before anything is awaited, so an unsubscribe takes effect
+ * in arrival order and cancels earlier subscribes still being checked (see
+ * pending-subscribes.ts).
+ *
+ * The account is not looked up per frame. It is checked when the connection
+ * opens (session and account) and again for every open connection on each
+ * WS_PING_INTERVAL_MS tick, which closes a banned, deactivated or deleted
+ * account's connections. A sign-out in the browser replaces its socket.
  */
 async function handleClientFrame(
   ws: RealtimePeer,
@@ -666,19 +685,6 @@ async function handleClientFrame(
   logger: EndpointLogger,
 ): Promise<void> {
   try {
-    if (!ws.data.user.isPublic) {
-      const { checkWsAccountAccess } =
-        await import("../../identity/auth/ws-auth");
-      const accountAccess = await checkWsAccountAccess(ws.data.user.id, logger);
-      if (accountAccess === "unavailable") {
-        ws.close(1013, "Account check unavailable");
-        return;
-      }
-      if (accountAccess === "inactive") {
-        ws.close(1008, "Account access revoked");
-        return;
-      }
-    }
     let invalidKeys: readonly string[] = [];
     let frameValidation: "json" | "schema" | "unsafe-key" | undefined;
     const msg = parseWsClientMessage(rawStr, (keys, stage) => {
@@ -706,7 +712,15 @@ async function handleClientFrame(
       return;
     }
 
-    if (msg.type === "subscribe") {
+    if (msg.type === "unsubscribe") {
+      cancelPendingSubscribes(ws.data, msg.channel);
+      unsubscribeFromChannel(ws, msg.channel);
+      logger.debug(`[WS] Unsubscribed from ${msg.channel}`);
+      return;
+    }
+
+    const pending = startSubscribe(ws.data, msg.channel);
+    try {
       recordWsSubscribe();
       const frameReceivedAt = Date.now();
       const revocation = publicFolderRevocations.get(ws.data);
@@ -873,7 +887,7 @@ async function handleClientFrame(
         );
         return;
       }
-      if (ws.readyState !== 1) {
+      if (ws.readyState !== 1 || pending.cancelled) {
         return;
       }
       if (access.publicFolderRestricted) {
@@ -894,11 +908,9 @@ async function handleClientFrame(
           replayLimit: msg.replayLimit,
         });
       }
-    } else if (msg.type === "unsubscribe") {
-      unsubscribeFromChannel(ws, msg.channel);
-      logger.debug(`[WS] Unsubscribed from ${msg.channel}`);
+    } finally {
+      endSubscribe(ws.data, msg.channel, pending);
     }
-    // Unknown frame types are silently dropped.
   } catch (err) {
     logger.error("[WS] Failed to process client message", {
       // parseError keeps the driver cause (DB timeout, constraint).
