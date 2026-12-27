@@ -55,6 +55,7 @@ function ref(
     apiProvider: ApiProvider.OPENROUTER,
     providerModel,
     legacy: false,
+    enabled: true,
     contextWindow: 1000,
     config: {
       id: ChatModelId.GLM_5_3,
@@ -222,6 +223,7 @@ describe("findMissingUpstream", () => {
       ref("still/here"),
       ref("gone/legacy", { legacy: true }),
       ref("gone/current"),
+      ref("gone/already-retired", { enabled: false, legacy: true }),
       // NanoGPT is not listed in this run: never judged
       ref("nano/model", { apiProvider: ApiProvider.NANO_GPT }),
     ]);
@@ -346,6 +348,17 @@ describe("findPriceChanges", () => {
 });
 
 describe("catalog + report text", () => {
+  it("keeps the retired Hermes provider id for catalog matching only", () => {
+    const refs = collectCatalogRefs().filter(
+      (entry) =>
+        entry.modelId === ChatModelId.HERMES_4_405B &&
+        entry.apiProvider === ApiProvider.OPENROUTER,
+    );
+    expect(refs.map((entry) => [entry.providerModel, entry.enabled])).toEqual([
+      ["nousresearch/hermes-4-405b", false],
+    ]);
+  });
+
   it("collects refs from every modality", () => {
     const refs = collectCatalogRefs();
     const roles = new Set(refs.map((r) => r.role));

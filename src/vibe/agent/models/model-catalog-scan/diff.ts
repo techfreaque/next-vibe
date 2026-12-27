@@ -52,6 +52,7 @@ export interface CatalogProviderRef {
   apiProvider: ApiProvider;
   providerModel: string;
   legacy: boolean;
+  enabled: boolean;
   contextWindow: number;
   config: ModelProviderConfig;
 }
@@ -74,6 +75,7 @@ function refsFrom(
   const refs: CatalogProviderRef[] = [];
   for (const [modelId, def] of Object.entries(definitions)) {
     const legacy = def.utilities.includes(ModelUtility.LEGACY);
+    const enabled = def.enabled !== false || def.enabledWithoutPrice === true;
     for (const config of def.providers) {
       refs.push({
         modelId,
@@ -81,6 +83,7 @@ function refsFrom(
         apiProvider: config.apiProvider,
         providerModel: config.providerModel,
         legacy,
+        enabled,
         contextWindow: def.contextWindow,
         config,
       });
@@ -177,8 +180,8 @@ export function findNewModels(
 }
 
 /**
- * Our entries whose id is gone from the provider's list. A provider is only
- * judged when EVERY listing for it loaded, so an outage never reads as removal.
+ * Selectable entries whose id is gone from the provider's list. A provider is
+ * only judged when every listing for it loaded, so an outage never reads as removal.
  */
 export function findMissingUpstream(
   listings: readonly UpstreamListing[],
@@ -204,6 +207,7 @@ export function findMissingUpstream(
     const ids = idsByProvider.get(ref.apiProvider);
     const roles = LISTED_ROLES[ref.apiProvider];
     if (
+      !ref.enabled ||
       !ids ||
       failed.has(ref.apiProvider) ||
       !roles?.includes(ref.role) ||
