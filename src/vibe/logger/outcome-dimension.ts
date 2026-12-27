@@ -186,6 +186,32 @@ function isScriptDimension(dimension: string): boolean {
   );
 }
 
+const SEARCH_SOURCE_PREFIX = "source: ";
+export const SEARCH_SOURCES = ["brave", "mojeek", "yep"] as const;
+const SEARCH_SOURCE_RESULTS = [
+  "delivered",
+  "no-results",
+  "failed",
+  "left-behind",
+] as const;
+export type SearchSourceResult = (typeof SEARCH_SOURCE_RESULTS)[number];
+
+/** `source: mojeek, left-behind`: the source, and what became of its request. */
+export function searchSourceDimension(
+  source: string,
+  result: SearchSourceResult,
+): string {
+  return `${SEARCH_SOURCE_PREFIX}${source}, ${result}`;
+}
+
+function isSearchSourceDimension(dimension: string): boolean {
+  return SEARCH_SOURCES.some((source) =>
+    SEARCH_SOURCE_RESULTS.some(
+      (result) => searchSourceDimension(source, result) === dimension,
+    ),
+  );
+}
+
 export type DimensionedOutcomeKey = `${OperationalOutcomeName} [${string}]`;
 
 function isBusyReason(value: string): value is PageBusyReason {
@@ -227,6 +253,11 @@ export function dimensionedOutcomeKey(
   }
   if (outcome === OperationalOutcome.RUN_CODE_SCRIPT_EXCEPTION) {
     return isScriptDimension(dimension) ? `${outcome} [${dimension}]` : null;
+  }
+  if (outcome === OperationalOutcome.SEARCH_SOURCE_ASKED) {
+    return isSearchSourceDimension(dimension)
+      ? `${outcome} [${dimension}]`
+      : null;
   }
   if (!BUSY_DIMENSION_OUTCOMES.has(outcome)) {
     return null;

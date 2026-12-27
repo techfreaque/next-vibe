@@ -194,6 +194,9 @@ export const OperationalOutcome = {
   API_SESSION_COOKIES_CLEARED:
     "API read from the app after the browser cleared its cookies refused",
   RUN_CODE_SCRIPT_EXCEPTION: "A run_code script ended with its own exception",
+  // Counted per source and result: a source that is always left behind is
+  // broken, although every search still gets an answer from the others.
+  SEARCH_SOURCE_ASKED: "A web search with two sources asked a source",
   GUEST_IDENTITY_RENEWED:
     "A guest page whose cookies were gone got a new identity and repeated its call",
   WS_UPGRADE_SESSION_COOKIES_CLEARED:

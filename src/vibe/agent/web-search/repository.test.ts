@@ -438,8 +438,25 @@ describe("web search settlement", () => {
     disableEngine(SearchProvider.KAGI);
     allowCharges();
     recordEngineAnswer(SearchProvider.MOJEEK, 20);
+    const info = spyOn(logger, "info");
+    restores.push(() => info.mockRestore());
 
     const result = await run({ diverse: true }, Platform.AI, "silent-engine");
+    // Counted per source, so one that is always left behind shows up.
+    expect(
+      info.mock.calls.filter(
+        ([message]) => message === OperationalOutcome.SEARCH_SOURCE_ASKED,
+      ),
+    ).toEqual(
+      [
+        "source: brave, delivered",
+        "source: mojeek, left-behind",
+        "source: yep, delivered",
+      ].map((outcomeDimension) => [
+        OperationalOutcome.SEARCH_SOURCE_ASKED,
+        { outcomeDimension },
+      ]),
+    );
 
     expect(result).toMatchObject({
       success: true,
@@ -452,6 +469,37 @@ describe("web search settlement", () => {
       { provider: SearchProvider.BRAVE, outcome: "served" },
       { provider: SearchProvider.MOJEEK, outcome: "open" },
       { provider: SearchProvider.YEP, outcome: "served" },
+    ]);
+  });
+
+  it("counts a source that found nothing apart from one that failed", async () => {
+    stubEngine(SearchProvider.BRAVE, [hit("https://a.com/")]);
+    stubEngine(SearchProvider.MOJEEK, []);
+    stubEngine(
+      SearchProvider.YEP,
+      fail({
+        message: t("get.errors.searchFailed.title"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      }),
+    );
+    disableEngine(SearchProvider.KAGI);
+    allowCharges();
+    const info = spyOn(logger, "info");
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    restores.push(
+      () => info.mockRestore(),
+      () => warn.mockRestore(),
+    );
+
+    await run({ diverse: true }, Platform.AI);
+    expect(
+      info.mock.calls.flatMap(([message, data]) =>
+        message === OperationalOutcome.SEARCH_SOURCE_ASKED ? [data] : [],
+      ),
+    ).toEqual([
+      { outcomeDimension: "source: brave, delivered" },
+      { outcomeDimension: "source: mojeek, no-results" },
+      { outcomeDimension: "source: yep, failed" },
     ]);
   });
 

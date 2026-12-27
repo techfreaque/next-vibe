@@ -42,6 +42,7 @@ const errorLogAlertRunner: TaskRunner<string> = {
       checkErrorLogAlert,
       checkOperationalOutcomeAlert,
       reportDailyHostCpuSteal,
+      reportSilentSearchSources,
     } = await import("./repository");
     while (!signal.aborted) {
       const startedAt = Date.now();
@@ -51,6 +52,7 @@ const errorLogAlertRunner: TaskRunner<string> = {
       );
       await checkOperationalOutcomeAlert(logger);
       await reportDailyHostCpuSteal(logger);
+      await reportSilentSearchSources(logger);
       try {
         await setTimeout(
           Math.max(0, INTERVAL_MS - (Date.now() - startedAt)),

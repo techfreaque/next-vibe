@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, gte, lt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 
 import { renderBurstAlertEmailHtml } from "@/credits/anti-farming/burst-alert-mail-html";
 import { CampaignType } from "@/messenger/accounts/enum";
@@ -14,6 +14,12 @@ import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
 } from "../../operational-outcomes";
+import {
+  dimensionedOutcomeKey,
+  SEARCH_SOURCES,
+  searchSourceDimension,
+  type SearchSourceResult,
+} from "../../outcome-dimension";
 import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import { OUTCOME_HOUR_MS } from "../operational-outcome-counter";
@@ -334,5 +340,94 @@ export async function reportDailyHostCpuSteal(
     }
   } catch (error) {
     logger.error("Host CPU steal daily summary failed", parseError(error));
+  }
+}
+
+const SILENT_SEARCH_SOURCES_ID = "silent-search-sources";
+
+function searchSourceKey(source: string, result: SearchSourceResult): string {
+  return (
+    dimensionedOutcomeKey(
+      OperationalOutcome.SEARCH_SOURCE_ASKED,
+      searchSourceDimension(source, result),
+    ) ?? ""
+  );
+}
+
+/**
+ * One error row for each full UTC day on which a search source never gave a
+ * proper answer while another one did. Finding nothing for a query is a proper
+ * answer. People still got answers from the others, so no search of that day
+ * failed and nothing else says that the source is dead.
+ */
+export async function reportSilentSearchSources(
+  logger: EndpointLogger,
+  now = new Date(),
+): Promise<void> {
+  try {
+    const end = new Date(
+      Math.floor((now.getTime() - OUTCOME_HOUR_MS) / DAY_MS) * DAY_MS,
+    );
+    const start = new Date(end.getTime() - DAY_MS);
+    const { hour, outcome, occurrences } = operationalOutcomeHourly;
+    const rows = await db
+      .select({
+        outcome,
+        total: sql<number>`sum(${occurrences})`.mapWith(Number),
+      })
+      .from(operationalOutcomeHourly)
+      .where(
+        and(
+          inArray(
+            outcome,
+            SEARCH_SOURCES.flatMap((source) => [
+              searchSourceKey(source, "delivered"),
+              searchSourceKey(source, "no-results"),
+              searchSourceKey(source, "failed"),
+              searchSourceKey(source, "left-behind"),
+            ]),
+          ),
+          gte(hour, start),
+          lt(hour, end),
+        ),
+      )
+      .groupBy(outcome);
+    const total = (source: string, result: SearchSourceResult): number =>
+      rows.find((row) => row.outcome === searchSourceKey(source, result))?.total ?? 0;
+    const sources = SEARCH_SOURCES.map((source) => ({
+      source,
+      delivered: total(source, "delivered"),
+      noResults: total(source, "no-results"),
+      failed: total(source, "failed"),
+      leftBehind: total(source, "left-behind"),
+    }));
+    const answered = sources.filter(
+      (entry) => entry.delivered + entry.noResults > 0,
+    );
+    const silent = sources.filter(
+      (entry) =>
+        !answered.includes(entry) && entry.failed + entry.leftBehind > 0,
+    );
+    if (silent.length === 0 || answered.length === 0) {
+      return;
+    }
+    const [claim] = await db
+      .insert(errorLogAlertState)
+      .values({ id: SILENT_SEARCH_SOURCES_ID, lastAttemptAt: start })
+      .onConflictDoUpdate({
+        target: errorLogAlertState.id,
+        set: { lastAttemptAt: start },
+        setWhere: lt(errorLogAlertState.lastAttemptAt, start),
+      })
+      .returning({ id: errorLogAlertState.id });
+    if (claim) {
+      logger.error("A web search source gave no answer for a whole day", {
+        dayUtc: start.toISOString().slice(0, 10),
+        silent: silent.map(({ source }) => source),
+        sources,
+      });
+    }
+  } catch (error) {
+    logger.error("Search source check failed", parseError(error));
   }
 }

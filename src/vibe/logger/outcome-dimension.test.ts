@@ -10,6 +10,7 @@ import {
   dimensionedOutcomeKey,
   parseDimensionedOutcome,
   refusedDimension,
+  searchSourceDimension,
 } from "./outcome-dimension";
 import { PAGE_BUSY_REASONS } from "./page-busy";
 
@@ -81,6 +82,16 @@ describe("outcome dimension", () => {
       keys.add(key ?? "");
     }
     expect(keys.size).toBe(16);
+  });
+
+  it("counts a search source by result and takes no other name", () => {
+    const asked = OperationalOutcome.SEARCH_SOURCE_ASKED;
+    expect(
+      dimensionedOutcomeKey(asked, searchSourceDimension("mojeek", "left-behind")),
+    ).toBe(`${asked} [source: mojeek, left-behind]`);
+    expect(
+      dimensionedOutcomeKey(asked, searchSourceDimension("my query", "delivered")),
+    ).toBeNull();
   });
 
   it("accepts on the server only the keys the client builds", () => {

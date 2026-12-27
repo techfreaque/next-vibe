@@ -20,6 +20,10 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
+import {
+  OUTCOME_DIMENSION_KEY,
+  searchSourceDimension,
+} from "next-vibe/logger/outcome-dimension";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
@@ -363,7 +367,10 @@ export class WebSearchRepository {
     const seats: Array<SearchRun | undefined> = [undefined, undefined];
     const spares = independent.slice(seats.length);
     const open: OpenSearch[] = [];
+    const asked: SearchProviderConfig[] = [];
+    const finishedRuns = new Map<SearchProviderConfig, SearchRun>();
     const ask = (config: SearchProviderConfig, seat: number): void => {
+      asked.push(config);
       open.push(openSearch(config, seat, run(config, seat)));
     };
     for (const seat of seats.keys()) {
@@ -400,6 +407,9 @@ export class WebSearchRepository {
       for (const search of open.filter(({ run: finished }) => finished)) {
         open.splice(open.indexOf(search), 1);
         const finished = search.run;
+        if (finished) {
+          finishedRuns.set(search.config, finished);
+        }
         if (
           finished?.response.success &&
           finished.response.data.results.length > 0
@@ -427,10 +437,31 @@ export class WebSearchRepository {
     const served = seats.flatMap((seat) =>
       seat?.response.success ? [{ run: seat, data: seat.response.data }] : [],
     );
+    const notWaitedFor = open.map((search) => search.config);
+    for (const config of asked) {
+      const { apiProvider: source } = config.creditAttribution;
+      const finished = finishedRuns.get(config);
+      if (finished?.admissionFailed) {
+        // Refused for the person's credits: the source was never asked.
+        continue;
+      }
+      const answer = finished?.response;
+      logger.info(OperationalOutcome.SEARCH_SOURCE_ASKED, {
+        [OUTCOME_DIMENSION_KEY]: searchSourceDimension(
+          source,
+          answer === undefined
+            ? "left-behind"
+            : !answer.success
+              ? "failed"
+              : answer.data.results.length > 0
+                ? "delivered"
+                : "no-results",
+        ),
+      });
+    }
     if (served.length === 0) {
       return null;
     }
-    const notWaitedFor = open.map((search) => search.config);
     const { t } = scopedTranslation.scopedT(locale);
     const summary = [
       t("get.response.output.merged", {

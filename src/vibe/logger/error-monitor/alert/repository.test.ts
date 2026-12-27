@@ -14,7 +14,13 @@ import {
   HOST_CPU_STEAL_DAILY_WARNING,
   OperationalOutcome,
 } from "../../operational-outcomes";
+import {
+  dimensionedOutcomeKey,
+  searchSourceDimension,
+  type SearchSourceResult,
+} from "../../outcome-dimension";
 import { createEndpointLogger } from "../../server";
+import type { EndpointLogger } from "../../types";
 import { errorLogs, operationalOutcomeHourly } from "../db";
 import { recordOperationalOutcome } from "../operational-outcome-counter";
 import { errorLogAlertState } from "./db";
@@ -338,4 +344,59 @@ it("records host contention by UTC hour and emits one daily warning outside the 
     { maxMs: 603 },
   );
   expect(persist).toHaveBeenCalledTimes(1);
+});
+
+it("writes one error row for a full day on which a search source never answered", async () => {
+  const { reportSilentSearchSources } = await import("./repository");
+  const hour = 60 * 60 * 1_000;
+  const dayEnd = Date.parse("2026-11-29T00:00:00Z");
+  const count = async (
+    source: string,
+    result: SearchSourceResult,
+    occurrences: number,
+    at: number,
+  ): Promise<void> => {
+    const key = dimensionedOutcomeKey(
+      OperationalOutcome.SEARCH_SOURCE_ASKED,
+      searchSourceDimension(source, result),
+    );
+    if (!key) {
+      expect.unreachable("not a counted source");
+    }
+    await recordOperationalOutcome(key, occurrences, at);
+  };
+  await count("brave", "delivered", 12, dayEnd - 2 * hour);
+  await count("mojeek", "left-behind", 9, dayEnd - 5 * hour);
+  await count("mojeek", "failed", 2, dayEnd - 1);
+  // Finding nothing for a query is a proper answer.
+  await count("yep", "no-results", 1, dayEnd - hour);
+  // The next day it works again.
+  await count("brave", "delivered", 3, dayEnd + 1);
+  await count("mojeek", "delivered", 3, dayEnd + 1);
+  const persist = mock((): void => undefined);
+  const error = mock<EndpointLogger["error"]>();
+  const dayLogger = { ...createLogger(false, defaultLocale, persist), error };
+
+  await reportSilentSearchSources(dayLogger, new Date(dayEnd + hour - 1));
+  expect(error).not.toHaveBeenCalled();
+  await Promise.all([
+    reportSilentSearchSources(dayLogger, new Date(dayEnd + hour)),
+    reportSilentSearchSources(dayLogger, new Date(dayEnd + hour)),
+  ]);
+  expect(error.mock.calls).toEqual([
+    [
+      "A web search source gave no answer for a whole day",
+      {
+        dayUtc: "2026-11-28",
+        silent: ["mojeek"],
+        sources: [
+          { source: "brave", delivered: 12, noResults: 0, failed: 0, leftBehind: 0 },
+          { source: "mojeek", delivered: 0, noResults: 0, failed: 2, leftBehind: 9 },
+          { source: "yep", delivered: 0, noResults: 1, failed: 0, leftBehind: 0 },
+        ],
+      },
+    ],
+  ]);
+  await reportSilentSearchSources(dayLogger, new Date(dayEnd + oneDay + hour));
+  expect(error).toHaveBeenCalledTimes(1);
 });
