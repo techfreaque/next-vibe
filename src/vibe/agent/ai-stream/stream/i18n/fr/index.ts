@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
         skill: {
           label: "Skill",
           description:
-            "Slug de compétence (ex. 'thea', 'thea__cheap-smart'). Pas un slug de favori : utilisez favoriteId pour cela. Définit la persona IA et le prompt système. Utilisez 'skill-creator' pour créer ou modifier des compétences.",
+            "Slug de compétence (ex. 'thea', 'thea__uncensored'). Pas un slug de favori : utilisez favoriteId pour cela. Définit la persona IA et le prompt système. Utilisez 'skill-creator' pour créer ou modifier des compétences.",
           placeholder: "default",
         },
         prompt: {

@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
         skill: {
           label: "Habilidade",
           description:
-            "Identificador da habilidade (por exemplo, 'thea', 'thea__cheap-smart'). Para escolher um favorito, use favoriteId. Define a persona da IA e o prompt do sistema. Use 'skill-creator' para criar ou editar habilidades.",
+            "Identificador da habilidade (por exemplo, 'thea', 'thea__uncensored'). Para escolher um favorito, use favoriteId. Define a persona da IA e o prompt do sistema. Use 'skill-creator' para criar ou editar habilidades.",
           placeholder: "default",
         },
         prompt: {

@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { inlineMediaType } from "./inline-media";
 import {
   buildStorageFilePath,
+  documentationMediaUrl,
   findStorageUrls,
   parseStorageFileRef,
 } from "./storage-url";
@@ -382,16 +383,11 @@ export class ChatMediaNames {
     // External links and workspace paths can show different bytes later.
     const ref = parseStorageFileRef(url);
     const suffix = extension ?? mediaExtension(url);
-    if (!ref || !suffix) {
+    if (!ref || !suffix || documentationMediaUrl(url)) {
       return null;
     }
     const original = buildStorageFilePath(ref.threadId, ref.filename);
-    let check = this.readable.get(original);
-    if (!check) {
-      check = this.readStorage(ref, foundIn);
-      this.readable.set(original, check);
-    }
-    const path = await check;
+    const path = await this.readablePath(ref, foundIn);
     if (!path) {
       return null;
     }
@@ -407,6 +403,21 @@ export class ChatMediaNames {
     const file = this.add(path, mediaExtension(path) ?? suffix, path, type);
     this.byPath.set(original, file);
     return file;
+  }
+
+  /** One lookup per file and turn, however often the history names it. */
+  private readablePath(
+    ref: { threadId: string; filename: string },
+    foundIn: MediaLinkOrigin,
+  ): Promise<string | null> {
+    const original = buildStorageFilePath(ref.threadId, ref.filename);
+    const known = this.readable.get(original);
+    if (known) {
+      return known;
+    }
+    const check = this.readStorage(ref, foundIn);
+    this.readable.set(original, check);
+    return check;
   }
 
   private async readStorage(
@@ -504,14 +515,25 @@ export class ChatMediaNames {
       return this.add(value, extension, value, inlineType).name;
     }
     let rewritten = value;
-    for (const url of new Set(findStorageUrls(value))) {
-      if (!mediaExtension(url)) {
-        continue;
-      }
-      const file = await this.link(url);
+    const urls = [...new Set(findStorageUrls(value))].filter(
+      (url) => mediaExtension(url) !== undefined,
+    );
+    // Looked up side by side: one after the other, a text with many links
+    // delays the answer by the sum of all lookups.
+    await Promise.all(
+      urls.map(async (url) => {
+        const ref = documentationMediaUrl(url) ? null : parseStorageFileRef(url);
+        if (ref) {
+          await this.readablePath(ref, "text");
+        }
+      }),
+    );
+    for (const url of urls) {
+      const example = documentationMediaUrl(url);
+      const file = example ? null : await this.link(url);
       rewritten = rewritten.replaceAll(
         url,
-        file?.name ?? "[Media unavailable]",
+        example ?? file?.name ?? "[Media unavailable]",
       );
     }
     return rewritten;

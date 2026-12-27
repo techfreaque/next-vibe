@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
         skill: {
           label: "Skill",
           description:
-            "Slitta di abilità (ad esempio 'thea', ' thea__cheap-smart'). Non un slug preferito. utilizzare favoriteId per questo. Definisce la persona AI e il prompt dei sistemi. Utilizzare 'skill-creator' per creare / modificare le competenze.",
+            "Identificativo dell'abilità, per esempio 'thea' o 'thea__uncensored'. Per un preferito usa favoriteId. Definisce la personalità dell'IA e il prompt di sistema. Usa 'skill-creator' per creare o modificare abilità.",
           placeholder: "predefinito",
         },
         prompt: {

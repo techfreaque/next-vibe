@@ -153,7 +153,7 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         fileUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          "https://example.com/chapter-1.mp3",
         context: "Check for muffled sound, clipping and artifacts.",
       },
     },

@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
         skill: {
           label: "Habilidad",
           description:
-            "Boca de piel (por ejemplo, 'thea', ' thea__cheap-smart'). No es un slug favorito. use favoriteId para eso. Define el impulso de AI persona y sistema. Use 'skill-creator' para crear/editar habilidades.",
+            "Identificador de la habilidad, por ejemplo 'thea' o 'thea__uncensored'. Para un favorito usa favoriteId. Define la personalidad de la IA y su prompt de sistema. Usa 'skill-creator' para crear o editar habilidades.",
           placeholder: "predeterminado",
         },
         prompt: {

@@ -1434,7 +1434,7 @@ const allCallbackModes: readonly CallbackModeValue[] = [
 const AI_RUN_MODEL_SOURCE_HINT =
   "Include an existing skill or favoriteId inside input to select the model for ai-run. Use a favorite ID returned by favorites.";
 const AI_RUN_SKILL_REFERENCE_HINT =
-  "Use the exact skill ID returned by skills, such as 'thea' or 'thea__cheap-smart'.";
+  "Use the exact skill ID returned by skills, such as 'thea' or 'thea__uncensored'.";
 const AI_RUN_SESSION_NAME_HINT =
   "Use taskTitle for a readable label. Reusable sessions use the background folder and require a signed-in local conversation outside incognito. Omit name when you do not need a reusable session. Start a session name with a letter or digit and use letters, digits, hyphens and underscores.";
 const AI_RUN_FRESH_SESSION_HINT =

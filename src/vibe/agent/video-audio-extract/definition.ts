@@ -184,13 +184,13 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         inputVideoUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp4",
+          "https://example.com/chapter-1.mp4",
       },
     },
     responses: {
       default: {
         audioUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-audio.m4a",
+          "https://example.com/video-audio.m4a",
         durationSeconds: 1106.4,
         codec: "aac",
         sourceCodec: "aac",

@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
         skill: {
           label: "Skill",
           description:
-            "Slug skill, misalnya 'thea' atau 'thea__cheap-smart'. Untuk slug favorit, gunakan favoriteId. Slug menentukan persona AI dan prompt sistem. Gunakan 'skill-creator' untuk membuat atau mengedit skill.",
+            "Slug skill, misalnya 'thea' atau 'thea__uncensored'. Untuk slug favorit, gunakan favoriteId. Slug menentukan persona AI dan prompt sistem. Gunakan 'skill-creator' untuk membuat atau mengedit skill.",
           placeholder: "default",
         },
         prompt: {

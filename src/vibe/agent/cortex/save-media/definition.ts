@@ -185,7 +185,7 @@ const { POST } = createEndpoint({
       saved: {
         responsePath: "/documents/media/red-fox-in-snow-4f9c2b1e.md",
         mediaUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/9d2e4f6a-1b3c-4d5e-8f7a-2b4c6d8e0f1a/c3d4e5f6.png",
+          "https://example.com/red-fox-in-snow.png",
         mimeType: "image/png",
         size: 482133,
       },

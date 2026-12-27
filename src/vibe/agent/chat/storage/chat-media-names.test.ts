@@ -143,6 +143,84 @@ describe("chat media names", () => {
     }
   });
 
+  it("never looks up the example files of our own tool documentation (prod PPAl9MJJ996SJ9j5)", async () => {
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockResolvedValue({
+      source: null,
+      denialCode: "attachment-no-thread-or-metadata",
+    });
+    try {
+      const registry = names();
+      const stored = (filename: string): string =>
+        buildStorageFilePath("7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70", filename);
+      // A stored tool-help answer, as every later turn of its chat reads it.
+      expect(
+        await registry.modelJson({
+          examples: {
+            requests: { default: { inputMediaUrls: [stored("a.png"), stored("b.png")] } },
+            responses: { default: { imageUrl: stored("combined-image.png") } },
+          },
+        }),
+      ).toEqual({
+        examples: {
+          requests: {
+            default: { inputMediaUrls: ["https://example.com/a.png", "https://example.com/b.png"] },
+          },
+          responses: { default: { imageUrl: "https://example.com/combined-image.png" } },
+        },
+      });
+      expect(await registry.made(stored("combined-image.png"))).toBeNull();
+      expect(lookup).not.toHaveBeenCalled();
+      expect(registry.files()).toEqual([]);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
+  it("documents no media tool with a storage path as its example", async () => {
+    const own = /threads\/files\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+/g;
+    const found: string[] = [];
+    for await (const file of new Bun.Glob("**/definition.ts").scan({
+      cwd: new URL("../../", import.meta.url).pathname,
+    })) {
+      const source = await Bun.file(new URL(`../../${file}`, import.meta.url)).text();
+      for (const [link] of source.matchAll(own)) {
+        if (!link.includes("550e8400-e29b-41d4-a716-446655440000")) {
+          found.push(`${file}: ${link}`);
+        }
+      }
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("looks up all links of one text side by side, each file once", async () => {
+    let running = 0;
+    let most = 0;
+    const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockImplementation(
+      async () => {
+        running++;
+        most = Math.max(most, running);
+        await Bun.sleep(5);
+        running--;
+        return { source: null, denialCode: "attachment-no-thread-or-metadata" };
+      },
+    );
+    try {
+      const registry = names();
+      const links = Array.from({ length: 5 }, () =>
+        buildStorageFilePath(origin, `${crypto.randomUUID()}.png`),
+      );
+      const text = links.map((link) => `![x](${link})`).join(" ");
+      expect(await registry.modelText(text)).toBe(
+        links.map(() => "![x]([Media unavailable])").join(" "),
+      );
+      await registry.modelText(text);
+      expect(lookup).toHaveBeenCalledTimes(5);
+      expect(most).toBe(5);
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it("keeps mutable links and workspace paths as their original references", async () => {
     const registry = names();
     const url = "https://example.test/photo.jpg";

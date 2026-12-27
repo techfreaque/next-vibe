@@ -60,7 +60,7 @@ export const translations = {
         skill: {
           label: "Skill",
           description:
-            "Skill slug (e.g. 'thea', 'thea__cheap-smart'). Not a favorite slug — use favoriteId for that. Defines the AI persona and system prompt. Use 'skill-creator' to create/edit skills.",
+            "Skill slug (e.g. 'thea', 'thea__uncensored'). Not a favorite slug — use favoriteId for that. Defines the AI persona and system prompt. Use 'skill-creator' to create/edit skills.",
           placeholder: "default",
         },
         prompt: {

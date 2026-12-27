@@ -15,6 +15,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import { DEFAULT_SKILLS } from "../../skills/config";
 import { ChatModelId } from "../models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import { scopedTranslation } from "../stream/i18n";
@@ -32,6 +33,26 @@ describe("ai-run model source", () => {
         ok: true,
       });
     }
+  });
+
+  it("names only skills and variants that exist in its examples and field help (prod e4eJgdEvZ5PhXoQl)", () => {
+    const known = new Set(
+      DEFAULT_SKILLS.flatMap(({ id, variants }) => [
+        id,
+        ...variants.map((variant) => `${id}__${variant.id}`),
+      ]),
+    );
+    const named = Object.values(POST.examples.requests).flatMap((example) =>
+      "skill" in example && example.skill ? [example.skill] : [],
+    );
+    for (const locale of ["en-GLOBAL", "de-DE", "es-ES", "it-IT"] as const) {
+      const help = scopedTranslation
+        .scopedT(locale)
+        .t("run.post.fields.skill.description");
+      named.push(...help.matchAll(/'\s*(thea[\w-]*)'/g).map(([, id]) => id ?? ""));
+    }
+    expect(named.length).toBeGreaterThan(10);
+    expect(named.filter((id) => !known.has(id))).toEqual([]);
   });
 
   it("rejects a prompt with no source before dispatch, including calls with pre-calls", () => {

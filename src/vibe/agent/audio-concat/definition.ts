@@ -154,15 +154,15 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         audioUrls: [
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/part-1.mp3",
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/part-2.mp3",
+          "https://example.com/part-1.mp3",
+          "https://example.com/part-2.mp3",
         ],
       },
     },
     responses: {
       default: {
         audioUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/joined-audio.mp3",
+          "https://example.com/joined-audio.mp3",
         durationSeconds: 412.6,
         clipCount: 2,
       },

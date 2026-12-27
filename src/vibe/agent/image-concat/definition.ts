@@ -241,17 +241,17 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         imageUrls: [
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/face.png",
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/outfit.png",
+          "https://example.com/face.png",
+          "https://example.com/outfit.png",
         ],
         layout: "horizontal",
       },
       grid: {
         imageUrls: [
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/a.png",
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/b.png",
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/c.png",
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/d.png",
+          "https://example.com/a.png",
+          "https://example.com/b.png",
+          "https://example.com/c.png",
+          "https://example.com/d.png",
         ],
         layout: "grid",
         gap: 16,
@@ -262,14 +262,14 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         imageUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/combined-image.png",
+          "https://example.com/combined-image.png",
         width: 2048,
         height: 1024,
         imageCount: 2,
       },
       grid: {
         imageUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/combined-image.webp",
+          "https://example.com/combined-image.webp",
         width: 2064,
         height: 2064,
         imageCount: 4,

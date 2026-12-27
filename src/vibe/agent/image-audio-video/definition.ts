@@ -207,15 +207,15 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         imageUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cover.png",
+          "https://example.com/cover.png",
         audioUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/chapter-1.mp3",
+          "https://example.com/chapter-1.mp3",
       },
     },
     responses: {
       default: {
         videoUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/image-audio-video.mp4",
+          "https://example.com/image-audio-video.mp4",
         durationSeconds: 412.6,
         width: 1024,
         height: 1024,

@@ -285,13 +285,13 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         inputMediaUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/photo.png",
+          "https://example.com/photo.png",
         aspectRatio: "1:1",
         fit: "crop",
       },
       box: {
         inputMediaUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/photo.png",
+          "https://example.com/photo.png",
         x: 120,
         y: 40,
         cropWidth: 800,
@@ -302,7 +302,7 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         imageUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.webp",
+          "https://example.com/cropped-image.webp",
         width: 1536,
         height: 1536,
         sourceWidth: 1536,
@@ -310,7 +310,7 @@ const { POST } = createEndpoint({
       },
       box: {
         imageUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.webp",
+          "https://example.com/cropped-image.webp",
         width: 800,
         height: 800,
         sourceWidth: 1536,

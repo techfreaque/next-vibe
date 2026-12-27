@@ -207,7 +207,7 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         inputVideoUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          "https://example.com/scene-1.mp4",
         startMs: 1250,
         endMs: 4500,
       },
@@ -215,7 +215,7 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         videoUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/trimmed-video.mp4",
+          "https://example.com/trimmed-video.mp4",
         durationSeconds: 3.25,
         durationMs: 3250,
         trimmedStartMs: 1250,

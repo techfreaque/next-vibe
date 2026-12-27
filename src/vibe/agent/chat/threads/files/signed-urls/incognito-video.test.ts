@@ -1,3 +1,4 @@
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import { expect, mock, spyOn, test } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -161,6 +162,8 @@ test("missing UUID file via signed-urls still records attachmentTargetTag and re
     );
     const expectedUrl = `https://in-process.invalid${buildStorageFilePath(threadId, filename)}`;
     const expectedTag = await attachmentTargetTag(expectedUrl, expectedUrl);
+    // The row is written after the answer.
+    await drainBackgroundWork(5_000);
     expect(error).toHaveBeenCalledWith(
       "Chat file not found: no thread row and no file metadata",
       expect.objectContaining({

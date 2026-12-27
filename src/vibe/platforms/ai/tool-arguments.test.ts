@@ -3526,11 +3526,11 @@ describe("model tool arguments", () => {
     for (const skill of malformedIds) {
       const issues = await modelTargetIssues("ai-run", { prompt, skill }, user);
       expect(issues).toEqual([
-        "Use the exact skill ID returned by skills, such as 'thea' or 'thea__cheap-smart'.",
+        "Use the exact skill ID returned by skills, such as 'thea' or 'thea__uncensored'.",
       ]);
     }
     for (const input of [
-      { prompt, skill: "thea__cheap-smart" },
+      { prompt, skill: "thea__uncensored" },
       { prompt, skill: "devil'sAdvocate" },
       { prompt, skill: "gemini-4-carbon" },
       { prompt, skill: crypto.randomUUID() },

@@ -209,12 +209,12 @@ const { POST } = createEndpoint({
     requests: {
       default: {
         videoUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          "https://example.com/scene-1.mp4",
         position: "last",
       },
       atTimestamp: {
         videoUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/scene-1.mp4",
+          "https://example.com/scene-1.mp4",
         timestamp: "0:14.9",
         format: "png",
       },
@@ -222,7 +222,7 @@ const { POST } = createEndpoint({
     responses: {
       default: {
         imageUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/video-frame.webp",
+          "https://example.com/video-frame.webp",
         timestampSeconds: 14.96,
         videoDurationSeconds: 15,
         width: 720,

@@ -184,6 +184,28 @@ export function rewriteStorageUrlsInText(text: string): string {
   );
 }
 
+/**
+ * Chat ids our own tool documentation used in its examples. Nothing was ever
+ * stored under them, but chats keep the documentation a model read, and every
+ * later turn looked each of these links up as a lost file (prod
+ * PPAl9MJJ996SJ9j5 2026-12-27: 15 links, about 10 s before every answer).
+ * New examples use https://example.com, never a storage path.
+ */
+const DOCUMENTATION_THREAD_IDS = new Set([
+  "7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70",
+  "9d2e4f6a-1b3c-4d5e-8f7a-2b4c6d8e0f1a",
+  "550e8400-e29b-41d4-a716-446655440000",
+  "thread-123",
+]);
+
+/** The plain example link for a documentation storage link, null for a real one. */
+export function documentationMediaUrl(url: string): string | null {
+  const ref = parseStorageFileRef(url);
+  return ref && DOCUMENTATION_THREAD_IDS.has(ref.threadId)
+    ? `https://example.com/${ref.filename}`
+    : null;
+}
+
 /** Every storage-file URL inside free text, in order of appearance. */
 export function findStorageUrls(text: string): string[] {
   return text.match(new RegExp(STORAGE_URL_SOURCE, "g")) ?? [];

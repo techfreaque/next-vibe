@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
         skill: {
           label: "स्किल",
           description:
-            "स्किल slug (जैसे 'thea', 'thea__cheap-smart')। पसंदीदा slug नहीं, उसके लिए favoriteId इस्तेमाल करें। AI पर्सोना और सिस्टम प्रॉम्प्ट तय करता है। स्किल बनाने/एडिट करने के लिए 'skill-creator' इस्तेमाल करें।",
+            "स्किल slug (जैसे 'thea', 'thea__uncensored')। पसंदीदा slug नहीं, उसके लिए favoriteId इस्तेमाल करें। AI पर्सोना और सिस्टम प्रॉम्प्ट तय करता है। स्किल बनाने/एडिट करने के लिए 'skill-creator' इस्तेमाल करें।",
           placeholder: "default",
         },
         prompt: {

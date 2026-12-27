@@ -241,7 +241,7 @@ const { POST } = createEndpoint({
         creatorName: "L41nn",
         sourceUrl: "https://character.ai/character/GgU-v9j5",
         avatarUrl:
-          "/api/en-GLOBAL/vibe/agent/chat/threads/files/00000000-0000-4000-8000-00000000a7a1/5b0c7e4a-9d2f-4c1e-8a6b-3f0d2e1c9b7a.webp",
+          "https://example.com/avatar.webp",
         alreadyImported: false,
         importedFields: ["name", "avatar", "description", "definition"],
       },

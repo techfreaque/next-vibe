@@ -39,7 +39,7 @@ import {
   publicThreadPlacementErrorMap,
 } from "../../chat/threads/public-placement";
 import { isValidAgentName } from "../../coding-agent/constants";
-import { SKILL_CREATOR_ID } from "../../skills/constants";
+import { SKILL_CREATOR_ID, SKILLS_LIST_ALIAS } from "../../skills/constants";
 import { ChatModelId, ChatModelIdOptions, getChatModelById } from "../models";
 import { scopedTranslation } from "../stream/i18n";
 import { AI_RUN_ALIAS, hasAiRunModelSource } from "./constants";
@@ -564,9 +564,10 @@ const { POST: runPost } = createEndpoint({
         instructions: "Use bullet points. Max 5 items.",
         maxTurns: 1,
       },
-      // Use a dedicated skill with custom system prompt
+      // Use a dedicated skill with its own system prompt. Real skill ids only:
+      // a made-up one in an example ("uuid-of-your-skill") is copied.
       withSkill: {
-        skill: "uuid-of-your-skill",
+        skill: "data-analyst",
         prompt: "Analyse last week's signups and write a brief report.",
         instructions: "Use bullet points. Max 5 items.",
         maxTurns: 1,
@@ -578,13 +579,13 @@ const { POST: runPost } = createEndpoint({
         prompt:
           "Summarise the available skills. Which is most suitable for customer support?",
         instructions: "One paragraph max.",
-        preCalls: [{ routeId: "agent_skills_GET", args: {} }],
+        preCalls: [{ routeId: SKILLS_LIST_ALIAS, args: {} }],
         maxTurns: 1,
       },
       // Agentic: give AI tools and let it reason across multiple turns
       agentic: {
         model: ChatModelId["CLAUDE_SONNET_5"],
-        skill: "uuid-of-research-skill",
+        skill: "researcher",
         prompt:
           "Search for the latest news about AI assistants and write a brief report.",
         availableTools: [{ toolId: "web-search", requiresConfirmation: false }],
@@ -593,7 +594,7 @@ const { POST: runPost } = createEndpoint({
       // Public bot: exclude memories so the bot doesn't inherit personal context
       publicBot: {
         model: ChatModelId["CLAUDE_HAIKU_4_5"],
-        skill: "uuid-of-public-bot-skill",
+        skill: "friendly",
         prompt: "Answer this forum question concisely.",
         excludeMemories: true,
         maxTurns: 1,
@@ -618,7 +619,7 @@ const { POST: runPost } = createEndpoint({
         completionTokens: 87,
         creditCost: 0.3,
         preCallResults: [
-          { routeId: "agent_skills_GET", success: true, error: null },
+          { routeId: SKILLS_LIST_ALIAS, success: true, error: null },
         ],
       },
     },

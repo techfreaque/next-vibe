@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
         skill: {
           label: "Zručnosť",
           description:
-            "Identifikátor zručnosti, napríklad 'thea' alebo 'thea__cheap-smart'. Určuje osobnosť AI a systémové zadanie. Pre obľúbenú konfiguráciu použite favoriteId. Na tvorbu a úpravu zručností použite 'skill-creator'.",
+            "Identifikátor zručnosti, napríklad 'thea' alebo 'thea__uncensored'. Určuje osobnosť AI a systémové zadanie. Pre obľúbenú konfiguráciu použite favoriteId. Na tvorbu a úpravu zručností použite 'skill-creator'.",
           placeholder: "default",
         },
         prompt: {
