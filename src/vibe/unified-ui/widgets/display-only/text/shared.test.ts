@@ -30,7 +30,7 @@ test("keeps ISO calendar days stable and leaves ambiguous legacy values untouche
     new Intl.DateTimeFormat("en-US", {
       year: "numeric",
       month: "short",
-      day: "2-digit",
+      day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     }).format(new Date("2026-12-03T00:30:00Z")),
