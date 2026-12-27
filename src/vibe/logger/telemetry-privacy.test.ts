@@ -36,7 +36,9 @@ describe("sanitizeLogText", () => {
       ),
     ).toBe("upstream 401: Authorization: Bearer [redacted] rejected");
     expect(
-      sanitizeLogText("Incorrect API key provided: sk-or-v1-0123456789abcdef0123"),
+      sanitizeLogText(
+        "Incorrect API key provided: sk-or-v1-0123456789abcdef0123",
+      ),
     ).toBe("Incorrect API key provided: [redacted]");
   });
 
@@ -128,9 +130,9 @@ describe("redactLogLine", () => {
   });
 
   it("reaches framework output and the console, including errors", () => {
-    expect(createNextjsFormatter(1, 1)("GET /a?token=s3cret 200\n")).not.toContain(
-      "s3cret",
-    );
+    expect(
+      createNextjsFormatter(1, 1)("GET /a?token=s3cret 200\n"),
+    ).not.toContain("s3cret");
     const printed: string[] = [];
     const record = (...args: (string | Error)[]): void => {
       printed.push(args.map((arg) => Bun.inspect(arg)).join(" "));
@@ -152,9 +154,53 @@ describe("redactLogLine", () => {
       const plain = new Error("plain failure");
       logger.error("failed", plain);
       expect(printed).toHaveLength(3);
-      // Bun prints the source around a raw error, so the last one is excluded.
-      expect(printed.slice(0, 2).join("\n")).not.toContain("s3cret");
+      expect(printed.join("\n")).not.toContain("s3cret");
       expect(printed[2]).toContain("telemetry-privacy.test.ts");
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+  });
+
+  it("scrubs signed media at the shared output boundaries and keeps its path", () => {
+    const signature = "a".repeat(64);
+    const path = "/api/en-US/files/sample.png";
+    const url = `${path}?fileExpires=17&fileSig=${signature}`;
+    const printed: string[] = [];
+    const file: string[] = [];
+    const persisted: string[] = [];
+    const log = spyOn(console, "log").mockImplementation((...args) => {
+      printed.push(args.join(" "));
+    });
+    const error = spyOn(console, "error").mockImplementation((...args) => {
+      printed.push(args.join(" "));
+    });
+    try {
+      const logger = createLogger(
+        true,
+        "en-US",
+        (_level, message) => {
+          persisted.push(message);
+        },
+        (message, data) => {
+          file.push(`${message} ${JSON.stringify(data)}`);
+        },
+      );
+      logger.info(`GET ${url}`);
+      logger.debug(`GET ${url}`, { fileSig: signature });
+      logger.error(
+        `GET ${url}`,
+        new AggregateError([new Error(`GET ${url}`)], "Media request failed"),
+      );
+      for (const lines of [printed, file, persisted]) {
+        expect(lines.length).toBeGreaterThan(0);
+        for (const line of lines) {
+          expect(line).toContain(path);
+          expect(line).not.toContain(signature);
+        }
+      }
+      expect(file[2]).toContain("Media request failed");
+      expect(printed[2]).toContain("Media request failed");
     } finally {
       log.mockRestore();
       error.mockRestore();

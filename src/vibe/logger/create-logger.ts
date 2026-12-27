@@ -57,30 +57,9 @@ function serializeDebugMeta(meta: LoggerMetadata[], pretty: boolean): string {
     .join(" ")}`;
 }
 
-function showsCredential(text: string | undefined): boolean {
-  return text !== undefined && redactLogLine(text) !== text;
-}
-
-/** True when printing the error as it is would show a credential. */
-function errorShowsCredential(error: Error, depth = 0): boolean {
-  return (
-    showsCredential(error.message) ||
-    showsCredential(error.stack) ||
-    // Provider errors carry the request URL and body as own string fields.
-    Object.values(error).some(
-      (field) => typeof field === "string" && showsCredential(field),
-    ) ||
-    (depth < 8 &&
-      error.cause instanceof Error &&
-      errorShowsCredential(error.cause, depth + 1))
-  );
-}
-
-/** Errors stay raw (stack via util.inspect) unless they carry a credential. */
-function consoleError(error: Error): string | Error {
-  return errorShowsCredential(error)
-    ? formatMetadata(serializeLogValue(error))
-    : error;
+/** Render stack, causes and provider fields through the shared safe serializer. */
+function consoleError(error: Error): string {
+  return formatMetadata(serializeLogValue(error));
 }
 
 /**
@@ -131,7 +110,10 @@ function withSerializedData(
     return undefined;
   }
   return (message, data) =>
-    onFileLog(message, data ? serializeLogRecord(data) : undefined);
+    onFileLog(
+      redactLogLine(message),
+      data ? serializeLogRecord(data) : undefined,
+    );
 }
 
 function getTimePrefix(): string {
@@ -216,7 +198,7 @@ export function createLogger(
       error?: LoggerMetadata,
       ...metadata: LoggerMetadata[]
     ): void {
-      onPersist?.("error", message, error, metadata, locale);
+      onPersist?.("error", redactLogLine(message), error, metadata, locale);
 
       // Raw error (not parseError's flattened copy) so the cause chain and
       // provider fields (statusCode, responseBody, ...) survive serialization.
@@ -248,7 +230,13 @@ export function createLogger(
       // The daily infrastructure summary is derived from persisted hourly
       // outcomes. Leave it at warning level in the process and file logs.
       if (message !== HOST_CPU_STEAL_DAILY_WARNING) {
-        onPersist?.("warn", message, undefined, metadata, locale);
+        onPersist?.(
+          "warn",
+          redactLogLine(message),
+          undefined,
+          metadata,
+          locale,
+        );
       }
 
       const metadataObj = metadata.length > 0 ? { metadata } : undefined;

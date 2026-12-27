@@ -5,7 +5,7 @@ import {
 import type { LoggerMetadata } from "./types";
 
 const SECRET_NAMES =
-  "token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword|newPassword|currentPassword|apiKey|api_key|secret|clientSecret|client_secret|webhookSecret|privateKey|reverseToken|idToken|sessionToken|authorization|cookie";
+  "token|resetToken|verificationToken|confirmationToken|accessToken|refreshToken|authToken|magicLinkToken|emailCode|twoFactorCode|password|confirmPassword|newPassword|currentPassword|apiKey|api_key|secret|clientSecret|client_secret|webhookSecret|privateKey|reverseToken|idToken|sessionToken|authorization|cookie|fileSig";
 const SECRET_FIELD = new RegExp(`^(?:${SECRET_NAMES})$`, "i");
 const REDACTED = "[redacted]";
 // Handle both intact and truncated JSON in historical validation diagnostics,
