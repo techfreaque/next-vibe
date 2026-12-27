@@ -1,0 +1,17 @@
+export const translations = {
+  title: "Move inline chat attachments",
+  description: "Move files embedded in older messages to chat file storage in small batches.",
+  failed: "The attachment batch could not be scanned.",
+  complete: "Attachment batch complete.",
+  dryRun: "Dry run",
+  dryRunHelp: "Count matching messages and encoded bytes without reading or moving files.",
+  afterId: "Start after message ID",
+  afterIdHelp: "Paste the previous batch’s next cursor to continue. Leave blank for the first batch.",
+  scanLimit: "Messages to scan per batch",
+  scanned: "Messages scanned",
+  matched: "Messages with inline files",
+  encodedBytes: "Encoded bytes",
+  moved: "Messages moved",
+  skipped: "Messages skipped",
+  nextCursor: "Next cursor",
+};

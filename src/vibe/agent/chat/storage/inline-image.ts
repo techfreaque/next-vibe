@@ -8,6 +8,9 @@ import { sniffImageMediaType } from "../../ai-stream/repository/context/image-me
 import { chatMessages } from "../db";
 import { ChatMessageRole } from "../enum";
 import type { StoredFileSource } from "./file-response";
+import { parseStorageFileRef } from "./storage-url";
+
+export const MOVED_INLINE_FILE_PREFIX = "inline-move-";
 
 export function isInlineImageFilename(filename: string): boolean {
   return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(?:webp|png|jpe?g|gif)$/i.test(
@@ -52,26 +55,47 @@ export async function readInlineThreadImage(
     ? `remote-${cortexAlias[1]} (${cortexAlias[2]}).${cortexAlias[3]}`
     : filename;
   const candidates = indexed
-    ? sql`SELECT ${chatMessages.metadata}->'attachments'->${Number(indexed[2])}::int AS attachment
+    ? sql`SELECT ${chatMessages.id} AS message_id, ${chatMessages.metadata}->'attachments'->${Number(indexed[2])}::int AS attachment
           FROM ${chatMessages}
           WHERE ${chatMessages.id} = ${indexed[1]} AND ${chatMessages.threadId} = ${threadId}
             AND ${chatMessages.role} = ${ChatMessageRole.USER}`
-    : sql`SELECT attachment FROM ${chatMessages}
+    : sql`SELECT ${chatMessages.id} AS message_id, attachment FROM ${chatMessages}
           CROSS JOIN LATERAL jsonb_path_query(
             ${chatMessages.metadata},
-            'strict $.attachments[*] ? (@.filename == $file && @.data.type() == "string")',
+            'strict $.attachments[*] ? (@.filename == $file)',
             jsonb_build_object('file', ${storedFilename}::text), true
           ) attachment
           WHERE ${chatMessages.threadId} = ${threadId} AND ${chatMessages.role} = ${ChatMessageRole.USER}
           ORDER BY ${chatMessages.createdAt} DESC`;
-  const result = await db.execute<{ data: string }>(sql`
-    SELECT attachment->>'data' AS data FROM (${candidates}) images
-    WHERE coalesce(attachment->>'url', '') = ''
+  const result = await db.execute<{
+    message_id: string;
+    data: string | null;
+    url: string | null;
+    mime_type: string | null;
+  }>(sql`
+    SELECT message_id, attachment->>'data' AS data, attachment->>'url' AS url,
+      attachment->>'mimeType' AS mime_type
+    FROM (${candidates}) images
+    WHERE (
+      coalesce(attachment->>'url', '') = ''
       AND jsonb_typeof(attachment->'data') = 'string'
       AND length(attachment->>'data') BETWEEN 1 AND ${4 * Math.ceil(MAX_UPLOAD_BYTES / 3)}
+    ) OR (
+      attachment->>'id' LIKE ${`${MOVED_INLINE_FILE_PREFIX}%`}
+      AND attachment->>'mimeType' IN ('image/webp', 'image/png', 'image/jpeg', 'image/gif')
+    )
     LIMIT 1
   `);
-  const data = result.rows[0]?.data;
+  const row = result.rows[0];
+  const ref = row?.url ? parseStorageFileRef(row.url) : null;
+  if (
+    row?.mime_type &&
+    ref?.threadId === threadId &&
+    ref.filename.startsWith(`${MOVED_INLINE_FILE_PREFIX}${row.message_id}-`)
+  ) {
+    return { threadId, filename: ref.filename, contentType: row.mime_type };
+  }
+  const data = row?.data;
   const contentType = data ? sniffImageMediaType(data) : null;
   if (!data || !contentType) {
     return null;

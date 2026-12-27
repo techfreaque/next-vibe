@@ -1,0 +1,76 @@
+import {
+  FieldDataType,
+  LayoutType,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import {
+  objectField,
+  requestField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
+
+import { scopedTranslation } from "./i18n";
+
+export const moveInlineAttachmentFields = objectField(scopedTranslation, {
+  type: WidgetType.CONTAINER,
+  layoutType: LayoutType.STACKED,
+  usage: { request: "data", response: true },
+  children: {
+    dryRun: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "dryRun",
+      description: "dryRunHelp",
+      schema: z.boolean().default(true),
+    }),
+    afterId: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "afterId",
+      description: "afterIdHelp",
+      schema: z.uuid().optional(),
+    }),
+    scanLimit: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.NUMBER,
+      label: "scanLimit",
+      schema: z.coerce.number().int().min(1).max(2000).default(500),
+    }),
+    preview: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "dryRun",
+      schema: z.boolean(),
+    }),
+    scanned: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "scanned",
+      schema: z.number(),
+    }),
+    matched: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "matched",
+      schema: z.number(),
+    }),
+    encodedBytes: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "encodedBytes",
+      schema: z.number(),
+    }),
+    moved: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "moved",
+      schema: z.number(),
+    }),
+    skipped: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "skipped",
+      schema: z.number(),
+    }),
+    nextCursor: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "nextCursor",
+      schema: z.uuid().nullable(),
+    }),
+  },
+});
