@@ -32,7 +32,7 @@ const files = all.filter(
 );
 
 process.stdout.write(
-  `[ci tests] ${files.length} of ${all.length} test files run without an environment\n`,
+  `[ci tests] ${files.length} of ${all.length} test files selected\n`,
 );
 if (stale.length > 0) {
   // A renamed file would otherwise start to run under its new name unnoticed.
@@ -92,7 +92,7 @@ async function runTests(): Promise<number> {
       );
     }
     process.stdout.write(
-      "[ci tests] Fix the failing test or the code it covers. If the test needs a database, a running server or recordings, name it *.integration.test.ts or add it to excluded-tests.ts with the reason.\n",
+      "[ci tests] Fix the failing test or the code it covers. If the test needs a running server or another resource unavailable in CI, document the reason in excluded-tests.ts.\n",
     );
   }
   return exitCode !== 0 || stale.length > 0 ? 1 : 0;
