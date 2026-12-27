@@ -138,13 +138,12 @@ export const cortexNodes = pgTable(
 
 /**
  * Cortex Node Revisions
- * One row for every change to a file: created, edited, deleted, moved,
- * protected, with the text before and after and who did it. Written by the
- * store (./store.ts) in the same transaction as the change. Powers the diff in
- * the tool-call widget, cortex-revert and the file history (./revisions/).
- * Local only (never synced): a peer records its own when it applies a change.
- * The newest CORTEX_REVISION_LIMITS_PER_FILE per file are kept. Rows cascade
- * with the user.
+ * Before/after snapshot of every cortex-edit / cortex-write / cortex-revert /
+ * cortex-restore that changed an existing file. Powers the diff in the
+ * tool-call widget, cortex-revert and the file history (./revisions/).
+ * Local only (never synced): a peer records its own when it applies an edit.
+ * Bounded: see CORTEX_REVISION_LIMITS in ./revert/revisions.ts (per file,
+ * per user, max stored size). Rows cascade with the user.
  */
 export const cortexNodeRevisions = pgTable(
   "cortex_node_revisions",
@@ -153,33 +152,20 @@ export const cortexNodeRevisions = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    // Canonical cortex path (native or writable virtual mount), after the change
+    // Canonical cortex path (native or writable virtual mount)
     path: text("path").notNull(),
-    // The file's cortex_nodes row: history follows it when it moves. No foreign
-    // key: versions outlive the row. Null for skill files, which have no row.
-    nodeId: uuid("node_id"),
-    // Changes made together (every file of a deleted folder) share one id.
-    changeSetId: uuid("change_set_id"),
-    // Where the file was before a move
-    previousPath: text("previous_path"),
     beforeContent: text("before_content").notNull(),
     afterContent: text("after_content").notNull(),
     // Who made the change (AI or user). Null on rows stored before 2026-12-11.
     source: text("source", { enum: CortexRevisionSourceDB }),
-    // What happened. Null on older rows.
+    // Which tool made it (edit/write/revert/restore). Null on older rows.
     operation: text("operation", { enum: CortexRevisionOperationDB }),
-    // The protection a PROTECT change set, or a deleted file had
-    protectionMode: text("protection_mode", { enum: CortexProtectionModeDB }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => ({
     userPathCreatedIdx: index("cortex_node_revisions_user_path_idx").on(
       table.userId,
       table.path,
-      table.createdAt,
-    ),
-    nodeCreatedIdx: index("cortex_node_revisions_node_idx").on(
-      table.nodeId,
       table.createdAt,
     ),
     userCreatedIdx: index("cortex_node_revisions_user_created_idx").on(

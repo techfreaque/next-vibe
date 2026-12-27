@@ -21,6 +21,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
  * Cortex Write Repository
  * Handles creating and overwriting files in the document workspace
  */
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -40,14 +41,17 @@ import {
   resolvePinFlags,
   withUnpinnedHeader,
 } from "../_shared/pinned-rules";
-import { CortexCreditFeature } from "../enum";
+import { cortexNodes } from "../db";
+import { CortexCreditFeature, CortexNodeType } from "../enum";
 import type {
   VirtualSkillWriteFailure,
   VirtualSshWriteFailure,
 } from "../mounts/resolver";
 import {
+  ensureParentDirs,
   getLocaleRootsSync,
   getMountPrefix,
+  getNode,
   getPathValidationError,
   isVirtualWritable,
   isWritablePath,
@@ -56,19 +60,16 @@ import {
   normalizeToCanonicalPath,
   parseFrontmatter,
 } from "../repository";
-import { buildCortexDiff } from "../revert/revisions";
+import {
+  buildCortexDiff,
+  cortexRevisionSource,
+  recordCortexRevision,
+} from "../revert/revisions";
 import {
   CortexRevisionOperation,
   type CortexRevisionOperationValue,
   CortexRevisionSource,
 } from "../revisions/enum";
-import {
-  commitCortex,
-  cortexCaller,
-  isProtectionRefusal,
-  keepMountVersion,
-  refuseProtectedPath,
-} from "../store";
 import writeDefinitions from "./definition";
 import { type CortexWriteT, scopedTranslation } from "./i18n";
 
@@ -93,8 +94,8 @@ export class CortexWriteRepository {
     path: string;
     content: string;
     createParents?: boolean;
-    /** Where the call came from: decides who made the change. */
-    platform: Platform;
+    /** Where the call came from: decides the revision's source (AI or user). */
+    platform?: Platform;
     /** Tool recorded on the revision: cortex-revert / cortex-restore pass theirs. */
     revisionOperation?: CortexRevisionOperationValue;
     logger: EndpointLogger;
@@ -149,15 +150,6 @@ export class CortexWriteRepository {
       });
     }
 
-    const caller = await cortexCaller({
-      userId,
-      user,
-      locale,
-      toolExecutionContext,
-      platform,
-      relayed,
-    });
-
     // Virtual writable mount - delegate to mount handler
     if (isVirtualWritable(path)) {
       const mountPrefix = getMountPrefix(path, locale);
@@ -183,12 +175,6 @@ export class CortexWriteRepository {
         return refusal;
       }
       try {
-        const protectedBy = await refuseProtectedPath(caller, [
-          { path, subtree: false },
-        ]);
-        if (protectedBy) {
-          return protectedBy;
-        }
         const { resolveVirtualRead, resolveVirtualWrite } =
           await import("../mounts/resolver");
         // Snapshot the version being overwritten so the widget can diff and
@@ -206,14 +192,7 @@ export class CortexWriteRepository {
         let sshFailure: VirtualSshWriteFailure | undefined;
         let skillFailure: VirtualSkillWriteFailure | undefined;
         const result = await resolveVirtualWrite(
-          {
-            userId,
-            user,
-            locale,
-            logger,
-            toolExecutionContext,
-            actor: caller.actor,
-          },
+          { userId, user, locale, logger, toolExecutionContext },
           path,
           content,
           mountPrefix,
@@ -260,11 +239,14 @@ export class CortexWriteRepository {
           });
         }
         const revisionId = previous
-          ? await keepMountVersion(caller, {
+          ? await recordCortexRevision({
+              userId,
               path: result.path,
               before: previous.content,
               after: content,
+              source: cortexRevisionSource({ toolExecutionContext, platform }),
               operation: revisionOperation,
+              logger,
             })
           : null;
         return success({
@@ -359,73 +341,97 @@ export class CortexWriteRepository {
     }
 
     try {
-      const committed = await commitCortex(caller, (store) =>
-        store.put(
-          path,
-          revisionOperation,
-          (existing) => {
-            const previousHeader = parseFrontmatter(
-              existing?.content ?? "",
-            ).frontmatter;
-
-            // Someone who deletes the pin line in the web editor unpins the
-            // file. The text says so from then on, here and on connected
-            // instances.
-            if (
-              revisionOperation === CortexRevisionOperation.WRITE &&
-              (platform === Platform.NEXT_API ||
-                platform === Platform.ELECTRON) &&
-              caller.actor === CortexRevisionSource.USER &&
-              previousHeader["pinned"] === true &&
-              !("pinned" in parseFrontmatter(content).frontmatter)
-            ) {
-              content = withUnpinnedHeader(content);
-            }
-            return success({
-              content,
-              frontmatter: resolvePinFlags({
-                header: parseFrontmatter(content).frontmatter,
-                previous: existing
-                  ? { stored: existing.frontmatter, header: previousHeader }
-                  : null,
-                change:
-                  revisionOperation === CortexRevisionOperation.WRITE
-                    ? "rewrite"
-                    : "restore",
-              }),
-            });
-          },
-          { createParents },
-        ),
-      );
-      if (!committed.success) {
-        return committed;
+      // Create parent directories if needed
+      if (createParents) {
+        await ensureParentDirs(userId, path);
       }
-      const {
-        id,
-        created: isNew,
-        size,
-        frontmatter,
-        updatedAt,
-        revisionId,
-      } = committed.data;
-      // A relayed write has no widget to show a diff in.
-      const before = relayed ? null : committed.data.before;
+
+      const stored = await getNode(userId, path);
+      const existing = stored?.nodeType === CortexNodeType.FILE ? stored : null;
+      // The version being overwritten, for the diff + revert. A relayed
+      // write has no widget and the origin keeps its own revision.
+      const before = !relayed && existing ? (existing.content ?? "") : null;
+      const previousHeader = parseFrontmatter(
+        existing?.content ?? "",
+      ).frontmatter;
+
+      // Someone who deletes the pin line in the web editor unpins the file.
+      // The text says so from then on, here and on connected instances.
+      if (
+        revisionOperation === CortexRevisionOperation.WRITE &&
+        !relayed &&
+        (platform === Platform.NEXT_API || platform === Platform.ELECTRON) &&
+        cortexRevisionSource({ toolExecutionContext, platform }) ===
+          CortexRevisionSource.USER &&
+        previousHeader["pinned"] === true &&
+        !("pinned" in parseFrontmatter(content).frontmatter)
+      ) {
+        content = withUnpinnedHeader(content);
+      }
+
+      const header = parseFrontmatter(content).frontmatter;
+      const frontmatter = resolvePinFlags({
+        header,
+        previous: existing
+          ? { stored: existing.frontmatter, header: previousHeader }
+          : null,
+        change:
+          revisionOperation === CortexRevisionOperation.WRITE
+            ? "rewrite"
+            : "restore",
+      });
+
+      const size = Buffer.byteLength(content, "utf8");
+      const now = new Date();
+
+      // Upsert file - ON CONFLICT handles concurrent writes safely
+      const [row] = await db
+        .insert(cortexNodes)
+        .values({
+          userId,
+          path,
+          nodeType: CortexNodeType.FILE,
+          content,
+          size,
+          frontmatter,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [cortexNodes.userId, cortexNodes.path],
+          set: {
+            content,
+            size,
+            frontmatter,
+            nodeType: CortexNodeType.FILE,
+            // Writing over a tombstone revives it.
+            isDeleted: false,
+            updatedAt: now,
+          },
+        })
+        .returning({
+          id: cortexNodes.id,
+          createdAt: cortexNodes.createdAt,
+        });
+
+      const isNew = row?.createdAt?.getTime() === now.getTime();
 
       logger.info(
         `Cortex write: ${path} (${size} bytes, ${isNew ? "created" : "overwritten"})`,
       );
 
       // Queue background embedding for semantic search
-      const { queueEmbedding } = await import("../embeddings/auto-embed");
-      queueEmbedding(id, path, content, {
-        billCredits: true,
-        user,
-        locale,
-        logger,
-        feature: CortexCreditFeature.WRITE,
-        toolExecutionContext,
-      });
+      if (row) {
+        const { queueEmbedding } = await import("../embeddings/auto-embed");
+        queueEmbedding(row.id, path, content, {
+          billCredits: true,
+          user,
+          locale,
+          logger,
+          feature: CortexCreditFeature.WRITE,
+          toolExecutionContext,
+        });
+      }
 
       // This op owns its `node-written` event: the write the user submitted
       // (requestFields). The peer's onRemoteEvent re-runs writeFile. Server-only.
@@ -440,11 +446,24 @@ export class CortexWriteRepository {
         });
       }
 
+      const revisionId =
+        before === null
+          ? null
+          : await recordCortexRevision({
+              userId,
+              path,
+              before,
+              after: content,
+              source: cortexRevisionSource({ toolExecutionContext, platform }),
+              operation: revisionOperation,
+              logger,
+            });
+
       return success({
         responsePath: path,
         size,
         created: isNew,
-        updatedAt,
+        updatedAt: now,
         responseContent: content,
         revisionId,
         diff: before === null ? null : buildCortexDiff(before, content),
@@ -498,13 +517,8 @@ export class CortexWriteRepository {
       // thread-less context routes embeddings live.
       // no user context — UTC (dates not user-facing here)
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
-      platform: Platform.NEXT_API,
     });
     if (!result.success) {
-      if (isProtectionRefusal(result)) {
-        logger.info("Remote cortex write kept out by the protection here");
-        return;
-      }
       logger.error("Failed to apply remote cortex write", {
         message: result.message,
       });

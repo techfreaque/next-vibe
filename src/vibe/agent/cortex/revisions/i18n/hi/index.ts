@@ -8,18 +8,12 @@ export const translations: typeof enTranslations = {
     source: {
       ai: "AI",
       user: "यूज़र",
-      background: "बैकग्राउंड रन",
-      sync: "सिंक",
     },
     operation: {
       edit: "एडिट",
       write: "राइट",
       revert: "वापसी",
       restore: "रीस्टोर",
-      create: "नई फ़ाइल",
-      delete: "डिलीट",
-      move: "मूव",
-      protect: "सुरक्षा",
     },
   },
   fields: {
@@ -150,14 +144,12 @@ export const translations: typeof enTranslations = {
     versionTitle: "{{date}} का वर्ज़न",
     emptyTitle: "अभी कोई सेव किया गया वर्ज़न नहीं",
     emptyMessage:
-      "इस फ़ाइल का हर बदलाव यहाँ दिखता है। हर फ़ाइल के आखिरी {{perFile}} बदलाव रखे जाते हैं।",
+      "एडिट, राइट, वापसी या रीस्टोर से हुआ हर बदलाव यहां दिखता है। हर फ़ाइल के आखिरी {{perFile}} रखे जाते हैं।",
     fileGone:
       "यह फ़ाइल अब मौजूद नहीं है। कोई वर्ज़न रीस्टोर करने पर यह फिर से बन जाएगी।",
     current: "मौजूदा",
     byAi: "AI ने बदला",
     byUser: "आपने बदला",
-    byBackground: "बैकग्राउंड रन ने बदला",
-    bySync: "दूसरे डिवाइस से सिंक हुआ",
     view: "देखें",
     restore: "रीस्टोर करें",
     restoreBefore: "इस बदलाव से पहले का वर्ज़न रीस्टोर करें",

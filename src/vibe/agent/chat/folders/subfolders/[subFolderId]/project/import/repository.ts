@@ -6,9 +6,7 @@ import { and, asc, desc, eq, inArray, like, type SQL, sql } from "drizzle-orm";
 import { cortexAttachmentDisposition } from "next-vibe/agent/cortex/_shared/document-download";
 import { cortexNodes } from "next-vibe/agent/cortex/db";
 import { CortexNodeType } from "next-vibe/agent/cortex/enum";
-import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";
-import { commitCortex, cortexCaller } from "next-vibe/agent/cortex/store";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { ensureParentDirs } from "next-vibe/agent/cortex/repository";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   createFileResponse,
@@ -23,7 +21,6 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
 
 import { chatFolders } from "../../../../../db";
 import {
@@ -98,6 +95,9 @@ export class ProjectStoryImportRepository {
       }
       const directory = `${KNOWLEDGE_ROOT}/${subFolderId}`;
       const ownerId = authorized.userId;
+      if (mode === "create") {
+        await ensureParentDirs(ownerId, `${directory}/source.txt`);
+      }
       return await db.transaction(
         async (tx) => {
           const query = tx
@@ -174,8 +174,6 @@ export class ProjectStoryImportRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    toolExecutionContext: ToolExecutionContext,
-    platform: Platform,
   ): Promise<ResponseType<{ file: StoryImport; duplicate: boolean }>> {
     const { name, attachment } = data;
     const bytes = Buffer.from(attachment, "base64");
@@ -229,45 +227,37 @@ export class ProjectStoryImportRepository {
               eq(projectStoryImports.digest, digest),
             ),
           );
-        const caller = await cortexCaller({
+        const id = randomUUID();
+        const values = {
+          id,
           userId: ownerId,
-          user,
-          locale,
-          toolExecutionContext,
-          platform,
-        });
+          nodeType: CortexNodeType.FILE,
+          size: bytes.length,
+          content: text,
+        };
+        const path = `${directory}/${name}`;
+        const [original] = await tx
+          .insert(cortexNodes)
+          .values({ ...values, path })
+          .onConflictDoNothing({
+            target: [cortexNodes.userId, cortexNodes.path],
+          })
+          .returning({ id: cortexNodes.id, path: cortexNodes.path });
         // Keep both originals when a new story has a name already in use.
-        const source = await commitCortex(
-          caller,
-          async (store) => {
-            const add = (
-              path: string,
-            ): ReturnType<typeof store.put> =>
-              store.put(path, CortexRevisionOperation.CREATE, (existing) =>
-                existing
-                  ? this.problem(locale, "changed")
-                  : success({ content: text, frontmatter: {} }),
-              );
-            const path = `${directory}/${name}`;
-            const [taken] = await tx
-              .select({ id: cortexNodes.id })
-              .from(cortexNodes)
-              .where(
-                and(eq(cortexNodes.userId, ownerId), eq(cortexNodes.path, path)),
-              );
-            return await add(
-              taken ? `${directory}/${randomUUID()}-${name}` : path,
-            );
-          },
-          tx,
-        );
-        if (!source.success) {
-          return source;
+        const [source] = original
+          ? [original]
+          : await tx
+              .insert(cortexNodes)
+              .values({ ...values, path: `${directory}/${id}-${name}` })
+              .returning({ id: cortexNodes.id, path: cortexNodes.path });
+        if (!source) {
+          tx.rollback();
+          return this.problem(locale, "failed");
         }
         const [file] = await tx
           .insert(projectStoryImports)
           .values({
-            fileId: source.data.id,
+            fileId: source.id,
             folderId,
             name,
             digest,
@@ -281,7 +271,7 @@ export class ProjectStoryImportRepository {
         return success({
           file: this.formatImport(
             await this.persistBatch(tx, file, parsed, 0),
-            source.data.path,
+            source.path,
           ),
           duplicate: false,
         });

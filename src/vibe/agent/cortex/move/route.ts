@@ -8,18 +8,9 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({
-      data,
-      user,
-      locale,
-      logger,
-      t,
-      toolExecutionContext,
-      platform,
-    }) =>
+    handler: ({ data, user, locale, logger, t, toolExecutionContext }) =>
       CortexMoveRepository.moveNode({
-        toolExecutionContext,
-        platform,
+        toolExecutionContext: toolExecutionContext,
         userId: user.id,
         user,
         locale,

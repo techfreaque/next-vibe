@@ -5,16 +5,28 @@ import { structuredPatch } from "diff";
  * Cortex revisions: the before/after snapshot behind every diff, revert and
  * the per-file history (../revisions/).
  *
- * The store (../store.ts) writes one revision for every change to a file, in
- * the same transaction as the change; cortex-revert undoes one, cortex-restore
- * writes either side back. The newest CORTEX_REVISION_LIMITS_PER_FILE per file
- * are kept, never fewer than the change just made.
+ * cortex-edit and cortex-write record one revision each time they change an
+ * existing file; cortex-revert restores a revision's `beforeContent`;
+ * cortex-restore writes either side back. Each row records who made the
+ * change (`source`) and which tool (`operation`).
+ *
+ * Bounded storage (CORTEX_REVISION_LIMITS):
+ *  - the newest `perFile` revisions per (user, path) are kept,
+ *  - the newest `perUser` revisions per user are kept across all paths
+ *    (deleted / renamed files cannot pile up forever),
+ *  - a change whose before + after exceeds `maxBytes` is not stored (the diff
+ *    is still shown, revert is not offered).
+ * Older rows are pruned right after each insert.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import {
   CORTEX_DIFF_CONTEXT_LINES,
@@ -23,17 +35,22 @@ import {
   type CortexDiff,
   type CortexDiffHunk,
 } from "../_shared/content-diff";
-import {
-  type CortexNodeRevision,
-  cortexNodeRevisions,
-  cortexNodes,
-} from "../db";
-import { DOCUMENTS_PREFIX, MEMORIES_PREFIX } from "../_shared/roots";
+import { type CortexNodeRevision, cortexNodeRevisions } from "../db";
 import { CortexNodeType } from "../enum";
 import { getMountPrefix, getNode, isVirtualWritable } from "../repository";
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
-import { CortexRevisionOperation } from "../revisions/enum";
-import { adoptVersions } from "../store";
+import {
+  type CortexRevisionOperationValue,
+  CortexRevisionSource,
+  type CortexRevisionSourceValue,
+} from "../revisions/enum";
+
+export const CORTEX_REVISION_LIMITS = {
+  perFile: CORTEX_REVISION_LIMITS_PER_FILE,
+  perUser: 500,
+  /** before + after, UTF-8 bytes */
+  maxBytes: 1024 * 1024,
+} as const;
 
 /** Diffs that take longer than this are skipped (the revision still stores). */
 const DIFF_TIMEOUT_MS = 1500;
@@ -105,6 +122,28 @@ export function buildCortexDiff(
 }
 
 /**
+ * Who made a change: the AI when the call came from an AI turn (a tool call
+ * in a chat stream) or an MCP client, the user otherwise (web, CLI, app).
+ */
+export function cortexRevisionSource({
+  toolExecutionContext,
+  platform,
+}: {
+  toolExecutionContext: ToolExecutionContext;
+  platform: Platform | undefined;
+}): CortexRevisionSourceValue {
+  if (
+    platform === Platform.AI ||
+    platform === Platform.MCP ||
+    toolExecutionContext.aiMessageId !== undefined ||
+    toolExecutionContext.callerToolCallId !== undefined
+  ) {
+    return CortexRevisionSource.AI;
+  }
+  return CortexRevisionSource.USER;
+}
+
+/**
  * Current content of a cortex file, or null when it no longer exists
  * (deleted, moved, or turned into a directory). Native and writable virtual
  * mounts alike.
@@ -135,6 +174,98 @@ export async function readCortexFileContent(
     : null;
 }
 
+/**
+ * Store a revision and prune the user's history to CORTEX_REVISION_LIMITS.
+ * Returns the revision id, or null when nothing was stored (no change, too
+ * large, or a DB error, which is logged: the edit itself already succeeded).
+ */
+export async function recordCortexRevision({
+  userId,
+  path,
+  before,
+  after,
+  source,
+  operation,
+  logger,
+}: {
+  userId: string;
+  path: string;
+  before: string;
+  after: string;
+  source: CortexRevisionSourceValue;
+  operation: CortexRevisionOperationValue;
+  logger: EndpointLogger;
+}): Promise<string | null> {
+  if (before === after) {
+    return null;
+  }
+  const bytes =
+    Buffer.byteLength(before, "utf8") + Buffer.byteLength(after, "utf8");
+  if (bytes > CORTEX_REVISION_LIMITS.maxBytes) {
+    logger.debug("Cortex revision not stored: change exceeds size limit", {
+      path,
+      bytes,
+      maxBytes: CORTEX_REVISION_LIMITS.maxBytes,
+    });
+    return null;
+  }
+
+  try {
+    const [row] = await db
+      .insert(cortexNodeRevisions)
+      .values({
+        userId,
+        path,
+        beforeContent: before,
+        afterContent: after,
+        source,
+        operation,
+      })
+      .returning({ id: cortexNodeRevisions.id });
+    await pruneCortexRevisions(userId, path);
+    return row?.id ?? null;
+  } catch (error) {
+    logger.error("Cortex revision could not be stored", parseError(error), {
+      path,
+    });
+    return null;
+  }
+}
+
+async function pruneCortexRevisions(
+  userId: string,
+  path: string,
+): Promise<void> {
+  const staleForFile = await db
+    .select({ id: cortexNodeRevisions.id })
+    .from(cortexNodeRevisions)
+    .where(
+      and(
+        eq(cortexNodeRevisions.userId, userId),
+        eq(cortexNodeRevisions.path, path),
+      ),
+    )
+    .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
+    .offset(CORTEX_REVISION_LIMITS.perFile);
+  const staleForUser = await db
+    .select({ id: cortexNodeRevisions.id })
+    .from(cortexNodeRevisions)
+    .where(eq(cortexNodeRevisions.userId, userId))
+    .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
+    .offset(CORTEX_REVISION_LIMITS.perUser);
+  const ids = [...staleForFile, ...staleForUser].map((row) => row.id);
+  if (ids.length > 0) {
+    await db
+      .delete(cortexNodeRevisions)
+      .where(
+        and(
+          eq(cortexNodeRevisions.userId, userId),
+          inArray(cortexNodeRevisions.id, ids),
+        ),
+      );
+  }
+}
+
 /** A revision, only when it belongs to `userId`. */
 export async function getCortexRevision(
   userId: string,
@@ -154,113 +285,22 @@ export async function getCortexRevision(
 }
 
 /**
- * The text a file held on one side of a change. Null when there was no file:
- * before it was created, after it was deleted.
- */
-export function revisionText(
-  revision: CortexNodeRevision,
-  side: "before" | "after",
-): string | null {
-  if (side === "before") {
-    return revision.operation === CortexRevisionOperation.CREATE
-      ? null
-      : revision.beforeContent;
-  }
-  return revision.operation === CortexRevisionOperation.DELETE
-    ? null
-    : revision.afterContent;
-}
-
-/**
- * Where the file of a revision is now: a file keeps its history when it moves,
- * so an old revision may name a path it left long ago.
- */
-export async function currentRevisionPath(
-  revision: CortexNodeRevision,
-): Promise<string> {
-  if (revision.nodeId === null) {
-    return revision.path;
-  }
-  const [node] = await db
-    .select({ path: cortexNodes.path })
-    .from(cortexNodes)
-    .where(
-      and(
-        eq(cortexNodes.id, revision.nodeId),
-        eq(cortexNodes.userId, revision.userId),
-      ),
-    )
-    .limit(1);
-  return node?.path ?? revision.path;
-}
-
-/** A listed revision. Texts above the size limit stay in the database. */
-export interface ListedCortexRevision extends Pick<
-  CortexNodeRevision,
-  "id" | "createdAt" | "source" | "operation" | "previousPath"
-> {
-  /** Null when before and after together are larger than `maxTextBytes`. */
-  beforeContent: string | null;
-  afterContent: string | null;
-  size: number;
-  isCurrent: boolean;
-}
-
-/**
- * All stored revisions of one file, newest first, only `userId`'s own. They
- * belong to the file, not to the path: changes from before a move are listed,
- * changes of another file that once had this path are not.
+ * All stored revisions of one file, newest first, only `userId`'s own.
+ * Bounded by CORTEX_REVISION_LIMITS.perFile (pruned on insert).
  */
 export async function listCortexRevisions(
   userId: string,
   path: string,
-  current: string | null,
-  maxTextBytes: number,
-): Promise<ListedCortexRevision[]> {
-  // Skill and machine files have no row that stands for them: path only.
-  const stored =
-    path.startsWith(`${DOCUMENTS_PREFIX}/`) ||
-    path.startsWith(`${MEMORIES_PREFIX}/`);
-  if (stored) {
-    await adoptVersions(db, userId);
-  }
-  const [node] = stored
-    ? await db
-        .select({ id: cortexNodes.id })
-        .from(cortexNodes)
-        .where(and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)))
-        .limit(1)
-    : [];
-  const { beforeContent, afterContent } = cortexNodeRevisions;
-  const small = sql`octet_length(${beforeContent}) + octet_length(${afterContent}) <= ${maxTextBytes}`;
+): Promise<CortexNodeRevision[]> {
   return await db
-    .select({
-      id: cortexNodeRevisions.id,
-      createdAt: cortexNodeRevisions.createdAt,
-      source: cortexNodeRevisions.source,
-      operation: cortexNodeRevisions.operation,
-      previousPath: cortexNodeRevisions.previousPath,
-      beforeContent: sql<
-        string | null
-      >`CASE WHEN ${small} THEN ${beforeContent} END`,
-      afterContent: sql<
-        string | null
-      >`CASE WHEN ${small} THEN ${afterContent} END`,
-      size: sql<number>`octet_length(${afterContent})`,
-      isCurrent:
-        current === null
-          ? sql<boolean>`false`
-          : sql<boolean>`${afterContent} = ${current}::text`,
-    })
+    .select()
     .from(cortexNodeRevisions)
     .where(
       and(
         eq(cortexNodeRevisions.userId, userId),
-        node
-          ? eq(cortexNodeRevisions.nodeId, node.id)
-          : eq(cortexNodeRevisions.path, path),
+        eq(cortexNodeRevisions.path, path),
       ),
     )
     .orderBy(desc(cortexNodeRevisions.createdAt), desc(cortexNodeRevisions.id))
-    .limit(CORTEX_REVISION_LIMITS_PER_FILE);
+    .limit(CORTEX_REVISION_LIMITS.perFile);
 }

@@ -2,7 +2,7 @@
 
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "next-vibe/agent/cortex/revisions/constants";
 import revisionsDefinitions from "next-vibe/agent/cortex/revisions/definition";
-import { CORTEX_REVISION_SOURCE_LABELS } from "next-vibe/agent/cortex/revisions/source-labels";
+import { CortexRevisionSource } from "next-vibe/agent/cortex/revisions/enum";
 import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
 import restoreDefinitions from "next-vibe/agent/cortex/revisions/restore/definition";
 import viewDefinitions from "next-vibe/agent/cortex/revisions/view/definition";
@@ -171,7 +171,9 @@ export function HistoryPanel({
                       <Div className="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {revision.source ? (
                           <Span>
-                            {tr(CORTEX_REVISION_SOURCE_LABELS[revision.source])}
+                            {revision.source === CortexRevisionSource.AI
+                              ? tr("widget.byAi")
+                              : tr("widget.byUser")}
                           </Span>
                         ) : null}
                         {revision.operation ? (

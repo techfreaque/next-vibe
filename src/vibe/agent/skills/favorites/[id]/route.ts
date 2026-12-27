@@ -24,16 +24,7 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
   },
   [Methods.PATCH]: {
     email: undefined,
-    handler: ({
-      data,
-      urlPathParams,
-      user,
-      logger,
-      t,
-      locale,
-      toolExecutionContext,
-      platform,
-    }) =>
+    handler: ({ data, urlPathParams, user, logger, t, locale }) =>
       SingleFavoriteRepository.updateFavorite(
         data,
         urlPathParams,
@@ -41,7 +32,6 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
         logger,
         t,
         locale,
-        { toolExecutionContext, platform },
       ),
     // Cross-instance applier — a peer relayed the edit the user submitted (gated
     // by syncScope["favorites"]); re-run the update here, keyed by the slug on the
@@ -53,23 +43,8 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
   },
   [Methods.DELETE]: {
     email: undefined,
-    handler: ({
-      urlPathParams,
-      user,
-      logger,
-      t,
-      locale,
-      toolExecutionContext,
-      platform,
-    }) =>
-      SingleFavoriteRepository.deleteFavorite(
-        urlPathParams,
-        user,
-        logger,
-        t,
-        locale,
-        { toolExecutionContext, platform },
-      ),
+    handler: ({ urlPathParams, user, logger, t }) =>
+      SingleFavoriteRepository.deleteFavorite(urlPathParams, user, logger, t),
     // Cross-instance applier — a peer relayed a delete (gated by
     // syncScope["favorites"]); remove the favorite here, keyed by the slug on the
     // event's urlPathParams, scoped to the user.

@@ -12,13 +12,6 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Ce fichier est épinglé, mais l’ensemble des fichiers épinglés est limité à {{totalLimit}} caractères, les plus récents d’abord. Les lignes {{from}}-{{to}} n’arrivent pas dans les conversations. Raccourcis ou désépingle d’autres fichiers.",
   },
-  refused: {
-    locked: "{{path}} est verrouillé. Seul l'utilisateur peut le modifier, le déplacer, le supprimer ou le déverrouiller dans Cortex. Dis à l'utilisateur ce que tu voulais changer.",
-    needsApproval: "{{path}} est protégé : toute modification demande l'accord de l'utilisateur dans le chat, et personne n'est là pour répondre pendant cette exécution. Dis à l'utilisateur ce que tu voulais changer.",
-    loosen: "Seul l'utilisateur peut alléger la protection de {{path}}. Tu peux en ajouter, pas en retirer.",
-    isFolder: "{{path}} est un dossier. Choisis un nom de fichier à l'intérieur.",
-    skillRules: "Ce skill contient des règles pour l'assistant que seul l'utilisateur peut retirer. Laisse-les telles quelles ou demande à l'utilisateur de les changer dans le skill.",
-  },
   scaffold: {
     roots: {
       memories: "memoires",

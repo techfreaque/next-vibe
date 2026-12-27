@@ -43,6 +43,8 @@ export const translations = {
       loadingText: "Saving...",
     },
     errors: {
+      aiForbidden:
+        "AI tools cannot change Cortex protection settings. Only the user can change protection.",
       invalidPath:
         "Only files and folders under /memories or /documents can be protected.",
       validation: {

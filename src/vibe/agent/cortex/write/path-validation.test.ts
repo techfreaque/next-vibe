@@ -5,7 +5,6 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation } from "./i18n";
 
@@ -47,7 +46,6 @@ it.each([
     content: "Fixture content",
     logger,
     t: scopedTranslation.scopedT(defaultLocale).t,
-    platform: Platform.NEXT_API,
     toolExecutionContext: rootlessToolExecutionContext(),
   });
 

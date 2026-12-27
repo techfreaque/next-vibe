@@ -13,7 +13,6 @@ import {
   AUTH_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
   REQUEST_ID_HEADER_NAME,
-  VISITOR_PASS_COOKIE_NAME,
 } from "@/env/constants";
 import {
   clientIpFromHeaders,
@@ -75,7 +74,6 @@ import {
   createAnonymousLead,
   validateLeadIdExists,
 } from "../../lead/middleware-ops";
-import { FIRST_PASS_VERSION, signVisitorPass } from "../../lead/visitor-pass";
 import {
   describeDeclaredCrawlerRequest,
   verifyCrawler,
@@ -225,35 +223,20 @@ function leadlessPublicDocument(): NextResponse {
   return response;
 }
 
-/**
- * Continue the request and give this browser the lead. `pass` only for a lead
- * that is proven to be this browser's.
- */
-export function leadCookieResponse(
-  leadId: string,
-  pass?: string | null,
-): NextResponse {
+/** Continue the request and give this browser the lead. */
+export function leadCookieResponse(leadId: string): NextResponse {
   const response = NextResponseClass.next();
-  const options = {
+
+  response.cookies.set({
+    name: LEAD_ID_COOKIE_NAME,
+    value: leadId,
     httpOnly: true,
     path: "/",
     secure:
       coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
     sameSite: "lax" as const,
     maxAge: 365 * 24 * 60 * 60 * 10, // 10 years (effectively permanent)
-  };
-  response.cookies.set({
-    name: LEAD_ID_COOKIE_NAME,
-    value: leadId,
-    ...options,
   });
-  if (pass) {
-    response.cookies.set({
-      name: VISITOR_PASS_COOKIE_NAME,
-      value: pass,
-      ...options,
-    });
-  }
   return response;
 }
 
@@ -634,7 +617,6 @@ export async function createLeadId(
     return leadlessPublicDocument();
   }
 
-  const browserSession = !request.nextUrl.pathname.startsWith("/api/");
   let leadId: string;
   let stage: LeadCreationStage = "crawler-policy";
   try {
@@ -675,7 +657,7 @@ export async function createLeadId(
       request.headers.get("accept-language"),
     );
     const clientInfo = {
-      browserSession,
+      browserSession: !request.nextUrl.pathname.startsWith("/api/"),
       userAgent: userAgent || undefined,
       ipAddress,
       acceptLanguage: acceptLang.primary,
@@ -733,14 +715,7 @@ export async function createLeadId(
       creationBudget,
     );
   }
-  // A browser document always gets a record of its own. Other callers can get
-  // one that a similar caller already uses, which proves nothing.
-  const response = leadCookieResponse(
-    leadId,
-    browserSession
-      ? signVisitorPass({ leadId, version: FIRST_PASS_VERSION })
-      : null,
-  );
+  const response = leadCookieResponse(leadId);
 
   logger.debug("Lead ID cookie set in middleware", { leadId });
 

@@ -22,7 +22,6 @@ import { VideoGenModelId } from "../video-generation/models";
 import { customSkills, type NewCustomSkill } from "./db";
 import { SkillOwnershipType, SkillTrustLevel } from "./enum";
 import { type SyncedSkill, syncedSkillSchema } from "./full-event.schema";
-import { hasGuardrails } from "./guardrail-changes";
 
 export type { SyncedSkill };
 
@@ -134,11 +133,7 @@ export const skillsSyncProvider: SyncProvider = {
     const existingRows =
       remoteIds.length > 0
         ? await db
-            .select({
-              id: customSkills.id,
-              updatedAt: customSkills.updatedAt,
-              toolGuardrails: customSkills.toolGuardrails,
-            })
+            .select({ id: customSkills.id, updatedAt: customSkills.updatedAt })
             .from(customSkills)
             .where(
               and(
@@ -155,16 +150,7 @@ export const skillsSyncProvider: SyncProvider = {
     for (const remoteSkill of remoteSkills) {
       try {
         if (remoteSkill.isDeleted) {
-          // Tombstone: delete local skill, unless its rules bind the assistant
-          // here: the delta does not say who deleted it.
-          if (
-            hasGuardrails(existingById.get(remoteSkill.id)?.toolGuardrails)
-          ) {
-            logger.info("Synced skill delete kept out by the skill's rules", {
-              id: remoteSkill.id,
-            });
-            continue;
-          }
+          // Tombstone: delete local skill
           await db
             .delete(customSkills)
             .where(

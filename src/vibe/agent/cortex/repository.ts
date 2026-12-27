@@ -457,6 +457,65 @@ export async function listChildFilePaths(
 }
 
 /**
+ * Ensure all parent directories exist for a path, creating them if needed.
+ * Accepts canonical English paths only (normalize before calling).
+ * Returns the number of directories created.
+ */
+export async function ensureParentDirs(
+  userId: string,
+  filePath: string,
+): Promise<number> {
+  const parent = parentPath(filePath);
+
+  // Find the root prefix for this path (canonical only)
+  const rootPrefix = NATIVE_WRITABLE_PREFIXES.find(
+    (prefix) => filePath === prefix || filePath.startsWith(`${prefix}/`),
+  );
+  if (!rootPrefix || parent === "/" || parent === rootPrefix) {
+    return 0;
+  }
+
+  // Collect all ancestor paths that need to exist
+  const ancestors: string[] = [];
+  let current = parent;
+  while (current !== "/" && current.length > rootPrefix.length) {
+    ancestors.unshift(current);
+    current = parentPath(current);
+  }
+
+  let created = 0;
+  for (const ancestorPath of ancestors) {
+    const result = await db
+      .insert(cortexNodes)
+      .values({
+        userId,
+        path: ancestorPath,
+        nodeType: CortexNodeType.DIR,
+        content: null,
+        size: 0,
+      })
+      // Live dir already there → no-op. Tombstoned row at this path → revive
+      // it as a live dir (the unique (userId, path) index keeps tombstones).
+      .onConflictDoUpdate({
+        target: [cortexNodes.userId, cortexNodes.path],
+        set: {
+          isDeleted: false,
+          nodeType: CortexNodeType.DIR,
+          content: null,
+          size: 0,
+          updatedAt: new Date(),
+        },
+        setWhere: eq(cortexNodes.isDeleted, true),
+      })
+      .returning({ id: cortexNodes.id });
+    if (result.length > 0) {
+      created++;
+    }
+  }
+  return created;
+}
+
+/**
  * Paths whose platform template the user removed. Deleting a virtual template
  * (memory scaffold, document template, default document dir) leaves a
  * tombstone row at its path; every template overlay skips those paths.
@@ -494,8 +553,6 @@ export async function getVirtualTemplateEntries(
   userId: string,
   locale: CountryLanguage,
   path: string,
-  /** The open transaction, when the answer belongs to a change. */
-  reader: Pick<typeof db, "select"> = db,
 ): Promise<VirtualTemplateEntry[]> {
   if (getCanonicalWritablePrefix(path) === null) {
     return [];
@@ -523,7 +580,7 @@ export async function getVirtualTemplateEntries(
   if (candidates.length === 0) {
     return [];
   }
-  const stored = await reader
+  const stored = await db
     .select({ path: cortexNodes.path })
     .from(cortexNodes)
     .where(
@@ -654,4 +711,61 @@ export async function findFilesByName(
     targetSet.has(normalizeLookupFileName(basename(path))),
   );
   return [...found].toSorted();
+}
+
+/**
+ * Hide platform template entries by writing tombstones at their paths.
+ * Returns the number of entries hidden.
+ */
+export async function tombstoneTemplateEntries(
+  userId: string,
+  entries: VirtualTemplateEntry[],
+): Promise<number> {
+  if (entries.length === 0) {
+    return 0;
+  }
+  const now = new Date();
+  const rows = await db
+    .insert(cortexNodes)
+    .values(
+      entries.map((entry) => ({
+        userId,
+        path: entry.path,
+        nodeType: entry.nodeType,
+        content: null,
+        size: 0,
+        isDeleted: true,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+    .onConflictDoNothing({ target: [cortexNodes.userId, cortexNodes.path] })
+    .returning({ id: cortexNodes.id });
+  return rows.length;
+}
+
+/**
+ * Turn virtual template entries into real rows with their template content,
+ * so a move can carry them like any stored node.
+ */
+export async function materializeTemplateEntries(
+  userId: string,
+  entries: VirtualTemplateEntry[],
+): Promise<void> {
+  for (const entry of entries) {
+    await ensureParentDirs(userId, entry.path);
+    const content = entry.content;
+    await db
+      .insert(cortexNodes)
+      .values({
+        userId,
+        path: entry.path,
+        nodeType: entry.nodeType,
+        content,
+        size: content === null ? 0 : Buffer.byteLength(content, "utf8"),
+        frontmatter:
+          content === null ? {} : parseFrontmatter(content).frontmatter,
+      })
+      .onConflictDoNothing({ target: [cortexNodes.userId, cortexNodes.path] });
+  }
 }

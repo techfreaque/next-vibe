@@ -3138,7 +3138,7 @@ describe("Mount hierarchy: /threads", () => {
       expect(thin, "T5: must contain title").toContain("# Test Thread");
       expect(thin, "T5: must contain folder").toContain("Folder: private");
       expect(thin, "T5: must contain tags").toContain("Tags: test, e2e");
-      expect(thin, "T5: must contain the description").toContain("Description: Hello");
+      expect(thin, "T5: must contain preview").toContain("Preview: Hello");
       expect(thin, "T5: must not contain message role prefixes").not.toMatch(
         /^(user|assistant|system):/m,
       );

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -9,42 +9,64 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import { withRouteFailureSource } from "next-vibe/logger/security-event";
-import type { EndpointLogger } from "next-vibe/logger/types";
-import type { Platform } from "next-vibe/platforms/platforms";
-
-import type { CortexProtectionModeValue } from "../enum";
+import { db } from "next-vibe/database";
 import {
+  markHttpRefusalReported,
+  withRouteFailureSource,
+} from "next-vibe/logger/security-event";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
+
+import { cortexNodes } from "../db";
+import { CortexNodeType, type CortexProtectionModeValue } from "../enum";
+import {
+  ensureParentDirs,
+  getNode,
   isValidPath,
   isWritablePath,
   normalizePath,
   normalizeToCanonicalPath,
 } from "../repository";
-import { commitCortex, cortexCaller } from "../store";
+import { getAllTemplates } from "../seeds/templates";
 import type { CortexProtectResponseOutput } from "./definition";
 import type { CortexProtectT } from "./i18n";
 
 export class CortexProtectRepository {
   static async setProtection({
-    user,
+    userId,
     locale,
     path: rawPath,
     protectionMode,
-    toolExecutionContext,
     platform,
     logger,
     t,
   }: {
-    user: JwtPrivatePayloadType;
+    userId: string;
     locale: CountryLanguage;
     path: string;
     protectionMode: CortexProtectionModeValue;
-    toolExecutionContext: ToolExecutionContext;
     platform: Platform;
     logger: EndpointLogger;
     t: CortexProtectT;
   }): Promise<ResponseType<CortexProtectResponseOutput>> {
+    // AI models must never modify protection settings themselves.
+    if (platform === Platform.AI) {
+      logger.warn("[CortexProtect] AI caller attempted to modify protection", {
+        path: rawPath,
+        protectionMode,
+      });
+      const refusal = withRouteFailureSource(
+        fail({
+          message: t("post.errors.aiForbidden"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "cortex-protect-ai-forbidden",
+      );
+      markHttpRefusalReported(refusal);
+      return refusal;
+    }
+
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
     if (!isValidPath(path) || path === "/" || !isWritablePath(path, locale)) {
       return withRouteFailureSource(
@@ -58,33 +80,61 @@ export class CortexProtectRepository {
     }
 
     try {
-      const caller = await cortexCaller({
-        userId: user.id,
-        user,
-        locale,
-        toolExecutionContext,
-        platform,
-      });
-      const result = await commitCortex(caller, (store) =>
-        store.protect(
-          path,
-          protectionMode,
-          withRouteFailureSource(
-            fail({
-              message: t("post.errors.notFound.title"),
-              errorType: ErrorResponseTypes.NOT_FOUND,
-            }),
-            "handler-result",
-            "cortex-protect-not-found",
-          ),
-        ),
-      );
-      if (!result.success) {
-        return result;
+      const existing = await getNode(userId, path);
+      if (existing) {
+        await db
+          .update(cortexNodes)
+          .set({
+            protectionMode,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(cortexNodes.id, existing.id),
+              eq(cortexNodes.userId, userId),
+            ),
+          );
+
+        return success({
+          responsePath: path,
+          responseProtectionMode: protectionMode,
+        });
       }
+
+      // If this is a virtual template file or an existing scaffold directory
+      // not yet materialized in cortex_nodes, materialize it so protection persists.
+      await ensureParentDirs(userId, path);
+      const templateContent =
+        getAllTemplates(locale).find((item) => item.path === path)?.content ??
+        null;
+      const isFile = templateContent !== null || /\.[a-z0-9]+$/i.test(path);
+      const now = new Date();
+
+      await db
+        .insert(cortexNodes)
+        .values({
+          userId,
+          path,
+          nodeType: isFile ? CortexNodeType.FILE : CortexNodeType.DIR,
+          content: isFile ? (templateContent ?? "") : null,
+          size: isFile ? Buffer.byteLength(templateContent ?? "", "utf8") : 0,
+          protectionMode,
+          isDeleted: false,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: [cortexNodes.userId, cortexNodes.path],
+          set: {
+            protectionMode,
+            isDeleted: false,
+            updatedAt: now,
+          },
+        });
+
       return success({
         responsePath: path,
-        responseProtectionMode: result.data.protectionMode,
+        responseProtectionMode: protectionMode,
       });
     } catch (error) {
       logger.error(

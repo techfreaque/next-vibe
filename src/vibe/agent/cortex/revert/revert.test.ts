@@ -5,7 +5,7 @@
  * E2E: real WRITE / EDIT / REVERT / READ / DELETE endpoints via
  * sendTestRequest: diff in the edit result, clean revert, idempotent revert,
  * conflict when the file changed since (and force), deleted file, ownership,
- * undo of a revert.
+ * undo of a revert, per-file retention cap.
  */
 
 import "server-only";
@@ -16,6 +16,7 @@ import { and, eq, like } from "drizzle-orm";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -30,8 +31,16 @@ import deleteEndpoint from "../delete/definition";
 import editEndpoint from "../edit/definition";
 import readEndpoint from "../read/definition";
 import writeEndpoint from "../write/definition";
+import {
+  CortexRevisionOperation,
+  CortexRevisionSource,
+} from "../revisions/enum";
 import revertEndpoint from "./definition";
-import { buildCortexDiff } from "./revisions";
+import {
+  buildCortexDiff,
+  CORTEX_REVISION_LIMITS,
+  recordCortexRevision,
+} from "./revisions";
 
 const TEST_PREFIX = "/documents/revert-test";
 const CLEANUP_PATTERN = `${TEST_PREFIX}%`;
@@ -319,5 +328,53 @@ describe("Cortex revert E2E", () => {
     if (!res.success) {
       expect(res.errorType).toBe(ErrorResponseTypes.NOT_FOUND);
     }
+  });
+
+  it("keeps only the newest revisions per file", async () => {
+    const path = `${TEST_PREFIX}/retention.md`;
+    const logger = createEndpointLogger(false, "en-GLOBAL");
+    const total = CORTEX_REVISION_LIMITS.perFile + 5;
+    const ids: (string | null)[] = [];
+    for (let i = 0; i < total; i++) {
+      ids.push(
+        await recordCortexRevision({
+          userId: user.id,
+          path,
+          before: `v${i}`,
+          after: `v${i + 1}`,
+          source: CortexRevisionSource.USER,
+          operation: CortexRevisionOperation.WRITE,
+          logger,
+        }),
+      );
+    }
+    const rows = await db
+      .select({ id: cortexNodeRevisions.id })
+      .from(cortexNodeRevisions)
+      .where(
+        and(
+          eq(cortexNodeRevisions.userId, user.id),
+          eq(cortexNodeRevisions.path, path),
+        ),
+      );
+    expect(rows).toHaveLength(CORTEX_REVISION_LIMITS.perFile);
+    const kept = new Set(rows.map((row) => row.id));
+    expect(kept.has(ids[0] ?? "")).toBe(false);
+    expect(kept.has(ids[total - 1] ?? "")).toBe(true);
+  });
+
+  it("does not store an oversized change", async () => {
+    const logger = createEndpointLogger(false, "en-GLOBAL");
+    const big = "x".repeat(CORTEX_REVISION_LIMITS.maxBytes);
+    const id = await recordCortexRevision({
+      userId: user.id,
+      path: `${TEST_PREFIX}/huge.md`,
+      before: big,
+      after: `${big}y`,
+      source: CortexRevisionSource.USER,
+      operation: CortexRevisionOperation.WRITE,
+      logger,
+    });
+    expect(id).toBeNull();
   });
 });

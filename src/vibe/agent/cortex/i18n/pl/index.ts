@@ -10,13 +10,6 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Ten plik jest przypięty, ale wszystkie przypięte pliki razem mogą mieć najwyżej {{totalLimit}} znaków, a nowsze mają pierwszeństwo. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć lub odepnij inne pliki.",
   },
-  refused: {
-    locked: "{{path}} jest zablokowany. Tylko użytkownik może go zmienić, przenieść, usunąć albo odblokować w Cortex. Powiedz użytkownikowi, co chcesz zmienić.",
-    needsApproval: "{{path}} jest chroniony: zmiana wymaga zgody użytkownika na czacie, a w tym uruchomieniu nie ma kogo zapytać. Powiedz użytkownikowi, co chcesz zmienić.",
-    loosen: "Tylko użytkownik może osłabić ochronę {{path}}. Możesz dodać ochronę, ale nie możesz jej zdjąć.",
-    isFolder: "{{path}} to folder. Wybierz nazwę pliku w jego środku.",
-    skillRules: "Ten skill ma zasady dla asystenta, które może usunąć tylko użytkownik. Zostaw je bez zmian albo poproś użytkownika, żeby zmienił je w skillu.",
-  },
   scaffold: {
     roots: {
       memories: "wspomnienia",

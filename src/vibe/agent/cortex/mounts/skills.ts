@@ -15,11 +15,9 @@ import "server-only";
  */
 import { and, eq, inArray, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 
 import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
-import { refuseLoosenedGuardrails } from "../../skills/guardrail-changes";
 import type {
   LiveMountIndex,
   MountWriteContext,
@@ -452,7 +450,7 @@ export async function writeSkillPath(
 export async function deleteSkillPath(
   ctx: MountWriteContext,
   path: string,
-): Promise<VirtualDeleteResult | ErrorResponseType | null> {
+): Promise<VirtualDeleteResult | null> {
   const segments = path.split("/").filter(Boolean);
   if (segments.length < 2) {
     return null;
@@ -466,12 +464,11 @@ export async function deleteSkillPath(
       id: customSkills.id,
       slug: customSkills.slug,
       userId: customSkills.userId,
-      toolGuardrails: customSkills.toolGuardrails,
     })
     .from(customSkills)
     .where(eq(customSkills.userId, ctx.userId));
 
-  let target: (typeof rows)[number] | null = null;
+  let target: { id: string; slug: string | null } | null = null;
   for (const s of rows) {
     const slug = s.slug ?? s.id;
     if (UUID_RE.test(raw) && s.id === raw) {
@@ -486,16 +483,6 @@ export async function deleteSkillPath(
 
   if (!target) {
     return null;
-  }
-
-  const refusal = refuseLoosenedGuardrails(
-    ctx.locale,
-    ctx.actor,
-    target.toolGuardrails,
-    null,
-  );
-  if (refusal) {
-    return refusal;
   }
 
   // Favorites point at the skill by slug (or by UUID on older rows). Remove
@@ -535,7 +522,7 @@ export async function moveSkillPath(
   ctx: MountWriteContext,
   fromPath: string,
   toPath: string,
-): Promise<VirtualMoveResult | ErrorResponseType | null> {
+): Promise<VirtualMoveResult | null> {
   const fromSegments = fromPath.split("/").filter(Boolean);
   const toSegments = toPath.split("/").filter(Boolean);
   if (fromSegments.length < 2 || toSegments.length < 2) {
@@ -556,7 +543,6 @@ export async function moveSkillPath(
       id: customSkills.id,
       slug: customSkills.slug,
       userId: customSkills.userId,
-      toolGuardrails: customSkills.toolGuardrails,
       variants: customSkills.variants,
     })
     .from(customSkills)
@@ -579,17 +565,6 @@ export async function moveSkillPath(
     return null;
   }
   const targetId = target.id;
-  // Favorites find a skill by its slug: after a rename the rules would no
-  // longer reach the turn.
-  const refusal = refuseLoosenedGuardrails(
-    ctx.locale,
-    ctx.actor,
-    target.toolGuardrails,
-    null,
-  );
-  if (refusal) {
-    return refusal;
-  }
 
   const baseNewSlug = baseSlugFromFileName(
     newSlug,

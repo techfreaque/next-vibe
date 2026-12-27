@@ -5,7 +5,6 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation } from "./i18n";
 
@@ -59,7 +58,6 @@ it.each([
       content: "fixture",
       logger,
       t: scopedTranslation.scopedT(defaultLocale).t,
-      platform: Platform.NEXT_API,
       toolExecutionContext: rootlessToolExecutionContext(),
     });
 
@@ -118,7 +116,6 @@ it("answers a skill file write for a missing skill with a counted not-found", as
     content: "fixture",
     logger,
     t,
-    platform: Platform.NEXT_API,
     toolExecutionContext: rootlessToolExecutionContext(),
   });
 
@@ -159,7 +156,6 @@ it("tags outside-mounts refusals with a typed denial code and marks the HTTP ref
     content: "fixture",
     logger,
     t,
-    platform: Platform.NEXT_API,
     toolExecutionContext: rootlessToolExecutionContext(),
   });
 

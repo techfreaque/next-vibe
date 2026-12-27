@@ -10,13 +10,6 @@ export const translations = {
     cutByTotal:
       "This file is pinned, but all pinned files together load up to {{totalLimit}} characters and newer ones come first. Lines {{from}}-{{to}} are not loaded into conversations. Shorten or unpin other pinned files.",
   },
-  refused: {
-    locked: "{{path}} is locked. Only the user can change, move or delete it, or unlock it in Cortex. Tell the user what you wanted to change.",
-    needsApproval: "{{path}} is protected: a change needs the user's approval in the chat, and this run has no one to ask. Tell the user what you wanted to change.",
-    loosen: "Only the user can loosen the protection of {{path}}. You can add protection, not remove it.",
-    isFolder: "{{path}} is a folder. Choose a file name inside it.",
-    skillRules: "This skill has rules for the assistant, and only the user can remove them. Keep them as they are, or ask the user to change them in the skill.",
-  },
   scaffold: {
     roots: {
       memories: "memories",

@@ -4,6 +4,7 @@ import "server-only";
  * Cortex Edit Repository
  * Find-and-replace or line-range editing within document workspace files
  */
+import { and, eq } from "drizzle-orm";
 import {
   rootlessToolExecutionContext,
   type ToolExecutionContext,
@@ -25,6 +26,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -47,6 +49,7 @@ import {
   resolvePinFlags,
 } from "../_shared/pinned-rules";
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
+import { type CortexNode, cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
   basename,
@@ -59,22 +62,19 @@ import {
   isVirtualWritable,
   isWritablePath,
   listChildFilePaths,
+  materializeTemplateEntries,
   MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
   parentPath,
   parseFrontmatter,
 } from "../repository";
-import { buildCortexDiff } from "../revert/revisions";
-import { CortexRevisionOperation } from "../revisions/enum";
 import {
-  commitCortex,
-  type CortexCaller,
-  cortexCaller,
-  isProtectionRefusal,
-  keepMountVersion,
-  refuseProtectedPath,
-} from "../store";
+  buildCortexDiff,
+  cortexRevisionSource,
+  recordCortexRevision,
+} from "../revert/revisions";
+import { CortexRevisionOperation } from "../revisions/enum";
 import editDefinitions from "./definition";
 import { resolveEditReplacement } from "./edit-params";
 import { type CortexEditT, scopedTranslation } from "./i18n";
@@ -308,8 +308,8 @@ export class CortexEditRepository {
     relayed?: boolean;
     /** Fixture chain of the calling execution — the embedding call binds it. */
     toolExecutionContext: ToolExecutionContext;
-    /** Where the call came from: decides who made the change. */
-    platform: Platform;
+    /** Where the call came from: decides the revision's source (AI or user). */
+    platform?: Platform;
     /** Look a missing path up by its filename (off for the resolved retry and relays). */
     resolveByName?: boolean;
   }): Promise<ResponseType<CortexEditResult>> {
@@ -364,20 +364,12 @@ export class CortexEditRepository {
       });
     }
 
-    const caller = await cortexCaller({
-      userId,
-      user,
-      locale,
-      toolExecutionContext,
-      platform,
-      relayed,
-    });
-
     // Virtual writable mount - read via mount, apply edit, write back via mount
     if (isVirtualWritable(path)) {
       return CortexEditRepository.editVirtualMount({
-        caller,
+        userId,
         user,
+        locale,
         path,
         find,
         replace,
@@ -387,6 +379,7 @@ export class CortexEditRepository {
         logger,
         t,
         toolExecutionContext,
+        platform,
       });
     }
 
@@ -401,13 +394,21 @@ export class CortexEditRepository {
       });
     }
 
-    // A platform template the user never wrote (e.g. /memories/context/
-    // projects.md) is shown by read and list: it can be edited like a file.
-    const node =
-      (await getNode(userId, path)) ??
-      (await getVirtualTemplateEntries(userId, locale, path)).find(
-        (entry) => entry.path === path,
+    let node = await getNode(userId, path);
+    if (!node) {
+      // A platform template the user never wrote (e.g. /memories/context/
+      // projects.md) is shown by read and list: give it its row, then edit it.
+      const template = (
+        await getVirtualTemplateEntries(userId, locale, path)
+      ).find(
+        (entry) =>
+          entry.path === path && entry.nodeType === CortexNodeType.FILE,
       );
+      if (template) {
+        await materializeTemplateEntries(userId, [template]);
+        node = await getNode(userId, path);
+      }
+    }
     if (!node) {
       if (resolveByName) {
         return retryByName(getMountPrefix(path, locale));
@@ -430,76 +431,110 @@ export class CortexEditRepository {
       );
     }
 
-    // Read, edit and write in one commit: parallel edits of one file in one
-    // step (prod 2026-12-19 AYqn: 7 cortex-edits on one file within 200 ms)
-    // each apply to the content their predecessor wrote.
-    let replacements = 0;
-    const committed = await commitCortex(caller, (store) =>
-      store.put(path, CortexRevisionOperation.EDIT, (existing) => {
-        if (existing === null) {
-          // Deleted or moved since it was looked up.
-          return CortexEditRepository.notFound(
-            t("patch.errors.notFound.findPath", {
-              listTool: CORTEX_LIST_ALIAS,
-            }),
-            "cortex-edit-target-not-found",
-            { reason: "gone-before-commit" },
-          );
+    // Read, edit and write under a row lock: parallel edits of one file in
+    // one step (prod 2026-12-19 AYqn: 7 cortex-edits on one file within
+    // 200 ms) each read the same content and the last write dropped the
+    // others' changes. Now each applies to the content its predecessor wrote.
+    const applyEdit = (current: string): CortexEditApplied =>
+      CortexEditRepository.applyEditStrategy({
+        current,
+        find,
+        replace,
+        startLine,
+        endLine,
+        newContent,
+        path,
+        logger,
+        t,
+      });
+
+    const now = new Date();
+    let edited:
+      | {
+          ok: true;
+          before: string;
+          content: string;
+          replacements: number;
+          size: number;
+          frontmatter: CortexNode["frontmatter"];
         }
-        const current = existing.content ?? "";
-        const applied = CortexEditRepository.applyEditStrategy({
-          current,
-          find,
-          replace,
-          startLine,
-          endLine,
-          newContent,
-          path,
-          logger,
-          t,
-        });
-        if (!applied.ok) {
-          return applied.failure;
-        }
-        replacements = applied.replacements;
-        return success({
-          content: applied.content,
-          frontmatter: resolvePinFlags({
-            header: parseFrontmatter(applied.content).frontmatter,
+      | { ok: false; failure: ErrorResponseType };
+    try {
+      edited = await serializeCortexPath(userId, path, () =>
+        db.transaction(async (tx) => {
+          const [locked] = await tx
+            .select({
+              content: cortexNodes.content,
+              frontmatter: cortexNodes.frontmatter,
+            })
+            .from(cortexNodes)
+            .where(
+              and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)),
+            )
+            .limit(1)
+            .for("update");
+          const current = locked?.content ?? node.content ?? "";
+          const applied = applyEdit(current);
+          if (!applied.ok) {
+            return applied;
+          }
+          const header = parseFrontmatter(applied.content).frontmatter;
+          const frontmatter = resolvePinFlags({
+            header,
             previous: {
-              stored: existing.frontmatter,
+              stored: locked?.frontmatter ?? node.frontmatter,
               header: parseFrontmatter(current).frontmatter,
             },
             change: "edit",
-          }),
-        });
-      }),
-    ).catch((error: Error) => {
+          });
+          const size = Buffer.byteLength(applied.content, "utf8");
+          await tx
+            .update(cortexNodes)
+            .set({
+              content: applied.content,
+              size,
+              frontmatter,
+              updatedAt: now,
+            })
+            .where(
+              and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)),
+            );
+          return {
+            ok: true as const,
+            before: current,
+            content: applied.content,
+            replacements: applied.replacements,
+            size,
+            frontmatter,
+          };
+        }),
+      );
+    } catch (error) {
       logger.error(`Cortex edit failed: ${path}`, parseError(error));
       return fail({
         message: t("patch.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
-    });
-    if (!committed.success) {
-      return committed;
     }
-    const { id, content, size, frontmatter, updatedAt, revisionId } =
-      committed.data;
-    const before = committed.data.before ?? "";
+    if (!edited.ok) {
+      return edited.failure;
+    }
+    const { before, content, replacements, size, frontmatter } = edited;
 
     logger.info(`Cortex edit: ${path} (${replacements} replacements)`);
 
     // Queue background re-embedding for semantic search
-    const { queueEmbedding } = await import("../embeddings/auto-embed");
-    queueEmbedding(id, path, content, {
-      billCredits: true,
-      user,
-      locale,
-      logger,
-      feature: CortexCreditFeature.EDIT,
-      toolExecutionContext,
-    });
+    if (node.id) {
+      const { queueEmbedding } = await import("../embeddings/auto-embed");
+      queueEmbedding(node.id, path, content, {
+        billCredits: true,
+        user,
+        locale,
+        logger,
+        feature: CortexCreditFeature.EDIT,
+        toolExecutionContext,
+      });
+    }
 
     // This op owns its `node-written` event: the edit the user submitted
     // (requestFields). The peer's onRemoteEvent re-runs editFile. Server-only.
@@ -514,13 +549,26 @@ export class CortexEditRepository {
       });
     }
 
+    // A relayed edit has no tool-call widget to show a diff in, and the
+    // origin instance keeps its own revision.
+    const revisionId = relayed
+      ? null
+      : await recordCortexRevision({
+          userId,
+          path,
+          before,
+          after: content,
+          source: cortexRevisionSource({ toolExecutionContext, platform }),
+          operation: CortexRevisionOperation.EDIT,
+          logger,
+        });
+
     return success({
       responsePath: path,
       size,
       replacements,
-      updatedAt,
+      updatedAt: now,
       revisionId,
-      // A relayed edit has no tool-call widget to show a diff in.
       diff: relayed ? null : buildCortexDiff(before, content),
       ...(!relayed &&
         (await describePin({
@@ -559,7 +607,7 @@ export class CortexEditRepository {
     t: CortexEditT;
     user: JwtPrivatePayloadType;
     toolExecutionContext: ToolExecutionContext;
-    platform: Platform;
+    platform?: Platform;
     retry: (resolvedPath: string) => Promise<ResponseType<CortexEditResult>>;
   }): Promise<ResponseType<CortexEditResult>> {
     const roots =
@@ -686,8 +734,9 @@ export class CortexEditRepository {
    * Edit a virtual mount file: read current content, apply edit, write back
    */
   private static async editVirtualMount({
-    caller,
+    userId,
     user,
+    locale,
     path,
     find,
     replace,
@@ -697,9 +746,12 @@ export class CortexEditRepository {
     logger,
     t,
     toolExecutionContext,
+    platform,
   }: {
-    caller: CortexCaller;
+    userId: string;
     user: JwtPrivatePayloadType;
+    locale: CountryLanguage;
+    platform: Platform | undefined;
     path: string;
     find?: string;
     replace?: string;
@@ -710,20 +762,12 @@ export class CortexEditRepository {
     t: CortexEditT;
     toolExecutionContext: ToolExecutionContext;
   }): Promise<ResponseType<CortexEditResult>> {
-    const { userId, locale } = caller;
     const mountPrefix = getMountPrefix(path, locale);
     if (!mountPrefix) {
       return fail({
         message: t("patch.errors.forbidden.title"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
-    }
-
-    const refusal = await refuseProtectedPath(caller, [
-      { path, subtree: false },
-    ]);
-    if (refusal) {
-      return refusal;
     }
 
     // Read, edit and write back via the mount, one edit of this file at a
@@ -756,14 +800,7 @@ export class CortexEditRepository {
         return { kind: "refused" as const, failure: applied.failure };
       }
       const written = await resolveVirtualWrite(
-        {
-            userId,
-            user,
-            locale,
-            logger,
-            toolExecutionContext,
-            actor: caller.actor,
-          },
+        { userId, user, locale, logger, toolExecutionContext },
         path,
         applied.content,
         mountPrefix,
@@ -798,11 +835,14 @@ export class CortexEditRepository {
     const size = Buffer.byteLength(content, "utf8");
     logger.info(`Cortex virtual edit: ${path} (${replacements} replacements)`);
 
-    const revisionId = await keepMountVersion(caller, {
+    const revisionId = await recordCortexRevision({
+      userId,
       path,
       before,
       after: content,
+      source: cortexRevisionSource({ toolExecutionContext, platform }),
       operation: CortexRevisionOperation.EDIT,
+      logger,
     });
 
     return success({
@@ -844,13 +884,8 @@ export class CortexEditRepository {
       // Relayed applier — no fixture chain crosses instances; an explicit
       // thread-less context routes embeddings live.
       toolExecutionContext: rootlessToolExecutionContext(),
-      platform: Platform.NEXT_API,
     });
     if (!result.success) {
-      if (isProtectionRefusal(result)) {
-        logger.info("Remote cortex edit kept out by the protection here");
-        return;
-      }
       logger.error("Failed to apply remote cortex edit", {
         message: result.message,
       });

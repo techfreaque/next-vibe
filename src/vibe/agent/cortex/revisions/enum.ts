@@ -8,9 +8,8 @@ import { createEnumOptions } from "next-vibe/unified-ui/_shared/enum";
 import { scopedTranslation } from "./i18n";
 
 /**
- * Who changed the file: the AI (a tool call in a chat turn, an MCP client),
- * the user in person (web, CLI, app), an AI run nobody was watching (a
- * scheduled task), or a connected instance.
+ * Who changed the file: the AI (a tool call in a chat turn, an MCP client)
+ * or the user (web, CLI, app).
  */
 export const {
   enum: CortexRevisionSource,
@@ -19,8 +18,6 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   AI: "enums.source.ai",
   USER: "enums.source.user",
-  BACKGROUND: "enums.source.background",
-  SYNC: "enums.source.sync",
 } as const);
 
 export type CortexRevisionSourceValue = typeof CortexRevisionSourceValue;
@@ -28,12 +25,10 @@ export type CortexRevisionSourceValue = typeof CortexRevisionSourceValue;
 export const CortexRevisionSourceDB = [
   CortexRevisionSource.AI,
   CortexRevisionSource.USER,
-  CortexRevisionSource.BACKGROUND,
-  CortexRevisionSource.SYNC,
 ] as const;
 
 /**
- * What happened to the file.
+ * Which cortex tool produced the change.
  */
 export const {
   enum: CortexRevisionOperation,
@@ -44,10 +39,6 @@ export const {
   WRITE: "enums.operation.write",
   REVERT: "enums.operation.revert",
   RESTORE: "enums.operation.restore",
-  CREATE: "enums.operation.create",
-  DELETE: "enums.operation.delete",
-  MOVE: "enums.operation.move",
-  PROTECT: "enums.operation.protect",
 } as const);
 
 export type CortexRevisionOperationValue = typeof CortexRevisionOperationValue;
@@ -57,8 +48,4 @@ export const CortexRevisionOperationDB = [
   CortexRevisionOperation.WRITE,
   CortexRevisionOperation.REVERT,
   CortexRevisionOperation.RESTORE,
-  CortexRevisionOperation.CREATE,
-  CortexRevisionOperation.DELETE,
-  CortexRevisionOperation.MOVE,
-  CortexRevisionOperation.PROTECT,
 ] as const;

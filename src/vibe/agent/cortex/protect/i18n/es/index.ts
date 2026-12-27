@@ -45,6 +45,8 @@ export const translations: typeof enTranslations = {
       loadingText: "Guardando...",
     },
     errors: {
+      aiForbidden:
+        "Las herramientas de IA no pueden cambiar la proteccion de Cortex. Solo la persona usuaria puede hacerlo.",
       invalidPath:
         "Solo se pueden proteger archivos y carpetas en /memories o /documents.",
       validation: {

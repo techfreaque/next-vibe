@@ -13,23 +13,8 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({
-      data,
-      user,
-      logger,
-      t,
-      locale,
-      toolExecutionContext,
-      platform,
-    }) =>
-      FavoritesDeleteBatchRepository.deleteFavorites(
-        data,
-        user,
-        logger,
-        t,
-        locale,
-        { toolExecutionContext, platform },
-      ),
+    handler: ({ data, user, logger, t }) =>
+      FavoritesDeleteBatchRepository.deleteFavorites(data, user, logger, t),
     // Cross-instance applier — a peer relayed a batch delete (gated by
     // syncScope["favorites"]); remove the same ids here, scoped to the user.
     onRemoteEvent: {

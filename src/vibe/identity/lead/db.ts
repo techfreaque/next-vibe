@@ -82,12 +82,6 @@ export const leads = pgTable(
     // at creation/first visit (e.g. "hi-IN,hi,en-US"). No other headers stored.
     acceptLanguages: text("accept_languages"),
 
-    // Visitor pass (visitor-pass.ts): raising the version ends every pass
-    // issued before, without changing the id.
-    passVersion: integer("pass_version").notNull().default(1),
-    // When a pass of this visitor first came back from a browser.
-    passSeenAt: timestamp("pass_seen_at"),
-
     // Device / browser identity (latest, from user agent parsing)
     userAgent: text("user_agent"),
     deviceType: text("device_type", { enum: DeviceTypeDB }),
@@ -198,26 +192,6 @@ export const leads = pgTable(
       .where(sql`${table.ipAddress} IS NOT NULL`),
   ],
 );
-
-/**
- * The one exchange of an older bare id cookie for a visitor pass
- * (visitor-identity.ts). Kept only until the exchange window ends.
- */
-export const visitorPassExchanges = pgTable("visitor_pass_exchanges", {
-  leadId: uuid("lead_id")
-    .primaryKey()
-    .references(() => leads.id, { onDelete: "cascade" }),
-  // Keyed hash of the network, never the address itself
-  networkHash: text("network_hash").notNull(),
-  browser: text("browser").notNull(),
-  exchangedAt: timestamp("exchanged_at").defaultNow().notNull(),
-});
-
-/** Single row: when this instance stopped taking bare ids as identity. */
-export const visitorPassStart = pgTable("visitor_pass_start", {
-  id: integer("id").primaryKey().default(1),
-  startedAt: timestamp("started_at").notNull(),
-});
 
 /**
  * Email Campaigns Table

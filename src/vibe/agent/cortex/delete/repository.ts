@@ -1,10 +1,7 @@
 import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
-import {
-  rootlessToolExecutionContext,
-  type ToolExecutionContext,
-} from "next-vibe/core/execution-context";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -22,7 +19,6 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { CORTEX_LIST_ALIAS } from "../constants";
@@ -30,6 +26,7 @@ import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
 import {
   DOCUMENTS_PREFIX,
+  escapeLikePattern,
   getMountPrefix,
   getNode,
   getPathValidationError,
@@ -39,15 +36,8 @@ import {
   MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
+  tombstoneTemplateEntries,
 } from "../repository";
-import { CortexRevisionOperation } from "../revisions/enum";
-import {
-  commitCortex,
-  cortexCaller,
-  isProtectionRefusal,
-  keepMountVersion,
-  refuseProtectedPath,
-} from "../store";
 import deleteDefinitions from "./definition";
 import { type CortexDeleteT, scopedTranslation } from "./i18n";
 
@@ -110,8 +100,6 @@ export class CortexDeleteRepository {
     logger,
     t,
     relayed = false,
-    toolExecutionContext,
-    platform,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -126,9 +114,6 @@ export class CortexDeleteRepository {
      * emit so the event is not relayed back, preventing an infinite ping-pong.
      */
     relayed?: boolean;
-    /** Where the call came from: decides who made the change. */
-    toolExecutionContext: ToolExecutionContext;
-    platform: Platform;
   }): Promise<
     ResponseType<{
       responsePath: string;
@@ -156,15 +141,6 @@ export class CortexDeleteRepository {
       );
     }
 
-    const caller = await cortexCaller({
-      userId,
-      user,
-      locale,
-      toolExecutionContext,
-      platform,
-      relayed,
-    });
-
     // Virtual writable mount - delegate to mount handler
     if (isVirtualWritable(path)) {
       const mountPrefix = getMountPrefix(path, locale);
@@ -178,27 +154,15 @@ export class CortexDeleteRepository {
         });
       }
       try {
-        const refusal = await refuseProtectedPath(caller, [
-          { path, subtree: true },
-        ]);
-        if (refusal) {
-          return refusal;
-        }
-        const { resolveVirtualDelete, resolveVirtualRead } =
-          await import("../mounts/resolver");
-        // Keep what is deleted. Not for /ssh: a machine keeps its own files.
-        const previous =
-          mountPrefix === "/ssh"
-            ? null
-            : await resolveVirtualRead(userId, path, mountPrefix, false, locale);
+        const { resolveVirtualDelete } = await import("../mounts/resolver");
         const result = await resolveVirtualDelete(
+          // Delete removes the node — no embedding call, so no fixture chain.
           {
             userId,
             user,
             locale,
             logger,
-            toolExecutionContext,
-            actor: caller.actor,
+            toolExecutionContext: rootlessToolExecutionContext(),
           },
           path,
           mountPrefix,
@@ -217,17 +181,6 @@ export class CortexDeleteRepository {
             "handler-result",
             "cortex-delete-virtual-target-missing",
           );
-        }
-        if ("success" in result) {
-          return result;
-        }
-        if (previous) {
-          await keepMountVersion(caller, {
-            path: result.path,
-            before: previous.content,
-            after: "",
-            operation: CortexRevisionOperation.DELETE,
-          });
         }
         return success({ responsePath: result.path, nodesDeleted: 1 });
       } catch (error) {
@@ -342,11 +295,39 @@ export class CortexDeleteRepository {
     }
 
     try {
-      const removed = await commitCortex(caller, (store) => store.remove(path));
-      if (!removed.success) {
-        return removed;
-      }
-      const { nodesDeleted } = removed.data;
+      // Soft-delete: mark isDeleted=true + bump updatedAt so the tombstone
+      // propagates through cursor sync (sync-provider serializes isDeleted) to
+      // peers that missed the single-shot `node-deleted` relay. A hard delete
+      // would leave offline peers holding the node forever. Reads filter
+      // tombstones (getNode/pathExists/listChildren); writes revive them.
+      // The tombstone keeps only its path: content, embedding and hash go with
+      // the file, so no relevance search or prompt block can surface it again
+      // (prod 2026-12-05: deleted memories kept showing with scores and
+      // snippets in the Cortex prompt tree). A revived path re-embeds.
+      const deletedRows = await db
+        .update(cortexNodes)
+        .set({
+          isDeleted: true,
+          content: null,
+          size: 0,
+          embedding: null,
+          contentHash: null,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(cortexNodes.userId, userId),
+            eq(cortexNodes.isDeleted, false),
+            sql`(${cortexNodes.path} = ${path} OR ${cortexNodes.path} LIKE ${`${escapeLikePattern(path)}/%`} ESCAPE ${"\\"})`,
+          ),
+        )
+        .returning({ path: cortexNodes.path });
+
+      const templatesHidden = await tombstoneTemplateEntries(
+        userId,
+        virtualEntries,
+      );
+      const nodesDeleted = deletedRows.length + templatesHidden;
       logger.info(`Cortex delete: ${path} (${nodesDeleted} nodes)`);
 
       // This op owns its `node-deleted` event: the delete the user submitted
@@ -394,14 +375,8 @@ export class CortexDeleteRepository {
       logger,
       t,
       relayed: true,
-      toolExecutionContext: rootlessToolExecutionContext(),
-      platform: Platform.NEXT_API,
     });
     if (!result.success) {
-      if (isProtectionRefusal(result)) {
-        logger.info("Remote cortex delete kept out by the protection here");
-        return;
-      }
       logger.error("Failed to apply remote cortex delete", {
         message: result.message,
       });

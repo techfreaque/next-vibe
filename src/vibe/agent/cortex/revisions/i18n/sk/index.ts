@@ -8,18 +8,12 @@ export const translations: typeof enTranslations = {
     source: {
       ai: "AI",
       user: "Používateľ",
-      background: "Beh na pozadí",
-      sync: "Synchronizácia",
     },
     operation: {
       edit: "Úprava",
       write: "Zápis",
       revert: "Vrátenie",
       restore: "Obnovenie",
-      create: "Vytvorenie",
-      delete: "Zmazanie",
-      move: "Presun",
-      protect: "Ochrana",
     },
   },
   fields: {
@@ -151,13 +145,11 @@ export const translations: typeof enTranslations = {
     versionTitle: "Verzia z {{date}}",
     emptyTitle: "Zatiaľ žiadne uložené verzie",
     emptyMessage:
-      "Tu vidíš každú zmenu tohto súboru. Uchováva sa posledných {{perFile}} zmien na súbor.",
+      "Sem patrí každá zmena cez úpravu, zápis, vrátenie alebo obnovenie. Pre každý súbor držíme posledných {{perFile}}.",
     fileGone: "Tento súbor už neexistuje. Obnovením verzie sa vytvorí znova.",
     current: "Aktuálna",
     byAi: "Zmenila AI",
     byUser: "Zmenil si ty",
-    byBackground: "Zmenené behom na pozadí",
-    bySync: "Synchronizované z iného zariadenia",
     view: "Zobraziť",
     restore: "Obnoviť",
     restoreBefore: "Obnoviť verziu pred touto zmenou",

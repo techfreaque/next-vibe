@@ -9,37 +9,44 @@
  *    - forbiddenArgPatterns: regex/substring patterns blocked on specific fields or full input
  *    - verbatimFragments: protected text fragments that must appear unchanged in matching tool args
  * 2. Protected Cortex files/folders:
- *    - The Cortex store (agent/cortex/store.ts) holds the rule and enforces it
- *      for every writer. Here cortex-write, cortex-edit, cortex-move and
- *      cortex-delete ask it before they run.
+ *    - Checked on cortex-write, cortex-edit, cortex-move, cortex-delete
+ *    - Combines cortex_nodes.protection_mode (exact + ancestor folder inheritance)
+ *      with skill toolGuardrails.protectedPaths (prefix match), strictest wins (block > confirm > none)
  *    - "block" -> typed FORBIDDEN error (cannot be bypassed by approve or isConfirmedReExecution)
  *    - "confirm" -> routes through the existing tool confirmation gate (APPROVE / waitingForConfirmation)
  */
 
 import "server-only";
 
+import { and, eq, inArray, ne } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 
+import { parseSkillId } from "../../agent/chat/slugify";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_MOVE_ALIAS,
   CORTEX_WRITE_ALIAS,
 } from "../../agent/cortex/constants";
-import { CortexProtectionMode } from "../../agent/cortex/enum";
+import { cortexNodes } from "../../agent/cortex/db";
+import {
+  CortexProtectionMode,
+  type CortexProtectionModeValue,
+} from "../../agent/cortex/enum";
 import {
   normalizePath,
   normalizeToCanonicalPath,
 } from "../../agent/cortex/repository";
-import type { CortexTarget } from "../../agent/cortex/store";
+import { DEFAULT_SKILLS } from "../../agent/skills/config";
+import { NO_SKILL_ID } from "../../agent/skills/constants";
 import type {
   SkillForbiddenArgPatternRule,
+  SkillProtectedPathRule,
   SkillToolGuardrails,
 } from "../../agent/skills/db";
-import { resolveFavoriteConfig } from "../../agent/skills/favorites/repository";
-import { combineGuardrails } from "../../agent/skills/guardrail-changes";
-import { resolveSkillGuardrails } from "../../agent/skills/resolver";
+import { resolveSkillFavoriteContext } from "../../agent/skills/resolver";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
@@ -48,7 +55,6 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import { withRouteFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
-import { Platform } from "../../platforms/platforms";
 
 const CORTEX_MUTATION_TOOLS = new Set<string>([
   CORTEX_WRITE_ALIAS,
@@ -182,24 +188,44 @@ function collectStringValues(value: WidgetData | undefined): string[] {
   return [];
 }
 
-/** What a mutating Cortex tool call would change, in canonical paths. */
-export function extractCortexMutationTargets(
+/** Return the path and every ancestor directory path (excluding "/"). */
+export function getPathAndAncestors(canonicalPath: string): string[] {
+  const normalized = normalizePath(canonicalPath);
+  if (normalized === "/") {
+    return [];
+  }
+  const segments = normalized.split("/").filter(Boolean);
+  const paths: string[] = [];
+  let current = "";
+  for (const segment of segments) {
+    current += `/${segment}`;
+    paths.push(current);
+  }
+  return paths;
+}
+
+/** Extract canonical Cortex paths targeted by a mutating Cortex tool call. */
+export function extractCortexMutationPaths(
   canonicalToolName: string,
   input: Record<string, WidgetData>,
   locale: CountryLanguage,
-): CortexTarget[] {
-  if (!CORTEX_MUTATION_TOOLS.has(canonicalToolName)) {
-    return [];
+): string[] {
+  const rawPaths: string[] = [];
+  if (canonicalToolName === CORTEX_MOVE_ALIAS) {
+    if (typeof input.from === "string" && input.from.trim()) {
+      rawPaths.push(input.from.trim());
+    }
+    if (typeof input.to === "string" && input.to.trim()) {
+      rawPaths.push(input.to.trim());
+    }
+  } else if (CORTEX_MUTATION_TOOLS.has(canonicalToolName)) {
+    if (typeof input.path === "string" && input.path.trim()) {
+      rawPaths.push(input.path.trim());
+    }
   }
-  const isMove = canonicalToolName === CORTEX_MOVE_ALIAS;
-  return (isMove ? [input.from, input.to] : [input.path])
-    .filter((raw) => typeof raw === "string")
-    .filter((raw) => raw.trim() !== "")
-    .map((raw) => ({
-      path: normalizeToCanonicalPath(normalizePath(raw.trim()), locale),
-      // Moving or deleting a folder changes everything in it.
-      subtree: isMove || canonicalToolName === CORTEX_DELETE_ALIAS,
-    }));
+  return rawPaths.map((raw) =>
+    normalizeToCanonicalPath(normalizePath(raw), locale),
+  );
 }
 
 /** Pure evaluator for skill toolGuardrails (no DB access). */
@@ -361,28 +387,131 @@ export function evaluateSkillToolGuardrails(params: {
   return { kind: "allow" };
 }
 
-/**
- * The rules that bind this turn: those of the skill it started with and those
- * of the favorite as it is now. Both, so a turn cannot drop its rules by
- * pointing the favorite at another skill.
- */
+/** Rank protection modes so strictest wins (block > confirm > none). */
+function protectionRank(mode: CortexProtectionModeValue): number {
+  if (mode === CortexProtectionMode.BLOCK) {
+    return 2;
+  }
+  if (mode === CortexProtectionMode.CONFIRM) {
+    return 1;
+  }
+  return 0;
+}
+
+/** Resolve active skill's toolGuardrails from default or custom skills. */
 export async function resolveActiveSkillGuardrails(params: {
   favoriteId: string | undefined;
   skillId: string | undefined;
   user: JwtPayloadType;
 }): Promise<SkillToolGuardrails | null> {
   const { favoriteId, skillId, user } = params;
-  const userId = user.isPublic ? undefined : user.id;
-  const favorite = favoriteId
-    ? await resolveFavoriteConfig(favoriteId, userId)
-    : null;
-  const skillIds = new Set(
-    [skillId, favorite?.skillId].filter((id) => id !== undefined && id !== null),
-  );
-  const sets = await Promise.all(
-    [...skillIds].map((id) => resolveSkillGuardrails(id)),
-  );
-  return combineGuardrails(sets);
+  if (!favoriteId && !skillId) {
+    return null;
+  }
+  const ctx = await resolveSkillFavoriteContext({
+    favoriteId,
+    skillId,
+    userId: user.isPublic ? undefined : user.id,
+  });
+  const rawSkillId = ctx.favorite?.skillId ?? skillId;
+  const effectiveSkillId = rawSkillId
+    ? parseSkillId(rawSkillId).skillId
+    : NO_SKILL_ID;
+  if (effectiveSkillId === NO_SKILL_ID) {
+    return null;
+  }
+  const defaultSkill = DEFAULT_SKILLS.find((s) => s.id === effectiveSkillId);
+  if (defaultSkill) {
+    return defaultSkill.toolGuardrails ?? null;
+  }
+  return ctx.customSkill?.toolGuardrails ?? null;
+}
+
+/**
+ * Resolve effective Cortex protection for a set of canonical paths, combining:
+ * 1. cortex_nodes.protection_mode on the exact path or any ancestor folder
+ * 2. skill toolGuardrails.protectedPaths prefix rules
+ * Strictest wins: BLOCK > CONFIRM > NONE.
+ */
+export async function resolveEffectiveCortexProtection(params: {
+  userId: string;
+  targetPaths: string[];
+  skillProtectedPaths: SkillProtectedPathRule[] | undefined;
+}): Promise<{
+  mode: CortexProtectionModeValue;
+  matchedPath: string | null;
+  reason?: string;
+}> {
+  const { userId, targetPaths, skillProtectedPaths } = params;
+  if (targetPaths.length === 0) {
+    return { mode: CortexProtectionMode.NONE, matchedPath: null };
+  }
+
+  let bestMode: CortexProtectionModeValue = CortexProtectionMode.NONE;
+  let bestPath: string | null = null;
+  let bestReason: string | undefined;
+
+  // 1. Check skill-level protectedPaths prefix rules
+  for (const target of targetPaths) {
+    for (const rule of skillProtectedPaths ?? []) {
+      const normalizedPrefix = normalizePath(rule.pathPrefix);
+      const matches =
+        target === normalizedPrefix ||
+        target.startsWith(`${normalizedPrefix}/`);
+      if (!matches) {
+        continue;
+      }
+      const candidateMode =
+        rule.mode === "block"
+          ? CortexProtectionMode.BLOCK
+          : CortexProtectionMode.CONFIRM;
+      if (protectionRank(candidateMode) > protectionRank(bestMode)) {
+        bestMode = candidateMode;
+        bestPath = normalizedPrefix;
+        bestReason = rule.reason;
+      }
+    }
+  }
+
+  // Short-circuit DB query if already hard-blocked by skill rule
+  if (bestMode === CortexProtectionMode.BLOCK) {
+    return { mode: bestMode, matchedPath: bestPath, reason: bestReason };
+  }
+
+  // 2. Check cortex_nodes metadata on exact path + all ancestor directories
+  const candidatePaths = new Set<string>();
+  for (const target of targetPaths) {
+    for (const ancestor of getPathAndAncestors(target)) {
+      candidatePaths.add(ancestor);
+    }
+  }
+
+  if (candidatePaths.size > 0) {
+    const protectedNodes = await db
+      .select({
+        path: cortexNodes.path,
+        protectionMode: cortexNodes.protectionMode,
+      })
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, userId),
+          eq(cortexNodes.isDeleted, false),
+          ne(cortexNodes.protectionMode, CortexProtectionMode.NONE),
+          inArray(cortexNodes.path, [...candidatePaths]),
+        ),
+      );
+
+    for (const node of protectedNodes) {
+      if (protectionRank(node.protectionMode) > protectionRank(bestMode)) {
+        bestMode = node.protectionMode;
+        bestPath = node.path;
+        bestReason = undefined;
+      }
+    }
+  }
+
+  return { mode: bestMode, matchedPath: bestPath, reason: bestReason };
 }
 
 /**
@@ -428,23 +557,19 @@ export async function evaluateToolGuardrails(params: {
 
   // 2. Evaluate protected Cortex paths for mutating Cortex tools
   if (CORTEX_MUTATION_TOOLS.has(canonicalToolName) && !user.isPublic) {
-    // The store checks again when it writes; asking first is what opens the
-    // confirmation dialog.
-    const { cortexCaller, previewCortexProtection } =
-      await import("../../agent/cortex/store");
-    const protection = await previewCortexProtection(
-      await cortexCaller({
-        userId: user.id,
-        user,
-        locale,
-        toolExecutionContext,
-        platform: Platform.AI,
-      }),
-      extractCortexMutationTargets(canonicalToolName, input, locale),
+    const targetPaths = extractCortexMutationPaths(
+      canonicalToolName,
+      input,
+      locale,
     );
+    const protection = await resolveEffectiveCortexProtection({
+      userId: user.id,
+      targetPaths,
+      skillProtectedPaths: guardrails?.protectedPaths,
+    });
 
-    if (protection?.mode === CortexProtectionMode.BLOCK) {
-      const matchedPath = protection.path;
+    if (protection.mode === CortexProtectionMode.BLOCK) {
+      const matchedPath = protection.matchedPath ?? targetPaths[0] ?? "/";
       const reason =
         protection.reason?.trim() ||
         t("executeTool.post.errors.guardrailProtectedPath.defaultReason");
@@ -472,10 +597,10 @@ export async function evaluateToolGuardrails(params: {
     }
 
     if (
-      protection?.mode === CortexProtectionMode.CONFIRM &&
+      protection.mode === CortexProtectionMode.CONFIRM &&
       toolExecutionContext.isConfirmedReExecution !== true
     ) {
-      const matchedPath = protection.path;
+      const matchedPath = protection.matchedPath ?? targetPaths[0] ?? "/";
       logger.info(
         "[SkillGuardrails] Cortex mutation requires user confirmation",
         {

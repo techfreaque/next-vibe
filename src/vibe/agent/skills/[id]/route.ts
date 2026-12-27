@@ -42,7 +42,6 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
       logger,
       locale,
       toolExecutionContext,
-      platform,
     }) =>
       SkillsRepository.updateSkill(
         data,
@@ -51,7 +50,6 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
         logger,
         locale,
         toolExecutionContext,
-        platform,
       ),
     resolveChannel: (ctx) => SkillsRepository.resolveSubscriptionChannel(ctx),
     onRemoteEvent: {
@@ -61,22 +59,8 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
   },
   [Methods.DELETE]: {
     email: undefined,
-    handler: ({
-      urlPathParams,
-      user,
-      logger,
-      locale,
-      toolExecutionContext,
-      platform,
-    }) =>
-      SkillsRepository.deleteSkill(
-        urlPathParams,
-        user,
-        logger,
-        locale,
-        toolExecutionContext,
-        platform,
-      ),
+    handler: ({ urlPathParams, user, logger, locale }) =>
+      SkillsRepository.deleteSkill(urlPathParams, user, logger, locale),
     resolveChannel: (ctx) => SkillsRepository.resolveSubscriptionChannel(ctx),
     onRemoteEvent: {
       "skill-deleted": (props) =>

@@ -15,7 +15,6 @@ export const { POST, tools } = endpointsHandler({
       logger,
       locale,
       toolExecutionContext,
-      platform,
     }) =>
       FolderProjectRepository.addFile(
         user,
@@ -27,7 +26,6 @@ export const { POST, tools } = endpointsHandler({
         logger,
         locale,
         toolExecutionContext,
-        platform,
       ),
   },
 });

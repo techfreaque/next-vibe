@@ -8,18 +8,9 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({
-      data,
-      user,
-      locale,
-      logger,
-      t,
-      toolExecutionContext,
-      platform,
-    }) =>
+    handler: ({ data, user, locale, logger, platform, t }) =>
       CortexProtectRepository.setProtection({
-        user,
-        toolExecutionContext,
+        userId: user.id,
         locale,
         path: data.path,
         protectionMode: data.protectionMode,

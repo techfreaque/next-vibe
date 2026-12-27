@@ -23,7 +23,7 @@ import type { Skill } from "./config";
 import { DEFAULT_SKILLS } from "./config";
 import { NO_SKILL_ID } from "./constants";
 import { isFiltersSelection, isManualSelection } from "./create/definition";
-import type { CustomSkill, SkillToolGuardrails } from "./db";
+import type { CustomSkill } from "./db";
 import { customSkills } from "./db";
 import { SkillOwnershipType } from "./enum";
 import type { FavoriteConfig } from "./favorites/db";
@@ -469,25 +469,4 @@ export async function resolveFavorite(
     },
   );
   return null;
-}
-
-/** The rules a skill binds the assistant with, built-in or custom. */
-export async function resolveSkillGuardrails(
-  skillId: string,
-): Promise<SkillToolGuardrails | null> {
-  const { skillId: bareId } = parseSkillId(skillId);
-  if (bareId === "" || bareId === NO_SKILL_ID) {
-    return null;
-  }
-  const builtIn = DEFAULT_SKILLS.find((skill) => skill.id === bareId);
-  if (builtIn) {
-    return builtIn.toolGuardrails ?? null;
-  }
-  const { customSkill } = await resolveSkillFavoriteContext({
-    favoriteId: undefined,
-    favorite: null,
-    skillId: bareId,
-    userId: undefined,
-  });
-  return customSkill?.toolGuardrails ?? null;
 }

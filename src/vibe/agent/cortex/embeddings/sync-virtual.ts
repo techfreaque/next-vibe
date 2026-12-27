@@ -6,10 +6,6 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
  * Upserts a cortex_nodes FILE row for virtual mount content (skills, threads, tasks)
  * so it gets an embedding and becomes searchable via vector search.
  * Uses content hashing to skip redundant embedding API calls.
- *
- * It touches index rows of EMBEDDABLE_MOUNTS only: files under /memories and
- * /documents belong to the store (../store.ts), and /ssh and /favorites are
- * never indexed (live, volatile, sensitive).
  */
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -19,10 +15,21 @@ import { CortexNodeType } from "../enum";
 import {
   escapeLikePattern,
   isEmbeddableMount,
+  isNativePath,
   parseFrontmatter,
 } from "../repository";
 import { queueEmbedding } from "./auto-embed";
 import { computeEmbeddingHash } from "./service";
+
+/**
+ * Whether this path's content should be persisted in cortex_nodes.content.
+ * Only NATIVE paths (/documents, /memories) own their content here; virtual
+ * mounts resolve content live from their source table, so their index row
+ * stores only the embedding + metadata (content stays NULL).
+ */
+function persistsContent(path: string): boolean {
+  return isNativePath(path);
+}
 
 /**
  * Upsert a cortex_nodes FILE row for virtual mount content and queue embedding.
@@ -41,13 +48,15 @@ export async function syncVirtualNodeToEmbedding(
   toolExecutionContext: ToolExecutionContext,
   logger: EndpointLogger,
 ): Promise<void> {
-  if (!isEmbeddableMount(path)) {
+  // /ssh and /favorites are never embedded (live/volatile/sensitive).
+  if (!isEmbeddableMount(path) && !isNativePath(path)) {
     return;
   }
 
   const size = Buffer.byteLength(content, "utf8");
   const newHash = computeEmbeddingHash(path, content);
   const now = new Date();
+  const storedContent = persistsContent(path) ? content : null;
 
   const [row] = await db
     .insert(cortexNodes)
@@ -55,12 +64,12 @@ export async function syncVirtualNodeToEmbedding(
       userId,
       path,
       nodeType: CortexNodeType.FILE,
-      content: null,
+      content: storedContent,
       size,
     })
     .onConflictDoUpdate({
       target: [cortexNodes.userId, cortexNodes.path],
-      set: { content: null, size, updatedAt: now },
+      set: { content: storedContent, size, updatedAt: now },
     })
     .returning({
       id: cortexNodes.id,
@@ -95,13 +104,15 @@ export async function upsertVirtualNode(
   path: string,
   content: string,
 ): Promise<void> {
-  if (!isEmbeddableMount(path)) {
+  // /ssh and /favorites are never materialized/embedded.
+  if (!isEmbeddableMount(path) && !isNativePath(path)) {
     return;
   }
 
   const size = Buffer.byteLength(content, "utf8");
   const now = new Date();
   const { frontmatter } = parseFrontmatter(content);
+  const storedContent = persistsContent(path) ? content : null;
 
   await db
     .insert(cortexNodes)
@@ -109,13 +120,13 @@ export async function upsertVirtualNode(
       userId,
       path,
       nodeType: CortexNodeType.FILE,
-      content: null,
+      content: storedContent,
       size,
       frontmatter,
     })
     .onConflictDoUpdate({
       target: [cortexNodes.userId, cortexNodes.path],
-      set: { content: null, size, frontmatter, updatedAt: now },
+      set: { content: storedContent, size, frontmatter, updatedAt: now },
     });
 }
 
@@ -132,7 +143,8 @@ export async function syncVirtualNodeWithCachedEmbedding(
   cachedHash: string,
   cachedEmbedding: number[],
 ): Promise<void> {
-  if (!isEmbeddableMount(path)) {
+  // /ssh and /favorites are never embedded.
+  if (!isEmbeddableMount(path) && !isNativePath(path)) {
     return;
   }
 
@@ -154,6 +166,7 @@ export async function syncVirtualNodeWithCachedEmbedding(
 
   const size = Buffer.byteLength(content, "utf8");
   const now = new Date();
+  const storedContent = persistsContent(path) ? content : null;
 
   // Upsert with embedding+hash - on conflict, update to latest cached values
   await db
@@ -162,7 +175,7 @@ export async function syncVirtualNodeWithCachedEmbedding(
       userId,
       path,
       nodeType: CortexNodeType.FILE,
-      content: null,
+      content: storedContent,
       size,
       embedding: cachedEmbedding,
       contentHash: cachedHash,
@@ -170,7 +183,7 @@ export async function syncVirtualNodeWithCachedEmbedding(
     .onConflictDoUpdate({
       target: [cortexNodes.userId, cortexNodes.path],
       set: {
-        content: null,
+        content: storedContent,
         size,
         embedding: cachedEmbedding,
         contentHash: cachedHash,
@@ -186,9 +199,6 @@ export async function removeVirtualNode(
   userId: string,
   path: string,
 ): Promise<void> {
-  if (!isEmbeddableMount(path)) {
-    return;
-  }
   const { and, eq } = await import("drizzle-orm");
   await db
     .delete(cortexNodes)
@@ -210,9 +220,6 @@ export async function removeVirtualNodesByEntityId(
   mountPrefix: string,
   entityId: string,
 ): Promise<number> {
-  if (!isEmbeddableMount(mountPrefix)) {
-    return 0;
-  }
   const { and, eq, sql } = await import("drizzle-orm");
   // Escape LIKE wildcards in the mount prefix and id.
   const safePrefix = escapeLikePattern(mountPrefix);

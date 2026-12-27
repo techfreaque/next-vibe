@@ -12,13 +12,6 @@ export const translations: typeof enTranslations = {
     cutByTotal:
       "Questo file è fissato, ma tutti i file fissati insieme arrivano al massimo a {{totalLimit}} caratteri, prima i più recenti. Le righe {{from}}-{{to}} non arrivano nelle conversazioni. Accorcia o sblocca altri file fissati.",
   },
-  refused: {
-    locked: "{{path}} è bloccato. Solo l'utente può modificarlo, spostarlo, eliminarlo o sbloccarlo in Cortex. Di' all'utente che cosa volevi cambiare.",
-    needsApproval: "{{path}} è protetto: per modificarlo serve l'ok dell'utente nella chat, e in questa esecuzione non c'è nessuno a cui chiedere. Di' all'utente che cosa volevi cambiare.",
-    loosen: "Solo l'utente può allentare la protezione di {{path}}. Puoi aggiungere protezione, non toglierla.",
-    isFolder: "{{path}} è una cartella. Scegli un nome di file al suo interno.",
-    skillRules: "Questa skill contiene regole per l'assistente che solo l'utente può togliere. Lasciale come sono o chiedi all'utente di cambiarle nella skill.",
-  },
   scaffold: {
     roots: {
       memories: "memories",

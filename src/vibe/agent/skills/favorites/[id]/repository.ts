@@ -11,10 +11,7 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import type { RemoteEventHandlerProps } from "next-vibe/core/route/handler-realtime";
-import type {
-  ErrorResponseType,
-  ResponseType,
-} from "next-vibe/core/route/response.schema";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -34,13 +31,9 @@ import {
   isUuid,
   parseSkillId,
 } from "../../../chat/slugify";
-import { CortexRevisionSource } from "../../../cortex/revisions/enum";
-import { cortexActor, type CortexOrigin } from "../../../cortex/store";
-import { refuseLoosenedGuardrails } from "../../guardrail-changes";
 import { scopedTranslation as charactersScopedTranslation } from "../../i18n";
 import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
-import { resolveSkillGuardrails } from "../../resolver";
 import { FavoritesCreateRepository } from "../create/repository";
 import { chatFavorites } from "../db";
 import { ChatFavoritesRepository } from "../repository";
@@ -235,8 +228,6 @@ export class SingleFavoriteRepository {
     logger: EndpointLogger,
     t: FavoriteByIdT,
     locale: CountryLanguage,
-    /** Only the user may point a favorite away from a skill's rules. */
-    origin: CortexOrigin,
     relayed = false,
   ): Promise<ResponseType<FavoriteUpdateResponseOutput>> {
     const userId = user.id;
@@ -318,18 +309,6 @@ export class SingleFavoriteRepository {
       // Normalize skillId to its canonical slug form (never store UUIDs)
       const canonicalNewSkillId =
         await SkillsRepository.resolveCanonicalSkillId(newSkillId);
-
-      if (canonicalNewSkillId !== existing.skillId) {
-        const refusal = refuseLoosenedGuardrails(
-          locale,
-          cortexActor(origin),
-          await resolveSkillGuardrails(existing.skillId),
-          await resolveSkillGuardrails(canonicalNewSkillId),
-        );
-        if (refusal) {
-          return refusal;
-        }
-      }
 
       let slugUpdate: string | undefined;
       if (
@@ -519,40 +498,6 @@ export class SingleFavoriteRepository {
   }
 
   /**
-   * Null when the caller may delete these favorites: without its favorite a chat
-   * runs without the skill's rules.
-   */
-  static async refuseDelete(
-    favoriteIds: readonly string[],
-    userId: string,
-    locale: CountryLanguage,
-    origin: CortexOrigin,
-  ): Promise<ErrorResponseType | null> {
-    if (cortexActor(origin) === CortexRevisionSource.USER) {
-      return null;
-    }
-    for (const id of favoriteIds) {
-      const [favorite] = await db
-        .select({ skillId: chatFavorites.skillId })
-        .from(chatFavorites)
-        .where(SingleFavoriteRepository.resolveFavoriteCondition(id, userId))
-        .limit(1);
-      const refusal = favorite
-        ? refuseLoosenedGuardrails(
-            locale,
-            cortexActor(origin),
-            await resolveSkillGuardrails(favorite.skillId),
-            null,
-          )
-        : null;
-      if (refusal) {
-        return refusal;
-      }
-    }
-    return null;
-  }
-
-  /**
    * Delete a favorite
    */
   static async deleteFavorite(
@@ -560,8 +505,6 @@ export class SingleFavoriteRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     t: FavoriteByIdT,
-    locale: CountryLanguage,
-    origin: CortexOrigin,
   ): Promise<ResponseType<FavoriteDeleteResponseOutput>> {
     const userId = user.id;
 
@@ -577,16 +520,6 @@ export class SingleFavoriteRepository {
         userId,
         favoriteId: urlPathParams.id,
       });
-
-      const refusal = await SingleFavoriteRepository.refuseDelete(
-        [urlPathParams.id],
-        userId,
-        locale,
-        origin,
-      );
-      if (refusal) {
-        return refusal;
-      }
 
       const result = await db
         .delete(chatFavorites)
@@ -667,8 +600,6 @@ export class SingleFavoriteRepository {
       logger,
       t,
       locale,
-      // The peer applied the same rule before it relayed the change.
-      CortexRevisionSource.USER,
       true,
     );
     if (!result.success) {

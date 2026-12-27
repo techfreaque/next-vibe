@@ -72,7 +72,6 @@ import {
   parseSkillId,
   resolveIdAlias,
 } from "../chat/slugify";
-import { cortexActor } from "../cortex/store";
 import type { AgentEnvAvailability } from "../env-availability";
 import { getEnvAvailability } from "../env-availability";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../image-generation/constants";
@@ -122,10 +121,6 @@ import {
   type SkillTrustLevelValue,
 } from "./enum";
 import { chatFavorites } from "./favorites/db";
-import {
-  hasGuardrails,
-  refuseLoosenedGuardrails,
-} from "./guardrail-changes";
 import type { SkillsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import { skillsListForPageBuild } from "./list-response-compat";
@@ -1830,7 +1825,6 @@ export class SkillsRepository {
     /** Caller's stream/fixture context — threaded to the embedding sync so it
      *  records/replays under the run's fixture prefix instead of hitting live. */
     toolExecutionContext: ToolExecutionContext,
-    platform: Platform,
   ): Promise<ResponseType<SkillUpdateResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -1872,24 +1866,6 @@ export class SkillsRepository {
           userId,
           defaultSkillId: skillId,
         });
-
-        // The copy keeps the built-in skill's rules unless the user drops them.
-        const builtInGuardrails = DEFAULT_SKILLS.find(
-          (c) => c.id === skillId,
-        )?.toolGuardrails;
-        const derivedGuardrails =
-          data.toolGuardrails === undefined
-            ? (builtInGuardrails ?? null)
-            : data.toolGuardrails;
-        const refusal = refuseLoosenedGuardrails(
-          locale,
-          cortexActor({ toolExecutionContext, platform }),
-          builtInGuardrails,
-          derivedGuardrails,
-        );
-        if (refusal) {
-          return refusal;
-        }
 
         // Fall back to the default skill's icon if not provided
         const defaultSkillForIcon = DEFAULT_SKILLS.find(
@@ -1956,7 +1932,6 @@ export class SkillsRepository {
               ? SkillOwnershipType.PUBLIC
               : SkillOwnershipType.USER,
             compactTrigger: data.compactTrigger ?? null,
-            toolGuardrails: derivedGuardrails,
           })
           .returning();
 
@@ -1982,7 +1957,7 @@ export class SkillsRepository {
               variants: derivedSkill.variants ?? undefined,
               availableTools: data.availableTools,
               pinnedTools: data.pinnedTools,
-              toolGuardrails: derivedGuardrails,
+              toolGuardrails: data.toolGuardrails ?? null,
               compactTrigger: derivedSkill.compactTrigger ?? null,
             },
           });
@@ -2009,18 +1984,6 @@ export class SkillsRepository {
           message: t("id.patch.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
-      }
-
-      if (data.toolGuardrails !== undefined) {
-        const refusal = refuseLoosenedGuardrails(
-          locale,
-          cortexActor({ toolExecutionContext, platform }),
-          existingSkill.toolGuardrails,
-          data.toolGuardrails,
-        );
-        if (refusal) {
-          return refusal;
-        }
       }
 
       // Only update icon if it's different from existing, otherwise skip (undefined gets filtered out)
@@ -2184,8 +2147,6 @@ export class SkillsRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    toolExecutionContext: ToolExecutionContext,
-    platform: Platform,
   ): Promise<ResponseType<SkillDeleteResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -2213,16 +2174,6 @@ export class SkillsRepository {
           message: t("id.delete.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
-      }
-
-      const refusal = refuseLoosenedGuardrails(
-        locale,
-        cortexActor({ toolExecutionContext, platform }),
-        existingSkill.toolGuardrails,
-        null,
-      );
-      if (refusal) {
-        return refusal;
       }
 
       const skillReferenceIds = SkillsRepository.getSkillReferenceIds(
@@ -2459,22 +2410,6 @@ export class SkillsRepository {
     try {
       const { parseSkillId: parse } = await import("../chat/slugify");
       const { skillId: resolvedId } = parse(skillId);
-      const [local] = await db
-        .select({ toolGuardrails: customSkills.toolGuardrails })
-        .from(customSkills)
-        .where(
-          and(
-            eq(customSkills.slug, resolvedId),
-            eq(customSkills.userId, user.id),
-          ),
-        )
-        .limit(1);
-      if (hasGuardrails(local?.toolGuardrails)) {
-        logger.info("Relayed skill delete kept out by the skill's rules here", {
-          skillId,
-        });
-        return;
-      }
       // Peer-controlled slug: only delete the caller's own non-system skill.
       const deleted = await db
         .delete(customSkills)

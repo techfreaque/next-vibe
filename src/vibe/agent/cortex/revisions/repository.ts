@@ -29,6 +29,7 @@ import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import type { CortexNodeRevision } from "../db";
 import { CortexNodeType } from "../enum";
 import {
   getVirtualTemplateEntries,
@@ -37,15 +38,13 @@ import {
 } from "../repository";
 import {
   buildCortexDiff,
-  currentRevisionPath,
+  CORTEX_REVISION_LIMITS,
   getCortexRevision,
-  type ListedCortexRevision,
   listCortexRevisions,
   readCortexFileContent,
-  revisionText,
 } from "../revert/revisions";
-import { writeCortexVersion } from "../revert/write-version";
-import { CORTEX_REVISION_LIMITS_PER_FILE } from "./constants";
+import { scopedTranslation as writeScopedTranslation } from "../write/i18n";
+import { CortexWriteRepository } from "../write/repository";
 import type { CortexRevisionsListResponseOutput } from "./definition";
 import { CortexRevisionOperation } from "./enum";
 import type { CortexRevisionsT } from "./i18n";
@@ -55,7 +54,7 @@ import type { CortexRevisionViewResponseOutput } from "./view/definition";
 export class CortexRevisionsRepository {
   /**
    * Line stats are computed per listed revision; above this (before + after,
-   * UTF-8 bytes) the list shows none instead of diffing big files 100 times.
+   * UTF-8 bytes) the list shows none instead of diffing big files 20 times.
    */
   private static readonly LIST_STATS_MAX_BYTES = 256 * 1024;
 
@@ -63,7 +62,7 @@ export class CortexRevisionsRepository {
     return withRouteFailureSource(
       fail({
         message: t("errors.revisionNotFound", {
-          perFile: CORTEX_REVISION_LIMITS_PER_FILE,
+          perFile: CORTEX_REVISION_LIMITS.perFile,
         }),
         errorType: ErrorResponseTypes.NOT_FOUND,
       }),
@@ -72,11 +71,14 @@ export class CortexRevisionsRepository {
     );
   }
 
-  private static lineStats(revision: ListedCortexRevision): {
+  private static lineStats(revision: CortexNodeRevision): {
     added: number | null;
     removed: number | null;
   } {
-    if (revision.beforeContent === null || revision.afterContent === null) {
+    const bytes =
+      Buffer.byteLength(revision.beforeContent, "utf8") +
+      Buffer.byteLength(revision.afterContent, "utf8");
+    if (bytes > CortexRevisionsRepository.LIST_STATS_MAX_BYTES) {
       return { added: null, removed: null };
     }
     const diff = buildCortexDiff(revision.beforeContent, revision.afterContent);
@@ -93,16 +95,10 @@ export class CortexRevisionsRepository {
     path: string;
   }): Promise<ResponseType<CortexRevisionsListResponseOutput>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
-    const current = await readCortexFileContent(user, path, locale);
-    const rows = await listCortexRevisions(
-      user.id,
-      path,
-      current,
-      CortexRevisionsRepository.LIST_STATS_MAX_BYTES,
-    );
-    // A move or a new protection leaves the text as it was, so several rows can
-    // hold the current one: the newest is the version the file is at.
-    const currentRow = rows.find((row) => row.isCurrent);
+    const [rows, current] = await Promise.all([
+      listCortexRevisions(user.id, path),
+      readCortexFileContent(user, path, locale),
+    ]);
 
     // A platform template the user never wrote (e.g. /documents/templates/
     // meeting-notes.md) has no row yet but read and list show it: it exists.
@@ -123,8 +119,8 @@ export class CortexRevisionsRepository {
         source: row.source,
         operation: row.operation,
         ...CortexRevisionsRepository.lineStats(row),
-        size: row.size,
-        isCurrent: row === currentRow,
+        size: Buffer.byteLength(row.afterContent, "utf8"),
+        isCurrent: current === row.afterContent,
       })),
     });
   }
@@ -145,28 +141,24 @@ export class CortexRevisionsRepository {
     if (!revision) {
       return CortexRevisionsRepository.notFound(t);
     }
-    const path = await currentRevisionPath(revision);
-    const current = await readCortexFileContent(user, path, locale);
-    // A delete leaves no text behind: show what the file held.
-    const text =
-      revisionText(revision, "after") ?? revisionText(revision, "before") ?? "";
+    const current = await readCortexFileContent(user, revision.path, locale);
 
     return success({
       responseRevisionId: revision.id,
-      responsePath: path,
+      responsePath: revision.path,
       createdAt: revision.createdAt,
       source: revision.source,
       operation: revision.operation,
       fileExists: current !== null,
       isCurrent: current === revision.afterContent,
-      size: Buffer.byteLength(text, "utf8"),
-      content: text,
+      size: Buffer.byteLength(revision.afterContent, "utf8"),
+      content: revision.afterContent,
       changeDiff: buildCortexDiff(
         revision.beforeContent,
         revision.afterContent,
       ),
       // What cortex-restore would apply: current file -> this version.
-      currentDiff: buildCortexDiff(current ?? "", text),
+      currentDiff: buildCortexDiff(current ?? "", revision.afterContent),
     });
   }
 
@@ -194,31 +186,36 @@ export class CortexRevisionsRepository {
       return CortexRevisionsRepository.notFound(t);
     }
 
-    const path = await currentRevisionPath(revision);
-    const target = revisionText(revision, beforeChange ? "before" : "after");
+    const path = revision.path;
+    const target = beforeChange
+      ? revision.beforeContent
+      : revision.afterContent;
     const current = await readCortexFileContent(user, path, locale);
 
     if (current === target) {
       return success({
         responsePath: path,
         changed: false,
-        size: Buffer.byteLength(target ?? "", "utf8"),
+        size: Buffer.byteLength(target, "utf8"),
         updatedAt: new Date(),
         newRevisionId: null,
         diff: null,
       });
     }
 
-    const written = await writeCortexVersion({
+    const { t: writeT } = writeScopedTranslation.scopedT(locale);
+    const written = await CortexWriteRepository.writeFile({
+      userId: user.id,
       user,
       locale,
       path,
-      current,
-      target,
-      operation: CortexRevisionOperation.RESTORE,
+      content: target,
+      createParents: true,
       logger,
+      t: writeT,
       toolExecutionContext,
       platform,
+      revisionOperation: CortexRevisionOperation.RESTORE,
     });
     if (!written.success) {
       return written;

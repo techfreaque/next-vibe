@@ -1,5 +1,6 @@
 import "server-only";
 
+import { and, eq, sql } from "drizzle-orm";
 import {
   rootlessToolExecutionContext,
   type ToolExecutionContext,
@@ -16,30 +17,29 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { Platform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
+  ensureParentDirs,
+  escapeLikePattern,
   getMountPrefix,
   getNode,
   getVirtualTemplateEntries,
   isValidPath,
   isVirtualWritable,
   isWritablePath,
+  materializeTemplateEntries,
   normalizePath,
   normalizeToCanonicalPath,
   pathExists,
+  tombstoneTemplateEntries,
 } from "../repository";
-import {
-  commitCortex,
-  cortexCaller,
-  isProtectionRefusal,
-  refuseProtectedPath,
-} from "../store";
 import moveDefinitions from "./definition";
 import { type CortexMoveT, scopedTranslation } from "./i18n";
 
@@ -54,7 +54,6 @@ export class CortexMoveRepository {
     t,
     relayed = false,
     toolExecutionContext,
-    platform,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -71,8 +70,6 @@ export class CortexMoveRepository {
     relayed?: boolean;
     /** Fixture chain of the calling execution — the embedding call binds it. */
     toolExecutionContext: ToolExecutionContext;
-    /** Where the call came from: decides who made the change. */
-    platform: Platform;
   }): Promise<
     ResponseType<{
       responseFrom: string;
@@ -93,15 +90,6 @@ export class CortexMoveRepository {
         "cortex-move-invalid-path",
       );
     }
-
-    const caller = await cortexCaller({
-      userId,
-      user,
-      locale,
-      toolExecutionContext,
-      platform,
-      relayed,
-    });
 
     // Virtual writable mount - both paths must share the same mount
     const fromMount = getMountPrefix(from, locale);
@@ -129,23 +117,9 @@ export class CortexMoveRepository {
         );
       }
       try {
-        const refusal = await refuseProtectedPath(caller, [
-          { path: from, subtree: true },
-          { path: to, subtree: true },
-        ]);
-        if (refusal) {
-          return refusal;
-        }
         const { resolveVirtualMove } = await import("../mounts/resolver");
         const result = await resolveVirtualMove(
-          {
-            userId,
-            user,
-            locale,
-            logger,
-            toolExecutionContext,
-            actor: caller.actor,
-          },
+          { userId, user, locale, logger, toolExecutionContext },
           from,
           to,
           fromMount,
@@ -159,9 +133,6 @@ export class CortexMoveRepository {
             "handler-result",
             "cortex-move-virtual-move-invalid",
           );
-        }
-        if ("success" in result) {
-          return result;
         }
         return success({
           responseFrom: result.from,
@@ -208,7 +179,7 @@ export class CortexMoveRepository {
     }
 
     // Check source exists. Platform templates shown by list/read have no row
-    // until written; they count as a source and get one with the move.
+    // until written; they count as a source and are materialized below.
     const virtualSources = await getVirtualTemplateEntries(
       userId,
       locale,
@@ -241,11 +212,48 @@ export class CortexMoveRepository {
     }
 
     try {
-      const moved = await commitCortex(caller, (store) => store.move(from, to));
-      if (!moved.success) {
-        return moved;
-      }
-      const { nodesAffected } = moved.data;
+      // Tombstones left at the destination by an earlier delete would collide
+      // with the unique (userId, path) index once the live subtree lands there.
+      // The moved rows supersede them, so drop them.
+      await db
+        .delete(cortexNodes)
+        .where(
+          and(
+            eq(cortexNodes.userId, userId),
+            eq(cortexNodes.isDeleted, true),
+            sql`(${cortexNodes.path} = ${to} OR ${cortexNodes.path} LIKE ${`${escapeLikePattern(to)}/%`} ESCAPE ${"\\"})`,
+          ),
+        );
+
+      // Ensure parent dirs for destination
+      await ensureParentDirs(userId, to);
+
+      // Give virtual template sources real rows so the bulk rename carries them.
+      await materializeTemplateEntries(userId, virtualSources);
+
+      // Atomic bulk rename: update the node itself + all children
+      const now = new Date();
+      const result = await db
+        .update(cortexNodes)
+        .set({
+          path: sql`CASE
+            WHEN ${cortexNodes.path} = ${from} THEN ${to}
+            ELSE ${to} || substr(${cortexNodes.path}, ${from.length + 1})
+          END`,
+          updatedAt: now,
+        })
+        .where(
+          and(
+            eq(cortexNodes.userId, userId),
+            eq(cortexNodes.isDeleted, false),
+            sql`(${cortexNodes.path} = ${from} OR ${cortexNodes.path} LIKE ${`${escapeLikePattern(from)}/%`} ESCAPE ${"\\"})`,
+          ),
+        );
+
+      // The templates now live at the destination: hide them at the source.
+      await tombstoneTemplateEntries(userId, virtualSources);
+
+      const nodesAffected = result.rowCount ?? 0;
       logger.info(`Cortex move: ${from} → ${to} (${nodesAffected} nodes)`);
 
       // Re-queue embedding for the moved node - path changed so embedding text changed
@@ -324,13 +332,8 @@ export class CortexMoveRepository {
       // Relayed applier — no fixture chain crosses instances; an explicit
       // thread-less context routes embeddings live.
       toolExecutionContext: rootlessToolExecutionContext(),
-      platform: Platform.NEXT_API,
     });
     if (!result.success) {
-      if (isProtectionRefusal(result)) {
-        logger.info("Remote cortex move kept out by the protection here");
-        return;
-      }
       logger.error("Failed to apply remote cortex move", {
         message: result.message,
       });

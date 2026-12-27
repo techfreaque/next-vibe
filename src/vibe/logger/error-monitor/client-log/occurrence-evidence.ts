@@ -63,12 +63,6 @@ const EVIDENCE_KEYS = [
   "stoppedRunPublishScheduled",
   "stoppedRunRelayed",
   "stoppedRunAt",
-  // A replacement socket that never confirmed its subscriptions
-  "newSocketLastFrameAgeMs",
-  "newSocketHeartbeatAgeMs",
-  "deviceWokeAfterReopenMs",
-  "edgeAnsweredHttpAfterReopenMs",
-  "httpFailedAfterReopenMs",
   // A file or script that did not load
   "resource",
   "chunkUrl",

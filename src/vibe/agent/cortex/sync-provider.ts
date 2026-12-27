@@ -1,7 +1,6 @@
 import "server-only";
 
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -20,7 +19,6 @@ import {
   escapeLikePattern,
   MEMORIES_PREFIX,
 } from "./repository";
-import { commitCortex, syncCaller, type SyncedCortexNode } from "./store";
 
 // ─── Wire Schema ─────────────────────────────────────────────────────────────
 
@@ -84,18 +82,9 @@ function isPathUnderPrefix(path: string, pathPrefix: string): boolean {
   );
 }
 
-/** The parts of a node that travel. Its size is computed again here. */
-function toLocalNode(node: SyncedNode): SyncedCortexNode {
-  const { syncId, path, content, frontmatter, tags, nodeType } = node;
-  return {
-    syncId,
-    path,
-    content,
-    frontmatter,
-    tags,
-    nodeType,
-    updatedAt: new Date(node.updatedAt),
-  };
+/** Byte length of node content, recomputed locally (never trust wire size). */
+function contentSize(content: string | null): number {
+  return content === null ? 0 : Buffer.byteLength(content, "utf8");
 }
 
 function makeCortexNodeSyncProvider(
@@ -243,77 +232,89 @@ function makeCortexNodeSyncProvider(
         existingByPath.set(row.path, row);
       }
 
-      const added: SyncedCortexNode[] = [];
-      let keptByProtection = 0;
+      const insertRows: (typeof cortexNodes.$inferInsert)[] = [];
 
-      if (remoteNodes.length === 0) {
-        return synced;
-      }
-      await commitCortex(syncCaller(userId, defaultLocale), async (store) => {
-        for (const remoteNode of remoteNodes) {
-          const remoteTime = new Date(remoteNode.updatedAt).getTime();
+      for (const remoteNode of remoteNodes) {
+        try {
+          if (remoteNode.isDeleted) {
+            await db.delete(cortexNodes).where(
+              and(
+                eq(cortexNodes.userId, userId),
+                eq(cortexNodes.syncId, remoteNode.syncId),
+                // Tombstones only reach this provider's subtree.
+                pathPrefixCondition(pathPrefix),
+              ),
+            );
+            const deleted = existingBySyncId.get(remoteNode.syncId);
+            if (deleted) {
+              existingBySyncId.delete(remoteNode.syncId);
+              existingByPath.delete(deleted.path);
+            }
+            synced++;
+            continue;
+          }
+
           const existing =
             existingBySyncId.get(remoteNode.syncId) ??
-            (remoteNode.isDeleted
-              ? undefined
-              : existingByPath.get(remoteNode.path));
-          if (!existing) {
-            if (!remoteNode.isDeleted) {
-              added.push(toLocalNode(remoteNode));
+            existingByPath.get(remoteNode.path);
+
+          const remoteTime = new Date(remoteNode.updatedAt).getTime();
+
+          if (existing) {
+            // Last-writer-wins; tie → remote wins (deterministic tiebreak per spec)
+            if (remoteTime >= existing.updatedAt.getTime()) {
+              await db
+                .update(cortexNodes)
+                .set({
+                  syncId: remoteNode.syncId,
+                  path: remoteNode.path,
+                  content: remoteNode.content,
+                  size: contentSize(remoteNode.content),
+                  frontmatter: remoteNode.frontmatter,
+                  tags: remoteNode.tags,
+                  nodeType: remoteNode.nodeType,
+                  // A newer live remote node revives a local tombstone.
+                  isDeleted: false,
+                  updatedAt: new Date(remoteNode.updatedAt),
+                })
+                .where(eq(cortexNodes.id, existing.id));
             }
-            synced++;
-            continue;
-          }
-          // Last-writer-wins; tie → remote wins (deterministic tiebreak per
-          // spec). A file edited here after it was deleted there stays, and
-          // goes back with the next sync.
-          if (remoteTime < existing.updatedAt.getTime()) {
-            synced++;
-            continue;
-          }
-          try {
-            const applied = await store.separately(
-              async (own): Promise<{ success: boolean }> =>
-                remoteNode.isDeleted
-                  ? await own.removeSynced(existing.id, new Date(remoteTime))
-                  : await own.putSynced(existing.id, toLocalNode(remoteNode)),
-            );
-            if (applied.success) {
-              synced++;
-            } else {
-              keptByProtection++;
-            }
-          } catch (error) {
-            const parsed = parseError(error);
-            logger.error(`Failed to upsert ${key} node`, {
+          } else {
+            insertRows.push({
+              userId,
               syncId: remoteNode.syncId,
-              message: parsed.message,
-              name: parsed.name,
+              path: remoteNode.path,
+              content: remoteNode.content,
+              size: contentSize(remoteNode.content),
+              frontmatter: remoteNode.frontmatter,
+              tags: remoteNode.tags,
+              nodeType: remoteNode.nodeType,
+              updatedAt: new Date(remoteNode.updatedAt),
             });
           }
+
+          synced++;
+        } catch (error) {
+          const parsed = parseError(error);
+          logger.error(`Failed to upsert ${key} node`, {
+            syncId: remoteNode.syncId,
+            message: parsed.message,
+            name: parsed.name,
+          });
         }
-        for (let i = 0; i < added.length; i += 500) {
-          const batch = added.slice(i, i + 500);
-          try {
-            const { refused } = await store.separately((own) =>
-              own.addSynced(batch),
-            );
-            keptByProtection += refused;
-            synced -= refused;
-          } catch (error) {
-            const parsed = parseError(error);
-            logger.error(`Failed to batch insert ${key} nodes`, {
-              message: parsed.message,
-              name: parsed.name,
-            });
-          }
+      }
+
+      for (let i = 0; i < insertRows.length; i += 1000) {
+        const batch = insertRows.slice(i, i + 1000);
+        try {
+          await db.insert(cortexNodes).values(batch);
+        } catch (error) {
+          const parsed = parseError(error);
+          logger.error(`Failed to batch insert ${key} nodes`, {
+            message: parsed.message,
+            name: parsed.name,
+          });
         }
-      });
-      if (keptByProtection > 0) {
-        logger.info(`Synced ${key} kept out by the protection here`, {
-          userId,
-          count: keptByProtection,
-        });
       }
 
       return synced;

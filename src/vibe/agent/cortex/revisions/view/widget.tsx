@@ -32,8 +32,8 @@ import { type JSX, useState } from "react";
 import { CortexNav } from "../../_shared/cortex-nav";
 import { formatBytes } from "../../_shared/format-bytes";
 import { RevisionChanges } from "../../revert/widget/revision-changes";
+import { CortexRevisionSource } from "../enum";
 import { RestoreVersionButton } from "../restore/widget";
-import { CORTEX_REVISION_SOURCE_LABELS } from "../source-labels";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -118,7 +118,9 @@ export function CortexRevisionViewWidget({
             </Span>
             {value.source ? (
               <Span className="text-xs text-muted-foreground">
-                {t(CORTEX_REVISION_SOURCE_LABELS[value.source])}
+                {value.source === CortexRevisionSource.AI
+                  ? t("widget.byAi")
+                  : t("widget.byUser")}
               </Span>
             ) : null}
             {value.operation ? (

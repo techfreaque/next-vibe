@@ -143,14 +143,6 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     (d) => d,
   );
 
-  useAwaitAnswer(
-    activeThreadId === NEW_MESSAGE_ID ? null : activeThreadId,
-    currentRootFolderId,
-    user?.isPublic ? user.leadId : user?.id,
-    messagesData?.streamingState,
-    logger,
-  );
-
   const activeThreadMessages: ChatMessage[] = useMemo(() => {
     if (!activeThreadId || activeThreadId === NEW_MESSAGE_ID) {
       return [];

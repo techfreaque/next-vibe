@@ -2,7 +2,6 @@ import { expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
 import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -12,15 +11,10 @@ import {
 } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
-import {
-  createTestUser,
-  deleteTestUser,
-} from "next-vibe/tooling/testing/testing-suite/test-users";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
-import { cortexNodes } from "../db";
-import { CortexNodeType } from "../enum";
+import { CortexNodeType, CortexProtectionMode } from "../enum";
 import * as cortexRepository from "../repository";
 import definition from "./definition";
 import { resolveEditReplacement } from "./edit-params";
@@ -137,15 +131,37 @@ it("uses the supplied replacement text when unused edit fields arrive as null", 
 });
 
 it("helps recover from a Cortex edit refusal without recording path or text", async () => {
-  const created = await createTestUser(
-    `cortex-edit-refusal-${crypto.randomUUID()}@example.invalid`,
-    "Edit Refusal",
-  );
-  if (!created.success) {
-    expect.unreachable(created.message);
-  }
-  const { user } = created.data;
+  const user: JwtPrivatePayloadType = {
+    id: "00000000-0000-4000-8000-000000000001",
+    leadId: "00000000-0000-4000-8000-000000000002",
+    isPublic: false,
+    roles: [UserPermissionRole.CUSTOMER],
+  };
   const path = "/documents/private-fixture.md";
+  const timestamp = new Date();
+  const getNode = spyOn(cortexRepository, "getNode")
+    .mockResolvedValueOnce(null)
+    .mockResolvedValue({
+      id: "00000000-0000-4000-8000-000000000003",
+      userId: user.id,
+      path,
+      nodeType: CortexNodeType.FILE,
+      content: "document fixture",
+      size: 16,
+      viewType: null,
+      icon: null,
+      frontmatter: {},
+      tags: [],
+      sortOrder: 0,
+      embedding: null,
+      contentHash: null,
+      syncPolicy: null,
+      syncId: null,
+      protectionMode: CortexProtectionMode.NONE,
+      isDeleted: false,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
   // The missing path is looked up by filename before the refusal; no file
   // has that name (without this the lookup waited on a real database).
   const byName = spyOn(cortexRepository, "findFilesByName").mockResolvedValue(
@@ -160,15 +176,6 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       "cortex-edit-target-not-found",
       "cortex-edit-text-not-found",
     ]) {
-      if (reason === "cortex-edit-text-not-found") {
-        await db.insert(cortexNodes).values({
-          userId: user.id,
-          path,
-          nodeType: CortexNodeType.FILE,
-          content: "document fixture",
-          size: 16,
-        });
-      }
       const result = await CortexEditRepository.editFile({
         user,
         userId: user.id,
@@ -179,7 +186,6 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
         logger,
         t,
         toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
-        platform: Platform.AI,
       });
 
       expect(result).toMatchObject({
@@ -222,7 +228,6 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       logger,
       t,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
-      platform: Platform.AI,
     });
     expect(wholeFile).toMatchObject({
       success: false,
@@ -243,7 +248,6 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       logger,
       t,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
-      platform: Platform.AI,
     });
     expect(outOfBounds).toMatchObject({
       success: false,
@@ -266,7 +270,6 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       logger,
       t,
       toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
-      platform: Platform.AI,
     });
     expect(reversedRange).toMatchObject({
       success: false,
@@ -278,8 +281,8 @@ it("helps recover from a Cortex edit refusal without recording path or text", as
       evidence: { startLine: 2, endLine: 1, lineCount: 1 },
     });
   } finally {
+    getNode.mockRestore();
     byName.mockRestore();
-    await deleteTestUser(user.id);
   }
 });
 

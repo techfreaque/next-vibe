@@ -33,8 +33,8 @@ import { CortexNav } from "../_shared/cortex-nav";
 import { formatBytes } from "../_shared/format-bytes";
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "./constants";
 import type definition from "./definition";
+import { CortexRevisionSource } from "./enum";
 import { RestoreVersionButton } from "./restore/widget";
-import { CORTEX_REVISION_SOURCE_LABELS } from "./source-labels";
 
 /** Line-stat markers, same as the diff view. */
 const ADDED = "+";
@@ -147,7 +147,9 @@ export function CortexHistoryWidget({ field }: CustomWidgetProps): JSX.Element {
                     title={date}
                     subtitle={
                       revision.source
-                        ? t(CORTEX_REVISION_SOURCE_LABELS[revision.source])
+                        ? revision.source === CortexRevisionSource.AI
+                          ? t("widget.byAi")
+                          : t("widget.byUser")
                         : undefined
                     }
                     badges={

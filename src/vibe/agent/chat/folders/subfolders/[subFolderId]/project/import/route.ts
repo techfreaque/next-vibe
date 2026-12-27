@@ -19,23 +19,13 @@ export const { GET, POST, PATCH, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     email: undefined,
-    handler: async ({
-      data,
-      urlPathParams,
-      user,
-      logger,
-      locale,
-      toolExecutionContext,
-      platform,
-    }) =>
+    handler: async ({ data, urlPathParams, user, logger, locale }) =>
       await ProjectStoryImportRepository.create(
         data,
         urlPathParams,
         user,
         logger,
         locale,
-        toolExecutionContext,
-        platform,
       ),
   },
   [Methods.PATCH]: {
