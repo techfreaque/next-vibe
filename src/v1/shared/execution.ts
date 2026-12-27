@@ -1256,6 +1256,7 @@ function logUpstreamRateLimit(
     refusalDetail: {
       providerBudgetExhausted: rateLimit.providerBudgetExhausted,
       modelOverloaded: rateLimit.modelOverloaded,
+      supplierReceipt: rateLimit.supplierReceipt ?? null,
     },
   };
   if (providerAccountHeld) {
@@ -2005,6 +2006,8 @@ export async function runV1Stream(
               rateLimitReported: failure.rateLimit !== undefined,
               providerBudgetExhausted:
                 failure.rateLimit?.providerBudgetExhausted ?? null,
+              rateLimitSupplierReceipt:
+                failure.rateLimit?.supplierReceipt ?? null,
               acceptedFirstEvent: firstEvent !== undefined,
               terminalUsageDrain,
               providerRequestId,

@@ -67,6 +67,10 @@ export type V1ErrorRenderer = (error: V1Error) => StreamingResponse;
 export interface UpstreamRateLimit {
   retryAfter: string;
   message: string;
+  supplierReceipt?: {
+    code: string | number | null;
+    requestId: string | null;
+  };
   /**
    * The 429 is our own provider credential's spend cap (NanoGPT
    * `api_key_usd_limit`), not a per-caller rate limit.
@@ -166,11 +170,14 @@ export function extractUpstreamRateLimit(
   }
   const providerBudgetExhausted =
     apiError.responseBody?.includes(PROVIDER_BUDGET_CODE) === true;
-  const modelOverloaded =
-    upstreamHttpAttempt(apiError).code === "model_overloaded";
+  const { code, providerRequestId } = upstreamHttpAttempt(apiError);
+  const modelOverloaded = code === "model_overloaded";
   return {
     retryAfter: extractRetryAfterHeader(apiError.responseHeaders),
     message: apiError.message,
+    ...(code !== null || providerRequestId !== null
+      ? { supplierReceipt: { code, requestId: providerRequestId } }
+      : {}),
     ...(providerBudgetExhausted ? { providerBudgetExhausted } : {}),
     ...(modelOverloaded ? { modelOverloaded: true } : {}),
     ...(modelOverloaded && veniceReceiptSchema.safeParse(apiError.data).success

@@ -16,7 +16,7 @@ function rateLimited(body: string): APICallError {
     url: "https://upstream.invalid/v1/chat/completions",
     requestBodyValues: {},
     statusCode: 429,
-    responseHeaders: { "retry-after": "120" },
+    responseHeaders: { "retry-after": "120", "x-request-id": "test-provider-429" },
     responseBody: body,
   });
 }
@@ -26,9 +26,14 @@ it("keeps a normal upstream 429 as a retryable rate limit", () => {
     rateLimited('{"error":{"code":"rate_limit_exceeded"}}'),
   );
   expect(limit?.providerBudgetExhausted).toBeUndefined();
+  expect(limit?.supplierReceipt).toEqual({
+    code: "rate_limit_exceeded",
+    requestId: "test-provider-429",
+  });
   const error = upstreamRateLimitError(limit!, t);
   expect(error.status).toBe(429);
   expect(error.headers["Retry-After"]).toBe("120");
+  expect(JSON.stringify(error)).not.toContain("test-provider-429");
 });
 
 it("reports our exhausted provider budget as 503 without leaking it", () => {
