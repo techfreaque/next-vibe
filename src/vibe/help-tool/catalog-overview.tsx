@@ -88,11 +88,13 @@ type ReportActionHandler = (
   reportAlias: string,
   companyId: string,
   actionAlias: string | undefined,
+  actionArgs: Record<string, string> | undefined,
 ) => void;
 
 const companyActionResponse = z.object({
   selectedCompanyId: z.string(),
   primaryActionAlias: z.string().optional(),
+  primaryActionArgs: z.record(z.string(), z.string()).optional(),
 });
 
 function LoadedOverview({
@@ -135,20 +137,29 @@ function LoadedOverview({
   const [cycle, setCycle] = useState(0);
   const [elapsed, setElapsed] = useState<number | null>(null);
   const settled = read?.response !== undefined;
-  const actionResponse =
-    onReportAction && read?.response?.success
-      ? companyActionResponse.safeParse(read.response.data)
-      : undefined;
-  const actionAlias =
+  const response = read?.response;
+  const actionResponse = useMemo(
+    () =>
+      onReportAction && response?.success
+        ? companyActionResponse.safeParse(response.data)
+        : undefined,
+    [onReportAction, response],
+  );
+  const companyAction =
     actionResponse?.success &&
     actionResponse.data.selectedCompanyId === companyId
-      ? actionResponse.data.primaryActionAlias
+      ? actionResponse.data
       : undefined;
   useEffect(() => {
     if (companyId) {
-      onReportAction?.(reportAlias, companyId, actionAlias);
+      onReportAction?.(
+        reportAlias,
+        companyId,
+        companyAction?.primaryActionAlias,
+        companyAction?.primaryActionArgs,
+      );
     }
-  }, [actionAlias, companyId, onReportAction, reportAlias]);
+  }, [companyAction, companyId, onReportAction, reportAlias]);
   useEffect(() => {
     if (settled) {
       return undefined;

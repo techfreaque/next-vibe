@@ -477,20 +477,26 @@ export function HelpToolsWidget(): JSX.Element {
     reportAlias: string;
     companyId: string;
     actionAlias: string | undefined;
+    actionArgs: Record<string, string> | undefined;
   }>();
-  const updateReportAction = (
-    reportAlias: string,
-    companyId: string,
-    actionAlias: string | undefined,
-  ): void => {
-    setReportAction((previous) =>
-      previous?.reportAlias === reportAlias &&
-      previous.companyId === companyId &&
-      previous.actionAlias === actionAlias
-        ? previous
-        : { reportAlias, companyId, actionAlias },
-    );
-  };
+  const updateReportAction = useCallback(
+    (
+      reportAlias: string,
+      companyId: string,
+      actionAlias: string | undefined,
+      actionArgs: Record<string, string> | undefined,
+    ): void => {
+      setReportAction((previous) =>
+        previous?.reportAlias === reportAlias &&
+        previous.companyId === companyId &&
+        previous.actionAlias === actionAlias &&
+        JSON.stringify(previous.actionArgs) === JSON.stringify(actionArgs)
+          ? previous
+          : { reportAlias, companyId, actionAlias, actionArgs },
+      );
+    },
+    [],
+  );
   const triggerRefetchRef = useRef<() => void>(() => undefined);
   const inChatToolPicker = useContext(ChatToolNavigationContext);
   const isInsideAdminLayout = useContext(AdminRecordContext) !== null;
@@ -3181,6 +3187,12 @@ export function HelpToolsWidget(): JSX.Element {
         ? response?.adminCategoryLandings?.[activeCatKey]
         : undefined;
     const landingOverview = adminLanding?.summary ?? adminLanding?.overview;
+    const contextualAction =
+      reportAction &&
+      reportAction.reportAlias === landingOverview?.alias &&
+      reportAction.companyId === activeCompany?.id
+        ? reportAction
+        : undefined;
     const renderLandingReport = (
       report: NonNullable<
         HelpGetResponseOutput["adminCategoryLandings"]
@@ -3757,13 +3769,8 @@ export function HelpToolsWidget(): JSX.Element {
               }
               query={searchQuery}
               recents={recents}
-              contextualActionAlias={
-                reportAction &&
-                reportAction.reportAlias === landingOverview?.alias &&
-                reportAction.companyId === activeCompany?.id
-                  ? reportAction.actionAlias
-                  : undefined
-              }
+              contextualActionAlias={contextualAction?.actionAlias}
+              contextualActionArgs={contextualAction?.actionArgs}
               overview={renderLandingReport(
                 landingOverview,
                 adminLanding?.contextualActions,
@@ -3794,7 +3801,9 @@ export function HelpToolsWidget(): JSX.Element {
               currentPage={response?.currentPage ?? 1}
               totalPages={response?.totalPages ?? 0}
               matchedCount={response?.matchedCount ?? 0}
-              onOpenTool={openTool}
+              onOpenTool={(alias, args) =>
+                args ? openShellTool(alias, args) : openTool(alias)
+              }
               onAllTools={browseDirectory}
               onFavorites={() => setSidebarPath([], "webPinned", "directory")}
               onPage={jumpToPage}

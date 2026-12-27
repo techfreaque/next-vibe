@@ -54,6 +54,7 @@ interface AdminCatalogProps {
   activeSubCategory?: string;
   landing?: Landing;
   contextualActionAlias?: string;
+  contextualActionArgs?: Record<string, string>;
   counts?: Readonly<Record<string, number>>;
   query: string;
   isHome: boolean;
@@ -74,7 +75,7 @@ interface AdminCatalogProps {
   currentPage: number;
   totalPages: number;
   matchedCount: number;
-  onOpenTool: (alias: string) => void;
+  onOpenTool: (alias: string, args?: Record<string, string>) => void;
   onAllTools: (category?: string) => void;
   onFavorites: () => void;
   onPage: (page: number) => void;
@@ -272,6 +273,7 @@ export function AdminCatalog({
   activeSubCategory,
   landing,
   contextualActionAlias,
+  contextualActionArgs,
   counts,
   query,
   isHome,
@@ -387,7 +389,14 @@ export function AdminCatalog({
                 type="button"
                 variant={index === 0 ? "default" : "outline"}
                 className="h-auto min-h-10 max-w-full whitespace-normal text-start"
-                onClick={() => onOpenTool(alias)}
+                onClick={() =>
+                  onOpenTool(
+                    alias,
+                    alias === contextualActionAlias
+                      ? contextualActionArgs
+                      : undefined,
+                  )
+                }
               >
                 {!landing?.contextualActions && (
                   <Plus className="size-4 shrink-0" aria-hidden="true" />
