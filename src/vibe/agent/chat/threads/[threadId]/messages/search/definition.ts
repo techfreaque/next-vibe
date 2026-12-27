@@ -15,6 +15,7 @@ import {
 import { UserRole } from "next-vibe/identity/roles/enum";
 import {
   objectField,
+  objectOptionalField,
   requestField,
   requestUrlPathParamsField,
   responseArrayField,
@@ -123,7 +124,7 @@ const { GET } = createEndpoint({
         schema: z.string().min(1),
       }),
 
-      pagination: objectField(scopedTranslation, {
+      pagination: objectOptionalField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         title: "search.get.sections.pagination.title" as const,
         description: "search.get.sections.pagination.description" as const,
