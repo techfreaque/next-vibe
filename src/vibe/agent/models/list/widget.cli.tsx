@@ -21,9 +21,11 @@ import {
 import type { JSX } from "react";
 import { useMemo } from "react";
 
+import { chatModelOptionsIndex, isChatModelId } from "../../ai-stream/models";
 import { hasVariableSttPrice } from "../../speech-to-text/models";
 import { formatContextWindow } from "../context-window";
 import { scopedTranslation } from "../i18n";
+import { formatChatPriceLabel } from "../price-label";
 import type { ModelListGetResponseOutput, ModelListItem } from "./definition";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -66,7 +68,27 @@ function contentLabel(v: string, width = 0): string {
   return fn(v.padEnd(width));
 }
 
-function priceLabel(item: ModelListItem, variablePrice: string): string {
+function chatPriceLabel(
+  item: ModelListItem,
+  locale: CountryLanguage,
+): string | null {
+  if (!isChatModelId(item.id)) {
+    return null;
+  }
+  return formatChatPriceLabel(
+    item.price,
+    typeof chatModelOptionsIndex[item.id]?.creditCost === "function"
+      ? "short"
+      : "fixed",
+    locale,
+  );
+}
+
+function priceLabel(
+  item: ModelListItem,
+  variablePrice: string,
+  locale: CountryLanguage,
+): string {
   if (hasVariableSttPrice(item.id)) {
     return chalk.dim(variablePrice);
   }
@@ -74,13 +96,14 @@ function priceLabel(item: ModelListItem, variablePrice: string): string {
   if (price === 0) {
     return chalk.green("free");
   }
+  const label = chatPriceLabel(item, locale) ?? `${String(price)}cr`;
   if (price <= 3) {
-    return chalk.green(`${String(price)}cr`);
+    return chalk.green(label);
   }
   if (price <= 9) {
-    return chalk.yellow(`${String(price)}cr`);
+    return chalk.yellow(label);
   }
-  return chalk.red(`${String(price)}cr`);
+  return chalk.red(label);
 }
 
 function formatContext(ctx: number | null, locale: CountryLanguage): string {
@@ -101,7 +124,7 @@ function renderDetailCli(
 
   for (const item of items) {
     const typeIcon = TYPE_ICONS[item.type] ?? "•";
-    const price = priceLabel(item, variablePrice);
+    const price = priceLabel(item, variablePrice, locale);
     const priceDetail = hasVariableSttPrice(item.id)
       ? price
       : `${chalk.dim("Price:")} ${price} ${chalk.dim(item.priceUnit)}`;
@@ -146,7 +169,9 @@ function renderDetailMcp(
     lines.push(
       `  Intelligence: ${item.intelligence} | Content: ${item.content}`,
     );
-    const price = item.price === 0 ? "free" : `${String(item.price)} credits`;
+    const price =
+      chatPriceLabel(item, locale) ??
+      (item.price === 0 ? "free" : `${String(item.price)} credits`);
     lines.push(
       `  ${hasVariableSttPrice(item.id) ? variablePrice : `Price: ${price} ${item.priceUnit}`}`,
     );
@@ -196,7 +221,7 @@ function renderListCli(
       // Full words, padded: "smar"/"main" read like typos.
       const intel = intelligenceLabel(m.intelligence, 9);
       const content = contentLabel(m.content, 10);
-      const price = priceLabel(m, variablePrice);
+      const price = priceLabel(m, variablePrice, locale);
       const ctx = m.contextWindow
         ? chalk.dim(formatContext(m.contextWindow, locale).padEnd(9))
         : "         ";
@@ -218,6 +243,7 @@ function renderListCli(
 function renderListMcp(
   data: ModelListGetResponseOutput,
   variablePrice: string,
+  locale: CountryLanguage,
 ): string {
   const lines: string[] = [];
 
@@ -226,7 +252,7 @@ function renderListMcp(
       ? variablePrice
       : m.price === 0
         ? "free"
-        : `${String(m.price)}cr ${m.priceUnit}`;
+        : (chatPriceLabel(m, locale) ?? `${String(m.price)}cr ${m.priceUnit}`);
     lines.push(
       `${m.name} (${m.provider}) | ${m.intelligence} | ${m.content} | ${price} | id:${m.id}`,
     );
@@ -269,7 +295,7 @@ export function ModelsListCliWidget({ field }: CliWidgetProps): JSX.Element {
     }
 
     return isMcp
-      ? renderListMcp(value, variablePrice)
+      ? renderListMcp(value, variablePrice, locale)
       : renderListCli(value, variablePrice, locale);
   }, [field.value, isMcp, locale, variablePrice]);
 

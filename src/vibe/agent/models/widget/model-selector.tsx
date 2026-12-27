@@ -137,6 +137,7 @@ import type {
   AnyRoleModelSelection,
   FiltersModelSelection,
 } from "../selection";
+import { formatChatPriceLabel } from "../price-label";
 import { ModelCreditDisplay } from "./model-credit-display";
 import {
   MODEL_KIND_PROFILES,
@@ -667,9 +668,7 @@ function ProviderChips({
                       cost: sttMinuteCredits(e) ?? getModelPrice(e),
                     })
                   : pooled.length > 0 && typeof e.creditCost === "function"
-                    ? t("creditDisplay.badge.approxPerMsg", {
-                        cost: getModelPrice(e),
-                      })
+                    ? formatChatPriceLabel(getModelPrice(e), "short", locale)
                     : t("selector.creditsExact", { cost: getModelPrice(e) });
             return `${apiProviderDisplayNames[e.apiProvider]}: ${price}${setup ? ` - ${setup}` : ""}`;
           })
@@ -1850,11 +1849,13 @@ export function ModelSelector({
             value: minute ?? cost,
             label: hasVariableSttPrice(priced.id, priced.apiProvider)
               ? t("kind.price.approxPerMinute", { cost: minute ?? cost })
-              : cost === 0
-                ? t("selector.free")
-                : cost === 1
-                  ? t("selector.creditsSingle")
-                  : t("selector.creditsExact", { cost }),
+              : typeof priced.creditCost === "function"
+                ? formatChatPriceLabel(cost, "short", locale)
+                : cost === 0
+                  ? t("selector.free")
+                  : cost === 1
+                    ? t("selector.creditsSingle")
+                    : t("selector.creditsExact", { cost }),
           };
         }
         case ModelSortField.CONTENT: {
@@ -1934,7 +1935,16 @@ export function ModelSelector({
     }
 
     return buckets;
-  }, [listModels, sortBy, sortDirection, t, availability, isAdmin, user]);
+  }, [
+    listModels,
+    sortBy,
+    sortDirection,
+    t,
+    availability,
+    isAdmin,
+    user,
+    locale,
+  ]);
 
   // Get display models (limited or all)
   // Always grouped (by provider in default view, by tier when sort is active)

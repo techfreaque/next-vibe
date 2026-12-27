@@ -24,7 +24,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditEstimate } from "@/products/credit-money";
 
 import { scopedTranslation } from "../i18n";
 
@@ -108,7 +108,7 @@ export function CreditExamples({
               </Span>
               <Span className="text-xs text-muted-foreground">
                 {t("tiers.examples.perMessage", {
-                  credits: formatCreditAmount(
+                  credits: formatCreditEstimate(
                     example.creditsPerMessage,
                     locale,
                   ),

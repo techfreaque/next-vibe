@@ -8,7 +8,10 @@ import { chatModelOptionsPool } from "../../ai-stream/models";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { SttModelId, sttModelOptions } from "../../speech-to-text/models";
 import { ApiProvider, getModelPrice, ownerSubscriptionName } from "../models";
-import { ModelCreditDisplay } from "./model-credit-display";
+import {
+  ChatPriceInputTokens,
+  ModelCreditDisplay,
+} from "./model-credit-display";
 
 test("credit badges use the decimal separator of the site locale", () => {
   const imageModel = imageGenModelOptions.find(
@@ -49,7 +52,9 @@ test("token-priced chat badges identify the message price as an estimate", () =>
     (option) => typeof option.creditCost === "function",
   );
   if (!model) {
-    expect.unreachable("A token-priced chat model is needed for the price fixture");
+    expect.unreachable(
+      "A token-priced chat model is needed for the price fixture",
+    );
   }
   const html = renderToStaticMarkup(
     <ModelCreditDisplay
@@ -60,7 +65,22 @@ test("token-priced chat badges identify the message price as an estimate", () =>
       showMoney={false}
     />,
   );
-  expect(html).toMatch(/Est\. [\d.,]+ credits\/msg/);
+  expect(html).toMatch(/~[\d.,]+ credits · short reply/);
+  const contextual = renderToStaticMarkup(
+    <ChatPriceInputTokens.Provider value={50_000}>
+      <ModelCreditDisplay
+        modelId={model.id}
+        modelOption={model}
+        locale="en-US"
+        interactive={false}
+        showMoney={false}
+      />
+    </ChatPriceInputTokens.Provider>,
+  );
+  expect(contextual).toMatch(/~[\d.,]+ credits · this chat/);
+  expect(contextual.match(/~[\d.,]+/)?.[0]).not.toBe(
+    html.match(/~[\d.,]+/)?.[0],
+  );
 });
 
 test("Whisper Large V3 shows its listed rate as an estimate on both the direct and relay route", () => {
@@ -144,5 +164,5 @@ test("the owner sees their subscription instead of a credit price on subscriptio
       viewerIsOwner
     />,
   );
-  expect(paidHtml).toContain("credits/msg");
+  expect(paidHtml).toContain("credits · short reply");
 });

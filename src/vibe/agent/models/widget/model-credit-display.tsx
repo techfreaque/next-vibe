@@ -25,10 +25,11 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { Strong } from "next-vibe/ui/components/strong";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import type { JSX } from "react";
+import { createContext, type JSX, useContext } from "react";
 
 import { CREDIT_VALUE_USD } from "@/products/constants";
 import {
+  formatCreditEstimate,
   formatCreditsAsMoney,
   formatCreditUnitPrice,
   FREE_PLAN_MONTHLY_CREDITS,
@@ -39,10 +40,6 @@ import {
   chatModelOptionsIndex,
   getOwnerChatPriceRoute,
 } from "../../ai-stream/models";
-import {
-  COMPACT_TRIGGER,
-  getCompactTriggerCap,
-} from "../../ai-stream/repository/core/constants";
 import { useProviderAvailability } from "../../env-availability-store";
 import { imageGenModelOptions } from "../../image-generation/models";
 import { musicGenModelOptions } from "../../music-generation/models";
@@ -53,8 +50,8 @@ import {
 import { ttsModelOptions } from "../../text-to-speech/models";
 import { videoGenModelOptions } from "../../video-generation/models";
 import type { AnyModelOptionWithVision } from "../all-models";
-import { formatContextWindow } from "../context-window";
 import { scopedTranslation } from "../i18n";
+import { formatChatPriceLabel } from "../price-label";
 import { mediaRefusalQuote } from "../media-refusal";
 import {
   type AnyModelId,
@@ -66,12 +63,13 @@ import {
   getModelPrice,
   getModelPriceBasis,
   isOwnerViewer,
-  type ModelOptionTokenBased,
+  listedTokenRateToCredits,
   ownerSubscriptionName,
   PRICE_REFERENCE_STT_SECONDS,
   PRICE_REFERENCE_TTS_CHARS,
   providerUsdToCredits,
 } from "../models";
+import { activeTokenRates } from "../token-tariffs";
 import { MediaRefusalWarning } from "./media-refusal-warning";
 
 /**
@@ -134,45 +132,10 @@ function findModel(id: AnyModelId | string): AnyModelOption | undefined {
   );
 }
 
-/**
- * Calculate cost range for different message sizes (chat token-based only)
- */
-function calculateCostRanges(model: ModelOptionTokenBased): {
-  ranges: Array<{
-    name: string;
-    input: number;
-    output: number;
-    cost: number;
-    willCompact: boolean;
-  }>;
-  effectiveTrigger: number;
-} {
-  const modelContextLimit = getCompactTriggerCap(model.contextWindow);
-  const effectiveTrigger = Math.min(COMPACT_TRIGGER, modelContextLimit);
-
-  const scenarios: Array<{ name: string; input: number; output: number }> = [
-    { name: "Short reply", input: 5_000, output: 500 },
-    {
-      name: "Normal chat",
-      input: CHAT_MESSAGE_PRICE_REFERENCE.inputTokens,
-      output: CHAT_MESSAGE_PRICE_REFERENCE.outputTokens,
-    },
-    { name: "Long conversation", input: effectiveTrigger, output: 2_000 },
-  ];
-
-  // Image-output models: every scenario also generates one image.
-  const imageTokens = getEstimatedImageOutputTokens(model);
-
-  return {
-    ranges: scenarios.map((scenario) => ({
-      ...scenario,
-      output: scenario.output + imageTokens,
-      cost: estimateTurnCredits(model, scenario.input, scenario.output),
-      willCompact: scenario.input >= effectiveTrigger,
-    })),
-    effectiveTrigger,
-  };
-}
+/** Estimated input for the next request in the active conversation. */
+export const ChatPriceInputTokens = createContext<number | undefined>(
+  undefined,
+);
 
 // The catalog renders a price for every model, so share the formatter across rows.
 const creditNumberFormats = new Map<CountryLanguage, Intl.NumberFormat>();
@@ -219,6 +182,7 @@ export function ModelCreditDisplay({
   viewerIsOwner = false,
 }: ModelCreditDisplayProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const chatInputTokens = useContext(ChatPriceInputTokens);
   const numberFormatter = creditNumberFormat(locale);
   const formatNumber = (value: number): string => numberFormatter.format(value);
   const model = modelOption ?? findModel(modelId);
@@ -500,7 +464,9 @@ export function ModelCreditDisplay({
     const perMinute = calculateSttCreditCost(sttRoute, 60);
     costText = t(
       variablePrice ? "kind.price.approxPerMinute" : "kind.price.perMinute",
-      { cost: formatNumber(perMinute > 0 ? perMinute : avgCost) },
+      {
+        cost: formatNumber(perMinute > 0 ? perMinute : avgCost),
+      },
     );
     costCredits = perMinute > 0 ? perMinute : avgCost;
 
@@ -570,105 +536,47 @@ export function ModelCreditDisplay({
       </Div>
     );
   } else if (typeof model.creditCost === "function") {
-    // Token-based chat model
-    const costData = calculateCostRanges(model);
-    const costRanges = costData.ranges;
-    const effectiveTrigger = costData.effectiveTrigger;
-    const minCost = costRanges.length > 0 ? costRanges[0].cost : 0;
-    const maxCost =
-      costRanges.length > 0 ? costRanges[costRanges.length - 1].cost : 0;
-    const midCost =
-      costRanges.length > 1 ? costRanges[1].cost : (minCost + maxCost) / 2;
-    costText = t("creditDisplay.badge.approxPerMsg", {
-      cost: formatNumber(midCost),
-    });
-    costCredits = midCost;
+    const inputTokens =
+      chatInputTokens ?? CHAT_MESSAGE_PRICE_REFERENCE.inputTokens;
+    const outputTokens = CHAT_MESSAGE_PRICE_REFERENCE.outputTokens;
+    costCredits = estimateTurnCredits(model, inputTokens, outputTokens);
+    const rates = activeTokenRates(model, inputTokens);
+    const rate = (usd: number): string =>
+      formatCreditEstimate(listedTokenRateToCredits(usd, model), locale);
+    costText = formatChatPriceLabel(
+      costCredits,
+      chatInputTokens === undefined ? "short" : "chat",
+      locale,
+    );
     perMessage = true;
 
     popoverContent = (
-      <Div className="space-y-4">
-        {/* Header */}
-        <Div className="space-y-1.5">
-          <Span className="font-semibold text-sm block">{model.name}</Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.tokenBased.header")}
-          </Span>
-        </Div>
-
-        {/* Cost range highlight */}
-        <Div className="flex items-center justify-between p-3 rounded-lg bg-muted/50">
-          <Span className="text-xs font-medium text-muted-foreground">
-            {t("creditDisplay.tokenBased.costRangeLabel")}
-          </Span>
-          <Span className="text-sm font-bold">
-            {t("creditDisplay.tokenBased.costRangeValue", {
-              min: formatNumber(minCost),
-              max: formatNumber(maxCost),
-            })}
-          </Span>
-        </Div>
-
-        {/* Example scenarios */}
-        <Div className="space-y-2.5">
-          <Span className="text-xs font-medium text-muted-foreground block">
-            {t("creditDisplay.tokenBased.examplesLabel")}
-          </Span>
-          <Div className="space-y-2">
-            {costRanges.map((scenario, idx) => {
-              const exampleKey =
-                idx === 0
-                  ? "creditDisplay.tokenBased.examples.short"
-                  : idx === 1
-                    ? "creditDisplay.tokenBased.examples.medium"
-                    : "creditDisplay.tokenBased.examples.long";
-
-              return (
-                <Div
-                  key={idx}
-                  className="flex items-start justify-between text-xs p-2 rounded-md hover:bg-muted/30 transition-colors"
-                >
-                  <Div className="flex-1 space-y-0.5">
-                    <Div className="flex items-center gap-1.5">
-                      <Span className="font-medium">{t(exampleKey)}</Span>
-                      {scenario.willCompact && (
-                        <Badge
-                          variant="outline"
-                          className="text-[9px] h-4 px-1 bg-warning/10 text-warning border-warning/20"
-                        >
-                          {t("creditDisplay.tokenBased.triggersCompacting")}
-                        </Badge>
-                      )}
-                    </Div>
-                    <Span className="text-muted-foreground block text-xs leading-tight">
-                      {t("creditDisplay.tokenBased.tokensCount", {
-                        count: formatNumber(scenario.input + scenario.output),
-                      })}
-                    </Span>
-                  </Div>
-                  <Span className="font-mono font-semibold text-sm">
-                    {formatNumber(scenario.cost)}
-                  </Span>
-                </Div>
-              );
-            })}
-          </Div>
-        </Div>
-
-        {/* Footer explanation */}
-        <Div className="pt-3 border-t space-y-2.5">
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            {t("creditDisplay.tokenBased.explanation")}
-          </Span>
-          <Span className="text-xs text-muted-foreground block leading-relaxed">
-            <Strong>{t("creditDisplay.tokenBased.compactingLabel")}</Strong>
-            {t("creditDisplay.tokenBased.compactingExplanation", {
-              threshold: formatContextWindow(effectiveTrigger, locale),
-            })}
-          </Span>
-          <Span className="text-xs text-muted-foreground block">
-            {creditValueLine}
-          </Span>
-        </Div>
+      <Div className="space-y-2">
+        <Span className="font-semibold text-sm block">{model.name}</Span>
+        <Span className="text-xs text-muted-foreground block">
+          {t("creditDisplay.tokenBased.estimateBasis", {
+            input: formatNumber(inputTokens),
+            output: formatNumber(
+              outputTokens + getEstimatedImageOutputTokens(model),
+            ),
+          })}
+        </Span>
+        {rates.inputTokenCost !== undefined &&
+          rates.outputTokenCost !== undefined && (
+            <Span className="text-xs text-muted-foreground block">
+              {t("creditDisplay.tokenBased.listedRates", {
+                tokens: formatNumber(1_000_000),
+                input: rate(rates.inputTokenCost),
+                output: rate(rates.outputTokenCost),
+              })}
+            </Span>
+          )}
+        <Span className="text-xs text-muted-foreground block">
+          {t("creditDisplay.tokenBased.explanation")}
+        </Span>
+        <Span className="text-xs text-muted-foreground block">
+          {creditValueLine}
+        </Span>
       </Div>
     );
   } else {
@@ -679,9 +587,7 @@ export function ModelCreditDisplay({
     if (isTrulyFree) {
       costText = t("selector.free");
     } else {
-      costText = t("creditDisplay.badge.exactPerMsg", {
-        cost: formatNumber(creditCostRaw),
-      });
+      costText = formatChatPriceLabel(creditCostRaw, "fixed", locale);
       costCredits = creditCostRaw;
       perMessage = true;
     }
@@ -743,7 +649,7 @@ export function ModelCreditDisplay({
 
   // Human scale next to the credit price: "≈ $0.04" in the checkout currency
   const moneyText =
-    showMoney && subscription === null
+    showMoney && !perMessage && subscription === null
       ? formatCreditsAsMoney(costCredits, locale)
       : null;
   const moneySuffix = moneyText ? (

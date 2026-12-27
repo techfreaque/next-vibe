@@ -25,12 +25,28 @@ import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { queryClient, useApiStore } from "next-vibe/unified-ui/hooks/store";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
+import { NEW_MESSAGE_ID } from "../../../../chat/enum";
 import { useChatBootContext } from "../../../../chat/hooks/context";
+import { useChatNavigationStore } from "../../../../chat/hooks/use-chat-navigation-store";
 import { useModelSelectorState } from "../../../../chat/model-selector-state";
 import { ComposerSelectionContext } from "../../../../chat/settings/hooks";
 import { isValidSkillLookupId } from "../../../../chat/slugify";
+import messagesDefinition, {
+  type MessageListResponseOutput,
+} from "../../../../chat/threads/[threadId]/messages/definition";
+import {
+  CHAT_MESSAGE_PRICE_REFERENCE,
+  isOwnerViewer,
+} from "../../../../models/models";
+import {
+  ChatPriceInputTokens,
+  ModelCreditDisplay,
+  type ModelCreditDisplayProps,
+  ViewerModelCreditDisplay,
+} from "../../../../models/widget/model-credit-display";
 import type { SkillGetResponseOutput } from "../../../../skills/[id]/definition";
 import { useSkill } from "../../../../skills/[id]/hooks";
 import { NO_SKILL_ID } from "../../../../skills/constants";
@@ -55,7 +71,85 @@ interface SelectorProps {
   skipSkillLookup?: boolean;
 }
 
-export function Selector({
+function estimateBranchInput(
+  messages: MessageListResponseOutput["messages"],
+  leafMessageId: string,
+): number | undefined {
+  const branch = new Map(messages.map((message) => [message.id, message]));
+  let message = branch.get(leafMessageId);
+  const encoder = new TextEncoder();
+  let addedTokens = 0;
+  while (message) {
+    branch.delete(message.id);
+    // Bytes also approximate denser non-Latin text better than JS code units.
+    addedTokens += Math.ceil(encoder.encode(message.content ?? "").length / 4);
+    // The last measured prompt already included its ancestors. This also
+    // anchors the estimate when older pages are absent from the client cache.
+    const previousInput = message.metadata?.turnTiming?.promptEstimate?.tokens;
+    if (previousInput !== undefined && previousInput > 0) {
+      return previousInput + addedTokens;
+    }
+    message = message.parentId ? branch.get(message.parentId) : undefined;
+  }
+  return addedTokens > 0
+    ? CHAT_MESSAGE_PRICE_REFERENCE.inputTokens + addedTokens
+    : undefined;
+}
+
+function subscribeToMessages(onChange: () => void): () => void {
+  return queryClient.getQueryCache().subscribe(onChange);
+}
+
+export function Selector(props: SelectorProps): JSX.Element {
+  const logger = useWidgetLogger();
+  const threadId = useChatNavigationStore((state) => state.activeThreadId);
+  const leafMessageId = useChatNavigationStore((state) => state.leafMessageId);
+  const rootFolderId = useChatNavigationStore(
+    (state) => state.currentRootFolderId,
+  );
+  const { initialMessagesData, initialThreadId } = useChatBootContext();
+  // Controlled selectors can act on a different message, so only the composer
+  // uses the current branch to estimate a price.
+  const composerThread = props.onOpenChange ? null : threadId;
+  const bootMessages =
+    composerThread && composerThread === initialThreadId
+      ? initialMessagesData?.messages
+      : undefined;
+  const messages = useSyncExternalStore(
+    subscribeToMessages,
+    () => {
+      if (
+        !composerThread ||
+        composerThread === NEW_MESSAGE_ID ||
+        !leafMessageId
+      ) {
+        return undefined;
+      }
+      const cached = useApiStore
+        .getState()
+        .getEndpointData(messagesDefinition.GET, logger, {
+          urlPathParams: { threadId: composerThread },
+          requestData: { rootFolderId },
+        });
+      return cached?.success ? cached.data.messages : bootMessages;
+    },
+    () => bootMessages,
+  );
+  const tokens = useMemo(
+    () =>
+      messages && leafMessageId
+        ? estimateBranchInput(messages, leafMessageId)
+        : undefined,
+    [messages, leafMessageId],
+  );
+  return (
+    <ChatPriceInputTokens.Provider value={tokens}>
+      <SelectorButton {...props} />
+    </ChatPriceInputTokens.Provider>
+  );
+}
+
+function SelectorButton({
   skillId,
   modelId,
   locale,
@@ -103,6 +197,15 @@ export function Selector({
     ? (currentSkill?.name ??
       (!shouldLookupSkill && skillId.trim() ? skillId : null))
     : null;
+
+  const priceProps: Omit<ModelCreditDisplayProps, "modelId"> = {
+    locale,
+    variant: "text",
+    interactive: false,
+    showMoney: false,
+    className:
+      "shrink-0 text-[11px] leading-5 text-muted-foreground tabular-nums",
+  };
 
   return (
     <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
@@ -153,6 +256,17 @@ export function Selector({
             )}
           </Span>
 
+          {modelId &&
+            currentModel &&
+            (user && isOwnerViewer(user) ? (
+              <ViewerModelCreditDisplay
+                {...priceProps}
+                modelId={modelId}
+                user={user}
+              />
+            ) : (
+              <ModelCreditDisplay {...priceProps} modelId={modelId} />
+            ))}
           <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>

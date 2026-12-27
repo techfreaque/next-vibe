@@ -215,6 +215,8 @@ export const translations: typeof enTranslations = {
     badge: {
       variablePrice: "Harga bervariasi",
       approxPerMsg: "Sekitar {{cost}} kredit/pesan",
+      shortReplyEstimate: "~{{cost}} kredit · jawaban singkat",
+      chatReplyEstimate: "~{{cost}} kredit · chat ini",
       exactPerMsg: "{{cost}} kredit/pesan",
       perImg: "{{cost}} kredit/gambar",
       perClip: "{{cost}} kredit/klip",
@@ -225,6 +227,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "<0.1",
     },
     tokenBased: {
+      listedRates:
+        "Tarif per {{tokens}} token: {{input}} kredit untuk input dan {{output}} untuk output teks.",
+      estimateBasis:
+        "Perkiraan untuk satu permintaan dengan sekitar {{input}} token input dan {{output}} token output, sebelum diskon cache.",
       header: "Perkiraan biaya per pesan",
       costRangeLabel: "Kisaran umum:",
       costRangeValue: "{{min}} - {{max}} kredit",
@@ -1098,7 +1104,8 @@ export const translations: typeof enTranslations = {
     GLM_5_4_ABLITERATED: "GLM 5.4 Abliterated",
     ARLEN_1: "Arlen 1",
     DEEPSEEK_1214_ARNICT: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict)",
-    DEEPSEEK_1214_ARNICT_THINKING: "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
+    DEEPSEEK_1214_ARNICT_THINKING:
+      "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
     QWEN3_CODER_NEXT_TEE: "Qwen3 Coder Next TEE",
     MISTRAL_NEMO_TEE: "Mistral Nemo Instruct 2407 TEE",
     QWEN3_VL_30B_TEE: "Qwen3 VL 30B A3B Instruct TEE",

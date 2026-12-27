@@ -221,6 +221,8 @@ export const translations: typeof enTranslations = {
     badge: {
       variablePrice: "Prezzo variabile",
       approxPerMsg: "Circa {{cost}} crediti/messaggio",
+      shortReplyEstimate: "~{{cost}} crediti · risposta breve",
+      chatReplyEstimate: "~{{cost}} crediti · questa chat",
       exactPerMsg: "{{cost}} crediti/messaggio",
       perImg: "{{cost}} crediti/immagine",
       perClip: "{{cost}} crediti/clip",
@@ -231,6 +233,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "<0,1",
     },
     tokenBased: {
+      listedRates:
+        "Tariffe per {{tokens}} token: {{input}} crediti in ingresso e {{output}} in uscita per il testo.",
+      estimateBasis:
+        "Stima per una richiesta con circa {{input}} token in ingresso e {{output}} in uscita, prima degli sconti per la cache.",
       header: "Costo stimato per messaggio",
       costRangeLabel: "Intervallo tipico:",
       costRangeValue: "Da {{min}} a {{max}} crediti",
@@ -1106,7 +1112,8 @@ export const translations: typeof enTranslations = {
     GLM_5_4_ABLITERATED: "GLM 5.4 Abliterated",
     ARLEN_1: "Arlen 1",
     DEEPSEEK_1214_ARNICT: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict)",
-    DEEPSEEK_1214_ARNICT_THINKING: "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
+    DEEPSEEK_1214_ARNICT_THINKING:
+      "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
     QWEN3_CODER_NEXT_TEE: "Qwen3 Coder Next TEE",
     MISTRAL_NEMO_TEE: "Mistral Nemo Instruct 2407 TEE",
     QWEN3_VL_30B_TEE: "Qwen3 VL 30B A3B Instruct TEE",

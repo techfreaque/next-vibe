@@ -9,6 +9,7 @@ import {
   CHAT_MESSAGE_PRICE_REFERENCE,
   listedTokenRateToCredits,
 } from "next-vibe/agent/models/models";
+import { formatChatPriceLabel } from "next-vibe/agent/models/price-label";
 import {
   ContentLevel,
   type ContentLevelValue,
@@ -105,10 +106,11 @@ export function priceText(
   t: ModelsT,
 ): string {
   return facts.creditsPerMessage > 0
-    ? t("facts.priceValue", {
-        credits: formatNumber(facts.creditsPerMessage, locale),
-        money: formatMoney(facts.creditsPerMessage, locale),
-      })
+    ? formatChatPriceLabel(
+        facts.creditsPerMessage,
+        facts.tokenPrice ? "short" : "fixed",
+        locale,
+      )
     : t("facts.priceFree");
 }
 

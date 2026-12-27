@@ -99,6 +99,20 @@ export function formatCreditAmount(
   }).format(credits);
 }
 
+/** Rounded for planning, while keeping small nonzero estimates visible. */
+export function formatCreditEstimate(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  const minimum = 0.001;
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
+    maximumFractionDigits: credits < 1 ? 3 : 1,
+  });
+  return credits > 0 && credits < minimum
+    ? `<${formatter.format(minimum)}`
+    : formatter.format(credits);
+}
+
 /**
  * Display a balance or total: at most 2 decimals from 1 credit up (sub-cent
  * dust like 1.280322 is noise in a balance), full precision below 1 credit so

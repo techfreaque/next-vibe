@@ -217,6 +217,8 @@ export const translations: typeof enTranslations = {
     badge: {
       variablePrice: "Cena sa mení",
       approxPerMsg: "Približne {{cost}} kreditov za správu",
+      shortReplyEstimate: "Asi {{cost}} kreditov · krátka odpoveď",
+      chatReplyEstimate: "Asi {{cost}} kreditov · tento chat",
       exactPerMsg: "Kredity za správu: {{cost}}",
       perImg: "Kredity za obrázok: {{cost}}",
       perClip: "Kredity za klip: {{cost}}",
@@ -227,6 +229,10 @@ export const translations: typeof enTranslations = {
       lessThanMin: "< 0,1",
     },
     tokenBased: {
+      listedRates:
+        "Cenník za {{tokens}} tokenov: {{input}} kreditov za vstup a {{output}} za textový výstup.",
+      estimateBasis:
+        "Odhad za jednu požiadavku s približne {{input}} vstupnými a {{output}} výstupnými tokenmi bez zľavy za použitie vyrovnávacej pamäte.",
       header: "Odhad ceny za správu",
       costRangeLabel: "Bežný rozsah v kreditoch:",
       costRangeValue: "{{min}} až {{max}}",
@@ -1100,7 +1106,8 @@ export const translations: typeof enTranslations = {
     GLM_5_4_ABLITERATED: "GLM 5.4 Abliterated",
     ARLEN_1: "Arlen 1",
     DEEPSEEK_1214_ARNICT: "DeepSeek V4.1 Flash 1214 Uncensored (Arnict)",
-    DEEPSEEK_1214_ARNICT_THINKING: "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
+    DEEPSEEK_1214_ARNICT_THINKING:
+      "DeepSeek V4.1 Flash 1214 Uncensored Thinking",
     QWEN3_CODER_NEXT_TEE: "Qwen3 Coder Next TEE",
     MISTRAL_NEMO_TEE: "Mistral Nemo Instruct 2407 TEE",
     QWEN3_VL_30B_TEE: "Qwen3 VL 30B A3B Instruct TEE",

@@ -7,7 +7,7 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
-import { formatCreditAmount } from "@/products/credit-money";
+import { formatCreditEstimate } from "@/products/credit-money";
 
 export interface SkillMessagePrice {
   credits: number;
@@ -35,7 +35,7 @@ export function getSkillMessagePrice(
     return { credits: 0, creditLabel: "", basis: null, ownerSubscription };
   }
   const credits = estimateReferenceChatTurnCredits(model);
-  const creditLabel = formatCreditAmount(credits, locale);
+  const creditLabel = formatCreditEstimate(credits, locale);
   if (typeof model.creditCost === "number") {
     return { credits, creditLabel, basis: null };
   }

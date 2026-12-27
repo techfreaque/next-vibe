@@ -2077,9 +2077,7 @@ export function listedTokenRateToCredits(
   const apiProvider = pricedProvider(route);
   return providerUsdToCredits(
     usd *
-      (apiProvider === undefined
-        ? 1
-        : getListedSettlementFactor(apiProvider)),
+      (apiProvider === undefined ? 1 : getListedSettlementFactor(apiProvider)),
     route,
   );
 }
@@ -2112,10 +2110,10 @@ export const defaultLlmModality = {
 export const PRICE_REFERENCE_INPUT_TOKENS = 5000;
 export const PRICE_REFERENCE_OUTPUT_TOKENS = 1500;
 
-/** Normal chat scenario shown on model pages, in the selector, and on skill pages. */
+/** One short chat request, including room for system instructions and the reply. */
 export const CHAT_MESSAGE_PRICE_REFERENCE = {
-  inputTokens: 16_000,
-  outputTokens: 1_500,
+  inputTokens: PRICE_REFERENCE_INPUT_TOKENS,
+  outputTokens: PRICE_REFERENCE_OUTPUT_TOKENS,
 };
 
 /**
@@ -2219,11 +2217,7 @@ export function getModelPrice(model: CreditCostInput): number {
       model.creditCostPerSecond * PRICE_REFERENCE_STT_SECONDS,
     );
   }
-  return estimateTurnCredits(
-    model,
-    PRICE_REFERENCE_INPUT_TOKENS,
-    PRICE_REFERENCE_OUTPUT_TOKENS,
-  );
+  return estimateReferenceChatTurnCredits(model);
 }
 
 /**

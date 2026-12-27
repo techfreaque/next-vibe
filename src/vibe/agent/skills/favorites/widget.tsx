@@ -304,7 +304,9 @@ async function openAddVariant(
   const cachedData = apiClient.getEndpointData(
     characterSingleDefinitions.default.GET,
     logger,
-    { urlPathParams: { id: baseSkillId } },
+    {
+      urlPathParams: { id: baseSkillId },
+    },
   );
   const skillData = cachedData?.success
     ? cachedData.data
@@ -444,7 +446,10 @@ const VariantRow = React.memo(function VariantRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: item.id, disabled: !sortable });
+  } = useSortable({
+    id: item.id,
+    disabled: !sortable,
+  });
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isActive = Boolean(item.activeBadge);
@@ -481,55 +486,51 @@ const VariantRow = React.memo(function VariantRow({
           </Div>
         )}
 
-        <Button
-          type="button"
-          variant="ghost"
-          aria-current={isActive ? "true" : undefined}
-          onClick={() => !isActive && void handleSelectFavorite(item)}
-          className={cn(
-            "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 py-1.5 text-left font-normal whitespace-normal hover:bg-transparent",
-            isActive && "cursor-default",
-          )}
-        >
-          <Icon
-            icon={item.modelIcon}
+        <Div className="flex min-w-0 flex-1 flex-col items-start sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            aria-current={isActive ? "true" : undefined}
+            onClick={() => !isActive && void handleSelectFavorite(item)}
             className={cn(
-              "h-4 w-4 shrink-0",
-              isActive ? "text-primary" : "text-muted-foreground",
+              "h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-lg px-2 pt-1.5 pb-0 text-left font-normal sm:py-1.5 whitespace-normal hover:bg-transparent",
+              isActive && "cursor-default",
             )}
-          />
-          <Div className="flex min-w-0 flex-1 flex-col">
-            <Span
+          >
+            <Icon
+              icon={item.modelIcon}
               className={cn(
-                "break-words text-sm font-medium leading-tight",
-                isActive && "text-primary",
+                "h-4 w-4 shrink-0",
+                isActive ? "text-primary" : "text-muted-foreground",
               )}
-            >
-              {title}
-            </Span>
-            {/* Full model name and price, never cut off (T-145): the name
-                wraps, and on phones the price gets its own line */}
-            <Span className="flex min-w-0 flex-col items-start gap-x-1.5 text-xs leading-tight text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center">
-              <Span className="max-w-full break-words">{subtitle}</Span>
-              {item.modelId ? (
-                <Span className="flex shrink-0 items-center gap-x-1.5">
-                  <Span
-                    aria-hidden
-                    className="hidden h-1 w-1 shrink-0 rounded-full bg-current opacity-40 sm:block"
-                  />
-                  <ViewerModelCreditDisplay
-                    modelId={item.modelId}
-                    variant="text"
-                    interactive={false}
-                    className="shrink-0 tabular-nums"
-                    locale={deps.locale}
-                    user={deps.user}
-                  />
-                </Span>
-              ) : null}
-            </Span>
-          </Div>
-        </Button>
+            />
+            <Div className="flex min-w-0 flex-1 flex-col">
+              <Span
+                className={cn(
+                  "break-words text-sm font-medium leading-tight",
+                  isActive && "text-primary",
+                )}
+              >
+                {title}
+              </Span>
+              <Span className="max-w-full break-words text-xs leading-tight text-muted-foreground">
+                {subtitle}
+              </Span>
+            </Div>
+          </Button>
+
+          {item.modelId && (
+            <Div className="shrink-0 self-start pb-1.5 pl-[34px] sm:self-end sm:pl-0">
+              <ViewerModelCreditDisplay
+                modelId={item.modelId}
+                variant="text"
+                className="text-xs leading-tight text-muted-foreground tabular-nums"
+                locale={deps.locale}
+                user={deps.user}
+              />
+            </Div>
+          )}
+        </Div>
 
         <Div className="flex w-5 shrink-0 justify-center">
           {isActive && (
@@ -642,7 +643,9 @@ const SortableGroup = React.memo(function SortableGroup({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: group.id });
+  } = useSortable({
+    id: group.id,
+  });
 
   const sensors = useSensors(
     useSensor(PointerSensor, {

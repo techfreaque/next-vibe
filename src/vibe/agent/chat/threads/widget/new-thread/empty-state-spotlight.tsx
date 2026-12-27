@@ -44,7 +44,7 @@ import {
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { JSX, ReactNode, RefObject } from "react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useId, useRef, useState } from "react";
 
 import type { DefaultFolderId } from "../../../../../core/execution-context";
 import {
@@ -55,6 +55,7 @@ import {
 } from "../../../../ai-stream/models";
 import { useProviderAvailability } from "../../../../env-availability-store";
 import { isUncensoredContent } from "../../../../models/uncensored-consent/constants";
+import { ViewerModelCreditDisplay } from "../../../../models/widget/model-credit-display";
 import {
   COMPANION_SKILLS,
   DEFAULT_SKILLS,
@@ -519,24 +520,44 @@ function UseChip({
 function ModelLine({
   mode,
   t,
+  locale,
+  priceId,
   className,
 }: {
   mode: ModeView;
   t: ThreadsT;
+  locale: CountryLanguage;
+  priceId?: string;
   className?: string;
 }): JSX.Element {
+  const user = useWidgetUser();
   const model = mode.modelName ?? t("widget.emptyState.mode.autoModel");
   return (
     <Span
       className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground",
+        "inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground",
         className,
       )}
     >
-      {mode.modelIcon ? (
-        <Icon icon={mode.modelIcon} className="h-3.5 w-3.5 shrink-0" />
-      ) : null}
-      <Span className="truncate">{model}</Span>
+      <Span className="inline-flex min-w-0 items-center gap-1">
+        {mode.modelIcon ? (
+          <Icon icon={mode.modelIcon} className="h-3.5 w-3.5 shrink-0" />
+        ) : null}
+        <Span className="truncate">{model}</Span>
+      </Span>
+      {mode.modelId && (
+        <Span id={priceId}>
+          <ViewerModelCreditDisplay
+            modelId={mode.modelId}
+            locale={locale}
+            user={user}
+            variant="text"
+            interactive={false}
+            showMoney={false}
+            className="text-xs font-normal text-muted-foreground tabular-nums"
+          />
+        </Span>
+      )}
     </Span>
   );
 }
@@ -765,10 +786,12 @@ function CompanionHeading({
 /** The one model a single-mode skill runs, named first. */
 function SingleModelCard({
   t,
+  locale,
   view,
   footer,
 }: {
   t: ThreadsT;
+  locale: CountryLanguage;
   view: CompanionView;
   footer: ReactNode;
 }): JSX.Element {
@@ -781,17 +804,12 @@ function SingleModelCard({
             <Span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {t("widget.emptyState.spotlight.runsOn")}
             </Span>
-            <Span className="flex min-w-0 items-center gap-1.5 text-base font-semibold text-foreground">
-              {view.active.modelIcon ? (
-                <Icon
-                  icon={view.active.modelIcon}
-                  className="h-4 w-4 shrink-0"
-                />
-              ) : null}
-              <Span className="truncate">
-                {view.active.modelName ?? view.active.name}
-              </Span>
-            </Span>
+            <ModelLine
+              mode={view.active}
+              locale={locale}
+              t={t}
+              className="text-base font-semibold text-foreground"
+            />
           </Div>
         </Div>
         <Div className="mt-3 sm:mt-4">
@@ -812,6 +830,7 @@ function SingleModelCard({
 
 interface SpotlightBodyProps {
   t: ThreadsT;
+  locale: CountryLanguage;
   view: CompanionView;
   fallbackCompanion: CompanionOption | null;
   onSelectMode: (mode: ModeView) => void;
@@ -866,12 +885,14 @@ function AddModeTile({
 
 function SpotlightBody({
   t,
+  locale,
   view,
   fallbackCompanion,
   onSelectMode,
   onSelectCompanion,
   onAddMode,
 }: SpotlightBodyProps): JSX.Element {
+  const priceId = useId();
   const { active } = view;
   const single = view.modes.length === 1 && !view.hasVariantChoices;
   const fix = fixFor(view.modes, active);
@@ -895,6 +916,7 @@ function SpotlightBody({
         <Div className="mt-6 w-full sm:mt-7 [@media(max-height:760px)]:mt-4">
           <SingleModelCard
             t={t}
+            locale={locale}
             view={view}
             footer={
               fallbackCompanion ? (
@@ -964,6 +986,9 @@ function SpotlightBody({
                   variant="ghost"
                   size="unset"
                   aria-label={`${m.name}, ${m.modelName ?? m.name}. ${m.summary ?? m.good}`}
+                  aria-describedby={
+                    m.modelId ? `${priceId}-${m.variantId}` : undefined
+                  }
                   onClick={() => {
                     if (!m.isActive) {
                       onSelectMode(m);
@@ -1009,6 +1034,8 @@ function SpotlightBody({
                       <ModelLine
                         mode={m}
                         t={t}
+                        locale={locale}
+                        priceId={`${priceId}-${m.variantId}`}
                         className="text-[11px] max-sm:basis-full"
                       />
                     </Span>
@@ -1270,6 +1297,7 @@ export function SpotlightEmptyState({
           {view.kind === "companion" ? (
             <SpotlightBody
               t={t}
+              locale={locale}
               view={view}
               fallbackCompanion={fallbackCompanion}
               onSelectMode={selectMode}

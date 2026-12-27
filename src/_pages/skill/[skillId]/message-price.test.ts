@@ -7,12 +7,18 @@ import {
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   calculateCreditCost,
+  CHAT_MESSAGE_PRICE_REFERENCE,
+  getEstimatedImageOutputTokens,
   ownerSubscriptionName,
 } from "next-vibe/agent/models/models";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
+import { formatCreditEstimate } from "@/products/credit-money";
+
 import { getSkillMessagePrice } from "./message-price";
+
+const { inputTokens, outputTokens } = CHAT_MESSAGE_PRICE_REFERENCE;
 
 describe("skill message price", () => {
   test("UncensoredLM shows the marked-up fixed charge used by billing", () => {
@@ -25,11 +31,11 @@ describe("skill message price", () => {
     const credits = calculateCreditCost(model, 0, 0);
     expect(getSkillMessagePrice(model, "en-US")).toEqual({
       credits,
-      creditLabel: String(credits),
+      creditLabel: formatCreditEstimate(credits, "en-US"),
       basis: null,
     });
     expect(getSkillMessagePrice(model, "de-DE").creditLabel).toBe(
-      String(credits).replace(".", ","),
+      formatCreditEstimate(credits, "de-DE"),
     );
   });
 
@@ -43,10 +49,12 @@ describe("skill message price", () => {
       }
 
       const price = getSkillMessagePrice(model, "en-US");
-      expect(price.credits).toBe(calculateCreditCost(model, 16_000, 1_500));
+      expect(price.credits).toBe(
+        calculateCreditCost(model, inputTokens, outputTokens),
+      );
       expect(price.basis).toEqual({
-        input: "16,000",
-        output: "1,500",
+        input: inputTokens.toLocaleString("en-US"),
+        output: outputTokens.toLocaleString("en-US"),
         includesImage: false,
       });
     },
@@ -60,7 +68,17 @@ describe("skill message price", () => {
     }
 
     const price = getSkillMessagePrice(model, "en-US");
-    expect(price.credits).toBe(calculateCreditCost(model, 16_000, 2_620, 0, 0, 1_120));
+    const imageTokens = getEstimatedImageOutputTokens(model);
+    expect(price.credits).toBe(
+      calculateCreditCost(
+        model,
+        inputTokens,
+        outputTokens + imageTokens,
+        0,
+        0,
+        imageTokens,
+      ),
+    );
     expect(price.basis?.includesImage).toBe(true);
   });
 });

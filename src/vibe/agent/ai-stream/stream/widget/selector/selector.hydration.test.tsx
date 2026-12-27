@@ -23,7 +23,8 @@ void mock.module("../../../../skills/[id]/hooks", () => ({
 }));
 
 it("hydrates the prefetched companion before displaying the live skill", async () => {
-  const widgetHooks = await import("next-vibe/unified-ui/_shared/use-widget-context");
+  const widgetHooks =
+    await import("next-vibe/unified-ui/_shared/use-widget-context");
   void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
     ...widgetHooks,
     useWidgetLogger: () => logger,
@@ -45,15 +46,20 @@ it("hydrates the prefetched companion before displaying the live skill", async (
   const button = selection("thea");
   const html = renderToString(button);
   expect(html).toContain(bootSkill.name);
+  expect(html).toMatch(/~[\d.]+ credits · short reply/);
   expect(html).not.toContain(liveSkill.name);
-  expect(renderToString(selection("other-skill"))).not.toContain(bootSkill.name);
+  expect(renderToString(selection("other-skill"))).not.toContain(
+    bootSkill.name,
+  );
 
   const dom = new JSDOM("<!doctype html><body></body>");
   const container = dom.window.document.body;
   container.innerHTML = html;
   const serverButton = container.querySelector("button");
   const globals = ["document", "window", "IS_REACT_ACT_ENVIRONMENT"];
-  const previous = globals.map((key) => Object.getOwnPropertyDescriptor(globalThis, key));
+  const previous = globals.map((key) =>
+    Object.getOwnPropertyDescriptor(globalThis, key),
+  );
   const errors: string[] = [];
   let root: ReturnType<typeof hydrateRoot> | undefined;
   try {
