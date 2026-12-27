@@ -20680,8 +20680,8 @@ const chunk1: EndpointMeta[] = [
     ],
     aliases: [],
     title: "आपकी ईमेल लिस्ट",
-    titleShort: "LM कॉन्फ़िग",
-    description: "अपना मौजूदा लीड मैग्नेट कॉन्फ़िगरेशन देखें",
+    titleShort: "ईमेल लिस्ट की सेटिंग",
+    description: "देखें कि लोग आपकी ईमेल लिस्ट में कहाँ जुड़ सकते हैं",
     icon: "settings",
     category: "leads",
     subCategory: "Management",
@@ -46092,6 +46092,7 @@ const chunk4: EndpointMeta[] = [
     subCategory: "",
     tags: ["डेटा एक्सपोर्ट"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           json: "{}",
@@ -46895,6 +46896,7 @@ const chunk4: EndpointMeta[] = [
               value: "enums.audience.humans",
             },
           ],
+          default: true,
         },
         {
           id: "all",
@@ -62076,9 +62078,9 @@ const chunk6: EndpointMeta[] = [
       "enums.userRole.admin",
     ],
     aliases: ["tasks", "cron-list", "cron-tasks"],
-    title: "Cron टास्क की लिस्ट",
-    titleShort: "Cron टास्क",
-    description: "वैकल्पिक फ़िल्टर के साथ cron टास्क की लिस्ट पाएँ",
+    title: "शेड्यूल किए गए काम देखें",
+    titleShort: "शेड्यूल किए गए काम",
+    description: "देखें कि कौन-से काम कब चलेंगे",
     icon: "clock",
     category: "devTools",
     subCategory: "tasksCron",

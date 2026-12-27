@@ -20710,8 +20710,9 @@ const chunk1: EndpointMeta[] = [
     ],
     aliases: [],
     title: "Sua lista de e-mails",
-    titleShort: "Captação de contatos",
-    description: "Veja as configurações atuais de captação de contatos",
+    titleShort: "Configurações da lista de e-mails",
+    description:
+      "Confira onde as pessoas podem se inscrever na sua lista de e-mails",
     icon: "settings",
     category: "leads",
     subCategory: "Management",
@@ -46213,6 +46214,7 @@ const chunk4: EndpointMeta[] = [
     subCategory: "",
     tags: ["Exportação de dados"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           json: "{}",
@@ -47019,6 +47021,7 @@ const chunk4: EndpointMeta[] = [
               value: "enums.audience.humans",
             },
           ],
+          default: true,
         },
         {
           id: "all",
@@ -62217,10 +62220,10 @@ const chunk6: EndpointMeta[] = [
       "enums.userRole.admin",
     ],
     aliases: ["tasks", "cron-list", "cron-tasks"],
-    title: "Listar tarefas do cron",
-    titleShort: "Tarefas do cron",
+    title: "Ver tarefas agendadas",
+    titleShort: "Tarefas agendadas",
     description:
-      "Consulte a lista de tarefas do cron e aplique filtros se precisar",
+      "Confira quais tarefas estão agendadas e quando serão executadas",
     icon: "clock",
     category: "devTools",
     subCategory: "tasksCron",

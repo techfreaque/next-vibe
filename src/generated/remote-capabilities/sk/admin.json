@@ -127160,7 +127160,6 @@
           "fieldType": "text_array",
           "label": "Prepojené projektové úlohy",
           "description": "Nahraďte prepojenia týmito ID úloh. Prázdny zoznam odstráni všetky prepojenia.",
-          "placeholder": "Zadajte jedno ID projektovej úlohy na riadok.",
           "schema": {
             "def": {
               "type": "optional",
@@ -295497,8 +295496,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "Tvoj zoznam odberateľov",
-    "titleShort": "Nastavenia zberu kontaktov",
-    "description": "Zobraz aktuálne nastavenia zberu kontaktov",
+    "titleShort": "Nastavenia zoznamu odberateľov",
+    "description": "Pozri si, kde sa ľudia môžu prihlásiť na odber e-mailov",
     "fields": {
       "usage": {
         "response": true
@@ -424410,6 +424409,7 @@
           "label": "Účet",
           "description": "Účet, ktorého priečinky sa majú načítať",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 12,
           "schema": {
             "def": {
@@ -424589,10 +424589,6 @@
     "titleShort": "Doručená pošta",
     "description": "Zobraziť správy z doručenej pošty alebo vybraného priečinka",
     "fields": {
-      "type": "container",
-      "title": "Správy v doručenej pošte",
-      "description": "Správy z vybraného účtu a priečinka",
-      "layoutType": "stacked",
       "usage": {
         "request": "data",
         "response": true
@@ -424604,6 +424600,7 @@
           "label": "Účet",
           "description": "Účet, z ktorého sa má načítať doručená pošta",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424634,6 +424631,7 @@
           "label": "Priečinok",
           "description": "Cesta k priečinku, ktorého správy sa majú načítať. Predvolená hodnota je INBOX.",
           "placeholder": "INBOX",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424649,6 +424647,50 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mailbox": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "folderPath": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
@@ -424836,6 +424878,7 @@
           }
         }
       },
+      "type": "custom-widget",
       "schemaType": "object"
     },
     "executionMode": "via-execute-route",
@@ -656506,9 +656549,40 @@
     "description": "Stiahni si všetky údaje, ktoré o tebe uchovávame: profil, čety, spomienky, zručnosti, kredity, odporúčania, odber noviniek a adresy. Dostaneš súbor JSON aj čitateľné zhrnutie.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Úplné údaje (JSON)",
@@ -1154861,7 +1154935,7 @@
     "toolName": "task-list",
     "title": "Zobraziť naplánované úlohy",
     "titleShort": "Naplánované úlohy",
-    "description": "Načítať zoznam naplánovaných úloh s voliteľným filtrovaním",
+    "description": "Pozrite si naplánované úlohy a časy ich spustenia",
     "fields": {
       "usage": {
         "request": "data",
@@ -1156991,9 +1157065,9 @@
         "routeId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Alias koncového bodu",
-          "description": "Identifikátor obslužnej funkcie: názov úlohy, alias koncového bodu alebo cron-steps.",
-          "placeholder": "Zadajte ID trasy…",
+          "label": "Akcia, ktorá sa má spustiť",
+          "description": "Vyhľadajte akciu podľa názvu alebo aliasu",
+          "placeholder": "Vyberte akciu",
           "columns": 12,
           "schema": {
             "def": {

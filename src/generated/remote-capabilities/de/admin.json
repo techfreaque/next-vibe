@@ -127160,7 +127160,6 @@
           "fieldType": "text_array",
           "label": "Verknüpfte Projektaufgaben",
           "description": "Ersetzt die Verknüpfungen durch diese Projektaufgaben-IDs. Eine leere Liste entfernt alle Verknüpfungen.",
-          "placeholder": "Eine Projektaufgaben-ID pro Zeile eingeben.",
           "schema": {
             "def": {
               "type": "optional",
@@ -295497,8 +295496,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "Deine E-Mail-Liste",
-    "titleShort": "LM-Konfiguration",
-    "description": "Deine aktuelle Lead-Magnet-Konfiguration abrufen",
+    "titleShort": "E-Mail-Liste einrichten",
+    "description": "Prüfe, wo sich Interessierte für deine E-Mail-Liste anmelden können",
     "fields": {
       "usage": {
         "response": true
@@ -424410,6 +424409,7 @@
           "label": "Konto",
           "description": "Messenger-Konto, dessen Ordner abgerufen werden sollen",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 12,
           "schema": {
             "def": {
@@ -424589,10 +424589,6 @@
     "titleShort": "Posteingang",
     "description": "Nachrichten aus dem Posteingang oder einem bestimmten Ordner anzeigen",
     "fields": {
-      "type": "container",
-      "title": "Posteingang",
-      "description": "Nachrichten des ausgewählten Kontos und Ordners",
-      "layoutType": "stacked",
       "usage": {
         "request": "data",
         "response": true
@@ -424604,6 +424600,7 @@
           "label": "Konto",
           "description": "Messenger-Konto, dessen Posteingang abgerufen werden soll",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424634,6 +424631,7 @@
           "label": "Ordner",
           "description": "Ordnerpfad (Standard: INBOX)",
           "placeholder": "INBOX",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424649,6 +424647,50 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mailbox": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "folderPath": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
@@ -424836,6 +424878,7 @@
           }
         }
       },
+      "type": "custom-widget",
       "schemaType": "object"
     },
     "executionMode": "via-execute-route",
@@ -656524,9 +656567,40 @@
     "description": "Lade alles herunter, was wir über dich speichern: Profil, Chats, Erinnerungen, Skills, Credits, Empfehlungen, Newsletter, Adressen. JSON plus lesbare Zusammenfassung.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Alle Daten (JSON)",
@@ -1154877,9 +1154951,9 @@
   },
   {
     "toolName": "task-list",
-    "title": "Cron-Aufgaben auflisten",
-    "titleShort": "Cron-Tasks",
-    "description": "Liste der Cron-Aufgaben mit optionaler Filterung abrufen",
+    "title": "Geplante Aufgaben anzeigen",
+    "titleShort": "Geplante Aufgaben",
+    "description": "Geplante Aufgaben und ihre Ausführungszeiten ansehen",
     "fields": {
       "usage": {
         "request": "data",
@@ -1157009,9 +1157083,9 @@
         "routeId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Endpunkt-Alias",
-          "description": "Handler-Bezeichner: Aufgabenname, Endpunktalias oder 'cron-steps'",
-          "placeholder": "Route-ID eingeben...",
+          "label": "Aktion für diese Aufgabe",
+          "description": "Suche nach dem Namen oder Kürzel der Aktion",
+          "placeholder": "Aktion auswählen",
           "columns": 12,
           "schema": {
             "def": {

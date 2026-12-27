@@ -127155,7 +127155,6 @@
           "fieldType": "text_array",
           "label": "जुड़े हुए प्रोजेक्ट टास्क",
           "description": "जुड़े हुए टास्क की जगह ये प्रोजेक्ट टास्क ID लगाएँ। सभी लिंक हटाने के लिए खाली सूची भेजें।",
-          "placeholder": "हर लाइन में एक प्रोजेक्ट टास्क ID लिखें।",
           "schema": {
             "def": {
               "type": "optional",
@@ -295492,8 +295491,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "आपकी ईमेल लिस्ट",
-    "titleShort": "LM कॉन्फ़िग",
-    "description": "अपना मौजूदा लीड मैग्नेट कॉन्फ़िगरेशन देखें",
+    "titleShort": "ईमेल लिस्ट की सेटिंग",
+    "description": "देखें कि लोग आपकी ईमेल लिस्ट में कहाँ जुड़ सकते हैं",
     "fields": {
       "usage": {
         "response": true
@@ -424405,6 +424404,7 @@
           "label": "अकाउंट",
           "description": "जिस मैसेंजर अकाउंट के फ़ोल्डर देखने हैं",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 12,
           "schema": {
             "def": {
@@ -424584,10 +424584,6 @@
     "titleShort": "इनबॉक्स",
     "description": "इनबॉक्स या किसी खास फ़ोल्डर के मैसेज की सूची",
     "fields": {
-      "type": "container",
-      "title": "इनबॉक्स मैसेज",
-      "description": "चुने हुए अकाउंट और फ़ोल्डर के मैसेज",
-      "layoutType": "stacked",
       "usage": {
         "request": "data",
         "response": true
@@ -424599,6 +424595,7 @@
           "label": "अकाउंट",
           "description": "जिस मैसेंजर अकाउंट का इनबॉक्स पढ़ना है",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424629,6 +424626,7 @@
           "label": "फ़ोल्डर",
           "description": "सूची के लिए फ़ोल्डर पाथ (डिफ़ॉल्ट INBOX)",
           "placeholder": "INBOX",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424644,6 +424642,50 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mailbox": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "folderPath": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
@@ -424831,6 +424873,7 @@
           }
         }
       },
+      "type": "custom-widget",
       "schemaType": "object"
     },
     "executionMode": "via-execute-route",
@@ -656503,9 +656546,40 @@
     "description": "हमारे पास आपका जो भी डेटा है, डाउनलोड करें: प्रोफ़ाइल, चैट, मेमोरी, स्किल, क्रेडिट, रेफ़रल, न्यूज़लेटर, एड्रेस। JSON के साथ पढ़ने लायक सार भी।",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "पूरा डेटा (JSON)",
@@ -1154856,9 +1154930,9 @@
   },
   {
     "toolName": "task-list",
-    "title": "Cron टास्क की लिस्ट",
-    "titleShort": "Cron टास्क",
-    "description": "वैकल्पिक फ़िल्टर के साथ cron टास्क की लिस्ट पाएँ",
+    "title": "शेड्यूल किए गए काम देखें",
+    "titleShort": "शेड्यूल किए गए काम",
+    "description": "देखें कि कौन-से काम कब चलेंगे",
     "fields": {
       "usage": {
         "request": "data",
@@ -1156988,9 +1157062,9 @@
         "routeId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "एंडपॉइंट अलायस",
-          "description": "हैंडलर की पहचान: टास्क का नाम, endpoint alias, या 'cron-steps'",
-          "placeholder": "रूट ID डालें...",
+          "label": "चलाया जाने वाला काम",
+          "description": "काम के नाम या छोटे नाम से खोजें",
+          "placeholder": "काम चुनें",
           "columns": 12,
           "schema": {
             "def": {

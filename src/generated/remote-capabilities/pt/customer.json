@@ -194908,8 +194908,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "Sua lista de e-mails",
-    "titleShort": "Captação de contatos",
-    "description": "Veja as configurações atuais de captação de contatos",
+    "titleShort": "Configurações da lista de e-mails",
+    "description": "Confira onde as pessoas podem se inscrever na sua lista de e-mails",
     "fields": {
       "usage": {
         "response": true
@@ -335384,9 +335384,40 @@
     "description": "Baixe todos os dados que temos sobre você, incluindo perfil, conversas, memórias, habilidades, créditos, indicações, newsletter e endereços. Você recebe um JSON e um resumo para leitura.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Dados completos (JSON)",

@@ -20703,8 +20703,8 @@ const chunk1: EndpointMeta[] = [
     ],
     aliases: [],
     title: "Tvoj zoznam odberateľov",
-    titleShort: "Nastavenia zberu kontaktov",
-    description: "Zobraz aktuálne nastavenia zberu kontaktov",
+    titleShort: "Nastavenia zoznamu odberateľov",
+    description: "Pozri si, kde sa ľudia môžu prihlásiť na odber e-mailov",
     icon: "settings",
     category: "leads",
     subCategory: "Management",
@@ -46144,6 +46144,7 @@ const chunk4: EndpointMeta[] = [
     subCategory: "",
     tags: ["Export údajov"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           json: "{}",
@@ -46950,6 +46951,7 @@ const chunk4: EndpointMeta[] = [
               value: "enums.audience.humans",
             },
           ],
+          default: true,
         },
         {
           id: "all",
@@ -62140,7 +62142,7 @@ const chunk6: EndpointMeta[] = [
     aliases: ["tasks", "cron-list", "cron-tasks"],
     title: "Zobraziť naplánované úlohy",
     titleShort: "Naplánované úlohy",
-    description: "Načítať zoznam naplánovaných úloh s voliteľným filtrovaním",
+    description: "Pozrite si naplánované úlohy a časy ich spustenia",
     icon: "clock",
     category: "devTools",
     subCategory: "tasksCron",

@@ -127164,7 +127164,6 @@
           "fieldType": "text_array",
           "label": "Tâches Projet associées",
           "description": "Remplacez les liens par ces identifiants de tâches. Envoyez une liste vide pour tout dissocier.",
-          "placeholder": "Saisissez un identifiant de tâche par ligne.",
           "schema": {
             "def": {
               "type": "optional",
@@ -295505,8 +295504,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "Votre liste e-mail",
-    "titleShort": "Config LM",
-    "description": "Afficher la configuration actuelle de votre lead magnet",
+    "titleShort": "Réglages de la liste e-mail",
+    "description": "Consultez les points d’inscription à votre liste e-mail",
     "fields": {
       "usage": {
         "response": true
@@ -424418,6 +424417,7 @@
           "label": "Compte",
           "description": "Compte de messagerie dont lister les dossiers",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 12,
           "schema": {
             "def": {
@@ -424597,10 +424597,6 @@
     "titleShort": "Boîte de réception",
     "description": "Liste les messages de la boîte de réception ou d'un dossier précis",
     "fields": {
-      "type": "container",
-      "title": "Messages reçus",
-      "description": "Messages du compte et du dossier sélectionnés",
-      "layoutType": "stacked",
       "usage": {
         "request": "data",
         "response": true
@@ -424612,6 +424608,7 @@
           "label": "Compte",
           "description": "Compte de messagerie dont lire la boîte de réception",
           "labelField": "name",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424642,6 +424639,7 @@
           "label": "Dossier",
           "description": "Chemin du dossier à lister (INBOX par défaut)",
           "placeholder": "INBOX",
+          "includeInCacheKey": true,
           "columns": 6,
           "schema": {
             "def": {
@@ -424657,6 +424655,50 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "mailbox": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "accountId": {
+                      "def": {
+                        "type": "string",
+                        "format": "uuid",
+                        "check": "string_format",
+                        "abort": false,
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "folderPath": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "hidden": true,
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
@@ -424844,6 +424886,7 @@
           }
         }
       },
+      "type": "custom-widget",
       "schemaType": "object"
     },
     "executionMode": "via-execute-route",
@@ -656547,9 +656590,40 @@
     "description": "Téléchargez tout ce que nous détenons sur vous : profil, discussions, mémoires, compétences, crédits, parrainages, newsletter, adresses. Un fichier JSON et un résumé lisible.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Données complètes (JSON)",
@@ -1154906,9 +1154980,9 @@
   },
   {
     "toolName": "task-list",
-    "title": "Lister les tâches cron",
-    "titleShort": "Tâches cron",
-    "description": "Récupère la liste des tâches cron, avec filtres facultatifs",
+    "title": "Voir les tâches planifiées",
+    "titleShort": "Tâches planifiées",
+    "description": "Consultez les tâches planifiées et leurs horaires",
     "fields": {
       "usage": {
         "request": "data",
@@ -1157038,9 +1157112,9 @@
         "routeId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Alias du point d’accès",
-          "description": "Identifiant du gestionnaire : nom de tâche, alias d'endpoint ou 'cron-steps'",
-          "placeholder": "Saisir l'ID de route...",
+          "label": "Action à exécuter",
+          "description": "Recherchez une action par son nom ou son alias",
+          "placeholder": "Choisir une action",
           "columns": 12,
           "schema": {
             "def": {

@@ -20702,7 +20702,7 @@ const chunk1: EndpointMeta[] = [
     aliases: [],
     title: "Daftar email Anda",
     titleShort: "Pengaturan daftar email",
-    description: "Lihat pengaturan untuk menjaring pelanggan email",
+    description: "Lihat tempat orang bisa mendaftar ke daftar email Anda",
     icon: "settings",
     category: "leads",
     subCategory: "Management",
@@ -46144,6 +46144,7 @@ const chunk4: EndpointMeta[] = [
     subCategory: "",
     tags: ["Ekspor data"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           json: "{}",
@@ -46950,6 +46951,7 @@ const chunk4: EndpointMeta[] = [
               value: "enums.audience.humans",
             },
           ],
+          default: true,
         },
         {
           id: "all",
@@ -62144,9 +62146,9 @@ const chunk6: EndpointMeta[] = [
       "enums.userRole.admin",
     ],
     aliases: ["tasks", "cron-list", "cron-tasks"],
-    title: "Tampilkan daftar tugas cron",
-    titleShort: "Tugas cron",
-    description: "Ambil daftar tugas cron dengan filter opsional",
+    title: "Lihat tugas terjadwal",
+    titleShort: "Tugas terjadwal",
+    description: "Lihat tugas terjadwal dan waktu pelaksanaannya",
     icon: "clock",
     category: "devTools",
     subCategory: "tasksCron",

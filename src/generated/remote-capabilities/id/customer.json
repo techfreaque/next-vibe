@@ -194906,7 +194906,7 @@
     "toolName": "lead-magnet_config_GET",
     "title": "Daftar email Anda",
     "titleShort": "Pengaturan daftar email",
-    "description": "Lihat pengaturan untuk menjaring pelanggan email",
+    "description": "Lihat tempat orang bisa mendaftar ke daftar email Anda",
     "fields": {
       "usage": {
         "response": true
@@ -335366,9 +335366,40 @@
     "description": "Unduh semua data yang kami simpan tentang Anda, termasuk profil, obrolan, memori, skill, kredit, rujukan, buletin, dan alamat. Anda akan mendapat file JSON serta ringkasan yang mudah dibaca.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Data lengkap (JSON)",

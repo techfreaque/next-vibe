@@ -194933,8 +194933,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "Tu lista de correo",
-    "titleShort": "Config. LM",
-    "description": "Consulta la configuración actual de tu lead magnet",
+    "titleShort": "Ajustes de la lista de correo",
+    "description": "Consulta dónde pueden apuntarse a tu lista de correo",
     "fields": {
       "usage": {
         "response": true
@@ -335399,9 +335399,40 @@
     "description": "Descargue todo lo que tenemos sobre usted: perfil, chats, recuerdos, habilidades, créditos, referencias, newsletter, direcciones. JSON más un resumen legible.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Datos completos (JSON)",

@@ -194905,8 +194905,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "Deine E-Mail-Liste",
-    "titleShort": "LM-Konfiguration",
-    "description": "Deine aktuelle Lead-Magnet-Konfiguration abrufen",
+    "titleShort": "E-Mail-Liste einrichten",
+    "description": "Prüfe, wo sich Interessierte für deine E-Mail-Liste anmelden können",
     "fields": {
       "usage": {
         "response": true
@@ -335366,9 +335366,40 @@
     "description": "Lade alles herunter, was wir über dich speichern: Profil, Chats, Erinnerungen, Skills, Credits, Empfehlungen, Newsletter, Adressen. JSON plus lesbare Zusammenfassung.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Alle Daten (JSON)",

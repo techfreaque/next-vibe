@@ -194905,8 +194905,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "Tvoj zoznam odberateľov",
-    "titleShort": "Nastavenia zberu kontaktov",
-    "description": "Zobraz aktuálne nastavenia zberu kontaktov",
+    "titleShort": "Nastavenia zoznamu odberateľov",
+    "description": "Pozri si, kde sa ľudia môžu prihlásiť na odber e-mailov",
     "fields": {
       "usage": {
         "response": true
@@ -335348,9 +335348,40 @@
     "description": "Stiahni si všetky údaje, ktoré o tebe uchovávame: profil, čety, spomienky, zručnosti, kredity, odporúčania, odber noviniek a adresy. Dostaneš súbor JSON aj čitateľné zhrnutie.",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "Úplné údaje (JSON)",

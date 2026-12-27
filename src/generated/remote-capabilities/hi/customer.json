@@ -194900,8 +194900,8 @@
   {
     "toolName": "lead-magnet_config_GET",
     "title": "आपकी ईमेल लिस्ट",
-    "titleShort": "LM कॉन्फ़िग",
-    "description": "अपना मौजूदा लीड मैग्नेट कॉन्फ़िगरेशन देखें",
+    "titleShort": "ईमेल लिस्ट की सेटिंग",
+    "description": "देखें कि लोग आपकी ईमेल लिस्ट में कहाँ जुड़ सकते हैं",
     "fields": {
       "usage": {
         "response": true
@@ -335349,9 +335349,40 @@
     "description": "हमारे पास आपका जो भी डेटा है, डाउनलोड करें: प्रोफ़ाइल, चैट, मेमोरी, स्किल, क्रेडिट, रेफ़रल, न्यूज़लेटर, एड्रेस। JSON के साथ पढ़ने लायक सार भी।",
     "fields": {
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
+        "download": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "json": "json",
+                    "markdown": "markdown"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "json": "json",
+                  "markdown": "markdown"
+                },
+                "options": ["json", "markdown"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "json": {
           "type": "text",
           "label": "पूरा डेटा (JSON)",

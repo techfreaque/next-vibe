@@ -20724,8 +20724,8 @@ const chunk1: EndpointMeta[] = [
     ],
     aliases: [],
     title: "La tua lista email",
-    titleShort: "Config. LM",
-    description: "Visualizza la configurazione attuale del tuo lead magnet",
+    titleShort: "Impostazioni della lista email",
+    description: "Controlla dove ci si può iscrivere alla tua lista email",
     icon: "settings",
     category: "leads",
     subCategory: "Management",
@@ -46235,6 +46235,7 @@ const chunk4: EndpointMeta[] = [
     subCategory: "",
     tags: ["Esportazione dei dati"],
     examples: {
+      inputs: { default: {} },
       responses: {
         default: {
           json: "{}",
@@ -47042,6 +47043,7 @@ const chunk4: EndpointMeta[] = [
               value: "enums.audience.humans",
             },
           ],
+          default: true,
         },
         {
           id: "all",
@@ -62255,10 +62257,9 @@ const chunk6: EndpointMeta[] = [
       "enums.userRole.admin",
     ],
     aliases: ["tasks", "cron-list", "cron-tasks"],
-    title: "Elenco delle attività Cron",
-    titleShort: "Attività cron",
-    description:
-      "Recuperare un elenco di attività di cron con filtro opzionale",
+    title: "Mostra le attività pianificate",
+    titleShort: "Attività pianificate",
+    description: "Consulta le attività pianificate e i loro orari",
     icon: "clock",
     category: "devTools",
     subCategory: "tasksCron",
