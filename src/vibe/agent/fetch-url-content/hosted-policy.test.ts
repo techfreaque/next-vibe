@@ -3,6 +3,7 @@ import { coreEnv } from "next-vibe/core/env";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { VibeMode } from "next-vibe/env/env-util";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../chat/storage";
 import { agentEnv } from "../env";
@@ -133,6 +134,7 @@ describe("hosted provider routing", () => {
           logger,
           t,
           locale,
+          platform: Platform.CLI,
           toolExecutionContext: context,
           user: { isPublic: true, leadId: crypto.randomUUID(), roles: [] },
         }),

@@ -11,6 +11,7 @@ import { VibeMode } from "next-vibe/env/env-util";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { httpFailureSource } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../chat/storage";
 import { buildStorageFilePath } from "../chat/storage/storage-url";
@@ -115,6 +116,7 @@ it("directs Cortex and attachment links to account-scoped tools before fetching"
           saveTo: "/documents/copy.txt",
           logger,
           t,
+          platform: Platform.CLI,
           toolExecutionContext,
           user,
           locale: defaultLocale,
