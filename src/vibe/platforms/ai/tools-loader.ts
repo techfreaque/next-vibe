@@ -111,10 +111,11 @@ import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
 import { WEB_SEARCH_ALIAS } from "../../agent/web-search/constants";
 import {
   endpointToToolName,
+  getPreferredName,
   getPreferredToolName,
 } from "../../core/core-utils/path";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
-import { FieldUsage } from "../../core/definition/enums";
+import { FieldUsage, Methods } from "../../core/definition/enums";
 import { addFieldDescriptions } from "../../core/definition/field-descriptions";
 import {
   type CountryLanguage,
@@ -205,6 +206,75 @@ function selfTargetDetail(input: WidgetData | undefined): string {
     : "";
 }
 
+/** Every tool of this turn whose schema takes exactly these fields. */
+function toolsTakingFields(
+  offered: readonly CreateApiEndpointAny[],
+  input: Record<string, WidgetData>,
+  user: JwtPayloadType,
+): string[] {
+  const keys = Object.keys(input);
+  // prompt alone fits every generator, also those the catalog only names in
+  // prose, so it never points at one tool.
+  if (keys.length === 0 || (keys.length === 1 && keys[0] === "prompt")) {
+    return [];
+  }
+  const userRoles = filterUserPermissionRoles(user.roles);
+  return offered.flatMap((endpoint) => {
+    const name = getPreferredToolName(endpoint);
+    // Removing something must be named, never derived from an id alone.
+    if (name === EXECUTE_TOOL_ALIAS || endpoint.method === Methods.DELETE) {
+      return [];
+    }
+    const schema = generateInputSchema(endpoint, userRoles);
+    const required = toolInputToJsonSchema(schema).required ?? [];
+    return keys.every((key) => Object.hasOwn(schema.shape, key)) &&
+      // One optional field alone says too little about the tool.
+      (required.length > 0 || keys.length > 1) &&
+      schema.safeParse(input).success
+      ? [name]
+      : [];
+  });
+}
+
+/**
+ * A dispatch that names no tool, or the dispatcher itself, while its input
+ * holds a tool's fields. When exactly one tool offered in this turn takes
+ * those fields, that is the call; otherwise the candidates go into the
+ * refusal. Replaces one hand-written shape per incident: 60 calls in six days
+ * on prod had fields only one offered tool takes ({ title, description },
+ * { text, voiceId }, { url }), or fields the model had to choose for
+ * ({ query, maxResults }).
+ */
+function resolveOfferedTarget(
+  args: Record<string, WidgetData>,
+  offered: readonly CreateApiEndpointAny[],
+  user: JwtPayloadType,
+): { args: Record<string, WidgetData>; candidates: readonly string[] } {
+  const normalized = normalizeExecuteToolArgs(args);
+  const { toolName, input } = normalized;
+  if (
+    normalized["instanceId"] !== undefined ||
+    (typeof toolName === "string" &&
+      toolName.trim() !== "" &&
+      toolName !== EXECUTE_TOOL_ALIAS) ||
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    input instanceof Date ||
+    Object.hasOwn(input, "toolName") ||
+    Object.keys(normalized).some(
+      (key) => key !== "toolName" && key !== "input" && key !== "callbackMode",
+    )
+  ) {
+    return { args, candidates: [] };
+  }
+  const candidates = toolsTakingFields(offered, input, user);
+  const [only] = candidates;
+  return candidates.length === 1 && only !== undefined
+    ? { args: { ...normalized, toolName: only }, candidates }
+    : { args, candidates };
+}
+
 function yieldEventLoopTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
@@ -224,6 +294,8 @@ export function createToolFromEndpoint(
     toolExecutionContext: ToolExecutionContext;
     requiresConfirmation: boolean;
     routeModelArgs?: RouteModelArgs;
+    /** Local tools of this turn that execute-tool can run. */
+    offeredTargets?: readonly CreateApiEndpointAny[];
   },
 ): CoreTool {
   const translation = endpoint.scopedTranslation.scopedT(context.locale);
@@ -369,6 +441,11 @@ export function createToolFromEndpoint(
     }
     return unwrapped;
   };
+  // A relayed call names tools of the caller's catalog, not of this one.
+  const offeredTargets =
+    toolName === EXECUTE_TOOL_ALIAS && !context.routeModelArgs
+      ? (context.offeredTargets ?? [])
+      : [];
   const argumentSchema = rawToolArgumentSchema(
     schemaObj,
     zodSchemaWithTransforms,
@@ -465,14 +542,30 @@ export function createToolFromEndpoint(
       input,
       instanceId,
     } = context.routeModelArgs?.(normalized) ?? normalized;
+    const { candidates } = resolveOfferedTarget(
+      raw,
+      offeredTargets,
+      context.user,
+    );
+    const chooseTarget =
+      candidates.length > 1
+        ? `These fields fit ${candidates.join(", ")}. Set the outer toolName to the one you mean and send the same input. `
+        : "";
     if (typeof targetName !== "string") {
+      if (chooseTarget) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["toolName"],
+          message: chooseTarget.trim(),
+        });
+      }
       return;
     }
     if (targetName === EXECUTE_TOOL_ALIAS && !instanceId) {
       ctx.addIssue({
         code: "custom",
         path: ["toolName"],
-        message: `Nested execute-tool envelope is ambiguous. ${selfTargetDetail(input)}${EXECUTE_TOOL_ENVELOPE_HINT}`,
+        message: `Nested execute-tool envelope is ambiguous. ${chooseTarget || selfTargetDetail(input)}${EXECUTE_TOOL_ENVELOPE_HINT}`,
       });
       return;
     }
@@ -480,7 +573,7 @@ export function createToolFromEndpoint(
       // The receiving instance validates against its own deployed target.
       return;
     }
-    for (const message of await modelTargetIssues(
+    const targetIssues = await modelTargetIssues(
       targetName,
       input,
       context.user,
@@ -491,8 +584,29 @@ export function createToolFromEndpoint(
         platform: Platform.AI,
         toolExecutionContext: context.toolExecutionContext,
       },
-    )) {
+    );
+    for (const message of targetIssues) {
       ctx.addIssue({ code: "custom", path: ["input"], message });
+    }
+    // The fields of another tool under this name (glm-5.3 sent { path, find,
+    // replace } to rename-thread and { url } to web-search, prod 2026-12-26).
+    const fitting =
+      targetIssues.length > 0 &&
+      input &&
+      typeof input === "object" &&
+      !Array.isArray(input) &&
+      !(input instanceof Date)
+        ? toolsTakingFields(offeredTargets, input, context.user)
+        : [];
+    if (
+      fitting.length > 0 &&
+      !fitting.includes(getPreferredName(targetName))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["input"],
+        message: `These fields fit ${fitting.join(", ")}, not ${targetName}. Use that toolName if it is the one you mean.`,
+      });
     }
   });
   // Some provider adapters invoke execute directly. Validate those calls too,
@@ -500,7 +614,14 @@ export function createToolFromEndpoint(
   const validatedCalls = new WeakSet<Record<string, WidgetData>>();
   const inputSchema = jsonSchema<Record<string, WidgetData>>(jsonSchemaObject, {
     validate: async (value) => {
-      const result = await argumentSchema.safeParseAsync(value);
+      const record = z.record(z.string(), WidgetDataSchema).safeParse(value);
+      // The returned value is what the loop stores and the model reads back,
+      // so a call whose target was derived is recorded with its tool name.
+      const result = await argumentSchema.safeParseAsync(
+        record.success && offeredTargets.length > 0
+          ? resolveOfferedTarget(record.data, offeredTargets, context.user).args
+          : value,
+      );
       if (!result.success) {
         return { success: false, error: result.error };
       }
@@ -515,8 +636,13 @@ export function createToolFromEndpoint(
         ? `${description} ${dispatchHint}`
         : description,
     inputSchema,
-    execute: async (params, options) => {
-      if (!validatedCalls.delete(params)) {
+    execute: async (sentParams, options) => {
+      const validated = validatedCalls.delete(sentParams);
+      const params =
+        validated || offeredTargets.length === 0
+          ? sentParams
+          : resolveOfferedTarget(sentParams, offeredTargets, context.user).args;
+      if (!validated) {
         const checked = await argumentSchema.safeParseAsync(params);
         if (!checked.success) {
           const { scopedTranslation } = await import("./i18n");
@@ -952,7 +1078,7 @@ const AI_RUN_SKILL_REFERENCE_HINT =
 const AI_RUN_SESSION_NAME_HINT =
   "Use taskTitle for a readable label. Reusable sessions use the background folder and require a signed-in local conversation outside incognito. Omit name when you do not need a reusable session. Start a session name with a letter or digit and use letters, digits, hyphens and underscores.";
 const AI_RUN_FRESH_SESSION_HINT =
-  "Omit fresh for an unnamed run. An unnamed run already starts a new session. Use fresh only with a reusable session name.";
+  "fresh restarts a named session. A run without name always starts new.";
 const aiRunModelSourceSchema = z
   .object({
     skill: z.string().optional(),
@@ -974,7 +1100,7 @@ function aiRunSessionIssue(
 ): string | undefined {
   const session = aiRunSessionFields.safeParse(input).data;
   if (!session?.name) {
-    return session?.fresh ? AI_RUN_FRESH_SESSION_HINT : undefined;
+    return undefined;
   }
   if (!mayUseNamedAiRunSession(user.isPublic, context)) {
     return "Named ai-run sessions are unavailable in this conversation. Omit name and fresh for an unnamed run. Use taskTitle to label it.";
@@ -1192,6 +1318,32 @@ function explicitImageModelId(
       ? selection.manualModelId
       : undefined;
   return z.enum(ImageGenModelId).safeParse(requestedModel ?? manualModel).data;
+}
+
+/**
+ * Image models that refuse a reference, named up front: on prod 2026-12-20 to
+ * 12-26 five chat models picked chroma, z-image-base or lustify-v8 for an edit
+ * and learned the limit from the refusal (7WBoqfJX, pX4qwO0C, doF60WGK).
+ */
+export function textOnlyImageModelIds(
+  unavailableModelIds: ReadonlySet<string>,
+): string[] {
+  return Object.values(ImageGenModelId).filter(
+    (id) =>
+      !unavailableModelIds.has(id) && textOnlyImageModel(id) !== undefined,
+  );
+}
+
+/** Video models that cannot start from text alone (prod e-pqvneV, 42 calls). */
+export function imageOnlyVideoModelIds(
+  unavailableModelIds: ReadonlySet<string>,
+): string[] {
+  return Object.values(VideoGenModelId).filter(
+    (id) =>
+      !unavailableModelIds.has(id) &&
+      !isRetiredVideoModel(id) &&
+      videoGenModelRequiresImage(id),
+  );
 }
 
 /** A known image model whose routes only take a text prompt. */
@@ -1999,11 +2151,11 @@ function buildToolCatalog(
         ({ preferredName }) => preferredName === WEB_SEARCH_ALIAS,
       );
       lines.push(
-        "Only pass public external http:// or https:// URLs reachable from the internet. Never pass links to this app, relative paths, or private or local addresses (such as localhost or LAN IPs); use the matching app tool instead (such as cortex-read for Cortex files).",
+        "Pass a complete http:// or https:// URL reachable from the internet. Private and local addresses (such as localhost or LAN IPs) are unavailable. For Cortex files use cortex-read.",
         "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
         `Omit raw. url is required to read one page; add query only to filter that page.${hasWebSearch ? " To search without a URL, use web-search." : ""}`,
         "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",
-        "For a file stored in this chat, copy the complete URL returned for the file, including its file ID. Use the stored URL exactly as returned.",
+        "A file stored in this chat has a link that starts with /api/. Copy it exactly as returned, including its file ID, and add no domain to it.",
       );
       if (
         localEntries.some(
@@ -2144,13 +2296,14 @@ function buildToolCatalog(
       }
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       const shortPromptCaps = formatShortImagePromptLimits(unavailableModelIds);
+      const textOnlyModels = textOnlyImageModelIds(unavailableModelIds);
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         `Keep prompt concise and within the selected image model's character limit.${shortPromptCaps ? ` ${shortPromptCaps}` : ""} If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.`,
         "A refusal result or empty imageUrl means no image was created. Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image.",
         "Always copy the full URL, chat attachment path, or Cortex path verbatim into inputMediaUrl: a bare file name alone is not a link. Image editing accepts only one reference image in inputMediaUrl.",
-        "Before sending a reference image, verify the selected model accepts one. If it does not, ask the user to approve a compatible model before submitting the edit.",
-        "Each call submits a new generation request. Omit tryAgain and negativePrompt. Describe what to avoid in prompt.",
+        `${textOnlyModels.length > 0 ? `These image models take text only, so never send them inputMediaUrl: ${textOnlyModels.join(", ")}.` : "Some image models take text only."} If the model in use is one of them, ask the user to approve a compatible model before submitting the edit.`,
+        "Each call submits a new generation request. Omit tryAgain. Describe what to avoid in prompt.",
         "Set aspectRatio to a listed value when the user asks for a shape. Omit it to use the saved image setting. Omit scale and outputAspectRatio (outputAspectRatio is returned in the result). Image generation uses the selected model's supported output sizes.",
       );
       if (
@@ -2196,6 +2349,7 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === VIDEO_GEN_ALIAS) {
       const fieldPrefix = e.native ? "" : "input.";
+      const imageOnlyModels = imageOnlyVideoModelIds(unavailableModelIds);
       const startFrameVideoModel =
         selectedVideoModel && videoGenModelRequiresImage(selectedVideoModel.id)
           ? selectedVideoModel
@@ -2206,7 +2360,7 @@ function buildToolCatalog(
           : e.native
             ? 'Call generate_video directly with {"prompt":"A goldfinch takes off from a garden fence."}. Send its fields at the top level and omit input.'
             : 'Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}.',
-        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. Always copy the full URL, chat attachment path, or Cortex path verbatim into ${fieldPrefix}frameReferences[].url: a bare file name alone is not a link. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution unless the user requests a size. For an explicit model, check supportedResolutions in the models tool before setting resolution.`,
+        `Put the scene and motion in ${fieldPrefix}prompt, including when you start from an image. For image-to-video, include ${fieldPrefix}frameReferences as an array of objects with url and role. Use role "first" for the starting image. Always copy the full URL, chat attachment path, or Cortex path verbatim into ${fieldPrefix}frameReferences[].url: a bare file name alone is not a link. If you also set ${fieldPrefix}model, choose a model whose supportedFrameImages includes first_frame in the models tool. ${imageOnlyModels.length > 0 ? `These models only animate an image, so never set them without frameReferences: ${imageOnlyModels.join(", ")}. ` : ""}Send ${fieldPrefix}duration as a JSON number in seconds when the user asks for a length. It snaps to the nearest length the model supports. Set ${fieldPrefix}aspectRatio (for example "9:16" for a vertical clip) only when the user asks for a shape; it snaps to the nearest ratio the model supports. Omit resolution unless the user requests a size. For an explicit model, check supportedResolutions in the models tool before setting resolution.`,
       );
       if (selectedVideoModel?.supportedResolutions?.length) {
         lines.push(
@@ -2561,6 +2715,7 @@ export async function loadTools(params: {
       toolExecutionContext: params.toolExecutionContext,
       requiresConfirmation: false,
       routeModelArgs: params.routeModelArgs,
+      offeredTargets: enabledEndpoints,
     });
 
     const tools: ToolSet = {

@@ -2282,6 +2282,80 @@ describe("renameToolFieldAliases: generate_video frameReferences role synonyms (
   });
 });
 
+describe("renameToolFieldAliases: one meaning under another name (prod 2026-12-20..26)", () => {
+  const uuid = "3f0f7c2e-5a0b-4a57-9d0e-0f6f4b6f2a11";
+  const crop = { inputMediaUrl: "/uploads/a.png", cropWidth: 9, cropHeight: 9 };
+  it.each([
+    ["crop_image", { ...crop, cropX: 1, cropY: 2 }, { ...crop, x: 1, y: 2 }],
+    ["contact-form", { name: "A", body: "Hi" }, { name: "A", message: "Hi" }],
+    ["support-ticket", { id: "T-1" }, { ticketId: "T-1" }],
+    [
+      "describe_image",
+      { inputMediaUrl: "/uploads/a.png" },
+      { fileUrl: "/uploads/a.png" },
+    ],
+    [
+      "describe_audio",
+      { inputAudioUrl: "/uploads/a.mp3" },
+      { fileUrl: "/uploads/a.mp3" },
+    ],
+    [
+      "ai-run",
+      { prompt: "Sum", skill: "thea", fresh: true },
+      { prompt: "Sum", skill: "thea" },
+    ],
+    [
+      "generate_image",
+      { prompt: "A kite.", negativePrompt: "clouds, text" },
+      { prompt: "A kite.\nAvoid: clouds, text" },
+    ],
+    [
+      "generate_image",
+      { prompt: "A kite.", negativePrompt: "" },
+      { prompt: "A kite." },
+    ],
+    [
+      "text-to-speech",
+      { text: "Hi", customVoiceId: "kokoro-bella" },
+      { text: "Hi", voiceId: "kokoro-bella" },
+    ],
+    [
+      "extract_video_frame",
+      { videoUrl: "/uploads/a.mp4", position: "0:04.7" },
+      {
+        videoUrl: "/uploads/a.mp4",
+        position: "timestamp",
+        timestamp: "0:04.7",
+      },
+    ],
+  ])("%s", (toolName, input, expected) => {
+    expect(renameToolFieldAliases(toolName, null, input)).toEqual(expected);
+    // The same call inside the dispatcher.
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: expected,
+    });
+  });
+
+  it.each([
+    ["ai-run", { prompt: "Sum", name: "daily", fresh: true }],
+    ["contact-form", { body: "Hi", message: "Other" }],
+    ["text-to-speech", { text: "Hi", customVoiceId: uuid }],
+    [
+      "text-to-speech",
+      { text: "Hi", customVoiceId: "kokoro-bella", voiceId: "openai-nova" },
+    ],
+    ["extract_video_frame", { videoUrl: "/uploads/a.mp4", position: "last" }],
+    [
+      "extract_video_frame",
+      { videoUrl: "/uploads/a.mp4", position: "0:04", timestamp: "0:09" },
+    ],
+    ["generate_video", { prompt: "A kite.", negativePrompt: "clouds" }],
+  ])("%s keeps input that says something else", (toolName, input) => {
+    expect(renameToolFieldAliases(toolName, null, input)).toEqual(input);
+  });
+});
+
 describe("renameToolFieldAliases: cortex-edit replacement commentary", () => {
   it.each(["replace_note", "replace_hint"])("strips %s from a complete replacement", (field) => {
     expect(

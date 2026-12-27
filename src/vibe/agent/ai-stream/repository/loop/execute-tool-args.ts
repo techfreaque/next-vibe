@@ -78,6 +78,7 @@ import {
   FAVORITE_DELETE_ALIAS,
   FAVORITE_UPDATE_ALIAS,
 } from "next-vibe/agent/skills/favorites/constants";
+import { TEXT_TO_SPEECH_ALIAS } from "next-vibe/agent/text-to-speech/constants";
 import { VIDEO_AUDIO_MUX_ALIAS } from "next-vibe/agent/video-audio-mux/constants";
 import { VIDEO_FRAME_ALIAS } from "next-vibe/agent/video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
@@ -91,6 +92,10 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
 import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
+import { z } from "zod";
+
+import { CONTACT_FORM_ALIAS } from "@/contact/constants";
+import { SUPPORT_TICKET_ALIAS } from "@/contact/tickets/constants";
 
 import type { ToolCall } from "../../../chat/db";
 import {
@@ -1367,17 +1372,31 @@ const TOOL_FIELD_ALIASES: Readonly<
   },
   [CHAT_THREADS_ALIAS]: { pageSize: "limit" },
   [IMAGE_GEN_ALIAS]: ASPECT_RATIO_ALIASES,
-  [IMAGE_CROP_ALIAS]: ASPECT_RATIO_ALIASES,
+  // glm-5.3 prefixed the corner like the size fields next to it (prod
+  // 2026-12-24 TTOybQ_z: crop_image { cropX, cropY, cropWidth, cropHeight }).
+  [IMAGE_CROP_ALIAS]: { ...ASPECT_RATIO_ALIASES, cropX: "x", cropY: "y" },
+  // deepseek-1214 named the message text body (prod 2026-12-25 SY025u0C).
+  [CONTACT_FORM_ALIAS]: { body: "message" },
+  // The ticket's only id (prod 2026-12-23 OFQ55a32).
+  [SUPPORT_TICKET_ALIAS]: { id: "ticketId" },
   // The describe tools take one file, as fileUrl: venice-uncensored sent
   // describe_video { videoUrl } (prod 2026-12-19 C9zUL1si). The media-typed
   // name and a bare url can only mean that one field.
-  [DESCRIBE_IMAGE_ALIAS]: { imageUrl: "fileUrl", url: "fileUrl" },
+  [DESCRIBE_IMAGE_ALIAS]: {
+    imageUrl: "fileUrl",
+    inputMediaUrl: "fileUrl",
+    url: "fileUrl",
+  },
   [DESCRIBE_VIDEO_ALIAS]: {
     videoUrl: "fileUrl",
     inputVideoUrl: "fileUrl",
     url: "fileUrl",
   },
-  [DESCRIBE_AUDIO_ALIAS]: { audioUrl: "fileUrl", url: "fileUrl" },
+  [DESCRIBE_AUDIO_ALIAS]: {
+    audioUrl: "fileUrl",
+    inputAudioUrl: "fileUrl",
+    url: "fileUrl",
+  },
   // Frame extraction received the same source field used by video inspection.
   [VIDEO_FRAME_ALIAS]: { fileUrl: "videoUrl" },
   // The mux audio field is audioUrl, but its source video is inputVideoUrl.
@@ -1571,6 +1590,59 @@ export function renameToolFieldAliases(
     result["files"] === null
   ) {
     result = without(result, "files");
+  }
+  if (
+    [AI_RUN_ALIAS, "run-ai", "agent-run"].includes(toolName) &&
+    typeof result["fresh"] === "boolean" &&
+    (result["name"] === undefined ||
+      result["name"] === null ||
+      result["name"] === "")
+  ) {
+    // Without a session name every run starts new, so fresh changes nothing
+    // (kimi-k3, prod 2026-12-26 8RB0OdA0: { prompt, skill, fresh: true }).
+    result = without(result, "fresh");
+  }
+  const negativePrompt = result["negativePrompt"];
+  const imagePrompt = result["prompt"];
+  if (
+    (toolName === IMAGE_GEN_ALIAS ||
+      toolName.endsWith(`__${IMAGE_GEN_ALIAS}`)) &&
+    (schemaFields === null || !schemaFields.includes("negativePrompt")) &&
+    typeof imagePrompt === "string" &&
+    (typeof negativePrompt === "string" || negativePrompt === null)
+  ) {
+    // generate_video has this field and image generation has none, so models
+    // sent it here too and were refused (prod 2026-12-26 efLshwn8, 52 calls).
+    // No image route takes a separate field; the prompt carries the request.
+    const avoid = negativePrompt?.trim();
+    result = {
+      ...without(result, "negativePrompt"),
+      ...(avoid && { prompt: `${imagePrompt.trimEnd()}\nAvoid: ${avoid}` }),
+    };
+  }
+  const customVoiceId = result["customVoiceId"];
+  if (
+    toolName === TEXT_TO_SPEECH_ALIAS &&
+    typeof customVoiceId === "string" &&
+    !z.uuid().safeParse(customVoiceId).success &&
+    (result["voiceId"] === undefined || result["voiceId"] === customVoiceId)
+  ) {
+    // A cloned voice is always a UUID, so any other value names a catalog
+    // voice (qwen-4-35b, prod 2026-12-26 0SdzSTLG). voiceId validates it.
+    result = {
+      ...without(result, "customVoiceId"),
+      ...(customVoiceId.trim() && { voiceId: customVoiceId }),
+    };
+  }
+  const position = result["position"];
+  if (
+    toolName === VIDEO_FRAME_ALIAS &&
+    typeof position === "string" &&
+    /^(?:\d+:)*\d+(?:\.\d+)?$/u.test(position) &&
+    (result["timestamp"] === undefined || result["timestamp"] === position)
+  ) {
+    // A time in position (glm-5.3, prod 2026-12-24 nBj7UkPq: "0:04.7").
+    result = { ...result, position: "timestamp", timestamp: position };
   }
   const folderId = result["folderId"];
   if (

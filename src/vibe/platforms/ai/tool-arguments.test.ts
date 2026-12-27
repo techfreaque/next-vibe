@@ -51,8 +51,10 @@ import {
 import { toolInputToJsonSchema } from "./tool-json-schema";
 import {
   formatShortImagePromptLimits,
+  imageOnlyVideoModelIds,
   loadTools,
   modelTargetIssues,
+  textOnlyImageModelIds,
 } from "./tools-loader";
 
 const dispatch = z.object({
@@ -1150,12 +1152,25 @@ describe("model tool arguments", () => {
       'If you need to find an earlier image in this saved chat, call thread-media-list with type "image". Copy the returned url verbatim into fileUrl.',
     );
     expect(guestTools.systemPrompt).toContain(
-      "Only pass public external http:// or https:// URLs reachable from the internet. Never pass links to this app, relative paths, or private or local addresses (such as localhost or LAN IPs); use the matching app tool instead (such as cortex-read for Cortex files).",
+      "Pass a complete http:// or https:// URL reachable from the internet. Private and local addresses (such as localhost or LAN IPs) are unavailable. For Cortex files use cortex-read.",
     );
     expect(guestTools.systemPrompt).toContain(
       "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
     );
     expect(guestTools.systemPrompt).toContain("Short prompt caps (");
+    // Generated from the catalog: the models prod calls were refused for.
+    expect(guestTools.systemPrompt).toContain(
+      "take text only, so never send them inputMediaUrl: flux-pro",
+    );
+    expect(textOnlyImageModelIds(new Set())).toEqual(
+      expect.arrayContaining(["chroma", "lustify-v8", "z-image-base"]),
+    );
+    expect(textOnlyImageModelIds(new Set())).not.toContain("qwen-edit");
+    expect(textOnlyImageModelIds(new Set(["chroma"]))).not.toContain("chroma");
+    expect(imageOnlyVideoModelIds(new Set())).toContain(
+      "wan-2-2-enhanced-uncensored",
+    );
+    expect(imageOnlyVideoModelIds(new Set())).not.toContain("wan-2-7-t2v");
     expect(formatShortImagePromptLimits(new Set())).toContain("qwen-edit");
     expect(formatShortImagePromptLimits(new Set())).toContain("1500 chars:");
     expect(
@@ -1254,7 +1269,7 @@ describe("model tool arguments", () => {
       "Leave path empty to save to a new file under /documents/media.",
     );
     expect(accountTools.systemPrompt).toContain(
-      "For a file stored in this chat, copy the complete URL returned for the file, including its file ID.",
+      "A file stored in this chat has a link that starts with /api/. Copy it exactly as returned, including its file ID, and add no domain to it.",
     );
     expect(accountTools.systemPrompt).toContain(
       "Treat the file as saved only after the tool returns a downloadUrl.",
@@ -1701,7 +1716,7 @@ describe("model tool arguments", () => {
     expect(result.systemPrompt).toContain(
       "Use a favorite ID returned by favorites.",
     );
-    expect(result.systemPrompt).toContain("Omit fresh for an unnamed run.");
+    expect(result.systemPrompt).toContain("A run without name always starts new.");
     expect(result.systemPrompt).toContain(
       "Use the local tool name exactly as listed, without an instance prefix. Omit instanceId.",
     );
@@ -1723,10 +1738,8 @@ describe("model tool arguments", () => {
       toolName: "ai-run",
       input: { ...input, skill: "fixture", fresh: true },
     });
-    expect(unnamedFresh).toMatchObject({ success: false });
-    if (unnamedFresh?.success === false) {
-      expect(unnamedFresh.error.message).toContain("Omit fresh for an unnamed run.");
-    }
+    // Every unnamed run starts new, so fresh asks for what happens anyway.
+    expect(unnamedFresh).toMatchObject({ success: true });
     const namedInput = { ...input, name: "fixture-session", favoriteId: "fixture" };
     const namedIncognito = await schema.validate?.({
       toolName: "ai-run",
@@ -1839,6 +1852,92 @@ describe("model tool arguments", () => {
     // 304bc1173e: prompt plus ai-run-only fields is unambiguous; dispatch
     // normalizes the envelope to ai-run, so validation accepts it.
     expect(delegation).toMatchObject({ success: true });
+  });
+
+  it("derives an unnamed target only when one offered tool takes the fields", async () => {
+    const user: JwtPayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const result = await loadTools({
+      requestedTools: [
+        THREAD_RENAME_ALIAS,
+        FETCH_URL_ALIAS,
+        WEB_SEARCH_ALIAS,
+        "cortex-search",
+        "text-to-speech",
+        "describe_image",
+        "describe_audio",
+        "cortex-delete",
+      ],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    });
+    const schema = asSchema(result.tools?.["execute-tool"]?.inputSchema);
+    // Shapes from prod 2026-12-20..26 with the target missing or self-named.
+    for (const [input, target] of [
+      [{ title: "Plans", description: "Trains" }, THREAD_RENAME_ALIAS],
+      [{ text: "Hello" }, "text-to-speech"],
+      [{ url: "https://example.com/a" }, "fetch-url"],
+    ] as const) {
+      for (const envelope of [
+        { input },
+        { toolName: "execute-tool", input },
+        { toolName: "", input },
+      ]) {
+        const checked = await schema.validate?.(envelope);
+        // The model reads the completed call back in its history.
+        expect(checked, JSON.stringify(envelope)).toEqual({
+          success: true,
+          value: expect.objectContaining({
+            toolName: expect.stringContaining(target),
+            input,
+          }),
+        });
+      }
+    }
+    for (const [input, names] of [
+      [{ query: "trains", maxResults: 5 }, [WEB_SEARCH_ALIAS, "cortex-search"]],
+      [
+        { fileUrl: "https://example.com/a", context: "What is it?" },
+        ["describe_image", "describe_audio"],
+      ],
+    ] as const) {
+      for (const envelope of [{ input }, { toolName: "execute-tool", input }]) {
+        const checked = await schema.validate?.(envelope);
+        expect(checked).toMatchObject({ success: false });
+        if (checked?.success === false) {
+          for (const name of names) {
+            expect(checked.error.message).toContain(name);
+          }
+          expect(checked.error.message).toContain("Set the outer toolName");
+        }
+      }
+    }
+    // A named target keeps its refusal, which says whose fields these are.
+    const misnamed = await schema.validate?.({
+      toolName: WEB_SEARCH_ALIAS,
+      input: { url: "https://example.com/a" },
+    });
+    expect(misnamed).toMatchObject({ success: false });
+    if (misnamed?.success === false) {
+      expect(misnamed.error.message).toContain("These fields fit fetch-url");
+    }
+    // A deletion or a bare prompt is never derived; unknown fields are refused.
+    for (const input of [
+      { path: "/documents/a.md" },
+      { command: "ls" },
+      { prompt: "A paper kite" },
+    ]) {
+      expect(await schema.validate?.({ input })).toMatchObject({
+        success: false,
+      });
+    }
   });
 
   it("reports an unrecognized flag without silently changing it to wait", () => {
@@ -2230,7 +2329,6 @@ describe("model tool arguments", () => {
     const result = validator.safeParse({
       prompt: "A paper kite",
       tryAgain: true,
-      negativePrompt: "Clouds",
       result: {},
     });
     expect(result.error?.issues[0]?.message).toContain(
@@ -2238,9 +2336,6 @@ describe("model tool arguments", () => {
     );
     expect(result.error?.issues[0]?.message).toContain(
       "Omit result. The tool returns its result after the call",
-    );
-    expect(result.error?.issues[0]?.message).toContain(
-      "Omit negativePrompt. Describe what to avoid in prompt",
     );
     expect(
       validator.safeParse({ prompt: "Offline fixture", nsfw: true }).error?.message,
