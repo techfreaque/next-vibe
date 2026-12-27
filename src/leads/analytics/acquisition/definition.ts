@@ -89,6 +89,8 @@ const kpis = z.object({
   botLeads: kpiSchema,
   unknownLeads: kpiSchema,
   signups: kpiSchema,
+  /** Signups of automated waves, also counted in `signups`. */
+  automatedSignups: kpiSchema,
   firstChats: kpiSchema,
   payers: kpiSchema,
 });
@@ -113,6 +115,7 @@ const exampleResponse = {
     botLeads: { value: 640, previous: 410 },
     unknownLeads: { value: 12, previous: 9 },
     signups: { value: 38, previous: 31 },
+    automatedSignups: { value: 0, previous: 0 },
     firstChats: { value: 210, previous: 180 },
     payers: { value: 6, previous: 4 },
   },

@@ -107,7 +107,11 @@ export const translations: typeof enTranslations = {
     empty: "इस अवधि में कोई लीड नहीं।",
     emptyHint: "दूसरी तारीखें चुनें या कोई फ़िल्टर हटाएँ।",
     visitorToSignup: "विज़िटर से साइनअप",
-    visitorToSignupHint: "साइनअप को मानव विज़िट से विभाजित किया गया",
+    automatedSignups: "ऑटोमेटेड साइनअप",
+    automatedSignupsHint:
+      "साइनअप में शामिल। एक ही पुराने ब्राउज़र से एक घंटे में कई अकाउंट, पेज पर कोई गतिविधि नहीं",
+    bridgeWithoutAutomated: "इस तुलना में ऑटोमेटेड साइनअप शामिल नहीं हैं।",
+    visitorToSignupHint: "ऑटोमेटेड साइनअप छोड़कर बाकी साइनअप, मानव विज़िट से विभाजित",
     visitorToSignupNoVisits: "इस अवधि में कोई विज़िट दर्ज नहीं हुई",
     botsExcludedChip: "{{count}} बॉट विज़िट बाहर रखे गए",
     coverageUnknownChip:

@@ -88,7 +88,11 @@ export const translations = {
     empty: "No leads in this period.",
     emptyHint: "Try a different date range or remove a filter.",
     visitorToSignup: "Visitor to signup",
-    visitorToSignupHint: "Signups divided by human visits",
+    automatedSignups: "Automated signups",
+    automatedSignupsHint:
+      "Included in Signups. Many accounts within an hour from one outdated browser, without a single page event",
+    bridgeWithoutAutomated: "The bridge leaves out automated signups.",
+    visitorToSignupHint: "Signups without automated ones, divided by human visits",
     visitorToSignupNoVisits: "No visits recorded in this period",
     botsExcludedChip: "{{count}} bot visits excluded",
     coverageUnknownChip:

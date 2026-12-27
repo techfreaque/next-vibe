@@ -57,6 +57,7 @@ import type { QueryResultRow } from "pg";
 import { usdSql } from "@/payment/analytics/money-sql";
 import { PaymentStatus } from "@/payment/enum";
 
+import { automatedSignupsSql } from "../automated-signups-sql";
 import { isBotFamilySql, notBotFamilySql } from "../bot-sql";
 import {
   BotFamily,
@@ -105,6 +106,8 @@ export interface AcquisitionKpis {
   botLeads: Kpi;
   unknownLeads: Kpi;
   signups: Kpi;
+  /** Signups of automated waves, also counted in `signups`. */
+  automatedSignups: Kpi;
   firstChats: Kpi;
   payers: Kpi;
 }
@@ -119,12 +122,14 @@ interface AcquisitionTotals {
   botLeads: number;
   unknownLeads: number;
   signups: number;
+  automatedSignups: number;
   firstChats: number;
   payers: number;
   prevHumanLeads: number;
   prevBotLeads: number;
   prevUnknownLeads: number;
   prevSignups: number;
+  prevAutomatedSignups: number;
   prevFirstChats: number;
   prevPayers: number;
   visits: number;
@@ -294,6 +299,12 @@ export async function computeAcquisitionCore(
       ) visit
       GROUP BY GROUPING SETS ((current), (current, bucket_at))
     ),
+    automated AS MATERIALIZED (${sql.raw(
+      automatedSignupsSql(
+        `timestamp '${(win.previousFrom ?? win.from).toISOString()}'`,
+        `timestamp '${win.to.toISOString()}'`,
+      ),
+    )}),
     visit_totals AS (
       SELECT
         coalesce(sum(visits) FILTER (WHERE current), 0)::int AS visits,
@@ -321,12 +332,16 @@ export async function computeAcquisitionCore(
         count(*) FILTER (WHERE ${w(created)} AND ${isBot(sql`bot_family`)})::int AS "botLeads",
         count(*) FILTER (WHERE ${w(created)} AND bot_family = ${NO_UA})::int AS "unknownLeads",
         (SELECT count(*)::int FROM seg_users WHERE ${w(signed)}) AS signups,
+        (SELECT count(*)::int FROM seg_users JOIN automated USING (user_id)
+          WHERE ${w(signed)}) AS "automatedSignups",
         count(DISTINCT ${PERSON}) FILTER (WHERE ${w(chat)})::int AS "firstChats",
         (SELECT count(*)::int FROM seg_users WHERE ${w(paid)}) AS payers,
         count(*) FILTER (WHERE ${p(created)} AND bot_family = ${HUMAN})::int AS "prevHumanLeads",
         count(*) FILTER (WHERE ${p(created)} AND ${isBot(sql`bot_family`)})::int AS "prevBotLeads",
         count(*) FILTER (WHERE ${p(created)} AND bot_family = ${NO_UA})::int AS "prevUnknownLeads",
         (SELECT count(*)::int FROM seg_users WHERE ${p(signed)}) AS "prevSignups",
+        (SELECT count(*)::int FROM seg_users JOIN automated USING (user_id)
+          WHERE ${p(signed)}) AS "prevAutomatedSignups",
         count(DISTINCT ${PERSON}) FILTER (WHERE ${p(chat)})::int AS "prevFirstChats",
         (SELECT count(*)::int FROM seg_users WHERE ${p(paid)}) AS "prevPayers",
         ((SELECT visits FROM visit_totals) + (SELECT visits FROM crawler_visit_totals))::int AS visits,
@@ -427,6 +442,11 @@ export async function computeAcquisitionCore(
       signups: kpi(
         totals.signups + unlinked.current,
         totals.prevSignups + unlinked.previous,
+        win,
+      ),
+      automatedSignups: kpi(
+        totals.automatedSignups,
+        totals.prevAutomatedSignups,
         win,
       ),
       firstChats: kpi(totals.firstChats, totals.prevFirstChats, win),

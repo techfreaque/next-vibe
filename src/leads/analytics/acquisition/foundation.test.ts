@@ -17,6 +17,7 @@ const id = (n: number): string =>
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, email_verified boolean);
+    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, created_at timestamp);
     CREATE TABLE leads (
       id uuid PRIMARY KEY, created_at timestamp, country text, email text, business_name text,
       device_type text, browser text, os text, ip_address text, user_agent text,

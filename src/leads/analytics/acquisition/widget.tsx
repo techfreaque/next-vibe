@@ -548,16 +548,26 @@ export function AcquisitionReportWidget(): JSX.Element {
     visitCoverage === undefined ||
     visitCoverage.state === "ready" ||
     visitCoverage.state === "partial";
+  // Automated waves stay in the signup count and get a line of their own.
+  // Rates compare people with people.
+  const automatedSignups = kpis.automatedSignups.value;
+  const hasAutomatedSignups =
+    automatedSignups > 0 || (kpis.automatedSignups.previous ?? 0) > 0;
+  const peopleSignups = kpis.signups.value - automatedSignups;
+  const priorPeopleSignups =
+    typeof priorSignups === "number"
+      ? priorSignups - (kpis.automatedSignups.previous ?? 0)
+      : priorSignups;
   const currentConversionRate =
     visitsAvailable && kpis.humanVisits.value > 0
-      ? kpis.signups.value / kpis.humanVisits.value
+      ? peopleSignups / kpis.humanVisits.value
       : null;
   const priorConversionRate =
     comparableVisits &&
     typeof priorVisits === "number" &&
     priorVisits > 0 &&
-    typeof priorSignups === "number"
-      ? priorSignups / priorVisits
+    typeof priorPeopleSignups === "number"
+      ? priorPeopleSignups / priorVisits
       : null;
 
   const signedCount = new Intl.NumberFormat(stableIntlLocale(locale), {
@@ -622,8 +632,8 @@ export function AcquisitionReportWidget(): JSX.Element {
   const bridge = computeTrafficConversionBridge({
     currentVisits: kpis.humanVisits.value,
     priorVisits,
-    currentSignups: kpis.signups.value,
-    priorSignups,
+    currentSignups: peopleSignups,
+    priorSignups: priorPeopleSignups,
     comparableVisits,
   });
 
@@ -853,7 +863,7 @@ export function AcquisitionReportWidget(): JSX.Element {
 
   // 4 drillable KPI tiles (clean 2x2 on 390px, 4-up row on 1440px)
   const summary = (
-    <KpiGrid columns={4}>
+    <KpiGrid columns={hasAutomatedSignups ? 5 : 4}>
       <KpiTile
         wrapLabel
         label={metricLabel.visits}
@@ -890,6 +900,17 @@ export function AcquisitionReportWidget(): JSX.Element {
                 drill({ ...filters, ...stepInWindow(FunnelReach.SIGNED_UP) })
         }
       />
+      {hasAutomatedSignups ? (
+        <KpiTile
+          wrapLabel
+          label={t("widget.automatedSignups")}
+          value={automatedSignups}
+          previous={kpis.automatedSignups.previous}
+          invertDelta
+          hint={t("widget.automatedSignupsHint")}
+          locale={locale}
+        />
+      ) : null}
       <KpiTile
         wrapLabel
         label={metricLabel.payers}
@@ -1030,6 +1051,11 @@ export function AcquisitionReportWidget(): JSX.Element {
         <Span className="block text-xs text-muted-foreground">
           {t("widget.whySubtitle")}
         </Span>
+        {hasAutomatedSignups ? (
+          <Span className="block text-xs text-muted-foreground">
+            {t("widget.bridgeWithoutAutomated")}
+          </Span>
+        ) : null}
       </Div>
       <Div className="grid min-w-0 gap-5 lg:grid-cols-2">
         <Div className="flex min-w-0 flex-col gap-3 rounded-lg border bg-background/50 p-3.5">

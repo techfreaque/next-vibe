@@ -36,7 +36,7 @@ beforeAll(async () => {
       last_landing_path text, last_touch_at timestamp, last_source text, last_medium text,
       last_campaign text, last_referrer_host text, last_ref_code text
     );
-    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, linked_at timestamp);
+    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, linked_at timestamp, created_at timestamp);
     CREATE TABLE referral_codes (id uuid PRIMARY KEY, code text UNIQUE, owner_user_id uuid);
     CREATE TABLE user_referrals (referred_user_id uuid, referral_code_id uuid, created_at timestamp);
     CREATE TABLE lead_referrals (id uuid PRIMARY KEY, lead_id uuid, referral_code_id uuid, created_at timestamp);

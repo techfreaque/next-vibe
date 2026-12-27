@@ -107,7 +107,11 @@ export const translations: typeof enTranslations = {
     empty: "Keine Leads in diesem Zeitraum.",
     emptyHint: "Wähle einen anderen Zeitraum oder entferne einen Filter.",
     visitorToSignup: "Besucher zu Registrierung",
-    visitorToSignupHint: "Registrierungen geteilt durch menschliche Besuche",
+    automatedSignups: "Automatische Registrierungen",
+    automatedSignupsHint:
+      "In den Registrierungen enthalten. Viele Konten in einer Stunde mit demselben veralteten Browser, ohne jede Aktivität auf der Seite",
+    bridgeWithoutAutomated: "Automatische Registrierungen sind im Vergleich nicht enthalten.",
+    visitorToSignupHint: "Registrierungen ohne automatische, geteilt durch menschliche Besuche",
     visitorToSignupNoVisits: "Keine Besuche in diesem Zeitraum erfasst",
     botsExcludedChip: "{{count}} Bot-Besuche ausgeschlossen",
     coverageUnknownChip:

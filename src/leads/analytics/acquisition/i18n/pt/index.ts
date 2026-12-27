@@ -105,7 +105,11 @@ export const translations: typeof enTranslations = {
     empty: "Nenhum lead neste período.",
     emptyHint: "Tente outro intervalo de datas ou remova um filtro.",
     visitorToSignup: "Visitante para cadastro",
-    visitorToSignupHint: "Cadastros divididos por visitas humanas",
+    automatedSignups: "Cadastros automáticos",
+    automatedSignupsHint:
+      "Incluídos em Cadastros. Muitas contas em uma hora com o mesmo navegador desatualizado, sem nenhuma atividade na página",
+    bridgeWithoutAutomated: "A comparação não inclui cadastros automáticos.",
+    visitorToSignupHint: "Cadastros sem os automáticos, divididos por visitas humanas",
     visitorToSignupNoVisits: "Nenhuma visita registrada neste período",
     botsExcludedChip: "{{count}} visitas de bots excluídas",
     coverageUnknownChip:

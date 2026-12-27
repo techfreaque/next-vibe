@@ -8,6 +8,7 @@
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryoverRaw } from "@/credits/usage-filter";
 import { collectFinanceDigestLines } from "@/finance/digest";
+import { automatedSignupsSql } from "@/leads/analytics/automated-signups-sql";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 export type ReportRow = Record<string, string | number | null>;
@@ -87,15 +88,27 @@ const SECTION_SPECS: SectionSpec[] = [
   {
     key: "signups",
     title: "Signups",
-    tables: ["users"],
-    collect: async (run, since) => {
+    tables: ["users", "user_lead_links", "leads", "payment_transactions"],
+    collect: async (run, since, now) => {
       const [row] = await run.rows(
         `SELECT count(*) FILTER (WHERE created_at >= '{{since}}') AS new_users, count(*) AS total_users FROM users`,
+        since,
+      );
+      const [waves] = await run.rows(
+        `SELECT count(*) AS automated FROM (${automatedSignupsSql(
+          "timestamp '{{since}}'",
+          `timestamp '${now.toISOString()}'`,
+        )}) automated_signups`,
         since,
       );
       return [
         `New users: ${fmt(num(row, "new_users"))}`,
         `Total users: ${fmt(num(row, "total_users"))}`,
+        ...(num(waves, "automated") > 0
+          ? [
+              `Automated sign-ups: ${fmt(num(waves, "automated"))} (counted in new users)`,
+            ]
+          : []),
       ];
     },
   },

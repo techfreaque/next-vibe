@@ -109,7 +109,11 @@ export const translations: typeof enTranslations = {
     empty: "V tomto období nie sú žiadne kontakty.",
     emptyHint: "Vyberte iné obdobie alebo zrušte filter.",
     visitorToSignup: "Návštevy na registráciu",
-    visitorToSignupHint: "Registrácie delené ľudskými návštevami",
+    automatedSignups: "Automatické registrácie",
+    automatedSignupsHint:
+      "Zahrnuté v registráciách. Veľa účtov za hodinu z rovnakého zastaraného prehliadača, bez akejkoľvek aktivity na stránke",
+    bridgeWithoutAutomated: "Porovnanie nezahŕňa automatické registrácie.",
+    visitorToSignupHint: "Registrácie bez automatických, delené ľudskými návštevami",
     visitorToSignupNoVisits: "V tomto období neboli zaznamenané návštevy",
     botsExcludedChip: "Vylúčených {{count}} návštev botov",
     coverageUnknownChip:

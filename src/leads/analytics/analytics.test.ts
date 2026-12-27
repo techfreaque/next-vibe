@@ -70,7 +70,7 @@ beforeAll(async () => {
     CREATE TABLE payment_transactions (user_id uuid, amount numeric, currency text, status text, mode text DEFAULT 'enums.checkoutMode.subscription', created_at timestamp, metadata jsonb, provider_session_id text, provider_payment_intent_id text);
     CREATE TABLE credit_wallets (id uuid PRIMARY KEY, lead_id uuid, user_id uuid);
     CREATE TABLE credit_transactions (wallet_id uuid, type text, metadata jsonb, created_at timestamp);
-    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid);
+    CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, created_at timestamp);
     CREATE TABLE user_roles (user_id uuid, role text);
     CREATE TABLE signup_events (lead_id uuid, pending_id uuid, type text, occurred_at timestamp, dedupe_key text);
     CREATE TABLE pending_signups (id uuid PRIMARY KEY, lead_id uuid, expires_at timestamp);
@@ -1110,4 +1110,69 @@ test("primary browser languages last 30 days aggregate and regional tag filter",
     const parsed = acquisitionDef.GET.responseSchema.parse(report.data);
     expect(Array.isArray(parsed.browserLanguagesLast30Days)).toBe(true);
   }
+});
+
+test("an automated signup wave is counted on its own line", async () => {
+  const chrome = (major: number): string =>
+    `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
+  const signUp = async (
+    n: number,
+    at: string,
+    ua: string,
+    event = false,
+  ): Promise<void> => {
+    await pg.query(
+      `INSERT INTO users (id, created_at) VALUES ($1, $2::timestamp)`,
+      [id(n + 5000), at],
+    );
+    await pg.query(
+      `INSERT INTO leads (id, created_at, user_agent, accept_language, converted_user_id, signed_up_at, last_engagement_at)
+       VALUES ($1, $2::timestamp, $3, 'en', $4, $2::timestamp, $5::timestamp)`,
+      [id(n), at, ua, id(n + 5000), event ? at : null],
+    );
+    await pg.query(
+      `INSERT INTO user_lead_links (lead_id, user_id, link_reason, created_at)
+       VALUES ($1, $2, 'signup', $3::timestamp)`,
+      [id(n), id(n + 5000), at],
+    );
+  };
+  const minute = (m: number): string =>
+    `2027-02-10 12:${String(m).padStart(2, "0")}:00`;
+  // The week before: most people are on Chrome 160, one on a broken version.
+  for (let i = 0; i < 12; i++) {
+    await signUp(6000 + i, `2027-02-08 ${10 + i}:00:00`, chrome(160), true);
+  }
+  await signUp(6012, "2027-02-08 23:00:00", chrome(99_999_999_999), true);
+  // The wave: 12 accounts on Chrome 141. One paid, one more used the page.
+  for (let i = 0; i < 12; i++) {
+    await signUp(6100 + i, minute(i * 4), chrome(141));
+  }
+  await signUp(6112, minute(50), chrome(141), true);
+  await pg.query(
+    `INSERT INTO payment_transactions (user_id, amount, currency, status, created_at)
+     VALUES ($1, 8, 'USD', $2, $3::timestamp)`,
+    [id(11_100), PaymentStatus.SUCCEEDED, minute(55)],
+  );
+  // Strangers on the current version, and too few on another old one.
+  for (let i = 0; i < 12; i++) {
+    await signUp(6200 + i, minute(i * 4), chrome(160));
+  }
+  for (let i = 0; i < 9; i++) {
+    await signUp(6300 + i, minute(i * 4), chrome(150));
+  }
+
+  const { computeAcquisitionCore } = await import("./acquisition/repository");
+  const { kpis } = await computeAcquisitionCore(
+    resolveAnalyticsWindow(
+      {
+        range: AnalyticsRange.CUSTOM,
+        from: "2027-02-10",
+        to: "2027-02-10",
+      },
+      new Date("2027-02-12T00:00:00Z"),
+    ),
+    {},
+  );
+  expect(kpis.signups.value).toBe(34);
+  expect(kpis.automatedSignups).toEqual({ value: 11, previous: 0 });
 });

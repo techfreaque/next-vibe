@@ -42,6 +42,7 @@ const metricKeySchema = z.enum([
   "botLeads",
   "unknownLeads",
   "signups",
+  "automatedSignups",
   "firstChats",
   "payers",
 ]);
@@ -124,6 +125,13 @@ const metricGrains: Pick<
   {
     key: "signups",
     id: "acquisition.signups",
+    grain: "account",
+    timeBasis: "accountCreatedAt",
+    aggregation: "distinct",
+  },
+  {
+    key: "automatedSignups",
+    id: "acquisition.automated-signups",
     grain: "account",
     timeBasis: "accountCreatedAt",
     aggregation: "distinct",

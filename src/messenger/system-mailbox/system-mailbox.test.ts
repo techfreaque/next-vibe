@@ -465,12 +465,33 @@ describe("daily report composer", () => {
     expect(report.subject).toBe("[unbottled] Daily status 2026-11-07");
     expect(report.body).toContain("SIGNUPS");
     expect(report.body).toContain("New users: 4");
+    expect(report.body).not.toContain("Automated sign-ups");
     expect(report.body).toContain("Credits spent: 12.5");
     expect(report.body).toContain("Distinct errors: 2 (7 occurrences)");
     expect(report.body).toContain("SKIPPED");
     expect(report.skippedKeys).toEqual(["funnel", "incidents"]);
     expect(report.sectionKeys).toContain("signups");
     expect(report.body).not.toContain("<");
+  });
+
+  it("names automated sign-ups on a line of their own", async () => {
+    const data = await collectReportData(
+      runner(
+        {
+          automated_signups: [{ automated: "3" }],
+          "FROM users": [{ new_users: "4", total_users: "120" }],
+        },
+        [],
+      ),
+      {
+        now: new Date("2026-11-07T06:00:00Z"),
+        windowHours: 24,
+        instance: "unbottled",
+      },
+    );
+    expect(composeReport(data).body).toContain(
+      "Automated sign-ups: 3 (counted in new users)",
+    );
   });
 
   it("skips a section whose query throws instead of failing the report", async () => {
