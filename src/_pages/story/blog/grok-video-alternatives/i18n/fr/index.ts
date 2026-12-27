@@ -98,19 +98,19 @@ export const translations: typeof enTranslations = {
   },
   wan: {
     title: "Wan 3.0 est-il non censuré ?",
-    intro: "Non. Trois faits l'expliquent.",
+    intro: "Le modèle standard non, {{wan30Uncensored}} oui. Les faits :",
     weights:
       "Wan 3.0 n'existe que via API. Alibaba le propose dans Model Studio sous les noms wan3.0-video et wan3.0-video-prime : de 2 à 30 secondes, jusqu'en 1080p, avec son.",
     open: "Aucun poids de Wan 3.0 n'est téléchargeable. Le GitHub Wan-Video d'Alibaba ne compte aucun dépôt Wan 3.0 au {{date}}. Le modèle de génération Wan ouvert le plus récent y est Wan 2.2, sous licence Apache 2.0.",
-    here: "Wan 3.0 tourne ici via une route hébergée, jusqu'à {{wanMax}} secondes, avec première et dernière image et son. Comme tous nos modèles vidéo, il passe par la modération de son fournisseur.",
+    here: "Wan 3.0 tourne ici via une route hébergée, jusqu'à {{wanMax}} secondes, avec première et dernière image et son.",
     callout:
-      "Non censuré sur {{appName}} désigne les modèles de chat et d'image. La vidéo tourne sur des modèles grand public avec les filtres de leurs fournisseurs, Wan 3.0 compris. Seuls des poids ouverts sur votre propre matériel échappent à la modération d'un hébergeur.",
+      "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Les limites, sans détour",
     intro: "À savoir avant de dépenser des crédits.",
     filters:
-      "Chaque modèle vidéo ici vient d'un labo grand public et passe par la modération de son fournisseur. Contenus sexuels explicites, personnalités publiques réelles, mineurs et violence crue peuvent être refusés en amont. Une tâche échouée ne coûte rien.",
+      "La plupart des modèles vidéo viennent de grands labos et passent par la modération de leur fournisseur. Contenu sexuel explicite, vraies personnalités publiques, mineurs ou violence peuvent y être refusés. {{videoRefusals}}",
     reference:
       "Les fichiers de référence doivent être accessibles au fournisseur. Un lien vers une page web ou un hébergeur bloqué échoue.",
     time: "Un clip prend d'environ une minute à plusieurs minutes.",
@@ -133,7 +133,7 @@ export const translations: typeof enTranslations = {
     },
     wan: {
       q: "Wan 3.0 est-il non censuré ?",
-      a: "Non. Wan 3.0 est un modèle d'API hébergé par Alibaba, sans poids publics. Tous les hébergeurs le font tourner avec modération, nous compris. Non censuré sur {{appName}} désigne les modèles de chat et d'image.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     local: {
       q: "Puis-je faire tourner Wan 3.0 en local ?",

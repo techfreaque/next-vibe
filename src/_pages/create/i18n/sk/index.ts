@@ -202,7 +202,8 @@ export const translations: typeof enTranslations = {
       colInput: "Vstup",
       colCost: "Cena",
       imageRequired: "Vyžaduje obrázok",
-      textOrImage: "Textové zadanie",
+      textOnly: "Textové zadanie",
+      textOrImage: "Text alebo obrázok",
     },
     links: {
       abliterated: "Abliterované modely online: vyskúšaj ich v prehliadači",
@@ -234,14 +235,14 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Je tu generátor videa AI bez cenzúry?",
-      lead: "Áno, pokiaľ ide o nahotu a zmyselné scény. Seedance 2.5 Uncensored a jeho rýchlejšia verzia Flash ukážu to, čo bežné video modely odmietnu, po jednorazovom potvrdení, že máte 18 rokov. Explicitný sex stále vychádza zjemnený. Všetky ostatné video modely bežia za filtrami svojich vývojárov a poskytovateľov. Video stojí od {{cheapestPrice}} za sekundu s {{cheapestName}}, bez nášho vodoznaku. Na úplne explicitný obsah z rovnakého zostatku použite obrázkové modely bez cenzúry alebo chat bez cenzúry: abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+      lead: "Áno. {{videoTiers}} Všetky ostatné video modely bežia za filtrami svojich vývojárov a poskytovateľov. Video stojí od {{cheapestPrice}} za sekundu s {{cheapestName}}, bez cenzúry od {{uncensoredPrice}} s {{uncensoredName}}, bez nášho vodoznaku. Z rovnakého zostatku idú aj obrázky bez cenzúry a chat bez cenzúry: abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
       tableTitle: "Porovnanie všetkých {{modelCount}} dostupných video modelov",
       guideLink:
         "Kompletné porovnanie generátorov videa AI: dĺžka klipu, zvuk a snímky",
       faq: {
         uncensored: {
           q: "Je na {{appName}} necenzurovaný generátor videa AI?",
-          a: "Áno. Seedance 2.5 Uncensored a Seedance 2.5 Flash Uncensored ukážu nahotu a zmyselné scény po jednorazovom potvrdení, že máte 18 rokov. Explicitný sex vychádza zjemnený. Každý iný video model beží za filtrami svojho poskytovateľa.",
+          a: "Áno. {{videoTiers}} Každý iný video model beží za filtrami svojho poskytovateľa.",
         },
         free: {
           q: "Môžem vyskúšať generovanie videa AI bez účtu?",

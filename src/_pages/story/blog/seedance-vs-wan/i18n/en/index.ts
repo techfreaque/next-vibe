@@ -123,15 +123,15 @@ export const translations = {
     openrouter:
       "OpenRouter (Seedance 2.5 via ByteDance Seed, Wan 3.0 via Alibaba): its terms require you to follow the model and provider terms, and allow it to screen inputs.",
     venice:
-      "Venice.ai (our route for Seedance 2.5 Flash): its public model list flags its own Wan 3.0 variants as uncensored but not its Seedance variants. We do not route Wan 3.0 through Venice, so that flag does not apply on {{appName}}.",
+      "Venice.ai (our route for Seedance 2.5 Flash): its public model list flags its own Wan 3.0 variants as uncensored but not its Seedance variants. {{appName}} offers that Wan version separately, as {{wan30Uncensored}}.",
     takeaway:
-      "Uncensored output on {{appName}} today means the uncensored chat models and the dedicated uncensored image models. Explicit video is not on offer.",
+      "{{videoTiers}}",
     lustifyLink: "Lustify v8 guide: uncensored photoreal images",
   },
   limits: {
     title: "The limits, straight",
     intro: "Know the edges before you spend.",
-    chat: "In chat, length, resolution and aspect ratio stay at defaults ({{chatSeconds}} seconds). The video generator page sets all of them.",
+    chat: "{{chatSettings}}",
     time: "A clip takes about a minute up to several minutes. A timeout costs nothing.",
     stitch:
       "One clip per request. Longer films are cut by you, in your editor.",
@@ -146,7 +146,7 @@ export const translations = {
     },
     uncensored: {
       q: "Is Seedance 2.5 or Wan 3.0 uncensored?",
-      a: "Not on {{appName}}. All {{count}} routes sit in our Open tier with their providers' filters. Venice.ai flags its own Wan 3.0 variants as uncensored, but {{appName}} does not run Wan 3.0 through Venice.",
+      a: "Not the {{count}} compared here: they sit in our Open tier with their providers' filters. The uncensored versions are models of their own. {{videoTiers}}",
     },
     flash: {
       q: "What is the difference between Seedance 2.5 and Seedance 2.5 Flash?",
@@ -154,7 +154,7 @@ export const translations = {
     },
     length: {
       q: "Which one makes the longest clips?",
-      a: "All three reach {{longest}} seconds per clip on our routes. Set the length on the video generator page; chat asks for {{chatSeconds}} seconds.",
+      a: "All three reach {{longest}} seconds per clip on our routes. {{chatLength}}",
     },
     artist: {
       q: "Can I use the clips commercially?",

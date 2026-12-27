@@ -95,19 +95,19 @@ export const translations: typeof enTranslations = {
   },
   wan: {
     title: "Je Wan 3.0 bez cenzúry?",
-    intro: "Nie. Prečo, vysvetľujú tri fakty.",
+    intro: "Bežný model nie, {{wan30Uncensored}} áno. Fakty:",
     weights:
       "Wan 3.0 je dostupný iba cez API. Alibaba ho ponúka v Model Studio ako wan3.0-video a wan3.0-video-prime: 2 až 30 sekúnd, do 1080p, so zvukom.",
     open: "Váhy Wan 3.0 sa nedajú stiahnuť. Alibabin GitHub Wan-Video k {{date}} nemá repozitár Wan 3.0. Najnovší otvorený generačný model Wan je tam Wan 2.2 pod licenciou Apache 2.0.",
-    here: "Wan 3.0 tu beží cez hostovanú trasu, do {{wanMax}} sekúnd, s prvým aj posledným záberom a zvukom. Ako každý video model u nás je za moderáciou svojho poskytovateľa.",
+    here: "Wan 3.0 tu beží cez hostovanú trasu, do {{wanMax}} sekúnd, s prvým aj posledným záberom a zvukom.",
     callout:
-      "Bez cenzúry na {{appName}} znamená chatové a obrázkové modely. Video beží na mainstreamových modeloch s filtrami ich poskytovateľov, vrátane Wan 3.0. Bez moderácie hostiteľa bežia iba otvorené váhy na vlastnom hardvéri.",
+      "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Obmedzenia na rovinu",
     intro: "Dobré vedieť, kým minete kredity.",
     filters:
-      "Každý video model tu pochádza z mainstreamového laboratória a beží za moderáciou svojho poskytovateľa. Explicitný sexuálny obsah, skutočné verejné osobnosti, maloletí a krvavé násilie môžu byť odmietnuté ešte pred vami. Neúspešná úloha nič nestojí.",
+      "Väčšina video modelov pochádza od veľkých vývojárov a beží za moderovaním svojho poskytovateľa. Explicitný sexuálny obsah, skutočné verejné osobnosti, maloletí či násilie môžu byť odmietnuté už u poskytovateľa. {{videoRefusals}}",
     reference:
       "Referenčné súbory musia byť pre poskytovateľa dostupné. Odkaz na webovú stránku alebo zablokovaný server zlyhá.",
     time: "Klip trvá približne minútu až niekoľko minút.",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     },
     wan: {
       q: "Je Wan 3.0 bez cenzúry?",
-      a: "Nie. Wan 3.0 je hostovaný API model od Alibaby bez verejných váh. Každý poskytovateľ ho prevádzkuje s moderáciou, my tiež. Bez cenzúry na {{appName}} znamená chatové a obrázkové modely.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     local: {
       q: "Môžem spustiť Wan 3.0 lokálne?",

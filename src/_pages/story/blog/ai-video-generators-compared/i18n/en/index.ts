@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Best AI Video Generators (2026): Kling, Seedance, Veo, Wan",
     description:
-      "Compare {{modelCount}} live AI video generators: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 and Wan 3.0. Real per-clip prices, audio and no watermark.",
+      "Compare {{modelCount}} live AI video generators: {{kling}}, {{seedance25}}, {{veo}} and {{wan30Uncensored}}. Real per-clip prices, audio and no watermark.",
     category: "Model Comparison",
     imageAlt: "{{appName}}: AI video generators compared side by side",
     keywords:
@@ -14,10 +14,10 @@ export const translations = {
     readTime: "10 min read",
     title: "Best AI video generators compared: {{modelCount}} live models",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine and Gemini Omni. Honest filter status, live price per second, clip lengths, frame control and sound.",
+      "Kling vs Seedance, Veo, Wan, Hailuo, Grok Imagine and Gemini Omni. Honest filter status, live price per second, clip lengths, frame control and sound.",
   },
   intro: {
-    lead: "{{appName}} runs two uncensored video models, Seedance 2.5 Uncensored and Seedance 2.5 Flash Uncensored. After a one-time 18+ confirmation they render nudity and sensual scenes; explicit sex acts still come out softened. The other video models from {{labCount}} labs sit in our Open tier behind their providers' filters. {{modelCount}} video models in total, clips from {{cheapestClipPrice}}, no watermark from us. For fully explicit generation on the same balance, we run {{uncensoredImageCount}} uncensored image models and {{uncensoredChatCount}} uncensored chat models, including abliterated builds and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+    lead: "{{appName}} runs uncensored video models next to the big labs' ones. {{videoTiers}} The other video models from {{labCount}} labs sit in our Open tier behind their providers' filters. {{modelCount}} video models in total, clips from {{cheapestClipPrice}}, no watermark from us. The same balance also covers {{uncensoredImageCount}} uncensored image models and {{uncensoredChatCount}} uncensored chat models, including abliterated builds and UncensoredLM, trained on books and documents banned from the mainstream internet.",
     p2: "Below: every live video model side by side from our registry (inputs, frame control, length, resolution, audio and real price per second), picks per job, head-to-heads, how to make a clip from a chat or the video generator page, and the honest limits.",
   },
   table: {
@@ -66,7 +66,7 @@ export const translations = {
     },
     long: {
       title: "Longest clips: one continuous take",
-      body: "Up to {{longestSeconds}} seconds in a single clip. Fewer cuts, fewer stitched seams. Set the length on the video generator page; a chat request asks for {{seconds}} seconds.",
+      body: "Up to {{longestSeconds}} seconds in a single clip. Fewer cuts, fewer stitched seams. {{chatLength}}",
     },
     frames: {
       title: "Start and end frame control",
@@ -84,7 +84,7 @@ export const translations = {
   versus: {
     title: "Head to head: the match-ups people search for",
     intro:
-      "Four comparisons that come up again and again. What each model is built for, and when to pick which.",
+      "The comparisons that come up again and again. What each model is built for, and when to pick which.",
     pairTitle: "{{a}} vs {{b}}",
     klingSeedance:
       "{{a}} is the value pick of the Kling 3 line: lively, convincing motion, native audio, first and last frame, clips up to {{aMax}} seconds. The catch: 720p is the ceiling. {{b}} reaches up to 4K and takes reference input that keeps recurring characters consistent across shots. Per second: {{aRate}} credits for {{a}}, {{bRate}} for {{b}}. Drafts and social clips: {{a}}. Story shots with the same character scene after scene: {{b}}.",
@@ -112,7 +112,7 @@ export const translations = {
       },
       image: {
         title: "Attach an image to animate it",
-        body: "Drop in a picture and it becomes the opening frame. That is image to video. If your model can't take images, the job moves to that model's image route, or to the cheapest model that takes one.",
+        body: "Drop in a picture and it becomes the opening frame. That is image to video. A model that takes no image says so before anything is charged and names the ones that do.",
       },
       lastFrame: {
         title: "Pin the last frame",
@@ -124,7 +124,7 @@ export const translations = {
       },
     },
     toolPage:
-      "One trade-off. In chat the AI can't set length, resolution or aspect ratio: every chat clip asks for {{seconds}} seconds at the model's default resolution. Need full control? The video generator page sets model, duration, aspect ratio, resolution, first and last frame, and a negative prompt.",
+      "{{chatSettings}}",
     toolLink: "Open the video generator",
   },
   pricing: {
@@ -140,7 +140,7 @@ export const translations = {
     resolution:
       "Higher resolution costs more per second on models that price by resolution. The table lists those rates.",
     failed:
-      "Credits come off only after a clip is delivered. Failed job, refused prompt, timeout: you pay nothing.",
+      "Credits come off only after a clip is delivered. A failed job or a timeout costs nothing. {{videoRefusals}}",
     reported:
       "Routes served through OpenRouter bill the provider's actual reported cost plus the markup, so the final charge can land slightly off the table.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
@@ -152,7 +152,7 @@ export const translations = {
     intro: "{{appName}} stamps nothing on your clip. You get the raw file.",
     ours: "No watermark, no logo, no overlay from us. You download the video exactly as the model delivered it.",
     provenance:
-      "Some labs embed invisible provenance marks or metadata themselves. Google puts SynthID into the output of its video models. OpenAI attaches C2PA metadata to Sora clips. Those come from the lab, not from us.",
+      "Some labs embed invisible provenance marks or metadata themselves. Google puts SynthID into the output of its video models. Those come from the lab, not from us.",
     storage:
       "Every clip saves to your own storage. In incognito chats it stays owned by your browser session.",
   },
@@ -163,14 +163,12 @@ export const translations = {
     time: "A clip takes about a minute up to several minutes. Long jobs can time out, and a timeout costs nothing.",
     cost: "Video is the most expensive media type on {{appName}}. Draft on a cheap model, render the keeper on a premium one.",
     filters:
-      "Most video models here come from mainstream labs and run behind their provider's moderation. Explicit sexual content, real public figures, minors or gore can be refused upstream. That refusal is the provider's, not ours, and it costs you nothing. The two Seedance 2.5 Uncensored models drop the nudity filter, though ByteDance's output check can still stop a clip, also at no cost.",
-    chatControls:
-      "In chat, length, resolution and aspect ratio stay at their defaults. The video generator page unlocks all of them.",
+      "Most video models here come from mainstream labs and run behind their provider's moderation. Explicit sexual content, real public figures, minors or gore can be refused upstream. {{videoRefusals}} On {{softenedVideos}}, the provider's output check can still stop a clip.",
     snap: "Each model supports its own set of lengths. A request snaps to the nearest one, so some chat clips run a little shorter or longer than {{seconds}} seconds.",
     legacy:
       "{{legacyCount}} older models are left out of this table. They still sit in the full model list.",
     callout:
-      "Our uncensored video models are Seedance 2.5 Uncensored and its Flash version: nudity and sensual scenes yes, explicit sex acts softened. Every other video model runs behind its provider's filters.",
+      "{{videoTiers}} Every other video model runs behind its provider's filters.",
   },
   others: {
     title: "Also on the market: Overchat AI",
@@ -190,19 +188,19 @@ export const translations = {
     title: "FAQ",
     best: {
       q: "What is the best AI video generator?",
-      a: "The one that fits the shot. Cinematic realism with sound: Veo 3.1. Long continuous takes: Wan 3.0 or Seedance 2.5. Consistent characters across scenes: Seedance 2.0. Cheap drafts: {{cheapestName}}. A talking person from one photo: Omnihuman 1.5. All {{modelCount}} run on one {{appName}} balance, so you can switch per clip.",
+      a: "The one that fits the shot. Cinematic realism with sound: {{veo}}. Long continuous takes: {{longestName}}, up to {{longestSeconds}} seconds. Adult scenes: {{explicitVideos}}. Cheap drafts: {{cheapestName}}. A talking person from one photo: {{omnihuman}}. All {{modelCount}} run on one {{appName}} balance, so you can switch per clip.",
     },
     klingVsSeedance: {
       q: "Kling vs Seedance: which is better?",
-      a: "Different jobs. Kling 3.0 Std is the value pick: lively motion, native audio, frame control, capped at 720p. Seedance 2.0 costs more per second and goes up to 4K, with reference input that keeps a character consistent from shot to shot. Draft on Kling, finish story shots on Seedance.",
+      a: "Different jobs, so compare the facts. {{kling}}: {{klingFacts}}. {{seedance}}: {{seedanceFacts}}. Draft on the cheaper one, then render with the one whose controls your shot needs.",
     },
     imageToVideo: {
       q: "How do I turn an image into a video with AI?",
-      a: "Attach the image in any chat and describe the motion. It becomes the opening frame. {{i2vCount}} of {{modelCount}} models take an image directly; if yours doesn't, the job moves to an image-capable route. Add a second image as the last frame on models that support it.",
+      a: "Attach the image in any chat and describe the motion. It becomes the opening frame. {{i2vCount}} of {{modelCount}} models take an image. If yours doesn't, the request is refused before any charge. Add a second image as the last frame on models that support it.",
     },
     watermark: {
       q: "Is there an AI video generator without a watermark?",
-      a: "Yes. {{appName}} adds no watermark, logo or overlay. You download the raw file. Some labs embed invisible marks on their own: Google's SynthID on its video models, C2PA metadata on OpenAI's Sora clips.",
+      a: "Yes. {{appName}} adds no watermark, logo or overlay. You download the raw file. Some labs embed invisible marks on their own: Google's SynthID on its video models.",
     },
     cost: {
       q: "How much does AI video generation cost?",
@@ -214,11 +212,11 @@ export const translations = {
     },
     length: {
       q: "How long can an AI video be?",
-      a: "Up to {{longestSeconds}} seconds in one clip, on {{longestName}}. Most models stop well before that. A chat request asks for {{seconds}} seconds; set a longer duration on the video generator page.",
+      a: "Up to {{longestSeconds}} seconds in one clip, on {{longestName}}. Most models stop well before that. {{chatLength}}",
     },
     uncensored: {
       q: "Is there an uncensored AI video generator?",
-      a: "Yes, for nudity and sensual scenes: Seedance 2.5 Uncensored and Seedance 2.5 Flash Uncensored, after a one-time 18+ confirmation. Explicit sex acts come out softened, and we won't pretend otherwise. The other video models sit in our Open tier behind their providers' filters. For fully explicit work, use our {{uncensoredImageCount}} uncensored image models or {{uncensoredChatCount}} uncensored chat models (abliterated builds plus UncensoredLM).",
+      a: "Yes. {{videoTiers}} {{wanSpecs}} Every other video model runs behind its provider's filters.",
     },
     imageLink: "Uncensored AI image generator: live models and prices",
     abliteratedLink: "Abliterated models online: try them in your browser",

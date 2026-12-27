@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "I modelli aperti e mainstream passano dalla moderazione dei rispettivi provider. Se uno rifiuta, non costa nulla. Passa a un modello senza censura invece di riformulare.",
     video:
-      "Il video è un'altra storia. Tutti i modelli video qui vengono da laboratori mainstream, con i filtri dei rispettivi provider. Il senza censura si ferma alle immagini statiche.",
+      "Il video ha i suoi modelli senza censura. {{videoTiers}}",
     law: "Senza censura significa senza rete di sicurezza. Quello che crei e pubblichi è responsabilità tua, e la legge del paese in cui vivi vale comunque. Le immagini sessuali di minori sono illegali ovunque. In molti paesi lo sono anche le immagini sessuali di una persona reale create senza il suo consenso.",
     callout:
       "Gli adulti decidono cosa guardare. Noi ti diamo gli strumenti e i fatti, non una predica.",

@@ -99,19 +99,19 @@ export const translations: typeof enTranslations = {
   },
   wan: {
     title: "Apakah Wan 3.0 tanpa sensor?",
-    intro: "Tidak. Ini alasannya, dalam tiga fakta.",
+    intro: "Model standar tidak, {{wan30Uncensored}} ya. Faktanya:",
     weights:
       "Wan 3.0 hanya tersedia lewat API. Alibaba menyediakannya di Model Studio sebagai wan3.0-video dan wan3.0-video-prime: 2 sampai 30 detik, hingga 1080p, dengan audio.",
     open: "Tidak ada bobot Wan 3.0 yang bisa diunduh. GitHub Wan-Video milik Alibaba tidak punya repositori Wan 3.0 per {{date}}. Model generasi Wan terbaru dengan bobot terbuka di sana adalah Wan 2.2, berlisensi Apache 2.0.",
-    here: "Wan 3.0 berjalan di sini lewat rute hosted, hingga {{wanMax}} detik, dengan frame pertama dan terakhir serta audio. Seperti semua model video di sini, model ini berada di balik moderasi penyedianya.",
+    here: "Wan 3.0 berjalan di sini lewat rute hosted, hingga {{wanMax}} detik, dengan frame pertama dan terakhir serta audio.",
     callout:
-      "Tanpa sensor di {{appName}} berarti model chat dan gambar. Video berjalan di model mainstream dengan filter penyedianya, termasuk Wan 3.0. Hanya bobot terbuka di hardware Anda sendiri yang berjalan tanpa moderasi host.",
+      "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Batasannya, terus terang",
     intro: "Ketahui ini sebelum mengeluarkan kredit.",
     filters:
-      "Setiap model video di sini berasal dari lab besar dan berjalan di balik moderasi penyedianya. Konten seksual eksplisit, tokoh publik sungguhan, anak di bawah umur, dan kekerasan sadis bisa ditolak di sisi penyedia. Job yang gagal tidak dikenai biaya.",
+      "Sebagian besar model video di sini berasal dari lab besar dan berjalan di balik moderasi penyedianya. Konten seksual eksplisit, tokoh publik nyata, anak di bawah umur, atau kekerasan bisa ditolak di sana. {{videoRefusals}}",
     reference:
       "File referensi harus bisa diakses oleh penyedia. Tautan ke halaman web atau host yang diblokir akan gagal.",
     time: "Satu klip butuh sekitar satu menit sampai beberapa menit.",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     },
     wan: {
       q: "Apakah Wan 3.0 tanpa sensor?",
-      a: "Tidak. Wan 3.0 adalah model API hosted dari Alibaba tanpa bobot publik. Setiap host menjalankannya dengan moderasi, termasuk kami. Tanpa sensor di {{appName}} berarti model chat dan gambar.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     local: {
       q: "Bisakah Wan 3.0 dijalankan secara lokal?",

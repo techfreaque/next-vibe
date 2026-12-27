@@ -13,7 +13,11 @@
 import type { Metadata } from "next";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { DEFAULT_VIDEO_DURATION_SECONDS } from "next-vibe/agent/video-generation/constants";
-import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
+import {
+  videoGenModelDefinitions,
+  VideoGenModelId,
+} from "next-vibe/agent/video-generation/models";
+import { getVideoPromptLimit } from "next-vibe/agent/video-generation/prompt-limits";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
@@ -21,7 +25,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { Film } from "next-vibe/ui/components/icons/Film";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
-import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { Video } from "next-vibe/ui/components/icons/Video";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { ExternalLink } from "next-vibe/ui/components/link";
@@ -38,8 +41,14 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import {
+  createVideoLabel,
+  liveVideoIds,
+  videoCopyParams,
+} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   formatCreditUnitPrice,
@@ -139,7 +148,6 @@ type InputKey =
 type InputStatus =
   | "works"
   | "notAvailable"
-  | "generatorOnly"
   | "notForwarded"
   | "notCovered"
   | "alwaysOn"
@@ -164,6 +172,9 @@ export interface WanGuidePageData {
   draft: VideoClipCost | null;
   final: VideoClipCost | null;
   legacyNames: string[];
+  currentWanNames: string[];
+  /** Video models this instance serves. */
+  liveIds: string[];
   subPrice: string;
 }
 
@@ -172,6 +183,7 @@ export async function tanstackLoader({
 }: Props): Promise<WanGuidePageData> {
   const locale = requireBlogPostLocale(SLUG, (await params).locale);
   const availability = await getEnvAvailability();
+  const mediaFacts = listMediaFacts(availability);
   const wan = loadVideoFacts(
     VideoGenModelId.WAN_3_0,
     availability,
@@ -179,11 +191,11 @@ export async function tanstackLoader({
   );
   const subscription =
     productsRepository.getProducts(locale)[ProductIds.SUBSCRIPTION];
-  const legacyNames = listMediaFacts(availability)
-    .filter(
-      (f) => f.type === "video" && f.isLegacy && f.name.startsWith("Wan "),
-    )
-    .map((f) => f.name);
+  const wanFacts = mediaFacts.filter(
+    (f) => f.type === "video" && f.name.startsWith("Wan "),
+  );
+  const names = (legacy: boolean): string[] =>
+    wanFacts.filter((f) => f.isLegacy === legacy).map((f) => f.name);
   return {
     locale,
     wan,
@@ -214,7 +226,9 @@ export async function tanstackLoader({
             pickResolution(wan, FINAL_RESOLUTION),
             locale,
           ),
-    legacyNames,
+    legacyNames: names(true),
+    currentWanNames: names(false),
+    liveIds: liveVideoIds(mediaFacts),
     subPrice: formatCurrency(subscription.price, subscription.currency, locale),
   };
 }
@@ -247,6 +261,9 @@ function sourceHost(url: string): string {
 function inputStatus(key: InputKey, wan: VideoFacts | null): InputStatus {
   switch (key) {
     case "prompt":
+    case "duration":
+    case "resolution":
+    case "aspect":
       return "works";
     case "firstFrame":
       return wan?.firstFrame === true ? "works" : "notAvailable";
@@ -256,10 +273,6 @@ function inputStatus(key: InputKey, wan: VideoFacts | null): InputStatus {
       return "notCovered";
     case "negative":
       return wan?.negativePrompt === true ? "works" : "notForwarded";
-    case "duration":
-    case "resolution":
-    case "aspect":
-      return "generatorOnly";
     case "audio":
       return wan?.audio === true ? "alwaysOn" : "off";
     default: {
@@ -288,9 +301,11 @@ export function TanstackPage({
   draft,
   final,
   legacyNames,
+  currentWanNames,
+  liveIds,
   subPrice,
 }: WanGuidePageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -305,6 +320,9 @@ export function TanstackPage({
   const lowRow = costRows[0];
   const highRow = costRows.at(-1);
   const stats = {
+    ...videoCopyParams(locale, liveIds),
+    promptChars: num(getVideoPromptLimit(VideoGenModelId.WAN_3_0)),
+    currentWanNames: currentWanNames.join(", "),
     appName,
     provider: wan?.provider ?? "",
     minSeconds: wan?.minSeconds ?? 0,
@@ -330,6 +348,9 @@ export function TanstackPage({
     legacyNames: legacyNames.join(", "),
     subPrice,
   };
+  const uncensoredWan = liveIds.includes(VideoGenModelId.WAN_3_0_UNCENSORED)
+    ? videoGenModelDefinitions[VideoGenModelId.WAN_3_0_UNCENSORED]
+    : undefined;
   const generatorHref = createHref(locale, "video", VideoGenModelId.WAN_3_0);
   const faq = FAQ_KEYS.filter(
     (key) => key !== "older" || legacyNames.length > 0,
@@ -375,9 +396,15 @@ export function TanstackPage({
             ]}
           />
           <Callout icon={Scale} tone="neutral">
-            {t("policy.takeaway")}
+            {t("policy.takeaway", stats)}
           </Callout>
           <ArticleP>{t("policy.uncensoredHere", stats)}</ArticleP>
+          {uncensoredWan !== undefined && (
+            <CardLink
+              href={createHref(locale, "video", VideoGenModelId.WAN_3_0_UNCENSORED)}
+              label={createVideoLabel(uncensoredWan.name, locale)}
+            />
+          )}
           <CardLink
             href={`/${locale}/story/blog/lustify-v8-image-guide`}
             label={t("policy.lustifyLink")}
@@ -559,16 +586,13 @@ export function TanstackPage({
           <ArticleList
             items={[
               t("limits.filter"),
-              t("limits.chat"),
+              t("limits.chat", stats),
               t("limits.time"),
               t("limits.references"),
               ...(legacyNames.length > 0 ? [t("limits.legacy", stats)] : []),
               t("limits.stitch"),
             ]}
           />
-          <Callout icon={ShieldOff} tone="warning">
-            {t("limits.callout", stats)}
-          </Callout>
         </ArticleSection>
 
         <ArticleSection id="faq" title={t("faq.title")}>

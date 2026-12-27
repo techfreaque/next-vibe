@@ -62,6 +62,7 @@ import { createHref } from "@/_pages/create/_shared/create-kinds";
 import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import {
@@ -178,7 +179,9 @@ const PICKS: readonly {
   {
     key: "long",
     models: [
+      VideoGenModelId.HAPPYWAN,
       VideoGenModelId.WAN_3_0,
+      VideoGenModelId.WAN_3_0_UNCENSORED,
       VideoGenModelId.SEEDANCE_2_5,
       VideoGenModelId.KLING_V3_STD_T2V,
       VideoGenModelId.GROK_IMAGINE_VIDEO_1_5,
@@ -433,7 +436,12 @@ export const generateMetadata = async ({
     path: `story/blog/${SLUG}`,
     title: t("meta.title", { appName, modelCount }),
     category: t("meta.category"),
-    description: t("meta.description", { appName, modelCount }),
+    description: t("meta.description", {
+      // The whole catalog: a snippet must not shrink when one host is offline.
+      ...videoCopyParams(locale),
+      appName,
+      modelCount,
+    }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });
@@ -487,7 +495,48 @@ export function TanstackPage({
     .toSorted((a, b) => a.clipCredits - b.clipCredits)
     .at(-1);
   const longest = rows.toSorted((a, b) => b.maxSeconds - a.maxSeconds)[0];
+  const inputText = (row: VideoModelRow): string =>
+    row.videoInput
+      ? row.audioInput
+        ? t("table.videoAudio")
+        : t("table.v2v")
+      : row.imageToVideo
+        ? t("table.i2v")
+        : t("table.t2v");
+  const framesText = (row: VideoModelRow): string =>
+    row.firstFrame && row.lastFrame
+      ? t("table.framesFirstLast")
+      : row.firstFrame
+        ? t("table.framesFirst")
+        : t("table.framesNone");
+  const resText = (row: VideoModelRow): string =>
+    row.resolutions.length > 0
+      ? row.resolutions.join(", ")
+      : t("table.resolutionDefault");
+  const factLine = (row: VideoModelRow): string =>
+    t("picks.factLine", {
+      rate: num(row.creditsPerSecond),
+      min: row.minSeconds,
+      max: row.maxSeconds,
+      resolution: resText(row),
+      audio: row.audio ? t("table.audioYes") : t("table.audioNo"),
+      frames: framesText(row),
+    });
+
+  const kling = byId.get(VideoGenModelId.KLING_3_0_T2V);
+  const seedance = byId.get(VideoGenModelId.SEEDANCE_2);
   const stats = {
+    ...videoCopyParams(
+      locale,
+      rows.map((row) => row.id),
+    ),
+    omnihuman: modelFact(
+      byId.get(VideoGenModelId.OMNIHUMAN_1_5),
+      (m) => m.name,
+    ),
+    klingFacts: modelFact(kling, factLine),
+    seedance: modelFact(seedance, (m) => m.name),
+    seedanceFacts: modelFact(seedance, factLine),
     appName,
     modelCount,
     labCount,
@@ -520,34 +569,6 @@ export function TanstackPage({
     payment,
     packCredits,
   };
-
-  const inputText = (row: VideoModelRow): string =>
-    row.videoInput
-      ? row.audioInput
-        ? t("table.videoAudio")
-        : t("table.v2v")
-      : row.imageToVideo
-        ? t("table.i2v")
-        : t("table.t2v");
-  const framesText = (row: VideoModelRow): string =>
-    row.firstFrame && row.lastFrame
-      ? t("table.framesFirstLast")
-      : row.firstFrame
-        ? t("table.framesFirst")
-        : t("table.framesNone");
-  const resText = (row: VideoModelRow): string =>
-    row.resolutions.length > 0
-      ? row.resolutions.join(", ")
-      : t("table.resolutionDefault");
-  const factLine = (row: VideoModelRow): string =>
-    t("picks.factLine", {
-      rate: num(row.creditsPerSecond),
-      min: row.minSeconds,
-      max: row.maxSeconds,
-      resolution: resText(row),
-      audio: row.audio ? t("table.audioYes") : t("table.audioNo"),
-      frames: framesText(row),
-    });
 
   return (
     <Div className="min-h-screen bg-background">
@@ -811,7 +832,6 @@ export function TanstackPage({
               t("limits.time", stats),
               t("limits.cost", stats),
               t("limits.filters", stats),
-              t("limits.chatControls", stats),
               t("limits.snap", stats),
               t("limits.legacy", stats),
             ]}

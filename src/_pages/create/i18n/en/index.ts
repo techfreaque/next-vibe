@@ -195,7 +195,8 @@ export const translations = {
       colInput: "Input",
       colCost: "Price",
       imageRequired: "Image required",
-      textOrImage: "Text prompt",
+      textOnly: "Text prompt",
+      textOrImage: "Text or image",
     },
     links: {
       abliterated: "Abliterated models online: try them in your browser",
@@ -225,14 +226,14 @@ export const translations = {
     },
     video: {
       heading: "Is there an uncensored AI video generator here?",
-      lead: "Yes, for nudity and sensual scenes. Seedance 2.5 Uncensored and its faster Flash version render what mainstream video models refuse, after a one-time 18+ confirmation. Explicit sex acts still come out softened. Every other video model runs behind its lab's and provider's filters. Video starts at {{cheapestPrice}} per second on {{cheapestName}}, with no watermark from us. For fully explicit work on the same balance, use the uncensored image models or uncensored chat: abliterated models and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+      lead: "Yes. {{videoTiers}} Every other video model here runs behind the filters of its lab and provider. Video starts at {{cheapestPrice}} per second on {{cheapestName}}, uncensored video at {{uncensoredPrice}} on {{uncensoredName}}, with no watermark from us. The same balance pays for uncensored images and uncensored chat: abliterated models and UncensoredLM, trained on books and documents banned from the mainstream internet.",
       tableTitle: "All {{modelCount}} live video models compared",
       guideLink:
         "Full AI video generator comparison: clip lengths, audio and frames",
       faq: {
         uncensored: {
           q: "Is there an uncensored AI video generator on {{appName}}?",
-          a: "Yes. Seedance 2.5 Uncensored and Seedance 2.5 Flash Uncensored show nudity and sensual scenes after a one-time 18+ confirmation. Explicit sex acts come out softened. Every other video model runs behind its provider's filters.",
+          a: "Yes. {{videoTiers}} Every other video model runs behind its provider's filters.",
         },
         free: {
           q: "Can I try AI video generation without an account?",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Wan 3.0 ist das Videomodell von Alibaba. Auf {{appName}} läuft es über {{provider}} in unserer offenen Stufe: Text oder ein Startbild rein, {{minSeconds}} bis {{maxSeconds}} Sekunden raus, {{resolutions}}, mit eigenem Ton. Ab {{lowRate}} Credits pro Sekunde.",
-    p2: "Klare Antwort auf die Suche, die die meisten herführt: Wan 3.0 ist auf {{appName}} nicht unzensiert. Denselben Modellnamen betreiben verschiedene Anbieter nach verschiedenen Regeln. Unten: diese Regeln, ein harmloses Storyboard Schritt für Schritt zu Clips, jede Eingabe, echte Kosten und die Grenzen.",
+    p2: "Klare Antwort auf die Suche, die die meisten herführt: Das normale {{wan30}} ist nicht unzensiert, {{wan30Uncensored}} schon. Auf {{appName}} laufen beide. Denselben Modellnamen betreiben verschiedene Anbieter nach verschiedenen Regeln. Unten: diese Regeln, ein harmloses Storyboard Schritt für Schritt zu Clips, jede Eingabe, echte Kosten und die Grenzen.",
     unavailable:
       "Wan 3.0 ist auf dieser Instanz gerade nicht verfügbar. Die Fakten zu den Anbieterregeln gelten trotzdem; Preise erscheinen nur für verfügbare Modelle.",
   },
@@ -32,24 +32,23 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter: Die Nutzungsbedingungen verlangen, dass du die Bedingungen des jeweiligen Modells und Anbieters einhältst, und erlauben OpenRouter, Eingaben zu prüfen. Für Wan 3.0 nennt OpenRouter Alibaba als Anbieter.",
     venice:
-      "Venice.ai: Die öffentliche Modellliste markiert die eigenen Wan-3.0-Varianten als unzensiert. {{appName}} leitet Wan 3.0 derzeit nicht über Venice, die Markierung gilt hier also nicht.",
+      "Venice.ai: Die öffentliche Modellliste markiert die eigenen Wan-3.0-Varianten als unzensiert. Genau diese Version gibt es auf {{appName}} als {{wan30Uncensored}}, neben der normalen.",
     takeaway:
       "„Wan 3.0 unzensiert“ ist also eine Eigenschaft des Dienstes, nicht des Modellnamens. Prüf, wer deinen Auftrag tatsächlich ausführt.",
     uncensoredHere:
-      "Du brauchst heute unzensierte Ergebnisse auf {{appName}}? Nimm die unzensierten Bildmodelle (Lustify v8, Chroma) und die unzensierten Chatmodelle. Explizite Videos gibt es nicht.",
+      "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Guide zu Lustify v8: unzensierte, fotorealistische Bilder",
   },
   inputs: {
     title: "Eingaben und Einstellungen im Einzelnen",
     intro:
-      "Was der Videogenerator auf dieser Route an Wan 3.0 übergibt. Im Chat kann die KI Prompt, Modell und Bilder übergeben; Länge, Auflösung und Seitenverhältnis bleiben auf Standard.",
+      "Was der Videogenerator auf dieser Route an Wan 3.0 übergibt. Im Chat übergibt die KI dieselben Einstellungen, wenn du sie nennst.",
     colInput: "Eingabe",
     colStatus: "Status",
     colNote: "Gut zu wissen",
     status: {
       works: "Wirkt",
       notAvailable: "Nicht verfügbar",
-      generatorOnly: "Nur im Videogenerator",
       notForwarded: "Wird nicht übergeben",
       notCovered: "Hier nicht abgedeckt",
       alwaysOn: "Immer an",
@@ -58,7 +57,7 @@ export const translations: typeof enTranslations = {
     rows: {
       prompt: {
         name: "Text-Prompt",
-        note: "Bis 2.000 Zeichen. Motiv, Handlung, Kamera, Licht, Ton.",
+        note: "Bis {{promptChars}} Zeichen. Motiv, Handlung, Kamera, Licht, Ton.",
       },
       firstFrame: {
         name: "Startbild",
@@ -78,7 +77,7 @@ export const translations: typeof enTranslations = {
       },
       duration: {
         name: "Länge",
-        note: "{{minSeconds}} bis {{maxSeconds}} Sekunden. Der Chat fragt {{chatSeconds}} Sekunden an.",
+        note: "{{minSeconds}} bis {{maxSeconds}} Sekunden.",
       },
       resolution: {
         name: "Auflösung",
@@ -160,7 +159,7 @@ export const translations: typeof enTranslations = {
     intro: "Kenn sie, bevor du Credits ausgibst.",
     filter:
       "Offene Stufe: wir zensieren selbst nicht, aber die Moderation des Anbieters greift. Explizite Inhalte können vorher abgelehnt werden.",
-    chat: "Im Chat bleiben Länge, Auflösung und Seitenverhältnis auf Standard. Volle Kontrolle hast du im Videogenerator.",
+    chat: "{{chatSettings}}",
     time: "Ein Clip braucht etwa eine bis mehrere Minuten.",
     references:
       "Hier sind nur Start- und Endbild abgedeckt. Weitere Referenzeingaben, die Anbieter listen, sind auf dieser Route nicht geprüft.",
@@ -168,18 +167,16 @@ export const translations: typeof enTranslations = {
       "Ältere Wan-Versionen ({{legacyNames}}) sind als veraltet markiert und fehlen in diesem Guide.",
     stitch:
       "Ein Clip pro Anfrage. Filme aus mehreren Einstellungen schneidest du selbst.",
-    callout:
-      "Unzensiert ist unser Versprechen für Chat und für die eigens unzensierten Bildmodelle. Video läuft auf {{appName}} mit Modellen großer Labs und den Filtern ihrer Anbieter.",
   },
   faq: {
     title: "FAQ",
     uncensored: {
       q: "Ist Wan 3.0 unzensiert?",
-      a: "Nicht auf {{appName}}. Hier läuft es über {{provider}} in unserer offenen Stufe, mit der Moderation des Anbieters. Venice.ai markiert die eigenen Wan-3.0-Varianten als unzensiert, aber {{appName}} nutzt diese Route nicht. Für unzensierte Ergebnisse nimm hier die unzensierten Bild- und Chatmodelle.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     length: {
       q: "Wie lang kann ein Clip mit Wan 3.0 sein?",
-      a: "{{minSeconds}} bis {{maxSeconds}} Sekunden pro Clip auf dieser Route. Eine Chat-Anfrage nimmt {{chatSeconds}} Sekunden; längere Clips stellst du im Videogenerator ein.",
+      a: "{{minSeconds}} bis {{maxSeconds}} Sekunden pro Clip auf dieser Route. {{chatLength}}",
     },
     cost: {
       q: "Was kostet Wan 3.0?",
@@ -199,7 +196,7 @@ export const translations: typeof enTranslations = {
     },
     older: {
       q: "Was ist mit Wan 2.x?",
-      a: "Ältere Wan-Versionen sind auf {{appName}} als veraltet markiert. Im aktuellen Angebot hat Wan 3.0 sie ersetzt.",
+      a: "Auf {{appName}} als veraltet markiert: {{legacyNames}}. Aktuelle Wan-Modelle: {{currentWanNames}}.",
     },
     imageLink: "Unzensierter KI-Bildgenerator: Modelle und Preise live",
     faqLink: "FAQ zu unzensierter KI: klare Antworten",

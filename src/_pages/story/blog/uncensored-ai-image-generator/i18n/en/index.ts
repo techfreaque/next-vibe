@@ -148,7 +148,7 @@ export const translations = {
     upstream:
       "Open and mainstream models run behind their providers' moderation. If one refuses, it costs nothing. Switch to an uncensored model instead of rewording.",
     video:
-      "Video is different. Every video model here comes from a mainstream lab with its provider's filters. Uncensored stops at still images.",
+      "Video has uncensored models of its own. {{videoTiers}}",
     law: "Uncensored means no safety net. What you create and publish is on you, and the law where you live still applies. Sexual imagery of minors is illegal everywhere. In many countries, so is sexual imagery of a real person made without their consent.",
     callout:
       "Adults decide what they look at. We give you the tools and the facts, not a lecture.",

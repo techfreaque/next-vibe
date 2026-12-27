@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "Modele otwarte i mainstream działają za moderacją swoich dostawców. Odmowa nic nie kosztuje. Zamiast przeformułowywać prompt, zmień model na taki bez cenzury.",
     video:
-      "Z wideo jest inaczej. Każdy model wideo pochodzi tu od dużego laboratorium, z filtrami dostawcy. Bez cenzury kończy się na obrazach statycznych.",
+      "Wideo ma własne modele bez cenzury. {{videoTiers}}",
     law: "Brak cenzury to brak siatki asekuracyjnej. Za to, co tworzysz i publikujesz, odpowiadasz ty, a prawo twojego kraju nadal obowiązuje. Seksualne obrazy nieletnich są nielegalne wszędzie. W wielu krajach także seksualne obrazy prawdziwej osoby stworzone bez jej zgody.",
     callout:
       "Dorośli sami decydują, na co patrzą. My dajemy narzędzia i fakty, nie kazania.",

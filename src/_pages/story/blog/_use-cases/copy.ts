@@ -7,6 +7,8 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { getPricingParams } from "@/products/repository-client";
 
 import {
@@ -30,7 +32,7 @@ function contextWindow(id: ChatModelId): number {
 export function buildUseCaseParams(
   subject: UseCase,
   locale: CountryLanguage,
-): Record<string, string> {
+): Record<string, string | number> {
   const formatContext = (tokens: number): string =>
     formatContextWindow(tokens, locale);
   const kimiContext = contextWindow(ChatModelId.KIMI_K3_1_PRO_UNCENSORED);
@@ -42,6 +44,7 @@ export function buildUseCaseParams(
   ];
   const pricing = {
     ...getPricingParams(locale),
+    ...videoCopyParams(locale),
     model: subjectModelName(subject),
     kimiContext: formatContext(kimiContext),
     kimiUncensored:
@@ -106,7 +109,7 @@ export function getUseCaseSummary(
   subject: UseCase,
   locale: CountryLanguage,
 ): Record<"title" | "excerpt" | "category" | "readTime", TranslatedKeyType> {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const params = buildUseCaseParams(subject, locale);
   return {
     title: t(`posts.${subject}.title`, params),

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Wan 3.0 é o modelo de vídeo da Alibaba. No {{appName}}, ele roda pelo {{provider}} no nosso nível Aberto: entra texto ou uma imagem inicial, sai um clipe de {{minSeconds}} a {{maxSeconds}} segundos, em {{resolutions}}, com som nativo. A partir de {{lowRate}} créditos por segundo.",
-    p2: "Resposta direta para a busca que traz a maioria das pessoas até aqui: o Wan 3.0 não é sem censura no {{appName}}. O mesmo nome de modelo é servido com regras diferentes por provedores diferentes. Abaixo: essas regras, um storyboard seguro virando clipes passo a passo, cada entrada, custos reais e os limites.",
+    p2: "Resposta direta para a busca que traz a maioria das pessoas até aqui: o {{wan30}} padrão não é sem censura, o {{wan30Uncensored}} é. O {{appName}} tem os dois. O mesmo nome de modelo é servido com regras diferentes por provedores diferentes. Abaixo: essas regras, um storyboard seguro virando clipes passo a passo, cada entrada, custos reais e os limites.",
     unavailable:
       "O Wan 3.0 não está disponível nesta instância agora. Os fatos sobre política abaixo continuam valendo; os preços só aparecem para modelos ativos.",
   },
@@ -32,24 +32,23 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter: os termos exigem que você siga os termos do modelo e do provedor que usa, e permitem que ele faça triagem das entradas. Para o Wan 3.0, o OpenRouter lista a Alibaba como provedora.",
     venice:
-      "Venice.ai: a lista pública de modelos marca as variantes próprias do Wan 3.0 como sem censura. Hoje o {{appName}} não passa o Wan 3.0 pelo Venice, então essa marcação não vale aqui.",
+      "Venice.ai: a lista pública de modelos marca as variantes próprias do Wan 3.0 como sem censura. O {{appName}} oferece essa versão como {{wan30Uncensored}}, ao lado da padrão.",
     takeaway:
       "Ou seja, “Wan 3.0 uncensored” é uma característica do serviço, não do nome do modelo. Confira quem de fato roda o seu job.",
     uncensoredHere:
-      "Precisa de resultado sem censura no {{appName}} hoje? Use os modelos de imagem sem censura (Lustify v8, Chroma) e os modelos de chat sem censura. Vídeo explícito não está disponível.",
+      "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Guia do Lustify v8: imagens fotorrealistas sem censura",
   },
   inputs: {
     title: "Entradas e controles, um por um",
     intro:
-      "O que o gerador de vídeo envia ao Wan 3.0 nesta rota. No chat, a IA consegue passar o prompt, o modelo e imagens; duração, resolução e proporção ficam no padrão.",
+      "O que o gerador de vídeo envia ao Wan 3.0 nesta rota. No chat, a IA repassa os mesmos ajustes quando você pede.",
     colInput: "Entrada",
     colStatus: "Status",
     colNote: "O que saber",
     status: {
       works: "Funciona",
       notAvailable: "Indisponível",
-      generatorOnly: "Só na página do gerador",
       notForwarded: "Não enviado",
       notCovered: "Fora deste guia",
       alwaysOn: "Sempre ligado",
@@ -58,7 +57,7 @@ export const translations: typeof enTranslations = {
     rows: {
       prompt: {
         name: "Prompt de texto",
-        note: "Até 2.000 caracteres. Assunto, ação, câmera, luz, som.",
+        note: "Até {{promptChars}} caracteres. Assunto, ação, câmera, luz, som.",
       },
       firstFrame: {
         name: "Imagem inicial",
@@ -78,7 +77,7 @@ export const translations: typeof enTranslations = {
       },
       duration: {
         name: "Duração",
-        note: "{{minSeconds}} a {{maxSeconds}} segundos. O chat pede {{chatSeconds}} segundos.",
+        note: "{{minSeconds}} a {{maxSeconds}} segundos.",
       },
       resolution: {
         name: "Resolução",
@@ -160,7 +159,7 @@ export const translations: typeof enTranslations = {
     intro: "Conheça as bordas antes de gastar.",
     filter:
       "Nível Aberto: não aplicamos censura própria, mas a moderação do provedor vale. Conteúdo explícito pode ser recusado antes de chegar ao modelo.",
-    chat: "No chat, duração, resolução e proporção ficam no padrão. Use a página do gerador de vídeo para ter controle total.",
+    chat: "{{chatSettings}}",
     time: "Um clipe leva de um minuto a vários minutos.",
     references:
       "Este guia cobre só a imagem inicial e a final. Outras entradas de referência listadas pelos provedores não foram verificadas nesta rota.",
@@ -168,18 +167,16 @@ export const translations: typeof enTranslations = {
       "Versões antigas do Wan ({{legacyNames}}) estão marcadas como legadas e ficaram fora deste guia.",
     stitch:
       "Um clipe por pedido. Filmes com vários planos você monta no seu editor.",
-    callout:
-      "Sem censura é a nossa promessa para o chat e para os modelos de imagem sem censura dedicados. O vídeo no {{appName}} roda em modelos de grandes laboratórios, com os filtros dos provedores.",
   },
   faq: {
     title: "Perguntas frequentes",
     uncensored: {
       q: "O Wan 3.0 é sem censura?",
-      a: "Não no {{appName}}. Aqui ele roda pelo {{provider}} no nosso nível Aberto, com a moderação do provedor. O Venice.ai marca as variantes próprias do Wan 3.0 como sem censura, mas o {{appName}} não usa essa rota. Para resultados sem censura aqui, use os modelos de imagem e de chat sem censura.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     length: {
       q: "Qual a duração máxima de um clipe do Wan 3.0?",
-      a: "De {{minSeconds}} a {{maxSeconds}} segundos por clipe nesta rota. Um pedido pelo chat gera {{chatSeconds}} segundos; para mais, defina a duração na página do gerador de vídeo.",
+      a: "De {{minSeconds}} a {{maxSeconds}} segundos por clipe nesta rota. {{chatLength}}",
     },
     cost: {
       q: "Quanto custa o Wan 3.0?",
@@ -199,7 +196,7 @@ export const translations: typeof enTranslations = {
     },
     older: {
       q: "O que aconteceu com o Wan 2.x?",
-      a: "As versões antigas do Wan estão marcadas como legadas no {{appName}}. O Wan 3.0 tomou o lugar delas na linha atual.",
+      a: "Marcados como antigos no {{appName}}: {{legacyNames}}. Modelos Wan atuais: {{currentWanNames}}.",
     },
     imageLink: "Gerador de imagens com IA sem censura: modelos ativos e preços",
     faqLink: "FAQ de IA sem censura: respostas diretas",

@@ -78,19 +78,19 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Apakah Wan 3.0 Tanpa Sensor? Aturan dan Harga per Klip",
       description:
-        "Wan 3.0 dari Alibaba mengubah teks atau gambar menjadi video dengan audio bawaan hingga 30 detik. Cek filter yang berlaku di {{appName}} dan harga satu klip.",
+        "Wan 3.0 dari Alibaba mengubah teks atau gambar menjadi video dengan audio bawaan hingga {{seconds}} detik. Cek filter yang berlaku di {{appName}} dan harga satu klip.",
       heading: "Apakah Wan 3.0 tanpa sensor?",
       answer:
-        "Tidak di {{appName}}. Wan 3.0 berada di tier Open: kami tidak menambah filter sendiri, tetapi host tetap menerapkan moderasinya, dan tugas yang ditolak tidak dikenai biaya. Untuk video tanpa sensor di {{appName}}, pilih Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored; untuk gambar, pakai Lustify v8 atau Chroma.",
+        "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filter dan harga per klip",
     },
     seedance25: {
       title: "Seedance 2.5 Flash Tanpa Sensor? Filter & Harganya",
       description:
-        "Seedance 2.5 Flash membuat video beraudio hingga 30 detik. Bandingkan tier Open dengan Seedance 2.5 Uncensored dan Flash Uncensored di {{appName}}.",
+        "Seedance 2.5 Flash membuat video beraudio hingga {{seconds}} detik. Lihat filter yang berlaku di {{appName}} dan model video mana yang tanpa sensor.",
       heading: "Apakah Seedance 2.5 Flash tanpa sensor?",
       answer:
-        "Seedance 2.5 Flash standar berada di tier Open: moderasi penyedia tetap berlaku dan tugas yang ditolak tidak dikenai biaya. Untuk video tanpa sensor di {{appName}}, pilih Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored setelah konfirmasi 18+ satu kali.",
+        "Seedance 2.5 Flash standar berada di tier Open: moderasi penyedia tetap berlaku dan tugas yang ditolak tidak dikenai biaya. {{videoTiers}}",
       link: "Seedance 2.5 Flash: filter dan harga",
     },
     seedream45: {

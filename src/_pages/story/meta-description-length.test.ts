@@ -14,6 +14,7 @@ import { scopedTranslation as helpT } from "../help/i18n";
 import { scopedTranslation as layoutT } from "../layout-i18n";
 import { scopedTranslation as changelogT } from "../models/changelog/i18n";
 import { scopedTranslation as modelsT } from "../models/i18n";
+import { videoCopyParams } from "../models/_shared/uncensored-video/copy";
 import { scopedTranslation as skillsT } from "../skills/i18n";
 import { scopedTranslation as subscriptionT } from "../subscription/i18n";
 import { scopedTranslation as abliteratedT } from "./abliterated-ai-chat/i18n";
@@ -145,6 +146,7 @@ function pageMetaSamples(
 ): Record<string, PageMetaSample> {
   const appName = configScopedTranslation.scopedT(locale).t("appName");
   const stats = {
+    ...videoCopyParams(locale),
     appName,
     count: 99,
     modelCount: COUNT,
@@ -755,6 +757,7 @@ describe("Answer-first pages copy and link hygiene", () => {
     (locale) => {
       const appName = configScopedTranslation.scopedT(locale).t("appName");
       const params = {
+        ...videoCopyParams(locale),
         appName,
         count: 10,
         modelCount: 40,
@@ -772,6 +775,7 @@ describe("Answer-first pages copy and link hygiene", () => {
         maxCredits: "90",
         subPrice: "$8",
         uncensoredPrice: "$0.01",
+        uncensoredName: "Model",
         cheapestPrice: "$0.05",
         cheapestName: "Model",
         cheapestClipPrice: "$0.25",

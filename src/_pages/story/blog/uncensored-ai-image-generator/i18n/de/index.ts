@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "Offene und Mainstream-Modelle laufen hinter der Moderation ihrer Anbieter. Lehnt eins ab, kostet das nichts. Wechsel zu einem unzensierten Modell, statt den Prompt umzuformulieren.",
     video:
-      "Bei Video sieht es anders aus. Jedes Videomodell hier stammt von einem großen Anbieter, mit dessen Filtern. Unzensiert endet beim Standbild.",
+      "Für Video gibt es eigene unzensierte Modelle. {{videoTiers}}",
     law: "Unzensiert heißt kein Sicherheitsnetz. Was du erstellst und veröffentlichst, verantwortest du, und das Recht deines Landes gilt weiter. Sexuelle Darstellungen Minderjähriger sind überall strafbar. In vielen Ländern auch sexuelle Bilder realer Personen ohne deren Einwilligung.",
     callout:
       "Erwachsene entscheiden selbst, was sie sich ansehen. Wir liefern Werkzeuge und Fakten, keine Belehrung.",

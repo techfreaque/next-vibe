@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Wan 3.0 je videomodel od Alibaby. Na {{appName}} beží cez {{provider}} v našej otvorenej úrovni: dnu text alebo úvodný obrázok, von {{minSeconds}} až {{maxSeconds}} sekúnd, {{resolutions}}, s vlastným zvukom. Od {{lowRate}} kreditov za sekundu.",
-    p2: "Priama odpoveď na vyhľadávanie, ktoré sem privádza najviac ľudí: na {{appName}} nie je Wan 3.0 necenzurovaný. Ten istý model prevádzkujú rôzni poskytovatelia podľa rôznych pravidiel. Nižšie: tie pravidlá, neškodný storyboard krok za krokom premenený na klipy, každý vstup, skutočné ceny a obmedzenia.",
+    p2: "Priama odpoveď na vyhľadávanie, ktoré sem privádza najviac ľudí: bežný {{wan30}} nie je bez cenzúry, {{wan30Uncensored}} áno. Na {{appName}} bežia oba. Ten istý model prevádzkujú rôzni poskytovatelia podľa rôznych pravidiel. Nižšie: tie pravidlá, neškodný storyboard krok za krokom premenený na klipy, každý vstup, skutočné ceny a obmedzenia.",
     unavailable:
       "Wan 3.0 teraz na tejto inštancii nie je dostupný. Fakty o pravidlách poskytovateľov platia ďalej; ceny ukazujeme len pri dostupných modeloch.",
   },
@@ -32,24 +32,23 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter: jeho podmienky vyžadujú dodržiavať podmienky modelu a poskytovateľa, ktorého používate, a dovoľujú mu kontrolovať vstupy. Pre Wan 3.0 uvádza OpenRouter ako poskytovateľa Alibabu.",
     venice:
-      "Venice.ai: jeho verejný zoznam modelov označuje vlastné varianty Wan 3.0 ako necenzurované. {{appName}} dnes Wan 3.0 cez Venice nesmeruje, takže toto označenie tu neplatí.",
+      "Venice.ai: jeho verejný zoznam modelov označuje vlastné varianty Wan 3.0 ako necenzurované. Na {{appName}} túto verziu nájdete ako {{wan30Uncensored}}, vedľa tej bežnej.",
     takeaway:
       "„Wan 3.0 necenzurovaný“ je teda vlastnosť služby, nie názvu modelu. Overte si, kto vašu úlohu naozaj spracúva.",
     uncensoredHere:
-      "Potrebujete dnes necenzurované výsledky na {{appName}}? Použite necenzurované obrazové modely (Lustify v8, Chroma) a necenzurované chatové modely. Explicitné video neponúkame.",
+      "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Sprievodca Lustify v8: necenzurované fotorealistické obrázky",
   },
   inputs: {
     title: "Vstupy a nastavenia jeden po druhom",
     intro:
-      "Čo videogenerátor na tejto trase posiela do Wan 3.0. V chate môže AI odovzdať prompt, model a obrázky; dĺžka, rozlíšenie a pomer strán ostávajú predvolené.",
+      "Čo videogenerátor na tejto trase posiela do Wan 3.0. V čete AI odovzdá rovnaké nastavenia, ak ich napíšete.",
     colInput: "Vstup",
     colStatus: "Stav",
     colNote: "Čo vedieť",
     status: {
       works: "Funguje",
       notAvailable: "Nedostupné",
-      generatorOnly: "Len vo videogenerátore",
       notForwarded: "Neposiela sa",
       notCovered: "Mimo tohto sprievodcu",
       alwaysOn: "Vždy zapnuté",
@@ -58,7 +57,7 @@ export const translations: typeof enTranslations = {
     rows: {
       prompt: {
         name: "Textový prompt",
-        note: "Do 2 000 znakov. Postava, dej, kamera, svetlo, zvuk.",
+        note: "Do {{promptChars}} znakov. Postava, dej, kamera, svetlo, zvuk.",
       },
       firstFrame: {
         name: "Úvodný obrázok",
@@ -78,7 +77,7 @@ export const translations: typeof enTranslations = {
       },
       duration: {
         name: "Dĺžka",
-        note: "{{minSeconds}} až {{maxSeconds}} sekúnd. Chat žiada {{chatSeconds}} sekúnd.",
+        note: "{{minSeconds}} až {{maxSeconds}} sekúnd.",
       },
       resolution: {
         name: "Rozlíšenie",
@@ -160,7 +159,7 @@ export const translations: typeof enTranslations = {
     intro: "Poznajte ich skôr, než minete kredity.",
     filter:
       "Otvorená úroveň: my sami necenzurujeme, ale platí moderácia poskytovateľa. Explicitný obsah môže byť odmietnutý už u zdroja.",
-    chat: "V chate ostáva dĺžka, rozlíšenie a pomer strán predvolené. Plnú kontrolu dáva videogenerátor.",
+    chat: "{{chatSettings}}",
     time: "Klip trvá približne minútu až niekoľko minút.",
     references:
       "Pokrývame tu len úvodný a záverečný obrázok. Ďalšie referenčné vstupy, ktoré poskytovatelia uvádzajú, na tejto trase overené nie sú.",
@@ -168,18 +167,16 @@ export const translations: typeof enTranslations = {
       "Staršie verzie Wan ({{legacyNames}}) sú označené ako zastarané a v tomto sprievodcovi chýbajú.",
     stitch:
       "Jeden klip na požiadavku. Filmy z viacerých záberov strihate sami.",
-    callout:
-      "Necenzurovanosť je náš sľub pre chat a pre vyhradené necenzurované obrazové modely. Video na {{appName}} beží na modeloch veľkých laboratórií s filtrami ich poskytovateľov.",
   },
   faq: {
     title: "Časté otázky",
     uncensored: {
       q: "Je Wan 3.0 necenzurovaný?",
-      a: "Na {{appName}} nie. Tu beží cez {{provider}} v našej otvorenej úrovni, s moderáciou poskytovateľa. Venice.ai označuje vlastné varianty Wan 3.0 ako necenzurované, ale {{appName}} túto trasu nepoužíva. Na necenzurované výsledky tu použite necenzurované obrazové a chatové modely.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     length: {
       q: "Aký dlhý môže byť klip z Wan 3.0?",
-      a: "{{minSeconds}} až {{maxSeconds}} sekúnd na klip na tejto trase. Požiadavka z chatu žiada {{chatSeconds}} sekúnd; dlhší klip nastavíte vo videogenerátore.",
+      a: "{{minSeconds}} až {{maxSeconds}} sekúnd na klip na tejto trase. {{chatLength}}",
     },
     cost: {
       q: "Koľko stojí Wan 3.0?",
@@ -199,7 +196,7 @@ export const translations: typeof enTranslations = {
     },
     older: {
       q: "Čo sa stalo s Wan 2.x?",
-      a: "Staršie verzie Wan sú na {{appName}} označené ako zastarané. V aktuálnej ponuke ich nahradil Wan 3.0.",
+      a: "Na {{appName}} označené ako staršie: {{legacyNames}}. Aktuálne modely Wan: {{currentWanNames}}.",
     },
     imageLink: "Necenzurovaný AI generátor obrázkov: modely a ceny naživo",
     faqLink: "Časté otázky o necenzurovanej AI: jasné odpovede",

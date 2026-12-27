@@ -202,7 +202,8 @@ export const translations: typeof enTranslations = {
       colInput: "Eingabe",
       colCost: "Preis",
       imageRequired: "Bild erforderlich",
-      textOrImage: "Text-Prompt",
+      textOnly: "Text-Prompt",
+      textOrImage: "Text oder Bild",
     },
     links: {
       abliterated: "Abliterierte Modelle online: direkt im Browser testen",
@@ -233,14 +234,14 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Gibt es hier einen unzensierten KI-Videogenerator?",
-      lead: "Ja, für Nacktheit und sinnliche Szenen. Seedance 2.5 Uncensored und seine schnellere Flash-Fassung zeigen, was Mainstream-Videomodelle verweigern, nach einer einmaligen Bestätigung ab 18. Explizite Sexszenen fallen weiterhin entschärft aus. Alle anderen Videomodelle laufen hinter den Filtern ihrer Labs und Anbieter. Video gibt es ab {{cheapestPrice}} pro Sekunde mit {{cheapestName}}, ohne Wasserzeichen von uns. Für voll explizite Inhalte auf demselben Guthaben nimmst du die unzensierten Bildmodelle oder den unzensierten Chat: abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+      lead: "Ja. {{videoTiers}} Alle anderen Videomodelle laufen hinter den Filtern ihrer Labs und Anbieter. Video gibt es ab {{cheapestPrice}} pro Sekunde mit {{cheapestName}}, unzensiert ab {{uncensoredPrice}} mit {{uncensoredName}}, ohne Wasserzeichen von uns. Dasselbe Guthaben gilt für unzensierte Bilder und den unzensierten Chat: abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
       tableTitle: "Alle {{modelCount}} Live-Videomodelle im Vergleich",
       guideLink:
         "Alle KI-Videogeneratoren im Vergleich: Cliplänge, Ton und Frames",
       faq: {
         uncensored: {
           q: "Gibt es einen unzensierten KI-Videogenerator auf {{appName}}?",
-          a: "Ja. Seedance 2.5 Uncensored und Seedance 2.5 Flash Uncensored zeigen nach einer einmaligen Bestätigung ab 18 Nacktheit und sinnliche Szenen. Explizite Sexszenen fallen entschärft aus. Alle anderen Videomodelle laufen hinter den Filtern ihrer Anbieter.",
+          a: "Ja. {{videoTiers}} Alle anderen Videomodelle laufen hinter den Filtern ihrer Anbieter.",
         },
         free: {
           q: "Kann ich KI-Videogenerierung ohne Konto testen?",

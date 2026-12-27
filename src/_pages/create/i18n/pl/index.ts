@@ -198,7 +198,8 @@ export const translations: typeof enTranslations = {
       colInput: "Wejście",
       colCost: "Cena",
       imageRequired: "Wymagany obraz",
-      textOrImage: "Prompt tekstowy",
+      textOnly: "Prompt tekstowy",
+      textOrImage: "Tekst lub obraz",
     },
     links: {
       abliterated: "Abliterowane modele online: przetestuj je w przeglądarce",
@@ -229,14 +230,14 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Czy jest tu generator wideo AI bez cenzury?",
-      lead: "Tak, jeśli chodzi o nagość i zmysłowe sceny. Seedance 2.5 Uncensored i jego szybsza wersja Flash pokazują to, czego popularne modele wideo odmawiają, po jednorazowym potwierdzeniu, że masz 18 lat. Dosadny seks nadal wychodzi złagodzony. Wszystkie pozostałe modele wideo działają za filtrami swoich laboratoriów i dostawców. Wideo kosztuje od {{cheapestPrice}} za sekundę w {{cheapestName}}, bez naszego znaku wodnego. Do w pełni dosadnych treści na tym samym saldzie użyj modeli obrazów bez cenzury albo czatu bez cenzury: modeli abliterowanych i UncensoredLM, który jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+      lead: "Tak. {{videoTiers}} Wszystkie pozostałe modele wideo działają za filtrami swoich laboratoriów i dostawców. Wideo kosztuje od {{cheapestPrice}} za sekundę w {{cheapestName}}, a bez cenzury od {{uncensoredPrice}} w {{uncensoredName}}, bez naszego znaku wodnego. Z tego samego salda masz też obrazy bez cenzury i czat bez cenzury: modeli abliterowanych i UncensoredLM, który jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
       tableTitle: "Wszystkie {{modelCount}} modeli wideo na żywo",
       guideLink:
         "Pełne porównanie generatorów wideo AI: długość klipów, dźwięk i klatki",
       faq: {
         uncensored: {
           q: "Czy na {{appName}} jest generator wideo AI bez cenzury?",
-          a: "Tak. Seedance 2.5 Uncensored i Seedance 2.5 Flash Uncensored pokazują nagość i zmysłowe sceny po jednorazowym potwierdzeniu, że masz 18 lat. Dosadny seks wychodzi złagodzony. Każdy inny model wideo działa za filtrami swojego dostawcy.",
+          a: "Tak. {{videoTiers}} Każdy inny model wideo działa za filtrami swojego dostawcy.",
         },
         free: {
           q: "Czy mogę przetestować generowanie wideo AI bez konta?",

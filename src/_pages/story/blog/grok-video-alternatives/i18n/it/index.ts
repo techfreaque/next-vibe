@@ -99,19 +99,19 @@ export const translations: typeof enTranslations = {
   },
   wan: {
     title: "Wan 3.0 è senza censura?",
-    intro: "No. Tre fatti spiegano perché.",
+    intro: "Il modello standard no, {{wan30Uncensored}} sì. I fatti:",
     weights:
       "Wan 3.0 è disponibile solo via API. Alibaba lo offre in Model Studio come wan3.0-video e wan3.0-video-prime: da 2 a 30 secondi, fino a 1080p, con audio.",
     open: "Non esistono pesi di Wan 3.0 da scaricare. Il GitHub Wan-Video di Alibaba non ha un repository di Wan 3.0 al {{date}}. Il modello di generazione Wan aperto più recente lì è Wan 2.2, con licenza Apache 2.0.",
-    here: "Wan 3.0 gira qui su una rotta ospitata, fino a {{wanMax}} secondi, con primo e ultimo fotogramma e audio. Come ogni modello video qui, passa dalla moderazione del suo provider.",
+    here: "Wan 3.0 gira qui su una rotta ospitata, fino a {{wanMax}} secondi, con primo e ultimo fotogramma e audio.",
     callout:
-      "Senza censura su {{appName}} significa modelli di chat e di immagini. Il video gira su modelli mainstream con i filtri dei loro provider, Wan 3.0 compreso. Solo pesi aperti sul tuo hardware girano senza la moderazione di un provider.",
+      "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "I limiti, senza giri di parole",
     intro: "Da sapere prima di spendere crediti.",
     filters:
-      "Ogni modello video qui viene da un laboratorio mainstream e passa dalla moderazione del suo provider. Contenuti sessuali espliciti, personaggi pubblici reali, minori e violenza esplicita possono essere rifiutati a monte. Un lavoro fallito non costa nulla.",
+      "La maggior parte dei modelli video arriva da grandi laboratori e passa dalla moderazione del provider. Contenuti sessuali espliciti, personaggi pubblici reali, minori o violenza possono essere rifiutati a monte. {{videoRefusals}}",
     reference:
       "I file di riferimento devono essere raggiungibili dal provider. Un link a una pagina web o a un host bloccato fallisce.",
     time: "Un clip richiede da circa un minuto a diversi minuti.",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     },
     wan: {
       q: "Wan 3.0 è senza censura?",
-      a: "No. Wan 3.0 è un modello API ospitato da Alibaba, senza pesi pubblici. Ogni provider lo esegue con moderazione, noi compresi. Senza censura su {{appName}} significa modelli di chat e di immagini.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     local: {
       q: "Posso eseguire Wan 3.0 in locale?",

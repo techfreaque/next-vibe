@@ -159,18 +159,18 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 bez cenzury? Limity filtrów i otwarte wideo",
       description:
-        "Czy Alibaba {{model}} działa bez cenzury dla wideo NSFW? Porównaj poziom Otwarty w {{model}} z Seedance 2.5 Uncensored i cenami za klip.",
-      lead: "Wielu twórców szuka wersji Alibaba {{model}} bez cenzury. Tutaj hostowany {{model}} działa w poziomie Otwartym: nie dokładamy własnych filtrów, lecz moderacja dostawcy nadal blokuje jawne sceny dla dorosłych. Odrzucone ujęcia kosztują zero kredytów, a do wideo naprawdę bez cenzury przełączysz się na tym samym saldzie na Seedance 2.5 Uncensored lub Seedance 2.5 Flash Uncensored.",
+        "Czy Alibaba {{model}} jest bez cenzury? Zwykła wersja nie, {{wan30Uncensored}} tak. Co wolno w każdej, jak długie są klipy i ile kosztują.",
+      lead: "{{model}} od Alibaby jest tu w dwóch wersjach. Zwykła działa na poziomie Otwarte: nie dokładamy własnego filtra, ale jej dostawca może odrzucić dosłowne sceny, a odrzucone zlecenie nic nie kosztuje. {{wan30Uncensored}} działa przez {{wanProvider}} bez tego filtra, na tym samym saldzie. {{wanSpecs}}",
       workflowTitle: "Wygeneruj klip w Wan 3.0 i przełącz na wideo bez cenzury",
       prepare:
-        "Otwórz studio wideo z karty {{model}} do ujęć filmowych i dramatycznych scen albo potwierdź raz 18+ i wybierz Seedance 2.5 Uncensored lub Seedance 2.5 Flash Uncensored, gdy projekt wymaga poziomu Bez cenzury. Przygotuj konkretny opis kamery i ruchu.",
+        "Otwórz studio wideo z karty {{model}} albo potwierdź raz, że masz 18 lat, i wybierz {{wan30Uncensored}}. Zacznij od konkretnego opisu kamery i ruchu.",
       prompt:
         "Powolny najazd kamery na samotną motocyklistkę zjeżdżającą o zmierzchu z mokrej górskiej szosy, ciepłe wiązki reflektorów tnące niską mgłę, realistyczne odbicia w asfalcie i stabilne kinowe kadrowanie 24 kl./s.",
       check:
-        "Sprawdź płynność ruchu, stabilność postaci i światło w całym ujęciu. Jeśli śmiały prompt artystyczny trafi na blokadę dostawcy w {{model}}, nie tracisz kredytów i ponawiasz dokładnie to ujęcie jednym kliknięciem w Seedance 2.5 Uncensored lub Seedance 2.5 Flash Uncensored.",
+        "Sprawdź płynność ruchu, stabilność postaci i światło w całym ujęciu. Jeśli {{model}} odrzuci prompt, nic nie płacisz i puszczasz to samo ujęcie w {{wan30Uncensored}}.",
       question: "Czy Wan 3.0 generuje wideo NSFW lub bez cenzury?",
       answer:
-        "Nie przez hostowane API. {{model}} działa w naszym poziomie Otwartym, który daje znacznie więcej swobody w dojrzałych scenach filmowych niż mainstreamowe generatory, ale moderacja dostawcy nadal blokuje jawne klipy 18+ (odrzucenia kosztują zero kredytów). Dla prawdziwego wideo bez cenzury po potwierdzeniu 18+ przełącz się w tym samym studiu na Seedance 2.5 Uncensored lub Seedance 2.5 Flash Uncensored.",
+        "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Najlepszy NSFW LLM (2026): modele bez cenzury online",
@@ -370,18 +370,18 @@ export const translations: typeof enTranslations = {
     videoGen: {
       title: "Generator wideo AI bez cenzury: modele i cennik",
       description:
-        "Porównaj modele wideo AI bez cenzury w jednym studiu: Seedance 2.5 Uncensored, Flash Uncensored, Wan 3.0 i Kling 3.0. Ceny za klip i zasady filtrów.",
-      lead: "Większość generatorów wideo odrzuca mroczne kino, tematy dla dorosłych czy ostrzejszą akcję, zanim wyrenderuje pierwszą klatkę. Tutaj wybierasz dedykowane modele Bez cenzury jak {{model}} obok otwartych opcji Wan 3.0 i Kling 3.0, z jawną ceną za klip i zerowym kosztem przy odrzuceniu.",
+        "Które modele wideo AI są tu bez cenzury, na co pozwala każdy z nich, jak długie są klipy i ile kosztują. Aktualne ceny, jedno potwierdzenie 18+.",
+      lead: "Większość generatorów wideo odrzuca mroczne kino, tematy dla dorosłych czy ostrzejszą akcję, zanim wyrenderuje pierwszą klatkę. Tutaj wybierasz dedykowane modele Bez cenzury jak {{model}} obok otwartych opcji {{wan30}} i {{kling}}, z jawną ceną za klip i zerowym kosztem przy odrzuceniu.",
       workflowTitle: "Wygeneruj czyste ujęcie z opisu tekstowego",
       prepare:
         "Potwierdź jednorazowo 18+, żeby odblokować wideo bez cenzury. Otwórz studio z karty {{model}}, ustaw proporcje i długość klipu, a następnie opisz jedną czytelną akcję.",
       prompt:
         "Średni najazd kamery podążający za samotnym kurierem biegnącym nocą po mokrym od deszczu dachu, gdy w tle przesuwają się snopy reflektorów. Mokre odbicia, ziarno 35 mm, sodowe latarnie, spokojny ruch kamery.",
       check:
-        "Obejrzyj klip w pełnym rozmiarze: sprawdź dłonie, spójność światła i płynność ruchu. Jeśli model złagodzi detal lub rozmyje akcję, uruchom ten sam prompt na {{model}}, Seedance 2.5 Flash Uncensored i Wan 3.0.",
+        "Obejrzyj klip w pełnym rozmiarze: sprawdź dłonie, spójność światła i płynność ruchu. Jeśli model złagodzi detal lub rozmyje akcję, uruchom ten sam prompt na {{uncensoredVideos}}.",
       question: "Które modele wideo są tu naprawdę bez cenzury?",
       answer:
-        "Seedance 2.5 Uncensored i Seedance 2.5 Flash Uncensored działają na poziomie Bez cenzury po jednorazowym potwierdzeniu 18+. Wan 3.0 i Kling 3.0 są na poziomie Otwarte: nie dokładamy własnego filtra, ale dostawca zachowuje swoją moderację. Odrzucone zlecenie nic nie kosztuje.",
+        "{{videoTiers}} {{wan30}} i {{kling}} są na poziomie Otwarte: nie dokładamy własnego filtra, ale dostawca zachowuje swoją moderację. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternatywy dla SpicyChat (2026): roleplay bez kolejek",
@@ -478,7 +478,7 @@ export const translations: typeof enTranslations = {
         "Obejrzyj klip na pełnym ekranie. Sprawdź, czy czynność dzieje się raz, czy twarz i dłonie nie zniekształcają się oraz czy kamera wykonuje dokładnie taki ruch, o jaki prosiłeś. Jeśli złożona akcja stale się rozpada, rozbij ją na dwa osobne ujęcia.",
       question: "Co wariant wideo Bez cenzury nadal potrafi złagodzić?",
       answer:
-        "Dostawca może złagodzić treści dosłowne nawet na ścieżce Bez cenzury. Zanim użyjesz ujęcia, porównaj gotowy klip ze swoim planem, szczególnie jeśli konkretny detal ma znaczenie dla historii.",
+        "Dostawca może złagodzić treści dosłowne nawet na ścieżce Bez cenzury. Zanim użyjesz ujęcia, porównaj gotowy klip ze swoim planem, szczególnie jeśli konkretny detal ma znaczenie dla historii. {{explicitVideosLine}}",
     },
   },
 };

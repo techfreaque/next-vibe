@@ -39,7 +39,13 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
+import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import {
+  liveVideoIds,
+  videoCopyParams,
+} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   formatCreditUnitPrice,
@@ -200,6 +206,8 @@ export interface CompareModel {
 export interface SeedanceVsWanPageData {
   locale: CountryLanguage;
   models: CompareModel[];
+  /** Video models this instance serves. */
+  liveIds: string[];
 }
 
 export async function tanstackLoader({
@@ -231,7 +239,11 @@ export async function tanstackLoader({
     }
     return [{ facts, jobs: { sketch, social, long, top } }];
   });
-  return { locale, models };
+  return {
+    locale,
+    models,
+    liveIds: liveVideoIds(listMediaFacts(availability)),
+  };
 }
 
 export const generateMetadata = async ({
@@ -307,8 +319,9 @@ function pickNames(key: PickKey, models: readonly CompareModel[]): string[] {
 export function TanstackPage({
   locale,
   models,
+  liveIds,
 }: SeedanceVsWanPageData): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -331,6 +344,7 @@ export function TanstackPage({
     return names.length > 0 ? list(names) : t("picks.none");
   };
   const stats = {
+    ...videoCopyParams(locale, liveIds),
     appName,
     count: models.length,
     markup: formatModelMarkupRange(locale),

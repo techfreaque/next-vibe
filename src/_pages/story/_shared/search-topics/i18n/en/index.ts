@@ -76,19 +76,19 @@ export const translations = {
     wan30: {
       title: "Wan 3.0 Uncensored? What It Allows, Price per Clip",
       description:
-        "Wan 3.0 by Alibaba turns text or an image into video with native audio, up to 30 seconds. See which filters apply on {{appName}} and what a clip costs.",
+        "Wan 3.0 by Alibaba turns text or an image into video with native audio, up to {{seconds}} seconds. See which filters apply on {{appName}} and what a clip costs.",
       heading: "Is Wan 3.0 uncensored?",
       answer:
-        "Not on {{appName}}. Wan 3.0 sits in our Open tier: we add no filter of our own, but the host keeps its moderation, and a refused job costs nothing. For uncensored video on {{appName}}, switch to Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored in the Uncensored tier, or use Lustify v8 and Chroma for images.",
+        "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filters and price per clip",
     },
     seedance25: {
       title: "Seedance 2.5 Flash Uncensored? Filters & Video Tier",
       description:
-        "Seedance 2.5 Flash by ByteDance makes video with audio up to 30s. Compare the Open tier with Seedance 2.5 Uncensored and Flash Uncensored on {{appName}}.",
+        "Seedance 2.5 Flash by ByteDance makes video with audio up to {{seconds}}s. See its filter tier on {{appName}} and which video models are uncensored.",
       heading: "Is Seedance 2.5 Flash uncensored?",
       answer:
-        "Standard Seedance 2.5 Flash sits in our Open tier: provider moderation still applies, and a refused job costs nothing. For uncensored video on {{appName}}, pick Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored in our Uncensored tier after a one-time 18+ confirmation.",
+        "Standard Seedance 2.5 Flash sits in our Open tier: provider moderation still applies, and a refused job costs nothing. {{videoTiers}}",
       link: "Seedance 2.5 Flash: filters and price",
     },
     seedream45: {

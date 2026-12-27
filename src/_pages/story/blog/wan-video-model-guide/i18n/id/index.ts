@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Wan 3.0 adalah model video buatan Alibaba. Di {{appName}}, model ini berjalan lewat {{provider}} di tingkat Terbuka kami: masukkan teks atau gambar awal, keluar klip {{minSeconds}} sampai {{maxSeconds}} detik, {{resolutions}}, lengkap dengan suara bawaan. Mulai dari {{lowRate}} kredit per detik.",
-    p2: "Jawaban langsung untuk pencarian yang paling sering membawa orang ke sini: Wan 3.0 tidak tanpa sensor di {{appName}}. Nama model yang sama dijalankan dengan aturan berbeda oleh penyedia yang berbeda. Di bawah: aturan-aturan itu, storyboard aman yang diubah jadi klip langkah demi langkah, setiap input, biaya nyata, dan batasannya.",
+    p2: "Jawaban langsung untuk pencarian yang paling sering membawa orang ke sini: {{wan30}} standar masih disensor, {{wan30Uncensored}} tidak. {{appName}} menjalankan keduanya. Nama model yang sama dijalankan dengan aturan berbeda oleh penyedia yang berbeda. Di bawah: aturan-aturan itu, storyboard aman yang diubah jadi klip langkah demi langkah, setiap input, biaya nyata, dan batasannya.",
     unavailable:
       "Wan 3.0 sedang tidak aktif di instance ini. Fakta soal kebijakan di bawah tetap berlaku; harga hanya tampil untuk model yang aktif.",
   },
@@ -32,24 +32,23 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter: syaratnya mewajibkan Anda mengikuti syarat model dan penyedia yang Anda pakai, dan mengizinkan OpenRouter menyaring input. Untuk Wan 3.0, OpenRouter mencantumkan Alibaba sebagai penyedia.",
     venice:
-      "Venice.ai: daftar model publiknya menandai varian Wan 3.0 milik Venice sendiri sebagai uncensored. Saat ini {{appName}} tidak menjalankan Wan 3.0 lewat Venice, jadi tanda itu tidak berlaku di sini.",
+      "Venice.ai: daftar model publiknya menandai varian Wan 3.0 milik Venice sendiri sebagai uncensored. {{appName}} menyediakan versi itu sebagai {{wan30Uncensored}}, di samping versi standar.",
     takeaway:
       "Jadi “Wan 3.0 uncensored” adalah sifat sebuah layanan, bukan sifat nama modelnya. Cek siapa yang sebenarnya menjalankan job Anda.",
     uncensoredHere:
-      "Butuh output tanpa sensor di {{appName}} hari ini? Pakai model gambar tanpa sensor (Lustify v8, Chroma) dan model chat tanpa sensor. Video eksplisit tidak tersedia.",
+      "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Panduan Lustify v8: gambar fotorealistis tanpa sensor",
   },
   inputs: {
     title: "Input dan kontrol, satu per satu",
     intro:
-      "Apa yang dikirim generator video ke Wan 3.0 di rute ini. Di chat, AI bisa meneruskan prompt, model, dan gambar; durasi, resolusi, dan rasio aspek tetap default.",
+      "Apa yang dikirim generator video ke Wan 3.0 di rute ini. Di chat, AI meneruskan pengaturan yang sama kalau Anda menyebutkannya.",
     colInput: "Input",
     colStatus: "Status",
     colNote: "Yang perlu diketahui",
     status: {
       works: "Berfungsi",
       notAvailable: "Tidak tersedia",
-      generatorOnly: "Hanya di halaman generator",
       notForwarded: "Tidak dikirim",
       notCovered: "Tidak dibahas di sini",
       alwaysOn: "Selalu aktif",
@@ -58,7 +57,7 @@ export const translations: typeof enTranslations = {
     rows: {
       prompt: {
         name: "Prompt teks",
-        note: "Maksimal 2.000 karakter. Subjek, aksi, kamera, cahaya, suara.",
+        note: "Maksimal {{promptChars}} karakter. Subjek, aksi, kamera, cahaya, suara.",
       },
       firstFrame: {
         name: "Gambar awal",
@@ -78,7 +77,7 @@ export const translations: typeof enTranslations = {
       },
       duration: {
         name: "Durasi",
-        note: "{{minSeconds}} sampai {{maxSeconds}} detik. Chat meminta {{chatSeconds}} detik.",
+        note: "{{minSeconds}} sampai {{maxSeconds}} detik.",
       },
       resolution: {
         name: "Resolusi",
@@ -160,7 +159,7 @@ export const translations: typeof enTranslations = {
     intro: "Ketahui batasnya sebelum mengeluarkan kredit.",
     filter:
       "Tingkat Terbuka: kami tidak menambah sensor sendiri, tapi moderasi penyedia berlaku. Konten eksplisit bisa ditolak di sisi penyedia.",
-    chat: "Di chat, durasi, resolusi, dan rasio aspek tetap default. Pakai halaman generator video untuk kontrol penuh.",
+    chat: "{{chatSettings}}",
     time: "Satu klip butuh sekitar satu menit sampai beberapa menit.",
     references:
       "Panduan ini hanya membahas gambar awal dan gambar akhir. Input referensi lain yang dicantumkan penyedia belum diverifikasi di rute ini.",
@@ -168,18 +167,16 @@ export const translations: typeof enTranslations = {
       "Versi Wan yang lebih lama ({{legacyNames}}) ditandai legacy dan tidak dibahas di panduan ini.",
     stitch:
       "Satu klip per permintaan. Film dengan banyak shot Anda potong sendiri di editor.",
-    callout:
-      "Tanpa sensor adalah janji kami untuk chat dan untuk model gambar tanpa sensor khusus. Video di {{appName}} berjalan di model dari lab besar, dengan filter dari penyedianya.",
   },
   faq: {
     title: "FAQ",
     uncensored: {
       q: "Apakah Wan 3.0 tanpa sensor?",
-      a: "Tidak di {{appName}}. Di sini model ini berjalan lewat {{provider}} di tingkat Terbuka kami, dengan moderasi penyedia. Venice.ai menandai varian Wan 3.0 miliknya sebagai uncensored, tapi {{appName}} tidak memakai rute itu. Untuk output tanpa sensor di sini, pakai model gambar dan chat tanpa sensor.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     length: {
       q: "Berapa lama durasi maksimal klip Wan 3.0?",
-      a: "{{minSeconds}} sampai {{maxSeconds}} detik per klip di rute ini. Permintaan lewat chat meminta {{chatSeconds}} detik; atur durasi lebih panjang di halaman generator video.",
+      a: "{{minSeconds}} sampai {{maxSeconds}} detik per klip di rute ini. {{chatLength}}",
     },
     cost: {
       q: "Berapa harga Wan 3.0?",
@@ -199,7 +196,7 @@ export const translations: typeof enTranslations = {
     },
     older: {
       q: "Bagaimana dengan Wan 2.x?",
-      a: "Versi Wan yang lebih lama ditandai legacy di {{appName}}. Wan 3.0 menggantikannya di jajaran saat ini.",
+      a: "Ditandai sebagai model lama di {{appName}}: {{legacyNames}}. Model Wan saat ini: {{currentWanNames}}.",
     },
     imageLink: "Generator gambar AI tanpa sensor: model aktif dan harga",
     faqLink: "FAQ AI tanpa sensor: jawaban langsung",

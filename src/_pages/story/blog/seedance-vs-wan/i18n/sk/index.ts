@@ -124,15 +124,15 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter (Seedance 2.5 cez ByteDance Seed, Wan 3.0 cez Alibabu): jeho podmienky vyžadujú dodržiavať podmienky modelu a poskytovateľa a dovoľujú mu kontrolovať vstupy.",
     venice:
-      "Venice.ai (naša trasa pre Seedance 2.5 Flash): jeho verejný zoznam modelov označuje vlastné varianty Wan 3.0 ako necenzurované, varianty Seedance nie. Wan 3.0 cez Venice nesmerujeme, takže toto označenie na {{appName}} neplatí.",
+      "Venice.ai (naša trasa pre Seedance 2.5 Flash): jeho verejný zoznam modelov označuje vlastné varianty Wan 3.0 ako necenzurované, varianty Seedance nie. Túto verziu Wan má {{appName}} samostatne ako {{wan30Uncensored}}.",
     takeaway:
-      "Necenzurované výsledky na {{appName}} dnes znamenajú necenzurované chatové modely a vyhradené necenzurované obrazové modely. Explicitné video neponúkame.",
+      "{{videoTiers}}",
     lustifyLink: "Sprievodca Lustify v8: necenzurované fotorealistické obrázky",
   },
   limits: {
     title: "Obmedzenia na rovinu",
     intro: "Poznajte ich skôr, než minete kredity.",
-    chat: "V chate ostáva dĺžka, rozlíšenie a pomer strán predvolené ({{chatSeconds}} sekúnd). Vo videogenerátore nastavíte všetko.",
+    chat: "{{chatSettings}}",
     time: "Klip trvá približne minútu až niekoľko minút. Vypršaný čas nič nestojí.",
     stitch: "Jeden klip na požiadavku. Dlhšie filmy strihate sami.",
     taste:
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Je Seedance 2.5 alebo Wan 3.0 necenzurovaný?",
-      a: "Na {{appName}} nie. Všetky {{count}} trasy sú v našej otvorenej úrovni s filtrami svojich poskytovateľov. Venice.ai označuje vlastné varianty Wan 3.0 ako necenzurované, ale {{appName}} Wan 3.0 cez Venice nesmeruje.",
+      a: "Modely z tohto porovnania ({{count}}) nie: patria do úrovne Otvorené a platia pre ne filtre poskytovateľov. Verzie bez cenzúry sú samostatné modely. {{videoTiers}}",
     },
     flash: {
       q: "Aký je rozdiel medzi Seedance 2.5 a Seedance 2.5 Flash?",
@@ -154,7 +154,7 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "Ktorý robí najdlhšie klipy?",
-      a: "Všetky tri zvládnu na našich trasách {{longest}} sekúnd na klip. Dĺžku nastavíte vo videogenerátore; chat žiada {{chatSeconds}} sekúnd.",
+      a: "Všetky tri zvládnu na našich trasách {{longest}} sekúnd na klip. {{chatLength}}",
     },
     artist: {
       q: "Môžem klipy použiť komerčne?",

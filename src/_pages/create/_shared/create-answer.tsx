@@ -20,11 +20,13 @@ import { H2, H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import {
   formatMoney,
   formatNumber,
   tierName,
 } from "@/_pages/models/_shared/model-format";
+import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { ArticleScroll } from "@/_pages/story/_shared/article";
 import { CardLink } from "@/_pages/story/_shared/marketing";
 import { getApiAccessPrices } from "@/api-keys/access";
@@ -64,7 +66,7 @@ export function CreateAnswerSection({
   if (kind !== "image" && kind !== "video") {
     return null;
   }
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const sorted = models.toSorted(
@@ -82,6 +84,11 @@ export function CreateAnswerSection({
   const { subPrice } = getApiAccessPrices(locale);
   const formatPrice = (credits: number): string => formatMoney(credits, locale);
   const stats = {
+    ...(kind === "video" &&
+      videoCopyParams(
+        locale,
+        models.map((m) => m.id),
+      )),
     appName,
     modelCount: sorted.length,
     uncensoredCount: uncensored.length,
@@ -165,7 +172,9 @@ export function CreateAnswerSection({
                       <TableCell className="align-top text-sm text-muted-foreground">
                         {model.requiresImage
                           ? t("answer.table.imageRequired")
-                          : t("answer.table.textOrImage")}
+                          : model.acceptsImage
+                            ? t("answer.table.textOrImage")
+                            : t("answer.table.textOnly")}
                       </TableCell>
                       <TableCell className="align-top text-sm tabular-nums text-foreground">
                         <Span className="font-semibold">

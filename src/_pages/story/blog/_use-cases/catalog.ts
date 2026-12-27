@@ -213,9 +213,10 @@ export const CHAT_PICKS = {
 export const MEDIA_PICKS = {
   wan30: [
     VideoGenModelId.WAN_3_0,
+    VideoGenModelId.WAN_3_0_UNCENSORED,
+    VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
     VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
     VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
-    VideoGenModelId.KLING_3_0_T2V,
   ],
   seedream55: [
     ImageGenModelId.SEEDREAM_5_5_UNCENSORED,
@@ -233,6 +234,8 @@ export const MEDIA_PICKS = {
     VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
   ],
   videoGen: [
+    VideoGenModelId.WAN_3_0_UNCENSORED,
+    VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
     VideoGenModelId.SEEDANCE_2_5_UNCENSORED,
     VideoGenModelId.SEEDANCE_2_5_FLASH_UNCENSORED,
     VideoGenModelId.WAN_3_0,

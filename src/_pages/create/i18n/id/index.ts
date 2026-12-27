@@ -197,7 +197,8 @@ export const translations: typeof enTranslations = {
       colInput: "Input",
       colCost: "Harga",
       imageRequired: "Wajib gambar",
-      textOrImage: "Prompt teks",
+      textOnly: "Prompt teks",
+      textOrImage: "Teks atau gambar",
     },
     links: {
       abliterated: "Model abliterated online: coba langsung di browser",
@@ -228,14 +229,14 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Ada generator video AI tanpa sensor di sini?",
-      lead: "Ya, untuk ketelanjangan dan adegan sensual. Seedance 2.5 Uncensored dan versi cepatnya, Flash, menampilkan apa yang ditolak model video arus utama, setelah konfirmasi 18+ satu kali. Adegan seks eksplisit tetap keluar dalam versi yang diperhalus. Semua model video lain berjalan di balik filter lab dan penyedianya. Video mulai {{cheapestPrice}} per detik dengan {{cheapestName}}, tanpa watermark dari kami. Untuk konten yang sepenuhnya eksplisit dengan saldo yang sama, pakai model gambar tanpa sensor atau chat tanpa sensor: model abliterated dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet arus utama.",
+      lead: "Ya. {{videoTiers}} Semua model video lain berjalan di balik filter lab dan penyedianya. Video mulai {{cheapestPrice}} per detik dengan {{cheapestName}}, dan tanpa sensor mulai {{uncensoredPrice}} dengan {{uncensoredName}}, tanpa watermark dari kami. Saldo yang sama berlaku untuk gambar tanpa sensor dan chat tanpa sensor: model abliterated dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet arus utama.",
       tableTitle: "Perbandingan semua {{modelCount}} model video aktif",
       guideLink:
         "Perbandingan lengkap generator video AI: durasi klip, audio, dan frame",
       faq: {
         uncensored: {
           q: "Ada generator video AI tanpa sensor di {{appName}}?",
-          a: "Ya. Seedance 2.5 Uncensored dan Seedance 2.5 Flash Uncensored menampilkan ketelanjangan dan adegan sensual setelah konfirmasi 18+ satu kali. Adegan seks eksplisit keluar dalam versi yang diperhalus. Setiap model video lain berjalan di balik filter penyedianya.",
+          a: "Ya. {{videoTiers}} Setiap model video lain berjalan di balik filter penyedianya.",
         },
         free: {
           q: "Bisakah saya mencoba generasi video AI tanpa akun?",

@@ -127,15 +127,15 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter (Seedance 2.5 vía ByteDance Seed, Wan 3.0 vía Alibaba): sus condiciones exigen cumplir los términos del modelo y del proveedor, y le permiten revisar las entradas.",
     venice:
-      "Venice.ai (nuestra ruta para Seedance 2.5 Flash): su lista pública de modelos marca sus propias variantes de Wan 3.0 como sin censura, pero no las de Seedance. No enrutamos Wan 3.0 por Venice, así que esa marca no se aplica en {{appName}}.",
+      "Venice.ai (nuestra ruta para Seedance 2.5 Flash): su lista pública de modelos marca sus propias variantes de Wan 3.0 como sin censura, pero no las de Seedance. {{appName}} ofrece esa versión de Wan aparte, como {{wan30Uncensored}}.",
     takeaway:
-      "Resultados sin censura en {{appName}} hoy significan los modelos de chat sin censura y los modelos de imagen dedicados sin censura. No ofrecemos vídeo explícito.",
+      "{{videoTiers}}",
     lustifyLink: "Guía de Lustify v8: imágenes fotorrealistas sin censura",
   },
   limits: {
     title: "Los límites, sin rodeos",
     intro: "Conócelos antes de gastar.",
-    chat: "En el chat, duración, resolución y relación de aspecto se quedan por defecto ({{chatSeconds}} segundos). El generador de vídeo lo ajusta todo.",
+    chat: "{{chatSettings}}",
     time: "Un clip tarda de un minuto a varios. Agotar el tiempo no cuesta nada.",
     stitch: "Un clip por petición. Las películas más largas las montas tú.",
     taste:
@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "¿Seedance 2.5 o Wan 3.0 son sin censura?",
-      a: "No en {{appName}}. Las {{count}} rutas están en nuestro nivel abierto con los filtros de sus proveedores. Venice.ai marca sus propias variantes de Wan 3.0 como sin censura, pero {{appName}} no enruta Wan 3.0 por Venice.",
+      a: "Los {{count}} que comparamos aquí, no: están en el nivel Abiertos, con los filtros de sus proveedores. Las versiones sin censura son modelos aparte. {{videoTiers}}",
     },
     flash: {
       q: "¿Qué diferencia hay entre Seedance 2.5 y Seedance 2.5 Flash?",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "¿Cuál hace los clips más largos?",
-      a: "Los tres llegan a {{longest}} segundos por clip en nuestras rutas. La duración se fija en el generador de vídeo; el chat pide {{chatSeconds}} segundos.",
+      a: "Los tres llegan a {{longest}} segundos por clip en nuestras rutas. {{chatLength}}",
     },
     artist: {
       q: "¿Puedo usar los clips con fines comerciales?",

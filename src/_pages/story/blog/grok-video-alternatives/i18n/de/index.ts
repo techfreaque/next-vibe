@@ -97,19 +97,19 @@ export const translations: typeof enTranslations = {
   },
   wan: {
     title: "Ist Wan 3.0 unzensiert?",
-    intro: "Nein. Drei Fakten erklären, warum.",
+    intro: "Das normale Modell nicht, {{wan30Uncensored}} schon. Die Fakten:",
     weights:
       "Wan 3.0 gibt es nur per API. Alibaba bietet es in Model Studio als wan3.0-video und wan3.0-video-prime an: 2 bis 30 Sekunden, bis 1080p, mit Ton.",
     open: "Wan-3.0-Gewichte zum Herunterladen gibt es nicht. Alibabas Wan-Video-GitHub hat am {{date}} kein Wan-3.0-Repository. Das neueste offene Wan-Generierungsmodell dort ist Wan 2.2 unter Apache 2.0.",
-    here: "Wan 3.0 läuft hier über eine gehostete Route, bis {{wanMax}} Sekunden, mit Start- und Schlussbild und Ton. Wie jedes Videomodell hier steht es hinter der Moderation seines Anbieters.",
+    here: "Wan 3.0 läuft hier über eine gehostete Route, bis {{wanMax}} Sekunden, mit Start- und Schlussbild und Ton.",
     callout:
-      "Unzensiert heißt auf {{appName}}: Chat- und Bildmodelle. Video läuft auf Mainstream-Modellen mit den Filtern ihrer Anbieter, Wan 3.0 eingeschlossen. Ohne die Moderation eines Hosts laufen nur offene Gewichte auf eigener Hardware.",
+      "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Die Grenzen, offen gesagt",
     intro: "Gut zu wissen, bevor du Credits ausgibst.",
     filters:
-      "Jedes Videomodell hier stammt von einem Mainstream-Labor und läuft hinter der Moderation seines Anbieters. Explizite sexuelle Inhalte, echte Personen des öffentlichen Lebens, Minderjährige und Gewaltdarstellungen können vorher abgelehnt werden. Ein fehlgeschlagener Job kostet nichts.",
+      "Die meisten Videomodelle hier stammen von Mainstream-Labs und laufen hinter der Moderation ihres Anbieters. Explizite sexuelle Inhalte, echte Personen des öffentlichen Lebens, Minderjährige oder Gewaltdarstellungen können dort abgelehnt werden. {{videoRefusals}}",
     reference:
       "Referenzdateien müssen für den Anbieter erreichbar sein. Ein Link auf eine Webseite oder einen gesperrten Host schlägt fehl.",
     time: "Ein Clip dauert etwa eine bis mehrere Minuten.",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     },
     wan: {
       q: "Ist Wan 3.0 unzensiert?",
-      a: "Nein. Wan 3.0 ist ein gehostetes API-Modell von Alibaba ohne öffentliche Gewichte. Jeder Anbieter betreibt es hinter Moderation, wir auch. Unzensiert heißt auf {{appName}}: Chat- und Bildmodelle.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     local: {
       q: "Kann ich Wan 3.0 lokal laufen lassen?",

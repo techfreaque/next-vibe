@@ -78,19 +78,19 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 sem censura? O que ele permite e preço por clipe",
       description:
-        "O Wan 3.0, da Alibaba, transforma texto ou imagem em vídeo com áudio nativo, de até 30 segundos. Veja os filtros no {{appName}} e quanto custa um clipe.",
+        "O Wan 3.0, da Alibaba, transforma texto ou imagem em vídeo com áudio nativo, de até {{seconds}} segundos. Veja os filtros no {{appName}} e quanto custa um clipe.",
       heading: "O Wan 3.0 é sem censura?",
       answer:
-        "No {{appName}}, não. O Wan 3.0 fica no nível Abertos: não colocamos filtro próprio, mas o provedor mantém a moderação dele e um pedido recusado não custa nada. Para vídeo sem censura no {{appName}}, use Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored; para imagens, Lustify v8 ou Chroma.",
+        "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filtros e preço por clipe",
     },
     seedance25: {
       title: "Seedance 2.5 Flash sem censura? Filtros e preço",
       description:
-        "O Seedance 2.5 Flash da ByteDance cria vídeos com áudio de até 30 s. Compare a versão Aberta com Seedance 2.5 Uncensored e Flash Uncensored no {{appName}}.",
+        "O Seedance 2.5 Flash da ByteDance cria vídeos com áudio de até {{seconds}} s. Veja os filtros dele no {{appName}} e quais modelos de vídeo são sem censura.",
       heading: "O Seedance 2.5 Flash é sem censura?",
       answer:
-        "O Seedance 2.5 Flash padrão fica no nível Abertos: a moderação do provedor continua valendo e gerações recusadas não custam nada. Para vídeo sem censura no {{appName}}, selecione Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored após confirmar que tem 18+.",
+        "O Seedance 2.5 Flash padrão fica no nível Abertos: a moderação do provedor continua valendo e gerações recusadas não custam nada. {{videoTiers}}",
       link: "Seedance 2.5 Flash: filtros e preço",
     },
     seedream45: {

@@ -156,19 +156,19 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 unzensiert? Filtergrenzen & offene Videomodelle",
       description:
-        "Ist Alibaba {{model}} unzensiert für NSFW-Videos? Vergleiche die Offen-Stufe von {{model}} mit Seedance 2.5 Uncensored samt Live-Preis pro Clip.",
-      lead: "Viele Nutzer suchen nach einer unzensierten Version von Alibaba {{model}}. Gehostetes {{model}} läuft hier in der Stufe Offen: Wir schalten keinen eigenen Zusatzfilter davor, aber die vorgelagerte Moderation des Anbieters blockt explizite 18+-Szenen weiterhin. Abgelehnte Clips kosten null Credits, und für wirklich unzensierte Videos wechselst du auf demselben Guthaben direkt zu Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
+        "Ist Alibaba {{model}} unzensiert? Die normale Version nicht, {{wan30Uncensored}} schon. Was beide erlauben, wie lang Clips werden und was sie kosten.",
+      lead: "{{model}} von Alibaba gibt es hier in zwei Versionen. Die normale läuft in der Stufe Offen: Wir legen keinen eigenen Filter drauf, ihr Anbieter kann explizite Szenen aber ablehnen, und das kostet dich nichts. {{wan30Uncensored}} läuft über {{wanProvider}} ohne diesen Filter, auf demselben Guthaben. {{wanSpecs}}",
       workflowTitle:
         "Mit Wan 3.0 starten und sauber auf unzensiertes Video wechseln",
       prepare:
-        "Öffne das Videostudio über die Karte für {{model}} für filmische Bewegungen und dramatische Szenen, oder bestätige einmal 18+ und wähle Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored für die Stufe Unzensiert. Formuliere zuerst eine klare Kamera- und Bewegungsbeschreibung.",
+        "Öffne das Videostudio über die Karte für {{model}}, oder bestätige einmal, dass du mindestens 18 bist, und wähle {{wan30Uncensored}}. Fang mit einer klaren Beschreibung von Kamera und Bewegung an.",
       prompt:
         "Langsame Kamerafahrt auf eine einsame Motorradfahrerin zu, die in der Abenddämmerung von einer regennassen Bergstraße abfährt, warme Scheinwerferkegel im tiefen Nebel, nasse Asphaltspiegelungen, ruhige 24fps-Kinokamera und natürliches Gegenlicht.",
       check:
-        "Prüfe Bewegungsfluss, Bildstabilität und Lichtführung über den gesamten Clip. Blockt der Anbieter von {{model}} ein gewagtes Kunstmotiv, kostet der Versuch null Credits und du wiederholst dieselbe Szene per Klick mit Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
+        "Prüfe Bewegungsfluss, Bildstabilität und Lichtführung über den gesamten Clip. Lehnt {{model}} einen Prompt ab, zahlst du nichts und lässt dieselbe Einstellung mit {{wan30Uncensored}} laufen.",
       question: "Ist Wan 3.0 unzensiert für explizite oder NSFW-Videos?",
       answer:
-        "Über gehostete APIs nicht. {{model}} läuft in unserer Stufe Offen und lässt dramatische, reife Kinoszenen deutlich freier zu als Mainstream-Tools, doch die Moderation des Anbieters blockt explizite 18+-Clips (abgelehnte Aufträge kosten null Credits). Für wirklich unzensierte Videos wechselst du nach einmaliger 18+-Bestätigung im selben Videostudio zu Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
+        "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Bestes NSFW-LLM (2026): Unzensierte Modelle für Rollenspiel",
@@ -375,18 +375,18 @@ export const translations: typeof enTranslations = {
     videoGen: {
       title: "Unzensierter KI-Videogenerator: Modelle & Clip-Preise",
       description:
-        "Unzensierte KI-Videomodelle in einem Studio: Seedance 2.5 Uncensored, Flash Uncensored, Wan 3.0 und Kling 3.0. Echte Clip-Preise und klare Filterregeln.",
-      lead: "Viele gehostete Videogeneratoren blockieren düstere Filmszenen, Themen für Erwachsene oder raue Action schon vor dem ersten Bild. Hier wählst du gezielt unzensierte Video-Routen wie {{model}} neben offenen Modellen wie Wan 3.0 und Kling 3.0, mit offenem Preis pro Clip und null Kosten bei abgelehnten Aufträgen.",
+        "Welche KI-Videomodelle hier unzensiert sind, was jedes erlaubt, wie lang die Clips werden und was sie kosten. Live-Preise, eine Bestätigung ab 18.",
+      lead: "Viele gehostete Videogeneratoren blockieren düstere Filmszenen, Themen für Erwachsene oder raue Action schon vor dem ersten Bild. Hier wählst du gezielt unzensierte Video-Routen wie {{model}} neben offenen Modellen wie {{wan30}} und {{kling}}, mit offenem Preis pro Clip und null Kosten bei abgelehnten Aufträgen.",
       workflowTitle: "Aus einem Textprompt zur sauberen Einstellung",
       prepare:
         "Bestätige einmalig 18+, um die unzensierten Videomodelle freizuschalten. Öffne das Videostudio über die Karte von {{model}}, stelle Seitenverhältnis sowie Cliplänge ein und schreibe eine klare Einzelaktion.",
       prompt:
         "Mittlere Kamerafahrt neben einem einsamen Kurier, der nachts über ein regennasses Dach rennt, während hinter ihm Suchscheinwerfer vorbeiziehen. Nasse Reflexionen, 35-mm-Filmkorn, warmes Natriumdampflicht, ruhige Kameraführung.",
       check:
-        "Prüfe den fertigen Clip in voller Größe auf stabile Hände, saubere Beleuchtung und flüssige Bewegung. Wenn ein Modell ein Detail weichzeichnet, teste exakt denselben Prompt mit {{model}}, Seedance 2.5 Flash Uncensored und Wan 3.0.",
+        "Prüfe den fertigen Clip in voller Größe auf stabile Hände, saubere Beleuchtung und flüssige Bewegung. Wenn ein Modell ein Detail weichzeichnet, teste exakt denselben Prompt mit {{uncensoredVideos}}.",
       question: "Welche KI-Videomodelle sind hier tatsächlich unzensiert?",
       answer:
-        "Seedance 2.5 Uncensored und Seedance 2.5 Flash Uncensored laufen nach einmaliger 18+-Bestätigung in unserer Stufe Unzensiert. Wan 3.0 und Kling 3.0 gehören zur Stufe Offen: Wir legen keinen eigenen Filter drauf, die Moderation des Anbieters gilt aber weiter. Abgelehnte Videoaufträge kosten null Credits.",
+        "{{videoTiers}} {{wan30}} und {{kling}} gehören zur Stufe Offen: Wir legen keinen eigenen Filter drauf, die Moderation des Anbieters gilt aber weiter. {{videoRefusals}}",
     },
     spicychat: {
       title: "SpicyChat Alternativen (2026): Unzensiertes Rollenspiel",
@@ -483,7 +483,7 @@ export const translations: typeof enTranslations = {
         "Schau den Clip in voller Größe an. Passiert die Handlung genau einmal? Bleiben Gesicht und Hände stabil? Stimmt die Kamerafahrt? Teile komplizierte Abläufe in zwei Einstellungen auf, wenn das Modell die Bewegung wiederholt oder auslässt.",
       question: "Was kann die unzensierte Videovariante noch abschwächen?",
       answer:
-        "Auch bei dieser Variante kann der Anbieter explizite Details abschwächen. Vergleiche den fertigen Clip mit deinem Drehplan, vor allem wenn die Handlung von einem bestimmten Detail abhängt.",
+        "Auch bei dieser Variante kann der Anbieter explizite Details abschwächen. Vergleiche den fertigen Clip mit deinem Drehplan, vor allem wenn die Handlung von einem bestimmten Detail abhängt. {{explicitVideosLine}}",
     },
   },
 };

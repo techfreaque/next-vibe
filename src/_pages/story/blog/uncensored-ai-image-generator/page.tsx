@@ -55,6 +55,10 @@ import { createHref } from "@/_pages/create/_shared/create-kinds";
 import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import {
+  liveVideoIds,
+  videoCopyParams,
+} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -126,6 +130,8 @@ export interface ImagePostPageData {
   packPrice: string;
   payment: string;
   packCredits: number;
+  /** Video models this instance serves. */
+  liveVideos: string[];
 }
 
 type PickGroup =
@@ -314,6 +320,7 @@ export async function tanstackLoader({
       await import("../../_shared/key-facts/payment-methods")
     ).paymentMethodsLabel(locale),
     packCredits: pack.credits,
+    liveVideos: liveVideoIds(listMediaFacts(availability)),
   };
 }
 
@@ -371,6 +378,7 @@ export function TanstackPage({
   packPrice,
   payment,
   packCredits,
+  liveVideos,
 }: ImagePostPageData): JSX.Element {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -387,6 +395,7 @@ export function TanstackPage({
     (a, b) => a.credits - b.credits,
   )[0];
   const stats = {
+    ...videoCopyParams(locale, liveVideos),
     appName,
     modelCount: rows.length,
     labCount,
@@ -645,7 +654,7 @@ export function TanstackPage({
               t("limits.textOnly", stats),
               t("limits.specialists"),
               t("limits.upstream"),
-              t("limits.video"),
+              t("limits.video", stats),
               t("limits.law"),
             ]}
           />

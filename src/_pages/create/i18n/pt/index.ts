@@ -202,7 +202,8 @@ export const translations: typeof enTranslations = {
       colInput: "Entrada",
       colCost: "Preço",
       imageRequired: "Imagem obrigatória",
-      textOrImage: "Prompt de texto",
+      textOnly: "Prompt de texto",
+      textOrImage: "Texto ou imagem",
     },
     links: {
       abliterated: "Modelos abliterados online: teste no navegador",
@@ -234,14 +235,14 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "Existe um gerador de vídeo com IA sem censura aqui?",
-      lead: "Sim, para nudez e cenas sensuais. O Seedance 2.5 Uncensored e sua versão rápida Flash geram o que os modelos de vídeo comuns recusam, depois de você confirmar uma única vez que tem 18 anos. Sexo explícito ainda sai suavizado. Todos os outros modelos de vídeo rodam com os filtros dos seus laboratórios e provedores. Vídeo a partir de {{cheapestPrice}} por segundo no {{cheapestName}}, sem marca d'água nossa. Para conteúdo totalmente explícito com o mesmo saldo, use os modelos de imagem sem censura ou o chat sem censura: modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet convencional.",
+      lead: "Sim. {{videoTiers}} Todos os outros modelos de vídeo rodam com os filtros dos seus laboratórios e provedores. Vídeo a partir de {{cheapestPrice}} por segundo no {{cheapestName}}, e sem censura a partir de {{uncensoredPrice}} no {{uncensoredName}}, sem marca d'água nossa. O mesmo saldo vale para imagens sem censura e chat sem censura: modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet convencional.",
       tableTitle: "Os {{modelCount}} modelos de vídeo ativos comparados",
       guideLink:
         "Comparativo completo de geradores de vídeo com IA: duração, áudio e quadros",
       faq: {
         uncensored: {
           q: "Existe um gerador de vídeo com IA sem censura no {{appName}}?",
-          a: "Sim. O Seedance 2.5 Uncensored e o Seedance 2.5 Flash Uncensored mostram nudez e cenas sensuais depois de você confirmar uma única vez que tem 18 anos. Sexo explícito sai suavizado. Todo outro modelo de vídeo roda com os filtros do seu provedor.",
+          a: "Sim. {{videoTiers}} Todo outro modelo de vídeo roda com os filtros do seu provedor.",
         },
         free: {
           q: "Posso testar a geração de vídeo com IA sem conta?",

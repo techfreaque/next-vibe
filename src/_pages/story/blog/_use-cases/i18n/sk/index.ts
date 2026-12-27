@@ -153,18 +153,18 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 bez cenzúry? Limity filtrov a otvorené video",
       description:
-        "Je Alibaba {{model}} bez cenzúry pre NSFW video? Porovnaj Otvorený stupeň {{model}} so Seedance 2.5 Uncensored a živou cenou za klip.",
-      lead: "Mnohí tvorcovia hľadajú necenzurovanú verziu Alibaba {{model}}. Hostovaný {{model}} tu beží v Otvorenom stupni: nepridávame vlastnú moderáciu, no filter poskytovateľa stále blokuje explicitné scény pre dospelých. Odmietnuté klipy stoja nula kreditov a pre skutočne necenzurované video prepneš z toho istého zostatku priamo na Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored.",
+        "Je Alibaba {{model}} bez cenzúry? Bežná verzia nie, {{wan30Uncensored}} áno. Čo ktorá dovolí, aké dlhé sú klipy a koľko stoja.",
+      lead: "{{model}} od Alibaby je tu v dvoch verziách. Bežná patrí do úrovne Otvorené: nepridávame vlastný filter, no jej poskytovateľ môže explicitné scény zamietnuť a zamietnutá úloha nič nestojí. {{wan30Uncensored}} beží cez {{wanProvider}} bez tohto filtra, z rovnakého zostatku. {{wanSpecs}}",
       workflowTitle: "Vyskúšaj Wan 3.0 a čisto prepni na necenzurované video",
       prepare:
-        "Otvor video štúdio z karty {{model}} pre filmový pohyb a dramatické scény, alebo raz potvrď 18+ a vyber Seedance 2.5 Uncensored či Seedance 2.5 Flash Uncensored pre stupeň Bez cenzúry. Najprv si priprav konkrétny opis kamery a pohybu.",
+        "Otvor video štúdio z karty {{model}}, alebo raz potvrď vek 18+ a vyber {{wan30Uncensored}}. Začni konkrétnym opisom kamery a pohybu.",
       prompt:
         "Pomalý nájazd kamery na osamelú motorkárku schádzajúcu za súmraku z mokrej horskej cesty, teplé lúče svetlometov prerezávajúce nízku hmlu, realistické odlesky na asfalte a stabilný filmový záber 24 snímok za sekundu.",
       check:
-        "Skontroluj plynulosť pohybu, stabilitu postavy a svetlo v celom klipe. Ak odvážnejší umelecký prompt narazí na blok poskytovateľa v {{model}}, neminieš žiadne kredity a tú istú scénu jedným klikom spustíš v Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored.",
+        "Skontroluj plynulosť pohybu, stabilitu postavy a svetlo v celom klipe. Ak {{model}} prompt zamietne, nič neplatíš a ten istý záber spustíš v {{wan30Uncensored}}.",
       question: "Dokáže Wan 3.0 vytvárať NSFW alebo necenzurované videá?",
       answer:
-        "Cez hostované API nie. {{model}} beží v našom Otvorenom stupni, ktorý zvláda dramatické a zrelé filmové zábery oveľa voľnejšie než mainstreamové nástroje, no moderácia poskytovateľa stále blokuje explicitné 18+ klipy (odmietnuté pokusy stoja nula kreditov). Pre ozajstné video bez cenzúry po potvrdení 18+ prepni v tom istom štúdiu na Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored.",
+        "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Najlepší NSFW LLM (2026): modely bez cenzúry online",
@@ -365,18 +365,18 @@ export const translations: typeof enTranslations = {
     videoGen: {
       title: "AI generátor videa bez cenzúry: modely a ceny",
       description:
-        "Porovnaj AI videomodely bez cenzúry v jednom štúdiu: Seedance 2.5 Uncensored, Flash Uncensored, Wan 3.0 a Kling 3.0. Ceny za klip a filtre.",
-      lead: "Väčšina videogenerátorov zablokuje temné scény, témy pre dospelých alebo tvrdšiu akciu skôr, než vyrenderuje prvý záber. Tu máš vyhradené modely Bez cenzúry ako {{model}} vedľa otvorených modelov Wan 3.0 a Kling 3.0, s jasnou cenou za klip a nulovým poplatkom za zamietnutý pokus.",
+        "Ktoré video modely AI sú tu bez cenzúry, čo každý z nich dovolí, aké dlhé sú klipy a koľko stoja. Aktuálne ceny, jedno potvrdenie 18+.",
+      lead: "Väčšina videogenerátorov zablokuje temné scény, témy pre dospelých alebo tvrdšiu akciu skôr, než vyrenderuje prvý záber. Tu máš vyhradené modely Bez cenzúry ako {{model}} vedľa otvorených modelov {{wan30}} a {{kling}}, s jasnou cenou za klip a nulovým poplatkom za zamietnutý pokus.",
       workflowTitle: "Vytvor čistý záber z textového zadania",
       prepare:
         "Jednorazovo potvrď 18+, čím sprístupníš videomodely bez cenzúry. Otvor videoštúdio z karty {{model}}, vyber pomer strán aj dĺžku klipu a napíš jednu prehľadnú akciu.",
       prompt:
         "Stredný záber sledujúci osamelého kuriéra, ktorý v noci uteká po dažďom zmáčanej streche, kým oblohu za ním pretínajú svetlomety. Mokré odlesky, 35 mm filmové zrno, sodíkové lampy, stabilná kamera.",
       check:
-        "Pozri si klip v plnej veľkosti a skontroluj ruky, svetlo aj plynulosť pohybu. Ak niektorý model detail zjemní, vyskúšaj rovnaký prompt na {{model}}, Seedance 2.5 Flash Uncensored a Wan 3.0.",
+        "Pozri si klip v plnej veľkosti a skontroluj ruky, svetlo aj plynulosť pohybu. Ak niektorý model detail zjemní, vyskúšaj rovnaký prompt na {{uncensoredVideos}}.",
       question: "Ktoré AI videomodely sú tu naozaj bez cenzúry?",
       answer:
-        "Seedance 2.5 Uncensored a Seedance 2.5 Flash Uncensored patria po jednorazovom potvrdení 18+ do úrovne Bez cenzúry. Wan 3.0 a Kling 3.0 sú v úrovni Otvorené: nepridávame vlastný filter, ale platí moderovanie poskytovateľa. Zamietnuté video nestojí ani kredit.",
+        "{{videoTiers}} {{wan30}} a {{kling}} sú v úrovni Otvorené: nepridávame vlastný filter, ale platí moderovanie poskytovateľa. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternatívy k SpicyChat (2026): roleplay bez čakania",
@@ -473,7 +473,7 @@ export const translations: typeof enTranslations = {
         "Pozri si klip na celej obrazovke. Skontroluj, či sa akcia stane raz, či tvár a ruky držia tvar a či kamera kopíruje pohyb, o ktorý si požiadal. Ak sa zložitejší pohyb stále nedarí, rozdeľ ho na dva samostatné zábery.",
       question: "Čo môže videoverzia Bez cenzúry stále zjemniť?",
       answer:
-        "Poskytovateľ môže zjemniť explicitný obsah aj v trase Bez cenzúry. Pred použitím porovnaj výstup so svojím plánom záberu, hlavne vtedy, keď pre príbeh záleží na konkrétnom detaile.",
+        "Poskytovateľ môže zjemniť explicitný obsah aj v trase Bez cenzúry. Pred použitím porovnaj výstup so svojím plánom záberu, hlavne vtedy, keď pre príbeh záleží na konkrétnom detaile. {{explicitVideosLine}}",
     },
   },
 };

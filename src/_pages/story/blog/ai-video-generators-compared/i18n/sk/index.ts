@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Najlepšie AI Video Generátory (2026): Kling, Seedance, Veo",
     description:
-      "Porovnaj {{modelCount}} živých AI video modelov: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 a Wan 3.0. Reálne ceny za klip, zvuk a bez vodoznaku.",
+      "Porovnaj {{modelCount}} živých AI video modelov: {{kling}}, {{seedance25}}, {{veo}} a {{wan30Uncensored}}. Reálne ceny za klip, zvuk a bez vodoznaku.",
     category: "Porovnanie modelov",
     imageAlt: "{{appName}}: porovnanie generátorov videa s AI",
     keywords:
@@ -16,10 +16,10 @@ export const translations: typeof enTranslations = {
     readTime: "10 min čítania",
     title: "Najlepšie AI video generátory: {{modelCount}} modelov v teste",
     subtitle:
-      "Kling, Seedance, Veo, Sora, Wan, Hailuo, Grok Imagine a Gemini Omni. Úprimný stav filtrov, cena za sekundu, dĺžka klipu, snímky a zvuk.",
+      "Kling, Seedance, Veo, Wan, Hailuo, Grok Imagine a Gemini Omni. Úprimný stav filtrov, cena za sekundu, dĺžka klipu, snímky a zvuk.",
   },
   intro: {
-    lead: "Na {{appName}} bežia dva video modely bez cenzúry: Seedance 2.5 Uncensored a Seedance 2.5 Flash Uncensored. Po jednorazovom potvrdení, že máte 18 rokov, ukážu nahotu a zmyselné scény; explicitný sex stále vychádza zjemnený. Ostatné video modely od {{labCount}} vývojárov patria do našej otvorenej kategórie a bežia za filtrami svojich poskytovateľov. Spolu {{modelCount}} video modelov, klipy od {{cheapestClipPrice}}, bez nášho vodoznaku. Na úplne explicitné generovanie z rovnakého zostatku máme {{uncensoredImageCount}} obrázkových a {{uncensoredChatCount}} chatových modelov bez cenzúry, medzi nimi abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+    lead: "Na {{appName}} bežia video modely bez cenzúry hneď vedľa modelov veľkých vývojárov. {{videoTiers}} Ostatné video modely od {{labCount}} vývojárov patria do našej otvorenej kategórie a bežia za filtrami svojich poskytovateľov. Spolu {{modelCount}} video modelov, klipy od {{cheapestClipPrice}}, bez nášho vodoznaku. Z rovnakého zostatku máš aj {{uncensoredImageCount}} obrázkových a {{uncensoredChatCount}} chatových modelov bez cenzúry, medzi nimi abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
     p2: "Nižšie: všetky video modely z nášho katalógu vedľa seba (vstupy, prvá a posledná snímka, dĺžka, rozlíšenie, zvuk a skutočná cena za sekundu), výber podľa úlohy, priame porovnania, ako vytvoríš klip v čete alebo na stránke generátora videa a úprimné limity.",
   },
   table: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     long: {
       title: "Najdlhšie video na jeden záber",
-      body: "Jeden súvislý záber môže mať až {{longestSeconds}} sekúnd. Ušetríš si tak strihanie aj spájanie krátkych úsekov. Dĺžku nastavíš na stránke generátora. Požiadavka z četu štandardne žiada {{seconds}} sekúnd.",
+      body: "Jeden súvislý záber môže mať až {{longestSeconds}} sekúnd. Ušetríš si tak strihanie aj spájanie krátkych úsekov. {{chatLength}}",
     },
     frames: {
       title: "Určenie prvej a poslednej snímky",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
   versus: {
     title: "Priame porovnania najčastejšie hľadaných dvojíc",
     intro:
-      "Štyri dvojice, medzi ktorými sa ľudia často rozhodujú. Pozri, na čo je každý model určený a kedy po ňom siahnuť.",
+      "Dvojice, medzi ktorými sa ľudia často rozhodujú. Pozri, na čo je každý model určený a kedy po ňom siahnuť.",
     pairTitle: "{{a}} a {{b}}",
     klingSeedance:
       "{{a}} má v rade Kling 3 dobrý pomer ceny a výkonu. Ponúka živý pohyb, zvuk, zadanie oboch krajných snímok a až {{aMax}} sekúnd videa. Rozlíšenie končí na 720p. {{b}} ide až do 4K a podľa predlohy zachová vzhľad tej istej postavy v rôznych záberoch. Za sekundu s {{a}} zaplatíš {{aRate}} kred., s {{b}} {{bRate}}. Na návrhy a sociálne siete sa hodí {{a}}. Ak sa tá istá postava vracia vo viacerých scénach, vyber {{b}}.",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
       image: {
         title: "Prilož obrázok, ktorý chceš rozhýbať",
-        body: "Z priloženého obrázka sa stane prvá snímka videa. Ak zvolený model obrázky neprijíma, požiadavka sa presmeruje na jeho obrazovú verziu alebo na najlacnejší model, ktorý s obrázkami pracuje.",
+        body: "Z priloženého obrázka sa stane prvá snímka videa. Ak model obrázok neprijíma, dozvieš sa to skôr, než sa čokoľvek zaúčtuje, spolu so zoznamom modelov, ktoré ho prijmú.",
       },
       lastFrame: {
         title: "Urči poslednú snímku",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
     },
     toolPage:
-      "V čete AI nemení dĺžku, rozlíšenie ani pomer strán. Každá požiadavka žiada {{seconds}} sekúnd v predvolenom rozlíšení modelu. Na stránke generátora si nastavíš aj dĺžku, model, pomer strán, rozlíšenie, prvú a poslednú snímku a to, čo na videu nechceš.",
+      "{{chatSettings}}",
     toolLink: "Otvoriť generátor videa",
   },
   pricing: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     resolution:
       "Ak model účtuje podľa rozlíšenia, pri vyššom rozlíšení rastie aj cena za sekundu. Sadzby nájdeš v tabuľke.",
     failed:
-      "Kredity odpočítame až po doručení videa. Za neúspešné generovanie, odmietnuté zadanie ani vypršanie času neplatíš.",
+      "Kredity sa odpočítajú až po dodaní klipu. Neúspešná úloha ani vypršaný čas nič nestojí. {{videoRefusals}}",
     reported:
       "Pri modeloch dostupných cez OpenRouter sa účtuje cena, ktorú nahlási poskytovateľ, spolu s prirážkou. Výsledná suma sa preto môže trochu líšiť od tabuľky.",
     sub: "Mesačné predplatné má štyri úrovne. Najnižšia zahŕňa {{subCredits}} kred. za {{subPrice}}.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       "{{appName}} nepridáva na video žiadnu značku. Dostaneš pôvodný súbor.",
     ours: "Nepridávame vodoznak, logo ani prekrytie obrazu. Stiahneš si video presne v podobe, v akej ho vrátil model.",
     provenance:
-      "Niektoré tímy vkladajú neviditeľné označenia pôvodu alebo metadáta. Google používa vo videách SynthID. OpenAI prikladá k videám zo Sory metadáta C2PA. Tieto údaje pridáva samotný poskytovateľ modelu.",
+      "Niektoré tímy vkladajú neviditeľné označenia pôvodu alebo metadáta. Google používa vo videách SynthID. Tieto údaje pridáva samotný poskytovateľ modelu.",
     storage:
       "Každé video sa uloží do tvojho úložiska. Pri čete v režime inkognito zostáva priradené k tvojej relácii v prehliadači.",
   },
@@ -166,14 +166,12 @@ export const translations: typeof enTranslations = {
     time: "Vytvorenie videa trvá približne minútu až niekoľko minút. Ak dlhšia úloha prekročí časový limit, nič za ňu neplatíš.",
     cost: "Video je najdrahší druh médií na {{appName}}. Návrhy rob na lacnom modeli a drahší použi až na výsledný záber.",
     filters:
-      "Väčšina video modelov pochádza od veľkých vývojárov a beží za moderovaním svojho poskytovateľa. Explicitný sexuálny obsah, skutočné verejné osobnosti, maloletí či násilie môžu byť odmietnuté už u poskytovateľa. To odmietnutie je jeho, nie naše, a nič vás nestojí. Dva modely Seedance 2.5 Uncensored filter nahoty nemajú, kontrola výstupu od ByteDance však klip ešte môže zastaviť, tiež bez poplatku.",
-    chatControls:
-      "V čete sa používa predvolená dĺžka, rozlíšenie a pomer strán. Na stránke generátora ich môžeš nastaviť sám.",
+      "Väčšina video modelov pochádza od veľkých vývojárov a beží za moderovaním svojho poskytovateľa. Explicitný sexuálny obsah, skutočné verejné osobnosti, maloletí či násilie môžu byť odmietnuté už u poskytovateľa. {{videoRefusals}} Pri {{softenedVideos}} môže klip stále zastaviť výstupná kontrola poskytovateľa.",
     snap: "Každý model podporuje určité dĺžky. Požiadavka z četu sa upraví na najbližšiu z nich, preto môže mať video o niečo viac či menej než {{seconds}} sekúnd.",
     legacy:
       "Tabuľka vynecháva staršie modely ({{legacyCount}}). V úplnom katalógu ich stále nájdeš.",
     callout:
-      "Naše video modely bez cenzúry sú Seedance 2.5 Uncensored a jeho verzia Flash: nahota a zmyselné scény áno, explicitný sex zjemnený. Každý iný video model beží za filtrami svojho poskytovateľa.",
+      "{{videoTiers}} Každý iný video model beží za filtrami svojho poskytovateľa.",
   },
   others: {
     title: "Aj na trhu: Overchat AI",
@@ -193,19 +191,19 @@ export const translations: typeof enTranslations = {
     title: "Časté otázky",
     best: {
       q: "Ktorý generátor videa s AI je najlepší?",
-      a: "Záleží na zábere. Na filmový obraz so zvukom Veo 3.1, na dlhé súvislé zábery Wan 3.0 alebo Seedance 2.5, na rovnaké postavy vo viacerých scénach Seedance 2.0. Na lacné návrhy stačí {{cheapestName}}. Rozhovoriť osobu na jednej fotke vie Omnihuman 1.5. Všetkých {{modelCount}} modelov na {{appName}} čerpá z rovnakých kreditov, takže ďalší záber môžeš vytvoriť v inom.",
+      a: "Ten, ktorý sadne na tvoj záber. Filmový realizmus so zvukom: {{veo}}. Dlhé zábery bez strihu: {{longestName}}, do {{longestSeconds}} sekúnd. Scény pre dospelých: {{explicitVideos}}. Lacné skúšky: {{cheapestName}}. Hovoriaca osoba z jednej fotky: {{omnihuman}}. Počet modelov na jednom zostatku {{appName}}: {{modelCount}}, takže pri každom klipe môžeš siahnuť po inom.",
     },
     klingVsSeedance: {
       q: "Kling alebo Seedance: ktorý vybrať?",
-      a: "Kling 3.0 Std má dobrý pomer ceny a výkonu. Ponúka živý pohyb, vlastný zvuk aj voľbu krajných snímok, no najviac 720p. Seedance 2.0 stojí viac za sekundu, podporuje až 4K a podľa predlohy zachováva vzhľad postavy od záberu k záberu. Návrh môžeš spraviť v Klingu a výsledné scény v Seedance.",
+      a: "Každý sa hodí na niečo iné, tak porovnaj fakty. {{kling}}: {{klingFacts}}. {{seedance}}: {{seedanceFacts}}. Skúšaj na lacnejšom a finál vyrenderuj na tom, ktorý má ovládanie potrebné pre tvoj záber.",
     },
     imageToVideo: {
       q: "Ako vytvorím video z obrázka?",
-      a: "V ľubovoľnom čete prilož obrázok a opíš pohyb. Obrázok sa stane prvou snímkou. Priamo ho prijíma {{i2vCount}} z {{modelCount}} modelov. Ak ho tvoj model neprijíma, požiadavka prejde na model s obrazovým vstupom. Pri podporovaných modeloch môžeš pridať aj obrázok pre poslednú snímku.",
+      a: "V ľubovoľnom čete prilož obrázok a opíš pohyb. Obrázok sa stane prvou snímkou. Obrázok prijíma {{i2vCount}} z {{modelCount}} modelov. Ak ten tvoj nie, požiadavka sa zamietne skôr, než sa čokoľvek zaúčtuje. Pri podporovaných modeloch môžeš pridať aj obrázok pre poslednú snímku.",
     },
     watermark: {
       q: "Dá sa vytvoriť video s AI bez vodoznaku?",
-      a: "Áno. {{appName}} nepridáva vodoznak, logo ani prekrytie. Stiahneš si pôvodný súbor. Niektoré tímy používajú vlastné neviditeľné označenia: Google vo videách SynthID a OpenAI vo videách zo Sory metadáta C2PA.",
+      a: "Áno. {{appName}} nepridáva vodoznak, logo ani prekrytie. Stiahneš si pôvodný súbor. Niektoré tímy používajú vlastné neviditeľné označenia: Google vo videách SynthID.",
     },
     cost: {
       q: "Koľko stojí vytvorenie videa s AI?",
@@ -217,11 +215,11 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "Aké dlhé môže byť video vytvorené s AI?",
-      a: "Model {{longestName}} zvládne na jeden záber až {{longestSeconds}} sekúnd. Väčšina modelov má nižší limit. Čet žiada {{seconds}} sekúnd. Dlhšie video si nastav na stránke generátora.",
+      a: "Model {{longestName}} zvládne na jeden záber až {{longestSeconds}} sekúnd. Väčšina modelov má nižší limit. {{chatLength}}",
     },
     uncensored: {
       q: "Je k dispozícii necenzurovaný generátor videa?",
-      a: "Áno, pokiaľ ide o nahotu a zmyselné scény: Seedance 2.5 Uncensored a Seedance 2.5 Flash Uncensored, po jednorazovom potvrdení, že máte 18 rokov. Explicitný sex vychádza zjemnený a nebudeme tvrdiť opak. Ostatné video modely patria do našej otvorenej kategórie a bežia za filtrami svojich poskytovateľov. Na úplne explicitný obsah použite našich {{uncensoredImageCount}} obrázkových alebo {{uncensoredChatCount}} chatových modelov bez cenzúry (abliterované modely plus UncensoredLM).",
+      a: "Áno. {{videoTiers}} {{wanSpecs}} Každý iný video model beží za filtrami svojho poskytovateľa.",
     },
     imageLink: "Generátor obrázkov AI bez cenzúry: modely a ceny",
     abliteratedLink: "Abliterované modely online: vyskúšaj ich v prehliadači",

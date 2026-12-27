@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Generator Video AI Terbaik (2026): Kling, Seedance, Veo",
     description:
-      "Bandingkan {{modelCount}} model video AI langsung: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2, dan Wan 3.0. Harga per klip, audio, tanpa watermark.",
+      "Bandingkan {{modelCount}} model video AI langsung: {{kling}}, {{seedance25}}, {{veo}}, dan {{wan30Uncensored}}. Harga per klip, audio, tanpa watermark.",
     category: "Perbandingan model",
     imageAlt: "{{appName}}: generator video AI dibandingkan berdampingan",
     keywords:
@@ -16,10 +16,10 @@ export const translations: typeof enTranslations = {
     readTime: "10 menit baca",
     title: "Perbandingan generator video AI terbaik: {{modelCount}} model",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine, dan Gemini Omni. Status filter apa adanya, harga live per detik, durasi klip, kontrol frame, dan suara.",
+      "Kling vs Seedance, Veo, Wan, Hailuo, Grok Imagine, dan Gemini Omni. Status filter apa adanya, harga live per detik, durasi klip, kontrol frame, dan suara.",
   },
   intro: {
-    lead: "{{appName}} menjalankan dua model video tanpa sensor: Seedance 2.5 Uncensored dan Seedance 2.5 Flash Uncensored. Setelah konfirmasi 18+ satu kali, keduanya menampilkan ketelanjangan dan adegan sensual; adegan seks eksplisit tetap keluar dalam versi yang diperhalus. Model video lain dari {{labCount}} lab ada di kelas terbuka kami, di balik filter penyedianya. Total {{modelCount}} model video, klip mulai {{cheapestClipPrice}}, tanpa watermark dari kami. Untuk generasi yang sepenuhnya eksplisit dengan saldo yang sama, kami punya {{uncensoredImageCount}} model gambar dan {{uncensoredChatCount}} model chat tanpa sensor, termasuk model abliterated dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet arus utama.",
+    lead: "Di {{appName}}, model video tanpa sensor berjalan berdampingan dengan model dari lab besar. {{videoTiers}} Model video lain dari {{labCount}} lab ada di kelas terbuka kami, di balik filter penyedianya. Total {{modelCount}} model video, klip mulai {{cheapestClipPrice}}, tanpa watermark dari kami. Dengan saldo yang sama, Anda juga mendapat {{uncensoredImageCount}} model gambar dan {{uncensoredChatCount}} model chat tanpa sensor, termasuk model abliterated dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet arus utama.",
     p2: "Di bawah: semua model video live dari registri kami, berdampingan (input, kontrol frame, durasi, resolusi, audio, dan harga asli per detik), pilihan per jenis pekerjaan, adu langsung, cara membuat klip dari chat atau halaman generator video, serta batasannya tanpa ditutupi.",
   },
   table: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     long: {
       title: "Klip terpanjang: satu take tanpa putus",
-      body: "Hingga {{longestSeconds}} detik dalam satu klip. Lebih sedikit potongan, lebih sedikit sambungan. Atur durasi di halaman generator video; permintaan dari chat meminta {{seconds}} detik.",
+      body: "Hingga {{longestSeconds}} detik dalam satu klip. Lebih sedikit potongan, lebih sedikit sambungan. {{chatLength}}",
     },
     frames: {
       title: "Kontrol frame awal dan akhir",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
   versus: {
     title: "Adu langsung: perbandingan yang paling dicari",
     intro:
-      "Empat perbandingan yang terus muncul. Untuk apa tiap model dibuat, dan kapan memilih yang mana.",
+      "Perbandingan yang terus muncul. Untuk apa tiap model dibuat, dan kapan memilih yang mana.",
     pairTitle: "{{a}} vs {{b}}",
     klingSeedance:
       "{{a}} adalah pilihan hemat di lini Kling 3: gerakan hidup dan meyakinkan, audio bawaan, frame awal dan akhir, klip hingga {{aMax}} detik. Kekurangannya: mentok di 720p. {{b}} mencapai 4K dan menerima input referensi yang menjaga karakter tetap konsisten antaradegan. Per detik: {{aRate}} kredit untuk {{a}}, {{bRate}} untuk {{b}}. Draf dan klip media sosial: {{a}}. Adegan cerita dengan karakter yang sama dari adegan ke adegan: {{b}}.",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
       image: {
         title: "Lampirkan gambar untuk dianimasikan",
-        body: "Masukkan gambar, dan gambar itu jadi frame pembuka. Itulah gambar ke video. Jika model Anda tidak menerima gambar, pekerjaan dipindah ke rute gambar model itu, atau ke model termurah yang menerimanya.",
+        body: "Masukkan gambar, dan gambar itu jadi frame pembuka. Itulah gambar ke video. Kalau model Anda tidak menerima gambar, Anda diberi tahu sebelum ada biaya, lengkap dengan model yang bisa.",
       },
       lastFrame: {
         title: "Tetapkan frame akhir",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
     },
     toolPage:
-      "Satu kompromi. Di chat, AI tidak bisa mengatur durasi, resolusi, atau rasio aspek: setiap klip chat meminta {{seconds}} detik di resolusi bawaan model. Butuh kontrol penuh? Halaman generator video mengatur model, durasi, rasio aspek, resolusi, frame awal dan akhir, serta negative prompt.",
+      "{{chatSettings}}",
     toolLink: "Buka generator video",
   },
   pricing: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     resolution:
       "Resolusi lebih tinggi berarti biaya per detik lebih besar pada model yang memasang harga per resolusi. Tabel mencantumkan tarif tersebut.",
     failed:
-      "Kredit baru dipotong setelah klip terkirim. Pekerjaan gagal, prompt ditolak, timeout: Anda tidak membayar apa pun.",
+      "Kredit baru dipotong setelah klip jadi. Tugas yang gagal atau kehabisan waktu tidak dikenai biaya. {{videoRefusals}}",
     reported:
       "Rute lewat OpenRouter menagih biaya aktual yang dilaporkan penyedia plus markup, jadi tagihan akhir bisa sedikit berbeda dari tabel.",
     sub: "Paket bulanan: empat ukuran, mulai dari {{subCredits}} kredit seharga {{subPrice}}.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       "{{appName}} tidak membubuhkan apa pun di klip Anda. Anda mendapat file mentahnya.",
     ours: "Tanpa watermark, tanpa logo, tanpa overlay dari kami. Anda mengunduh video persis seperti yang dikirim model.",
     provenance:
-      "Beberapa lab menyisipkan tanda asal-usul tak terlihat atau metadata sendiri. Google menyisipkan SynthID ke output model videonya. OpenAI melampirkan metadata C2PA ke klip Sora. Itu dari lab, bukan dari kami.",
+      "Beberapa lab menyisipkan tanda asal-usul tak terlihat atau metadata sendiri. Google menyisipkan SynthID ke output model videonya. Itu dari lab, bukan dari kami.",
     storage:
       "Setiap klip tersimpan di penyimpanan Anda sendiri. Di chat incognito, klip tetap milik sesi browser Anda.",
   },
@@ -166,14 +166,12 @@ export const translations: typeof enTranslations = {
     time: "Satu klip butuh sekitar satu menit hingga beberapa menit. Pekerjaan panjang bisa timeout, dan timeout tidak dikenai biaya.",
     cost: "Video adalah jenis media termahal di {{appName}}. Buat draf di model murah, render hasil final di model premium.",
     filters:
-      "Sebagian besar model video di sini berasal dari lab besar dan berjalan di balik moderasi penyedianya. Konten seksual eksplisit, tokoh publik nyata, anak di bawah umur, atau kekerasan bisa ditolak di sana. Penolakan itu dari penyedia, bukan dari kami, dan tidak ditagih. Dua model Seedance 2.5 Uncensored melepas filter ketelanjangan, tetapi pemeriksaan output ByteDance masih bisa menghentikan klip, juga tanpa biaya.",
-    chatControls:
-      "Di chat, durasi, resolusi, dan rasio aspek tetap di bawaan. Halaman generator video membuka semuanya.",
+      "Sebagian besar model video di sini berasal dari lab besar dan berjalan di balik moderasi penyedianya. Konten seksual eksplisit, tokoh publik nyata, anak di bawah umur, atau kekerasan bisa ditolak di sana. {{videoRefusals}} Di {{softenedVideos}}, pemeriksaan hasil oleh penyedia masih bisa menghentikan klip.",
     snap: "Setiap model mendukung daftar durasinya sendiri. Permintaan dibulatkan ke yang terdekat, jadi sebagian klip chat sedikit lebih pendek atau lebih panjang dari {{seconds}} detik.",
     legacy:
       "{{legacyCount}} model lama tidak dimasukkan ke tabel ini. Semuanya masih ada di daftar model lengkap.",
     callout:
-      "Model video tanpa sensor kami adalah Seedance 2.5 Uncensored dan versi Flash-nya: ketelanjangan dan adegan sensual bisa, adegan seks eksplisit diperhalus. Setiap model video lain berjalan di balik filter penyedianya.",
+      "{{videoTiers}} Setiap model video lain berjalan di balik filter penyedianya.",
   },
   others: {
     title: "Juga di pasaran: Overchat AI",
@@ -193,19 +191,19 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     best: {
       q: "Apa generator video AI terbaik?",
-      a: "Yang cocok dengan adegannya. Realisme sinematik dengan suara: Veo 3.1. Take panjang tanpa putus: Wan 3.0 atau Seedance 2.5. Karakter konsisten antaradegan: Seedance 2.0. Draf murah: {{cheapestName}}. Orang berbicara dari satu foto: Omnihuman 1.5. Ke-{{modelCount}} model berjalan dengan satu saldo {{appName}}, jadi Anda bisa ganti per klip.",
+      a: "Yang cocok dengan adegan Anda. Realisme sinematik dengan suara: {{veo}}. Adegan panjang tanpa potongan: {{longestName}}, hingga {{longestSeconds}} detik. Adegan dewasa: {{explicitVideos}}. Draf murah: {{cheapestName}}. Orang berbicara dari satu foto: {{omnihuman}}. Semua {{modelCount}} model memakai satu saldo {{appName}}, jadi Anda bisa berganti di setiap klip.",
     },
     klingVsSeedance: {
       q: "Kling vs Seedance: mana yang lebih baik?",
-      a: "Beda pekerjaan. Kling 3.0 Std adalah pilihan hemat: gerakan hidup, audio bawaan, kontrol frame, maksimal 720p. Seedance 2.0 lebih mahal per detik dan mencapai 4K, dengan input referensi yang menjaga karakter tetap konsisten dari adegan ke adegan. Buat draf di Kling, selesaikan adegan cerita di Seedance.",
+      a: "Tugasnya berbeda, jadi bandingkan faktanya. {{kling}}: {{klingFacts}}. {{seedance}}: {{seedanceFacts}}. Buat draf dengan yang lebih murah, lalu render akhir dengan yang punya kontrol sesuai adegan Anda.",
     },
     imageToVideo: {
       q: "Bagaimana mengubah gambar menjadi video dengan AI?",
-      a: "Lampirkan gambar di chat mana pun dan jelaskan gerakannya. Gambar itu jadi frame pembuka. {{i2vCount}} dari {{modelCount}} model menerima gambar langsung; jika model Anda tidak, pekerjaan dipindah ke rute yang mendukung gambar. Tambahkan gambar kedua sebagai frame akhir di model yang mendukungnya.",
+      a: "Lampirkan gambar di chat mana pun dan jelaskan gerakannya. Gambar itu jadi frame pembuka. {{i2vCount}} dari {{modelCount}} model menerima gambar. Kalau model Anda tidak, permintaan ditolak sebelum ada biaya. Tambahkan gambar kedua sebagai frame akhir di model yang mendukungnya.",
     },
     watermark: {
       q: "Adakah generator video AI tanpa watermark?",
-      a: "Ada. {{appName}} tidak menambahkan watermark, logo, atau overlay. Anda mengunduh file mentahnya. Beberapa lab menyisipkan tanda tak terlihat sendiri: SynthID dari Google di model videonya, metadata C2PA di klip Sora dari OpenAI.",
+      a: "Ada. {{appName}} tidak menambahkan watermark, logo, atau overlay. Anda mengunduh file mentahnya. Beberapa lab menyisipkan tanda tak terlihat sendiri: SynthID dari Google di model videonya.",
     },
     cost: {
       q: "Berapa biaya membuat video AI?",
@@ -217,11 +215,11 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "Berapa panjang maksimal video AI?",
-      a: "Hingga {{longestSeconds}} detik dalam satu klip, di {{longestName}}. Kebanyakan model berhenti jauh sebelum itu. Permintaan dari chat meminta {{seconds}} detik; atur durasi lebih panjang di halaman generator video.",
+      a: "Hingga {{longestSeconds}} detik dalam satu klip, di {{longestName}}. Kebanyakan model berhenti jauh sebelum itu. {{chatLength}}",
     },
     uncensored: {
       q: "Adakah generator video AI tanpa sensor?",
-      a: "Ya, untuk ketelanjangan dan adegan sensual: Seedance 2.5 Uncensored dan Seedance 2.5 Flash Uncensored, setelah konfirmasi 18+ satu kali. Adegan seks eksplisit keluar dalam versi yang diperhalus, dan kami tidak akan berpura-pura sebaliknya. Model video lain ada di kelas terbuka kami, di balik filter penyedianya. Untuk konten yang sepenuhnya eksplisit, pakai {{uncensoredImageCount}} model gambar atau {{uncensoredChatCount}} model chat tanpa sensor kami (model abliterated plus UncensoredLM).",
+      a: "Ya. {{videoTiers}} {{wanSpecs}} Setiap model video lain berjalan di balik filter penyedianya.",
     },
     imageLink: "Generator gambar AI tanpa sensor: model live dan harga",
     abliteratedLink: "Model abliterated online: coba di browser Anda",

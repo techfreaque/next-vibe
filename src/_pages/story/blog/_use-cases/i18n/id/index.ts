@@ -155,18 +155,18 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 Tanpa Sensor? Batas Filter & Video Terbuka",
       description:
-        "Apakah Alibaba {{model}} tanpa sensor untuk video NSFW? Bandingkan batas tier Terbuka {{model}} dengan Seedance 2.5 Uncensored beserta harga klip.",
-      lead: "Banyak kreator mencari versi tanpa sensor dari Alibaba {{model}}. Di sini {{model}} berjalan di tier Terbuka kami: kami tidak menambah filter sendiri, tetapi moderasi penyedia asal tetap memblokir adegan dewasa eksplisit. Klip yang ditolak tidak memotong kredit, dan untuk video benar-benar tanpa sensor Anda bisa langsung beralih ke Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored memakai saldo yang sama.",
+        "Apakah Alibaba {{model}} tanpa sensor? Versi standar tidak, {{wan30Uncensored}} ya. Apa yang diizinkan, berapa panjang klipnya, dan berapa harganya.",
+      lead: "Di sini {{model}} dari Alibaba tersedia dalam dua versi. Versi standar ada di tier Terbuka: kami tidak menambah filter, tetapi penyedianya bisa menolak adegan eksplisit, dan penolakan tidak dikenai biaya. {{wan30Uncensored}} berjalan lewat {{wanProvider}} tanpa filter itu, dengan saldo yang sama. {{wanSpecs}}",
       workflowTitle: "Coba Wan 3.0 lalu pindah mulus ke video tanpa sensor",
       prepare:
-        "Buka studio video dari kartu {{model}} untuk adegan sinematik dan dramatis, atau konfirmasi 18+ sekali lalu pilih Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored saat konsep Anda butuh tier Tanpa Sensor. Siapkan satu prompt kamera dan gerakan yang jelas.",
+        "Buka studio video dari kartu {{model}}, atau konfirmasi sekali bahwa Anda berusia 18+ lalu pilih {{wan30Uncensored}}. Mulai dengan deskripsi kamera dan gerakan yang konkret.",
       prompt:
         "Gerakan kamera dolly maju perlahan ke seorang pengendara motor sendirian yang menepi di jalan pegunungan basah saat senja, sorot lampu hangat menembus kabut rendah, pantulan aspal realistis, dan framing sinema stabil 24fps.",
       check:
-        "Periksa kelancaran gerak, konsistensi subjek, dan pencahayaan sepanjang klip. Jika prompt artistik yang berani terblokir moderasi penyedia di {{model}}, Anda tidak kehilangan kredit dan dapat mengulang adegan yang sama sekali klik di Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored.",
+        "Periksa kelancaran gerak, konsistensi subjek, dan pencahayaan sepanjang klip. Jika {{model}} menolak prompt, Anda tidak membayar apa pun dan bisa menjalankan adegan yang sama di {{wan30Uncensored}}.",
       question: "Apakah Wan 3.0 tanpa sensor untuk video NSFW atau eksplisit?",
       answer:
-        "Tidak pada API yang di-host. {{model}} berjalan di tier Terbuka kami yang jauh lebih longgar dibanding alat arus utama untuk adegan dramatis atau dewasa ringan, tetapi moderasi hulu tetap memblokir klip dewasa eksplisit (percobaan ditolak gratis). Untuk video benar-benar tanpa sensor setelah konfirmasi 18+, pindah langsung ke Seedance 2.5 Uncensored atau Seedance 2.5 Flash Uncensored di studio yang sama.",
+        "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "LLM NSFW Terbaik (2026): Model Tanpa Sensor Online",
@@ -368,18 +368,18 @@ export const translations: typeof enTranslations = {
     videoGen: {
       title: "Generator Video AI Tanpa Sensor: Model & Harga Klip",
       description:
-        "Bandingkan model video AI tanpa sensor di satu studio: Seedance 2.5 Uncensored, Flash Uncensored, Wan 3.0, dan Kling 3.0. Tarif klip dan aturan filter.",
-      lead: "Banyak generator video memblokir adegan gelap, tema dewasa, atau aksi keras sebelum satu frame pun jadi. Di sini Anda memilih rute khusus Tanpa sensor seperti {{model}} bersama model Open seperti Wan 3.0 dan Kling 3.0, lengkap dengan harga per klip dan biaya nol bila tugas ditolak.",
+        "Model video AI mana yang tanpa sensor di sini, apa yang diizinkan, berapa panjang klipnya, dan berapa harganya. Harga live, cukup satu konfirmasi 18+.",
+      lead: "Banyak generator video memblokir adegan gelap, tema dewasa, atau aksi keras sebelum satu frame pun jadi. Di sini Anda memilih rute khusus Tanpa sensor seperti {{model}} bersama model Open seperti {{wan30}} dan {{kling}}, lengkap dengan harga per klip dan biaya nol bila tugas ditolak.",
       workflowTitle: "Hasilkan satu adegan rapi dari teks",
       prepare:
         "Konfirmasi 18+ satu kali untuk membuka model video tanpa sensor. Buka studio video dari kartu {{model}}, atur rasio layar dan durasi klip, lalu tulis satu aksi kamera yang jelas.",
       prompt:
         "Tracking shot medium mengikuti kurir sendirian berlari di atap basah diguyur hujan malam sementara lampu sorot menyapu langit di belakangnya. Pantulan air, grain film 35mm, lampu jalan natrium, kamera stabil.",
       check:
-        "Putar klip ukuran penuh untuk mengecek bentuk tangan, konsistensi cahaya, dan kelancaran gerak. Jika detail terasa diperhalus, uji prompt persis sama di {{model}}, Seedance 2.5 Flash Uncensored, dan Wan 3.0.",
+        "Putar klip ukuran penuh untuk mengecek bentuk tangan, konsistensi cahaya, dan kelancaran gerak. Jika detail terasa diperhalus, uji prompt persis sama di {{uncensoredVideos}}.",
       question: "Model video AI mana yang benar-benar tanpa sensor di sini?",
       answer:
-        "Seedance 2.5 Uncensored dan Seedance 2.5 Flash Uncensored berada di tier Tanpa sensor setelah konfirmasi 18+ satu kali. Wan 3.0 dan Kling 3.0 ada di tier Open: kami tidak menambah filter sendiri, tetapi moderasi penyedia tetap berlaku. Video yang ditolak tidak memotong kredit.",
+        "{{videoTiers}} {{wan30}} dan {{kling}} ada di tier Open: kami tidak menambah filter sendiri, tetapi moderasi penyedia tetap berlaku. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternatif SpicyChat (2026): Roleplay Tanpa Antre",
@@ -476,7 +476,7 @@ export const translations: typeof enTranslations = {
         "Tonton klip dalam ukuran penuh. Pastikan aksinya terjadi sekali, wajah dan tangan tidak berubah bentuk, serta kamera mengikuti gerak yang Anda minta. Pecah aksi yang rumit menjadi dua bidikan terpisah jika hasilnya terus meleset.",
       question: "Apa yang masih bisa dilunakkan oleh jalur video Tanpa sensor?",
       answer:
-        "Penyedia tetap bisa melunakkan materi eksplisit meski di jalur Tanpa sensor. Bandingkan hasilnya dengan rencana bidikan Anda sebelum dipakai, terutama jika suatu detail penting bagi cerita.",
+        "Penyedia tetap bisa melunakkan materi eksplisit meski di jalur Tanpa sensor. Bandingkan hasilnya dengan rencana bidikan Anda sebelum dipakai, terutama jika suatu detail penting bagi cerita. {{explicitVideosLine}}",
     },
   },
 };

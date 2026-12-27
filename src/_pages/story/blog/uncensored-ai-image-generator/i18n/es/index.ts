@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "Los modelos abiertos y convencionales pasan por la moderación de sus proveedores. Si uno rechaza la petición, no cuesta nada. Cambia a un modelo sin censura en vez de reformular.",
     video:
-      "El vídeo es otra historia. Todos los modelos de vídeo de aquí vienen de laboratorios convencionales, con los filtros de sus proveedores. Lo sin censura se queda en la imagen fija.",
+      "El vídeo tiene sus propios modelos sin censura. {{videoTiers}}",
     law: "Sin censura significa sin red de seguridad. Lo que creas y publicas es responsabilidad tuya, y la ley de donde vives sigue aplicándose. Las imágenes sexuales de menores son ilegales en todas partes. En muchos países también lo son las imágenes sexuales de una persona real creadas sin su consentimiento.",
     callout:
       "Los adultos deciden qué miran. Nosotros te damos las herramientas y los datos, no un sermón.",

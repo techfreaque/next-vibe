@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Beste KI-Videogeneratoren (2026): Kling, Seedance, Veo",
     description:
-      "Vergleiche {{modelCount}} Live-KI-Videomodelle: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 & Wan 3.0. Echte Clip-Preise, Ton & ohne Wasserzeichen.",
+      "Vergleiche {{modelCount}} Live-KI-Videomodelle: {{kling}}, {{seedance25}}, {{veo}} & {{wan30Uncensored}}. Echte Clip-Preise, Ton & ohne Wasserzeichen.",
     category: "Modellvergleich",
     imageAlt: "{{appName}}: KI-Videogeneratoren im direkten Vergleich",
     keywords:
@@ -16,10 +16,10 @@ export const translations: typeof enTranslations = {
     readTime: "10 Min. Lesezeit",
     title: "Beste KI-Videogeneratoren im Test: {{modelCount}} Live-Modelle",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine und Gemini Omni. Ehrlicher Filter-Status, echter Preis pro Sekunde, Cliplängen, Frames und Ton.",
+      "Kling vs Seedance, Veo, Wan, Hailuo, Grok Imagine und Gemini Omni. Ehrlicher Filter-Status, echter Preis pro Sekunde, Cliplängen, Frames und Ton.",
   },
   intro: {
-    lead: "Auf {{appName}} laufen zwei unzensierte Videomodelle: Seedance 2.5 Uncensored und Seedance 2.5 Flash Uncensored. Nach einer einmaligen Bestätigung ab 18 zeigen sie Nacktheit und sinnliche Szenen; explizite Sexszenen fallen weiterhin entschärft aus. Die übrigen Videomodelle von {{labCount}} Labs laufen in unserer offenen Stufe hinter den Filtern ihrer Anbieter. Insgesamt {{modelCount}} Videomodelle, Clips ab {{cheapestClipPrice}}, ohne Wasserzeichen von uns. Für voll explizite Generierung auf demselben Guthaben stehen {{uncensoredImageCount}} unzensierte Bildmodelle und {{uncensoredChatCount}} unzensierte Chatmodelle bereit, darunter abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    lead: "Auf {{appName}} laufen unzensierte Videomodelle neben denen der großen Labs. {{videoTiers}} Die übrigen Videomodelle von {{labCount}} Labs laufen in unserer offenen Stufe hinter den Filtern ihrer Anbieter. Insgesamt {{modelCount}} Videomodelle, Clips ab {{cheapestClipPrice}}, ohne Wasserzeichen von uns. Auf demselben Guthaben stehen außerdem {{uncensoredImageCount}} unzensierte Bildmodelle und {{uncensoredChatCount}} unzensierte Chatmodelle bereit, darunter abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
     p2: "Weiter unten: jedes Live-Videomodell aus unserer Modellregistry nebeneinander (Eingaben, Frame-Steuerung, Länge, Auflösung, Ton und echter Preis pro Sekunde), Empfehlungen je Aufgabe, Duelle, wie du einen Clip im Chat oder auf der Seite des Videogenerators erzeugst, und die ehrlichen Grenzen.",
   },
   table: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     long: {
       title: "Längste Clips: eine durchgehende Einstellung",
-      body: "Bis zu {{longestSeconds}} Sekunden in einem einzigen Clip. Weniger Schnitte, weniger sichtbare Nahtstellen. Die Länge stellst du auf der Seite des Videogenerators ein; eine Chat-Anfrage fragt {{seconds}} Sekunden an.",
+      body: "Bis zu {{longestSeconds}} Sekunden in einem einzigen Clip. Weniger Schnitte, weniger sichtbare Nahtstellen. {{chatLength}}",
     },
     frames: {
       title: "Start- und Endframe festlegen",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
   versus: {
     title: "Im Duell: die meistgesuchten Vergleiche",
     intro:
-      "Vier Vergleiche, die immer wieder auftauchen. Wofür jedes Modell gebaut ist und wann du welches nimmst.",
+      "Die Vergleiche, die immer wieder auftauchen. Wofür jedes Modell gebaut ist und wann du welches nimmst.",
     pairTitle: "{{a}} vs {{b}}",
     klingSeedance:
       "{{a}} ist der Preis-Leistungs-Tipp der Kling-3-Reihe: lebendige, überzeugende Bewegung, nativer Ton, Start- und Endframe, Clips bis {{aMax}} Sekunden. Der Haken: Bei 720p ist Schluss. {{b}} geht bis 4K und nimmt Referenzmaterial an, das wiederkehrende Figuren über mehrere Einstellungen konsistent hält. Pro Sekunde: {{aRate}} Credits für {{a}}, {{bRate}} für {{b}}. Entwürfe und Social-Clips: {{a}}. Story-Szenen mit derselben Figur von Einstellung zu Einstellung: {{b}}.",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
       image: {
         title: "Bild anhängen und animieren",
-        body: "Häng ein Bild an, und es wird zum Startframe. Das ist Bild zu Video. Kann dein Modell keine Bilder verarbeiten, wandert der Job auf die Bild-Route desselben Modells oder auf das günstigste Modell, das Bilder annimmt.",
+        body: "Häng ein Bild an, und es wird zum Startframe. Das ist Bild zu Video. Kann dein Modell kein Bild annehmen, erfährst du das vor jeder Abbuchung und siehst, welche Modelle es können.",
       },
       lastFrame: {
         title: "Endframe festlegen",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
     },
     toolPage:
-      "Ein Kompromiss bleibt. Im Chat kann die KI weder Länge noch Auflösung noch Seitenverhältnis setzen: Jeder Chat-Clip fragt {{seconds}} Sekunden in der Standardauflösung des Modells an. Volle Kontrolle? Auf der Seite des Videogenerators stellst du Modell, Dauer, Seitenverhältnis, Auflösung, Start- und Endframe sowie einen Negativ-Prompt ein.",
+      "{{chatSettings}}",
     toolLink: "Videogenerator öffnen",
   },
   pricing: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     resolution:
       "Höhere Auflösung kostet pro Sekunde mehr, wenn ein Modell nach Auflösung abrechnet. Die Tabelle zeigt diese Sätze.",
     failed:
-      "Credits werden erst abgebucht, wenn der Clip fertig ist. Fehlgeschlagener Job, abgelehnter Prompt, Timeout: Du zahlst nichts.",
+      "Credits werden erst abgebucht, wenn der Clip geliefert ist. Ein fehlgeschlagener Auftrag oder ein Timeout kostet nichts. {{videoRefusals}}",
     reported:
       "Routen über OpenRouter rechnen die tatsächlich gemeldeten Anbieterkosten plus Marge ab. Die finale Abbuchung kann deshalb leicht von der Tabelle abweichen.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       "{{appName}} stempelt nichts auf deinen Clip. Du bekommst die Rohdatei.",
     ours: "Kein Wasserzeichen, kein Logo, kein Overlay von uns. Du lädst das Video genau so herunter, wie das Modell es geliefert hat.",
     provenance:
-      "Manche Labs betten selbst unsichtbare Herkunftsmarker oder Metadaten ein. Google versieht die Ausgabe seiner Videomodelle mit SynthID. OpenAI hängt C2PA-Metadaten an Sora-Clips. Das kommt vom Lab, nicht von uns.",
+      "Manche Labs betten selbst unsichtbare Herkunftsmarker oder Metadaten ein. Google versieht die Ausgabe seiner Videomodelle mit SynthID. Das kommt vom Lab, nicht von uns.",
     storage:
       "Jeder Clip landet in deinem eigenen Speicher. In Inkognito-Chats gehört er deiner Browser-Sitzung.",
   },
@@ -166,14 +166,12 @@ export const translations: typeof enTranslations = {
     time: "Ein Clip braucht etwa eine Minute bis zu mehreren Minuten. Lange Jobs können ins Timeout laufen, und ein Timeout kostet nichts.",
     cost: "Video ist der teuerste Medientyp auf {{appName}}. Entwirf auf einem günstigen Modell, render den finalen Clip auf einem Premium-Modell.",
     filters:
-      "Die meisten Videomodelle hier stammen von Mainstream-Labs und laufen hinter der Moderation ihres Anbieters. Explizite sexuelle Inhalte, echte Personen des öffentlichen Lebens, Minderjährige oder Gewaltdarstellungen können dort abgelehnt werden. Diese Ablehnung kommt vom Anbieter, nicht von uns, und kostet dich nichts. Die beiden Seedance-2.5-Uncensored-Modelle verzichten auf den Nacktheitsfilter, ByteDances Ausgabeprüfung kann einen Clip aber trotzdem stoppen, ebenfalls kostenlos.",
-    chatControls:
-      "Im Chat bleiben Länge, Auflösung und Seitenverhältnis auf Standard. Der Videogenerator schaltet alles frei.",
+      "Die meisten Videomodelle hier stammen von Mainstream-Labs und laufen hinter der Moderation ihres Anbieters. Explizite sexuelle Inhalte, echte Personen des öffentlichen Lebens, Minderjährige oder Gewaltdarstellungen können dort abgelehnt werden. {{videoRefusals}} Bei {{softenedVideos}} kann die Ausgabeprüfung des Anbieters einen Clip trotzdem stoppen.",
     snap: "Jedes Modell unterstützt eigene Längen. Eine Anfrage rastet auf die nächstgelegene ein, deshalb laufen manche Chat-Clips etwas kürzer oder länger als {{seconds}} Sekunden.",
     legacy:
       "Ältere Modelle ({{legacyCount}}) fehlen in dieser Tabelle. In der vollständigen Modellliste stehen sie weiterhin.",
     callout:
-      "Unsere unzensierten Videomodelle sind Seedance 2.5 Uncensored und seine Flash-Fassung: Nacktheit und sinnliche Szenen ja, explizite Sexszenen entschärft. Alle anderen Videomodelle laufen hinter den Filtern ihrer Anbieter.",
+      "{{videoTiers}} Alle anderen Videomodelle laufen hinter den Filtern ihrer Anbieter.",
   },
   others: {
     title: "Auch am Markt: Overchat AI",
@@ -193,19 +191,19 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     best: {
       q: "Welcher KI-Videogenerator ist der beste?",
-      a: "Der, der zur Szene passt. Kinoreifer Realismus mit Ton: Veo 3.1. Lange durchgehende Einstellungen: Wan 3.0 oder Seedance 2.5. Konsistente Figuren über mehrere Szenen: Seedance 2.0. Günstige Entwürfe: {{cheapestName}}. Eine sprechende Person aus einem Foto: Omnihuman 1.5. Alle {{modelCount}} laufen auf einem {{appName}}-Guthaben, du wechselst also pro Clip.",
+      a: "Der, der zu deiner Einstellung passt. Kinoreifer Realismus mit Ton: {{veo}}. Lange Einstellungen am Stück: {{longestName}}, bis {{longestSeconds}} Sekunden. Szenen für Erwachsene: {{explicitVideos}}. Günstige Entwürfe: {{cheapestName}}. Eine sprechende Person aus einem Foto: {{omnihuman}}. Alle {{modelCount}} laufen über ein Guthaben auf {{appName}}, du kannst also bei jedem Clip wechseln.",
     },
     klingVsSeedance: {
       q: "Kling vs Seedance: Was ist besser?",
-      a: "Verschiedene Aufgaben. Kling 3.0 Std ist der Preis-Leistungs-Tipp: lebendige Bewegung, nativer Ton, Frame-Steuerung, aber maximal 720p. Seedance 2.0 kostet pro Sekunde mehr, geht bis 4K und nimmt Referenzmaterial an, das eine Figur von Einstellung zu Einstellung konsistent hält. Entwürfe auf Kling, Story-Szenen final auf Seedance.",
+      a: "Das sind zwei verschiedene Werkzeuge, also zählen die Fakten. {{kling}}: {{klingFacts}}. {{seedance}}: {{seedanceFacts}}. Entwirf mit dem günstigeren und rendere mit dem, dessen Steuerung deine Einstellung braucht.",
     },
     imageToVideo: {
       q: "Wie mache ich mit KI aus einem Bild ein Video?",
-      a: "Häng das Bild in einem beliebigen Chat an und beschreib die Bewegung. Es wird zum Startframe. {{i2vCount}} von {{modelCount}} Modellen nehmen ein Bild direkt an; falls deins es nicht kann, wandert der Job auf eine bildfähige Route. Bei Modellen, die es unterstützen, legst du mit einem zweiten Bild den Endframe fest.",
+      a: "Häng das Bild in einem beliebigen Chat an und beschreib die Bewegung. Es wird zum Startframe. {{i2vCount}} von {{modelCount}} Modellen nehmen ein Bild an. Kann deins das nicht, wird die Anfrage abgelehnt, bevor etwas abgebucht wird. Bei Modellen, die es unterstützen, legst du mit einem zweiten Bild den Endframe fest.",
     },
     watermark: {
       q: "Gibt es einen KI-Videogenerator ohne Wasserzeichen?",
-      a: "Ja. {{appName}} fügt kein Wasserzeichen, kein Logo und kein Overlay hinzu. Du lädst die Rohdatei herunter. Manche Labs betten von sich aus unsichtbare Marker ein: Google SynthID bei seinen Videomodellen, OpenAI C2PA-Metadaten bei Sora-Clips.",
+      a: "Ja. {{appName}} fügt kein Wasserzeichen, kein Logo und kein Overlay hinzu. Du lädst die Rohdatei herunter. Manche Labs betten von sich aus unsichtbare Marker ein: Google SynthID bei seinen Videomodellen.",
     },
     cost: {
       q: "Was kostet KI-Videogenerierung?",
@@ -217,11 +215,11 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "Wie lang kann ein KI-Video sein?",
-      a: "Bis zu {{longestSeconds}} Sekunden in einem Clip, mit {{longestName}}. Die meisten Modelle hören deutlich früher auf. Eine Chat-Anfrage fragt {{seconds}} Sekunden an; eine längere Dauer stellst du auf der Seite des Videogenerators ein.",
+      a: "Bis zu {{longestSeconds}} Sekunden in einem Clip, mit {{longestName}}. Die meisten Modelle hören deutlich früher auf. {{chatLength}}",
     },
     uncensored: {
       q: "Gibt es einen unzensierten KI-Videogenerator?",
-      a: "Ja, für Nacktheit und sinnliche Szenen: Seedance 2.5 Uncensored und Seedance 2.5 Flash Uncensored, nach einer einmaligen Bestätigung ab 18. Explizite Sexszenen fallen entschärft aus, und das reden wir nicht schön. Die übrigen Videomodelle laufen in unserer offenen Stufe hinter den Filtern ihrer Anbieter. Für voll explizite Inhalte nimmst du unsere {{uncensoredImageCount}} unzensierten Bildmodelle oder {{uncensoredChatCount}} unzensierten Chatmodelle (abliterierte Modelle plus UncensoredLM).",
+      a: "Ja. {{videoTiers}} {{wanSpecs}} Alle anderen Videomodelle laufen hinter den Filtern ihrer Anbieter.",
     },
     imageLink: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
     abliteratedLink: "Abliterierte Modelle online: direkt im Browser testen",

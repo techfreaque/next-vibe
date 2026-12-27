@@ -78,19 +78,19 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Je Wan 3.0 bez cenzúry? Pravidlá a cena za klip",
       description:
-        "Wan 3.0 od Alibaba premení text alebo obrázok na video so zvukom dlhé až 30 sekúnd. Pozrite si, aké filtre platia na {{appName}} a koľko stojí jeden klip.",
+        "Wan 3.0 od Alibaba premení text alebo obrázok na video so zvukom dlhé až {{seconds}} sekúnd. Pozrite si, aké filtre platia na {{appName}} a koľko stojí jeden klip.",
       heading: "Je Wan 3.0 bez cenzúry?",
       answer:
-        "Na {{appName}} nie. Wan 3.0 je v úrovni Otvorené: nepridávame vlastný filter, ale poskytovateľ si drží moderovanie a zamietnutá úloha nič nestojí. Pre video bez cenzúry na {{appName}} prepni na Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored, na obrázky použi Lustify v8 či Chroma.",
+        "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: filtre a cena za klip",
     },
     seedance25: {
       title: "Je Seedance 2.5 Flash bez cenzúry? Filtre a cena",
       description:
-        "Seedance 2.5 Flash tvorí video so zvukom do 30 s. Porovnaj Otvorenú verziu so Seedance 2.5 Uncensored a Flash Uncensored na {{appName}}.",
+        "Seedance 2.5 Flash tvorí video so zvukom do {{seconds}} s. Pozrite si, aké filtre má na {{appName}} a ktoré video modely sú bez cenzúry.",
       heading: "Je Seedance 2.5 Flash bez cenzúry?",
       answer:
-        "Bežný Seedance 2.5 Flash patrí do úrovne Otvorené: platí moderovanie poskytovateľa a zamietnutý pokus nič nestojí. Na video bez cenzúry vyber na {{appName}} Seedance 2.5 Uncensored alebo Seedance 2.5 Flash Uncensored po jednorazovom potvrdení 18+.",
+        "Bežný Seedance 2.5 Flash patrí do úrovne Otvorené: platí moderovanie poskytovateľa a zamietnutý pokus nič nestojí. {{videoTiers}}",
       link: "Seedance 2.5 Flash: filtre a cena",
     },
     seedream45: {

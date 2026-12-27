@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "Otvorené aj bežné modely používajú filtre svojich poskytovateľov. Za odmietnuté zadanie neplatíš. Ak potrebuješ tvoriť bez obsahového filtra, môžeš si zvoliť necenzurovaný model.",
     video:
-      "Pri videu platia iné podmienky. Všetky tunajšie modely na video pochádzajú zo zavedených tímov a majú filtre poskytovateľov. Necenzurované generovanie je dostupné iba pre statické obrázky.",
+      "Video má vlastné modely bez cenzúry. {{videoTiers}}",
     law: "Bez cenzúry zodpovedáš za to, čo vytvoríš a zverejníš. Platia zákony krajiny, v ktorej žiješ. Sexuálne zobrazenia maloletých sú nezákonné. V mnohých krajinách je nezákonný aj sexuálny obraz skutočnej osoby vytvorený bez jej súhlasu.",
     callout:
       "O tom, čo sleduješ, rozhoduješ ako dospelý sám. Tu máš nástroje a údaje, podľa ktorých si môžeš vybrať.",

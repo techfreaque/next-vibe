@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Najlepsze Generatory Wideo AI (2026): Kling, Seedance, Veo",
     description:
-      "Porównaj {{modelCount}} modeli wideo AI na żywo: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 i Wan 3.0. Ceny za klip, dźwięk i brak znaku wodnego.",
+      "Porównaj {{modelCount}} modeli wideo AI na żywo: {{kling}}, {{seedance25}}, {{veo}} i {{wan30Uncensored}}. Ceny za klip, dźwięk i brak znaku wodnego.",
     category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory wideo AI porównane obok siebie",
     keywords:
@@ -16,10 +16,10 @@ export const translations: typeof enTranslations = {
     readTime: "10 min czytania",
     title: "Najlepsze generatory wideo AI: {{modelCount}} modeli na żywo",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine i Gemini Omni. Uczciwy status filtrów, realna cena za sekundę, długości klipów, klatki i dźwięk.",
+      "Kling vs Seedance, Veo, Wan, Hailuo, Grok Imagine i Gemini Omni. Uczciwy status filtrów, realna cena za sekundę, długości klipów, klatki i dźwięk.",
   },
   intro: {
-    lead: "Na {{appName}} działają dwa modele wideo bez cenzury: Seedance 2.5 Uncensored i Seedance 2.5 Flash Uncensored. Po jednorazowym potwierdzeniu, że masz 18 lat, pokazują nagość i zmysłowe sceny; dosadny seks nadal wychodzi złagodzony. Pozostałe modele wideo od {{labCount}} laboratoriów są na poziomie open, za filtrami swoich dostawców. Łącznie {{modelCount}} modeli wideo, klipy od {{cheapestClipPrice}}, bez naszego znaku wodnego. Do w pełni dosadnych treści na tym samym saldzie masz {{uncensoredImageCount}} modeli obrazów bez cenzury i {{uncensoredChatCount}} modeli czatu bez cenzury, w tym modele abliterowane i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+    lead: "Na {{appName}} obok modeli wielkich laboratoriów działają modele wideo bez cenzury. {{videoTiers}} Pozostałe modele wideo od {{labCount}} laboratoriów są na poziomie open, za filtrami swoich dostawców. Łącznie {{modelCount}} modeli wideo, klipy od {{cheapestClipPrice}}, bez naszego znaku wodnego. Na tym samym saldzie masz też {{uncensoredImageCount}} modeli obrazów bez cenzury i {{uncensoredChatCount}} modeli czatu bez cenzury, w tym modele abliterowane i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
     p2: "Poniżej: wszystkie modele wideo obok siebie, prosto z naszego rejestru (wejścia, kontrola klatek, długość, rozdzielczość, dźwięk i prawdziwa cena za sekundę), wybór pod zadania, pojedynki, jak zrobić klip w czacie albo na stronie generatora wideo oraz uczciwe ograniczenia.",
   },
   table: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     long: {
       title: "Najdłuższe klipy: jedno ciągłe ujęcie",
-      body: "Do {{longestSeconds}} sekund w jednym klipie. Mniej cięć, mniej widocznych szwów. Długość ustawiasz na stronie generatora wideo; zapytanie z czatu prosi o {{seconds}} s.",
+      body: "Do {{longestSeconds}} sekund w jednym klipie. Mniej cięć, mniej widocznych szwów. {{chatLength}}",
     },
     frames: {
       title: "Kontrola pierwszej i ostatniej klatki",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
   versus: {
     title: "Pojedynki: porównania, których szukasz",
     intro:
-      "Cztery porównania, które wracają ciągle. Do czego jest zbudowany każdy model i kiedy wybrać który.",
+      "Porównania, które wracają ciągle. Do czego jest zbudowany każdy model i kiedy wybrać który.",
     pairTitle: "{{a}} vs {{b}}",
     klingSeedance:
       "{{a}} to najlepsza relacja ceny do jakości w linii Kling 3: żywy, przekonujący ruch, natywny dźwięk, pierwsza i ostatnia klatka, klipy do {{aMax}} sekund. Haczyk: sufit to 720p. {{b}} sięga do 4K i przyjmuje materiały referencyjne, które utrzymują powracające postacie spójne między ujęciami. Stawka za sekundę: {{aRate}} kr. dla {{a}}, {{bRate}} kr. dla {{b}}. Szkice i klipy do social mediów: {{a}}. Sceny fabularne z tą samą postacią ujęcie po ujęciu: {{b}}.",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
       image: {
         title: "Dołącz obraz, żeby go ożywić",
-        body: "Wrzuć zdjęcie, a stanie się pierwszą klatką. To właśnie obraz na wideo. Jeśli twój model nie przyjmuje obrazów, zadanie przechodzi na trasę obrazową tego samego modelu albo na najtańszy model, który obrazy przyjmuje.",
+        body: "Wrzuć zdjęcie, a stanie się pierwszą klatką. To właśnie obraz na wideo. Jeśli model nie przyjmuje obrazu, dowiesz się o tym, zanim cokolwiek zapłacisz, i zobaczysz, które modele go przyjmą.",
       },
       lastFrame: {
         title: "Ustal ostatnią klatkę",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
     },
     toolPage:
-      "Jeden kompromis. W czacie AI nie ustawi długości, rozdzielczości ani proporcji obrazu: każdy klip z czatu prosi o {{seconds}} s w domyślnej rozdzielczości modelu. Potrzebujesz pełnej kontroli? Na stronie generatora wideo ustawiasz model, czas trwania, proporcje, rozdzielczość, pierwszą i ostatnią klatkę oraz prompt negatywny.",
+      "{{chatSettings}}",
     toolLink: "Otwórz generator wideo",
   },
   pricing: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     resolution:
       "Wyższa rozdzielczość kosztuje więcej za sekundę w modelach, które liczą cenę według rozdzielczości. Te stawki są w tabeli.",
     failed:
-      "Kredyty schodzą dopiero po dostarczeniu klipu. Nieudane zadanie, odrzucony prompt, przekroczony czas: nie płacisz nic.",
+      "Kredyty schodzą dopiero po dostarczeniu klipu. Nieudane zlecenie albo przekroczony czas nic nie kosztuje. {{videoRefusals}}",
     reported:
       "Trasy obsługiwane przez OpenRouter rozliczają realny koszt zgłoszony przez dostawcę plus marżę, więc końcowa kwota może się lekko różnić od tabeli.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       "{{appName}} niczego nie stempluje na twoim klipie. Dostajesz surowy plik.",
     ours: "Żadnego znaku wodnego, logo ani nakładki od nas. Pobierasz wideo dokładnie tak, jak dostarczył je model.",
     provenance:
-      "Niektóre laboratoria same osadzają niewidoczne znaczniki pochodzenia albo metadane. Google dodaje SynthID do materiałów ze swoich modeli wideo. OpenAI dołącza metadane C2PA do klipów z Sory. To robota laboratorium, nie nasza.",
+      "Niektóre laboratoria same osadzają niewidoczne znaczniki pochodzenia albo metadane. Google dodaje SynthID do materiałów ze swoich modeli wideo. To robota laboratorium, nie nasza.",
     storage:
       "Każdy klip trafia do twojego własnego magazynu. W czatach incognito należy do twojej sesji przeglądarki.",
   },
@@ -166,14 +166,12 @@ export const translations: typeof enTranslations = {
     time: "Klip powstaje od około minuty do kilku minut. Długie zadania mogą przekroczyć limit czasu, a to nic nie kosztuje.",
     cost: "Wideo to najdroższy typ mediów na {{appName}}. Szkicuj na tanim modelu, finalną wersję renderuj na modelu premium.",
     filters:
-      "Większość modeli wideo pochodzi z dużych laboratoriów i działa za moderacją swojego dostawcy. Dosadne treści seksualne, prawdziwe osoby publiczne, nieletni czy przemoc mogą zostać odrzucone po stronie dostawcy. To jego decyzja, nie nasza, i nic cię nie kosztuje. Oba modele Seedance 2.5 Uncensored nie mają filtra nagości, choć kontrola ByteDance nadal może zatrzymać klip, również bez opłaty.",
-    chatControls:
-      "W czacie długość, rozdzielczość i proporcje zostają domyślne. Generator wideo odblokowuje je wszystkie.",
+      "Większość modeli wideo pochodzi z dużych laboratoriów i działa za moderacją swojego dostawcy. Dosadne treści seksualne, prawdziwe osoby publiczne, nieletni czy przemoc mogą zostać odrzucone po stronie dostawcy. {{videoRefusals}} W {{softenedVideos}} kontrola wyniku po stronie dostawcy nadal może zatrzymać klip.",
     snap: "Każdy model obsługuje własny zestaw długości. Zapytanie przeskakuje do najbliższej, więc część klipów z czatu jest odrobinę krótsza lub dłuższa niż {{seconds}} s.",
     legacy:
       "Starsze modele ({{legacyCount}}) nie trafiły do tej tabeli. Wciąż są na pełnej liście modeli.",
     callout:
-      "Nasze modele wideo bez cenzury to Seedance 2.5 Uncensored i jego wersja Flash: nagość i zmysłowe sceny tak, dosadny seks złagodzony. Każdy inny model wideo działa za filtrami swojego dostawcy.",
+      "{{videoTiers}} Każdy inny model wideo działa za filtrami swojego dostawcy.",
   },
   others: {
     title: "Też na rynku: Overchat AI",
@@ -193,19 +191,19 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     best: {
       q: "Jaki jest najlepszy generator wideo AI?",
-      a: "Ten, który pasuje do ujęcia. Filmowy realizm z dźwiękiem: Veo 3.1. Długie, ciągłe ujęcia: Wan 3.0 albo Seedance 2.5. Spójne postacie w wielu scenach: Seedance 2.0. Tanie szkice: {{cheapestName}}. Mówiąca osoba z jednego zdjęcia: Omnihuman 1.5. Wszystkie modele ({{modelCount}}) działają na jednym saldzie {{appName}}, więc zmieniasz je przy każdym klipie.",
+      a: "Ten, który pasuje do ujęcia. Filmowy realizm z dźwiękiem: {{veo}}. Długie ujęcia bez cięć: {{longestName}}, do {{longestSeconds}} sekund. Sceny dla dorosłych: {{explicitVideos}}. Tanie szkice: {{cheapestName}}. Mówiąca osoba z jednego zdjęcia: {{omnihuman}}. Liczba modeli na jednym saldzie {{appName}}: {{modelCount}}, więc przy każdym klipie możesz wybrać inny.",
     },
     klingVsSeedance: {
       q: "Kling vs Seedance: który jest lepszy?",
-      a: "Do innych zadań. Kling 3.0 Std to najlepsza relacja ceny do jakości: żywy ruch, natywny dźwięk, kontrola klatek, ale maksymalnie 720p. Seedance 2.0 kosztuje więcej za sekundę, sięga do 4K i przyjmuje materiały referencyjne, które trzymają postać spójną z ujęcia na ujęcie. Szkicuj na Klingu, sceny fabularne kończ na Seedance.",
+      a: "To narzędzia do różnych zadań, więc porównaj fakty. {{kling}}: {{klingFacts}}. {{seedance}}: {{seedanceFacts}}. Szkicuj na tańszym, a finał renderuj na tym, który daje kontrolę potrzebną w Twoim ujęciu.",
     },
     imageToVideo: {
       q: "Jak zamienić zdjęcie w wideo za pomocą AI?",
-      a: "Dołącz zdjęcie w dowolnym czacie i opisz ruch. Stanie się pierwszą klatką. Modele przyjmujące obraz bezpośrednio: {{i2vCount}} z {{modelCount}}. Jeśli twój tego nie potrafi, zadanie przechodzi na trasę, która obsługuje obrazy. W modelach, które to wspierają, drugim zdjęciem ustalasz ostatnią klatkę.",
+      a: "Dołącz zdjęcie w dowolnym czacie i opisz ruch. Stanie się pierwszą klatką. Obraz przyjmuje {{i2vCount}} z {{modelCount}} modeli. Jeśli Twój nie, zlecenie zostaje odrzucone, zanim cokolwiek zapłacisz. W modelach, które to wspierają, drugim zdjęciem ustalasz ostatnią klatkę.",
     },
     watermark: {
       q: "Czy jest generator wideo AI bez znaku wodnego?",
-      a: "Tak. {{appName}} nie dodaje znaku wodnego, logo ani nakładki. Pobierasz surowy plik. Niektóre laboratoria same osadzają niewidoczne znaczniki: Google SynthID w swoich modelach wideo, OpenAI metadane C2PA w klipach z Sory.",
+      a: "Tak. {{appName}} nie dodaje znaku wodnego, logo ani nakładki. Pobierasz surowy plik. Niektóre laboratoria same osadzają niewidoczne znaczniki: Google SynthID w swoich modelach wideo.",
     },
     cost: {
       q: "Ile kosztuje generowanie wideo AI?",
@@ -217,11 +215,11 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "Jak długie może być wideo AI?",
-      a: "Do {{longestSeconds}} sekund w jednym klipie, w modelu {{longestName}}. Większość modeli kończy dużo wcześniej. Zapytanie z czatu prosi o {{seconds}} s; dłuższy czas ustawisz na stronie generatora wideo.",
+      a: "Do {{longestSeconds}} sekund w jednym klipie, w modelu {{longestName}}. Większość modeli kończy dużo wcześniej. {{chatLength}}",
     },
     uncensored: {
       q: "Czy jest generator wideo AI bez cenzury?",
-      a: "Tak, jeśli chodzi o nagość i zmysłowe sceny: Seedance 2.5 Uncensored i Seedance 2.5 Flash Uncensored, po jednorazowym potwierdzeniu, że masz 18 lat. Dosadny seks wychodzi złagodzony i nie będziemy udawać, że jest inaczej. Pozostałe modele wideo są na poziomie open, za filtrami swoich dostawców. Do w pełni dosadnych treści użyj naszych {{uncensoredImageCount}} modeli obrazów bez cenzury albo {{uncensoredChatCount}} modeli czatu bez cenzury (modele abliterowane plus UncensoredLM).",
+      a: "Tak. {{videoTiers}} {{wanSpecs}} Każdy inny model wideo działa za filtrami swojego dostawcy.",
     },
     imageLink: "Generator obrazów AI bez cenzury: modele i ceny",
     abliteratedLink: "Abliterowane modele online: przetestuj je w przeglądarce",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Wan 3.0 es el modelo de vídeo de Alibaba. En {{appName}} funciona a través de {{provider}} en nuestro nivel abierto: entra texto o una imagen inicial, salen de {{minSeconds}} a {{maxSeconds}} segundos, {{resolutions}}, con sonido propio. Desde {{lowRate}} créditos por segundo.",
-    p2: "Respuesta directa a la búsqueda que trae aquí a casi todo el mundo: Wan 3.0 no es sin censura en {{appName}}. El mismo modelo lo sirven proveedores distintos con reglas distintas. Abajo: esas reglas, un storyboard inofensivo convertido en clips paso a paso, cada entrada, costes reales y límites.",
+    p2: "Respuesta directa a la búsqueda que trae aquí a casi todo el mundo: el {{wan30}} estándar no es sin censura, {{wan30Uncensored}} sí. En {{appName}} tienes los dos. El mismo modelo lo sirven proveedores distintos con reglas distintas. Abajo: esas reglas, un storyboard inofensivo convertido en clips paso a paso, cada entrada, costes reales y límites.",
     unavailable:
       "Wan 3.0 no está disponible ahora mismo en esta instancia. Los datos sobre las reglas de los proveedores siguen valiendo; los precios solo aparecen para modelos disponibles.",
   },
@@ -32,24 +32,23 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter: sus condiciones exigen cumplir los términos del modelo y del proveedor que uses, y le permiten revisar las entradas. Para Wan 3.0, OpenRouter indica Alibaba como proveedor.",
     venice:
-      "Venice.ai: su lista pública de modelos marca sus propias variantes de Wan 3.0 como sin censura. {{appName}} no enruta hoy Wan 3.0 por Venice, así que esa marca no se aplica aquí.",
+      "Venice.ai: su lista pública de modelos marca sus propias variantes de Wan 3.0 como sin censura. {{appName}} ofrece esa versión como {{wan30Uncensored}}, junto a la estándar.",
     takeaway:
       "«Wan 3.0 sin censura» es, por tanto, una propiedad del servicio, no del nombre del modelo. Comprueba quién ejecuta de verdad tu trabajo.",
     uncensoredHere:
-      "¿Necesitas hoy resultados sin censura en {{appName}}? Usa los modelos de imagen sin censura (Lustify v8, Chroma) y los modelos de chat sin censura. No ofrecemos vídeo explícito.",
+      "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Guía de Lustify v8: imágenes fotorrealistas sin censura",
   },
   inputs: {
     title: "Entradas y ajustes, uno por uno",
     intro:
-      "Lo que el generador de vídeo envía a Wan 3.0 en esta ruta. En el chat, la IA puede pasar el prompt, el modelo y las imágenes; duración, resolución y relación de aspecto se quedan por defecto.",
+      "Lo que el generador de vídeo envía a Wan 3.0 en esta ruta. En el chat, la IA pasa los mismos ajustes si se los indicas.",
     colInput: "Entrada",
     colStatus: "Estado",
     colNote: "Lo que conviene saber",
     status: {
       works: "Funciona",
       notAvailable: "No disponible",
-      generatorOnly: "Solo en el generador de vídeo",
       notForwarded: "No se envía",
       notCovered: "Fuera de esta guía",
       alwaysOn: "Siempre activo",
@@ -58,7 +57,7 @@ export const translations: typeof enTranslations = {
     rows: {
       prompt: {
         name: "Prompt de texto",
-        note: "Hasta 2.000 caracteres. Sujeto, acción, cámara, luz, sonido.",
+        note: "Hasta {{promptChars}} caracteres. Sujeto, acción, cámara, luz, sonido.",
       },
       firstFrame: {
         name: "Imagen inicial",
@@ -78,7 +77,7 @@ export const translations: typeof enTranslations = {
       },
       duration: {
         name: "Duración",
-        note: "De {{minSeconds}} a {{maxSeconds}} segundos. El chat pide {{chatSeconds}} segundos.",
+        note: "De {{minSeconds}} a {{maxSeconds}} segundos.",
       },
       resolution: {
         name: "Resolución",
@@ -160,7 +159,7 @@ export const translations: typeof enTranslations = {
     intro: "Conócelos antes de gastar.",
     filter:
       "Nivel abierto: nosotros no añadimos censura, pero se aplica la moderación del proveedor. El contenido explícito puede rechazarse en origen.",
-    chat: "En el chat, duración, resolución y relación de aspecto se quedan por defecto. El generador de vídeo te da el control completo.",
+    chat: "{{chatSettings}}",
     time: "Un clip tarda de un minuto a varios.",
     references:
       "Aquí solo cubrimos la imagen inicial y la final. Otras entradas de referencia que listan los proveedores no están verificadas en esta ruta.",
@@ -168,18 +167,16 @@ export const translations: typeof enTranslations = {
       "Las versiones antiguas de Wan ({{legacyNames}}) están marcadas como obsoletas y quedan fuera de esta guía.",
     stitch:
       "Un clip por petición. Las películas de varios planos las montas tú.",
-    callout:
-      "Sin censura es nuestra promesa para el chat y para los modelos de imagen dedicados sin censura. El vídeo en {{appName}} funciona con modelos de grandes laboratorios y los filtros de sus proveedores.",
   },
   faq: {
     title: "Preguntas frecuentes",
     uncensored: {
       q: "¿Wan 3.0 es sin censura?",
-      a: "No en {{appName}}. Aquí funciona a través de {{provider}} en nuestro nivel abierto, con la moderación del proveedor. Venice.ai marca sus propias variantes de Wan 3.0 como sin censura, pero {{appName}} no usa esa ruta. Para resultados sin censura, usa aquí los modelos de imagen y de chat sin censura.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     length: {
       q: "¿Cuánto puede durar un clip de Wan 3.0?",
-      a: "De {{minSeconds}} a {{maxSeconds}} segundos por clip en esta ruta. Una petición desde el chat pide {{chatSeconds}} segundos; la duración mayor se fija en el generador de vídeo.",
+      a: "De {{minSeconds}} a {{maxSeconds}} segundos por clip en esta ruta. {{chatLength}}",
     },
     cost: {
       q: "¿Cuánto cuesta Wan 3.0?",
@@ -199,7 +196,7 @@ export const translations: typeof enTranslations = {
     },
     older: {
       q: "¿Qué pasó con Wan 2.x?",
-      a: "Las versiones antiguas de Wan están marcadas como obsoletas en {{appName}}. En la oferta actual las sustituye Wan 3.0.",
+      a: "Marcados como antiguos en {{appName}}: {{legacyNames}}. Modelos Wan actuales: {{currentWanNames}}.",
     },
     imageLink:
       "Generador de imágenes IA sin censura: modelos y precios en vivo",

@@ -78,19 +78,19 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Ist Wan 3.0 unzensiert? Grenzen und Preis pro Clip",
       description:
-        "Wan 3.0 von Alibaba macht aus Text oder einem Bild ein Video mit Ton, bis zu 30 Sekunden. Welche Filter bei {{appName}} greifen und was ein Clip kostet.",
+        "Wan 3.0 von Alibaba macht aus Text oder einem Bild ein Video mit Ton, bis zu {{seconds}} Sekunden. Welche Filter bei {{appName}} greifen und was ein Clip kostet.",
       heading: "Ist Wan 3.0 unzensiert?",
       answer:
-        "Bei {{appName}} nicht. Wan 3.0 läuft in der Stufe Offen: Wir legen keinen eigenen Filter drauf, der Hoster moderiert aber weiter, und abgelehnte Aufträge kosten nichts. Für unzensierte Videos wechselst du bei {{appName}} zu Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored, für Bilder zu Lustify v8 oder Chroma.",
+        "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: Filter und Preis pro Clip",
     },
     seedance25: {
       title: "Seedance 2.5 Flash unzensiert? Filter und Grenzen im Test",
       description:
-        "Seedance 2.5 Flash erstellt Videos mit Ton bis 30 Sekunden. Vergleiche die Stufe Offen mit Seedance 2.5 Uncensored und Flash Uncensored bei {{appName}}.",
+        "Seedance 2.5 Flash erstellt Videos mit Ton bis {{seconds}} Sekunden. In welcher Filterstufe es bei {{appName}} läuft und welche Videomodelle unzensiert sind.",
       heading: "Ist Seedance 2.5 Flash unzensiert?",
       answer:
-        "Das normale Seedance 2.5 Flash läuft in der Stufe Offen: Die Moderation des Anbieters greift weiter, abgelehnte Aufträge kosten nichts. Für unzensierte Videos wählst du bei {{appName}} nach einmaliger 18+-Bestätigung Seedance 2.5 Uncensored oder Seedance 2.5 Flash Uncensored.",
+        "Das normale Seedance 2.5 Flash läuft in der Stufe Offen: Die Moderation des Anbieters greift weiter, abgelehnte Aufträge kosten nichts. {{videoTiers}}",
       link: "Seedance 2.5 Flash: Filter und Preis",
     },
     seedream45: {

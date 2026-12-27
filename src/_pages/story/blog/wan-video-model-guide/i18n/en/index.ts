@@ -18,7 +18,7 @@ export const translations = {
   },
   intro: {
     lead: "Wan 3.0 is Alibaba's video model. On {{appName}} it runs through {{provider}} in our Open tier: text or a start image in, {{minSeconds}} to {{maxSeconds}} seconds out, {{resolutions}}, with native sound. From {{lowRate}} credits a second.",
-    p2: "Straight answer on the search that brings most people here: Wan 3.0 is not uncensored on {{appName}}. The same model name is served under different rules by different providers. Below: those rules, a safe storyboard turned into clips step by step, every input, real costs and the limits.",
+    p2: "Straight answer on the search that brings most people here: the standard {{wan30}} is not uncensored, {{wan30Uncensored}} is. {{appName}} runs both. The same model name is served under different rules by different providers. Below: those rules, a safe storyboard turned into clips step by step, every input, real costs and the limits.",
     unavailable:
       "Wan 3.0 is not live on this instance right now. The policy facts below still hold; prices only show for live models.",
   },
@@ -30,24 +30,23 @@ export const translations = {
     openrouter:
       "OpenRouter: its terms require you to follow the terms of the model and provider you use, and allow it to screen inputs. For Wan 3.0, OpenRouter lists Alibaba as the provider.",
     venice:
-      "Venice.ai: its public model list flags its own Wan 3.0 variants as uncensored. {{appName}} does not route Wan 3.0 through Venice today, so that flag does not apply here.",
+      "Venice.ai: its public model list flags its own Wan 3.0 variants as uncensored. {{appName}} offers that version as {{wan30Uncensored}}, next to the standard one.",
     takeaway:
       "So “Wan 3.0 uncensored” is a property of a service, not of the model name. Check who actually runs your job.",
     uncensoredHere:
-      "Need uncensored output on {{appName}} today? Use the uncensored image models (Lustify v8, Chroma) and the uncensored chat models. Explicit video is not on offer.",
+      "{{videoTiers}} {{wanSpecs}}",
     lustifyLink: "Lustify v8 guide: uncensored photoreal images",
   },
   inputs: {
     title: "Inputs and controls, one by one",
     intro:
-      "What the video generator sends to Wan 3.0 on this route. In chat, the AI can pass the prompt, the model and images; length, resolution and aspect ratio stay at defaults.",
+      "What the video generator sends to Wan 3.0 on this route. In chat, the AI passes the same settings when you name them.",
     colInput: "Input",
     colStatus: "Status",
     colNote: "What to know",
     status: {
       works: "Works",
       notAvailable: "Not available",
-      generatorOnly: "Generator page only",
       notForwarded: "Not sent",
       notCovered: "Not covered here",
       alwaysOn: "Always on",
@@ -56,7 +55,7 @@ export const translations = {
     rows: {
       prompt: {
         name: "Text prompt",
-        note: "Up to 2,000 characters. Subject, action, camera, light, sound.",
+        note: "Up to {{promptChars}} characters. Subject, action, camera, light, sound.",
       },
       firstFrame: {
         name: "Start image",
@@ -76,7 +75,7 @@ export const translations = {
       },
       duration: {
         name: "Length",
-        note: "{{minSeconds}} to {{maxSeconds}} seconds. Chat asks for {{chatSeconds}} seconds.",
+        note: "{{minSeconds}} to {{maxSeconds}} seconds.",
       },
       resolution: {
         name: "Resolution",
@@ -157,7 +156,7 @@ export const translations = {
     intro: "Know the edges before you spend.",
     filter:
       "Open tier: we add no censorship of our own, but the provider's moderation applies. Explicit content can be refused upstream.",
-    chat: "In chat, length, resolution and aspect ratio stay at defaults. Use the video generator page for full control.",
+    chat: "{{chatSettings}}",
     time: "A clip takes about a minute up to several minutes.",
     references:
       "Only the start and end image are covered here. Other reference inputs listed by providers are not verified on this route.",
@@ -165,18 +164,16 @@ export const translations = {
       "Older Wan versions ({{legacyNames}}) are marked legacy and left out of this guide.",
     stitch:
       "One clip per request. Multi-shot films are cut by you, in your editor.",
-    callout:
-      "Uncensored is our promise for chat and for the dedicated uncensored image models. Video on {{appName}} runs on models from mainstream labs, with their providers' filters.",
   },
   faq: {
     title: "FAQ",
     uncensored: {
       q: "Is Wan 3.0 uncensored?",
-      a: "Not on {{appName}}. Here it runs through {{provider}} in our Open tier, with the provider's moderation. Venice.ai flags its own Wan 3.0 variants as uncensored, but {{appName}} does not use that route. For uncensored output here, use the uncensored image and chat models.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     length: {
       q: "How long can a Wan 3.0 clip be?",
-      a: "{{minSeconds}} to {{maxSeconds}} seconds per clip on this route. A chat request asks for {{chatSeconds}} seconds; set a longer length on the video generator page.",
+      a: "{{minSeconds}} to {{maxSeconds}} seconds per clip on this route. {{chatLength}}",
     },
     cost: {
       q: "How much does Wan 3.0 cost?",
@@ -196,7 +193,7 @@ export const translations = {
     },
     older: {
       q: "What happened to Wan 2.x?",
-      a: "Older Wan versions are marked legacy on {{appName}}. Wan 3.0 replaced them in the current lineup.",
+      a: "Marked as legacy on {{appName}}: {{legacyNames}}. Current Wan models: {{currentWanNames}}.",
     },
     imageLink: "Uncensored AI image generator: live models and prices",
     faqLink: "Uncensored AI FAQ: straight answers",

@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "Model terbuka dan mainstream berjalan di balik moderasi penyedianya. Jika salah satunya menolak, tidak ada biaya. Beralih ke model tanpa sensor alih-alih mengubah kata-kata.",
     video:
-      "Video berbeda. Setiap model video di sini berasal dari lab mainstream dengan filter penyedianya. Tanpa sensor berhenti di gambar diam.",
+      "Video punya model tanpa sensor sendiri. {{videoTiers}}",
     law: "Tanpa sensor berarti tanpa jaring pengaman. Apa yang Anda buat dan publikasikan adalah tanggung jawab Anda, dan hukum di tempat tinggal Anda tetap berlaku. Gambar seksual anak di bawah umur ilegal di mana pun. Di banyak negara, begitu pula gambar seksual orang sungguhan yang dibuat tanpa persetujuannya.",
     callout:
       "Orang dewasa menentukan sendiri apa yang mereka lihat. Kami memberi alat dan faktanya, bukan ceramah.",

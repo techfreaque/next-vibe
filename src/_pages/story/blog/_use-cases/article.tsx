@@ -9,6 +9,7 @@ import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 
 import {
@@ -153,7 +154,7 @@ export function UseCaseArticle({
   models,
   promptModel,
 }: UseCasePageData & { subject: UseCase }): JSX.Element {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { title, excerpt, category, readTime } = getUseCaseSummary(
     subject,
     locale,

@@ -151,19 +151,19 @@ export const translations = {
     wan30: {
       title: "Wan 3.0 Uncensored? Filter Limits & Open Video Models",
       description:
-        "Is Alibaba {{model}} uncensored for NSFW video? Compare hosted {{model}} Open-tier limits against Seedance 2.5 Uncensored with live per-clip pricing.",
-      lead: "Many creators search for an uncensored version of Alibaba {{model}}. Hosted {{model}} here runs in our Open tier: we add zero extra moderation of our own, though upstream provider filters still block explicit adult scenes. Refused jobs cost zero credits, and for true Uncensored video generation you can switch straight to Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored on the same balance.",
+        "Is Alibaba {{model}} uncensored? The standard version is not, {{wan30Uncensored}} is. What each one allows, how long clips run and what they cost.",
+      lead: "Alibaba's {{model}} comes in two versions here. The standard one sits in our Open tier: we add no filter, but its provider can refuse explicit scenes, and a refused job costs nothing. {{wan30Uncensored}} runs through {{wanProvider}} without that filter, on the same balance. {{wanSpecs}}",
       workflowTitle:
         "Generate on Wan 3.0 and switch to uncensored video cleanly",
       prepare:
-        "Open the video studio from the {{model}} card for cinematic motion and dramatic scenes, or confirm 18+ once and pick Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored when your concept needs the Uncensored tier. Draft one concrete camera-and-motion prompt first.",
+        "Open the video studio from the {{model}} card, or confirm once that you are 18 or older and pick {{wan30Uncensored}}. Start with one concrete camera and motion prompt.",
       prompt:
         "Slow dolly-in shot of a lone motorcyclist pulling off a wet mountain highway at dusk, warm headlight beams cutting through low mist, realistic asphalt reflections, steady 24fps cinema framing and natural lens flare.",
       check:
-        "Check motion smoothness, subject stability and lighting consistency across the full clip. If an edgy artistic prompt hits an upstream {{model}} block, you spend zero credits and can rerun the same shot on Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored in one click.",
+        "Check motion smoothness, subject stability and lighting consistency across the full clip. If {{model}} refuses a prompt, you pay nothing and can run the same shot on {{wan30Uncensored}}.",
       question: "Is Wan 3.0 uncensored for explicit or NSFW video?",
       answer:
-        "Not on hosted APIs. {{model}} runs in our Open tier, which handles dramatic and mature cinematic prompts far more freely than mainstream tools, while upstream moderation still blocks explicit adult clips (refused renders cost zero credits). For true Uncensored video after one 18+ confirmation, switch directly to Seedance 2.5 Uncensored or Seedance 2.5 Flash Uncensored in the same video studio.",
+        "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Best NSFW LLM (2026): Uncensored Models for Adult Chat",
@@ -362,18 +362,18 @@ export const translations = {
     videoGen: {
       title: "Uncensored AI Video Generator: Models, Tiers & Prices",
       description:
-        "Compare uncensored AI video models in one Studio: Seedance 2.5 Uncensored, Flash Uncensored, Wan 3.0 and Kling 3.0. Live clip prices and filter rules.",
-      lead: "Most hosted video generators block darker cinema, adult themes or gritty action before a frame renders. Here you can pick dedicated Uncensored video routes like {{model}} alongside Open-tier generators such as Wan 3.0 and Kling 3.0, with transparent per-clip pricing and zero charge on refused jobs.",
+        "Which AI video models are uncensored here, what each one allows, how long the clips run and what they cost. Live prices, one 18+ confirmation.",
+      lead: "Most hosted video generators block darker cinema, adult themes or gritty action before a frame renders. Here you can pick dedicated Uncensored video routes like {{model}} alongside Open-tier generators such as {{wan30}} and {{kling}}, with transparent per-clip pricing and zero charge on refused jobs.",
       workflowTitle: "Generate a clean shot from text",
       prepare:
         "Confirm you are 18 or older once to open Uncensored video models. Open the video studio from the {{model}} card, pick aspect ratio and clip length, and draft a tight single-action prompt first.",
       prompt:
         "Medium tracking shot following a lone courier sprinting across a rain-slicked rooftop at night as searchlights sweep behind him. Wet reflections, handheld 35mm grain, moody sodium streetlights, steady camera pace.",
       check:
-        "Inspect the rendered clip at full resolution for limb stability, lighting continuity and motion smoothness. If a model softens an edge case or blurs motion, switch between {{model}}, Seedance 2.5 Flash Uncensored and Wan 3.0 using the exact same shot prompt.",
+        "Inspect the rendered clip at full resolution for limb stability, lighting continuity and motion smoothness. If a model softens an edge case or blurs motion, switch between {{uncensoredVideos}} using the exact same shot prompt.",
       question: "Which AI video models are actually uncensored here?",
       answer:
-        "Seedance 2.5 Uncensored and Seedance 2.5 Flash Uncensored sit in our Uncensored tier after a one-time 18+ confirmation. Wan 3.0 and Kling 3.0 sit in the Open tier, where we add no filter of our own though upstream moderation still applies. Any refused video job costs zero credits.",
+        "{{videoTiers}} {{wan30}} and {{kling}} sit in the Open tier, where we add no filter of our own though upstream moderation still applies. {{videoRefusals}}",
     },
     spicychat: {
       title: "SpicyChat Alternatives (2026): Uncensored Roleplay",
@@ -470,7 +470,7 @@ export const translations = {
         "Watch the clip at full size. Check that the action happens once, faces and hands hold their shape and the camera follows the move you asked for. Split a complicated action into two shots if it keeps coming out wrong.",
       question: "What can the Uncensored video route still soften?",
       answer:
-        "The provider can soften explicit material even on the Uncensored route. Compare the output with your shot plan before you use it, especially if a detail matters to the story.",
+        "The provider can soften explicit material even on the Uncensored route. Compare the output with your shot plan before you use it, especially if a detail matters to the story. {{explicitVideosLine}}",
     },
   },
 };

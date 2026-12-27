@@ -12,10 +12,17 @@ import {
   isModelOptionImageBased,
   modelProviders,
 } from "next-vibe/agent/models/models";
+import {
+  getVideoGenModelById,
+  resolveVideoClipSeconds,
+  VideoGenModelId,
+} from "next-vibe/agent/video-generation/models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
+import { modelCopy } from "@/_pages/models/_shared/model-copy";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
+import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
@@ -37,7 +44,7 @@ interface SearchTopicCopy {
 function topicVars(
   path: SearchTopicPath,
   locale: CountryLanguage,
-): Record<string, string> {
+): Record<string, string | number> {
   const topic = SEARCH_TOPIC_PATHS[path];
   if (topic === "lustify") {
     const option = getImageGenModelById(ImageGenModelId.LUSTIFY_V8);
@@ -76,6 +83,20 @@ function topicVars(
         chatModelDefinitions[ChatModelId.GLM_5_3_FLASH_UNCENSORED].name,
     };
   }
+  if (topic === "wan30" || topic === "seedance25") {
+    const option = getVideoGenModelById(
+      topic === "wan30"
+        ? VideoGenModelId.WAN_3_0
+        : VideoGenModelId.SEEDANCE_2_5_FLASH,
+    );
+    return {
+      ...videoCopyParams(locale),
+      seconds:
+        option === undefined
+          ? 0
+          : resolveVideoClipSeconds(option, Number.MAX_SAFE_INTEGER),
+    };
+  }
   return {};
 }
 
@@ -83,7 +104,7 @@ export function searchTopicCopy(
   path: SearchTopicPath,
   locale: CountryLanguage,
 ): SearchTopicCopy {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const app = { appName: configT("appName") };
   const topic = SEARCH_TOPIC_PATHS[path];
@@ -101,6 +122,6 @@ export function searchTopicLinkLabel(
   path: SearchTopicPath,
   locale: CountryLanguage,
 ): TranslatedKeyType {
-  const { t } = scopedTranslation.scopedT(locale);
+  const { t } = modelCopy(scopedTranslation.scopedT(locale));
   return t(`topics.${SEARCH_TOPIC_PATHS[path]}.link`, topicVars(path, locale));
 }

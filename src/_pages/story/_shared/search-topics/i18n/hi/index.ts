@@ -78,19 +78,19 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "क्या Wan 3.0 अनसेंसर्ड है? नियम और प्रति क्लिप कीमत",
       description:
-        "Alibaba का Wan 3.0 टेक्स्ट या इमेज से 30 सेकंड तक का वीडियो बनाता है, ऑडियो साथ में। {{appName}} पर लागू फ़िल्टर और एक क्लिप की कीमत यहाँ देखें।",
+        "Alibaba का Wan 3.0 टेक्स्ट या इमेज से {{seconds}} सेकंड तक का वीडियो बनाता है, ऑडियो साथ में। {{appName}} पर लागू फ़िल्टर और एक क्लिप की कीमत यहाँ देखें।",
       heading: "क्या Wan 3.0 अनसेंसर्ड है?",
       answer:
-        "{{appName}} पर नहीं। Wan 3.0 हमारे ओपन टियर में है: हम अपना फ़िल्टर नहीं लगाते, पर होस्ट का मॉडरेशन लागू रहता है और रिजेक्ट हुए काम का कोई चार्ज नहीं कटता। अनसेंसर्ड वीडियो के लिए {{appName}} पर Seedance 2.5 Uncensored या Seedance 2.5 Flash Uncensored चुनें, और इमेज के लिए Lustify v8 या Chroma।",
+        "{{wanAnswer}} {{wanSpecs}}",
       link: "Wan 3.0: फ़िल्टर और प्रति क्लिप कीमत",
     },
     seedance25: {
       title: "क्या Seedance 2.5 Flash अनसेंसर्ड है? फ़िल्टर व कीमत",
       description:
-        "ByteDance का Seedance 2.5 Flash 30 सेकंड तक ऑडियो के साथ वीडियो बनाता है। {{appName}} पर ओपन टियर और Seedance 2.5 Uncensored की तुलना देखें।",
+        "ByteDance का Seedance 2.5 Flash {{seconds}} सेकंड तक ऑडियो के साथ वीडियो बनाता है। {{appName}} पर इसके फ़िल्टर देखें और जानें कौन से वीडियो मॉडल अनसेंसर्ड हैं।",
       heading: "क्या Seedance 2.5 Flash अनसेंसर्ड है?",
       answer:
-        "स्टैंडर्ड Seedance 2.5 Flash ओपन टियर में है: प्रोवाइडर का मॉडरेशन लागू रहता है और रिजेक्ट हुए काम का चार्ज नहीं लगता। अनसेंसर्ड वीडियो के लिए {{appName}} पर एक बार 18+ कन्फ़र्म करके Seedance 2.5 Uncensored या Seedance 2.5 Flash Uncensored चुनें।",
+        "स्टैंडर्ड Seedance 2.5 Flash ओपन टियर में है: प्रोवाइडर का मॉडरेशन लागू रहता है और रिजेक्ट हुए काम का चार्ज नहीं लगता। {{videoTiers}}",
       link: "Seedance 2.5 Flash: फ़िल्टर और कीमत",
     },
     seedream45: {

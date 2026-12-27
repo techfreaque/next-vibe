@@ -202,7 +202,8 @@ export const translations: typeof enTranslations = {
       colInput: "Entrada",
       colCost: "Precio",
       imageRequired: "Requiere imagen",
-      textOrImage: "Prompt de texto",
+      textOnly: "Prompt de texto",
+      textOrImage: "Texto o imagen",
     },
     links: {
       abliterated: "Modelos abliterados online: pruébalos en tu navegador",
@@ -235,7 +236,7 @@ export const translations: typeof enTranslations = {
     },
     video: {
       heading: "¿Hay aquí un generador de vídeo IA sin censura?",
-      lead: "Sí, para desnudos y escenas sensuales. Seedance 2.5 Uncensored y su versión rápida Flash generan lo que los modelos de vídeo convencionales rechazan, tras confirmar una sola vez que eres mayor de 18. El sexo explícito sigue saliendo suavizado. El resto de modelos de vídeo pasan por los filtros de sus laboratorios y proveedores. El vídeo empieza en {{cheapestPrice}} por segundo con {{cheapestName}}, sin marca de agua nuestra. Para contenido totalmente explícito con el mismo saldo, usa los modelos de imagen sin censura o el chat sin censura: modelos abliterados y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
+      lead: "Sí. {{videoTiers}} El resto de modelos de vídeo pasan por los filtros de sus laboratorios y proveedores. El vídeo empieza en {{cheapestPrice}} por segundo con {{cheapestName}} y, sin censura, en {{uncensoredPrice}} con {{uncensoredName}}, sin marca de agua nuestra. Con el mismo saldo tienes imágenes sin censura y chat sin censura: modelos abliterados y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
       tableTitle:
         "Comparativa de los {{modelCount}} modelos de vídeo disponibles",
       guideLink:
@@ -243,7 +244,7 @@ export const translations: typeof enTranslations = {
       faq: {
         uncensored: {
           q: "¿Existe un generador de vídeo IA sin censura en {{appName}}?",
-          a: "Sí. Seedance 2.5 Uncensored y Seedance 2.5 Flash Uncensored muestran desnudos y escenas sensuales tras confirmar una sola vez que eres mayor de 18. El sexo explícito sale suavizado. Los demás modelos de vídeo pasan por los filtros de su proveedor.",
+          a: "Sí. {{videoTiers}} Los demás modelos de vídeo pasan por los filtros de su proveedor.",
         },
         free: {
           q: "¿Puedo probar la generación de vídeo IA sin cuenta?",

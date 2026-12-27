@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
     upstream:
       "Les modèles ouverts et grand public passent par la modération de leur fournisseur. Un refus ne coûte rien. Changez de modèle plutôt que de reformuler.",
     video:
-      "La vidéo, c'est autre chose. Chaque modèle vidéo ici vient d'un grand labo, avec les filtres de son fournisseur. Le non censuré s'arrête à l'image fixe.",
+      "La vidéo a ses propres modèles non censurés. {{videoTiers}}",
     law: "Sans censure, pas de filet. Ce que vous créez et publiez relève de votre responsabilité, et la loi de votre pays s'applique toujours. Les images sexuelles de mineurs sont illégales partout. Dans de nombreux pays, les images sexuelles d'une personne réelle sans son consentement le sont aussi.",
     callout:
       "Les adultes décident de ce qu'ils regardent. Nous fournissons les outils et les faits, pas la morale.",

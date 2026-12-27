@@ -11,7 +11,6 @@ import {
   calculateCreditCost,
   isLegacyModel,
 } from "next-vibe/agent/models/models";
-import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
 import { availableSoundEffectModels } from "next-vibe/agent/sound-effects/models";
@@ -213,20 +212,6 @@ test("studio hub and each tool link once per model to canonical public details",
     auth.mockRestore();
     availabilitySpy.mockRestore();
   }
-});
-
-// /create/video and /story/blog/ai-video-generators-compared answer "Is there an
-// uncensored AI video generator?" by naming exactly these models (nudity and
-// sensual scenes, explicit sex acts softened). Adding or removing an uncensored
-// video model makes that copy false: rewrite both answers, then update this test.
-test("the uncensored video models are the ones the video answer copy names", () => {
-  const uncensored = Object.values(videoGenModelDefinitions)
-    .filter((model) => isUncensoredContent(model.content))
-    .map((model) => model.name);
-  expect(uncensored).toEqual([
-    "Seedance 2.5 Uncensored",
-    "Seedance 2.5 Flash Uncensored",
-  ]);
 });
 
 test("no studio tool offers a legacy model; legacy image ids open their successor", async () => {

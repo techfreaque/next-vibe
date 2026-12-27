@@ -125,15 +125,15 @@ export const translations: typeof enTranslations = {
     openrouter:
       "OpenRouter (Seedance 2.5 lewat ByteDance Seed, Wan 3.0 lewat Alibaba): syaratnya mewajibkan Anda mengikuti syarat model dan penyedia, dan mengizinkan OpenRouter menyaring input.",
     venice:
-      "Venice.ai (rute kami untuk Seedance 2.5 Flash): daftar model publiknya menandai varian Wan 3.0 miliknya sebagai uncensored, tapi tidak untuk varian Seedance. Kami tidak menjalankan Wan 3.0 lewat Venice, jadi tanda itu tidak berlaku di {{appName}}.",
+      "Venice.ai (rute kami untuk Seedance 2.5 Flash): daftar model publiknya menandai varian Wan 3.0 sendiri sebagai uncensored, tetapi varian Seedance tidak. {{appName}} menyediakan versi Wan itu secara terpisah sebagai {{wan30Uncensored}}.",
     takeaway:
-      "Output tanpa sensor di {{appName}} saat ini berarti model chat tanpa sensor dan model gambar tanpa sensor khusus. Video eksplisit tidak tersedia.",
+      "{{videoTiers}}",
     lustifyLink: "Panduan Lustify v8: gambar fotorealistis tanpa sensor",
   },
   limits: {
     title: "Batasannya, apa adanya",
     intro: "Ketahui batasnya sebelum mengeluarkan kredit.",
-    chat: "Di chat, durasi, resolusi, dan rasio aspek tetap default ({{chatSeconds}} detik). Halaman generator video bisa mengatur semuanya.",
+    chat: "{{chatSettings}}",
     time: "Satu klip butuh sekitar satu menit sampai beberapa menit. Waktu habis tidak dikenai biaya.",
     stitch:
       "Satu klip per permintaan. Film yang lebih panjang Anda potong sendiri di editor.",
@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Apakah Seedance 2.5 atau Wan 3.0 tanpa sensor?",
-      a: "Tidak di {{appName}}. Semua {{count}} rute ada di tingkat Terbuka kami dengan filter penyedianya. Venice.ai menandai varian Wan 3.0 miliknya sebagai uncensored, tapi {{appName}} tidak menjalankan Wan 3.0 lewat Venice.",
+      a: "Tidak untuk {{count}} model yang dibandingkan di sini: semuanya ada di tier Terbuka dengan filter penyedianya. Versi tanpa sensor adalah model tersendiri. {{videoTiers}}",
     },
     flash: {
       q: "Apa bedanya Seedance 2.5 dan Seedance 2.5 Flash?",
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "Mana yang menghasilkan klip terpanjang?",
-      a: "Ketiganya mencapai {{longest}} detik per klip di rute kami. Atur durasinya di halaman generator video; chat meminta {{chatSeconds}} detik.",
+      a: "Ketiganya mencapai {{longest}} detik per klip di rute kami. {{chatLength}}",
     },
     artist: {
       q: "Bolehkah klipnya dipakai untuk komersial?",

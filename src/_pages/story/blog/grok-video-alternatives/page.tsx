@@ -53,6 +53,10 @@ import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data
 import { createHref } from "@/_pages/create/_shared/create-kinds";
 import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import {
+  liveVideoIds,
+  videoCopyParams,
+} from "@/_pages/models/_shared/uncensored-video/copy";
 import { configScopedTranslation } from "@/env/i18n";
 import { getCreditUnitPrice } from "@/products/credit-money";
 
@@ -97,6 +101,8 @@ const GROK_IDS: readonly VideoGenModelId[] = [
 
 const ALTERNATIVE_IDS: readonly VideoGenModelId[] = [
   VideoGenModelId.WAN_3_0,
+  VideoGenModelId.WAN_3_0_UNCENSORED,
+  VideoGenModelId.HAPPYWAN,
   VideoGenModelId.SEEDANCE_2_5,
   VideoGenModelId.SEEDANCE_2,
   VideoGenModelId.HAILUO_3,
@@ -175,6 +181,8 @@ export interface GrokVideoAlternativesPageData {
   locale: CountryLanguage;
   grok: GrokAltRow[];
   alternatives: GrokAltRow[];
+  /** Video models this instance serves. */
+  liveIds: string[];
 }
 
 function isVideoRoute(
@@ -255,6 +263,7 @@ export async function tanstackLoader({
     locale,
     grok: build(GROK_IDS),
     alternatives: build(ALTERNATIVE_IDS),
+    liveIds: liveVideoIds(listMediaFacts(availability)),
   };
 }
 
@@ -288,6 +297,7 @@ export function TanstackPage({
   locale,
   grok,
   alternatives,
+  liveIds,
 }: GrokVideoAlternativesPageData): JSX.Element {
   const { t } = modelCopy(scopedTranslation.scopedT(locale));
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -306,6 +316,7 @@ export function TanstackPage({
   const wan = alternatives.find((row) => row.id === VideoGenModelId.WAN_3_0);
   const longest = longTakes[0];
   const stats = {
+    ...videoCopyParams(locale, liveIds),
     appName,
     grokName: modelFact(grokMain, (m) => m.name),
     grokMax: modelFact(grokMain, (m) => m.maxSeconds),
@@ -503,7 +514,7 @@ export function TanstackPage({
         <ArticleSection
           id="wan-uncensored"
           title={t("wan.title")}
-          intro={t("wan.intro")}
+          intro={t("wan.intro", stats)}
         >
           <ArticleList
             items={[
@@ -524,7 +535,7 @@ export function TanstackPage({
         >
           <ArticleList
             items={[
-              t("limits.filters"),
+              t("limits.filters", stats),
               t("limits.reference"),
               t("limits.time"),
               t("limits.changes", stats),

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Melhores Geradores de Vídeo IA (2026): Kling, Seedance",
     description:
-      "Compare {{modelCount}} geradores de vídeo IA ao vivo: Kling 3.0, Seedance 2.5 Uncensored, Veo 3.1, Sora 2 e Wan 3.0. Preço por clipe, áudio e sem marca d'água.",
+      "Compare {{modelCount}} geradores de vídeo IA ao vivo: {{kling}}, {{seedance25}}, {{veo}} e {{wan30Uncensored}}. Preço por clipe, áudio e sem marca d'água.",
     category: "Comparação de modelos",
     imageAlt: "{{appName}}: geradores de vídeo com IA comparados lado a lado",
     keywords:
@@ -16,10 +16,10 @@ export const translations: typeof enTranslations = {
     readTime: "10 min de leitura",
     title: "Melhores geradores de vídeo IA: {{modelCount}} modelos ao vivo",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine e Gemini Omni. Status real dos filtros, preço ao vivo por segundo, duração dos clipes, controle de frames e som.",
+      "Kling vs Seedance, Veo, Wan, Hailuo, Grok Imagine e Gemini Omni. Status real dos filtros, preço ao vivo por segundo, duração dos clipes, controle de frames e som.",
   },
   intro: {
-    lead: "O {{appName}} tem dois modelos de vídeo sem censura: Seedance 2.5 Uncensored e Seedance 2.5 Flash Uncensored. Depois de você confirmar uma única vez que tem 18 anos, eles mostram nudez e cenas sensuais; sexo explícito ainda sai suavizado. Os outros modelos de vídeo de {{labCount}} laboratórios ficam na nossa categoria aberta, com os filtros dos seus provedores. São {{modelCount}} modelos de vídeo no total, clipes a partir de {{cheapestClipPrice}}, sem marca d'água nossa. Para geração totalmente explícita com o mesmo saldo, temos {{uncensoredImageCount}} modelos de imagem e {{uncensoredChatCount}} modelos de chat sem censura, entre eles modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet convencional.",
+    lead: "No {{appName}}, modelos de vídeo sem censura rodam ao lado dos modelos dos grandes laboratórios. {{videoTiers}} Os outros modelos de vídeo de {{labCount}} laboratórios ficam na nossa categoria aberta, com os filtros dos seus provedores. São {{modelCount}} modelos de vídeo no total, clipes a partir de {{cheapestClipPrice}}, sem marca d'água nossa. Com o mesmo saldo você também tem {{uncensoredImageCount}} modelos de imagem e {{uncensoredChatCount}} modelos de chat sem censura, entre eles modelos abliterados e o UncensoredLM, treinado com livros e documentos banidos da internet convencional.",
     p2: "A seguir: todos os modelos de vídeo ativos lado a lado, direto do nosso registro (entradas, controle de frames, duração, resolução, áudio e preço real por segundo), o melhor para cada tarefa, comparações diretas, como gerar um clipe pelo chat ou pela página do gerador de vídeo, e os limites sem rodeios.",
   },
   table: {
@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     long: {
       title: "Clipes mais longos: uma tomada contínua",
-      body: "Até {{longestSeconds}} segundos num único clipe. Menos cortes, menos emendas. Defina a duração na página do gerador de vídeo; um pedido pelo chat pede {{seconds}} segundos.",
+      body: "Até {{longestSeconds}} segundos num único clipe. Menos cortes, menos emendas. {{chatLength}}",
     },
     frames: {
       title: "Controle de frame inicial e final",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
   versus: {
     title: "Frente a frente: os confrontos mais buscados",
     intro:
-      "Quatro comparações que aparecem o tempo todo. Para que cada modelo foi feito e quando escolher qual.",
+      "As comparações que aparecem o tempo todo. Para que cada modelo foi feito e quando escolher qual.",
     pairTitle: "{{a}} vs {{b}}",
     klingSeedance:
       "{{a}} é a escolha custo-benefício da linha Kling 3: movimento vivo e convincente, áudio nativo, primeiro e último frame, clipes de até {{aMax}} segundos. O porém: o teto é 720p. {{b}} chega a 4K e aceita referências que mantêm personagens recorrentes consistentes entre as cenas. Por segundo: {{aRate}} créditos no {{a}}, {{bRate}} no {{b}}. Rascunhos e clipes para redes: {{a}}. Cenas de história com o mesmo personagem do início ao fim: {{b}}.",
@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
       },
       image: {
         title: "Anexe uma imagem para animá-la",
-        body: "Solte uma imagem e ela vira o frame de abertura. Isso é imagem para vídeo. Se o seu modelo não aceita imagens, o job vai para a rota de imagem desse modelo ou para o modelo mais barato que aceite uma.",
+        body: "Solte uma imagem e ela vira o frame de abertura. Isso é imagem para vídeo. Se o seu modelo não aceita imagem, ele avisa antes de cobrar qualquer coisa e mostra quais aceitam.",
       },
       lastFrame: {
         title: "Fixe o último frame",
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       },
     },
     toolPage:
-      "Uma ressalva. No chat, a IA não define duração, resolução nem proporção: todo clipe do chat pede {{seconds}} segundos na resolução padrão do modelo. Quer controle total? A página do gerador de vídeo define modelo, duração, proporção, resolução, primeiro e último frame e prompt negativo.",
+      "{{chatSettings}}",
     toolLink: "Abrir o gerador de vídeo",
   },
   pricing: {
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     resolution:
       "Resolução maior custa mais por segundo nos modelos que cobram por resolução. A tabela mostra essas tarifas.",
     failed:
-      "Os créditos só saem depois que o clipe é entregue. Job com falha, prompt recusado, timeout: você não paga nada.",
+      "Os créditos só saem depois que o clipe é entregue. Um job com falha ou tempo esgotado não custa nada. {{videoRefusals}}",
     reported:
       "Rotas servidas pelo OpenRouter cobram o custo real informado pelo provedor mais a margem, então a cobrança final pode ficar um pouco diferente da tabela.",
     sub: "Planos mensais: quatro tamanhos, a partir de {{subCredits}} créditos por {{subPrice}}.",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       "O {{appName}} não carimba nada no seu clipe. Você recebe o arquivo bruto.",
     ours: "Sem marca d'água, sem logo, sem sobreposição nossa. Você baixa o vídeo exatamente como o modelo entregou.",
     provenance:
-      "Alguns laboratórios inserem por conta própria marcas de procedência invisíveis ou metadados. O Google coloca SynthID na saída dos seus modelos de vídeo. A OpenAI anexa metadados C2PA aos clipes do Sora. Isso vem do laboratório, não da gente.",
+      "Alguns laboratórios inserem por conta própria marcas de procedência invisíveis ou metadados. O Google coloca SynthID na saída dos seus modelos de vídeo. Isso vem do laboratório, não da gente.",
     storage:
       "Todo clipe fica salvo no seu próprio armazenamento. Em chats anônimos, ele pertence à sua sessão do navegador.",
   },
@@ -166,14 +166,12 @@ export const translations: typeof enTranslations = {
     time: "Um clipe leva de cerca de um minuto a vários minutos. Jobs longos podem dar timeout, e timeout não custa nada.",
     cost: "Vídeo é o tipo de mídia mais caro no {{appName}}. Faça o rascunho num modelo barato e renderize a versão final num premium.",
     filters:
-      "A maioria dos modelos de vídeo vem de grandes laboratórios e roda com a moderação do provedor. Conteúdo sexual explícito, figuras públicas reais, menores ou violência podem ser recusados lá. A recusa é do provedor, não nossa, e não custa nada. Os dois modelos Seedance 2.5 Uncensored tiram o filtro de nudez, mas a checagem de saída da ByteDance ainda pode barrar um clipe, também sem custo.",
-    chatControls:
-      "No chat, duração, resolução e proporção ficam no padrão. A página do gerador de vídeo libera todas essas opções.",
+      "A maioria dos modelos de vídeo vem de grandes laboratórios e roda com a moderação do provedor. Conteúdo sexual explícito, figuras públicas reais, menores ou violência podem ser recusados lá. {{videoRefusals}} No {{softenedVideos}}, a checagem de saída do provedor ainda pode barrar um clipe.",
     snap: "Cada modelo suporta seu próprio conjunto de durações. O pedido é ajustado para a mais próxima, então alguns clipes do chat saem um pouco mais curtos ou mais longos que {{seconds}} segundos.",
     legacy:
       "{{legacyCount}} modelos mais antigos ficaram fora desta tabela. Eles continuam na lista completa de modelos.",
     callout:
-      "Nossos modelos de vídeo sem censura são o Seedance 2.5 Uncensored e sua versão Flash: nudez e cenas sensuais sim, sexo explícito suavizado. Todo outro modelo de vídeo roda com os filtros do seu provedor.",
+      "{{videoTiers}} Todo outro modelo de vídeo roda com os filtros do seu provedor.",
   },
   others: {
     title: "Também no mercado: Overchat AI",
@@ -193,19 +191,19 @@ export const translations: typeof enTranslations = {
     title: "Perguntas frequentes",
     best: {
       q: "Qual é o melhor gerador de vídeo com IA?",
-      a: "O que encaixa na cena. Realismo cinematográfico com som: Veo 3.1. Tomadas longas e contínuas: Wan 3.0 ou Seedance 2.5. Personagens consistentes entre cenas: Seedance 2.0. Rascunhos baratos: {{cheapestName}}. Uma pessoa falando a partir de uma foto: Omnihuman 1.5. Todos os {{modelCount}} rodam num único saldo do {{appName}}, então você troca a cada clipe.",
+      a: "O que combina com a sua cena. Realismo de cinema com som: {{veo}}. Tomadas longas sem cortes: {{longestName}}, até {{longestSeconds}} segundos. Cenas para adultos: {{explicitVideos}}. Rascunhos baratos: {{cheapestName}}. Uma pessoa falando a partir de uma foto: {{omnihuman}}. Os {{modelCount}} rodam com um só saldo no {{appName}}, então dá para trocar a cada clipe.",
     },
     klingVsSeedance: {
       q: "Kling vs Seedance: qual é melhor?",
-      a: "Tarefas diferentes. O Kling 3.0 Std é a escolha custo-benefício: movimento vivo, áudio nativo, controle de frames, limitado a 720p. O Seedance 2.0 custa mais por segundo e chega a 4K, com referências que mantêm um personagem consistente de cena em cena. Rascunhe no Kling, finalize as cenas de história no Seedance.",
+      a: "Cada um serve para uma coisa, então compare os dados. {{kling}}: {{klingFacts}}. {{seedance}}: {{seedanceFacts}}. Rascunhe no mais barato e faça o render final no que tem o controle que a sua cena pede.",
     },
     imageToVideo: {
       q: "Como transformar uma imagem em vídeo com IA?",
-      a: "Anexe a imagem em qualquer chat e descreva o movimento. Ela vira o frame de abertura. {{i2vCount}} de {{modelCount}} modelos aceitam imagem direto; se o seu não aceita, o job vai para uma rota que aceite. Nos modelos compatíveis, adicione uma segunda imagem como frame final.",
+      a: "Anexe a imagem em qualquer chat e descreva o movimento. Ela vira o frame de abertura. {{i2vCount}} de {{modelCount}} modelos aceitam imagem. Se o seu não aceita, o pedido é recusado antes de qualquer cobrança. Nos modelos compatíveis, adicione uma segunda imagem como frame final.",
     },
     watermark: {
       q: "Existe gerador de vídeo com IA sem marca d'água?",
-      a: "Sim. O {{appName}} não adiciona marca d'água, logo nem sobreposição. Você baixa o arquivo bruto. Alguns laboratórios inserem marcas invisíveis por conta própria: o SynthID do Google nos seus modelos de vídeo, metadados C2PA nos clipes do Sora da OpenAI.",
+      a: "Sim. O {{appName}} não adiciona marca d'água, logo nem sobreposição. Você baixa o arquivo bruto. Alguns laboratórios inserem marcas invisíveis por conta própria: o SynthID do Google nos seus modelos de vídeo.",
     },
     cost: {
       q: "Quanto custa gerar vídeo com IA?",
@@ -217,11 +215,11 @@ export const translations: typeof enTranslations = {
     },
     length: {
       q: "Qual a duração máxima de um vídeo com IA?",
-      a: "Até {{longestSeconds}} segundos num clipe, no {{longestName}}. A maioria dos modelos para bem antes. Um pedido pelo chat pede {{seconds}} segundos; defina uma duração maior na página do gerador de vídeo.",
+      a: "Até {{longestSeconds}} segundos num clipe, no {{longestName}}. A maioria dos modelos para bem antes. {{chatLength}}",
     },
     uncensored: {
       q: "Existe gerador de vídeo com IA sem censura?",
-      a: "Sim, para nudez e cenas sensuais: Seedance 2.5 Uncensored e Seedance 2.5 Flash Uncensored, depois de você confirmar uma única vez que tem 18 anos. Sexo explícito sai suavizado, e não vamos fingir o contrário. Os outros modelos de vídeo ficam na nossa categoria aberta, com os filtros dos seus provedores. Para conteúdo totalmente explícito, use nossos {{uncensoredImageCount}} modelos de imagem ou {{uncensoredChatCount}} modelos de chat sem censura (modelos abliterados mais o UncensoredLM).",
+      a: "Sim. {{videoTiers}} {{wanSpecs}} Todo outro modelo de vídeo roda com os filtros do seu provedor.",
     },
     imageLink:
       "Gerador de imagens com IA sem censura: modelos e preços ao vivo",

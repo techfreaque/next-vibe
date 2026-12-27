@@ -95,19 +95,19 @@ export const translations = {
   },
   wan: {
     title: "Is Wan 3.0 uncensored?",
-    intro: "No. Here is why, in three facts.",
+    intro: "The standard model is not, {{wan30Uncensored}} is. The facts:",
     weights:
       "Wan 3.0 is API only. Alibaba serves it in Model Studio as wan3.0-video and wan3.0-video-prime: 2 to 30 seconds, up to 1080p, with audio.",
     open: "There are no Wan 3.0 weights to download. Alibaba's Wan-Video GitHub has no Wan 3.0 repository on {{date}}. The newest open-weight Wan generation model there is Wan 2.2, under Apache 2.0.",
-    here: "Wan 3.0 runs here through a hosted route, up to {{wanMax}} seconds, with first and last frame and audio. Like every video model here, it sits behind its provider's moderation.",
+    here: "Wan 3.0 runs here through a hosted route, up to {{wanMax}} seconds, with first and last frame and audio.",
     callout:
-      "Uncensored on {{appName}} means chat and image models. Video runs on mainstream models with their providers' filters, Wan 3.0 included. Only open weights on your own hardware run without a host's moderation.",
+      "{{videoTiers}} {{wanSpecs}}",
   },
   limits: {
     title: "Limits, stated plainly",
     intro: "Know these before you spend credits.",
     filters:
-      "Every video model here comes from a mainstream lab and runs behind its provider's moderation. Explicit sexual content, real public figures, minors and gore can be refused upstream. A failed job costs nothing.",
+      "Most video models here come from mainstream labs and run behind their provider's moderation. Explicit sexual content, real public figures, minors or gore can be refused upstream. {{videoRefusals}}",
     reference:
       "Reference files must be reachable for the provider. A link to a web page or a blocked host fails.",
     time: "A clip takes about a minute to several minutes.",
@@ -130,7 +130,7 @@ export const translations = {
     },
     wan: {
       q: "Is Wan 3.0 uncensored?",
-      a: "No. Wan 3.0 is a hosted API model from Alibaba with no public weights. Every host runs it behind moderation, us included. Uncensored on {{appName}} means chat and image models.",
+      a: "{{wanAnswer}} {{wanSpecs}}",
     },
     local: {
       q: "Can I run Wan 3.0 locally?",

@@ -156,19 +156,19 @@ export const translations: typeof enTranslations = {
     wan30: {
       title: "Wan 3.0 sans censure ? Limites et alternatives vidéo",
       description:
-        "Alibaba {{model}} est-il sans censure pour la vidéo NSFW ? Comparez {{model}} en niveau Ouvert face à Seedance 2.5 Uncensored avec prix par clip.",
-      lead: "Beaucoup cherchent une version sans censure d'Alibaba {{model}}. Ici, {{model}} tourne en niveau Ouvert : nous n'ajoutons aucun filtre maison, mais la modération du fournisseur bloque encore les scènes adultes explicites. Un rendu refusé coûte zéro crédit, et pour la vraie vidéo sans censure vous passez aussitôt sur Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored avec le même solde.",
+        "Alibaba {{model}} est-il sans censure ? La version standard non, {{wan30Uncensored}} oui. Ce que chacune autorise, durée des clips et prix.",
+      lead: "{{model}} d'Alibaba existe ici en deux versions. La version standard est au niveau Ouvert : nous n'ajoutons aucun filtre, mais son fournisseur peut refuser les scènes explicites, et un refus ne vous coûte rien. {{wan30Uncensored}} passe par {{wanProvider}} sans ce filtre, sur le même solde. {{wanSpecs}}",
       workflowTitle:
         "Tester Wan 3.0 puis basculer proprement vers la vidéo sans censure",
       prepare:
-        "Ouvrez le studio vidéo depuis la carte {{model}} pour des plans cinématographiques et dramatiques, ou confirmez 18+ une fois pour choisir Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored en niveau Sans censure. Préparez un prompt précis de caméra et de mouvement.",
+        "Ouvrez le studio vidéo depuis la carte {{model}}, ou confirmez une fois vos 18 ans et prenez {{wan30Uncensored}}. Commencez par décrire précisément la caméra et le mouvement.",
       prompt:
         "Travelling avant lent vers une motarde solitaire qui quitte une route de montagne mouillée au crépuscule, phares chauds perçant la brume basse, reflets réalistes sur l'asphalte et cadre cinéma stable à 24 i/s.",
       check:
-        "Inspectez la fluidité du mouvement, la tenue du sujet et la lumière sur tout le clip. Si un prompt artistique audacieux heurte un blocage fournisseur sur {{model}}, vous ne payez rien et relancez la scène en un clic sur Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored.",
+        "Inspectez la fluidité du mouvement, la tenue du sujet et la lumière sur tout le clip. Si {{model}} refuse un prompt, vous ne payez rien et relancez le même plan sur {{wan30Uncensored}}.",
       question: "Wan 3.0 génère-t-il des vidéos NSFW ou sans censure ?",
       answer:
-        "Pas via les API hébergées. {{model}} fonctionne en niveau Ouvert, plus souple que les outils grand public sur les scènes matures ou dramatiques, mais la modération amont bloque les clips adultes explicites (un refus coûte zéro crédit). Pour la vidéo vraiment sans censure après confirmation 18+, passez à Seedance 2.5 Uncensored ou Seedance 2.5 Flash Uncensored dans le même studio.",
+        "{{wanAnswer}} {{videoTiers}}",
     },
     nsfwLlm: {
       title: "Meilleur LLM NSFW (2026) : modèles sans censure en ligne",
@@ -374,18 +374,18 @@ export const translations: typeof enTranslations = {
     videoGen: {
       title: "Générateur vidéo IA sans censure : modèles et tarifs",
       description:
-        "Comparez les modèles vidéo IA sans censure dans un studio : Seedance 2.5 Uncensored, Flash Uncensored, Wan 3.0 et Kling 3.0. Prix par clip et filtres.",
-      lead: "La plupart des studios vidéo bloquent les scènes sombres, les thèmes adultes ou l'action brute avant la moindre image. Ici vous choisissez des routes dédiées Sans censure comme {{model}} aux côtés de modèles Ouverts tels que Wan 3.0 et Kling 3.0, avec prix affiché par clip et zéro facturation en cas de refus.",
+        "Quels modèles vidéo IA sont sans censure ici, ce que chacun autorise, la durée des clips et leur prix. Tarifs à jour, une seule confirmation 18+.",
+      lead: "La plupart des studios vidéo bloquent les scènes sombres, les thèmes adultes ou l'action brute avant la moindre image. Ici vous choisissez des routes dédiées Sans censure comme {{model}} aux côtés de modèles Ouverts tels que {{wan30}} et {{kling}}, avec prix affiché par clip et zéro facturation en cas de refus.",
       workflowTitle: "Produire un plan net depuis un texte",
       prepare:
         "Confirmez 18+ une fois pour débloquer les modèles vidéo sans censure. Ouvrez le studio depuis la carte {{model}}, réglez le format et la durée, puis rédigez une seule action claire.",
       prompt:
         "Travelling moyen suivant un coursier solitaire qui sprinte sur un toit détrempé la nuit tandis que des projecteurs balaient le ciel derrière lui. Reflets humides, grain 35 mm, lampadaires au sodium, caméra stable.",
       check:
-        "Regardez le clip en plein écran pour contrôler les mains, la cohérence de la lumière et la fluidité du mouvement. Si un détail reste trop lissé, testez exactement le même prompt sur {{model}}, Seedance 2.5 Flash Uncensored et Wan 3.0.",
+        "Regardez le clip en plein écran pour contrôler les mains, la cohérence de la lumière et la fluidité du mouvement. Si un détail reste trop lissé, testez exactement le même prompt sur {{uncensoredVideos}}.",
       question: "Quels modèles vidéo sont réellement sans censure ici ?",
       answer:
-        "Seedance 2.5 Uncensored et Seedance 2.5 Flash Uncensored figurent au niveau Sans censure après une confirmation 18+. Wan 3.0 et Kling 3.0 relèvent du niveau Ouvert : aucun filtre ajouté de notre côté, mais la modération du fournisseur reste active. Un rendu refusé coûte zéro crédit.",
+        "{{videoTiers}} {{wan30}} et {{kling}} relèvent du niveau Ouvert : aucun filtre ajouté de notre côté, mais la modération du fournisseur reste active. {{videoRefusals}}",
     },
     spicychat: {
       title: "Alternatives à SpicyChat (2026) : jeu de rôle libre",
@@ -484,7 +484,7 @@ export const translations: typeof enTranslations = {
         "Regardez le clip en grand format. Vérifiez que l'action ne se joue qu'une fois, que les visages et les mains gardent leur forme et que la caméra respecte le mouvement demandé. Si une action complexe déraille à chaque essai, découpez-la en deux plans.",
       question: "Que peut encore adoucir la route vidéo sans censure ?",
       answer:
-        "Le fournisseur peut adoucir certains contenus explicites même sur la route Non censuré. Comparez toujours le rendu à votre découpage avant de l'utiliser, surtout si un détail précis compte pour votre scène.",
+        "Le fournisseur peut adoucir certains contenus explicites même sur la route Non censuré. Comparez toujours le rendu à votre découpage avant de l'utiliser, surtout si un détail précis compte pour votre scène. {{explicitVideosLine}}",
     },
   },
 };
