@@ -35,6 +35,12 @@ passPreloadToChildProcesses(
 );
 installTransactionGuard();
 
+// A test must never start the installed Codex or Antigravity client: it would
+// use the owner's account and quota. A test that needs one names its own fake.
+for (const setting of ["PCV_AGY_BIN", "PCV_CODEX_BIN"]) {
+  process.env[setting] = "/no-coding-agent-in-tests";
+}
+
 // No fixture-mode env flag exists anymore: fixture record/replay activates
 // solely when a `fixtures` table row exists for the stream's threadId (seeded
 // by the harness per case, on every instance). The engine reads/bumps it by

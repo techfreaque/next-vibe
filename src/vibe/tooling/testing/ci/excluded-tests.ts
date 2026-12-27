@@ -78,8 +78,8 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   },
   {
     reason:
-      "Broken and not safe to run: starts the installed Antigravity client and uses its real quota. It must use a fake client.",
-    owner: "Test infrastructure",
+      "Broken: the default Antigravity model has no catalog route, so its requests leave the ai-stream path.",
+    owner: "Coding agents",
     files: [
       "src/vibe/agent/coding-agent/tests/native-compat.test.ts",
     ],
