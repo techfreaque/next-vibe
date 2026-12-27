@@ -24,9 +24,12 @@ export type LeadProvisionStep =
   | "guest-pool-savepoint"
   | "link-guest-pool";
 
+type SocketProgress = { bytesRead: number; bytesWritten: number };
+
 type CompletedLeadDatabasePhase = {
   phase: LeadDatabasePhase;
   elapsedMs: number;
+  socketProgress?: SocketProgress;
 };
 
 type ConnectionFailure = {
@@ -42,6 +45,7 @@ function describeConnectionFailure(error: Error): ConnectionFailure {
 
 type LeadDatabaseDeadlineEvidence = {
   completedPhases: CompletedLeadDatabasePhase[];
+  observedEventLoopStallMs?: number;
   /** Time this process was frozen during the attempt, given back once. */
   stallGraceMs?: number;
   backendProcessId: number | null;
@@ -63,8 +67,8 @@ type LeadDatabaseDeadlineEvidence = {
     lastConnectFailure?: ReturnType<typeof connectionFailureDuring>;
   };
   clientConnectionFailure?: ReturnType<typeof connectionFailureDuring>;
-  lookupSocketProgress?: { bytesRead: number; bytesWritten: number };
-  phaseSocketProgress?: { bytesRead: number; bytesWritten: number };
+  lookupSocketProgress?: SocketProgress;
+  phaseSocketProgress?: SocketProgress;
 };
 
 function connectionFailureDuring(
@@ -385,6 +389,12 @@ async function withBoundedCheckout<T>(
   let expired = false;
   let phase: LeadDatabasePhase = "checkout";
   let phaseStartedAt = now;
+  let frozenTotalMs = 0;
+  let lastRanAt = now;
+  const freezeSinceLastCheck = (observedAt: number): number => {
+    const lateMs = observedAt - lastRanAt - FREEZE_CHECK_MS;
+    return lateMs >= TIMER_STALL_MIN_MS ? lateMs : 0;
+  };
   const checkoutStartedWith = {
     total: pool.totalCount,
     idle: pool.idleCount,
@@ -395,11 +405,21 @@ async function withBoundedCheckout<T>(
     | { socket: Socket; bytesRead: number; bytesWritten: number }
     | undefined;
   const completedPhases: CompletedLeadDatabasePhase[] = [];
+  // Keep the transport evidence when a slow phase completes just before
+  // another phase runs out of budget. Counters contain no SQL or bind values.
+  const socketProgress = (): SocketProgress | undefined =>
+    phaseSocketStart && {
+      bytesRead: phaseSocketStart.socket.bytesRead - phaseSocketStart.bytesRead,
+      bytesWritten:
+        phaseSocketStart.socket.bytesWritten - phaseSocketStart.bytesWritten,
+    };
   const setPhase = (next: LeadDatabasePhase): void => {
     const changedAt = performance.now();
+    const progress = socketProgress();
     completedPhases.push({
       phase,
       elapsedMs: Math.round(changedAt - phaseStartedAt),
+      ...(progress && { socketProgress: progress }),
     });
     if (completedPhases.length > 8) {
       completedPhases.shift();
@@ -429,13 +449,14 @@ async function withBoundedCheckout<T>(
       .next().value;
     // Transport counters carry no SQL or bind values. Zero bytes read can
     // also mean a response waited in the kernel during a JS stall.
-    const phaseSocketProgress = phaseSocketStart && {
-      bytesRead: phaseSocketStart.socket.bytesRead - phaseSocketStart.bytesRead,
-      bytesWritten:
-        phaseSocketStart.socket.bytesWritten - phaseSocketStart.bytesWritten,
-    };
+    const phaseSocketProgress = socketProgress();
+    // A driver can reject before the client deadline grants stall grace.
+    const observedEventLoopStallMs = Math.round(
+      frozenTotalMs + freezeSinceLastCheck(observedAt),
+    );
     return {
       completedPhases: [...completedPhases],
+      ...(observedEventLoopStallMs > 0 && { observedEventLoopStallMs }),
       ...(stallGraceMs !== undefined && { stallGraceMs }),
       backendProcessId,
       timerOverrunMs: Math.max(0, Math.round(observedAt - deadline)),
@@ -509,14 +530,9 @@ async function withBoundedCheckout<T>(
    * 1.5 s, the timer fired only 52 ms late, and the complete reply was already
    * in this process. True when granted.
    */
-  let frozenTotalMs = 0;
-  let lastRanAt = now;
   const noteRunning = (observedAt: number): void => {
-    const lateMs = observedAt - lastRanAt - FREEZE_CHECK_MS;
+    frozenTotalMs += freezeSinceLastCheck(observedAt);
     lastRanAt = observedAt;
-    if (lateMs >= TIMER_STALL_MIN_MS) {
-      frozenTotalMs += lateMs;
-    }
   };
   const freezeCheck = setInterval(
     () => noteRunning(performance.now()),

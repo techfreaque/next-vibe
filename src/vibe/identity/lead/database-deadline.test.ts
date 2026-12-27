@@ -91,6 +91,7 @@ describe("guest lead database deadline (local Postgres)", () => {
           async (_db, setStep) => {
             setStep("guest-pool-savepoint");
             const client = await backend.promise;
+            Bun.sleepSync(250);
             client.emit(
               "error",
               Object.assign(new Error("private driver message"), {
@@ -102,6 +103,12 @@ describe("guest lead database deadline (local Postgres)", () => {
         ),
       ).rejects.toBe(error);
       const failure = getLeadDriverFailure(error);
+      const begin = failure?.evidence.completedPhases.find(
+        ({ phase }) => phase === "begin",
+      );
+      expect(begin).toMatchObject({ elapsedMs: expect.any(Number) });
+      expect(begin?.socketProgress?.bytesRead ?? 0).toBeGreaterThan(0);
+      expect(begin?.socketProgress?.bytesWritten ?? 0).toBeGreaterThan(0);
       expect(failure).toMatchObject({
         phase: "guest-pool-savepoint",
         phaseElapsedMs: expect.any(Number),
@@ -110,12 +117,13 @@ describe("guest lead database deadline (local Postgres)", () => {
           backendProcessId: expect.any(Number),
           checkoutTiming: { queuedMs: expect.any(Number), driverWaitMs: expect.any(Number) },
           poolAtFailure: { total: 1, idle: 0, waiting: 0, leadWaiting: 0 },
-          completedPhases: expect.arrayContaining([
-            { phase: "begin", elapsedMs: expect.any(Number) },
-          ]),
           clientConnectionFailure: { databaseCode: "25P03" },
         },
       });
+      expect(
+        failure?.evidence.observedEventLoopStallMs ?? 0,
+      ).toBeGreaterThanOrEqual(100);
+      expect(failure?.evidence.stallGraceMs).toBeUndefined();
       expect(JSON.stringify(failure)).not.toContain("private driver message");
       expect(readLeadDatabasePhaseHeader(failure?.phase ?? null)).toMatchObject({
         phase: "guest-pool-savepoint",
@@ -184,7 +192,14 @@ describe("guest lead database deadline (local Postgres)", () => {
           commitAcknowledgement: "not-started",
           phaseSocketProgress: { bytesRead: 0, bytesWritten: 0 },
           completedPhases: expect.arrayContaining([
-            { phase: "begin", elapsedMs: expect.any(Number) },
+            expect.objectContaining({
+              phase: "begin",
+              elapsedMs: expect.any(Number),
+              socketProgress: {
+                bytesRead: expect.any(Number),
+                bytesWritten: expect.any(Number),
+              },
+            }),
           ]),
         },
       });
@@ -989,7 +1004,14 @@ describe("guest lead database deadline (local Postgres)", () => {
           timerOverrunMs: expect.any(Number),
           completedPhases: [
             { phase: "checkout", elapsedMs: expect.any(Number) },
-            { phase: "begin", elapsedMs: expect.any(Number) },
+            {
+              phase: "begin",
+              elapsedMs: expect.any(Number),
+              socketProgress: {
+                bytesRead: expect.any(Number),
+                bytesWritten: expect.any(Number),
+              },
+            },
           ],
         },
       });
