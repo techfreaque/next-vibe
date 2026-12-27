@@ -1,5 +1,6 @@
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { IDEMPOTENCY_KEY_HEADER_NAME } from "next-vibe/core/route/idempotency/constants";
 import { success } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { REQUEST_ID_HEADER_NAME } from "next-vibe/logger/with-log-context";
@@ -52,6 +53,7 @@ describe("E2E: Media Studio lost response", () => {
           : "A spoken line that never reached the server";
         const runs: Promise<unknown>[] = [];
         let attempts = 0;
+        const actionKeys = new Set<string | undefined>();
         // The server gets the call (here: the run is made directly with the
         // call's request id), the browser never sees the answer.
         await page.route("**/vibe/agent/text-to-speech**", async (route) => {
@@ -61,6 +63,9 @@ describe("E2E: Media Studio lost response", () => {
           const requestId = route.request().headers()[REQUEST_ID_HEADER_NAME];
           expect(requestId).toBeTruthy();
           attempts += 1;
+          actionKeys.add(
+            route.request().headers()[IDEMPOTENCY_KEY_HEADER_NAME.toLowerCase()],
+          );
           if (stored) {
             runs.push(
               MediaStudioRepository.run({
@@ -119,7 +124,11 @@ describe("E2E: Media Studio lost response", () => {
             .first()
             .waitFor({ timeout: 15_000 });
           expect(await notice.count()).toBe(0);
-          expect(attempts).toBe(2);
+          // Two resends, both with the key of the first call: whichever one
+          // arrives, the server runs the action once.
+          expect(attempts).toBe(3);
+          expect(actionKeys.size).toBe(1);
+          expect([...actionKeys][0]).toBeTruthy();
         }
         await Promise.all(runs);
       },
