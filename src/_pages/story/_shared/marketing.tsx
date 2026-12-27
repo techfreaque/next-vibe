@@ -84,7 +84,11 @@ export interface CtaProps {
   className?: string;
 }
 
-/** Full-width on phones (big touch target), auto width from sm up. */
+/**
+ * Full-width on phones (big touch target), where a long label (a model name in
+ * a German or French sentence) wraps instead of pushing the page wider. Auto
+ * width and one line from sm up.
+ */
 export function Cta({
   href,
   label,
@@ -98,9 +102,9 @@ export function Cta({
   const showArrow = arrow ?? variant === "primary";
   const content = (
     <>
-      {Icon !== undefined && <Icon className="h-4 w-4" />}
+      {Icon !== undefined && <Icon className="h-4 w-4 shrink-0" />}
       {label}
-      {showArrow && <ArrowRight className="h-4 w-4" />}
+      {showArrow && <ArrowRight className="h-4 w-4 shrink-0" />}
     </>
   );
   const isOffsite =
@@ -111,7 +115,7 @@ export function Cta({
       size="lg"
       variant={variant === "primary" ? "default" : "outline"}
       className={cn(
-        "h-12 w-full gap-2 px-6 text-base font-medium sm:w-auto",
+        "h-auto min-h-12 w-full gap-2 whitespace-normal px-6 py-2 text-center text-base font-medium sm:w-auto sm:whitespace-nowrap",
         variant === "secondary" && "bg-card",
         className,
       )}

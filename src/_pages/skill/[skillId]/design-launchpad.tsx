@@ -289,7 +289,7 @@ export function LaunchpadDesign({
           <Cta
             href={startHref}
             label={t("startChat")}
-            className="h-11 w-auto px-5"
+            className="h-11 min-h-11 w-auto px-5"
           />
         </Div>
       </MobileStartBar>
