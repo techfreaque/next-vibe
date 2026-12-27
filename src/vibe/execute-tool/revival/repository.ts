@@ -199,7 +199,6 @@ export class RevivalRepository {
     locale: CountryLanguage;
     logger: EndpointLogger;
     t: AiStreamT;
-    abortSignal: AbortSignal;
     favoriteConfig: FavoriteConfig | null;
     claimRunId: string;
   }): Promise<
@@ -216,7 +215,6 @@ export class RevivalRepository {
       locale,
       logger,
       t,
-      abortSignal,
       favoriteConfig,
       claimRunId,
     } = params;
@@ -304,7 +302,6 @@ export class RevivalRepository {
         locale,
         logger,
         t,
-        abortSignal,
       });
       return { claimed: true, resumed, lastAiMessageId };
     } finally {
@@ -333,7 +330,6 @@ export class RevivalRepository {
     locale: CountryLanguage;
     logger: EndpointLogger;
     t: AiStreamT;
-    abortSignal: AbortSignal;
     claimRunId: string;
   }): Promise<
     | { claimed: false }
@@ -354,7 +350,6 @@ export class RevivalRepository {
       locale,
       logger,
       t,
-      abortSignal,
       claimRunId,
     } = params;
 
@@ -384,7 +379,6 @@ export class RevivalRepository {
         locale,
         logger,
         t,
-        abortSignal,
       });
       return { claimed: true, resumed, lastAiMessageId };
     } catch (err) {
@@ -593,7 +587,6 @@ export class RevivalRepository {
               locale,
               logger,
               t: aiStreamScopedTranslation.scopedT(locale).t,
-              abortSignal: new AbortController().signal,
               turnStepLimitOverride: drainHandoff.remainingSteps,
               turnCreditLimitOverride: drainHandoff.remainingCredits,
               drainRevivalRunId: claimRunId,
@@ -688,10 +681,6 @@ export class RevivalRepository {
       leafMessageId,
     } = data;
 
-    // The caller's abortSignal is intentionally NOT propagated: a revival is an
-    // independent turn (the original stream's signal is usually already aborted).
-    // A fresh, never-triggered signal keeps the revival stream running to end.
-    const revivalAbortSignal = new AbortController().signal;
     const { t: aiStreamT } = aiStreamScopedTranslation.scopedT(locale);
 
     try {
@@ -1035,7 +1024,6 @@ export class RevivalRepository {
               locale,
               logger,
               t: aiStreamT,
-              abortSignal: revivalAbortSignal,
               favoriteConfig: resolvedFavoriteConfig,
               claimRunId: crypto.randomUUID(),
             });
@@ -1130,7 +1118,6 @@ export class RevivalRepository {
               locale,
               logger,
               t: aiStreamT,
-              abortSignal: revivalAbortSignal,
               claimRunId: crypto.randomUUID(),
             });
 

@@ -104,7 +104,7 @@ it("answers a finished background image with a turn of its own, whatever ended t
     expect(create).toHaveBeenCalledTimes(1);
     const revival = create.mock.calls[0]?.[0];
     expect(revival?.explicitParentMessageId).toBe(deferred?.id);
-    expect(revival?.parentAbortSignal?.aborted).toBe(false);
+    expect(revival?.parentAbortSignal).toBeUndefined();
   } finally {
     create.mockRestore();
     await db.delete(chatThreads).where(eq(chatThreads.id, threadId));

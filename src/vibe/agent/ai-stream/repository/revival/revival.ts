@@ -396,7 +396,6 @@ export interface FireWakeUpRevivalParams {
   locale: CountryLanguage;
   logger: EndpointLogger;
   t: AiStreamT;
-  abortSignal: AbortSignal;
   turnStepLimitOverride?: number;
   turnCreditLimitOverride?: number;
   drainRevivalRunId?: string;
@@ -460,7 +459,11 @@ export async function fireWakeUpRevival(
     favoriteIdOverride: params.favoriteId,
     sequenceIdOverride: params.sequenceIdOverride,
     subAgentDepth: params.subAgentDepth,
-    parentAbortSignal: params.abortSignal,
+    // No parentAbortSignal, and no parameter for one: a revival is a turn of its
+    // own. The signal of the turn it follows is already aborted when that turn
+    // ended by endLoop or by parking, and the revival then stopped before its
+    // first request (prod _vf3QOLaoAL-1sxr, rsuKDB3VAP7C0kM-). A stop by the
+    // user reaches it through its own registered run.
     turnStepLimitOverride: params.turnStepLimitOverride,
     turnCreditLimitOverride: params.turnCreditLimitOverride,
     drainRevivalRunId: params.drainRevivalRunId,
@@ -537,12 +540,6 @@ export async function handleWakeUpRevivalBatch(params: {
     locale,
     logger,
     t: aiStreamT,
-    // A turn of its own, like every revival (execute-tool/revival). The signal
-    // of the turn it follows is already aborted when that turn ended by
-    // endLoop or by parking: the revival then stopped before its first request
-    // and the finished image got no reply (prod _vf3QOLaoAL-1sxr,
-    // rsuKDB3VAP7C0kM-). A stop by the user reaches it through its own run.
-    abortSignal: new AbortController().signal,
   }).catch((err: Error) => {
     logger.error("[WakeUp] Revival failed", {
       threadId,
