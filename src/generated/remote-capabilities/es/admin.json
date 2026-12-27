@@ -523358,6 +523358,50 @@
           },
           "schemaType": "primitive"
         },
+        "holdTiming": {
+          "type": "text",
+          "label": "Tiempo entre la autorización y la decisión",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "medianMs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "slowestMs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "payments": {
           "type": "text",
           "label": "Pagos evaluados",
@@ -524971,6 +525015,26 @@
                                   },
                                   "type": "transform"
                                 }
+                              },
+                              "decisionMs": {
+                                "def": {
+                                  "type": "default",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": [{}]
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  }
+                                },
+                                "type": "default"
                               }
                             }
                           },
@@ -526588,6 +526652,26 @@
                                 },
                                 "type": "transform"
                               }
+                            },
+                            "decisionMs": {
+                              "def": {
+                                "type": "default",
+                                "innerType": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": [{}]
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  },
+                                  "type": "nullable"
+                                }
+                              },
+                              "type": "default"
                             }
                           }
                         },
