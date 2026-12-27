@@ -16,6 +16,13 @@
  * so the gate follows the provider's real capacity, which it shares with its
  * other customers. A provider with a documented limit starts at that limit.
  *
+ * The learned limit is shared between server nodes through the app's Redis
+ * (`realtimeRedisKv`), so a node that has not met a refusal yet starts at the
+ * limit another node learned instead of running into the same refusal. A
+ * node reads it once before its first request and then at most every few
+ * seconds in the background; no request ever waits for a refresh. Without
+ * Redis, or while it is unreachable, each process keeps its own copy.
+ *
  * The wait has no timer. It ends when a slot frees (a running request's
  * response body finished, failed or was cancelled) or when the caller aborts
  * (user stop, closed client). The queue is short: when it is full the
@@ -26,6 +33,7 @@
 import "server-only";
 
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { realtimeRedisKv, type SharedExpiryKv } from "next-vibe/realtime/shared-expiry-store";
 import { z } from "zod";
 
 import {
@@ -44,7 +52,15 @@ export interface ProviderConcurrencyGateOptions {
   initialLimit?: number;
   /** Requests that may wait at once; more go out without waiting. */
   maxQueued: number;
+  /** Shared store of the learned limit; default: the app's Redis, if any. */
+  sharedKv?: () => SharedExpiryKv | undefined;
 }
+
+/** The shared limit is forgotten when no node confirms it for this long. */
+const SHARED_LIMIT_TTL_MS = 60 * 60_000;
+/** Background refresh and write-back interval of the shared limit. */
+const SHARED_LIMIT_SYNC_MS = 5_000;
+const SHARED_LIMIT_KEY_PREFIX = "provider-gate:limit:";
 
 export interface GateTicket {
   /** Frees the slot. Idempotent. */
@@ -74,6 +90,9 @@ export class ProviderConcurrencyGate {
   private limit: number;
   private inFlight = 0;
   private readonly waiters: Waiter[] = [];
+  private sharedLoaded: Promise<void> | undefined;
+  private lastSharedSyncAt = 0;
+  private sharedSyncing = false;
 
   constructor(private readonly options: ProviderConcurrencyGateOptions) {
     this.limit = options.initialLimit ?? Number.POSITIVE_INFINITY;
@@ -89,6 +108,67 @@ export class ProviderConcurrencyGate {
       inFlight: this.inFlight,
       queued: this.waiters.length,
     };
+  }
+
+  private sharedKv(): SharedExpiryKv | undefined {
+    return (this.options.sharedKv ?? realtimeRedisKv)();
+  }
+
+  private sharedKey(): string {
+    return SHARED_LIMIT_KEY_PREFIX + this.options.provider;
+  }
+
+  /** Adopts the limit another node stored; never throws, never blocks long. */
+  private async readShared(): Promise<void> {
+    const kv = this.sharedKv();
+    if (!kv) {
+      return;
+    }
+    try {
+      const stored = Number(await kv.get(this.sharedKey()));
+      if (Number.isFinite(stored) && stored >= 1) {
+        this.limit = stored;
+        this.drain();
+      }
+    } catch {
+      // Redis unreachable: this process keeps the limit it has learned.
+    }
+  }
+
+  private writeShared(): void {
+    const kv = this.sharedKv();
+    if (!kv || !Number.isFinite(this.limit)) {
+      return;
+    }
+    this.lastSharedSyncAt = Date.now();
+    kv.setWithTtl(
+      this.sharedKey(),
+      String(this.limit),
+      SHARED_LIMIT_TTL_MS,
+    ).catch(() => undefined);
+  }
+
+  /** Waits for the first load only; later refreshes run in the background. */
+  private syncShared(): Promise<void> | undefined {
+    if (!this.sharedKv()) {
+      return undefined;
+    }
+    if (!this.sharedLoaded) {
+      this.sharedLoaded = this.readShared();
+      this.lastSharedSyncAt = Date.now();
+      return this.sharedLoaded;
+    }
+    if (
+      !this.sharedSyncing &&
+      Date.now() - this.lastSharedSyncAt >= SHARED_LIMIT_SYNC_MS
+    ) {
+      this.sharedSyncing = true;
+      this.lastSharedSyncAt = Date.now();
+      void this.readShared().finally(() => {
+        this.sharedSyncing = false;
+      });
+    }
+    return undefined;
   }
 
   private admitted(): number {
@@ -130,6 +210,13 @@ export class ProviderConcurrencyGate {
    * (with the signal's reason, so a user stop stays a stop).
    */
   acquire(signal: AbortSignal | undefined): Promise<GateTicket> {
+    const loading = this.syncShared();
+    return loading
+      ? loading.then(() => this.acquireSlot(signal))
+      : this.acquireSlot(signal);
+  }
+
+  private acquireSlot(signal: AbortSignal | undefined): Promise<GateTicket> {
     if (signal?.aborted) {
       return Promise.reject(abortReason(signal));
     }
@@ -191,6 +278,7 @@ export class ProviderConcurrencyGate {
       return { previousLimit, limit: this.limit };
     }
     this.limit = Math.max(1, Math.min(this.limit, this.inFlight - 1));
+    this.writeShared();
     return { previousLimit, limit: this.limit };
   }
 
@@ -202,6 +290,9 @@ export class ProviderConcurrencyGate {
     ) {
       this.limit += 1 / Math.floor(this.limit);
       this.drain();
+      if (Date.now() - this.lastSharedSyncAt >= SHARED_LIMIT_SYNC_MS) {
+        this.writeShared();
+      }
     }
   }
 }

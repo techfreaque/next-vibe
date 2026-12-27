@@ -1,5 +1,6 @@
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { SharedExpiryKv } from "next-vibe/realtime/shared-expiry-store";
 
 import {
   gatedFetch,
@@ -246,5 +247,73 @@ describe("gatedFetch", () => {
     expect(wrapped.status).toBe(201);
     expect(wrapped.headers.get("x-a")).toBe("1");
     expect(release).not.toHaveBeenCalled();
+  });
+});
+
+describe("shared learned limit", () => {
+  function kvOf(store: Map<string, string>): () => SharedExpiryKv {
+    const kv: SharedExpiryKv = {
+      get: async (key) => store.get(key) ?? null,
+      setWithTtl: async (key, value) => {
+        store.set(key, value);
+      },
+      setIfAbsent: async () => true,
+      delete: async (key) => {
+        store.delete(key);
+      },
+    };
+    return () => kv;
+  }
+
+  it("hands the limit one node learned to a node that has not met a refusal", async () => {
+    const store = new Map<string, string>();
+    const first = new ProviderConcurrencyGate({
+      provider: "fixture",
+      maxQueued: 8,
+      sharedKv: kvOf(store),
+    });
+    await Promise.all([
+      first.acquire(undefined),
+      first.acquire(undefined),
+      first.acquire(undefined),
+    ]);
+    first.rejected();
+    expect(store.get("provider-gate:limit:fixture")).toBe("2");
+
+    const second = new ProviderConcurrencyGate({
+      provider: "fixture",
+      maxQueued: 8,
+      sharedKv: kvOf(store),
+    });
+    await second.acquire(undefined);
+    expect(second.state().limit).toBe(2);
+  });
+
+  it("keeps its own limit when the shared store fails", async () => {
+    const broken: SharedExpiryKv = {
+      get: async () => {
+        throw new Error("down");
+      },
+      setWithTtl: async () => {
+        throw new Error("down");
+      },
+      setIfAbsent: async () => false,
+      delete: async () => undefined,
+    };
+    const g = new ProviderConcurrencyGate({
+      provider: "fixture",
+      maxQueued: 8,
+      sharedKv: () => broken,
+    });
+    const running = await Promise.all([
+      g.acquire(undefined),
+      g.acquire(undefined),
+    ]);
+    expect(g.rejected().limit).toBe(1);
+    for (const ticket of running) {
+      ticket.release();
+    }
+    await g.acquire(undefined);
+    expect(g.state().limit).toBe(1);
   });
 });
