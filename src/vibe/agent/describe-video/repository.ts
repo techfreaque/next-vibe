@@ -282,6 +282,9 @@ export class DescribeVideoRepository {
           disposition: downloaded.evidence.disposition,
           status: downloaded.evidence.status ?? null,
           host: downloaded.evidence.host ?? null,
+          ...(downloaded.evidence.challengeMarker && {
+            challengeMarker: downloaded.evidence.challengeMarker,
+          }),
         };
         if (
           isBlockedByForeignHost(
@@ -294,6 +297,7 @@ export class DescribeVideoRepository {
             host: downloaded.evidence.host ?? null,
             status: downloaded.evidence.status ?? null,
             botChallenge: downloaded.evidence.botChallenge ?? false,
+            challengeMarker: downloaded.evidence.challengeMarker ?? null,
           });
           return withRouteFailureSource(
             blockedRemoteMediaAnswer(locale),

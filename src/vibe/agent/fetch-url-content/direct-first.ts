@@ -72,6 +72,17 @@ export function botChallengeMarker(body: string): BotChallengeMarker | null {
   ) {
     return "human-verification";
   }
+  // A self-hosted check: a "Verification" page whose own challenge element
+  // sets a cookie and reloads (prod oDGvxY3W1VelAV4j 2026-12-25, 200, 16 KB).
+  if (
+    /\bverification[.!]?$/i.test(title ?? "") &&
+    /<[a-z]+\b[^>]*\b(?:id|class)=["'][^"']*\bchallenge-(?:container|checkbox|form|prompt)\b/i.test(
+      body,
+    ) &&
+    /\blocation\.reload\b/.test(body)
+  ) {
+    return "human-verification";
+  }
   if (/enable javascript and cookies/i.test(body)) {
     return "javascript-and-cookies";
   }

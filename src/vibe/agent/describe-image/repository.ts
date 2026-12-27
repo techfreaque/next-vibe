@@ -370,6 +370,7 @@ export class DescribeImageRepository {
             host: evidence.host ?? null,
             status: evidence.status ?? null,
             botChallenge: evidence.botChallenge ?? false,
+            challengeMarker: evidence.challengeMarker ?? null,
           });
           return withRouteFailureSource(
             blockedRemoteMediaAnswer(locale),
@@ -379,6 +380,10 @@ export class DescribeImageRepository {
               disposition: evidence.disposition,
               status: evidence.status ?? null,
               host: evidence.host ?? null,
+              // Which feature proved the check; the failed call's row keeps it.
+              ...(evidence.challengeMarker && {
+                challengeMarker: evidence.challengeMarker,
+              }),
             },
           );
         }

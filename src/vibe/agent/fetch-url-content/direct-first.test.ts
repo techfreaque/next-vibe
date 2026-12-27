@@ -357,6 +357,13 @@ describe("direct-first lane", () => {
         "<html><title>Access Denied</title><main>Request rejected</main></html>",
       ),
     ).toBe("access-denied");
+    const check =
+      '<html><title>gallery.example | Verification</title><div class="challenge-container"></div>';
+    expect(
+      botChallengeMarker(`${check}<script>location.reload()</script></html>`),
+    ).toBe("human-verification");
+    // The same words without the script that clears the check are content.
+    expect(botChallengeMarker(`${check}</html>`)).toBeNull();
   });
 
   it("keeps a host learned when robots.txt disallows only one path", async () => {

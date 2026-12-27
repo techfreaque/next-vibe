@@ -129,6 +129,16 @@ test("downloads remote vision data and reports refusals without including URLs",
               "cf-mitigated": "challenge",
             },
           });
+        case "/challenge-200":
+          return new Response(
+            "<!DOCTYPE html><html><title>Just a moment...</title></html>",
+            { headers: { "content-type": "text/html; charset=UTF-8" } },
+          );
+        case "/page":
+          return new Response(
+            "<!DOCTYPE html><html><title>Holiday pictures</title></html>",
+            { headers: { "content-type": "text/html; charset=UTF-8" } },
+          );
         case "/signed":
           return new Response("URL signature expired\n", {
             status: 403,
@@ -177,6 +187,20 @@ test("downloads remote vision data and reports refusals without including URLs",
     expect(await load("/challenge")).toMatchObject({
       ok: false,
       evidence: { disposition: "http-failure", status: 403, botChallenge: true },
+    });
+    // The same check answered with 200 is the same block; a real page is not.
+    expect(await load("/challenge-200")).toMatchObject({
+      ok: false,
+      evidence: {
+        disposition: "policy-refusal",
+        status: 200,
+        botChallenge: true,
+        challengeMarker: "interstitial-title",
+      },
+    });
+    expect(await load("/page")).toMatchObject({
+      ok: true,
+      evidence: { disposition: "downloaded", mimeType: "text/html" },
     });
     expect((await load("/missing")).evidence).not.toHaveProperty(
       "botChallenge",

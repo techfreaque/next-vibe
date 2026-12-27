@@ -11,6 +11,10 @@ import {
 } from "next-vibe/realtime/core/proxy-timing";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
+import {
+  type BotChallengeMarker,
+  botChallengeMarker,
+} from "../fetch-url-content/direct-first";
 import { describeOwnMediaPath } from "./remote-media-reference";
 
 export type FixtureDownloadEvidence = {
@@ -55,6 +59,8 @@ export type FixtureDownloadEvidence = {
    * gets the same challenge).
    */
   botChallenge?: true;
+  /** The feature of the page that proves the challenge when the status was 200. */
+  challengeMarker?: Exclude<BotChallengeMarker, "access-denied">;
   /** Host of every redirect target, in order (hosts only, never paths). */
   redirectHosts?: string[];
   /**
@@ -462,6 +468,28 @@ export async function downloadVisionMedia(
       };
     }
     const data = Buffer.concat(chunks, byteLength);
+    // Some hosts answer their browser check with 200 instead of 403. It is
+    // the same block: the caller must hear that, not "no image at that link".
+    // Only a named feature of a check counts; any other page stays a page, and
+    // our own hosts never match.
+    const challengeMarker =
+      !terminalOwnPathKind && headers.mimeType === "text/html"
+        ? botChallengeMarker(data.toString("utf8"))
+        : null;
+    if (challengeMarker && challengeMarker !== "access-denied") {
+      return {
+        ok: false,
+        evidence: {
+          disposition: "policy-refusal",
+          policyReason: "Host answered a browser check instead of the file",
+          ...headers,
+          byteLength,
+          botChallenge: true,
+          challengeMarker,
+          ...settled(),
+        },
+      };
+    }
     const evidence: FixtureDownloadEvidence = {
       disposition: "downloaded",
       ...headers,
