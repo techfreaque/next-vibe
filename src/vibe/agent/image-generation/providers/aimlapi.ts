@@ -684,6 +684,18 @@ export async function generateWithAimlapi(params: {
     );
   }
 
+  // The request on the wire when an exception ends the call: a connection
+  // reset after minutes of work and one before any answer looked the same
+  // (prod 2026-12-24 7EZHGjVS stored only "ECONNRESET").
+  let openRequest:
+    | {
+        attempt: number;
+        startedAt: string;
+        startedAtMs: number;
+        httpStatus: number | null;
+        providerJobId: string | null;
+      }
+    | undefined;
   try {
     // A reference link we cannot read ourselves (gone, 404, unknown host): the
     // request never reaches AI/ML API, so it is a reference problem the user
@@ -818,6 +830,13 @@ export async function generateWithAimlapi(params: {
 
       const requestStartedAt = performance.now();
       const requestStartedAtIso = new Date().toISOString();
+      openRequest = {
+        attempt: attempt + 1,
+        startedAt: requestStartedAtIso,
+        startedAtMs: requestStartedAt,
+        httpStatus: null,
+        providerJobId: null,
+      };
       const response = await fetchImpl(request.url, {
         method: "POST",
         headers,
@@ -826,7 +845,14 @@ export async function generateWithAimlapi(params: {
       const responseHeadersMs = Math.round(
         performance.now() - requestStartedAt,
       );
+      openRequest.httpStatus = response.status;
+      openRequest.providerJobId =
+        extractHeaderRequestId(response.headers, [
+          "x-request-id",
+          "request-id",
+        ]) ?? null;
       const text = await response.text();
+      openRequest = undefined;
       const firstBodyMs = Math.round(performance.now() - requestStartedAt);
       let data: AimlapiImageResponse | null = null;
       try {
@@ -1279,6 +1305,17 @@ export async function generateWithAimlapi(params: {
           ? "aborted"
           : "exception",
       error: errorMessage,
+      ...(openRequest && {
+        openRequest: {
+          phase:
+            openRequest.httpStatus === null ? "before-headers" : "during-body",
+          elapsedMs: Math.round(performance.now() - openRequest.startedAtMs),
+          attempt: openRequest.attempt,
+          startedAt: openRequest.startedAt,
+          httpStatus: openRequest.httpStatus,
+          providerJobId: openRequest.providerJobId,
+        },
+      }),
     });
     return markMediaFailureLogged(
       fail({

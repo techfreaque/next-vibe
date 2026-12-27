@@ -273,6 +273,63 @@ describe("generateWithAimlapi", () => {
     );
   });
 
+  test("a connection reset names whether the provider had answered", async () => {
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const reset = (): Error =>
+      Object.assign(new Error("The socket connection was closed"), {
+        code: "ECONNRESET",
+      });
+    const generate = async (
+      fetchResponse: () => Promise<Response>,
+    ): Promise<void> => {
+      const result = await generateWithAimlapi({
+        providerModel: "aimlapi/seedream-5.5-uncensored",
+        prompt: "x",
+        logger,
+        locale: "en-GLOBAL",
+        safetyIdentifier,
+        fetchImpl: Object.assign(fetchResponse, {
+          preconnect: fetch.preconnect,
+        }),
+      });
+      expect(result.success).toBe(false);
+    };
+    try {
+      await generate(() => Promise.reject(reset()));
+      await generate(async () => {
+        const body = new ReadableStream<Uint8Array>({
+          pull: (controller) => controller.error(reset()),
+        });
+        return new Response(body, { headers: { "x-request-id": "job-1" } });
+      });
+      const receipt = {
+        attempt: 1,
+        elapsedMs: expect.any(Number),
+        startedAt: expect.any(String),
+      };
+      expect(error.mock.calls.map((call) => call[1])).toEqual([
+        expect.objectContaining({
+          openRequest: {
+            ...receipt,
+            phase: "before-headers",
+            httpStatus: null,
+            providerJobId: null,
+          },
+        }),
+        expect.objectContaining({
+          openRequest: {
+            ...receipt,
+            phase: "during-body",
+            httpStatus: 200,
+            providerJobId: "job-1",
+          },
+        }),
+      ]);
+    } finally {
+      error.mockRestore();
+    }
+  });
+
   test("an invalid-parameter 400 answers in our words and keeps the provider's in the error log", async () => {
     // prod 2026-12-15 kXlyMITM7Bu-mUcf: a 33:1 reference on Seedream.
     const providerText =
