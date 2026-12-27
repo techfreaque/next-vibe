@@ -8,7 +8,10 @@
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryoverRaw } from "@/credits/usage-filter";
 import { collectFinanceDigestLines } from "@/finance/digest";
-import { automatedSignupsSql } from "@/leads/analytics/automated-signups-sql";
+import {
+  automatedSignupsSql,
+  describeSignupWave,
+} from "@/leads/analytics/automated-signups-sql";
 import { SubscriptionStatus } from "@/subscription/enum";
 
 export type ReportRow = Record<string, string | number | null>;
@@ -88,7 +91,7 @@ const SECTION_SPECS: SectionSpec[] = [
   {
     key: "signups",
     title: "Signups",
-    tables: ["users", "user_lead_links", "leads", "payment_transactions"],
+    tables: ["users", "user_lead_links", "leads", "anti_farming_events"],
     collect: async (run, since, now) => {
       const [row] = await run.rows(
         `SELECT count(*) FILTER (WHERE created_at >= '{{since}}') AS new_users, count(*) AS total_users FROM users`,
@@ -101,6 +104,10 @@ const SECTION_SPECS: SectionSpec[] = [
         )}) automated_signups`,
         since,
       );
+      const pooled = await run.rows(
+        `SELECT subnet AS wave, count(*) AS accounts FROM anti_farming_events WHERE kind = 'signup_wave_pool' AND created_at >= '{{since}}' GROUP BY 1 ORDER BY 1`,
+        since,
+      );
       return [
         `New users: ${fmt(num(row, "new_users"))}`,
         `Total users: ${fmt(num(row, "total_users"))}`,
@@ -109,6 +116,10 @@ const SECTION_SPECS: SectionSpec[] = [
               `Automated sign-ups: ${fmt(num(waves, "automated"))} (counted in new users)`,
             ]
           : []),
+        ...pooled.map(
+          (wave) =>
+            `Free credits now shared by a sign-up wave: ${fmt(num(wave, "accounts"))} accounts, ${describeSignupWave(str(wave, "wave"))}. Undo: vibe signup-waves --undo=${str(wave, "wave")} --dryRun=false`,
+        ),
       ];
     },
   },

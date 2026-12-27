@@ -71,6 +71,8 @@ beforeAll(async () => {
     CREATE TABLE credit_wallets (id uuid PRIMARY KEY, lead_id uuid, user_id uuid);
     CREATE TABLE credit_transactions (wallet_id uuid, type text, metadata jsonb, created_at timestamp);
     CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, created_at timestamp);
+    CREATE TABLE free_pool_claims (kind text, period text, pool_key text, subnet text);
+    CREATE TABLE anti_farming_events (kind text, subnet text, created_at timestamp);
     CREATE TABLE user_roles (user_id uuid, role text);
     CREATE TABLE signup_events (lead_id uuid, pending_id uuid, type text, occurred_at timestamp, dedupe_key text);
     CREATE TABLE pending_signups (id uuid PRIMARY KEY, lead_id uuid, expires_at timestamp);
@@ -1153,6 +1155,12 @@ test("an automated signup wave is counted on its own line", async () => {
      VALUES ($1, 8, 'USD', $2, $3::timestamp)`,
     [id(11_100), PaymentStatus.SUCCEEDED, minute(55)],
   );
+  // One came back on a second day, one chatted on the first day only.
+  await pg.query(
+    `INSERT INTO chat_threads (user_id, created_at) VALUES
+       ($1, '2027-02-10 13:00:00'), ($1, '2027-02-11 13:00:00'), ($2, '2027-02-10 13:00:00')`,
+    [id(11_101), id(11_102)],
+  );
   // Strangers on the current version, and too few on another old one.
   for (let i = 0; i < 12; i++) {
     await signUp(6200 + i, minute(i * 4), chrome(160));
@@ -1174,5 +1182,5 @@ test("an automated signup wave is counted on its own line", async () => {
     {},
   );
   expect(kpis.signups.value).toBe(34);
-  expect(kpis.automatedSignups).toEqual({ value: 11, previous: 0 });
+  expect(kpis.automatedSignups).toEqual({ value: 10, previous: 0 });
 });

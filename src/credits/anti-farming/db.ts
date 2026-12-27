@@ -69,6 +69,11 @@ export const limitEventKinds = [
 export const markerEventKinds = [
   /** a burst alert mail went out (alerts.ts rate limit) */
   "burst_alert",
+  /** An automated signup wave now shares one free pool, one row per account;
+   * subnet holds the wave (signup-waves/) */
+  "signup_wave_pool",
+  /** An admin undid a wave: it is not pooled or counted as automated again */
+  "signup_wave_undone",
 ] as const;
 
 /** Rows that never count as a blocked attempt */
@@ -88,7 +93,8 @@ export const freePoolClaims = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     kind: text("kind", { enum: FreePoolClaimKindDB }).notNull(),
-    /** IPv4 /24, IPv6 /64, or "asn:<n>" for hosting/VPN networks */
+    /** IPv4 /24, IPv6 /64, "asn:<n>" for hosting/VPN networks, or for
+     * kind related the shared pool: user:, lead:, asn:, inbox:, mx-*:, wave: */
     subnet: text("subnet").notNull(),
     /** "YYYY-MM" for accounts and newsletter, "YYYY-MM-DD" (UTC) for guests and account_asn */
     period: text("period").notNull(),

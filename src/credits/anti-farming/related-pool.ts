@@ -30,6 +30,10 @@ import { users } from "next-vibe/identity/user/db";
 import { canUseAccountWithEmail } from "next-vibe/identity/user/email-access";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  accountInRealUseSql,
+  SIGNUP_WAVE_PREFIX,
+} from "@/leads/analytics/automated-signups-sql";
 import { uaFingerprintSql } from "@/leads/analytics/bot-sql";
 import { hostingIdentityLookup } from "@/leads/geo/asn/lookup";
 import {
@@ -303,12 +307,51 @@ export async function lockCurrentRelatedFreePool(
   }
 }
 
-function monthPeriod(now: Date): string {
+export function monthPeriod(now: Date): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
 export function isHostingFreePool(anchor: string | undefined): boolean {
   return anchor?.startsWith("asn:") === true;
+}
+
+/** Accounts of one automated signup wave (signup-waves/repository.ts). */
+export function isSignupWavePool(anchor: string | undefined): boolean {
+  return anchor?.startsWith(SIGNUP_WAVE_PREFIX) === true;
+}
+
+/** Serializes every change of account pool membership in a month. */
+export async function lockRelatedMembership(
+  tx: Pick<typeof db, "execute">,
+  period: string,
+): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
+  );
+}
+
+/**
+ * An account leaves its wave for good once it paid or was used on a second
+ * day. Its next read then finds its pool like any other account.
+ */
+async function leaveWaveWhenUsed(userId: string): Promise<boolean> {
+  const { rows } = await db.execute<{ used: boolean }>(
+    sql`SELECT ${sql.raw(accountInRealUseSql("account.id"))} AS used
+      FROM (SELECT ${userId}::uuid AS id) account`,
+  );
+  if (!rows[0]?.used) {
+    return false;
+  }
+  await db
+    .delete(freePoolClaims)
+    .where(
+      and(
+        eq(freePoolClaims.kind, "related"),
+        eq(freePoolClaims.poolKey, `user:${userId}`),
+        like(freePoolClaims.subnet, `${SIGNUP_WAVE_PREFIX}%`),
+      ),
+    );
+  return true;
 }
 
 /**
@@ -469,9 +512,7 @@ async function joinMailNetworkPool(
   const { anchor, member, period } = pool;
   const result = await db.transaction(async (tx) => {
     if (forwarding) {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
-      );
+      await lockRelatedMembership(tx, period);
     }
     const assigned = await findLink(tx, period, member);
     if (assigned && (!forwarding || assigned === anchor)) {
@@ -548,9 +589,7 @@ async function joinEmailAliasPool(
     )
     .map(({ id }) => `user:${id}`);
   const resolvedAnchor = await db.transaction(async (tx) => {
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`related-free-membership:${period}`}, 0))`,
-    );
+    await lockRelatedMembership(tx, period);
     const gmail = GMAIL_DOMAINS.includes(emailDomain(user.email) ?? "");
     const memberships = await tx
       .select({ anchor: freePoolClaims.subnet })
@@ -566,7 +605,12 @@ async function joinEmailAliasPool(
       ? (memberships.find((membership) =>
           membership.anchor.startsWith("inbox:"),
         )?.anchor ?? `inbox:${group[0] ?? member}`)
-      : (memberships[0]?.anchor ?? group[0] ?? member);
+      : (memberships.find(
+          // Only its own rule puts an account into a signup wave.
+          (membership) => !isSignupWavePool(membership.anchor),
+        )?.anchor ??
+        group[0] ??
+        member);
     // Reservations follow old -> new under row-independent advisory locks.
     // Inbox migration only takes existing network locks before the inbox lock.
     const networkAnchors = gmail
@@ -666,7 +710,13 @@ export async function resolveRelatedFreePool(
   }
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const period = monthPeriod(now);
-  const known = await findLink(db, period, member);
+  let known = await findLink(db, period, member);
+  if (known && isSignupWavePool(known)) {
+    if (!account || !(await leaveWaveWhenUsed(id))) {
+      return { anchor: known, member, period };
+    }
+    known = undefined;
+  }
   const canRecheckAccount =
     account && short && (!known || known.startsWith("user:"));
   if (
@@ -891,6 +941,24 @@ export async function resolveRelatedFreePool(
           )
         : new Map<string, AccountLeadIdentity[]>();
     const currentObservations = accountObservations(identity, linked);
+    // Only its own rule puts an account into a signup wave: a stranger on the
+    // same network must not inherit the wave's used-up allowance.
+    const waveMembers = new Set(
+      account
+        ? (
+            await tx
+              .select({ key: freePoolClaims.poolKey })
+              .from(freePoolClaims)
+              .where(
+                and(
+                  eq(freePoolClaims.kind, "related"),
+                  eq(freePoolClaims.period, period),
+                  like(freePoolClaims.subnet, `${SIGNUP_WAVE_PREFIX}%`),
+                ),
+              )
+          ).map(({ key }) => key)
+        : [],
+    );
     let linkedIp: string | null = null;
     let match: PoolIdentity | undefined;
     for (const candidate of candidates.toSorted(
@@ -900,6 +968,7 @@ export async function resolveRelatedFreePool(
     )) {
       if (
         candidate.id === identity.id ||
+        waveMembers.has(`user:${candidate.id}`) ||
         (lookup?.(candidate.ip) ?? null) !== null
       ) {
         continue;

@@ -188,6 +188,7 @@ export async function loadRelatedAccountIds(
         and peer.subnet = own.subnet and peer.created_at <= ${at}::timestamptz
       where own.kind = 'related' and own.pool_key = ${`user:${userId}`}
         and own.created_at <= ${at}::timestamptz and own.subnet not like 'asn:%'
+        and own.subnet not like 'wave:%'
         and peer.pool_key like 'user:%' and peer.pool_key <> own.pool_key
       union
       select 'user:' || other.user_id::text as account_key

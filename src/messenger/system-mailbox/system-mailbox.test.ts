@@ -479,6 +479,9 @@ describe("daily report composer", () => {
       runner(
         {
           automated_signups: [{ automated: "3" }],
+          signup_wave_pool: [
+            { wave: "wave:2026-11-06:windows-chrome-141-2204ee", accounts: "3" },
+          ],
           "FROM users": [{ new_users: "4", total_users: "120" }],
         },
         [],
@@ -491,6 +494,9 @@ describe("daily report composer", () => {
     );
     expect(composeReport(data).body).toContain(
       "Automated sign-ups: 3 (counted in new users)",
+    );
+    expect(composeReport(data).body).toContain(
+      "Free credits now shared by a sign-up wave: 3 accounts, Chrome 141, windows, 2026-11-06. Undo: vibe signup-waves --undo=wave:2026-11-06:windows-chrome-141-2204ee --dryRun=false",
     );
   });
 

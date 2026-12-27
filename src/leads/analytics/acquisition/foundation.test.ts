@@ -34,6 +34,10 @@ beforeAll(async () => {
     );
     CREATE TABLE growth_visits (lead_id uuid, visited_at timestamp);
     CREATE TABLE crawler_visits (bucket_hour timestamp, bot_family text, visit_count integer);
+    CREATE TABLE free_pool_claims (kind text, period text, pool_key text, subnet text);
+    CREATE TABLE anti_farming_events (kind text, subnet text, created_at timestamp);
+    CREATE TABLE credit_wallets (id uuid, lead_id uuid, user_id uuid);
+    CREATE TABLE credit_transactions (wallet_id uuid, type text, created_at timestamp);
     CREATE TABLE chat_threads (lead_id uuid, user_id uuid, created_at timestamp);
     CREATE TABLE payment_transactions (user_id uuid, amount numeric, currency text, status text, created_at timestamp);
 

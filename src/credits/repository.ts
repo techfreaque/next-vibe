@@ -161,6 +161,7 @@ import {
 import { creditPolicyReason } from "./anti-farming/reason";
 import {
   isHostingFreePool,
+  isSignupWavePool,
   lockCurrentRelatedFreePool,
   readRelatedFreeUsage,
   type RelatedFreePool,
@@ -1987,9 +1988,9 @@ export class CreditRepository {
     pool: CreditPool,
     allowance: number,
     tx?: Parameters<Parameters<typeof db.transaction>[0]>[0],
-  ): Promise<{ cap: number; shared: boolean }> {
+  ): Promise<{ cap: number; showShared: boolean }> {
     if (!pool.relatedFreePool) {
-      return { cap: allowance, shared: false };
+      return { cap: allowance, showShared: false };
     }
     const { spent, held, carryover, shared } = await readRelatedFreeUsage(
       pool.relatedFreePool,
@@ -1997,7 +1998,11 @@ export class CreditRepository {
       tx,
       tx !== undefined,
     );
-    return { cap: Math.max(0, allowance - spent - held) + carryover, shared };
+    return {
+      cap: Math.max(0, allowance - spent - held) + carryover,
+      // A signup wave is pooled quietly: its accounts see no notice.
+      showShared: shared && !isSignupWavePool(pool.relatedFreePool.anchor),
+    };
   }
 
   /**
@@ -2465,12 +2470,12 @@ export class CreditRepository {
           logger,
           locale,
         );
-      const { cap, shared } = await CreditRepository.relatedFreeCap(
+      const { cap, showShared } = await CreditRepository.relatedFreeCap(
         poolResult.data,
         freeAllowance,
       );
       const freeStatus = CreditRepository.toFreeStatus(
-        shared ? "sharedPool" : access,
+        showShared ? "sharedPool" : access,
       );
 
       if (user.isPublic && poolResult.data.poolType === "USER_POOL") {
@@ -2648,12 +2653,12 @@ export class CreditRepository {
           logger,
           locale,
         );
-      const { cap, shared } = await CreditRepository.relatedFreeCap(
+      const { cap, showShared } = await CreditRepository.relatedFreeCap(
         poolResult.data,
         freeAllowance,
       );
       const freeStatus = CreditRepository.toFreeStatus(
-        shared ? "sharedPool" : access,
+        showShared ? "sharedPool" : access,
       );
 
       if (user.isPublic && poolResult.data.poolType === "USER_POOL") {
@@ -4815,7 +4820,7 @@ export class CreditRepository {
             ? guestDebitWalletSetHash(pool.leadWallets)
             : undefined;
         if (leadWalletIds.length > 0 && !cryptoOnly) {
-          const { cap, shared } = await CreditRepository.relatedFreeCap(
+          const { cap, showShared } = await CreditRepository.relatedFreeCap(
             pool,
             freeAllowance,
             tx,
@@ -4851,7 +4856,7 @@ export class CreditRepository {
             freeCreditsAvailableInPool,
           );
           if (
-            shared &&
+            showShared &&
             cap < freeAllowance &&
             freeCreditsToDeduct < freeNeeded
           ) {
@@ -5857,7 +5862,10 @@ export class CreditRepository {
           }
         }
       }
-      overCap = Math.max(0, granted - cap);
+      // A signup wave is pooled quietly, without a row about shared limits.
+      overCap = isSignupWavePool(pool.relatedFreePool?.anchor)
+        ? 0
+        : Math.max(0, granted - cap);
     }
     const otherSpending =
       Math.round(

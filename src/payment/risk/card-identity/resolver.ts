@@ -78,6 +78,8 @@ export async function resolveRelatedCardPaymentAnchors(
           eq(freePoolClaims.kind, "related"),
           eq(freePoolClaims.poolKey, member),
           sql`${freePoolClaims.subnet} not like 'asn:%'`,
+          // A signup wave shares free credits only, it is no payment evidence.
+          sql`${freePoolClaims.subnet} not like 'wave:%'`,
           ne(peer.poolKey, member),
           lte(freePoolClaims.createdAt, observedAt),
         ),
