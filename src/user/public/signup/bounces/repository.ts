@@ -317,15 +317,16 @@ export async function recordSignupDeliveryReport(
       delayed: false,
       matchMethod: messageId ? "message-id" : "subject-and-date",
     };
-    const soft = temporary || reason === SignupBounceReason.MAILBOX_FULL;
-    const deliveryStatus = soft ? { deliveryFailed: true } : { bounced: true };
     // A sender block (Microsoft S3150, a listed sending IP) rejected our
     // server, not the address. A bounced challenge never rotates, so it
     // locked the account out of every new code once the block was gone
     // (prod 2026-12-19: a hotmail.com.tr account, challenge bounced on
     // 12-17 by S3150). The challenge records a failed delivery instead,
     // which a resend can replace.
-    const challengeSoft = soft || failure.policy?.block !== undefined;
+    const challengeSoft =
+      temporary ||
+      reason === SignupBounceReason.MAILBOX_FULL ||
+      failure.policy?.block !== undefined;
     const challengeStatus = challengeSoft
       ? { deliveryFailed: true }
       : { bounced: true };
@@ -346,7 +347,7 @@ export async function recordSignupDeliveryReport(
     if (messageId) {
       const ids = [messageId, messageId.slice(1, -1)];
       // A permanent DSN can arrive after a resend has replaced the current ID.
-      const previousDispatch = soft
+      const previousDispatch = challengeSoft
         ? undefined
         : exists(
             db
@@ -380,7 +381,7 @@ export async function recordSignupDeliveryReport(
       marked += bounced.length;
       const matched = await db
         .update(pendingSignups)
-        .set({ ...deliveryStatus, bounceReason: reason })
+        .set({ ...challengeStatus, bounceReason: reason })
         .where(
           and(
             recipientAndTime,
@@ -474,7 +475,7 @@ export async function recordSignupDeliveryReport(
     }
     const updated = await db
       .update(pendingSignups)
-      .set({ ...deliveryStatus, bounceReason: reason })
+      .set({ ...challengeStatus, bounceReason: reason })
       .where(
         and(
           eq(pendingSignups.id, match.id),
@@ -695,6 +696,8 @@ export async function recordOutgoingDeliveryFailures(
         reason: failure.reason,
         temporaryCause: soft,
         smtpStatus: failure.policy?.status ?? failure.smtpStatus,
+        deliveryStatus: failure.deliveryStatus,
+        remoteSmtpStatus: failure.remoteSmtpStatus,
         smtpPolicyBlock: failure.policy?.block,
         recipientDomain: failure.recipient.split("@").at(1),
       });

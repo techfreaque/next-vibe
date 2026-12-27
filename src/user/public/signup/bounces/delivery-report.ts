@@ -13,6 +13,8 @@ export interface FailedRecipient {
   temporary?: true;
   delayed?: true;
   smtpStatus?: string;
+  deliveryStatus?: string;
+  remoteSmtpStatus?: string;
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
   recipient: string;
   reason: typeof SignupBounceReasonValue;
@@ -117,8 +119,16 @@ function structuredFailures(status: string): FailedRecipient[] {
       recipientAddress(fields.get("original-recipient") ?? "") ??
       recipientAddress(fields.get("final-recipient") ?? "");
     if (recipient) {
-      const diagnostic = `${code} ${fields.get("diagnostic-code") ?? ""}`;
+      const remoteDiagnostic = fields.get("diagnostic-code") ?? "";
+      const diagnostic = `${code} ${remoteDiagnostic}`;
       const policy = policyEvidence(diagnostic);
+      const deliveryStatus = /^[45]\.\d{1,3}\.\d{1,3}$/.test(code)
+        ? code
+        : undefined;
+      const remoteSmtpStatus =
+        /^(?:smtp;\s*|x-postfix;.*?refused to talk to me:\s*)([45]\d{2})(?:[ -]|$)/i.exec(
+          remoteDiagnostic,
+        )?.[1];
       const smtpStatus =
         policy?.status ??
         (/\b[45]\.\d{1,3}\.\d{1,3}\b/.exec(diagnostic)?.[0] || undefined);
@@ -126,6 +136,8 @@ function structuredFailures(status: string): FailedRecipient[] {
         recipient,
         reason: classify(diagnostic),
         ...(smtpStatus && { smtpStatus }),
+        ...(deliveryStatus && { deliveryStatus }),
+        ...(remoteSmtpStatus && { remoteSmtpStatus }),
         ...(policy && { policy }),
         ...((delayed || code.startsWith("4.") || code === "5.4.7") && {
           temporary: true as const,

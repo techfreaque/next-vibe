@@ -1481,7 +1481,7 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
   expect(errors).toHaveBeenCalledTimes(1);
   expect(errors).toHaveBeenCalledWith(
     "SMTP delivery failed after relay acceptance",
-    expect.objectContaining({ temporaryCause: true }),
+    expect.objectContaining({ temporaryCause: true, deliveryStatus: "5.4.7" }),
   );
   expect(
     (await pg.query("SELECT email FROM recipient_delivery_failures WHERE email = $1", [recipient]))
@@ -1493,7 +1493,8 @@ it("keeps an explicit sender block on the dispatch without adding recipient supp
   const { MessageChannel } = await import("@/messenger/accounts/enum");
   const { MessageStatus } = await import("@/messenger/messages/enum");
   const { readDeliveryPolicyReceipt } = await import("./bounces/provider-block");
-  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const { recordOutgoingDeliveryFailures, recordSignupDeliveryReport } =
+    await import("./bounces/repository");
   const recipient = "sender-block-example@example.com";
   const mailbox = "sender@example.com";
   const messageId = "<sender-blocked@example.com>";
@@ -1503,17 +1504,28 @@ it("keeps an explicit sender block on the dispatch without adding recipient supp
      VALUES ($1, $2, $3, $4, $5)`,
     [recipient, mailbox, messageId, MessageChannel.EMAIL, receivedAt],
   );
+  await pg.query(
+    `INSERT INTO pending_signups (email, message_id, sent_at, bounced, delivery_failed)
+     VALUES ($1, $2, $3, false, false)`,
+    [recipient, messageId, receivedAt],
+  );
   const logger = createEndpointLogger(false, defaultLocale);
   const { t } = scopedTranslation.scopedT(defaultLocale);
+  const report: import("./bounces/delivery-report").DeliveryReport = {
+    messageId,
+    failures: [{
+      recipient,
+      reason: SignupBounceReason.POLICY,
+      policy: { status: "5.7.1", block: "sender-blocklisted" },
+    }],
+  };
+  expect(await recordSignupDeliveryReport(report, receivedAt, mailbox)).toBe(1);
+  expect((await pg.query(
+    "SELECT bounced, delivery_failed FROM pending_signups WHERE email = $1",
+    [recipient],
+  )).rows).toEqual([{ bounced: false, delivery_failed: true }]);
   expect(await recordOutgoingDeliveryFailures(
-    {
-      messageId,
-      failures: [{
-        recipient,
-        reason: SignupBounceReason.POLICY,
-        policy: { status: "5.7.1", block: "sender-blocklisted" },
-      }],
-    },
+    report,
     receivedAt, mailbox, null, defaultLocale, t, logger,
   )).toBe(1);
   expect(await readDeliveryPolicyReceipt(recipient, messageId, crypto.randomUUID(), logger)).toEqual({
