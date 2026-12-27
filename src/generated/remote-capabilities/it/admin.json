@@ -723208,6 +723208,32 @@
           },
           "schemaType": "primitive"
         },
+        "defaultFavoriteId": {
+          "type": "text",
+          "label": "Abilità salvata",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "systemPrompt": {
           "type": "text",
           "label": "Prompt di sistema",
@@ -724943,6 +724969,36 @@
                   "innerType": {
                     "def": {
                       "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "defaultFavoriteId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Abilità salvata",
+          "description": "Abilità salvata di cui questa chat usa le impostazioni",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
                     },
                     "type": "string"
                   }
@@ -1128510,6 +1128566,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Filtro di utensile",
           "schema": {
@@ -1128557,6 +1128614,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Filtro di utensile",
           "schema": {
@@ -1128580,6 +1128638,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Filtro di utensile",
           "schema": {

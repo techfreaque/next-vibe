@@ -723164,6 +723164,32 @@
           },
           "schemaType": "primitive"
         },
+        "defaultFavoriteId": {
+          "type": "text",
+          "label": "सेव की गई स्किल",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "systemPrompt": {
           "type": "text",
           "label": "सिस्टम प्रॉम्प्ट",
@@ -724899,6 +724925,36 @@
                   "innerType": {
                     "def": {
                       "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "defaultFavoriteId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "सेव की गई स्किल",
+          "description": "सेव की गई स्किल, जिसकी सेटिंग यह चैट इस्तेमाल करता है",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
                     },
                     "type": "string"
                   }
@@ -1128466,6 +1128522,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "टूल फ़िल्टर",
           "schema": {
@@ -1128513,6 +1128570,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "टूल फ़िल्टर",
           "schema": {
@@ -1128536,6 +1128594,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "टूल फ़िल्टर",
           "schema": {

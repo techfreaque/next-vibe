@@ -361164,6 +361164,32 @@
           },
           "schemaType": "primitive"
         },
+        "defaultFavoriteId": {
+          "type": "text",
+          "label": "Saved skill",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "systemPrompt": {
           "type": "text",
           "label": "System Prompt",
@@ -362899,6 +362925,36 @@
                   "innerType": {
                     "def": {
                       "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "defaultFavoriteId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Saved skill",
+          "description": "Saved skill whose settings this chat uses",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
                     },
                     "type": "string"
                   }
@@ -732102,6 +732158,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Tool Filter",
           "schema": {
@@ -732149,6 +732206,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Tool Filter",
           "schema": {
@@ -732172,6 +732230,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Tool Filter",
           "schema": {

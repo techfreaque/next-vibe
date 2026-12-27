@@ -723185,6 +723185,32 @@
           },
           "schemaType": "primitive"
         },
+        "defaultFavoriteId": {
+          "type": "text",
+          "label": "Skill tersimpan",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "systemPrompt": {
           "type": "text",
           "label": "Prompt sistem",
@@ -724920,6 +724946,36 @@
                   "innerType": {
                     "def": {
                       "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "defaultFavoriteId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Skill tersimpan",
+          "description": "Skill tersimpan yang pengaturannya dipakai chat ini",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
                     },
                     "type": "string"
                   }
@@ -1128487,6 +1128543,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Filter alat",
           "schema": {
@@ -1128534,6 +1128591,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Filter alat",
           "schema": {
@@ -1128557,6 +1128615,7 @@
           "type": "form_field",
           "fieldType": "text",
           "hidden": true,
+          "includeInCacheKey": true,
           "hiddenForPlatforms": ["ai"],
           "label": "Filter alat",
           "schema": {
