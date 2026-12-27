@@ -85684,6 +85684,26 @@
           },
           "schemaType": "primitive"
         },
+        "canEditCustomFields": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "customFields": {
           "type": "text",
           "hidden": true,
@@ -210696,6 +210716,50 @@
           },
           "schemaType": "primitive"
         },
+        "billIds": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "सप्लायर बिल",
+          "hidden": true,
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "duplicateReview": {
           "type": "form_field",
           "fieldType": "boolean",
@@ -212506,6 +212570,34 @@
                 },
                 "schemaType": "primitive"
               },
+              "approvalIntent": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "literal",
+                            "values": ["enums.billStatus.RECEIVED"]
+                          },
+                          "type": "literal",
+                          "values": {}
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "billTotal": {
                 "type": "text",
                 "label": "रकम",
@@ -214146,6 +214238,49 @@
                   "checks": [{}, {}]
                 },
                 "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedBillIds": {
+          "type": "form_field",
+          "fieldType": "json",
+          "label": "बैच तैयार करें",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
               }
             },
             "type": "optional"
@@ -248140,6 +248275,49 @@
             "type": "optional"
           },
           "labelField": "name",
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "invoiceIds": {
+          "type": "form_field",
+          "fieldType": "text",
+          "hidden": true,
+          "label": "भुगतान अनुस्मारक चलाएं",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "string",
+                      "format": "uuid",
+                      "check": "string_format",
+                      "abort": false,
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  "checks": [{}, {}]
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                }
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "request": "data"
           },

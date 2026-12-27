@@ -29226,6 +29226,21 @@ const chunk2: EndpointMeta[] = [
           path: ["payment", "bill", "[billId]", "get"],
           bind: { urlPathParams: { billId: "id" } },
         },
+        actions: [
+          {
+            method: "POST",
+            path: ["payment", "bill", "[billId]", "approve"],
+            bind: {
+              data: { expectedStatus: { row: "approvalIntent" } },
+              urlPathParams: { billId: "id" },
+            },
+            confirm: true,
+            when: {
+              field: "approvalIntent",
+              in: ["enums.billStatus.RECEIVED"],
+            },
+          },
+        ],
       },
       job: "pay-bills",
       recordOf: "bill",
