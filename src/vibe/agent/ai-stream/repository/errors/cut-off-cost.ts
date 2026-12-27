@@ -103,6 +103,7 @@ const generationStatsSchema = z.object({
     provider_name: z.string().nullish(),
     native_tokens_prompt: z.number().nullish(),
     native_tokens_completion: z.number().nullish(),
+    native_tokens_cached: z.number().nullish(),
     cancelled: z.boolean().nullish(),
   }),
 });
@@ -119,6 +120,8 @@ type ReceiptRead =
       upstreamProvider: string | null;
       nativePromptTokens: number | null;
       nativeCompletionTokens: number | null;
+      /** Prompt tokens the provider read from its cache. */
+      nativeCachedTokens?: number | null;
       providerCancelled: boolean | null;
     }
   | {
@@ -206,6 +209,7 @@ async function readOpenRouterCost(
       upstreamProvider: stats.provider_name ?? null,
       nativePromptTokens: stats.native_tokens_prompt ?? null,
       nativeCompletionTokens: stats.native_tokens_completion ?? null,
+      nativeCachedTokens: stats.native_tokens_cached ?? null,
       providerCancelled: stats.cancelled ?? null,
     };
   } catch (error) {
@@ -241,6 +245,8 @@ export type CutOffCostResult =
       upstreamProvider: string | null;
       nativePromptTokens: number | null;
       nativeCompletionTokens: number | null;
+      /** Prompt tokens the provider read from its cache. */
+      nativeCachedTokens?: number | null;
       providerCancelled: boolean | null;
       attempts: number;
       elapsedMs: number;

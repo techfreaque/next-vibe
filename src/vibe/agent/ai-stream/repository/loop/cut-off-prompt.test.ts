@@ -5,7 +5,7 @@ import { ChatModelId } from "../../models";
 import { cutOffPrompt, measuredPromptOfHistory } from "./cut-off-prompt";
 
 describe("cutOffPrompt", () => {
-  it("scales with what was added since the measured request", () => {
+  it("charges the measured part and the low end of what was added, all from the cache", () => {
     expect(
       cutOffPrompt(12_000, {
         inputTokens: 8_000,
@@ -13,7 +13,7 @@ describe("cutOffPrompt", () => {
         estimate: 10_000,
       }),
     ).toEqual({
-      charge: { inputTokens: 9_600, cachedInputTokens: 8_000 },
+      charge: { inputTokens: 9_000, cachedInputTokens: 9_000 },
       cost: { inputTokens: 9_600, cachedInputTokens: 5_000 },
     });
   });
@@ -33,7 +33,7 @@ describe("cutOffPrompt", () => {
 
   it("charges the low end and books the likely count when nothing was measured", () => {
     expect(cutOffPrompt(10_000, null)).toEqual({
-      charge: { inputTokens: 6_000, cachedInputTokens: 0 },
+      charge: { inputTokens: 5_000, cachedInputTokens: 5_000 },
       cost: { inputTokens: 8_000, cachedInputTokens: 0 },
     });
   });

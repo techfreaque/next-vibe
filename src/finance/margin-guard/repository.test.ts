@@ -12,6 +12,13 @@ import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import {
+  creditTransactions,
+  creditWallets,
+  type UsageUpstreamCost,
+} from "@/credits/db";
+import { CreditTransactionType } from "@/credits/enum";
+import { ChatModelId } from "@/vibe/agent/ai-stream/models";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { ApiProvider } from "@/vibe/agent/models/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
@@ -97,6 +104,58 @@ describe("margin guard repository", () => {
       await db.delete(agentUsageLedger).where(eq(agentUsageLedger.runId, runId));
       await db.delete(providerGenerationAttempts).where(eq(providerGenerationAttempts.id, attemptId));
       await db.delete(financeProviderSnapshots).where(eq(financeProviderSnapshots.id, snapshotId));
+    }
+  });
+
+  it("lists per provider what stopped answers cost beyond what people paid", async () => {
+    await pgliteReady;
+    const walletId = crypto.randomUUID();
+    const row = (
+      apiProvider: ApiProvider,
+      billingBasis: UsageUpstreamCost["billingBasis"],
+      cutOffCarriedUsd: number | undefined,
+    ): typeof creditTransactions.$inferInsert => ({
+      walletId,
+      type: CreditTransactionType.USAGE,
+      amount: -1,
+      balanceAfter: 0,
+      modelId: ChatModelId.GLM_5_3_UNCENSORED,
+      createdAt: new Date("2031-07-04T10:00:00Z"),
+      metadata: {
+        cost: 1,
+        apiProvider,
+        upstreamCostUsd: 0.01,
+        fallbackCostUsd: 0,
+        upstreamProvider: null,
+        billingBasis,
+        cutOffCarriedUsd,
+      },
+    });
+    try {
+      await db.insert(creditWallets).values({ id: walletId });
+      await db
+        .insert(creditTransactions)
+        .values([
+          row(ApiProvider.NANO_GPT, "upstream_cost", 0.004),
+          row(ApiProvider.NANO_GPT, "token_price", 0.001),
+          row(ApiProvider.NANO_GPT, "upstream_cost", undefined),
+          row(ApiProvider.OPENUNCENSORED, "token_price", 0.002),
+        ]);
+      const { t } = scopedTranslation.scopedT(defaultLocale);
+      const result = await FinanceMarginGuardRepository.check(
+        { dryRun: true },
+        createEndpointLogger(false, defaultLocale),
+        t,
+        new Date("2031-07-05T00:00:00Z"),
+      );
+      expect(result.success ? result.data.reconcile : result.message).toBe(
+        [
+          "Stopped answers nano-gpt: carried $0.0050 across 2 answers (provider receipts: $0.0040 across 1)",
+          "Stopped answers openuncensored: carried $0.0020 across 1 answers (provider receipts: $0.0000 across 0)",
+        ].join("\n"),
+      );
+    } finally {
+      await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
     }
   });
 

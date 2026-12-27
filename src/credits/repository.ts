@@ -5307,6 +5307,10 @@ export class CreditRepository {
               estimatedUpstreamCostUsd > 0
                 ? sql`|| jsonb_build_object('estimatedUpstreamCostUsd', ${estimatedUpstreamCostUsd}::numeric * ${share})`
                 : sql``
+            } ${
+              ledgerCost.cutOffCarriedUsd
+                ? sql`|| jsonb_build_object('cutOffCarriedUsd', ${ledgerCost.cutOffCarriedUsd}::numeric * ${share})`
+                : sql``
             }`,
             })
             .where(inArray(creditTransactions.id, invoiceRows));

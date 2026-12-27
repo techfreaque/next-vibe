@@ -46,12 +46,13 @@ import {
   lateCutOffCostLookup,
   resolveCutOffUpstreamCost,
 } from "next-vibe/agent/ai-stream/repository/errors/errors";
-import { cutOffPrompt } from "next-vibe/agent/ai-stream/repository/loop/cut-off-prompt";
 import { providerErrorTranslationKey } from "next-vibe/agent/ai-stream/repository/errors/provider-error-key";
 import { requestHoldCredits } from "next-vibe/agent/ai-stream/repository/loop/credit-holds";
+import { cutOffPrompt } from "next-vibe/agent/ai-stream/repository/loop/cut-off-prompt";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { absorbProviderCutStep } from "next-vibe/agent/ai-stream/repository/loop/provider-cut";
 import {
+  chargeCutOffStep,
   type CostStreamOutcome,
   estimateCutOffStepCost,
   readStepUpstreamCost,
@@ -62,7 +63,6 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   ApiProvider,
   calculateCreditCost,
-  upstreamCostToCredits,
 } from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { aimlapiSafetyIdentifier } from "next-vibe/agent/shared/aimlapi-safety-identifier";
@@ -851,26 +851,25 @@ export async function prepareV1Call(
                 logger,
                 logTag: input.logTag,
               })
-            :
-          bill({
-            request: input.request,
-            user: payer,
-            model,
-            usage,
-            providerMetadata,
-            providerJobId,
-            estimatedInputTokens,
-            requestStartedAt,
-            holdIds,
-            capId,
-            outputChars,
-            locale,
-            logger,
-            logTag: input.logTag,
-            wireCharge,
-            noCharge,
-            streamOutcome,
-          }),
+            : bill({
+                request: input.request,
+                user: payer,
+                model,
+                usage,
+                providerMetadata,
+                providerJobId,
+                estimatedInputTokens,
+                requestStartedAt,
+                holdIds,
+                capId,
+                outputChars,
+                locale,
+                logger,
+                logTag: input.logTag,
+                wireCharge,
+                noCharge,
+                streamOutcome,
+              }),
         );
         outcome?.addBilling(
           totals.credits,
@@ -1146,10 +1145,11 @@ export async function billCutOffCall(params: {
     credits: 0,
   };
   const settle = async (costResult: CutOffCostResult): Promise<V1Totals> => {
-    const credits =
-      costResult.kind === "reconciled" && typeof model.creditCost !== "number"
-        ? upstreamCostToCredits(costResult.costUsd, model)
-        : stepEstimate.credits;
+    const { credits, carriedUsd } = chargeCutOffStep(
+      model,
+      stepEstimate,
+      costResult.kind === "reconciled" ? costResult : null,
+    );
     logger.info(`[${params.logTag}] Caller hung up - cut-off call billed`, {
       model: model.id,
       apiProvider: model.apiProvider,
@@ -1160,6 +1160,7 @@ export async function billCutOffCall(params: {
         costResult.kind === "reconciled" ? costResult.costUsd : null,
       costLookup: costResult.kind === "unavailable" ? costResult.reason : null,
       estimatedUsd: stepEstimate.estimatedUsd,
+      carriedUsd,
       elapsedMs: Date.now() - params.requestStartedAt,
     });
     if (credits <= 0 && !isOwnerMetered(user)) {

@@ -73,7 +73,6 @@ import {
   type OpenUncensoredAttempt,
   OpenUncensoredAttempts,
 } from "./openuncensored-attempts";
-import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./openuncensored-pricing";
 import {
   RouteFailoverAttempts,
   type RouteFailoverCharge,
@@ -466,7 +465,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   ): Promise<OpenUncensoredCharge> {
     const taken = this.attempts.take();
     const priced = await Promise.all(
-      taken.map((attempt) => this.priceAttempt(attempt, operation, measuredPrompt)),
+      taken.map((attempt) =>
+        this.priceAttempt(attempt, operation, measuredPrompt),
+      ),
     );
     // An attempt the provider cut (its error event, a body it ended without
     // [DONE] or failed, a stall or first-token timeout) is never billed to
@@ -522,6 +523,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // low end of its estimate; the rest of its receipt is ours.
     let billedUsd = 0;
     let userStoppedUsd = 0;
+    let cutOffCarriedUsd = 0;
     for (const [index, charge] of charges.entries()) {
       providerRequests.push(charge.receipt);
       if (charge.receipt.billingBasis === "no-charge-evidence") {
@@ -537,6 +539,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       const attempt = attempts[index];
       const billedAttemptUsd = charge.billedUsd;
       billedUsd += billedAttemptUsd;
+      if (!charge.providerCut) {
+        cutOffCarriedUsd += Math.max(0, charge.receipt.usd - billedAttemptUsd);
+      }
       if (billedAttemptUsd > 0 && charge.receipt.id) {
         billedRequestIds.push(charge.receipt.id);
       }
@@ -567,6 +572,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             ? "mixed"
             : "upstream_cost"
           : "token_price",
+        ...(cutOffCarriedUsd > 0 && { cutOffCarriedUsd }),
         requestType: operation,
         providerRequests,
       },
@@ -800,17 +806,16 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const rates = pinnedRates ?? lookup?.rates;
     const resolvedHost = rates?.name ?? host;
     const estimated = costUsd === null && (usageEstimated || !rates);
-    const settlementMultiplier =
-      costUsd === null ? OPENUNCENSORED_SETTLEMENT_MULTIPLIER : 1;
+    const tariff = this.requestTariff(rates);
+    const rateSource =
+      tariff === undefined || tariff === this.listedRoute
+        ? "listed-route"
+        : pinnedRates
+          ? "agreed-tariff"
+          : "serving-host-tariff";
     const tariffUsd = (input: number, cached: number, output: number): number =>
       calculateTokenCostUsd(
-        rates
-          ? {
-              inputTokenCost: rates.input,
-              outputTokenCost: rates.output,
-              cacheReadTokenCost: rates.cacheRead,
-            }
-          : (this.listedRoute ?? {}),
+        tariff ?? {},
         input,
         output,
         cached,
@@ -819,19 +824,25 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         0,
         attempt.startedAt,
         !estimatedInput || cutPrompt !== undefined,
-      ) * settlementMultiplier;
+      );
     const usd =
       costUsd ?? tariffUsd(inputTokens, cachedInputTokens, outputTokens);
+    // The cost of a stopped request that came without its token counts is
+    // capped like a receipt (chargeCutOffStep).
     const billedUsd =
-      costUsd ??
-      Math.min(
-        usd,
-        tariffUsd(
-          cutPrompt?.charge.inputTokens ?? inputTokens,
-          cutPrompt?.charge.cachedInputTokens ?? cachedInputTokens,
-          billedOutputTokens,
-        ),
-      );
+      costUsd !== null &&
+      (cutPrompt === undefined ||
+        tariff === undefined ||
+        abortReason === undefined)
+        ? costUsd
+        : Math.min(
+            usd,
+            tariffUsd(
+              cutPrompt?.charge.inputTokens ?? inputTokens,
+              cutPrompt?.charge.cachedInputTokens ?? cachedInputTokens,
+              billedOutputTokens,
+            ),
+          );
     const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
     // The provider itself ended the response with an error: its own in-band
     // error event, a body it closed without [DONE], or a body it terminated
@@ -882,14 +893,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           wireFinishReason: attempt.wireFinishReason ?? null,
           sawNullUsage: attempt.sawNullUsage,
           sawNonObjectUsage: attempt.sawNonObjectUsage,
-          pricingSource:
-            costUsd !== null
-              ? "provider-cost"
-              : pinnedRates
-                ? "agreed-tariff"
-                : rates
-                  ? "serving-host-tariff"
-                  : "listed-route",
+          pricingSource: costUsd !== null ? "provider-cost" : rateSource,
           catalogModel: lookup?.catalogModel ?? null,
           responseModelLookup: lookup?.responseModelLookup ?? null,
           requestedModel: this.modelId,
@@ -909,21 +913,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         billedUsd,
         measuredPrompt: measuredPrompt ? { ...measuredPrompt } : null,
         billingBasis,
-        settlementMultiplier,
         ...(estimated && {
           estimatePricingInputs: {
-            rateSource: pinnedRates
-              ? "agreed-tariff"
-              : rates
-                ? "serving-host-tariff"
-                : "listed-route",
-            inputPerMillion:
-              rates?.input ?? this.listedRoute?.inputTokenCost ?? null,
-            outputPerMillion:
-              rates?.output ?? this.listedRoute?.outputTokenCost ?? null,
-            cacheReadPerMillion: rates
-              ? (rates.cacheRead ?? rates.input)
-              : (this.listedRoute?.cacheReadTokenCost ?? null),
+            rateSource,
+            inputPerMillion: tariff?.inputTokenCost ?? null,
+            outputPerMillion: tariff?.outputTokenCost ?? null,
+            cacheReadPerMillion: tariff?.cacheReadTokenCost ?? null,
             requestStartedAt: attempt.startedAt,
           },
         }),
@@ -957,7 +952,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         host: resolvedHost,
         usd,
         billingBasis,
-        settlementMultiplier,
+        // The listed price is the price OpenUncensored charges.
+        settlementMultiplier: 1,
         tokens: {
           input: inputTokens,
           output: outputTokens,
@@ -970,14 +966,15 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           estimatedInput,
           estimatedOutput,
         },
-        ...(rates && {
-          tariff: {
-            input: rates.input,
-            output: rates.output,
-            cacheRead: rates.cacheRead ?? rates.input,
-            cacheWrite: rates.input,
-          },
-        }),
+        ...(tariff?.inputTokenCost !== undefined &&
+          tariff.outputTokenCost !== undefined && {
+            tariff: {
+              input: tariff.inputTokenCost,
+              output: tariff.outputTokenCost,
+              cacheRead: tariff.cacheReadTokenCost ?? tariff.inputTokenCost,
+              cacheWrite: tariff.inputTokenCost,
+            },
+          }),
       },
       billedUsd,
       host: resolvedHost,
@@ -1020,6 +1017,33 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     return lookup;
   }
 
+  /**
+   * Price of a request whose cost never arrived (a stop closes the stream
+   * before the usage frame). OpenUncensored charges one price per model,
+   * whichever host serves it: 12,669 of 12,669 GLM 5.3 requests of 2026-12
+   * cost our listed price, while the serving hosts' own tariffs in its catalog
+   * read up to 2.6 times that.
+   */
+  private requestTariff(
+    rates: HostPriceLookup["rates"],
+  ): Parameters<typeof calculateTokenCostUsd>[0] | undefined {
+    const route = this.listedRoute;
+    if (
+      route?.providerModel === this.modelId &&
+      route.inputTokenCost !== undefined &&
+      route.outputTokenCost !== undefined
+    ) {
+      return route;
+    }
+    return rates
+      ? {
+          inputTokenCost: rates.input,
+          outputTokenCost: rates.output,
+          cacheReadTokenCost: rates.cacheRead,
+        }
+      : undefined;
+  }
+
   private priceUsage(
     usage: ReturnType<typeof readBillableUsage>,
     rates: HostPriceLookup["rates"],
@@ -1035,45 +1059,22 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       usage.outputTokens,
       maxOutputTokens ?? usage.outputTokens,
     );
-    if (rates) {
-      const cost =
-        calculateTokenCostUsd(
-          {
-            inputTokenCost: rates.input,
-            outputTokenCost: rates.output,
-            cacheReadTokenCost: rates.cacheRead,
-          },
-          usage.inputTokens,
-          outputTokens,
-          usage.cachedInputTokens,
-          usage.cacheWriteTokens,
-        ) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER;
-      const usd = Number.isFinite(cost) ? cost : null;
-      return usage.usageComplete
-        ? { cost: usd, estimatedCost: null }
-        : { cost: null, estimatedCost: usd };
-    }
-    const route = this.listedRoute;
-    if (
-      route?.providerModel !== this.modelId ||
-      route.inputTokenCost === undefined ||
-      route.outputTokenCost === undefined
-    ) {
+    const tariff = this.requestTariff(rates);
+    if (!tariff) {
       return { cost: null, estimatedCost: null };
     }
-    // A generic router header can hide several different tariffs. Keep the
-    // existing listed-price billing basis until we can identify the host.
-    return {
-      cost: null,
-      estimatedCost:
-        calculateTokenCostUsd(
-          route,
-          usage.inputTokens,
-          outputTokens,
-          usage.cachedInputTokens,
-          usage.cacheWriteTokens,
-        ) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
-    };
+    const cost = calculateTokenCostUsd(
+      tariff,
+      usage.inputTokens,
+      outputTokens,
+      usage.cachedInputTokens,
+      usage.cacheWriteTokens,
+    );
+    const usd = Number.isFinite(cost) ? cost : null;
+    // Without a named host the usage frame is not proof enough of a cost.
+    return rates && usage.usageComplete
+      ? { cost: usd, estimatedCost: null }
+      : { cost: null, estimatedCost: usd };
   }
 
   private async lookupHostPrice(
@@ -1279,7 +1280,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         inputTokenCost: rates?.input,
         outputTokenCost: rates?.output,
         cacheReadTokenCost: rates?.cacheRead ?? rates?.input,
-        settlementMultiplier: OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
         providerRequestId: missingPriceEvidence(headers, lookup)
           .providerRequestId,
         ...usage,
@@ -1583,10 +1583,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 outputTokenCost: rates?.output,
                 cacheReadTokenCost: rates?.cacheRead ?? rates?.input,
                 providerRequestId: requestId,
-                settlementMultiplier:
-                  typeof reportedCost === "number"
-                    ? 1
-                    : OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
                 ...usage,
               });
             }

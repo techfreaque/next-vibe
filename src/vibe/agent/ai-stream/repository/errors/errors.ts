@@ -42,7 +42,7 @@ import {
 } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { getEnvAvailability } from "../../../env-availability";
-import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
+import { ApiProvider } from "../../../models/models";
 import {
   type ChatModelId,
   type ChatModelOption,
@@ -80,6 +80,7 @@ import type { ProviderFailureDetail } from "../core/turn-timing-schema";
 import { cutOffPrompt } from "../loop/cut-off-prompt";
 import {
   billsUpstreamCost,
+  chargeCutOffStep,
   type CutOffStepEstimate,
   estimateCutOffStepCost,
 } from "../loop/token-accumulator";
@@ -521,12 +522,18 @@ const CUT_OFF_ESTIMATE_MESSAGES: Record<CutOffCostUnavailableReason, string> = {
 
 /** Cost metadata for a cut-off step so the ledger records invoice vs estimate. */
 export function resolveCutOffUpstreamCost(params: {
-  modelConfig: Pick<ChatModelOption, "apiProvider" | "creditCost">;
+  modelConfig: ChatModelOption;
   costResult: CutOffCostResult | null;
-  stepEstimate: Pick<CutOffStepEstimate, "estimatedUsd">;
+  stepEstimate: CutOffStepEstimate;
   billsCutOffStep: boolean;
 }): UsageUpstreamCost | undefined {
   const { modelConfig, costResult, stepEstimate, billsCutOffStep } = params;
+  const { carriedUsd } = chargeCutOffStep(
+    modelConfig,
+    stepEstimate,
+    costResult?.kind === "reconciled" ? costResult : null,
+  );
+  const carried = carriedUsd > 0 ? { cutOffCarriedUsd: carriedUsd } : {};
   if (
     costResult?.kind === "reconciled" &&
     typeof modelConfig.creditCost !== "number"
@@ -536,6 +543,7 @@ export function resolveCutOffUpstreamCost(params: {
       fallbackCostUsd: 0,
       upstreamProvider: costResult.upstreamProvider,
       billingBasis: "upstream_cost",
+      ...carried,
     };
   }
   if (!billsCutOffStep || modelConfig.apiProvider === ApiProvider.UNBOTTLED) {
@@ -546,6 +554,7 @@ export function resolveCutOffUpstreamCost(params: {
     fallbackCostUsd: stepEstimate.estimatedUsd,
     upstreamProvider: null,
     billingBasis: "token_price",
+    ...carried,
   };
 }
 
@@ -865,10 +874,11 @@ export class AbortErrorHandler {
           const creditsFor = (result: CutOffCostResult | null): number =>
             !billsCutOffStep
               ? 0
-              : result?.kind === "reconciled" &&
-                  typeof modelConfig.creditCost !== "number"
-                ? upstreamCostToCredits(result.costUsd, modelConfig)
-                : stepEstimate.credits;
+              : chargeCutOffStep(
+                  modelConfig,
+                  stepEstimate,
+                  result?.kind === "reconciled" ? result : null,
+                ).credits;
           const modelCreditCost = lateLookupFollows
             ? 0
             : creditsFor(costResult);
@@ -884,6 +894,7 @@ export class AbortErrorHandler {
                 upstreamProvider: costResult.upstreamProvider,
                 costUsd: costResult.costUsd,
                 modelCreditCost,
+                chargedPrompt: { ...cutPrompt.charge },
                 estimatedCredits: stepEstimate.credits,
                 nativePromptTokens: costResult.nativePromptTokens,
                 nativeCompletionTokens: costResult.nativeCompletionTokens,

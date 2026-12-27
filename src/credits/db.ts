@@ -210,6 +210,12 @@ export interface UsageUpstreamCost {
   /** Upstream endpoint that served the last step (e.g. "Parasail"). */
   upstreamProvider: string | null;
   billingBasis: UsageBillingBasis;
+  /**
+   * Part of the cost of a request that was cut off which the person does not
+   * pay for (USD, no markup, inside the two costs above): the provider billed
+   * or is likely to bill more than a finished answer with the same text.
+   */
+  cutOffCarriedUsd?: number;
   requestType?: UsageRequestType;
   providerRequests?: UsageProviderRequest[];
   /** Gab quota credits reported for each request in this charge. */

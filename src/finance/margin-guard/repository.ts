@@ -67,8 +67,10 @@ import type {
   FinanceMarginGuardResponse,
 } from "./definition";
 import {
+  type CutOffCarriedTotals,
   evaluateMargins,
   formatAtCost,
+  formatCutOffCarried,
   formatFinding,
   formatReconcile,
   type ModelWindowTotals,
@@ -221,6 +223,48 @@ export class FinanceMarginGuardRepository {
       atCostCredits: Number(row.atCostCredits),
       atCostUsd: Number(row.atCostUsd),
       atCostJobs: Number(row.atCostJobs),
+    }));
+  }
+
+  /**
+   * Provider cost of stopped answers above what the person paid for them.
+   * Already inside the ledger cost; listed so a provider that bills or
+   * generates past a stop shows up.
+   */
+  private static async cutOffCarried(
+    from: Date,
+    to: Date,
+  ): Promise<CutOffCarriedTotals[]> {
+    const apiProvider = sql<string>`coalesce(${creditTransactions.metadata}->>'apiProvider', 'unknown')`;
+    const carried = sql`(${creditTransactions.metadata}->>'cutOffCarriedUsd')::numeric`;
+    const jobKey = sql`coalesce(${creditTransactions.providerJobId}, ${creditTransactions.messageId}::text, ${creditTransactions.id}::text)`;
+    const receipt = sql`${creditTransactions.metadata}->>'billingBasis' = 'upstream_cost'`;
+    const rows = await db
+      .select({
+        apiProvider,
+        answers: sql<string>`count(distinct ${jobKey})`,
+        carriedUsd: sql<string>`sum(${carried})`,
+        receiptAnswers: sql<string>`count(distinct ${jobKey}) filter (where ${receipt})`,
+        receiptCarriedUsd: sql<string>`coalesce(sum(${carried}) filter (where ${receipt}), 0)`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          sql`${creditTransactions.type} = ${CreditTransactionType.USAGE}`,
+          gte(creditTransactions.createdAt, from),
+          lt(creditTransactions.createdAt, to),
+          notSignupCarryover,
+          sql`${carried} > 0`,
+        ),
+      )
+      .groupBy(apiProvider)
+      .orderBy(sql`sum(${carried}) desc`);
+    return rows.map((row) => ({
+      apiProvider: row.apiProvider,
+      answers: Number(row.answers),
+      carriedUsd: Number(row.carriedUsd),
+      receiptAnswers: Number(row.receiptAnswers),
+      receiptCarriedUsd: Number(row.receiptCarriedUsd),
     }));
   }
 
@@ -536,12 +580,15 @@ export class FinanceMarginGuardRepository {
         apiProviders: adapter.apiProviders,
         periods: wallet.periods,
       }));
-      const [ledger, absorbed, walletLedger, attemptCosts] = await Promise.all([
-        this.ledgerGroups(from, to),
-        this.absorbedGroups(from, to),
-        this.ledgerGroups(from, to, coverage),
-        this.walletCosts(coverage),
-      ]);
+      const [ledger, absorbed, walletLedger, attemptCosts, cutOffCarried] =
+        await Promise.all([
+          this.ledgerGroups(from, to),
+          this.absorbedGroups(from, to),
+          this.ledgerGroups(from, to, coverage),
+          this.walletCosts(coverage),
+          this.cutOffCarried(from, to),
+        ]);
+      const cutOffLines = cutOffCarried.map(formatCutOffCarried);
 
       const providers: ProviderWindowTotals[] = [];
       for (const { adapter, wallet } of adapters) {
@@ -605,6 +652,7 @@ export class FinanceMarginGuardRepository {
               ...reconcile,
               ...absorbedLines,
               ...atCostLines,
+              ...cutOffLines,
               "",
               "Provider lines compare wallet debits with credits charged between the same balance readings. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed cost is provider spend that customer debits did not cover. At-cost rows (provider-billed refusals, charged at cost by decision) stay out of both margin sides.",
               "Before repricing, rule out a provider refund or top-up inside the window and failed jobs the provider billed (error log). Price fixes go into the provider's factor in src/vibe/agent/models/models.ts, evidence into provider-margin.ts.",
@@ -634,7 +682,12 @@ export class FinanceMarginGuardRepository {
         modelsChecked: checked.filter((f) => f.scope === "model").length,
         alertsSent,
         belowTarget: lines.join("\n"),
-        reconcile: [...reconcile, ...absorbedLines, ...atCostLines].join("\n"),
+        reconcile: [
+          ...reconcile,
+          ...absorbedLines,
+          ...atCostLines,
+          ...cutOffLines,
+        ].join("\n"),
       });
     } catch (error) {
       logger.error("Margin guard check failed", parseError(error));

@@ -127,7 +127,16 @@ describe("OpenUncensored attempt costs", () => {
       [{ ...reported, startedAt: reported.endedAt + 1, usd: 0 }],
       [{ ...reported, usd: 0 }, reported],
       [{ ...estimate, endedAt: null }],
-      [{ ...estimate, settlementMultiplier: 1 }],
+      [
+        {
+          id: estimate.id,
+          usd: estimate.usd,
+          startedAt: estimate.startedAt,
+          endedAt: estimate.endedAt,
+          billingBasis: estimate.billingBasis,
+        },
+      ],
+      [{ ...estimate, settlementMultiplier: 0.9 }],
     ]) {
       expect(
         sumOpenUncensoredAttempts([{ createdAt: inside, receipts }], from, to).missingEvidence,

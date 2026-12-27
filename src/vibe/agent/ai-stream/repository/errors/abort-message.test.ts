@@ -3,11 +3,13 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider } from "../../../models/models";
+import { ChatModelId, getChatModelById } from "../../models";
 import { scopedTranslation } from "../../stream/i18n";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { abortInterruptionMessage } from "./abort-message";
 import type { reconcileCutOffStepCost } from "./cut-off-cost";
 import { CUT_OFF_COST_LATE_RETRY_DELAYS_MS } from "./cut-off-cost";
+import type { CutOffStepEstimate } from "../loop/token-accumulator";
 import { lateCutOffCostLookup, resolveCutOffUpstreamCost } from "./errors";
 
 const { t } = scopedTranslation.scopedT("en-US");
@@ -86,29 +88,39 @@ describe("abortInterruptionMessage", () => {
 });
 
 describe("resolveCutOffUpstreamCost", () => {
+  const model = getChatModelById(ChatModelId.KIMI_K3);
+  const estimated = (
+    estimatedUsd: number,
+    chargedUsd = estimatedUsd,
+  ): CutOffStepEstimate => ({
+    credits: 1,
+    chargedUsd,
+    estimatedUsd,
+    completionTokens: 500,
+    imageOutputTokens: 0,
+  });
+
   it("records reconciled upstream invoice cost when provider returned stats", () => {
     expect(
       resolveCutOffUpstreamCost({
-        modelConfig: {
-          apiProvider: ApiProvider.OPENROUTER,
-          creditCost: () => 0,
-        },
+        modelConfig: { ...model, apiProvider: ApiProvider.NANO_GPT },
         costResult: {
           kind: "reconciled",
           generationId: "gen-1",
           costUsd: 0.042,
           upstreamProvider: "DeepInfra",
-          nativePromptTokens: 1000,
-          nativeCompletionTokens: 500,
+          nativePromptTokens: null,
+          nativeCompletionTokens: null,
           providerCancelled: true,
           attempts: 1,
           elapsedMs: 120,
         },
-        stepEstimate: { estimatedUsd: 0.05 },
+        stepEstimate: estimated(0.05, 0.03),
         billsCutOffStep: true,
       }),
     ).toEqual({
       upstreamCostUsd: 0.042,
+      cutOffCarriedUsd: expect.closeTo(0.012, 9),
       fallbackCostUsd: 0,
       upstreamProvider: "DeepInfra",
       billingBasis: "upstream_cost",
@@ -118,12 +130,9 @@ describe("resolveCutOffUpstreamCost", () => {
   it("records fallbackCostUsd when billing an estimated or flat cut-off step", () => {
     expect(
       resolveCutOffUpstreamCost({
-        modelConfig: {
-          apiProvider: ApiProvider.UNCENSORED_AI,
-          creditCost: 5,
-        },
+        modelConfig: getChatModelById(ChatModelId.GAB_AI_ARYA),
         costResult: null,
-        stepEstimate: { estimatedUsd: 0.05 },
+        stepEstimate: estimated(0.05),
         billsCutOffStep: true,
       }),
     ).toEqual({
@@ -135,12 +144,9 @@ describe("resolveCutOffUpstreamCost", () => {
 
     expect(
       resolveCutOffUpstreamCost({
-        modelConfig: {
-          apiProvider: ApiProvider.UNBOTTLED,
-          creditCost: () => 0,
-        },
+        modelConfig: { ...model, apiProvider: ApiProvider.UNBOTTLED },
         costResult: null,
-        stepEstimate: { estimatedUsd: 0.02 },
+        stepEstimate: estimated(0.02),
         billsCutOffStep: true,
       }),
     ).toBeUndefined();

@@ -21,7 +21,7 @@ import {
   calculateCreditCost,
   calculateTokenCostUsd,
   DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS,
-  getProviderSettlementFactor,
+  getListedSettlementFactor,
   listedCostToCredits,
   type ModelOptionTokenBased,
   upstreamCostToCredits,
@@ -249,12 +249,15 @@ export function producedImageFile(
 /** Estimated charge of a step cut off before the provider reported usage. */
 export interface CutOffStepEstimate {
   credits: number;
-  /** Raw USD cost behind `credits` (listed or flat tariff; 0 for flat-plan Gab). */
+  /** Provider price of what `credits` covers, before the markup. */
+  chargedUsd: number;
+  /** Likeliest provider cost (listed or flat tariff; 0 for flat-plan Gab). */
   estimatedUsd: number;
   /** Text estimate + the estimated image tokens. */
   completionTokens: number;
   /** IMAGE part of completionTokens. */
   imageOutputTokens: number;
+  requestStartedAt?: number;
 }
 
 interface OpenRouterFallbackPrice {
@@ -276,7 +279,7 @@ function tokenCostUsd(model: UpstreamBilledModel, step: StepTokens): number {
       step.hourWriteTokens ?? 0,
       step.requestStartedAt,
       step.promptCountKnown,
-    ) * getProviderSettlementFactor(model.apiProvider)
+    ) * getListedSettlementFactor(model.apiProvider)
   );
 }
 
@@ -321,7 +324,8 @@ function openRouterFallbackPrice(
  * no usage arrives, so the prompt (cut-off-prompt.ts) and the streamed text
  * are estimated. `credits` is the low end, with the cache discount and at the
  * listed price, never above `estimatedUsd` x markup; `estimatedUsd` is the
- * likeliest provider cost and goes to the books. Images the step already
+ * likeliest provider cost and goes to the books. `credits` also caps a
+ * provider receipt (chargeCutOffStep). Images the step already
  * delivered never show up in the text, so each adds the model's estimated
  * image tokens, priced at its imageOutputTokenCost (models without one fall
  * back to the output rate).
@@ -372,9 +376,70 @@ export function estimateCutOffStepCost(
       typeof modelConfig.creditCost === "number"
         ? calculateCreditCost(modelConfig, 0, 0)
         : listedCostToCredits(chargedUsd, modelConfig),
+    chargedUsd,
     estimatedUsd,
     completionTokens,
     imageOutputTokens,
+    requestStartedAt,
+  };
+}
+
+/** What a provider's own record says about a request that was cut off. */
+export interface CutOffReceipt {
+  costUsd: number;
+  nativePromptTokens: number | null;
+  nativeCompletionTokens: number | null;
+  nativeCachedTokens?: number | null;
+}
+
+/**
+ * What the person pays for a request that was cut off, and what we carry.
+ * One rule for chat, sub-agents and /v1: the provider's receipt, but never
+ * more than the measured prompt plus the text streamed until the stop costs
+ * at the normal price. The prompt is the receipt's own count where it has one
+ * (OpenRouter), else the low end of cut-off-prompt.ts. A provider can bill a
+ * stopped request without its cache discount or go on generating; that
+ * difference is ours, stays in the booked cost and is counted
+ * (`cutOffCarriedUsd`, margin guard).
+ */
+export function chargeCutOffStep(
+  modelConfig: ChatModelOption,
+  estimate: CutOffStepEstimate,
+  receipt: CutOffReceipt | null,
+): { credits: number; carriedUsd: number } {
+  if (typeof modelConfig.creditCost === "number") {
+    return { credits: estimate.credits, carriedUsd: 0 };
+  }
+  if (receipt === null) {
+    return {
+      credits: estimate.credits,
+      carriedUsd: Math.max(0, estimate.estimatedUsd - estimate.chargedUsd),
+    };
+  }
+  const promptTokens = receipt.nativePromptTokens ?? 0;
+  const capUsd =
+    promptTokens > 0
+      ? tokenCostUsd(modelConfig, {
+          inputTokens: promptTokens,
+          cachedInputTokens: Math.min(
+            promptTokens,
+            receipt.nativeCachedTokens ?? promptTokens,
+          ),
+          cacheWriteTokens: 0,
+          outputTokens: Math.min(
+            receipt.nativeCompletionTokens ?? estimate.completionTokens,
+            estimate.completionTokens,
+          ),
+          imageOutputTokens: estimate.imageOutputTokens,
+          requestStartedAt: estimate.requestStartedAt,
+        })
+      : estimate.chargedUsd;
+  return {
+    credits: Math.min(
+      upstreamCostToCredits(receipt.costUsd, modelConfig),
+      listedCostToCredits(capUsd, modelConfig),
+    ),
+    carriedUsd: Math.max(0, receipt.costUsd - capUsd),
   };
 }
 

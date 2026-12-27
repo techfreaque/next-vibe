@@ -178,7 +178,7 @@ export function sumOpenUncensoredAttempts(
         (startedAt !== undefined && endedAt < startedAt) ||
         billingBasis === "no-charge-evidence" ||
         (billingBasis !== "reported-cost" &&
-          (usd <= 0 || multiplier === undefined || multiplier <= 1))
+          (usd <= 0 || multiplier === undefined || multiplier < 1))
       ) {
         totals.missingEvidence ||= inWindow;
         continue;

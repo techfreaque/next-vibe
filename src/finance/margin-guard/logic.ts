@@ -222,6 +222,20 @@ export function formatAtCost(model: ModelWindowTotals): string | null {
   return `At cost by design (provider-billed refusals, Max 2026-12-13) ${model.modelId} (${model.apiProvider}): cash $${(usd * model.costCashFactor).toFixed(2)} vs net revenue $${(credits * PAID_NET_CASH_PER_CREDIT_USD).toFixed(2)}, ${model.atCostJobs ?? 0} jobs`;
 }
 
+export interface CutOffCarriedTotals {
+  apiProvider: string;
+  answers: number;
+  carriedUsd: number;
+  /** Rows priced by the provider's own receipt; the rest are our estimates. */
+  receiptAnswers: number;
+  receiptCarriedUsd: number;
+}
+
+/** One line per provider: cost of stopped answers people were not charged for. */
+export function formatCutOffCarried(totals: CutOffCarriedTotals): string {
+  return `Stopped answers ${totals.apiProvider}: carried $${totals.carriedUsd.toFixed(4)} across ${totals.answers} answers (provider receipts: $${totals.receiptCarriedUsd.toFixed(4)} across ${totals.receiptAnswers})`;
+}
+
 /** Use tracked costs as additional evidence when they exceed ledger plus absorbed. */
 export function reconcileProvider(
   provider: ProviderWindowTotals,

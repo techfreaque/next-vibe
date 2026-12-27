@@ -519,9 +519,10 @@ export function estimateCompletionTokens(chars: number): number {
 /**
  * Output tokens a person pays for when the provider reported none. Plain
  * Latin answers run at a prod median of 4.22 chars per token and every other
- * script below that, so 5 stays under the real count.
+ * script below that. The longest-worded answers measured reach 5.4, so 6
+ * stays under the real count.
  */
-const CHARGED_CHARS_PER_OUTPUT_TOKEN = 5;
+const CHARGED_CHARS_PER_OUTPUT_TOKEN = 6;
 
 export function chargedOutputTokens(chars: number): number {
   return chars > 0 ? Math.floor(chars / CHARGED_CHARS_PER_OUTPUT_TOKEN) : 0;

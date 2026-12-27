@@ -5,7 +5,9 @@
  * Two numbers come out, on purpose: what the person pays for and what we book
  * as our own cost. The person never pays more than the finished request would
  * have cost, so uncertainty goes to our side; the books keep the likeliest
- * amount.
+ * amount. The person's number also caps a receipt: NanoGPT bills a stopped
+ * request without the cache discount a finished one gets (prod 2026-12-27:
+ * 21 of 22 stops had none, 299 of 399 finished requests had one).
  */
 
 import type { ChatMessage } from "../../../chat/db";
@@ -26,7 +28,7 @@ interface PromptTokens {
 }
 
 export interface CutOffPrompt {
-  /** Billed to the person. */
+  /** The most the person pays for. */
   charge: PromptTokens;
   /** Booked as our provider cost. */
   cost: PromptTokens;
@@ -34,11 +36,14 @@ export interface CutOffPrompt {
 
 /**
  * Provider count per estimated token, finished prod requests 2026-12-22..27:
- * the lowest 1-5% sit at 0.52-0.75 depending on the provider, the median at
- * 0.76-0.84.
+ * the lowest 1% sit at 0.52, the median at 0.76-0.84.
  */
-const LOW_COUNT_PER_ESTIMATE = 0.6;
+const LOW_COUNT_PER_ESTIMATE = 0.5;
 const TYPICAL_COUNT_PER_ESTIMATE = 0.8;
+
+function lowCount(estimate: number): number {
+  return Math.floor(estimate * LOW_COUNT_PER_ESTIMATE);
+}
 
 export function cutOffPrompt(
   estimate: number,
@@ -47,8 +52,8 @@ export function cutOffPrompt(
   if (!measured || measured.inputTokens <= 0 || measured.estimate <= 0) {
     return {
       charge: {
-        inputTokens: Math.floor(estimate * LOW_COUNT_PER_ESTIMATE),
-        cachedInputTokens: 0,
+        inputTokens: lowCount(estimate),
+        cachedInputTokens: lowCount(estimate),
       },
       cost: {
         inputTokens: Math.ceil(estimate * TYPICAL_COUNT_PER_ESTIMATE),
@@ -56,6 +61,14 @@ export function cutOffPrompt(
       },
     };
   }
+  // Priced as if the finished request had come from the cache as a whole:
+  // another branch or step may have cached the added part too. Checked on
+  // 3,059 finished prod requests: never above what they really cost.
+  const chargedTokens =
+    Math.round(
+      (Math.min(estimate, measured.estimate) * measured.inputTokens) /
+        measured.estimate,
+    ) + lowCount(Math.max(0, estimate - measured.estimate));
   // The earlier request calibrates our estimate for this very chat, so what
   // was added since (or removed by a compaction) scales with it.
   const inputTokens = Math.round(
@@ -63,9 +76,8 @@ export function cutOffPrompt(
   );
   return {
     charge: {
-      inputTokens,
-      // Everything the provider has already seen may come from its cache.
-      cachedInputTokens: Math.min(measured.inputTokens, inputTokens),
+      inputTokens: Math.min(chargedTokens, inputTokens),
+      cachedInputTokens: Math.min(chargedTokens, inputTokens),
     },
     cost: {
       inputTokens,

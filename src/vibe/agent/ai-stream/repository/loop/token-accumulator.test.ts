@@ -31,6 +31,7 @@ import {
   getChatModelById,
 } from "../../models";
 import {
+  chargeCutOffStep,
   estimateCutOffStepCost,
   producedImageFile,
   readCacheUsage,
@@ -1174,7 +1175,7 @@ describe("image output tokens", () => {
     );
     expect(estimate.credits).toBe(
       upstreamCostToCredits(
-        (1_000 * 1.5 + 140 * 7.5 + DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS * 30) /
+        (1_000 * 1.5 + 116 * 7.5 + DEFAULT_ESTIMATED_IMAGE_OUTPUT_TOKENS * 30) /
           1_000_000,
         ApiProvider.OPENROUTER,
       ),
@@ -1196,11 +1197,84 @@ describe("image output tokens", () => {
   it("cut-off step charges and books the listed price", () => {
     const estimate = estimateCutOffStepCost(imageModel(), PROMPT, 700, 0);
     expect(estimate).toMatchObject({
-      credits: upstreamCostToCredits(0.00255, ApiProvider.OPENROUTER),
+      credits: upstreamCostToCredits(0.00237, ApiProvider.OPENROUTER),
       estimatedUsd: expect.closeTo(0.003, 9),
       completionTokens: 200,
       imageOutputTokens: 0,
     });
+  });
+});
+
+describe("chargeCutOffStep", () => {
+  const model = pricedModel();
+  // 10,000 cached tokens and 600 chars streamed: $0.001 + 100 x $10/M.
+  const estimate = estimateCutOffStepCost(
+    model,
+    {
+      charge: { inputTokens: 10_000, cachedInputTokens: 10_000 },
+      cost: { inputTokens: 12_000, cachedInputTokens: 8_000 },
+    },
+    600,
+    0,
+  );
+  const priced = (usd: number): number =>
+    upstreamCostToCredits(usd, ApiProvider.OPENROUTER);
+  const noCounts = { nativePromptTokens: null, nativeCompletionTokens: null };
+
+  it("passes a receipt below the cap on unchanged", () => {
+    expect(
+      chargeCutOffStep(model, estimate, { costUsd: 0.0015, ...noCounts }),
+    ).toEqual({ credits: priced(0.0015), carriedUsd: 0 });
+  });
+
+  it("carries what a provider bills without the cache discount or generates past the stop", () => {
+    const charge = chargeCutOffStep(model, estimate, {
+      costUsd: 0.03,
+      ...noCounts,
+    });
+    expect(charge.credits).toBeCloseTo(priced(0.002), 6);
+    expect(charge.carriedUsd).toBeCloseTo(0.028, 9);
+  });
+
+  it("takes the prompt from a receipt that counts it, and only the streamed text", () => {
+    // 4,000 fresh + 6,000 cached prompt tokens = $0.0086. 5,000 tokens were
+    // billed, 600 chars were streamed: at most 172 of them are charged.
+    const charge = chargeCutOffStep(model, estimate, {
+      costUsd: 0.0586,
+      nativePromptTokens: 10_000,
+      nativeCachedTokens: 6_000,
+      nativeCompletionTokens: 5_000,
+    });
+    expect(charge.credits).toBeCloseTo(priced(0.0086 + 0.00172), 6);
+    expect(charge.carriedUsd).toBeCloseTo(0.05 - 0.00172, 9);
+  });
+
+  it("charges a clean receipt with its own counts in full", () => {
+    expect(
+      chargeCutOffStep(model, estimate, {
+        costUsd: 0.0096,
+        nativePromptTokens: 10_000,
+        nativeCachedTokens: 6_000,
+        nativeCompletionTokens: 100,
+      }),
+    ).toEqual({ credits: priced(0.0096), carriedUsd: 0 });
+  });
+
+  it("counts what an estimate leaves to us", () => {
+    const charge = chargeCutOffStep(model, estimate, null);
+    expect(charge.credits).toBe(estimate.credits);
+    expect(charge.carriedUsd).toBeCloseTo(
+      estimate.estimatedUsd - estimate.chargedUsd,
+      9,
+    );
+    expect(charge.carriedUsd).toBeGreaterThan(0);
+  });
+
+  it("never touches a flat price", () => {
+    const flat = getChatModelById(ChatModelId.GAB_AI_ARYA);
+    expect(
+      chargeCutOffStep(flat, estimate, { costUsd: 9, ...noCounts }),
+    ).toEqual({ credits: estimate.credits, carriedUsd: 0 });
   });
 });
 

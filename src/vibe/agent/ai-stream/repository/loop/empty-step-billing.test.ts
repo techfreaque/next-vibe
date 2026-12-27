@@ -1820,16 +1820,51 @@ describe("cut-off step on abort", () => {
   it("a late receipt is the only charge, and the stop never waits for it", async () => {
     const { loop, billed, charges, lookupCalls } = await stopMidText(
       routeOf(ApiProvider.OPENROUTER),
-      { lookups: [unavailable("stats-not-ready"), receipt(0.002)] },
+      { lookups: [unavailable("stats-not-ready"), receipt(0.0008)] },
     );
     await Bun.sleep(0);
     expect(lookupCalls()).toBe(2);
     expect(charges()).toBe(1);
     expect(billed()).toBeCloseTo(
-      upstreamCostToCredits(0.002, loop.p.modelConfig),
+      upstreamCostToCredits(0.0008, loop.p.modelConfig),
       9,
     );
   });
+
+  it.each([
+    { kind: "chat", headless: false },
+    { kind: "sub-agent", headless: true },
+  ])(
+    "a stopped $kind step pays no more than its measured prompt and text, the books keep the receipt",
+    async ({ headless }) => {
+      const { loop, ctx, billed } = await stopMidText(
+        routeOf(ApiProvider.NANO_GPT),
+        { measured: true, headless, lookups: [receipt(0.5)] },
+      );
+      const finishedUsd = calculateTokenCostUsd(
+        loop.p.modelConfig,
+        8_800,
+        200,
+        8_800,
+      );
+      expect(billed()).toBeGreaterThan(0);
+      expect(billed()).toBeLessThanOrEqual(
+        listedCostToCredits(finishedUsd, loop.p.modelConfig),
+      );
+      const charge = spyOn(
+        ctx.dbWriter,
+        "deductAndEmitCredits",
+      ).mock.calls.at(-1)?.[0];
+      const booked =
+        charge?.type === "model" ? charge.upstreamCost : undefined;
+      expect(booked).toMatchObject({
+        upstreamCostUsd: 0.5,
+        fallbackCostUsd: 0,
+        billingBasis: "upstream_cost",
+      });
+      expect(booked?.cutOffCarriedUsd).toBeGreaterThan(0.5 - finishedUsd);
+    },
+  );
 
   it("a receipt that never appears is billed once, by estimate", async () => {
     const { billed, charges } = await stopMidText(
@@ -1857,12 +1892,13 @@ describe("cut-off step on abort", () => {
           lookups: [unavailable("provider-has-no-cost-lookup")],
         },
       );
-      // 8,000 counted for 10,000 estimated: 11,000 estimated are 8,800.
+      // 8,000 counted for 10,000 estimated: 11,000 estimated are 8,800. All of
+      // it may have come from the cache.
       const finishedUsd = calculateTokenCostUsd(
         loop.p.modelConfig,
         8_800,
         200,
-        8_000,
+        8_800,
       );
       const bookedUsd = calculateTokenCostUsd(
         loop.p.modelConfig,
@@ -1874,7 +1910,7 @@ describe("cut-off step on abort", () => {
         listedCostToCredits(finishedUsd, loop.p.modelConfig),
       );
       expect(billed()).toBeGreaterThan(
-        listedCostToCredits(finishedUsd * 0.7, loop.p.modelConfig),
+        listedCostToCredits(finishedUsd * 0.6, loop.p.modelConfig),
       );
       const cutCharge = spyOn(
         ctx.dbWriter,
