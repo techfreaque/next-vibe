@@ -131,7 +131,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/cortex/cortex-ai.test.ts",
       "src/vibe/agent/run-code/run-code.test.ts",
       "src/vibe/agent/skills/skill.test.ts",
-      "src/vibe/agent/usage-meter/usage-meter.test.ts",
       "src/vibe/agent/video-generation/providers/openrouter.test.ts",
       "src/vibe/agent/video-generation/reference-duration.test.ts",
       "src/vibe/realtime/server/connector.test.ts",

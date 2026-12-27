@@ -161,6 +161,10 @@ async function withOfflineStreamReplay(
   const desktop = await import("../desktop/shared/repository");
   const replayMode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
   const instanceMode = coreEnv.NEXT_PUBLIC_VIBE_MODE;
+  const { agentEnv } = await import("../env");
+  const previousRouterKey = agentEnv.OPENROUTER_API_KEY;
+  // The SDK validates credentials before it reads the recording.
+  agentEnv.OPENROUTER_API_KEY = "local-replay-fixture";
   process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
   const adapter = spyOn(pubsub, "getPubSubAdapter").mockReturnValue(broadcast);
   const inputIndex = spyOn(
@@ -188,6 +192,7 @@ async function withOfflineStreamReplay(
     replyIndex.mockRestore();
     monitors.mockRestore();
     outsideReplay.mockRestore();
+    agentEnv.OPENROUTER_API_KEY = previousRouterKey;
     coreEnv.NEXT_PUBLIC_VIBE_MODE = instanceMode;
     if (replayMode === undefined) {
       delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
