@@ -188,7 +188,7 @@ function buildPromptLimitDetail(
     maxEditChars !== undefined && maxEditChars !== maxChars
       ? ` (${String(maxEditChars)} when editing with \`inputMediaUrl\`)`
       : "";
-  return `Keep the prompt within ${String(maxChars)} characters${edit}; condense longer descriptions while preserving essential details.`;
+  return `Prompt limit: ${String(maxChars)} characters${edit}.`;
 }
 
 /** Format a catalog credit estimate compactly for prompt guidance. */
@@ -534,7 +534,9 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
   priority: 75,
   build: async (params) => {
     const mc = params.mediaCapabilities;
-    const nativeOutputs = mc?.nativeOutputs.filter((output) => output !== "text");
+    const nativeOutputs = mc?.nativeOutputs.filter(
+      (output) => output !== "text",
+    );
     const nativeMediaPrompt = nativeOutputs?.length
       ? `Generate requested media directly in your response. Native output formats: ${nativeOutputs.join(", ")}.`
       : null;
@@ -549,7 +551,8 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       const { skillId } = parseSkillId(params.skillId);
       if (
         DEFAULT_SKILLS.some(
-          (skill) => skill.id === skillId && skill.category === SkillCategory.CODING,
+          (skill) =>
+            skill.id === skillId && skill.category === SkillCategory.CODING,
         )
       ) {
         return nativeMediaPrompt;
@@ -582,15 +585,14 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 "per image",
                 params.headless,
               ),
-              'When calling the tool, send `{"prompt":"a description of the image"}` in `input`.',
               buildPromptLimitDetail(
                 mc.imageGenPromptLimit?.maxChars,
                 mc.imageGenPromptLimit?.maxEditChars,
               ),
               mc.imageGenReference && !mc.imageGenReference.accepted
                 ? ""
-                : "To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, a direct HTTP(S) image file URL (not a web page link; if you only have a web page, find the direct image URL or ask the user to upload it), or a storage or Cortex upload path. Always copy the full link or path verbatim into `inputMediaUrl` (a bare file name is not a link; if no image link is available, ask the user to upload or share it).",
-              "Image editing accepts one reference file. For a true edit that blends multiple images and requires an uncensored model, say that uncensored multi-image editing is unavailable. A layout of the originals is a different result. Offer it when helpful and get the user's agreement before substituting it.",
+                : "For edits, set `inputMediaUrl` to the source image.",
+              "Edits take one reference. For uncensored multi-image edits, explain the limit and ask before substituting a layout.",
             ]
               .filter(Boolean)
               .join(" "),
@@ -640,7 +642,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.videoGenModelName,
                 mc.videoGenCapabilities,
               ),
-              'The video model runs exactly as named and is never swapped for another: a start or end frame on a model that cannot take it is rejected before any charge. The `model` parameter in tool-help lists what each model takes. For `frameReferences`, always copy the full image, video, or audio URL, chat attachment path, or Cortex path verbatim into `url` (a bare file name is not a link; if no link is available, ask the user to upload or share it), and set `role` to `"first"`, `"last"`, or `"reference"`.',
+              "Check supported `frameReferences` roles (`first`, `last`, `reference`) for the selected model in tool-help. Ask before changing models.",
               buildVideoCapabilityDetail(mc.videoGenCapabilities),
               buildPromptLimitDetail(mc.videoGenPromptLimit),
             ]
@@ -650,80 +652,56 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
         ].filter((line): line is string => line !== null)
       : [];
 
-    const inputTools: Array<[toolAlias: string, line: string]> = [
+    const inputTools: Array<[toolAlias: string, guidance: string]> = [
       [
         DESCRIBE_IMAGE_ALIAS,
-        `- \`${DESCRIBE_IMAGE_ALIAS}\` takes \`{"fileUrl":"<image address>"}\` in \`input\`. Use \`context\` for what to inspect. This tool uses the session's configured vision model. Copy the exact attachment path or direct HTTP(S) image URL. If you have only a web page link, find the actual image URL or ask for an upload. For a PDF attachment, use its extracted text in the conversation. To inspect its layout or a scan, ask for a page image.`,
+        "Inspect an image using the configured vision model. Use `context` to focus the inspection. For PDFs, use extracted text or ask for a page image.",
       ],
-      [
-        DESCRIBE_VIDEO_ALIAS,
-        `- \`${DESCRIBE_VIDEO_ALIAS}\` watches a video file and describes what happens in it. Send \`{"fileUrl":"<exact attachment path, Cortex file path, videoUrl, or direct HTTP(S) video URL>"}\` in \`input\` (optional \`context\` for what to look for). Always copy the full link or path verbatim into \`fileUrl\` (a bare file name is not a link). Pass a direct video file URL, not a web page link: if you have only a web page, find the direct video URL or ask the user to upload it.`,
-      ],
+      [DESCRIBE_VIDEO_ALIAS, "Inspect a video file using `fileUrl`."],
       [
         DESCRIBE_AUDIO_ALIAS,
-        `- \`${DESCRIBE_AUDIO_ALIAS}\` listens to an audio file and reports what is heard plus sound problems (muffled, clipping, noise, artifacts). Send \`{"fileUrl":"<exact attachment path, Cortex file path, audioUrl, or direct HTTP(S) audio URL>"}\` in \`input\` (optional \`context\` for what to listen for). Always copy the full link or path verbatim into \`fileUrl\` (a bare file name is not a link; if no audio link is available, ask the user to upload or share it). Check text-to-speech clips with it before joining them.`,
+        "Inspect audio and check speech clips before joining them. Pass the file in `fileUrl`.",
       ],
       [
         TEXT_TO_SPEECH_ALIAS,
-        `- \`${TEXT_TO_SPEECH_ALIAS}\` converts text to spoken audio. Send \`{"text":"what to say"}\` in \`input\`, plus optional \`"customVoiceId":"<id>"\` to speak in one of the user's cloned voices.`,
+        "Speak text using the configured voice or a selected `customVoiceId`.",
       ],
       [
         VOICE_UPLOAD_ALIAS,
-        `- \`${VOICE_UPLOAD_ALIAS}\` clones a voice from an audio attachment or Cortex file (5 to 90 seconds, MP3/WAV/M4A/OGG/WebM/FLAC, up to 10 MB). Send \`{"name":"Voice name","fileUrl":"<exact attachment or Cortex path>"}\` in \`input\` (optional \`"transcript"\`). Returns \`customVoiceId\` to pass straight to \`${TEXT_TO_SPEECH_ALIAS}\` in the same turn. If the user has not confirmed voice-cloning consent yet, the tool shows a one-click consent card in the chat and returns \`consentRequired: true\`; tell the user to click it to finish cloning, and never try to accept consent yourself.`,
+        "Clone a voice from a sample. If consent is required, ask the user to accept the consent card before continuing.",
       ],
-      [
-        UPSCALE_IMAGE_ALIAS,
-        `- \`${UPSCALE_IMAGE_ALIAS}\` upscales an image 2x or 4x without changing it, or to an exact size. Send \`{"inputMediaUrl":"<exact imageUrl or image URL>","scale":2}\` in \`input\`, or \`"targetWidth":1080,"targetHeight":1920\` instead of \`scale\` (optional \`"format":"webp"\`). Image edits (an inputMediaUrl on generate_image) come back at about 1 megapixel; use this for a bigger exact size.`,
-      ],
-      [
-        IMAGE_CROP_ALIAS,
-        `- \`${IMAGE_CROP_ALIAS}\` crops and resizes an image without AI (free). Send \`{"inputMediaUrl":"<exact imageUrl>","aspectRatio":"9:16"}\` in \`input\`; optional \`x\`, \`y\`, \`cropWidth\`, \`cropHeight\` (a box in source pixels), \`targetWidth\`, \`targetHeight\`, \`fit\` ("crop" | "pad" | "stretch").`,
-      ],
+      [UPSCALE_IMAGE_ALIAS, "Upscale or resize an image."],
+      [IMAGE_CROP_ALIAS, "Crop or resize an image."],
       [
         IMAGE_CONCAT_ALIAS,
-        `- \`${IMAGE_CONCAT_ALIAS}\` combines 2-12 of the user's images into one layout, side by side, stacked or as a grid (free, no AI). Use it when the user asks to place existing images together. Send \`{"imageUrls":["<exact attachment path or imageUrl 1>","<exact attachment path or imageUrl 2>"],"layout":"horizontal"}\` in \`input\` ("vertical", "grid"; optional \`gap\`, \`background\`). A layout can also be passed as a single reference if the user agrees to that workaround.`,
+        "Arrange existing images side by side, stacked, or in a grid.",
       ],
-      [
-        SOUND_EFFECT_ALIAS,
-        `- \`${SOUND_EFFECT_ALIAS}\` makes a short sound effect (rain, footsteps, an explosion, a UI click), not music or speech. Send \`{"prompt":"what it sounds like","durationSeconds":5}\` in \`input\`.`,
-      ],
-      [
-        AUDIO_CONCAT_ALIAS,
-        `- \`${AUDIO_CONCAT_ALIAS}\` joins 2-50 of the user's MP3 clips into one file, in order (free). Send \`{"audioUrls":["<exact audioUrl 1>","<exact audioUrl 2>"]}\` in \`input\`. Use it after splitting a long text-to-speech job into parts.`,
-      ],
+      [SOUND_EFFECT_ALIAS, "Create a short sound effect."],
+      [AUDIO_CONCAT_ALIAS, "Join MP3 clips in order."],
       [
         AUDIO_TRIM_ALIAS,
-        `- \`${AUDIO_TRIM_ALIAS}\` cuts one of the user's audio files (or a video's sound track) to a time range (free, no AI). Send \`{"inputAudioUrl":"<exact audioUrl>","startMs":12500,"endMs":95000}\` in \`input\` (either bound is optional; omit both with format mp3 or m4a for the whole track; AAC/MP3 keep their codec by stream copy, accurate to ~25 ms; \`"reencode":true\` cuts to the exact millisecond; \`"format":"mp3"\` before ${AUDIO_CONCAT_ALIAS}).`,
+        "Trim or convert audio. Convert to MP3 for concatenation.",
       ],
       [
         IMAGE_AUDIO_VIDEO_ALIAS,
-        `- \`${IMAGE_AUDIO_VIDEO_ALIAS}\` turns one image plus one audio file into an MP4 (the image stays on screen for the whole audio; no video model, free). Send \`{"imageUrl":"<exact imageUrl>","audioUrl":"<exact audioUrl>"}\` in \`input\`.`,
+        "Make a video that displays one image for the audio duration.",
       ],
       [
         VIDEO_FRAME_ALIAS,
-        `- \`${VIDEO_FRAME_ALIAS}\` saves one frame of the user's video as an image (free, no AI). Send \`{"videoUrl":"<exact videoUrl>"}\` in \`input\` for the last frame, \`"position":"first"\` for the first, or \`"timestamp":"0:14.9"\` for that moment. To continue a clip, pass the returned imageUrl to generate_video as \`frameReferences: [{"url":"<imageUrl>","role":"first"}]\`.`,
+        "Extract a frame. Use its returned image URL as the `first` frame to continue the clip.",
       ],
       [
         VIDEO_AUDIO_EXTRACT_ALIAS,
-        `- \`${VIDEO_AUDIO_EXTRACT_ALIAS}\` saves the sound track of the user's video as an audio file (free, no AI). Send \`{"inputVideoUrl":"<exact videoUrl>"}\` in \`input\`; AAC/MP3 tracks are copied without quality loss, others become AAC .m4a. Add \`"format":"mp3"\` when the audio goes into ${AUDIO_CONCAT_ALIAS}.`,
+        "Extract the audio track. Request MP3 for concatenation.",
       ],
-      [
-        VIDEO_CONCAT_ALIAS,
-        `- \`${VIDEO_CONCAT_ALIAS}\` joins 2-20 of the user's video clips into one MP4, in order (free). Send \`{"videoUrls":["<exact videoUrl 1>","<exact videoUrl 2>"]}\` in \`input\`; optional \`transition\` ("none" | "crossfade" | "fadeToBlack") and \`transitionDuration\` (0.1-5 s, default 0.5).`,
-      ],
-      [
-        VIDEO_TRIM_ALIAS,
-        `- \`${VIDEO_TRIM_ALIAS}\` cuts a video at millisecond precision (free, no AI). Send \`{"inputVideoUrl":"<exact videoUrl>","startMs":1250,"endMs":4500}\` in \`input\` (either bound is optional; re-encodes frame-accurately unless both cuts land on exact keyframes).`,
-      ],
-      [
-        VIDEO_AUDIO_MUX_ALIAS,
-        `- \`${VIDEO_AUDIO_MUX_ALIAS}\` combines one of the user's videos with an audio track into an MP4 (H.264 + AAC, free, no AI). Send \`{"inputVideoUrl":"<exact videoUrl>","audioUrl":"<exact audioUrl>"}\` in \`input\`; optional \`audioMode\` ("replace" | "mix"), \`audioVolume\` (0-4), \`videoAudioVolume\` (0-4), \`audioFit\` ("trim" | "loop").`,
-      ],
+      [VIDEO_CONCAT_ALIAS, "Join video clips with optional transitions."],
+      [VIDEO_TRIM_ALIAS, "Trim a video to a time range."],
+      [VIDEO_AUDIO_MUX_ALIAS, "Mix or replace a video’s audio."],
     ];
 
     const inputLines = inputTools
       .filter(([toolAlias]) => mayCall(toolAlias))
-      .map(([, line]) => line);
+      .map(([alias, guidance]) => `- \`${alias}\`: ${guidance}`);
     const allLines = [...genLines, ...inputLines];
     if (allLines.length === 0) {
       return null;
@@ -731,11 +709,9 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
     return `## Media tools (use \`tool-help\` for schema before calling)
 ${allLines.join("\n")}
 
-Use the session's configured models and voice by default. When the user explicitly asks for a specific model or voice, use an override only if that tool's schema includes the field.
+Use configured models and voices unless the user requests an override supported by the tool. For media inputs, copy the exact direct HTTP(S) file URL, chat attachment path, or Cortex path verbatim. If it is unavailable, find the direct file or ask for it.
 
-When sharing a generated file, copy the tool result's \`markdownLink\` verbatim. If the result only includes a URL, copy it in full, including the \`/files/\` segment of any storage path.
-
-A link never creates a file. For each new or changed image, video or sound, call its tool first, also when an earlier one in this chat looks similar. Link only to files that a tool result or a message in this chat already names. Without such a file, say in words what is missing and write no link.`;
+Create or edit media with the relevant tool. Share its \`markdownLink\` verbatim, or the full returned URL including \`/files/\`. Only link to files already supplied or returned by a tool.`;
   },
 };
 

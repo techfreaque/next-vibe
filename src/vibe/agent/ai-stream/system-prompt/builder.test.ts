@@ -94,32 +94,19 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain(
       "For a chat attachment, use the attachment in the conversation.",
     );
-    expect(systemPrompt).toContain('{"prompt":"a description of the image"}');
     expect(systemPrompt).toContain(
-      "Keep the prompt within 1500 characters (32000 when editing with `inputMediaUrl`); condense longer descriptions while preserving essential details.",
+      "Prompt limit: 1500 characters (32000 when editing with `inputMediaUrl`).",
     );
-    expect(systemPrompt).toContain(
-      "set `inputMediaUrl` to its exact returned `imageUrl`",
-    );
-    expect(systemPrompt).toContain(
-      "uncensored multi-image editing is unavailable",
-    );
-    expect(systemPrompt).toContain(
-      "Use it when the user asks to place existing images together",
-    );
+    expect(systemPrompt).toContain("For edits, set `inputMediaUrl`");
+    expect(systemPrompt).toContain("ask before substituting a layout");
+    expect(systemPrompt).toContain("Arrange existing images side by side");
     expect(systemPrompt).toContain('{"prompt":"a description of the video"}');
-    expect(systemPrompt).toContain('{"fileUrl":"<image address>"}');
     expect(systemPrompt).toContain(
-      "Use `context` for what to inspect. This tool uses the session's configured vision model.",
+      "Inspect an image using the configured vision model.",
     );
-    expect(systemPrompt).toContain(
-      "only if that tool's schema includes the field",
-    );
-    expect(systemPrompt).toContain(
-      "Copy the exact attachment path or direct HTTP(S) image URL",
-    );
+    expect(systemPrompt).toContain("Use `context` to focus the inspection");
     expect(systemPrompt).toContain("`text-to-speech`");
-    expect(systemPrompt).toContain('{"text":"what to say"}');
+    expect(systemPrompt).toContain("Speak text using the configured voice");
     expect(systemPrompt).not.toContain("transcribe_audio");
     expect(trailingSystemMessage).toContain("rename-thread");
   });
@@ -154,10 +141,10 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain("(flux-2-pro, qwen-edit)");
     expect(systemPrompt).toContain("before calling the tool");
     expect(systemPrompt.indexOf("takes no reference image")).toBeLessThan(
-      systemPrompt.indexOf('{"prompt":"a description of the image"}'),
+      systemPrompt.indexOf("ask before substituting a layout"),
     );
     // Never "To edit an image, set inputMediaUrl" next to that (pX4qwO0C).
-    expect(systemPrompt).not.toContain("To edit an image, set `inputMediaUrl`");
+    expect(systemPrompt).not.toContain("For edits, set `inputMediaUrl`");
 
     const { systemPrompt: accepting } = await buildSystemPrompt({
       ...params,
@@ -167,7 +154,7 @@ describe("system prompt tool availability", () => {
       },
     });
     expect(accepting).not.toContain("takes no reference image");
-    expect(accepting).toContain("To edit an image, set `inputMediaUrl`");
+    expect(accepting).toContain("For edits, set `inputMediaUrl`");
   });
 
   it("says up front when the configured video model requires a start image", async () => {
@@ -463,37 +450,30 @@ describe("system prompt tool availability", () => {
     );
   });
 
-  it("tells models to copy full verbatim links into describe_audio fileUrl, generate_image inputMediaUrl, and generate_video frameReferences", async () => {
-    const { systemPrompt } = await buildSystemPrompt({
-      ...params,
-      skillId: null,
-      mediaCapabilities: {
-        nativeOutputs: ["text"],
-        imageGenModelName: null,
-        musicGenModelName: null,
-        videoGenModelName: null,
-        videoGenCapabilities: null,
-        imageGenIsSameAsChatModel: false,
-        musicGenIsSameAsChatModel: false,
-        videoGenIsSameAsChatModel: false,
-      },
-      toolExecutionContext: rootlessToolExecutionContext(),
-    });
-    expect(systemPrompt).toContain(
-      "Always copy the full link or path verbatim into `fileUrl` (a bare file name is not a link). Pass a direct video file URL, not a web page link",
+  it("keeps concise media guidance and one shared rule for file references", async () => {
+    const { systemPrompt } = await buildSystemPrompt(params);
+    const media = systemPrompt
+      .split("## Media tools")[1]
+      ?.split("# Formatting Instructions")[0];
+    expect(media).toBeDefined();
+    expect(media?.length).toBeLessThan(3_500);
+    expect(media).toContain(
+      "copy the exact direct HTTP(S) file URL, chat attachment path, or Cortex path verbatim",
     );
-    expect(systemPrompt).toContain(
-      "Always copy the full link or path verbatim into `fileUrl` (a bare file name is not a link",
-    );
-    expect(systemPrompt).toContain(
-      "Always copy the full link or path verbatim into `inputMediaUrl` (a bare file name is not a link",
-    );
-    expect(systemPrompt).toContain(
-      "For `frameReferences`, always copy the full image, video, or audio URL, chat attachment path, or Cortex path verbatim into `url` (a bare file name is not a link",
-    );
-    expect(systemPrompt).toContain(
-      'and set `role` to `"first"`, `"last"`, or `"reference"`',
-    );
+    expect(media).toContain("Check supported `frameReferences` roles");
+    for (const alias of [
+      "describe_audio",
+      "describe_video",
+      "generate_image",
+      "generate_video",
+    ]) {
+      expect(
+        media
+          ?.split("\n")
+          .filter((line) => line.startsWith("- `" + alias + "`")),
+      ).toHaveLength(1);
+    }
+    expect(media).toContain("Share its `markdownLink` verbatim");
   });
 
   it("guides interactive turns to confirm ambiguous expensive generations using catalog prices and omits it when headless", async () => {
