@@ -44,6 +44,7 @@ import { AI_RUN_ALIAS } from "../../run/constants";
 import type { HistoryPreparationTiming } from "../context/history";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
 import { modelDispatchControls } from "../loop/execute-tool-args";
+import { watchOwnLoop } from "./own-loop-stall";
 import type { ReasoningEffort } from "../reasoning-effort";
 import { AbortReason, type StreamAbortError } from "./constants";
 import type {
@@ -914,6 +915,8 @@ export class TurnTiming {
       providerModel?: string;
       /** Time spent in our provider concurrency gate before the send. */
       gateWaitMs?: number;
+      /** Size of the request body we upload. */
+      requestBytes?: number;
     },
   ):
     | {
@@ -953,6 +956,18 @@ export class TurnTiming {
         route.gateWaitMs > 0 && {
           providerGateWaitMs: Math.round(route.gateWaitMs),
         }),
+      ...(route?.requestBytes !== undefined && {
+        requestBytes: route.requestBytes,
+      }),
+    };
+    // Our share of the wait for the first output. Kept only when the loop was
+    // blocked at all.
+    const stopLoopWatch = watchOwnLoop();
+    const recordOwnStall = (): void => {
+      const ownStallMs = stopLoopWatch();
+      if (ownStallMs > 0) {
+        attempt.ownStallMs = ownStallMs;
+      }
     };
     let readWaitMs = 0;
     let longestReadWaitMs = -1;
@@ -984,6 +999,7 @@ export class TurnTiming {
         const bytes = attempt.bodyBytes ?? 0;
         const observed = this.providerWireOutput.get(attempt);
         if (!observed) {
+          recordOwnStall();
           attempt.firstOutputAtMs = receivedAtMs;
           this.providerWireOutput.set(attempt, {
             first: { receivedAtMs, kind },
@@ -1101,6 +1117,7 @@ export class TurnTiming {
       },
       end: (reason, failure) => {
         if (attempt.endedAtMs === undefined) {
+          recordOwnStall();
           attempt.endedAtMs = this.offset();
           attempt.endReason = reason;
           if (failure) {
@@ -1661,6 +1678,8 @@ export class TurnTiming {
           endedAtMs: attempt.endedAtMs,
           endReason: attempt.endReason,
           providerGateWaitMs: attempt.providerGateWaitMs,
+          requestBytes: attempt.requestBytes,
+          ownStallMs: attempt.ownStallMs,
           failure: this.providerFailures.get(attempt),
         })),
       ),
@@ -2338,9 +2357,12 @@ export class TurnTiming {
             attemptIndex,
             minimumMs,
             // Request sent to first answer (or to the stop that ended the
-            // wait), all of it the provider's time. A request that failed
-            // with no answer on its own stays our warning.
-            answered ? elapsedMs : undefined,
+            // wait) is the provider's time, less what our own event loop was
+            // blocked. A request that failed with no answer on its own stays
+            // our warning.
+            answered
+              ? Math.max(0, elapsedMs - (attempt.ownStallMs ?? 0))
+              : undefined,
             attempt.apiProvider ?? provider,
           );
         }
@@ -2508,10 +2530,31 @@ export class TurnTiming {
           completion?.firstOutputMs === undefined
             ? undefined
             : step.startedAtMs + completion.firstOutputMs;
-        const heldOutputMs =
+        const wireToSdkOutputMs =
           singleWire?.first.kind === "text" && sdkFirstOutputAtMs !== undefined
             ? Math.max(0, sdkFirstOutputAtMs - singleWire.first.receivedAtMs)
             : 0;
+        // That text can be the opener of a tool call written as text. The
+        // SDK then gets the call when the model has written all of it: the
+        // argument fragments arriving in between are the model writing, not
+        // text we held back. Prod 2026-12-26 Qrep9CwC: Uncensored LM sent an
+        // 11-character opener, then 171 argument fragments over 17 s at most
+        // 1.3 s apart, and the warning reported 20 s of held output.
+        const argumentsWrittenMs =
+          completion?.finishReason === "tool-calls" &&
+          singleWire?.toolInputTailAtMs !== undefined &&
+          (singleWire.longestGap?.ms ?? 0) < SLOW_PHASE_MS &&
+          sdkFirstOutputAtMs !== undefined
+            ? Math.max(
+                0,
+                Math.min(sdkFirstOutputAtMs, singleWire.lastOutputAtMs) -
+                  singleWire.toolInputTailAtMs,
+              )
+            : 0;
+        const heldOutputMs = Math.max(
+          0,
+          wireToSdkOutputMs - argumentsWrittenMs,
+        );
         // A complete tool call can reach the SDK only after its last
         // argument fragment. Use the first wire fragment for provider wait.
         const vendorFirstOutputMs =
@@ -2522,14 +2565,19 @@ export class TurnTiming {
               )
             : completion?.firstOutputMs === undefined
               ? undefined
-              : completion.firstOutputMs - heldOutputMs;
+              : completion.firstOutputMs - wireToSdkOutputMs;
         consider(
           "provider-first-output",
           vendorFirstOutputMs,
           step.index,
           undefined,
           firstOutputThreshold,
-          vendorFirstOutputMs,
+          vendorFirstOutputMs === undefined
+            ? undefined
+            : Math.max(
+                0,
+                vendorFirstOutputMs - (singleAttempt?.ownStallMs ?? 0),
+              ),
         );
         // Same split for the longest pause: the vendor's share is what the
         // single request's wire showed; the rest is output we held. Prod
@@ -2802,6 +2850,35 @@ export class TurnTiming {
           : undefined,
         timing,
       };
+      // The row keeps only its newest sample. These signals are kept for the
+      // last 20 occurrences, so a group can be judged as a whole: which
+      // route and phase waited, and how much of the wait was ours.
+      const slowStep = timing.steps.find(
+        (step) => step.index === slowStepIndex,
+      );
+      const waitedAttempt =
+        slowAttemptIndex !== undefined
+          ? slowStep?.attempts[slowAttemptIndex]
+          : slowStep?.attempts.length === 1
+            ? slowStep.attempts[0]
+            : undefined;
+      const occurrence = {
+        phase: slowPhase,
+        slowPhaseMs,
+        upstreamMs: slow.upstreamMs ?? null,
+        stepIndex: slowStepIndex ?? null,
+        model,
+        providerModel: waitedAttempt?.providerModel ?? null,
+        firstOutputMs:
+          waitedAttempt?.firstOutputAtMs === undefined
+            ? null
+            : waitedAttempt.firstOutputAtMs - waitedAttempt.sentAtMs,
+        requestBytes: waitedAttempt?.requestBytes ?? null,
+        ownStallMs: waitedAttempt ? (waitedAttempt.ownStallMs ?? 0) : null,
+        gateWaitMs: waitedAttempt?.providerGateWaitMs ?? null,
+        promptTokens: timing.promptEstimate?.tokens ?? null,
+        outputTokens: slowStep?.providerCompletion?.outputTokens ?? null,
+      };
       if (vendor === undefined) {
         logger.warn("[AI Stream] Slow turn phase", {
           model,
@@ -2809,6 +2886,7 @@ export class TurnTiming {
           slowPhase,
           slowCause,
           slowTurnTiming,
+          occurrenceEvidence: occurrence,
         });
       } else {
         logger.warn(`[AI Stream] Slow upstream wait: ${vendor}`, {
@@ -2819,6 +2897,7 @@ export class TurnTiming {
           slowCause,
           upstreamMs: slow.upstreamMs,
           slowTurnTiming,
+          occurrenceEvidence: occurrence,
         });
       }
     }

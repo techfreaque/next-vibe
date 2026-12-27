@@ -294,6 +294,15 @@ export const turnTimingSchema = z.object({
           sentAtMs: ms,
           /** Wait in our provider concurrency gate before sentAtMs (ours). */
           providerGateWaitMs: optionalMs,
+          /** Size of the request body we uploaded. */
+          requestBytes: z
+            .number()
+            .int()
+            .nonnegative()
+            .optional()
+            .catch(undefined),
+          /** Our event loop was blocked this long before the first output. */
+          ownStallMs: tolerantMs,
           headersAtMs: optionalMs,
           httpStatus: z.number().int().optional(),
           firstByteAtMs: optionalMs,
@@ -371,6 +380,10 @@ export const ledgerTurnTimingSchema = z.object({
       endReason: z.string().optional(),
       /** Wait in our provider concurrency gate before sentAtMs (ours). */
       providerGateWaitMs: optionalMs,
+      /** Size of the request body we uploaded. */
+      requestBytes: z.number().int().nonnegative().optional().catch(undefined),
+      /** Our event loop was blocked this long before the first output (ours). */
+      ownStallMs: tolerantMs,
       /** The provider's reason for a refused request, without request text. */
       failure: providerFailureDetailSchema.optional(),
     }),

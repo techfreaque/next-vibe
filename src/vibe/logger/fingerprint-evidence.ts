@@ -253,6 +253,29 @@ const PROMPT_CONTEXT_REFUSAL =
   "[AI Stream] Refused before the provider call: prompt exceeds the model's context window";
 const SLOW_TURN_PHASE = "[AI Stream] Slow turn phase";
 const SLOW_UPSTREAM_WAIT = /^\[AI Stream\] Slow upstream wait: ([\w-]+)$/;
+
+/**
+ * What the user waited for on one provider route. First byte and first output
+ * are the same wait: NanoGPT sends headers with a keep-alive frame after 10 s
+ * and OpenUncensored after 15 s (88,417 requests 12-18..12-27: both peaks at
+ * every model), so which of the two phases crossed the limit depends only on
+ * that frame. A pause mid-answer is likewise seen once in bytes and once in
+ * output events. One wait per route is one group; the exact phase and timings
+ * stay in the stored sample and in the occurrence evidence.
+ */
+function slowProviderWait(phase: string): string {
+  switch (phase) {
+    case "provider-first-byte":
+    case "provider-response-headers":
+    case "provider-first-output":
+      return "first-output";
+    case "provider-body-read":
+    case "provider-output-gap":
+      return "pause-mid-answer";
+    default:
+      return phase;
+  }
+}
 const STREAM_ERROR = "Stream error";
 const MODELSLAB_RETRY_EXHAUSTED =
   "[ModelsLab Image] Generation failed after retry";
@@ -393,7 +416,9 @@ function getEvidence(
       }
       // When the SDK only gives a step-wide wait, a single observed serving
       // model is sufficient. Keep the existing fallback for ambiguous timing.
-      return models.size === 1 ? [phase, ...models] : undefined;
+      return models.size === 1
+        ? [slowProviderWait(phase), ...models]
+        : undefined;
     }
     const bridges = timing.get("attachmentBridgeCalls");
     const bridge: LoggerMetadata = Array.isArray(bridges)

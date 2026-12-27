@@ -163,6 +163,38 @@ it("groups slow replacement waits by the selected serving route", () => {
   expect(fingerprint("chat-two", "served-two", "request-two")).not.toBe(key);
 });
 
+it("groups one wait on a route once, whichever phase crossed the limit", () => {
+  const fingerprint = (slowPhase: string) =>
+    fingerprintFromEvidence(
+      "warn",
+      null,
+      "[AI Stream] Slow upstream wait: nano-gpt",
+      [
+        {
+          slowPhase,
+          slowTurnTiming: {
+            providerAttempts: [
+              {
+                index: 0,
+                apiProvider: "nano-gpt",
+                providerModel: "served-one",
+              },
+            ],
+          },
+        },
+      ],
+    );
+  const firstOutput = fingerprint("provider-first-output");
+  expect(firstOutput).toBeDefined();
+  expect(fingerprint("provider-first-byte")).toBe(firstOutput);
+  expect(fingerprint("provider-response-headers")).toBe(firstOutput);
+  const pause = fingerprint("provider-output-gap");
+  expect(fingerprint("provider-body-read")).toBe(pause);
+  expect(pause).not.toBe(firstOutput);
+  expect(fingerprint("provider-request-failed")).not.toBe(firstOutput);
+  expect(fingerprint("provider-stream")).not.toBe(pause);
+});
+
 it("groups slow image bridges by their serving model across chat models", () => {
   const message = "[AI Stream] Slow upstream wait: nano-gpt";
   const fingerprint = (model: string, bridgeModel: string, phase: string) =>

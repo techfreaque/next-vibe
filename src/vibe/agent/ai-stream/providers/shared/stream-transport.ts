@@ -545,6 +545,7 @@ export function waitForProviderStream(
         apiProvider: servingProvider,
         providerModel,
         gateWaitMs: init[PROVIDER_GATE_WAIT_MS],
+        requestBytes: Buffer.byteLength(init.body),
       });
       if (!attempt) {
         return fetchImpl(input, { ...init, timeout: false });

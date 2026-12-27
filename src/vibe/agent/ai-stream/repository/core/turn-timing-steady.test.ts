@@ -14,6 +14,7 @@ import { SearchProvider } from "../../../web-search/enum";
 import { recordWebSearchTurnTiming } from "../../../web-search/turn-timing-evidence";
 import { ChatModelId } from "../../models";
 import { classifySdkOutputChunk } from "../loop/helpers";
+import { watchOwnLoop } from "./own-loop-stall";
 import {
   expectedOwnMediaToolMs,
   expectedVideoClipMs,
@@ -308,6 +309,10 @@ it("counts a system prompt build that waited on the embedding API, with its stag
         slowPhase: "systemPrompt",
         slowCause: "message-embed-wait",
         upstreamMs: 33_950,
+        occurrenceEvidence: expect.objectContaining({
+          phase: "systemPrompt",
+          upstreamMs: 33_950,
+        }),
         slowTurnTiming: expect.objectContaining({
           slowPhaseMs: 35_007,
           systemPromptStages: {
@@ -2815,6 +2820,143 @@ it("reports which thread preparation stage delayed the turn", () => {
   } finally {
     clock.mockRestore();
   }
+});
+
+it("does not call a tool call written as text held output while its arguments arrive", () => {
+  // Prod 2026-12-26 Qrep9CwCN3rTtskA: an 11-character opener, then 171
+  // argument fragments over 17 s. The SDK got the call 20.3 s after the opener.
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt();
+    now = 9_214;
+    attempt?.headers(200, "req_fixture");
+    now = 19_207;
+    attempt?.observeRead(64, now, "chunk");
+    attempt?.wireOutput("text");
+    attempt?.textHold({
+      reason: "tool-markup-candidate",
+      heldChars: 11,
+      markupKind: "partial-opener",
+    });
+    for (now = 22_550; now < 39_523; now += 1_000) {
+      attempt?.wireOutput("tool-input");
+    }
+    now = 39_523;
+    attempt?.wireOutput("tool-input");
+    attempt?.end("completed");
+    timing.sdkStepEnded(
+      0,
+      39_551,
+      39_551,
+      {},
+      {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          hasText: false,
+          finishReason: "tool-calls",
+          outputTokens: 150,
+          reasoningTokens: 0,
+          firstOutputMs: 39_551,
+          longestOutputGapMs: 1,
+        },
+      },
+    );
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.UNCENSORED_LM_V1_2,
+      "uncensored-ai",
+      "run-fixture",
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.anything(),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("keeps route, request size and our own share per slow occurrence", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt([], {
+      apiProvider: "nano-gpt",
+      providerModel: "vendor/model",
+      requestBytes: 6_547_107,
+    });
+    now = 26_000;
+    attempt?.headers(200, "req_fixture");
+    attempt?.observeRead(64, now, "chunk");
+    attempt?.wireOutput("text");
+    now = 27_000;
+    attempt?.end("eof");
+    timing.sdkStepEnded(
+      0,
+      27_000,
+      27_000,
+      {},
+      {
+        toolCalls: [],
+        content: [],
+        providerCompletion: {
+          hasText: true,
+          finishReason: "stop",
+          outputTokens: 20,
+          reasoningTokens: 0,
+          firstOutputMs: 26_000,
+          longestOutputGapMs: 10,
+        },
+      },
+    );
+    expect(timing.ledgerSummary().attempts[0]).toMatchObject({
+      requestBytes: 6_547_107,
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.DEEPSEEK_V4_1_FLASH,
+      "nano-gpt",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: nano-gpt",
+      expect.objectContaining({
+        occurrenceEvidence: expect.objectContaining({
+          providerModel: "vendor/model",
+          firstOutputMs: 26_000,
+          requestBytes: 6_547_107,
+          ownStallMs: 0,
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("measures how long our own event loop was blocked during a wait", async () => {
+  const stop = watchOwnLoop();
+  await new Promise((resolve) => {
+    setTimeout(resolve, 300);
+  });
+  const quiet = watchOwnLoop();
+  expect(quiet()).toBe(0);
+  const until = Date.now() + 700;
+  while (Date.now() < until) {
+    // Blocks the loop on purpose.
+  }
+  const blocked = stop();
+  expect(blocked).toBeGreaterThan(300);
+  expect(blocked).toBeLessThan(1_500);
+  expect(stop()).toBe(blocked);
 });
 
 it("names why the text was held in the held-output warning", () => {
