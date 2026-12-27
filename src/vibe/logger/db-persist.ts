@@ -663,7 +663,9 @@ function buildRow(
 
   // Fingerprint includes stable context from metadata so the same error
   // from different code paths (e.g. different endpoints) gets separate rows.
-  const serializedMeta = httpFingerprint ? [] : allMeta.map(serializeLogValue);
+  // Fingerprinting reads the same redacted values we persist. Walk each
+  // metadata payload once, including large stall and provider diagnostics.
+  const serializedMeta = allMeta.map(serializeLogValue);
   const stackTrace =
     extractStack(error) ??
     (options?.stackTrace
@@ -701,21 +703,25 @@ function buildRow(
         ),
       );
   if (causes) {
-    allMeta.push({ errorCauses: causes });
+    serializedMeta.push(serializeLogValue({ errorCauses: causes }));
   }
   // After fingerprinting: pool counts vary per occurrence.
   const checkout =
     error instanceof Error ? checkoutTimeoutEvidence(error) : undefined;
   if (checkout) {
-    allMeta.push({ pgCheckoutTimeout: serializeLogValue(checkout) });
+    serializedMeta.push(serializeLogValue({ pgCheckoutTimeout: checkout }));
   }
   if (!sourceFingerprint && stableFingerprint) {
-    allMeta.push({ logMessageTemplate: messageTemplate });
+    serializedMeta.push(
+      serializeLogValue({ logMessageTemplate: messageTemplate }),
+    );
   }
   if (collapsed) {
-    allMeta.push({
-      fingerprintCollapsed: `metadata varied on more than ${String(MAX_VARIANTS)} occurrences within ${String(VARIANT_WINDOW_MS / 60_000)} min; further variants are counted on this row (latest sample kept)`,
-    });
+    serializedMeta.push(
+      serializeLogValue({
+        fingerprintCollapsed: `metadata varied on more than ${String(MAX_VARIANTS)} occurrences within ${String(VARIANT_WINDOW_MS / 60_000)} min; further variants are counted on this row (latest sample kept)`,
+      }),
+    );
   }
 
   const occurrences =
@@ -730,7 +736,7 @@ function buildRow(
     errorType,
     stackTrace,
     // jsonb would store nested Errors as `{}` - keep message/stack/cause.
-    metadata: allMeta.map(serializeLogValue),
+    metadata: serializedMeta,
     recentEvidence: evidence
       ? [{ at: new Date().toISOString(), ...evidence }]
       : [],

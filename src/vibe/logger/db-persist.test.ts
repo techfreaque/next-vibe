@@ -387,6 +387,28 @@ describe("persistErrorLog", () => {
     expect(occurrencesFor("distinct b")).toBe(1);
   });
 
+  it("uses the same serialized diagnostic for the fingerprint and the stored row", async () => {
+    let samples = 0;
+    const message = "Synthetic diagnostic sampled once";
+    persistErrorLog(
+      "warn",
+      message,
+      {
+        get diagnostic() {
+          samples++;
+          return { receivedBytes: 512 };
+        },
+      },
+      [],
+      "en-GLOBAL",
+    );
+    await settle(50);
+    expect(samples).toBe(1);
+    expect(upserts.find((row) => row.message === message)?.metadata).toContainEqual(
+      { diagnostic: { receivedBytes: 512 } },
+    );
+  });
+
   it("retains bounded cause diagnostics without storing response bodies or changing the fingerprint", async () => {
     const privateBody = "private upstream response";
     const cause = Object.assign(new TypeError("request failed"), {
