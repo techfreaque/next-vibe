@@ -424327,10 +424327,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Konto",
           "description": "Messenger-Konto, dessen Ordner abgerufen werden sollen",
-          "placeholder": "Konto-UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424521,10 +424521,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Konto",
           "description": "Messenger-Konto, dessen Posteingang abgerufen werden soll",
-          "placeholder": "Konto-UUID",
+          "labelField": "name",
           "columns": 6,
           "schema": {
             "def": {
@@ -424784,10 +424784,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Konto",
           "description": "Messenger-Konto",
-          "placeholder": "Konto-UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424928,10 +424928,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Konto",
           "description": "Messenger-Konto",
-          "placeholder": "Konto-UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {

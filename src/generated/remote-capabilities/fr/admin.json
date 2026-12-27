@@ -424335,10 +424335,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Compte",
           "description": "Compte de messagerie dont lister les dossiers",
-          "placeholder": "UUID du compte",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424529,10 +424529,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Compte",
           "description": "Compte de messagerie dont lire la boîte de réception",
-          "placeholder": "UUID du compte",
+          "labelField": "name",
           "columns": 6,
           "schema": {
             "def": {
@@ -424792,10 +424792,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Compte",
           "description": "Compte de messagerie",
-          "placeholder": "UUID du compte",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424936,10 +424936,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Compte",
           "description": "Compte de messagerie",
-          "placeholder": "UUID du compte",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {

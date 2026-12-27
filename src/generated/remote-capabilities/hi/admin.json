@@ -424322,10 +424322,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "अकाउंट",
           "description": "जिस मैसेंजर अकाउंट के फ़ोल्डर देखने हैं",
-          "placeholder": "अकाउंट UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424516,10 +424516,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "अकाउंट",
           "description": "जिस मैसेंजर अकाउंट का इनबॉक्स पढ़ना है",
-          "placeholder": "अकाउंट UUID",
+          "labelField": "name",
           "columns": 6,
           "schema": {
             "def": {
@@ -424779,10 +424779,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "अकाउंट",
           "description": "मैसेंजर अकाउंट",
-          "placeholder": "अकाउंट UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424923,10 +424923,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "अकाउंट",
           "description": "मैसेंजर अकाउंट",
-          "placeholder": "अकाउंट UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {

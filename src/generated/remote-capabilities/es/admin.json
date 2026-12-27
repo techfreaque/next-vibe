@@ -424355,10 +424355,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Cuenta",
           "description": "Cuenta de mensajería cuyas carpetas quieres listar",
-          "placeholder": "UUID de la cuenta",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424549,10 +424549,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Cuenta",
           "description": "Cuenta de mensajería de la que leer la bandeja",
-          "placeholder": "UUID de la cuenta",
+          "labelField": "name",
           "columns": 6,
           "schema": {
             "def": {
@@ -424812,10 +424812,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Cuenta",
           "description": "Cuenta de mensajería",
-          "placeholder": "UUID de la cuenta",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424956,10 +424956,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Cuenta",
           "description": "Cuenta de mensajería",
-          "placeholder": "UUID de la cuenta",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {

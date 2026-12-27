@@ -424335,10 +424335,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Account",
           "description": "Messenger account to list folders for",
-          "placeholder": "Account UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424529,10 +424529,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Account",
           "description": "Messenger account to read inbox from",
-          "placeholder": "Account UUID",
+          "labelField": "name",
           "columns": 6,
           "schema": {
             "def": {
@@ -424792,10 +424792,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Account",
           "description": "Messenger account",
-          "placeholder": "Account UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424936,10 +424936,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Account",
           "description": "Messenger account",
-          "placeholder": "Account UUID",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {

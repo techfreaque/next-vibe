@@ -424327,10 +424327,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Účet",
           "description": "Účet, ktorého priečinky sa majú načítať",
-          "placeholder": "UUID účtu",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424521,10 +424521,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Účet",
           "description": "Účet, z ktorého sa má načítať doručená pošta",
-          "placeholder": "UUID účtu",
+          "labelField": "name",
           "columns": 6,
           "schema": {
             "def": {
@@ -424784,10 +424784,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Účet",
           "description": "Účet na odosielanie správ",
-          "placeholder": "UUID účtu",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424928,10 +424928,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Účet",
           "description": "Účet na odosielanie správ",
-          "placeholder": "UUID účtu",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {

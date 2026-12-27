@@ -424330,10 +424330,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Conta",
           "description": "Conta de mensagens da qual você quer listar as pastas",
-          "placeholder": "UUID da conta",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424524,10 +424524,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Conta",
           "description": "Conta de mensageiro de onde ler a caixa de entrada",
-          "placeholder": "UUID da conta",
+          "labelField": "name",
           "columns": 6,
           "schema": {
             "def": {
@@ -424787,10 +424787,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Conta",
           "description": "Conta de mensagens",
-          "placeholder": "UUID da conta",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
@@ -424931,10 +424931,10 @@
       "children": {
         "accountId": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "entity_picker",
           "label": "Conta",
           "description": "Conta de mensagens",
-          "placeholder": "UUID da conta",
+          "labelField": "name",
           "columns": 12,
           "schema": {
             "def": {
