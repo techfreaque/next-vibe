@@ -24,6 +24,8 @@ import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost",
+  // Without it a chart that cannot draw here ends the test instead of logging
+  pretendToBeVisual: true,
 });
 const originalFetch = globalThis.fetch;
 /** Fewer forms than this and the search for save buttons is broken. */
@@ -74,7 +76,7 @@ beforeAll(async () => {
   };
   for (const name of Object.getOwnPropertyNames(window)) {
     if (
-      /^(HTML|SVG)|^(Element|Node|NodeFilter|Event|CustomEvent|MutationObserver|DocumentFragment|KeyboardEvent|MouseEvent|PointerEvent|localStorage|sessionStorage|location|history|getComputedStyle)$/.test(
+      /^(HTML|SVG)|^(Element|Node|NodeFilter|Event|CustomEvent|MutationObserver|DocumentFragment|KeyboardEvent|MouseEvent|PointerEvent|localStorage|sessionStorage|location|history|getComputedStyle|requestAnimationFrame|cancelAnimationFrame)$/.test(
         name,
       )
     ) {
@@ -96,9 +98,6 @@ beforeAll(async () => {
     window,
     document: window.document,
     navigator: window.navigator,
-    requestAnimationFrame: (run: (time: number) => void) =>
-      setTimeout(() => run(Date.now()), 16),
-    cancelAnimationFrame: (id: number) => clearTimeout(id),
     ResizeObserver: observer,
     IntersectionObserver: observer,
     IS_REACT_ACT_ENVIRONMENT: true,
