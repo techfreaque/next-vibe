@@ -1,3 +1,4 @@
+// oxlint-disable-next-line typescript/triple-slash-reference -- include the shared ambient jsdom types in scoped checks
 /// <reference path="./jsdom.d.ts" />
 
 import { QueryObserver } from "@tanstack/react-query";
@@ -23,22 +24,25 @@ import type { JSX } from "react";
  */
 
 type EventHandler = (envelope: AnyEndpointEventEnvelope) => void;
-const eventHandlers: EventHandler[] = [];
+const eventHandlers: Array<{ channel: string; handler: EventHandler }> = [];
 const resyncHandlers: Array<(request: ChannelResyncRequest) => void> = [];
 
 void mock.module("../../realtime/client/client", () => ({
   registerWsTicketProvider: (): (() => void) => (): void => undefined,
   registerEventStreamTransport: (): (() => void) => (): void => undefined,
   subscribeToChannel: (
-    _channel: string,
+    channel: string,
     _event: string,
     handler: EventHandler,
   ): (() => void) => {
-    eventHandlers.push(handler);
+    const subscription = { channel, handler };
+    eventHandlers.push(subscription);
     return (): void => {
-      eventHandlers.splice(eventHandlers.indexOf(handler), 1);
+      eventHandlers.splice(eventHandlers.indexOf(subscription), 1);
     };
   },
+  hasChannelListener: (channel: string): boolean =>
+    eventHandlers.some((subscription) => subscription.channel === channel),
   getChannelCursor: (): number | null => null,
   onChannelResync: (
     _channel: string,
@@ -142,7 +146,7 @@ function response(
 }
 
 function deliver(eventName: string, responseData: WidgetData): void {
-  for (const handler of [...eventHandlers]) {
+  for (const { handler } of [...eventHandlers]) {
     handler({
       endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
       endpointMethod: "GET",
@@ -158,7 +162,7 @@ function deliver(eventName: string, responseData: WidgetData): void {
 /** One delivery, as the wire sends it: deliver() reaches every subscribed
  *  channel, which repeats appended deltas. */
 function deliverOnce(eventName: string, responseData: WidgetData): void {
-  eventHandlers[0]?.({
+  eventHandlers[0]?.handler({
     endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
     endpointMethod: "GET",
     eventName,

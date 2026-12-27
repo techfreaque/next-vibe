@@ -17,10 +17,22 @@ const skill = {
   toolGuardrails: null,
 };
 const deletedTables: string[] = [];
+const deletedFavorite = { id: "c59568ba-a531-45ed-96ab-a8693ec3648c" };
+const returnDeletedFavorites = mock(() => Promise.resolve([deletedFavorite]));
+const publishFavoritesListChange = mock((): void => undefined);
+const publishSkillListChange = mock((): void => undefined);
 const tx = {
-  delete: (table: PgTable): { where: () => Promise<void> } => {
-    deletedTables.push(getTableName(table));
-    return { where: (): Promise<void> => Promise.resolve() };
+  delete: (table: PgTable) => {
+    const tableName = getTableName(table);
+    deletedTables.push(tableName);
+    return {
+      where: () => ({
+        returning: () =>
+          tableName === "chat_favorites"
+            ? returnDeletedFavorites()
+            : Promise.resolve([skill]),
+      }),
+    };
   },
 };
 void mock.module("next-vibe/database", () => ({
@@ -28,9 +40,14 @@ void mock.module("next-vibe/database", () => ({
     select: () => ({
       from: () => ({ where: () => Promise.resolve([skill]) }),
     }),
-    transaction: (run: (t: typeof tx) => Promise<void>): Promise<void> =>
-      run(tx),
+    transaction: <T>(run: (t: typeof tx) => Promise<T>): Promise<T> => run(tx),
   },
+}));
+void mock.module("../../skills/favorites/list-invalidation", () => ({
+  publishFavoritesListChange,
+}));
+void mock.module("../../skills/list-invalidation", () => ({
+  publishSkillListChange,
 }));
 
 const ctx: MountWriteContext = {
@@ -56,6 +73,23 @@ it("removes the skill's favorites with a skill deleted through its file", async 
     deleted: true,
   });
   expect(deletedTables).toEqual(["chat_favorites", "custom_skills"]);
+  expect(publishFavoritesListChange).toHaveBeenCalledTimes(1);
+  expect(publishFavoritesListChange).toHaveBeenCalledWith(userId, ctx.logger);
+  expect(publishSkillListChange).toHaveBeenCalledWith(skill, ctx.logger);
+});
+
+it("only invalidates the skill list when the delete returns no favorites", async () => {
+  const { deleteSkillPath } = await import("./skills");
+  returnDeletedFavorites.mockResolvedValueOnce([]);
+  publishFavoritesListChange.mockClear();
+  publishSkillListChange.mockClear();
+
+  expect(await deleteSkillPath(ctx, "/skills/fixture-skill.md")).toEqual({
+    path: "/skills/fixture-skill.md",
+    deleted: true,
+  });
+  expect(publishFavoritesListChange).not.toHaveBeenCalled();
+  expect(publishSkillListChange).toHaveBeenCalledWith(skill, ctx.logger);
 });
 
 it("answers a write for a skill the caller does not have as skill-not-found", async () => {

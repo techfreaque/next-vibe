@@ -24,6 +24,7 @@ const subscribes: Array<{
   channel: string;
   resumeFromSeq: number | undefined;
 }> = [];
+const openSubscriptions = new Set<(typeof subscribes)[number]>();
 const cursors = new Map<string, number>();
 const registerWsTicketProvider = mock((): (() => void) => () => undefined);
 
@@ -35,9 +36,17 @@ void mock.module("../../realtime/client/client", () => ({
       typeof subscribeToChannel
     >
   ): (() => void) => {
-    subscribes.push({ channel, resumeFromSeq });
-    return (): void => undefined;
+    const subscription = { channel, resumeFromSeq };
+    subscribes.push(subscription);
+    openSubscriptions.add(subscription);
+    return (): void => {
+      openSubscriptions.delete(subscription);
+    };
   },
+  hasChannelListener: (channel: string): boolean =>
+    [...openSubscriptions].some(
+      (subscription) => subscription.channel === channel,
+    ),
   getChannelCursor: (channel: string): number | null =>
     cursors.get(channel) ?? null,
   onChannelResync: (): (() => void) => (): void => undefined,
