@@ -130,6 +130,11 @@ export interface RealtimeSocket {
   close(code?: number, reason?: string): void;
   /** Event stream only: ask again for a frame POST that has no answer yet. */
   renewPendingSend?(): void;
+  /**
+   * Streaming mode only: when bytes last arrived on the stream (0: none yet).
+   * A message too large for the line shows here long before it is complete.
+   */
+  lastReadAt?(): number;
   /** Event stream only: how far the frame POSTs of this stream got. */
   sendEvidence?(): StreamSendEvidence;
   addEventListener(type: "open" | "error", listener: () => void): void;
@@ -151,6 +156,7 @@ export type EventStreamSocketFactory = (url: string) => RealtimeSocket;
 
 export class EventStreamSocket implements RealtimeSocket {
   private state = CONNECTING;
+  private readAt = 0;
   private streamId: string | null = null;
   private responseStatus: number | null = null;
   private readonly abort = new AbortController();
@@ -230,6 +236,10 @@ export class EventStreamSocket implements RealtimeSocket {
 
   sendEvidence(): StreamSendEvidence {
     return this.sender.evidence();
+  }
+
+  lastReadAt(): number {
+    return this.readAt;
   }
 
   close(code = 1000, reason = ""): void {
@@ -338,6 +348,7 @@ export class EventStreamSocket implements RealtimeSocket {
         if (done) {
           break;
         }
+        this.readAt = Date.now();
         for (const event of parse(decoder.decode(value, { stream: true }))) {
           if (event.event === EVENT_STREAM_OPEN_EVENT) {
             const open = parseEventStreamOpen(event.data);

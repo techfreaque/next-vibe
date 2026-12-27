@@ -18,6 +18,8 @@ class TestSocket extends EventTarget {
 
   readyState = TestSocket.CONNECTING;
   closeRequest: { code: number; reason: string } | null = null;
+  /** Set: this connection is an event stream. */
+  lastReadAt?: () => number;
   readonly sent: string[] = [];
 
   constructor(readonly url: string) {
@@ -214,19 +216,23 @@ it("asks early during an answer, replaces early only on the hub's word, and an i
 
     // Patience after one replacement, then a dead line: the hub knows the
     // connection but never got the question.
-    await pass(10_000, () => live() !== first);
-    const second = live();
-    expect(second).not.toBe(first);
-    second.open();
-    answer(9);
-    for (let quiet = 0; quiet < 5; quiet++) {
-      beat();
-      const seen = asked();
-      await pass(15_000, () => asked() > seen);
+    const reopened = async (previous: TestSocket): Promise<TestSocket> => {
+      await pass(10_000, () => live() !== previous);
+      const socket = live();
+      expect(socket).not.toBe(previous);
+      socket.open();
       answer(9);
-      await pass(5_000);
-    }
-    beat();
+      for (let quiet = 0; quiet < 5; quiet++) {
+        beat();
+        const seen = asked();
+        await pass(15_000, () => asked() > seen);
+        answer(9);
+        await pass(5_000);
+      }
+      beat();
+      return socket;
+    };
+    const second = await reopened(first);
     const silentSince = Date.now();
     const questions = asked();
     await pass(20_000, () => asked() === questions + 1);
@@ -234,6 +240,27 @@ it("asks early during an answer, replaces early only on the hub's word, and an i
     await pass(10_000, () => second.closeRequest !== null);
     expect(second.closeRequest?.reason).toBe("resume-probe-silent");
     expect(Date.now() - silentSince).toBeLessThanOrEqual(16_500);
+
+    // An event stream asks in a request of its own: the hub hears every
+    // question, whether the stream lives or not. No byte while the hub
+    // answers: dead, and replaced early.
+    heardMsAgo = null;
+    const dead = await reopened(second);
+    heardMsAgo = 0;
+    const deadSince = Date.now();
+    dead.lastReadAt = (): number => deadSince;
+    await pass(30_000, () => dead.closeRequest !== null);
+    expect(dead.closeRequest?.reason).toBe("resume-probe-silent");
+    expect(Date.now() - deadSince).toBeLessThanOrEqual(16_500);
+
+    // Bytes of a large message on a slow line keep the stream, also past the
+    // overdue heartbeat.
+    heardMsAgo = null;
+    const slow = await reopened(dead);
+    heardMsAgo = 0;
+    slow.lastReadAt = (): number => Date.now();
+    await pass(45_000, () => slow.closeRequest !== null);
+    expect(slow.closeRequest).toBeNull();
     release();
     unsubscribe();
   } finally {

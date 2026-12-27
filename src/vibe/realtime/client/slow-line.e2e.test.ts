@@ -54,6 +54,8 @@ interface Line {
   stall: (ms: number) => void;
   /** Open connections carry nothing any more and nobody is told; new ones work. */
   freeze: () => void;
+  /** Only open event streams go silent. Later requests get a new connection. */
+  freezeStreams: () => void;
   /** WebSocket upgrades are swallowed and never answered; plain HTTP works. */
   hangUpgrades: (on: boolean) => void;
   /** Every connection ends and new ones are refused, until restored. */
@@ -70,12 +72,22 @@ async function openLine(hubPort: number): Promise<Line> {
   let hangingUpgrades = false;
   let era = 0;
   const ends = new Set<Socket>();
+  /** Connections of visitors, and whether each carries an event stream. */
+  const visitors = new Map<Socket, boolean>();
   const relay = createServer((visitor) => {
     if (down) {
       visitor.destroy();
       return;
     }
     const hub = connect(hubPort, "127.0.0.1");
+    visitors.set(visitor, false);
+    visitor.on("close", () => visitors.delete(visitor));
+    visitor.on("data", (chunk) => {
+      const line = Buffer.from(chunk).toString("latin1").split("\r\n", 1)[0] ?? "";
+      if (line.startsWith("GET /ws/events?")) {
+        visitors.set(visitor, !line.includes("streamId="));
+      }
+    });
     for (const [from, to, slow] of [
       [visitor, hub, false],
       [hub, visitor, true],
@@ -138,6 +150,14 @@ async function openLine(hubPort: number): Promise<Line> {
     },
     freeze: (): void => {
       era++;
+    },
+    freezeStreams: (): void => {
+      era++;
+      for (const [visitor, carriesStream] of visitors) {
+        if (!carriesStream) {
+          visitor.destroy();
+        }
+      }
     },
     hangUpgrades: (on): void => {
       hangingUpgrades = on;
@@ -374,9 +394,11 @@ describe("E2E: slow, stalling and lost lines", () => {
       for (const scenario of ["throttled", "stall", "large"] as const)
         it(`${transport} ${rule} ${scenario}`, () => run(transport, rule, scenario), 180_000);
 
-  async function openLivePage(): Promise<{ page: Page; job: Job }> {
+  async function openLivePage(
+    prepare: (page: Page) => Promise<void> = async () => undefined,
+  ): Promise<{ page: Page; job: Job }> {
     line?.limit(null);
-    const opened = await openJobPage(async () => undefined);
+    const opened = await openJobPage(prepare);
     const until = Date.now() + 20_000;
     while (getLocalBroadcast()?.isChannelLive(opened.job.channel) !== true && Date.now() < until) {
       await opened.page.waitForTimeout(50);
@@ -463,13 +485,37 @@ describe("E2E: slow, stalling and lost lines", () => {
     await Promise.all(watched.map(({ page }) => page.context().close()));
   }, 330_000);
 
-  it("someone reading an answer gets the text within 22 s when the connection dies unnoticed", async () => {
-    const { page, job } = await openLivePage();
+  // A page picks the event stream when its WebSocket is slow to open. It asks
+  // in requests of its own, so the hub hears it although the stream is dead.
+  it.each<Transport>(["websocket", "event-stream"])("someone reading an answer over %s gets the text within 22 s when the connection dies unnoticed", async (transport) => {
+    const { page, job } = await openLivePage(async (target) => {
+      if (transport === "event-stream") {
+        await target.addInitScript(() => {
+          class Refused extends EventTarget {
+            readyState = 0;
+            constructor() {
+              super();
+              setTimeout(() => {
+                this.readyState = 3;
+                this.dispatchEvent(new CloseEvent("close", { code: 1006 }));
+              }, 0);
+            }
+            send(): void {}
+            close(): void {}
+          }
+          Object.defineProperty(globalThis, "WebSocket", { value: Refused });
+        });
+      }
+    });
     await page.keyboard.press("a");
     send(job, 1);
     await receives(page, 1, 5_000);
     const diedAt = Date.now();
-    line?.freeze();
+    if (transport === "event-stream") {
+      line?.freezeStreams();
+    } else {
+      line?.freeze();
+    }
     send(job, 2);
     await receives(page, 2, 40_000);
     const took = Date.now() - diedAt;

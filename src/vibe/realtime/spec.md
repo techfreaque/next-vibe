@@ -299,6 +299,9 @@ While an answer runs, 10 s of silence make the page ask on its connection. Then
 it is replaced only when the hub says that the question never reached it
 (`heardMsAgo` of the line check). If the hub heard it or does not know the
 connection, the question at the overdue heartbeat (25 s) decides.
+An event stream asks in a request of its own, so there the hub hears every question.
+Its own bytes decide instead: none although the hub answers means dead; bytes of an
+unfinished message mean slow, and the stream stays.
 
 ---
 

@@ -4275,6 +4275,10 @@ function probeSocket(
  * An answer without that word only shows that the line works, so the socket
  * then has a whole liveness tick to speak. Without an answer the socket gets one heartbeat interval,
  * in which both the answer and a heartbeat were due.
+ *
+ * An event stream asks in a request of its own, so the hub hears the question
+ * even when the stream is dead. There the stream itself decides: a slow one
+ * still delivers bytes, a dead one delivers none although the hub answers.
  */
 async function replaceSilentSocket(
   ws: RealtimeSocket,
@@ -4303,15 +4307,33 @@ async function replaceSilentSocket(
       waitMs = Math.min(ms, SILENCE_PROOF_SETTLE_MS);
     }
   };
-  const giveUpAt = askedAt + HUB_PING_INTERVAL_MS;
+  /** Since when nothing arrived: bytes of an unfinished message count. */
+  let quietSince = askedAt;
+  const bytesArrived = (): boolean => {
+    const readAt = ws.lastReadAt?.() ?? 0;
+    if (readAt <= quietSince) {
+      return false;
+    }
+    quietSince = readAt;
+    return true;
+  };
   // One replacement on proof, then patience: a single message larger than
   // the line carries in seconds would otherwise be cut off again and again.
   const proofCounts =
     silenceProvenAt === null ||
     askedAt - silenceProvenAt >= BROWSER_HEARTBEAT_DEADLINE_MS;
   let proven = false;
-  while (stillSilent() && !proven && Date.now() < giveUpAt) {
-    const remainingMs = giveUpAt - Date.now();
+  while (
+    stillSilent() &&
+    !proven &&
+    Date.now() < quietSince + HUB_PING_INTERVAL_MS
+  ) {
+    if (bytesArrived() && !probe.early) {
+      // A large message on a slow line: it is alive, look again later.
+      await pause(LIVENESS_TICK_MS);
+      continue;
+    }
+    const remainingMs = quietSince + HUB_PING_INTERVAL_MS - Date.now();
     let settleMs = SILENCE_PROOF_SETTLE_MS;
     if (proofCounts) {
       const { answered, heardMsAgo } = await askHub(
@@ -4321,7 +4343,11 @@ async function replaceSilentSocket(
       // Heard since the question: the connection works and is only slow.
       const questionNeverArrived =
         heardMsAgo !== null && heardMsAgo > Date.now() - askedAt;
-      proven = answered && (!probe.early || questionNeverArrived);
+      proven =
+        answered &&
+        (!probe.early ||
+          questionNeverArrived ||
+          (ws.lastReadAt !== undefined && quietSince === askedAt));
       if (answered && !questionNeverArrived) {
         settleMs += Math.max(0, askedAt + LIVENESS_TICK_MS - Date.now());
       }
@@ -4337,6 +4363,8 @@ async function replaceSilentSocket(
         Math.min(settleMs, remainingMs),
       );
     }
+    // Bytes meanwhile: slow, not dead.
+    proven &&= !bytesArrived();
   }
   const silent = stillSilent();
   if (resumeProbe === probe) {
