@@ -69,10 +69,34 @@ describe("deductAndEmitCredits — fail closed", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    { funding: "free", charged: 8 },
+    { funding: "paid", charged: 10 },
+    { funding: "mixed", charged: 9 },
+  ])("reports the $funding debit and tracks the listed cost for budgets", async ({ charged }) => {
+    vi.spyOn(CreditRepository, "deductCreditsForModelUsage")
+      .mockResolvedValue(success({ deducted: 10, charged }));
+    const writer = makeWriter();
+    const receipts: number[] = [];
+    await writer.deductAndEmitCredits({
+      user,
+      amount: 10,
+      feature: ChatModelId.GLM_5_3_UNCENSORED,
+      type: "model",
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      onSettled: (debit) => {
+        receipts.push(debit);
+      },
+    });
+
+    expect(receipts).toEqual([charged]);
+    expect(writer.totalCreditsDeducted).toBe(10);
+  });
+
   it("publishes the settled wallet charge on the compaction message", async () => {
     const debit = vi
       .spyOn(CreditRepository, "deductCreditsForModelUsage")
-      .mockResolvedValue(success({ deducted: 2, charged: 2 }));
+      .mockResolvedValue(success({ deducted: 3, charged: 2 }));
     const writer = makeWriter(true);
     const emit = vi.spyOn(writer.deps, "wsEmit");
     const messageId = crypto.randomUUID();
@@ -134,7 +158,7 @@ describe("deductAndEmitCredits — fail closed", () => {
     const spy = vi
       .spyOn(CreditRepository, "deductCreditsForFeature")
       .mockResolvedValueOnce(deductionFailed)
-      .mockResolvedValueOnce(success());
+      .mockResolvedValueOnce(success({ charged: 2 }));
     const writer = makeWriter();
     let stops = 0;
     writer.onBillingFailed = (): void => {
@@ -168,7 +192,7 @@ describe("deductAndEmitCredits — fail closed", () => {
         }),
       );
     vi.spyOn(CreditRepository, "deductCreditsForFeature").mockResolvedValue(
-      success(),
+      success({ charged: 7 }),
     );
     const writer = makeWriter(true);
     const info = vi.spyOn(writer.deps.logger, "info");

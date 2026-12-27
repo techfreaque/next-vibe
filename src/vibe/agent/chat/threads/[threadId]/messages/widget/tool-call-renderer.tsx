@@ -952,10 +952,23 @@ export function ToolCallRenderer({
   const isVideoTool =
     wrappedVideoDefinition !== null ||
     definition?.aliases?.includes(VIDEO_GEN_ALIAS) === true;
+  const pricedResult = innerToolResponse ?? unwrappedDirectResult;
+  const settledCredits =
+    pricedResult &&
+    typeof pricedResult === "object" &&
+    "creditCost" in pricedResult &&
+    typeof pricedResult.creditCost === "number"
+      ? pricedResult.creditCost
+      : undefined;
   const credits =
-    isVideoTool && hasError
+    settledCredits ??
+    (isVideoTool && hasError
       ? (toolCall.creditsUsed ?? 0)
-      : (dynamicCost ?? definition?.credits ?? toolCall.creditsUsed ?? 0);
+      : (dynamicCost ??
+        innerToolDefinition?.credits ??
+        definition?.credits ??
+        toolCall.creditsUsed ??
+        0));
   const { t: chatT } = chatTranslation.scopedT(locale);
   const creditsDisplay = credits
     ? isWaitingForConfirmation || (isVideoTool && isLoading)

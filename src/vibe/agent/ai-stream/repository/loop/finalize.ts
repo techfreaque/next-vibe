@@ -197,10 +197,14 @@ async function deductRouteFailoverCharges(
   state: StreamLoopState,
   charges: readonly RouteChargeRow[],
   assistantMessageId: string | null,
-): Promise<void> {
+): Promise<number> {
   const { ctx, model, user } = state.p;
+  let charged = 0;
   for (const [index, charge] of charges.entries()) {
     await ctx.dbWriter.deductAndEmitCredits({
+      onSettled: (debit) => {
+        charged += debit;
+      },
       user,
       amount: charge.credits,
       feature: model,
@@ -214,6 +218,7 @@ async function deductRouteFailoverCharges(
       meterChargeKey: `failover:${index}`,
     });
   }
+  return charged;
 }
 
 /** A turn's finished steps split by the route that served them. */
@@ -418,46 +423,44 @@ export async function billCompletedSteps(
     ctx.turnHasAnswerText || ctx.dbWriter.lastGeneratedMediaUrl
       ? messageId
       : null;
-  const deduct = (): Promise<void> =>
-    ctx.dbWriter.deductAndEmitCredits({
-      user,
-      amount: creditCost,
-      feature: model,
-      type: "model",
-      model,
-      assistantMessageId,
-      tokenUsage:
-        wireCharge?.tokenUsage ??
-        (servedSplit && !metered
-          ? TokenAccumulator.billableTokens(servedSplit.remainder)
-          : tokens),
-      upstreamCost: withTurnTiming(upstreamCost, state, turnMeter),
-      apiProvider: modelConfig.apiProvider,
-      turnBudget: {
-        startingCredits: state.p.creditBalance,
-        trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
-        settlement: "ended-early",
-        lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
-        totalInputTokens: tokens.inputTokens,
-        totalOutputTokens: tokens.outputTokens,
-        taskModelAdmission: state.taskModelAdmission,
-      },
-      settlesTurnHolds: true,
-      providerJob:
-        wireCharge?.providerJob ??
-        mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
-    });
-  if (wireCharge) {
-    await deduct();
-    await deductRouteFailoverCharges(
-      state,
-      failoverCharges,
-      assistantMessageId,
-    );
-  }
-  const turnCreditCost = ctx.dbWriter.toolExecutionContext.ownerUsageRun
-    ? 0
-    : toLedgerCredits(creditCost + failoverCredits);
+  let charged = 0;
+  await ctx.dbWriter.deductAndEmitCredits({
+    onSettled: (debit) => {
+      charged = debit;
+    },
+    user,
+    amount: creditCost,
+    feature: model,
+    type: "model",
+    model,
+    assistantMessageId,
+    tokenUsage:
+      wireCharge?.tokenUsage ??
+      (servedSplit && !metered
+        ? TokenAccumulator.billableTokens(servedSplit.remainder)
+        : tokens),
+    upstreamCost: withTurnTiming(upstreamCost, state, turnMeter),
+    apiProvider: modelConfig.apiProvider,
+    turnBudget: {
+      startingCredits: state.p.creditBalance,
+      trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
+      settlement: "ended-early",
+      lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
+      totalInputTokens: tokens.inputTokens,
+      totalOutputTokens: tokens.outputTokens,
+      taskModelAdmission: state.taskModelAdmission,
+    },
+    settlesTurnHolds: true,
+    providerJob:
+      wireCharge?.providerJob ??
+      mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
+  });
+  const chargedFailover = await deductRouteFailoverCharges(
+    state,
+    failoverCharges,
+    assistantMessageId,
+  );
+  const turnCreditCost = toLedgerCredits(charged + chargedFailover);
   if (messageId) {
     // A native tool result can flush the answer before the user stops the run.
     // That message still carries the settled usage and the interrupted finish.
@@ -489,14 +492,6 @@ export async function billCompletedSteps(
       timeToFirstToken: null,
       streamingTime: null,
     });
-  }
-  if (!wireCharge) {
-    await deduct();
-    await deductRouteFailoverCharges(
-      state,
-      failoverCharges,
-      assistantMessageId,
-    );
   }
   return { messageId, creditCost: turnCreditCost };
 }
@@ -1336,6 +1331,52 @@ export async function complete(
   // SDK stop and continuation state explain why no answer step followed.
   const toolLoopFailureEvidence = ctx.toolLoopFailureEvidence();
 
+  // Deduct credits AFTER successful completion (not optimistically).
+  // DB write happens before the SSE event so the client never sees
+  // a CREDITS_DEDUCTED event for something that wasn't actually deducted.
+  const assistantMessageId =
+    ctx.turnHasAnswerText || producedMedia ? messageIdForTokens : null;
+  state.p.ctx.tokensBilled = true;
+  let charged = 0;
+  await ctx.dbWriter.deductAndEmitCredits({
+    onSettled: (debit) => {
+      charged = debit;
+    },
+    user,
+    amount: modelCreditCost,
+    feature: model,
+    type: "model",
+    model,
+    assistantMessageId,
+    tokenUsage: wireCharge?.tokenUsage ?? {
+      cachedInputTokens:
+        servedSplit?.remainder.tokenCachedInput ?? finalCachedInputTokens,
+      cacheWriteTokens:
+        servedSplit?.remainder.tokenCacheWrite ?? finalCacheWriteTokens,
+    },
+    upstreamCost: withTurnTiming(upstreamCost, state, turnMeter),
+    apiProvider: modelConfig.apiProvider,
+    turnBudget: {
+      startingCredits: state.p.creditBalance,
+      trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
+      settlement: "completed-turn",
+      lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
+      totalInputTokens: usage.inputTokens,
+      totalOutputTokens: usage.outputTokens,
+      taskModelAdmission: state.taskModelAdmission,
+    },
+    settlesTurnHolds: true,
+    providerJob:
+      wireCharge?.providerJob ??
+      mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
+  });
+  const chargedFailover = await deductRouteFailoverCharges(
+    state,
+    routeCharges,
+    assistantMessageId,
+  );
+  const walletCreditCost = toLedgerCredits(charged + chargedFailover);
+
   if (messageIdForTokens) {
     // True TTFT: time from request sent to first token received
     const timeToFirstToken =
@@ -1359,7 +1400,7 @@ export async function complete(
       cacheWriteTokens: usage.cacheWriteTokens,
       timeToFirstToken,
       streamingTime,
-      creditCost: actualCreditCost,
+      creditCost: walletCreditCost,
     });
 
     ctx.dbWriter.emitTokensUpdated({
@@ -1373,7 +1414,7 @@ export async function complete(
       timeToFirstToken,
       streamingTime,
       finishReason: finishReason ?? null,
-      creditCost: actualCreditCost,
+      creditCost: walletCreditCost,
     });
 
     // The wallet ran out: the tool loop stopped before a step it could not
@@ -1738,43 +1779,6 @@ export async function complete(
   logger.debug("[AI Stream] Stream completed", {
     totalTokens: usage.totalTokens,
   });
-
-  // Deduct credits AFTER successful completion (not optimistically).
-  // DB write happens before the SSE event so the client never sees
-  // a CREDITS_DEDUCTED event for something that wasn't actually deducted.
-  const assistantMessageId =
-    ctx.turnHasAnswerText || producedMedia ? messageIdForTokens : null;
-  state.p.ctx.tokensBilled = true;
-  await ctx.dbWriter.deductAndEmitCredits({
-    user,
-    amount: modelCreditCost,
-    feature: model,
-    type: "model",
-    model,
-    assistantMessageId,
-    tokenUsage: wireCharge?.tokenUsage ?? {
-      cachedInputTokens:
-        servedSplit?.remainder.tokenCachedInput ?? finalCachedInputTokens,
-      cacheWriteTokens:
-        servedSplit?.remainder.tokenCacheWrite ?? finalCacheWriteTokens,
-    },
-    upstreamCost: withTurnTiming(upstreamCost, state, turnMeter),
-    apiProvider: modelConfig.apiProvider,
-    turnBudget: {
-      startingCredits: state.p.creditBalance,
-      trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
-      settlement: "completed-turn",
-      lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
-      totalInputTokens: usage.inputTokens,
-      totalOutputTokens: usage.outputTokens,
-      taskModelAdmission: state.taskModelAdmission,
-    },
-    settlesTurnHolds: true,
-    providerJob:
-      wireCharge?.providerJob ??
-      mergeProviderJobIds(servedSplit?.providerJobIds ?? ctx.providerJobIds),
-  });
-  await deductRouteFailoverCharges(state, routeCharges, assistantMessageId);
 
   // Flush ALL pending throttled writes BEFORE signaling idle. Anyone who
   // reads the thread the moment streamingState flips (queued turns, tests,

@@ -512,9 +512,15 @@ export class MessageDbWriter {
    * Billing errors stop the stream through the writer's billing failure handler.
    */
   async deductAndEmitCredits(
-    params: DeductAndEmitCreditsParams,
+    params: DeductAndEmitCreditsParams & {
+      onSettled?: (charged: number) => void;
+    },
   ): Promise<void> {
-    await deductAndEmitCredits(this, params);
+    const { onSettled, ...charge } = params;
+    const charged = await deductAndEmitCredits(this, charge);
+    if (charged !== null) {
+      onSettled?.(charged);
+    }
   }
 
   // ─── notifications ─────────────────────────────────────────────────────────

@@ -840,7 +840,11 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 
       /** Bills the endpoint's credit price; called only on a successful result. */
       const chargeEndpointCredits = async (): Promise<
-        ResponseType<{ messageId: string | undefined; feature: string }>
+        ResponseType<{
+          messageId: string | undefined;
+          feature: string;
+          charged: number;
+        }>
       > => {
         const { creditPolicyReason } =
           await import("@/credits/anti-farming/reason");
@@ -873,7 +877,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
             failureMessage: tCredits("errors.deductCreditsFailed"),
           });
           return metered.success
-            ? success({ messageId: undefined, feature })
+            ? success({ messageId: undefined, feature, charged: 0 })
             : withRouteFailureSource(metered, "credit-settlement");
         }
         const deductResult = await runWithCreditUsageChannel(usageChannel, () =>
@@ -913,7 +917,11 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           return withRouteFailureSource(deductResult, "credit-settlement");
         }
         await releaseEndpointHold(true);
-        return success({ messageId: deductResult.data.messageId, feature });
+        return success({
+          messageId: deductResult.data.messageId,
+          feature,
+          charged: deductResult.data.charged,
+        });
       };
 
       // Paid upstream work outlives an HTTP caller that hangs up: the run
@@ -1058,12 +1066,14 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           );
         }
 
+        let chargedCredits: number | undefined;
         // 7b. Bill a validated success (an error-shaped success is not billed).
         if (endpointCredits > 0 && !result.isErrorResponse) {
           const charge = await chargeEndpointCredits();
           if (!charge.success) {
             return charge;
           }
+          chargedCredits = charge.data.charged;
           if (charge.data.messageId) {
             const { reattributeSearchChargeFromResponse } =
               await import("@/credits/tool-charge-attribution");
@@ -1089,10 +1099,22 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           logger,
         );
 
+        // Carry the settled price with the AI tool result, including when
+        // the result is stored for a later await-task or wakeUp.
+        const responseData = responseValidation.data;
+        const toolData =
+          platform === Platform.AI &&
+          chargedCredits !== undefined &&
+          responseData !== null &&
+          typeof responseData === "object" &&
+          !Array.isArray(responseData)
+            ? { ...responseData, creditCost: chargedCredits }
+            : responseData;
+
         // Preserve response metadata from the handler result
         return {
           success: true,
-          data: responseValidation.data,
+          data: toolData,
           ...(result.isErrorResponse && { isErrorResponse: true as const }),
           ...(result.performance && { performance: result.performance }),
           ...(result.headers && { headers: result.headers }),

@@ -15,10 +15,13 @@ import type { Page } from "playwright";
 import { describe, expect } from "vitest";
 
 import { CreditUsageChannel } from "@/credits/usage-channel";
+import { FEATURE_COSTS } from "@/products/repository-client";
 
 import { ChatModelId } from "../../../../../ai-stream/models";
 import { chatMessages, type MessageMetadata } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
+import { chatSettings } from "../../../../settings/db";
+import { DetailsDisplay } from "../../../../settings/enum";
 import {
   createE2EUser,
   deleteE2EUser,
@@ -240,6 +243,79 @@ describe("E2E: line under a chat answer", () => {
   const e2e = useE2E("chat/answer-footer");
   const phone = { width: 390, height: 844 };
   const desktop = { width: 1280, height: 800 };
+
+  e2e.it(
+    "shows the settled debit on a fixed-price tool card",
+    async (fixtures) => {
+      const { cleanup, context, gotoReady, page, uniqueEmail } = fixtures;
+      const owner = await createE2EUser(uniqueEmail("tool-debit"));
+      cleanup(() => deleteE2EUser(owner));
+      await seedPublicChatConsent(owner);
+      await db.insert(chatSettings).values({
+        id: crypto.randomUUID(),
+        userId: owner.user.id,
+        detailsDisplay: DetailsDisplay.EXPANDED,
+      });
+      const rootFolderId = DefaultFolderId.PRIVATE;
+      const threadId = await seedThread(owner, {
+        rootFolderId,
+        title: "Tool debit",
+      });
+      const questionId = await seedMessage(owner, threadId, "Fetch a page");
+      const toolId = crypto.randomUUID();
+      const sequenceId = crypto.randomUUID();
+      const listPrice = FEATURE_COSTS.FETCH_URL_CONTENT;
+      const paid = Number((listPrice * 0.96).toFixed(6));
+      const url = "https://example.com";
+      await db.insert(chatMessages).values({
+        id: toolId,
+        threadId,
+        parentId: questionId,
+        sequenceId,
+        role: ChatMessageRole.TOOL,
+        authorId: owner.user.id,
+        isAI: true,
+        model: ChatModelId.UNCENSORED_LM_V1_2,
+        metadata: {
+          toolCall: {
+            toolCallId: toolId,
+            toolName: "fetch-url",
+            args: { url },
+            creditsUsed: listPrice,
+            result: { fetchedUrl: url, statusCode: 200, creditCost: paid },
+            status: "completed",
+          },
+        },
+      });
+      const answerId = await seedMessage(owner, threadId, "Page fetched.", {
+        parentId: toolId,
+        role: ChatMessageRole.ASSISTANT,
+      });
+      await db
+        .update(chatMessages)
+        .set({ isAI: true, sequenceId, model: ChatModelId.UNCENSORED_LM_V1_2 })
+        .where(eq(chatMessages.id, answerId));
+
+      await page.setViewportSize(desktop);
+      await suppressOnboarding(context);
+      await signInAs(fixtures, owner);
+      await gotoReady(`/threads/${rootFolderId}/${threadId}`, async () => {
+        await page.getByText("Page fetched.").waitFor();
+      });
+      await page.getByText(`${paid} credits used`, { exact: true }).waitFor();
+      expect(
+        await page
+          .getByText(`${listPrice} credits used`, { exact: true })
+          .count(),
+      ).toBe(0);
+      if (screenshots) {
+        await page.screenshot({
+          path: `${screenshots}/fixed-price-tool-debit.png`,
+          animations: "disabled",
+        });
+      }
+    },
+  );
 
   for (const theme of ["dark", "light"] as const) {
     for (const [size, viewport] of Object.entries({ desktop, phone })) {

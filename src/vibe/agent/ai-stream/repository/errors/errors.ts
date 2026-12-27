@@ -974,37 +974,9 @@ export class AbortErrorHandler {
 
           const chargeMessageId =
             partialMessageId ?? ctx.lastAssistantMessageId;
-          if (chargeMessageId) {
-            const creditCost = ctx.dbWriter.toolExecutionContext.ownerUsageRun
-              ? 0
-              : modelCreditCost +
-                (completedCharge?.messageId === chargeMessageId
-                  ? completedCharge.creditCost
-                  : 0);
-            const metadata = {
-              promptTokens: usage.promptTokens,
-              completionTokens,
-              finishReason: "stop",
-              cachedInputTokens: settledNativeUsage?.cachedInputTokens ?? 0,
-              cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
-              creditCost,
-            };
-            cleanupPhase = "write-partial-token-metadata";
-            await ctx.dbWriter.writeTokenMetadataOnly(
-              chargeMessageId,
-              metadata,
-            );
-            ctx.dbWriter.emitTokensUpdated({
-              ...metadata,
-              messageId: chargeMessageId,
-              totalTokens,
-              timeToFirstToken: null,
-              streamingTime: null,
-            });
-          }
-
           // Deduct model credits and emit CREDITS_DEDUCTED (any payer: user,
           // guest lead, incognito - complete() bills all of them the same way).
+          let charged = 0;
           if (modelCreditCost > 0) {
             const abortUpstreamCost = resolveCutOffUpstreamCost({
               modelConfig,
@@ -1014,6 +986,9 @@ export class AbortErrorHandler {
             });
             cleanupPhase = "settle-interrupted-credits";
             await ctx.dbWriter.deductAndEmitCredits({
+              onSettled: (debit) => {
+                charged = debit;
+              },
               user,
               amount: modelCreditCost,
               feature: `model:${model}`,
@@ -1050,6 +1025,34 @@ export class AbortErrorHandler {
             logger.debug("[AI Stream] Deducted and emitted model credits", {
               amount: modelCreditCost,
               model,
+            });
+          }
+
+          if (chargeMessageId) {
+            const creditCost =
+              charged +
+              (completedCharge?.messageId === chargeMessageId
+                ? completedCharge.creditCost
+                : 0);
+            const metadata = {
+              promptTokens: usage.promptTokens,
+              completionTokens,
+              finishReason: "stop",
+              cachedInputTokens: settledNativeUsage?.cachedInputTokens ?? 0,
+              cacheWriteTokens: settledNativeUsage?.cacheWriteTokens ?? 0,
+              creditCost,
+            };
+            cleanupPhase = "write-partial-token-metadata";
+            await ctx.dbWriter.writeTokenMetadataOnly(
+              chargeMessageId,
+              metadata,
+            );
+            ctx.dbWriter.emitTokensUpdated({
+              ...metadata,
+              messageId: chargeMessageId,
+              totalTokens,
+              timeToFirstToken: null,
+              streamingTime: null,
             });
           }
         } else {

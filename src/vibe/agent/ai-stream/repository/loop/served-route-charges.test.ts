@@ -112,8 +112,10 @@ function setup(): {
   spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
   spyOn(ctx.dbWriter, "emitContentDone").mockResolvedValue(undefined);
   spyOn(ctx.dbWriter, "writeTokenMetadataOnly").mockResolvedValue(undefined);
-  const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(
-    undefined,
+  const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockImplementation(
+    async ({ onSettled, amount }) => {
+      onSettled?.(amount);
+    },
   );
   const refused = route(ApiProvider.NANO_GPT);
   // A different tariff than NanoGPT, so a wrong split shows in the amounts.

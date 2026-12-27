@@ -214,6 +214,28 @@ describe("generic handler credit billing", () => {
     expect(releasedHolds).toHaveLength(0);
   });
 
+  for (const [funding, ratio] of [
+    ["free", 0.8],
+    ["paid", 1],
+    ["mixed", 0.9],
+  ] as const) {
+    it(`returns the ${funding} wallet debit on a fixed-price AI tool result`, async () => {
+      const price = FEATURE_COSTS.FETCH_URL_CONTENT;
+      const charged = price * ratio;
+      mockWallet(true, success({ deducted: price, charged }));
+      const handler = createGenericHandler<CreateApiEndpointAny>({
+        endpoint,
+        handler: () => success(endpoint.examples.responses.default),
+      });
+      const result = await handler({ ...call, platform: Platform.AI });
+      expect(result).toMatchObject({
+        success: true,
+        data: { ...endpoint.examples.responses.default, creditCost: charged },
+      });
+      expect(deductCalls[0]?.[1]).toBe(price);
+    });
+  }
+
   it("refuses up front and counts the outcome when pool holds cannot cover the price", async () => {
     mockWallet(false);
     const infoSpy = spyOn(logger, "info");

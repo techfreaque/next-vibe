@@ -48,8 +48,13 @@ import {
   compactImageForVision,
   VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
 } from "../../../shared/compact-vision-image";
-import { FFMPEG_MAX_PARALLEL } from "../../../shared/ffmpeg";
+import { FFMPEG_MAX_PARALLEL, probeMediaBytes } from "../../../shared/ffmpeg";
 import { probeImage } from "../../../shared/image-ops";
+import {
+  mediaContentKey,
+  PreparedMediaCache,
+} from "../../../shared/prepared-media-cache";
+import { describeAudioContainer } from "../../../speech-to-text/audio-container";
 import type { ChatModelOption } from "../../models";
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
 import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-signature";
@@ -83,6 +88,8 @@ import {
 } from "./tool-result-bound";
 
 // ─── Stage: convert (single-message, tool grouping, ladder, dedup/remap) ───
+
+const attachmentDurations = new PreparedMediaCache<number>();
 
 // -- JSON / error helpers (folded from handlers/convert/json-sanitize.ts) --
 
@@ -520,11 +527,15 @@ export async function toAiSdkMessage(
             });
             continue;
           }
-          if (modelConfig?.supportsTools && mediaKind && mediaPath) {
-            contentParts.push({
-              type: "text",
-              text: `[Attached ${mediaKind} fileUrl: ${mediaPath}] Copy this exact path if you need to call a ${mediaKind} tool.`,
-            });
+          const mediaLabel =
+            modelConfig?.supportsTools && mediaKind && mediaPath
+              ? {
+                  type: "text" as const,
+                  text: `[Attached ${mediaKind} fileUrl: ${mediaPath}] Copy this exact path if you need to call a ${mediaKind} tool.`,
+                }
+              : null;
+          if (mediaLabel) {
+            contentParts.push(mediaLabel);
           }
           const bridgeLabels = needsBridge(attachment)
             ? bridgeLabelsFor(attachment.mimeType)
@@ -733,31 +744,72 @@ export async function toAiSdkMessage(
                 ...partOptions,
               };
               contentParts.push(part);
-              if (
+              const prepareVideo =
                 !bridgeLabels &&
-                attachment.mimeType.startsWith("video/") &&
+                mediaKind === "video" &&
                 (!isNativeWebVideoMime(attachment.mimeType) ||
-                  original.length >= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES)
-              ) {
+                  original.length >= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES);
+              const measureAudio = mediaLabel !== null && mediaKind === "audio";
+              if (prepareVideo || measureAudio) {
                 encodes.push(async (): Promise<void> => {
                   const bytes = Buffer.from(original, "base64");
-                  const compacted = await compactVideoForVision(
-                    bytes,
-                    attachment.mimeType,
-                    logger,
-                    mediaPreparation.signal,
-                  );
-                  if (compacted.compacted) {
-                    part.data = compacted.bytes.toString("base64");
-                    part.mediaType = compacted.mimeType;
+                  let duration: number | null | undefined;
+                  if (prepareVideo) {
+                    const compacted = await compactVideoForVision(
+                      bytes,
+                      attachment.mimeType,
+                      logger,
+                      mediaPreparation.signal,
+                    );
+                    duration = compacted.durationSeconds;
+                    if (compacted.compacted) {
+                      part.data = compacted.bytes.toString("base64");
+                      part.mediaType = compacted.mimeType;
+                    }
+                    mediaPreparation.onPrepared?.({
+                      kind: "video",
+                      inputBytes: bytes.byteLength,
+                      outputBytes: compacted.bytes.byteLength,
+                      encodeMs: compacted.transcodeMs,
+                      encoderWaitMs: compacted.workspaceWaitMs ?? 0,
+                    });
+                  } else {
+                    duration = await attachmentDurations.get(
+                      mediaContentKey(bytes, attachment.mimeType),
+                      async () => {
+                        const { container } = describeAudioContainer(bytes);
+                        if (
+                          container === "unknown" &&
+                          bytes.toString("ascii", 0, 4) !== "fLaC"
+                        ) {
+                          return { value: 0, size: 0 };
+                        }
+                        const { probe } = await probeMediaBytes(
+                          bytes,
+                          logger,
+                          mediaPreparation.signal,
+                        ).catch((error: Error) => {
+                          logger.error(
+                            "[MessageConverter] Could not measure audio duration",
+                            {
+                              error: parseError(error),
+                            },
+                          );
+                          return { probe: null };
+                        });
+                        if (!probe) {
+                          return null;
+                        }
+                        const seconds = probe.audio
+                          ? probe.audio.durationSeconds || probe.durationSeconds
+                          : 0;
+                        return { value: seconds, size: 0 };
+                      },
+                    );
                   }
-                  mediaPreparation.onPrepared?.({
-                    kind: "video",
-                    inputBytes: bytes.byteLength,
-                    outputBytes: compacted.bytes.byteLength,
-                    encodeMs: compacted.transcodeMs,
-                    encoderWaitMs: compacted.workspaceWaitMs ?? 0,
-                  });
+                  if (mediaLabel && duration && duration > 0) {
+                    mediaLabel.text += ` Duration: ${duration.toFixed(3)} seconds.`;
+                  }
                 });
               }
             } else if (isDocumentMimeType(attachment.mimeType)) {

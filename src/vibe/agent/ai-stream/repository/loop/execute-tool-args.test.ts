@@ -358,6 +358,16 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(mixed).toolName).toBe("execute-tool");
   });
 
+  it("reads a bounded Cortex range sent without a target", () => {
+    const input = { path: "/documents/draft.md", startLine: 3, endLine: 8 };
+    const expected = { toolName: "cortex-read", input, callbackMode: "wait" };
+    expect(normalizeExecuteToolArgs({ ...input, callbackMode: "wait" })).toEqual(expected);
+    const ambiguous = { path: input.path };
+    expect(normalizeExecuteToolArgs(ambiguous)).toEqual(ambiguous);
+    const remote = { ...input, instanceId: "peer" };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+  });
+
   it("renames a target's field aliases inside the envelope", () => {
     expect(
       normalizeExecuteToolArgs({
@@ -1495,6 +1505,42 @@ describe("unwrapSelfToolEnvelope", () => {
 });
 
 describe("renameToolFieldAliases", () => {
+  it("reads the same Cortex excerpt when the two line bounds are reversed", () => {
+    const input = { path: "/documents/draft.md", startLine: 8, endLine: 3 };
+    const ordered = { ...input, startLine: 3, endLine: 8 };
+    expect(renameToolFieldAliases("cortex-read", Object.keys(input), input)).toEqual(ordered);
+    expect(normalizeExecuteToolArgs({ toolName: "cortex-read", input })).toEqual({
+      toolName: "cortex-read",
+      input: ordered,
+    });
+    const bounded = { ...input, maxLines: 2 };
+    expect(renameToolFieldAliases("cortex-read", Object.keys(bounded), bounded)).toBe(bounded);
+  });
+
+  it("uses the requested CSS background in direct and wrapped image calls", () => {
+    expect(
+      renameToolFieldAliases("concat_image", ["background"], {
+        background: " RebeccaPurple ",
+      }),
+    ).toEqual({ background: "#663399" });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "concat_image",
+        input: { background: "white" },
+      }),
+    ).toEqual({ toolName: "concat_image", input: { background: "#ffffff" } });
+    expect(
+      renameToolFieldAliases("crop_image", ["background"], {
+        background: "TRANSPARENT",
+      }),
+    ).toEqual({ background: "transparent" });
+    expect(
+      renameToolFieldAliases("concat_image", ["background"], {
+        background: "unknowncolor",
+      }),
+    ).toEqual({ background: "unknowncolor" });
+  });
+
   it("uses a complete Cortex Read range when the model also supplies a zero limit", () => {
     const toolName = "cortex-read";
     const range = { path: "/documents/notes.md", startLine: 3, endLine: 5 };

@@ -62,6 +62,7 @@ import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
 } from "next-vibe/agent/fetch-url-content/constants";
+import { IMAGE_CONCAT_ALIAS } from "next-vibe/agent/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "next-vibe/agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
@@ -73,6 +74,7 @@ import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
 } from "next-vibe/agent/run-code/constants";
+import { IMAGE_BACKGROUND_PATTERN } from "next-vibe/agent/shared/image-format";
 import {
   SKILL_CREATE_ALIAS,
   SKILL_UPDATE_ALIAS,
@@ -1028,8 +1030,8 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     }
   }
 
-  // Venice GLM can send a Cortex line edit at the dispatcher root with
-  // neither toolName nor input. Only lift the exact local line-edit form.
+  // Venice GLM can put a Cortex line operation at the dispatcher root.
+  // Lift only a complete read or replacement range, with its callback intact.
   if (
     !Object.hasOwn(out, "toolName") &&
     !Object.hasOwn(out, "input") &&
@@ -1038,13 +1040,28 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     const { callbackMode, ...input } = out;
     const candidate =
       callbackMode === undefined ? { input } : { callbackMode, input };
+    const startLine = input["startLine"];
+    const endLine = input["endLine"];
     if (
-      Number.isInteger(input["startLine"]) &&
-      Number.isInteger(input["endLine"]) &&
+      Number.isInteger(startLine) &&
+      Number.isInteger(endLine) &&
       Object.keys(input).length === 4 &&
       inferUniqueLocalTarget(candidate) === CORTEX_EDIT_ALIAS
     ) {
       out = candidate;
+    } else if (
+      typeof input["path"] === "string" &&
+      typeof startLine === "number" &&
+      Number.isInteger(startLine) &&
+      startLine >= 1 &&
+      typeof endLine === "number" &&
+      Number.isInteger(endLine) &&
+      endLine >= startLine &&
+      Object.keys(input).length === 3
+    ) {
+      // Prod 66Xrw0M_: only path and two bounds reached the dispatcher.
+      // Reading the range lets the model inspect it before any explicit edit.
+      out = { ...candidate, toolName: CORTEX_READ_ALIAS };
     }
   }
 
@@ -1634,17 +1651,22 @@ export function renameToolFieldAliases(
     (schemaFields === null ||
       (schemaFields.includes("startLine") &&
         schemaFields.includes("endLine"))) &&
-    result["maxLines"] === 0 &&
+    (result["maxLines"] === undefined || result["maxLines"] === 0) &&
     !Object.hasOwn(result, "startByte") &&
     typeof startLine === "number" &&
     typeof endLine === "number" &&
     Number.isInteger(startLine) &&
     Number.isInteger(endLine) &&
     startLine >= 1 &&
-    endLine >= startLine
+    endLine >= 1
   ) {
-    // Both bounds already specify the excerpt. A lone zero has no usable range.
-    result = without(result, "maxLines");
+    // Both positive bounds specify one excerpt even when sent in reverse
+    // order. A byte offset or a positive maxLines still takes precedence.
+    if (endLine < startLine && result["maxLines"] === undefined) {
+      result = { ...result, startLine: endLine, endLine: startLine };
+    } else if (endLine >= startLine && result["maxLines"] === 0) {
+      result = without(result, "maxLines");
+    }
   }
   if (
     (toolName === RUN_CODE_ALIAS || toolName === RUN_CODE_KEBAB_ALIAS) &&
@@ -1813,6 +1835,22 @@ export function renameToolFieldAliases(
   ) {
     // A folder id can also be a saved subfolder. Only recognize exact roots.
     result = { ...without(result, "folderId"), rootFolderId: folderId };
+  }
+  const background = result["background"];
+  if (
+    (toolName === IMAGE_CONCAT_ALIAS ||
+      toolName === "image-concat" ||
+      toolName === IMAGE_CROP_ALIAS) &&
+    (schemaFields === null || schemaFields.includes("background")) &&
+    typeof background === "string" &&
+    /^[a-z]+$/i.test(background.trim())
+  ) {
+    // A CSS color name is the same explicit fill as its hex representation.
+    const name = background.trim().toLowerCase();
+    const fill = name === "transparent" ? name : Bun.color(name, "hex");
+    if (fill && fill !== background && IMAGE_BACKGROUND_PATTERN.test(fill)) {
+      result = { ...result, background: fill };
+    }
   }
   if (
     toolName === IMAGE_CROP_ALIAS &&

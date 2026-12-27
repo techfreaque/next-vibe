@@ -181,8 +181,10 @@ function setup(
   ).mockResolvedValue(undefined);
   spyOn(ctx.dbWriter, "writeTokenMetadataOnly").mockResolvedValue(undefined);
   spyOn(ctx.dbWriter, "emitContentDone").mockResolvedValue(undefined);
-  const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(
-    undefined,
+  const deduct = spyOn(ctx.dbWriter, "deductAndEmitCredits").mockImplementation(
+    async ({ onSettled, amount }) => {
+      onSettled?.(amount);
+    },
   );
   const absorbed = spyOn(
     recorder,

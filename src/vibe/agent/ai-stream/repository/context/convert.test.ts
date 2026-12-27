@@ -595,6 +595,57 @@ it("names a stored image by its path and pixel size, so a crop box can fit it", 
   );
 });
 
+it("gives a tool-calling model the path and measured length of an audio clip", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const model = chatModelOptionsPool.find((option) => option.supportsTools);
+  if (!model) {
+    return expect.unreachable("no tool-calling route in the catalog");
+  }
+  const sampleRate = 8_000;
+  const audioBytes = sampleRate * 2 * 4;
+  const wav = Buffer.alloc(44 + audioBytes);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24);
+  wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(audioBytes, 40);
+  const original = chatMessage(ChatMessageRole.USER, "Use this sample");
+  const path = buildStorageFilePath(original.threadId, `${crypto.randomUUID()}.wav`);
+  const converted = await toAiSdkMessage(
+    {
+      ...original,
+      metadata: {
+        attachments: [{
+          id: "audio-sample",
+          url: path,
+          filename: "sample.wav",
+          mimeType: "audio/wav",
+          size: wav.length,
+          data: wav.toString("base64"),
+        }],
+      },
+    },
+    logger,
+    model,
+  );
+
+  const message = Array.isArray(converted) ? converted[0] : converted;
+  const label = Array.isArray(message?.content)
+    ? message.content.find((part) => part.type === "text" && part.text.includes(path))
+    : undefined;
+  expect(label).toMatchObject({
+    type: "text",
+    text: expect.stringContaining("Duration: 4.000 seconds."),
+  });
+});
+
 it("preserves the message text and gives the model a localized marker for a removed image", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const original = toolMessage(call("test", {}));

@@ -372,7 +372,8 @@ export async function deductAndEmitCredits(
   }
 
   if (deductResult.success) {
-    const deducted = deductResult.data?.deducted ?? params.amount;
+    const deducted = deductResult.data.deducted ?? params.amount;
+    const charged = deductResult.data.charged;
     if (
       nativeRun &&
       deductResult.data &&
@@ -382,7 +383,7 @@ export async function deductAndEmitCredits(
       if (retriedDeduction) {
         w.totalCreditsDeducted += deducted;
       }
-      return deducted;
+      return charged;
     }
     if (params.type === "model" && deducted + 1e-9 < params.amount) {
       // Provider usage is already incurred. Output is never capped by the
@@ -447,7 +448,7 @@ export async function deductAndEmitCredits(
     }
     w.totalCreditsDeducted += deducted;
     await guardTaskStep(w, params);
-    return deducted;
+    return charged;
   }
 
   // The failed debit did not delete the holds it was to settle, and they
