@@ -33,7 +33,7 @@ import employeeCreateDefinition from "@/hr/employee/create/definition";
 import estimateGetDefinition from "@/payment/estimate/[estimateId]/get/definition";
 import invoiceGetDefinition from "@/payment/invoice/[invoiceId]/get/definition";
 import invoiceSendDefinition from "@/payment/invoice/[invoiceId]/send/definition";
-import { ProjectBillingMode, ProjectInvoiceMode } from "@/projects/enum";
+import { ProjectBillingMode, InvoiceGrouping, ProjectInvoiceMode } from "@/projects/enum";
 import projectInvoiceDefinition from "@/projects/project/[projectId]/invoice/definition";
 import projectCreateDefinition from "@/projects/project/create/definition";
 import timesheetCreateDefinition from "@/projects/timesheet/create/definition";
@@ -310,7 +310,11 @@ describe("a month of people work (XX): expenses, hours, CRM", () => {
           endpoint: projectInvoiceDefinition.POST,
           user: company.admin,
           urlPathParams: { projectId },
-          data: { mode: ProjectInvoiceMode.HOURS, taxRate: 0.2 },
+          data: {
+            mode: ProjectInvoiceMode.HOURS,
+            grouping: InvoiceGrouping.PER_TASK,
+            taxRate: 0.2,
+          },
         }),
       );
       expect(invoiced.invoice.hours).toBe(P.totalHours);
@@ -384,7 +388,7 @@ describe("a month of people work (XX): expenses, hours, CRM", () => {
       );
       expect(estimate.companyId).toBe(company.companyId);
       expect(estimate.partnerId).toBe(customerId);
-      expect(estimate.status).toBe(quoted.estimate.status);
+      expect(quoted.estimate.status).toBe(estimate.status);
     },
     TIMEOUT,
   );
@@ -402,8 +406,8 @@ describe("a month of people work (XX): expenses, hours, CRM", () => {
             companyId: company.companyId,
             dimensionType: "PROJECT",
             currency: "EUR",
-            from: company.periodStart,
-            to: company.periodEnd,
+            from: new Date(company.periodStart),
+            to: new Date(company.periodEnd),
           },
         }),
       );
