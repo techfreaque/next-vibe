@@ -132,6 +132,22 @@ export enum ImageVisionModelId {
   KIMI_K3_1_PRO_UNCENSORED_TEE = "kimi-k3.1-pro-uncensored-tee",
   DEEPSEEK_V4_1_FLASH_1214_UNCENSORED_TEE = "deepseek-v4.1-flash-1214-uncensored-tee",
   GLM_5_4_UNCENSORED = "glm-5.4-uncensored",
+  GLM_5_4_OBLITERATUS = "glm-5.4-obliteratus",
+  MUSE_GLIMMER_1_5_ABLITERATED = "muse-glimmer-1.5-abliterated",
+  GLM_5_4_UNCENSORED_PROMO = "glm-5.4-uncensored-promo",
+  CYBERSEEK_1214 = "cyberseek-1214",
+  MISTRAL_5_NANO_ABLITERATED = "mistral-5-nano-abliterated",
+  GLM_5_4_ABLITERATED = "glm-5.4-abliterated",
+  ARLEN_1 = "arlen-1",
+  DEEPSEEK_1214_ARNICT = "deepseek-v4.1-flash-1214-arnict",
+  DEEPSEEK_1214_ARNICT_THINKING = "deepseek-v4.1-flash-1214-arnict-thinking",
+  QWEN3_VL_30B_TEE = "qwen3-vl-30b-a3b-instruct-tee",
+  KIMI_K3_2_FLASH = "kimi-k3.2-flash",
+  LING_3_3_FLASH = "ling-3.3-flash",
+  HY_4_1_FLASH = "hy4.1-flash",
+  HY_4_1_FLASH_TEE = "hy4.1-flash-tee",
+  CLAUDE_OPUS_5_6 = "claude-opus-5.6",
+  CLAUDE_SONNET_5_6 = "claude-sonnet-5.6",
 }
 
 export enum VideoVisionModelId {
@@ -171,6 +187,7 @@ export enum VideoVisionModelId {
   MINIMAX_M4 = "minimax-m4",
   QWEN_4_35B = "qwen-4-35b",
   MUSE_GLIMMER_1_5 = "muse-glimmer-1.5",
+  KIMI_K3_2_FLASH = "kimi-k3.2-flash",
 }
 
 export enum AudioVisionModelId {
