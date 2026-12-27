@@ -35,6 +35,7 @@ export const templateMetadataMap: Record<
       userId: "example-user-id-123",
       leadId: "example-lead-id-456",
       locale: "en-US",
+      ticketRef: "T-42",
       page: "/en-US/help",
     },
   },
@@ -464,6 +465,7 @@ export const templateMetadataMap: Record<
     category: "emailTemplates.welcome.category",
     path: "src/newsletter/subscribe/email.tsx",
     exampleProps: {
+      requesterLocale: "pl-PL",
       subscriberEmail: "subscriber@example.com",
       subscriberName: "Max Mustermann",
     },
@@ -484,7 +486,10 @@ export const templateMetadataMap: Record<
     description: "emailTemplates.unsubscribe.description",
     category: "emailTemplates.unsubscribe.category",
     path: "src/newsletter/unsubscribe/email.tsx",
-    exampleProps: { unsubscribedEmail: "unsubscribed@example.com" },
+    exampleProps: {
+      requesterLocale: "pl-PL",
+      unsubscribedEmail: "unsubscribed@example.com",
+    },
   },
   "newsletter-welcome": {
     id: "newsletter-welcome",
@@ -633,6 +638,7 @@ export const templateMetadataMap: Record<
       currency: "CREDITS",
       walletAddress: "",
       userEmail: "user@example.com",
+      requesterLocale: "pl-PL",
     },
   },
   "referral-payout-user": {
