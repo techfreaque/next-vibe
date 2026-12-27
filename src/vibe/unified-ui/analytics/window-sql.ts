@@ -12,7 +12,15 @@ export function bucketSql(
   column: AnyColumn | SQL,
   bucket: AnalyticsBucket,
 ): SQL<string> {
-  return sql<string>`to_char(date_trunc(${sql.raw(`'${bucket}'`)}, (${column}) AT TIME ZONE 'UTC'), 'YYYY-MM-DD')`;
+  return sql<string>`to_char(${bucketStartSql(column, bucket)}, 'YYYY-MM-DD')`;
+}
+
+/** Start of the time bucket holding `column`, before it is formatted. */
+export function bucketStartSql(
+  column: AnyColumn | SQL,
+  bucket: AnalyticsBucket,
+): SQL {
+  return sql`date_trunc(${sql.raw(`'${bucket}'`)}, (${column}) AT TIME ZONE 'UTC')`;
 }
 
 /**

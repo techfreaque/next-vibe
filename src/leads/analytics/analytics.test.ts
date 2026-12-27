@@ -711,6 +711,33 @@ test("a Google arrival without a browser language is automation unless it acted"
   );
 });
 
+test("the shape of a user agent has the family of the agent", async () => {
+  const { db } = await import("next-vibe/database");
+  const { sql } = await import("drizzle-orm");
+  const { BOT_FAMILY_PATTERNS, botFamilySql, userAgentShapeSql } =
+    await import("./bot-sql");
+  const agents = [
+    CHROME_131_CRAWLER_UA,
+    "Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)",
+    "Mozilla/5.0 (compatible; AI2Bot (+https://www.allenai.org/crawler))",
+    "a12bot 7",
+    "python-requests/2.32.3",
+    ...BOT_FAMILY_PATTERNS.flatMap(({ pattern }) =>
+      pattern
+        .split("|")
+        .filter((part) => /^[\w/ -]+$/.test(part))
+        .map((part) => `Mozilla/5.0 (${part}/19.8)`),
+    ),
+  ];
+  for (const agent of agents) {
+    const ua = sql`${agent}::text`;
+    const { rows } = await db.execute(
+      sql`SELECT ${botFamilySql(ua, sql`false`)} = ${botFamilySql(userAgentShapeSql(ua), sql`false`)} AS same`,
+    );
+    expect({ agent, same: rows[0]?.same }).toEqual({ agent, same: true });
+  }
+});
+
 test("Mac Chrome crawler cohort is flagged only without referrer, account or chat", async () => {
   const at = "2026-11-25 12:00:00";
   const macUa = (major: number): string =>

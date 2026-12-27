@@ -47,6 +47,7 @@ import {
 } from "next-vibe/unified-ui/analytics/window";
 import {
   bucketSql,
+  bucketStartSql,
   inPreviousWindowSql,
   inWindowSql,
   utcSql,
@@ -277,20 +278,35 @@ export async function computeAcquisitionCore(
     }
   >(sql`
     WITH ${segment},
+    -- One pass over the visits answers the totals and the time buckets.
+    visit_groups AS (
+      SELECT current, bucket_at, grouping(bucket_at) = 1 AS whole_period,
+        count(*)::int AS visits,
+        count(DISTINCT lead_id)::int AS visitors,
+        count(*) FILTER (WHERE bot_family = ${HUMAN})::int AS human_visits,
+        count(*) FILTER (WHERE ${isBot(sql`bot_family`)})::int AS bot_visits,
+        count(*) FILTER (WHERE bot_family = ${NO_UA})::int AS unknown_visits
+      FROM (
+        SELECT v.lead_id, seg.bot_family, (${w(visited)}) AS current,
+          CASE WHEN ${w(visited)} THEN ${bucketStartSql(visited, bucket)} END AS bucket_at
+        FROM growth_visits v JOIN seg ON seg.id = v.lead_id
+        WHERE ${w(visited)} OR ${p(visited)}
+      ) visit
+      GROUP BY GROUPING SETS ((current), (current, bucket_at))
+    ),
     visit_totals AS (
       SELECT
-        count(*) FILTER (WHERE ${w(visited)})::int AS visits,
-        count(DISTINCT v.lead_id) FILTER (WHERE ${w(visited)})::int AS visitors,
-        count(*) FILTER (WHERE ${p(visited)})::int AS "prevVisits",
-        count(DISTINCT v.lead_id) FILTER (WHERE ${p(visited)})::int AS "prevVisitors",
-        count(*) FILTER (WHERE ${w(visited)} AND seg.bot_family = ${HUMAN})::int AS "humanVisits",
-        count(*) FILTER (WHERE ${p(visited)} AND seg.bot_family = ${HUMAN})::int AS "prevHumanVisits",
-        count(*) FILTER (WHERE ${w(visited)} AND ${isBot(sql`seg.bot_family`)})::int AS "botVisits",
-        count(*) FILTER (WHERE ${p(visited)} AND ${isBot(sql`seg.bot_family`)})::int AS "prevBotVisits",
-        count(*) FILTER (WHERE ${w(visited)} AND seg.bot_family = ${NO_UA})::int AS "unknownVisits",
-        count(*) FILTER (WHERE ${p(visited)} AND seg.bot_family = ${NO_UA})::int AS "prevUnknownVisits"
-      FROM growth_visits v JOIN seg ON seg.id = v.lead_id
-      WHERE ${w(visited)} OR ${p(visited)}
+        coalesce(sum(visits) FILTER (WHERE current), 0)::int AS visits,
+        coalesce(sum(visitors) FILTER (WHERE current), 0)::int AS visitors,
+        coalesce(sum(visits) FILTER (WHERE NOT current), 0)::int AS "prevVisits",
+        coalesce(sum(visitors) FILTER (WHERE NOT current), 0)::int AS "prevVisitors",
+        coalesce(sum(human_visits) FILTER (WHERE current), 0)::int AS "humanVisits",
+        coalesce(sum(human_visits) FILTER (WHERE NOT current), 0)::int AS "prevHumanVisits",
+        coalesce(sum(bot_visits) FILTER (WHERE current), 0)::int AS "botVisits",
+        coalesce(sum(bot_visits) FILTER (WHERE NOT current), 0)::int AS "prevBotVisits",
+        coalesce(sum(unknown_visits) FILTER (WHERE current), 0)::int AS "unknownVisits",
+        coalesce(sum(unknown_visits) FILTER (WHERE NOT current), 0)::int AS "prevUnknownVisits"
+      FROM visit_groups WHERE whole_period
     ),
     crawler_visit_totals AS (
       SELECT
@@ -332,14 +348,9 @@ export async function computeAcquisitionCore(
         sum(bot_visits)::int AS bot_visits,
         sum(visitors)::int AS visitors
       FROM (
-        SELECT ${bucketSql(visited, bucket)} AS bucket,
-          count(*)::int AS visits,
-          count(*) FILTER (WHERE seg.bot_family = ${HUMAN})::int AS human_visits,
-          count(*) FILTER (WHERE ${isBot(sql`seg.bot_family`)})::int AS bot_visits,
-          count(DISTINCT v.lead_id)::int AS visitors
-        FROM growth_visits v JOIN seg ON seg.id = v.lead_id
-        WHERE ${w(visited)}
-        GROUP BY 1
+        SELECT to_char(bucket_at, 'YYYY-MM-DD') AS bucket,
+          visits, human_visits, bot_visits, visitors
+        FROM visit_groups WHERE current AND NOT whole_period
         UNION ALL
         SELECT ${bucketSql(crawlerBucket, bucket)} AS bucket,
           sum(cv.visit_count)::int AS visits,

@@ -114,6 +114,25 @@ export const BOT_FAMILY_PATTERNS: ReadonlyArray<{
   },
 ];
 
+/** Pattern alternatives that name a digit outside a character class or count. */
+const DIGIT_ALTERNATIVES = BOT_FAMILY_PATTERNS.flatMap(({ pattern }) =>
+  pattern
+    .split("|")
+    .filter((part) => /\d/.test(part.replaceAll(/\[[^\]]*\]|\{[^}]*\}/g, ""))),
+).join("|");
+
+/**
+ * The user agent with every digit as 0. Agents that differ only in version
+ * numbers belong to the same family, so the patterns run once per shape: a
+ * 28-day cohort holds 33k agents but 12k shapes (prod 2026-12-27). An agent
+ * naming a crawler whose pattern contains a digit keeps its own digits, so
+ * the family of a shape is always the family of the agent.
+ */
+export function userAgentShapeSql(userAgent: SQL): SQL<string> {
+  return sql<string>`(CASE WHEN (${userAgent}) ~* ${DIGIT_ALTERNATIVES} THEN (${userAgent})
+    ELSE translate(${userAgent}, '123456789', '000000000') END)`;
+}
+
 /** Bot family key using the user agent, automation evidence, and optional persisted bot flag. */
 export function botFamilySql(
   userAgent: AnyColumn | SQL,

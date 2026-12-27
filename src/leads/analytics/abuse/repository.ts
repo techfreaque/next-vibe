@@ -60,8 +60,12 @@ function groupKey(groupBy: AbuseGroupByValue): SQL {
 function segmentCte(win: AnalyticsWindow, filters: LeadSegmentFilters): SQL {
   const start = win.previousFrom ?? win.from;
   const botFilter = requestsBotTraffic(filters) ? sql`` : sql`AND NOT l.is_bot`;
+  // Only the fields the reports read: device, browser and system are derived
+  // with patterns per lead and took 4 of 11 seconds (prod 2026-12-27, 14 days).
   return sql`seg AS (
-    SELECT * FROM (${leadFactsSql(sql`l.created_at >= ${utcSql(start)} AND l.created_at < ${utcSql(win.to)} ${botFilter}`)}) f
+    SELECT f.id, f.user_id, f.created_at, f.signed_up_at, f.bot_family,
+      f.ip, f.ip_prefix, f.ua, f.ua_fp
+    FROM (${leadFactsSql(sql`l.created_at >= ${utcSql(start)} AND l.created_at < ${utcSql(win.to)} ${botFilter}`)}) f
     WHERE ${andAll(segmentConditions(filters))}
   )`;
 }

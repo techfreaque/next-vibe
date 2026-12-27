@@ -31,6 +31,7 @@ import {
   leadUserAgentSql,
   notBotFamilySql,
   uaFingerprintSql,
+  userAgentShapeSql,
 } from "./bot-sql";
 import {
   BotFamily,
@@ -133,10 +134,14 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
       SELECT l.id, ${leadUserAgentSql()} AS ua FROM leads l WHERE ${leadCondition}
     ), distinct_agents AS MATERIALIZED (
       SELECT DISTINCT ua FROM lead_agents WHERE ua IS NOT NULL
+    ), agent_shapes AS MATERIALIZED (
+      SELECT ua, ${userAgentShapeSql(sql`distinct_agents.ua`)} AS shape FROM distinct_agents
+    ), shape_families AS MATERIALIZED (
+      SELECT shape, ${botFamilySql(sql`shapes.shape`, sql`false`)} AS family
+      FROM (SELECT DISTINCT shape FROM agent_shapes) shapes
     ), agent_families AS MATERIALIZED (
-      SELECT ua, ${botFamilySql(sql`distinct_agents.ua`, sql`false`)} AS family,
-        ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
-      FROM distinct_agents
+      SELECT ua, family, ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
+      FROM agent_shapes INNER JOIN shape_families USING (shape)
     )`;
   const noLeadChat = sql`lead_chat.first_at IS NULL`;
   const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${googleReferrerWithoutLanguage(noLeadChat)} OR ${macChromeCrawler(
@@ -206,9 +211,9 @@ export function humanLeadCreationsSql(leadCondition: SQL): SQL {
   const noLeadChat = sql`NOT EXISTS (
     SELECT 1 FROM chat_threads ct WHERE ct.lead_id = l.id AND ct.created_at IS NOT NULL
   )`;
-  // Materialize distinct agents before applying the regexes. Without the
-  // fence PostgreSQL can push the classifier below DISTINCT and run it per lead.
-  const family = botFamilySql(sql`agents.ua`, sql`false`);
+  // Materialize distinct agents and shapes before applying the regexes. Without
+  // the fences PostgreSQL pushes the classifier below DISTINCT.
+  const family = botFamilySql(sql`shapes.shape`, sql`false`);
   // The Mac Chrome shape is a regex: match it once per distinct agent and
   // keep only the per-lead activity evidence per lead (see leadFactsSql).
   return sql`
@@ -224,10 +229,16 @@ export function humanLeadCreationsSql(leadCondition: SQL): SQL {
       WHERE (${leadCondition}) AND NOT l.is_bot AND ident.ua IS NOT NULL
     ), agents AS MATERIALIZED (
       SELECT DISTINCT ua FROM cohort
-    ), human_agents AS MATERIALIZED (
-      SELECT agents.ua, agents.ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
-      FROM agents
+    ), agent_shapes AS MATERIALIZED (
+      SELECT ua, ${userAgentShapeSql(sql`agents.ua`)} AS shape FROM agents
+    ), shapes AS MATERIALIZED (
+      SELECT DISTINCT shape FROM agent_shapes
+    ), human_shapes AS MATERIALIZED (
+      SELECT shape FROM shapes
       WHERE ${family} = ${BotFamily.HUMAN}
+    ), human_agents AS MATERIALIZED (
+      SELECT ua, ua ~ ${MAC_CHROME_CRAWLER_UA_PATTERN} AS mac_chrome_agent
+      FROM agent_shapes INNER JOIN human_shapes USING (shape)
     )
     SELECT cohort.created_at
     FROM cohort INNER JOIN human_agents USING (ua)
