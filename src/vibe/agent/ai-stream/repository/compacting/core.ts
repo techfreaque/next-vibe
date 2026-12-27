@@ -1591,6 +1591,7 @@ async function runSummary(
       // why it ended (a slow route vs a stall that never finished).
       logger.info("[Compacting] Slow summary ended", {
         summaryKind,
+        isIncognito: params.isIncognito,
         model,
         apiProvider: servingConfig.apiProvider,
         providerModel: servingConfig.providerModel,
@@ -1599,6 +1600,9 @@ async function runSummary(
         elapsedMs: providerTiming.elapsedMs,
         progressLogCount,
         finishReason: providerTiming.finishReason ?? null,
+        lastPartType,
+        aborted: compactingSignal.aborted,
+        summaryFinishMs: providerTiming.persistenceMs ?? null,
         outputTokens: providerTiming.outputTokens ?? null,
         summaryChars: compactedSummary.length,
         summaryCharsPerSecond: summaryCharsPerSecond(),

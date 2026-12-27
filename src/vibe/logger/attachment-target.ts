@@ -18,7 +18,15 @@ export async function attachmentTargetTag(
     return null;
   }
   const file = parseStorageFileRef(source.pathname);
-  if (!file || !globalThis.crypto?.subtle) {
+  return file ? attachmentStorageKeyTag(file) : null;
+}
+
+/** Match an already parsed storage key to an attachment report. */
+export async function attachmentStorageKeyTag(file: {
+  threadId: string;
+  filename: string;
+}): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) {
     return null;
   }
   try {

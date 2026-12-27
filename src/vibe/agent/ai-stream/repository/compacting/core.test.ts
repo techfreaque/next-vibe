@@ -1012,7 +1012,10 @@ it("logs a summarizer that is still running without stopping it", async () => {
       "[Compacting] Slow summary ended",
       expect.objectContaining({
         summaryKind: "turn",
+        isIncognito: true,
         finishReason: null,
+        aborted: true,
+        summaryFinishMs: null,
         summaryChars: 0,
       }),
     );

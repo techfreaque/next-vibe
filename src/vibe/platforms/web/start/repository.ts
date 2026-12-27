@@ -1354,6 +1354,21 @@ export class ServerStartRepository {
             meanMs: Math.round(meanMs),
             ...lagContext,
           };
+          const occurrenceEvidence = {
+            observedLagMs: Math.round(observedLagMs),
+            stallStartedAt: lagContext.stallStartedAt ?? null,
+            stallMs: lagContext.stallMs ?? null,
+            schedulerEvidence,
+            stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs ?? null,
+            stallRunQueueMs: scheduler?.counters?.stallRunQueueMs ?? null,
+            stallHostCpuStealPct: stallHostCpuStealPct ?? null,
+            windowHostCpuStealPct: windowHostCpuStealPct ?? null,
+            profileEvidence:
+              stallProfile && "profileEvidence" in stallProfile
+                ? (stallProfile.profileEvidence ?? null)
+                : null,
+            nativeBodyReadOverlap: Boolean(stall?.nativeBodyReads),
+          };
           // Host capacity incidents group by severity. Keep the latest
           // measurements with the row for comparison with the host logs.
           const lagLogMetadata = hostCpuStealLag
@@ -1362,10 +1377,12 @@ export class ServerStartRepository {
                 stallHostCpuStealPct,
                 hostCpuStealEvidence,
                 hostLagMeasurements: lagMeasurements,
+                occurrenceEvidence,
               }
             : {
                 ...lagMeasurements,
                 inFlightRequestsAtRecovery: stall?.inFlightRequestsAtRecovery,
+                occurrenceEvidence,
               };
           // Before the web proxy binds its port no request can be waiting: the
           // edge keeps this node's traffic on the peer until warm-up is done.

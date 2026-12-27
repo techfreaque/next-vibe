@@ -991,6 +991,33 @@ describe("Cortex Search E2E", () => {
           { root: "gens", dropped: 1 },
         ],
       ]);
+      const skill = written.find((row) => row.path === `/skills/${SKILL_SLUG}.md`);
+      if (!skill) {
+        expect.unreachable("no indexed skill");
+      }
+      errors.mockClear();
+      await db
+        .update(cortexNodes)
+        .set({ path: `/skills/default/${SKILL_SLUG}.md` })
+        .where(eq(cortexNodes.id, skill.id));
+      expect(await find()).toEqual(kinds.filter((_, index) => index !== 0 && index !== 4));
+      expect(errors.mock.calls).toEqual(
+        expect.arrayContaining([
+          [
+            "Cortex search dropped a hit that no listing shows",
+            {
+              root: "skills",
+              dropped: 1,
+              refusalDetail: {
+                legacyDefaultCount: 1,
+                mergedVariantCount: 0,
+                uuidCount: 0,
+                ambiguousAliasCount: 0,
+              },
+            },
+          ],
+        ]),
+      );
     },
     SEARCH_TIMEOUT,
   );

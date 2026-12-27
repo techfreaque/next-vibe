@@ -144,8 +144,13 @@ describe("restrictIncognitoHistoryStorage", () => {
           ChatMessageRole.ASSISTANT,
         ),
       ];
-      await restrictIncognitoHistoryStorage(history, user, logger, () =>
-        Promise.resolve("storage-metadata-missing"),
+      await restrictIncognitoHistoryStorage(
+        history,
+        user,
+        logger,
+        async () => "storage-metadata-missing",
+        () => undefined,
+        async () => "owner-index-present",
       );
       expect(warn.mock.calls.at(-1)?.[0]).toBe(
         "[Setup] Removed references to storage files that no longer exist from incognito history",
@@ -155,6 +160,12 @@ describe("restrictIncognitoHistoryStorage", () => {
           removed: 1,
           deniedFiles: 0,
           missingFiles: 1,
+          missingAttachments: [
+            expect.objectContaining({
+              state: "owner-index-present",
+              targetTag: expect.stringMatching(/^[A-Za-z0-9_-]{12}$/),
+            }),
+          ],
           sources: ["generatedMedia"],
           callerIsPublic: true,
         },

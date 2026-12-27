@@ -113,7 +113,7 @@ beforeAll(async () => {
     INSERT INTO deleted_thread_namespaces (thread_id) VALUES ('${deletedThread}');
     INSERT INTO studio_generations (url, settings) VALUES (
       '/api/en-GLOBAL/vibe/agent/chat/threads/files/${studio}/a.png',
-      '{"inputMediaUrl":"https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/${studioInput}/ref.webp","frameReferences":["/api/en-GLOBAL/vibe/agent/chat/threads/files/${studioFrame}/frame.png"]}'::jsonb
+      '{"inputMediaUrl":"https://example.test/api/en-GLOBAL/vibe/agent/chat/threads/files/${studioInput}/ref.webp","frameReferences":["https://storage.example.test/chat-attachments/${studioFrame}/frame.png?download=1"]}'::jsonb
     );
     INSERT INTO custom_voices (sample_url) VALUES ('/api/en-GLOBAL/vibe/agent/chat/threads/files/${voiceClip}/voice.mp3');
     INSERT INTO cortex_nodes (content) VALUES ('---\nmediaUrl: "/api/en-GLOBAL/vibe/agent/chat/threads/files/${cortexMedia}/fox.png"\n---\n');
@@ -134,6 +134,10 @@ test("distinguishes an exact stored attachment reference from a namespace refere
   expect(await findStoredNamespaceReferences(studio, "other.png")).toEqual({
     namespaceReferenced: true,
     exactFileSources: [],
+  });
+  expect(await findStoredNamespaceReferences(studioFrame, "frame.png")).toEqual({
+    namespaceReferenced: true,
+    exactFileSources: ["studio-input"],
   });
   expect(await findStoredNamespaceReferences(cortexMedia, "fox.png")).toEqual({
     namespaceReferenced: true,

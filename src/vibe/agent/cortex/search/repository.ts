@@ -418,7 +418,7 @@ async function keepExisting(
     ),
   );
   const seen = new Set<string>();
-  const unlisted: string[] = [];
+  const unlisted = new Map<string, "ambiguous-alias" | "absent">();
   const existing = hits.flatMap((hit) => {
     const root = getMountPrefix(hit.resultPath, locale);
     const index =
@@ -434,7 +434,10 @@ async function keepExisting(
         (index.complete ? null : hit.resultPath))
       : hit.resultPath;
     if (resultPath === null) {
-      unlisted.push(hit.resultPath);
+      unlisted.set(
+        hit.resultPath,
+        index?.aliases?.get(pathKey) === null ? "ambiguous-alias" : "absent",
+      );
       return [];
     }
     if (seen.has(resultPath)) {
@@ -454,10 +457,10 @@ async function keepExisting(
  */
 async function reportUnlisted(
   userId: string,
-  paths: readonly string[],
+  paths: ReadonlyMap<string, "ambiguous-alias" | "absent">,
   logger: EndpointLogger,
 ): Promise<void> {
-  if (paths.length === 0) {
+  if (paths.size === 0) {
     return;
   }
   const rows = await db
@@ -467,7 +470,7 @@ async function reportUnlisted(
       and(
         eq(cortexNodes.userId, userId),
         eq(cortexNodes.isDeleted, false),
-        inArray(cortexNodes.path, [...paths]),
+        inArray(cortexNodes.path, [...paths.keys()]),
       ),
     );
   // Only the kind and the count: a path holds the person's own words.
@@ -487,6 +490,9 @@ async function reportUnlisted(
             .length,
           uuidCount: dropped.filter(({ path }) =>
             isUuid(path.split("/").at(-1)?.replace(/\.md$/, "") ?? ""),
+          ).length,
+          ambiguousAliasCount: dropped.filter(
+            ({ path }) => paths.get(path) === "ambiguous-alias",
           ).length,
         },
       }),

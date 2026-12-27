@@ -21,6 +21,10 @@ import { referencedNamespaces } from "./selection";
 
 const UUID_PATH_PATTERN =
   "/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/";
+const STORED_OBJECT_PATH = new RegExp(
+  `/chat-attachments${UUID_PATH_PATTERN}([A-Za-z0-9_-]+\\.[A-Za-z0-9]+)(?=[?#"'\\s),\\]}]|$)`,
+  "gi",
+);
 
 /**
  * Lowercase ids of every storage namespace currently referenced by a Studio
@@ -150,13 +154,18 @@ export async function findStoredNamespaceReferences(
       const matches = values.some(
         (value) =>
           value !== null &&
-          findStorageUrls(value).some((url) => {
+          (findStorageUrls(value).some((url) => {
             const ref = parseStorageFileRef(url);
             return (
               ref?.threadId.toLowerCase() === namespace &&
               ref.filename === filename
             );
-          }),
+          }) ||
+            // S3 public URL bases return the object path directly.
+            [...value.matchAll(STORED_OBJECT_PATH)].some(
+              ([, thread, name]) =>
+                thread?.toLowerCase() === namespace && name === filename,
+            )),
       );
       if (matches) {
         exactFileSources.push(source);

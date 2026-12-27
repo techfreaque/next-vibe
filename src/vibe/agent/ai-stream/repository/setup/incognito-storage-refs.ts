@@ -19,6 +19,7 @@ import {
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { attachmentStorageKeyTag } from "next-vibe/logger/attachment-target";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 type StorageRef = { threadId: string; fileId: string };
@@ -26,6 +27,7 @@ type StorageRef = { threadId: string; fileId: string };
 type MissingFileState =
   | "deleted"
   | "under-another-chat"
+  | "owner-index-present"
   | "unknown"
   | "lookup-failed";
 type ExplainMissing = (
@@ -62,9 +64,12 @@ async function explainMissingFile(
       userId: user.isPublic ? null : user.id,
       leadId: user.leadId ?? null,
     });
-    return owned && owned.threadId !== file.threadId
-      ? "under-another-chat"
-      : "unknown";
+    if (!owned) {
+      return "unknown";
+    }
+    return owned.threadId === file.threadId
+      ? "owner-index-present"
+      : "under-another-chat";
   } catch {
     return "lookup-failed";
   }
@@ -497,11 +502,19 @@ export async function restrictIncognitoHistoryStorage(
     const missingAttachments = await Promise.all(
       [...missingFilesByKey.values()]
         .slice(0, EXPLAINED_FILES)
-        .map(async ({ threadId, filename, ofThisChat }) => ({
-          extension: /\.[a-z0-9]{1,8}$/iu.exec(filename)?.[0] ?? null,
-          ofThisChat,
-          state: await explainMissing({ threadId, filename }, user),
-        })),
+        .map(async ({ threadId, filename, ofThisChat }) => {
+          const file = { threadId, filename };
+          const [state, targetTag] = await Promise.all([
+            explainMissing(file, user),
+            attachmentStorageKeyTag(file),
+          ]);
+          return {
+            extension: /\.[a-z0-9]{1,8}$/iu.exec(filename)?.[0] ?? null,
+            ofThisChat,
+            state,
+            targetTag,
+          };
+        }),
     );
     const toolNames = [...affectedToolNames].toSorted();
     const oldestMissingMessageAgeHours =

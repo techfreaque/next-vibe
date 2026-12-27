@@ -28,6 +28,7 @@ import { type JsonValue, parseJsonData } from "next-vibe/core/utils/json";
 import { LineFrameBuffer } from "next-vibe/core/utils/line-frame-buffer";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { beginPhase } from "next-vibe/tasks/watchdog/phase-tracker";
 import { z } from "zod";
 
 import { RUN_CODE_CAPACITY, RUN_CODE_LIMITS } from "../constants";
@@ -849,17 +850,25 @@ function executeOnce(
             file.bytes.byteLength,
           );
           const slice = file.bytes.subarray(offset, end);
-          const frame = {
-            type: "input-file-chunk",
-            path: file.path,
-            data: Buffer.from(
-              slice.buffer,
-              slice.byteOffset,
-              slice.byteLength,
-            ).toString("base64"),
-            done: end >= file.bytes.byteLength,
-          };
-          const ok = await writeLine(`${JSON.stringify(frame)}\n`);
+          // Measure synchronous encoding separately from async pipe backpressure.
+          const endEncoding = beginPhase("run-code:encode-input-file", 50);
+          let line: string;
+          try {
+            const frame = {
+              type: "input-file-chunk",
+              path: file.path,
+              data: Buffer.from(
+                slice.buffer,
+                slice.byteOffset,
+                slice.byteLength,
+              ).toString("base64"),
+              done: end >= file.bytes.byteLength,
+            };
+            line = `${JSON.stringify(frame)}\n`;
+          } finally {
+            endEncoding();
+          }
+          const ok = await writeLine(line);
           if (!ok) {
             return;
           }
