@@ -1143,7 +1143,7 @@ describe("processStreamingResponseWithToolCalls", () => {
     );
   });
 
-  it("keeps the upstream receipt when an unfinished block names no call", async () => {
+  it("keeps the receipt for an isolated opening tag without reporting a tool attempt", async () => {
     const warn = mock(() => undefined);
     const upstreamResponse = upstream(
       ["I can help.\n", "<tool_calls>private fixture without a named call"],
@@ -1156,7 +1156,7 @@ describe("processStreamingResponseWithToolCalls", () => {
     ]);
 
     expect(output.text).toBe("I can help.\n");
-    expect(output.toolCalls).toEqual([providerToolErrorName.malformedMarkup]);
+    expect(output.toolCalls).toEqual([]);
     expect(warn).toHaveBeenCalledWith(
       "[test] Tool-call markup did not parse",
       expect.objectContaining({
@@ -1167,6 +1167,15 @@ describe("processStreamingResponseWithToolCalls", () => {
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
+  });
+
+  it("reports an unfinished tool payload without a recoverable call", async () => {
+    const output = await run(
+      upstream(['<tool_calls>[{"arguments":{"q":"fixture'], "stop"),
+    );
+
+    expect(output.toolCalls).toEqual([providerToolErrorName.malformedMarkup]);
+    expect(output.finishReason).toBe("tool_calls");
   });
 
   it("logs a block that failed to parse and could not go back once, with the parser evidence", async () => {

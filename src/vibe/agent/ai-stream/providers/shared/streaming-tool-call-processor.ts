@@ -1259,9 +1259,16 @@ export async function processStreamingResponseWithToolCalls(
               `[${providerName}] Tool-call markup did not parse`,
               evidence,
             );
+            // The format reminder itself contains the opening tag. An
+            // isolated tag in prose does not establish a tool attempt.
+            const hasProtocolPayload =
+              firstBodyChar === "[" ||
+              firstBodyChar === "{" ||
+              evidence.containsNamedCall;
             if (
               allowToolCalls &&
               finishReason !== "content_filter" &&
+              (hasClosingTag || hasProtocolPayload) &&
               !/^\[\s*\]$/.test(body) &&
               nativeCalls.size === 0
             ) {
