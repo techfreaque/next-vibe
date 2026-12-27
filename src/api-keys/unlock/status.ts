@@ -55,6 +55,7 @@ import {
   API_UNLOCK_CODE_TTL_HOURS,
 } from "./constants";
 import {
+  apiUnlockAlertClaims,
   apiUnlockCodes,
   apiUnlockSettings,
   apiUnlockVerifications,
@@ -94,12 +95,6 @@ const unlockedCache = new Map<
 /** Decision per /v1 request, so gate and output bound query once. */
 const perRequest = new WeakMap<Request, Promise<ApiUnlockDecision>>();
 
-/**
- * Locked accounts already reported: "<userId>:<day>" for the waiting-period
- * allowance, "<userId>:refund-lock:<since>" once per refund or dispute lock.
- */
-const alertedLocks = new Set<string>();
-
 export function apiUnlockConfig(): ApiUnlockConfig {
   return {
     cardWaitDays: apiKeysEnv.API_UNLOCK_CARD_WAIT_DAYS,
@@ -113,7 +108,6 @@ export function resetApiUnlockCache(userId?: string): void {
     unlockedCache.delete(userId);
   } else {
     unlockedCache.clear();
-    alertedLocks.clear();
   }
 }
 
@@ -658,12 +652,8 @@ export async function reportLockedCapReached(
   const refundLock = decision.hold === ApiUnlockHold.AWAITING_CARD_PAYMENT;
   const lockedSince = decision.holdSince?.toISOString() ?? null;
   const marker = refundLock
-    ? `${user.id}:refund-lock:${lockedSince ?? "unknown"}`
-    : `${user.id}:${spendDayOf(now)}`;
-  if (alertedLocks.has(marker)) {
-    return;
-  }
-  alertedLocks.add(marker);
+    ? `refund-lock:${lockedSince ?? "unknown"}`
+    : `allowance:${spendDayOf(now)}`;
   const config = apiUnlockConfig();
   const details = {
     userId: user.id,
@@ -695,6 +685,17 @@ export async function reportLockedCapReached(
         "Check the account's payments and usage. Pending ID checks and appeals: vibe --hermes --thea api-unlock-review",
       ];
   try {
+    // Commit the claim before SMTP: a second node or a restart must not
+    // repeat a delivery whose outcome may be ambiguous.
+    const [claim] = await db
+      .insert(apiUnlockAlertClaims)
+      .values({ userId: user.id, marker })
+      .onConflictDoNothing()
+      .returning({ marker: apiUnlockAlertClaims.marker });
+    if (!claim) {
+      return;
+    }
+
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
     const { CampaignType } = await import("@/messenger/accounts/enum");

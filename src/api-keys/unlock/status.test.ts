@@ -1,12 +1,15 @@
-import { afterEach, expect, it, mock, spyOn } from "bun:test";
+import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
+import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
   success,
 } from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { users } from "next-vibe/identity/user/db";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -47,9 +50,21 @@ const accepted = {
   },
 };
 
-afterEach(() => {
+beforeEach(async () => {
+  await db.insert(users).values({
+    id: user.id,
+    email: `api-alert-${user.id}@example-test.invalid`,
+    password: "unusable-test-password",
+    privateName: "Alert test",
+    publicName: "Alert test",
+    locale: defaultLocale,
+  });
+});
+
+afterEach(async () => {
   mock.restore();
   resetApiUnlockCache();
+  await db.delete(users).where(eq(users.id, user.id));
 });
 
 it("records an exhausted API cap at info after SMTP accepts the ops alert", async () => {
@@ -59,8 +74,13 @@ it("records an exhausted API cap at info after SMTP accepts the ops alert", asyn
   const info = spyOn(logger, "info").mockImplementation(() => undefined);
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
 
-  await reportLockedCapReached(user, decision, logger);
-  await reportLockedCapReached(user, decision, logger);
+  const now = new Date("2026-12-10T00:00:00Z");
+  await Promise.all([
+    reportLockedCapReached(user, decision, logger, now),
+    reportLockedCapReached(user, decision, logger, now),
+  ]);
+  resetApiUnlockCache();
+  await reportLockedCapReached(user, decision, logger, now);
 
   expect(send).toHaveBeenCalledTimes(API_UNLOCK_ALERT_RECIPIENTS.length);
   expect(info).toHaveBeenCalledWith(
@@ -68,6 +88,14 @@ it("records an exhausted API cap at info after SMTP accepts the ops alert", asyn
     expect.objectContaining({ windowCreditsLeft: 0, allowanceRemaining: 0 }),
   );
   expect(warn).not.toHaveBeenCalled();
+
+  await reportLockedCapReached(
+    user,
+    decision,
+    logger,
+    new Date("2026-12-11T00:00:00Z"),
+  );
+  expect(send).toHaveBeenCalledTimes(API_UNLOCK_ALERT_RECIPIENTS.length * 2);
 });
 
 it("counts a delivered partial-allowance refusal at info with its remaining credits", async () => {
@@ -121,9 +149,12 @@ it("reports a refund lock once per lock, not as a used-up allowance", async () =
     holdSince: new Date("2026-12-18T19:03:00Z"),
   };
 
-  await reportLockedCapReached(user, refunded, logger);
-  // Later attempts, also on a later day, stay quiet for the same lock.
-  await reportLockedCapReached(user, refunded, logger);
+  await Promise.all([
+    reportLockedCapReached(user, refunded, logger),
+    reportLockedCapReached(user, refunded, logger),
+  ]);
+  // A fresh cache and a new day do not erase the existing lock claim.
+  resetApiUnlockCache();
   await reportLockedCapReached(
     user,
     refunded,

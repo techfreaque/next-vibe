@@ -21,6 +21,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -172,4 +173,16 @@ export const apiUnlockReviewFiles = pgTable(
   (table) => [
     index("api_unlock_review_files_verification_idx").on(table.verificationId),
   ],
+);
+
+/** A claimed notification, shared by every node and retained across restarts. */
+export const apiUnlockAlertClaims = pgTable(
+  "api_unlock_alert_claims",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    marker: text("marker").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.marker] })],
 );
