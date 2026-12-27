@@ -441,16 +441,15 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         "Pre inštanciu „{{instanceId}}“ chýba zoznam dostupných funkcií. Pripojte ju a počkajte na ďalšiu synchronizáciu.",
       remoteFullSchema:
-        'Úplná schéma nástrojov inštancie „{{instanceId}}“. Počet: {{count}}. Volanie: execute-tool toolName="{{instanceId}}__<name>" input={...}.',
+        "Úplné schémy pre {{count}} nástrojov na inštancii {{instanceId}}. V execute-tool skopírujte celý názov s predponou do toolName a uvedené parametre aj ich hodnoty vložte do input.",
       remoteList:
         "Zo vzdialenej inštancie „{{instanceId}}“ zodpovedá {{matched}} z {{total}} nástrojov. Ak chcete úplné schémy, zúžte výsledky na najviac {{detailThreshold}} položiek alebo zadajte toolName= pre konkrétny nástroj.{{pagination}}",
       toolNotFound:
         "Nástroj „{{name}}“ sa nenašiel. Vyhľadajte ho podľa kľúčového slova pomocou query.",
       detailMode:
-        'Volanie: execute-tool toolName="{{name}}"{{aliases}}. V CLI: vibe {{name}} [--field=value].',
+        "V execute-tool nastavte toolName na {{name}}{{aliases}}. Uvedené parametre aj ich hodnoty vložte do jedného objektu input. CLI: vibe {{name}} [--pole=hodnota].",
       detailModeAliases: " (aliasy: {{aliases}})",
-      switchedOffMatch:
-        "Existuje, ale v tomto skille je vypnutý: {{names}}.",
+      switchedOffMatch: "Existuje, ale v tomto skille je vypnutý: {{names}}.",
       switchedOffCount:
         "Ďalšie nástroje vypnuté v tomto skille: {{count}}. Nájde ich aj hľadanie cez query.",
       switchedOffHow:

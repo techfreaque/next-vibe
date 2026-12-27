@@ -447,13 +447,13 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         'Kein Capability-Snapshot für Instanz "{{instanceId}}". Verbindung herstellen und auf Sync-Puls warten.',
       remoteFullSchema:
-        'Vollständiges Schema für {{count}} Tool(s) von "{{instanceId}}". Aufruf: execute-tool toolName="{{instanceId}}__<name>" input={...}.',
+        "Vollständige Schemata für {{count}} Tools auf {{instanceId}}. Kopiere in execute-tool den vollständigen Namen mit Präfix in toolName und trage die aufgeführten Parameter und ihre Werte in input ein.",
       remoteList:
         '{{matched}} von {{total}} Tools der Remote-Instanz "{{instanceId}}". Suche auf ≤{{detailThreshold}} Ergebnisse einschränken für vollständige Schemas oder toolName= übergeben.{{pagination}}',
       toolNotFound:
         'Tool "{{name}}" nicht gefunden. Mit query nach Stichworten suchen.',
       detailMode:
-        'Aufruf: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--feld=wert].',
+        "Setze in execute-tool das Feld toolName auf {{name}}{{aliases}}. Trage die aufgeführten Parameter und ihre Werte gemeinsam in input ein. CLI: vibe {{name}} [--feld=wert].",
       detailModeAliases: " (Aliase: {{aliases}})",
       switchedOffMatch:
         "Gibt es, ist aber für diesen Skill ausgeschaltet: {{names}}.",

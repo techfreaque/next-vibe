@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
         noSuchName:
           "In {{roots}} non c'è nessun file chiamato {{name}}. Per crearlo, chiama {{writeTool}} con il percorso {{path}}. Per trovare un file esistente, chiama {{listTool}}.",
         existingFiles:
-          "I file qui sotto sono già presenti in questa cartella. Per modificarne uno, copia il suo percorso esatto.\n{{files}}",
+          "File esistenti nelle cartelle vicine. Per modificarne uno, copiane il percorso esatto.\n{{files}}",
         findPath:
           "File non trovato. Cercalo con {{listTool}} e riprova con il percorso completo.",
         candidates:

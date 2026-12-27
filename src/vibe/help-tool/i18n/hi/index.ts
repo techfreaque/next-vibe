@@ -427,20 +427,19 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         'इंस्टेंस "{{instanceId}}" के लिए कोई कैपेबिलिटी स्नैपशॉट नहीं। इंस्टेंस कनेक्ट करें और सिंक पल्स का इंतज़ार करें।',
       remoteFullSchema:
-        '"{{instanceId}}" के {{count}} टूल का पूरा स्कीमा। इससे बुलाएँ: execute-tool toolName="{{instanceId}}__<name>" input={...}।',
+        "{{instanceId}} पर {{count}} टूल के पूरे स्कीमा। execute-tool में पूरे नाम को उसके उपसर्ग सहित toolName में डालें और दिए गए पैरामीटर और उनके मान input में रखें।",
       remoteList:
         'रिमोट इंस्टेंस "{{instanceId}}" के {{total}} में से {{matched}} टूल। पूरे स्कीमा के लिए सर्च को ≤{{detailThreshold}} नतीजों तक सीमित करें, या किसी खास टूल के लिए toolName= दें।{{pagination}}',
       toolNotFound:
         'टूल "{{name}}" नहीं मिला। कीवर्ड से सर्च करने के लिए query इस्तेमाल करें।',
       detailMode:
-        'इस तरह बुलाएँ: execute-tool toolName="{{name}}"{{aliases}}। CLI: vibe {{name}} [--field=value]।',
+        "execute-tool में toolName के लिए {{name}}{{aliases}} लिखें। दिए गए पैरामीटर और उनके मान एक ही input ऑब्जेक्ट में रखें। CLI: vibe {{name}} [--field=value]।",
       detailModeAliases: " (alias: {{aliases}})",
-      switchedOffMatch:
-        "मौजूद है, लेकिन इस स्किल के लिए बंद है: {{names}}।",
+      switchedOffMatch: "मौजूद है, लेकिन इस स्किल के लिए बंद है: {{names}}।",
       switchedOffCount:
         "{{count}} और टूल मौजूद हैं, लेकिन इस स्किल के लिए बंद हैं; query से वे भी मिल जाते हैं।",
       switchedOffHow:
-        "इसे सिर्फ़ यूज़र चालू कर सकता है: स्किल एडिट करें, \"टूल्स\" में टूल चालू करें और \"सेव करें और इस्तेमाल करें\" दबाएँ।",
+        'इसे सिर्फ़ यूज़र चालू कर सकता है: स्किल एडिट करें, "टूल्स" में टूल चालू करें और "सेव करें और इस्तेमाल करें" दबाएँ।',
       switchedOffByRun:
         "इस रन के टूल इसे शुरू करने वाले ने चुने हैं, इसलिए यहाँ चालू नहीं हो सकते।",
       noToolsMatched:

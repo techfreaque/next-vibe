@@ -42,6 +42,7 @@ import {
   closestLines,
   diagnoseFindMiss,
 } from "../_shared/edit-operations";
+import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import { serializeCortexPath } from "../_shared/path-serializer";
 import {
   describePin,
@@ -59,7 +60,6 @@ import {
   isValidPath,
   isVirtualWritable,
   isWritablePath,
-  listChildFilePaths,
   normalizePath,
   normalizeToCanonicalPath,
   parentPath,
@@ -150,7 +150,7 @@ export class CortexEditRepository {
     const snippet = `${find.slice(0, 120)}${find.length > 120 ? "…" : ""}`;
     const closest = closestLines(content, find);
     return CortexEditRepository.notFound(
-      closest && !previousVersionMatched
+      closest && !closest.truncated && !previousVersionMatched
         ? t("patch.errors.findNotFoundClosest", {
             snippet,
             path,
@@ -163,6 +163,7 @@ export class CortexEditRepository {
       {
         ...diagnoseFindMiss(content, find),
         hasClosestMatch: closest !== null,
+        ...(closest?.truncated && { closestMatchTruncated: true }),
         ...(previousVersionMatched && { previousVersionMatched }),
       },
     );
@@ -656,12 +657,7 @@ export class CortexEditRepository {
               logger,
             })
           ) {
-            existingFiles = await listChildFilePaths(
-              userId,
-              locale,
-              parentPath(path),
-              12,
-            );
+            existingFiles = await listNearbyFilePaths(userId, locale, path);
           }
         } catch (error) {
           logger.warn(

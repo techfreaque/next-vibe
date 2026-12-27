@@ -109,6 +109,8 @@ export const translations: typeof enTranslations = {
           "Aucun fichier à {{path}}, et aucun fichier nommé {{name}}. Appelle cortex-list avec le chemin {{folder}} pour voir ce qu'il contient, puis lis le chemin exact.",
         noMatchNoList:
           "Aucun fichier à {{path}}, et aucun fichier nommé {{name}}. Demande le chemin exact ou une copie du fichier.",
+        nearbyFiles:
+          "Aucun fichier à l’emplacement {{path}}. Fichiers existants dans les dossiers voisins. Si l’un est celui que vous cherchez, lisez-le avec son chemin exact :\n{{files}}",
         candidates:
           "Aucun fichier à {{path}}. Fichiers nommés {{name}} : {{candidates}}. Relis avec le chemin complet du fichier voulu.",
       },

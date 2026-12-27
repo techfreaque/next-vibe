@@ -297,7 +297,7 @@ it("reads a one-based excerpt and keeps the full document size", async () => {
   }
 });
 
-it("distinguishes an absent file from an unavailable lookup in the HTTP log", async () => {
+it("offers actual nearby paths only when the AI can list and distinguishes a lookup failure", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const request = new NextRequest("https://example.test/fixture");
   setHttpSecurityContext(logger, request.headers, undefined, request);
@@ -325,7 +325,10 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("private diagnostic"));
+  const listFiles = spyOn(cortexRepository, "listChildFilePaths")
+    .mockResolvedValue(["/documents/existing.md"]);
   const logged = spyOn(logger, "error").mockImplementation(() => undefined);
   try {
     const missing = await read();
@@ -361,6 +364,25 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
         reason: "no-filename-match",
         candidateCount: 0,
         listToolCallable: false,
+      });
+    }
+    expect(listFiles).not.toHaveBeenCalled();
+    const listed = await read({
+      ...makeHeadlessContext(undefined, undefined, "UTC"),
+      rootFolderId: DefaultFolderId.BACKGROUND,
+      availableToolsOverride: [
+        { toolId: "cortex-read", requiresConfirmation: false },
+        { toolId: "cortex-list", requiresConfirmation: false },
+      ],
+    });
+    expect(listed).toMatchObject({
+      success: false,
+      message: expect.stringContaining("/documents/existing.md"),
+    });
+    if (!listed.success) {
+      expect(httpFailureSource(listed)?.evidence).toMatchObject({
+        reason: "no-filename-match",
+        suggestedFileCount: 1,
       });
     }
     const workspaceRead = await CortexReadRepository.readOrDownload({
@@ -402,6 +424,7 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
   } finally {
     logged.mockRestore();
     lookup.mockRestore();
+    listFiles.mockRestore();
     removed.mockRestore();
     node.mockRestore();
   }

@@ -36,6 +36,7 @@ import {
   cortexDownloadUrl,
   cortexReadUrlPath,
 } from "../_shared/document-download";
+import { listNearbyFilePaths } from "../_shared/nearby-file-paths";
 import { describePin } from "../_shared/pinned-rules";
 import {
   cortexCoverage,
@@ -90,6 +91,7 @@ export class CortexReadRepository {
     candidateCount?: number,
     listToolCallable?: boolean,
     workspaceLink?: "matches" | "differs" | "absent",
+    suggestedFileCount?: number,
   ): ErrorResponseType {
     return withRouteFailureSource(
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
@@ -100,6 +102,7 @@ export class CortexReadRepository {
         ...(candidateCount !== undefined && { candidateCount }),
         ...(listToolCallable !== undefined && { listToolCallable }),
         ...(workspaceLink && { workspaceLink }),
+        ...(suggestedFileCount !== undefined && { suggestedFileCount }),
       },
     );
   }
@@ -676,18 +679,37 @@ export class CortexReadRepository {
         user,
         logger,
       });
+      const suggestions =
+        canList && toolExecutionContext && roots.length > 0
+          ? await listNearbyFilePaths(userId, locale, path).catch(
+              (error: Error) => {
+                logger.warn("Cortex read nearby file lookup failed", {
+                  endpoint: "cortex-read",
+                  errorName:
+                    error instanceof Error ? error.name : "unclassified",
+                });
+                return [];
+              },
+            )
+          : [];
       return CortexReadRepository.notFound(
-        canList
-          ? t("get.errors.notFound.noMatch", {
+        suggestions.length > 0
+          ? t("get.errors.notFound.nearbyFiles", {
               path,
-              name,
-              folder: parentPath(path),
+              files: suggestions.join("\n"),
             })
-          : t("get.errors.notFound.noMatchNoList", { path, name }),
+          : canList
+            ? t("get.errors.notFound.noMatch", {
+                path,
+                name,
+                folder: parentPath(path),
+              })
+            : t("get.errors.notFound.noMatchNoList", { path, name }),
         "no-filename-match",
         0,
         canList,
         workspaceLink,
+        suggestions.length || undefined,
       );
     }
     return CortexReadRepository.notFound(

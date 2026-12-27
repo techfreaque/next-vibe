@@ -108,6 +108,8 @@ export const translations: typeof enTranslations = {
           "No hay ningún archivo en {{path}} ni ninguno llamado {{name}}. Llama a cortex-list con la ruta {{folder}} para ver qué hay y luego lee la ruta exacta.",
         noMatchNoList:
           "No hay ningún archivo en {{path}} ni ninguno llamado {{name}}. Pide la ruta exacta o una copia del archivo.",
+        nearbyFiles:
+          "No hay ningún archivo en {{path}}. Archivos existentes en carpetas cercanas. Si alguno es el que buscas, léelo con su ruta exacta:\n{{files}}",
         candidates:
           "No hay ningún archivo en {{path}}. Archivos llamados {{name}}: {{candidates}}. Vuelve a leer con la ruta completa del que buscas.",
       },

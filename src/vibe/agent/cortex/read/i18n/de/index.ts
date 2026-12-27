@@ -101,6 +101,8 @@ export const translations: typeof enTranslations = {
           "Unter {{path}} liegt keine Datei, und keine Datei heißt {{name}}. Ruf cortex-list mit dem Pfad {{folder}} auf, um zu sehen, was dort liegt, und lies dann den genauen Pfad.",
         noMatchNoList:
           "Unter {{path}} gibt es keine Datei, und keine Datei heißt {{name}}. Bitte um den genauen Pfad oder eine Kopie der Datei.",
+        nearbyFiles:
+          "Unter {{path}} gibt es keine Datei. Vorhandene Dateien in der Nähe. Wenn die gesuchte Datei dabei ist, lies sie über ihren genauen Pfad:\n{{files}}",
         candidates:
           "Unter {{path}} liegt keine Datei. Dateien mit dem Namen {{name}}: {{candidates}}. Lies erneut mit dem vollen Pfad der gemeinten Datei.",
       },

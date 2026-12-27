@@ -2374,6 +2374,39 @@ describe("model tool arguments", () => {
       user,
     });
     const schema = asSchema(result.tools?.["execute-tool"]?.inputSchema);
+    const advertised = await schema.jsonSchema;
+    expect(advertised.required).toContain("input");
+    const advertisedInput = advertised.properties?.input;
+    expect(advertisedInput).toMatchObject({ type: "object" });
+    expect(advertisedInput).not.toHaveProperty("default");
+    const missingSpeech = await schema.validate?.({
+      toolName: "text-to-speech",
+      input: {},
+    });
+    expect(missingSpeech).toMatchObject({ success: false });
+    if (missingSpeech?.success === false) {
+      expect(missingSpeech.error.message).toContain(
+        "Put the complete text to speak in input.text in one call",
+      );
+      expect(missingSpeech.error.message).toContain("<text to speak>");
+    }
+    const besideInput = { toolName: "text-to-speech", text: "Hello" };
+    expect(await schema.validate?.(besideInput)).toMatchObject({ success: true });
+    expect(normalizeExecuteToolArgs(besideInput)).toEqual({
+      toolName: "text-to-speech",
+      input: { text: "Hello" },
+    });
+    const duplicated = await schema.validate?.({
+      toolName: "text-to-speech",
+      text: "Hello",
+      input: { text: "Goodbye" },
+    });
+    expect(duplicated).toMatchObject({ success: false });
+    if (duplicated?.success === false) {
+      expect(duplicated.error.message).toContain(
+        "Send each target field once, inside input",
+      );
+    }
     // Shapes from prod 2026-12-20..26 with the target missing or self-named.
     for (const [input, target] of [
       [{ title: "Plans", description: "Trains" }, THREAD_RENAME_ALIAS],

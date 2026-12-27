@@ -27,22 +27,24 @@ import { resolveEditReplacement } from "./edit-params";
 import { scopedTranslation } from "./i18n";
 import { CortexEditRepository } from "./repository";
 
-it("shows existing sibling files only when the AI may list the folder", async () => {
+it("finds existing files one folder up from a stale edit path when the AI may list", async () => {
   const user: JwtPrivatePayloadType = {
     id: crypto.randomUUID(),
     leadId: crypto.randomUUID(),
     isPublic: false,
     roles: [UserPermissionRole.CUSTOMER],
   };
-  const folder = "/documents/notes";
-  const existingFile = `${folder}/existing.md`;
+  const folder = "/documents/notes/obsolete";
+  const existingFile = "/documents/notes/existing.md";
   const getNode = spyOn(cortexRepository, "getNode").mockResolvedValue(null);
   const templates = spyOn(cortexRepository, "getVirtualTemplateEntries").mockResolvedValue([]);
   const byName = spyOn(cortexRepository, "findFilesByName")
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("Fixture query contains a private filename"));
-  const listFiles = spyOn(cortexRepository, "listChildFilePaths").mockResolvedValue([existingFile]);
+  const listFiles = spyOn(cortexRepository, "listChildFilePaths")
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([existingFile]);
   const mayList = spyOn(ExecuteToolGuards, "isToolCallable")
     .mockResolvedValueOnce(true)
     .mockResolvedValueOnce(false);
@@ -72,6 +74,7 @@ it("shows existing sibling files only when the AI may list the folder", async ()
       });
     }
     expect(listFiles).toHaveBeenCalledWith(user.id, defaultLocale, folder, 12);
+    expect(listFiles).toHaveBeenCalledWith(user.id, defaultLocale, "/documents/notes", 12);
     const denied = await CortexEditRepository.editFile(edit);
     expect(denied).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
     if (!denied.success) {
@@ -103,7 +106,7 @@ it("shows existing sibling files only when the AI may list the folder", async ()
     } finally {
       error.mockRestore();
     }
-    expect(listFiles).toHaveBeenCalledTimes(1);
+    expect(listFiles).toHaveBeenCalledTimes(2);
   } finally {
     getNode.mockRestore();
     templates.mockRestore();

@@ -455,20 +455,19 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         'Nenhum snapshot de capacidades para a instância "{{instanceId}}". Conecte a instância e aguarde um pulso de sincronização.',
       remoteFullSchema:
-        'Esquema completo para {{count}} ferramenta(s) de "{{instanceId}}". Chame via: execute-tool toolName="{{instanceId}}__<name>" input={...}.',
+        "Esquemas completos de {{count}} ferramentas em {{instanceId}}. No execute-tool, copie o nome completo com o prefixo para toolName e coloque os parâmetros listados e seus valores em input.",
       remoteList:
         '{{matched}} de {{total}} ferramentas da instância remota "{{instanceId}}". Refine a busca para ≤{{detailThreshold}} resultados para ver esquemas completos, ou passe toolName= para uma ferramenta específica.{{pagination}}',
       toolNotFound:
         'Ferramenta "{{name}}" não encontrada. Use query para buscar por palavra-chave.',
       detailMode:
-        'Chame como: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--field=value].',
+        "No execute-tool, preencha toolName com {{name}}{{aliases}}. Coloque os parâmetros listados e seus valores em um único objeto input. CLI: vibe {{name}} [--campo=valor].",
       detailModeAliases: " (aliases: {{aliases}})",
-      switchedOffMatch:
-        "Existe, mas está desativada nesta skill: {{names}}.",
+      switchedOffMatch: "Existe, mas está desativada nesta skill: {{names}}.",
       switchedOffCount:
         "Existem mais {{count}} ferramentas, desativadas nesta skill; com query elas também aparecem.",
       switchedOffHow:
-        "Só o usuário pode ativar: editar a skill, ligar a ferramenta em \"Ferramentas\" e tocar em \"Salvar e usar\".",
+        'Só o usuário pode ativar: editar a skill, ligar a ferramenta em "Ferramentas" e tocar em "Salvar e usar".',
       switchedOffByRun:
         "Quem iniciou esta execução escolheu as ferramentas; não dá para ativá-las aqui.",
       noToolsMatched:

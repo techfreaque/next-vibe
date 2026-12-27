@@ -139,6 +139,11 @@ describe("closestLines", () => {
       text: "3: Likes green tea",
     });
     expect(closestLines(file, "zz")).toBeNull();
+    expect(closestLines(`Profile ${"detail ".repeat(50)}`, "Profile")).toMatchObject({
+      startLine: 1,
+      endLine: 1,
+      truncated: true,
+    });
   });
 });
 

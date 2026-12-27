@@ -23,7 +23,7 @@ import {
 import { loggedFieldName } from "../../logger/telemetry-privacy";
 
 export const EXECUTE_TOOL_ENVELOPE_HINT =
-  "Write the answer to the user in the assistant message. An execute-tool call requires both toolName (the exact target name from the catalog) and input (a JSON object filled with that target's arguments). Use an empty input object only for a target that takes no arguments. If you lack required information, ask for it in the assistant message.";
+  "An execute-tool call requires both toolName (the exact target name from the catalog) and input. Put every target field directly inside the input JSON object. Use one call per target. Use {} for input only when no target fields are needed. Write the answer to the user in the assistant message. Ask for missing information there.";
 export const INVALID_CALLBACK_MODE_HINT = "Choose a supported callback mode";
 
 export function runCodeInputExample(toolName?: string): string {
@@ -1036,6 +1036,25 @@ export function rawToolArgumentSchema(
         });
         return;
       }
+      const input = args["input"];
+      const target = args["toolName"];
+      if (isDispatcher && isRecord(input)) {
+        const outerFields = Object.keys(args).filter(
+          (field) =>
+            !Object.hasOwn(schema.properties ?? {}, field) &&
+            !["instanceId", "callbackMode"].includes(field) &&
+            Object.hasOwn(input, field),
+        );
+        if (outerFields.length > 0) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["input"],
+            message:
+              "The call supplied a target field both at the top level and inside input. Send each target field once, inside input, with the intended value.",
+          });
+          return;
+        }
+      }
       for (const message of unknownToolFields(
         schema,
         args,
@@ -1061,8 +1080,6 @@ export function rawToolArgumentSchema(
       }
       // Dispatch controls must be visible to the loop as well as the executor.
       // Otherwise an inner endLoop can be hoisted after the loop has read wait.
-      const input = args["input"];
-      const target = args["toolName"];
       if (
         normalize &&
         typeof target === "string" &&

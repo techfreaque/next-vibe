@@ -437,20 +437,20 @@ export const translations = {
       noCapabilitySnapshot:
         'No capability snapshot for instance "{{instanceId}}". Connect the instance and wait for a sync pulse.',
       remoteFullSchema:
-        'Full schema for {{count}} tool(s) from "{{instanceId}}". Call via: execute-tool toolName="{{instanceId}}__<name>" input={...}.',
+        "Full schemas for {{count}} tools on {{instanceId}}. In execute-tool, copy the full prefixed name into toolName and put the listed parameters and their values in input.",
       remoteList:
         '{{matched}} of {{total}} tools from remote instance "{{instanceId}}". Narrow search to ≤{{detailThreshold}} results for full schemas, or pass toolName= for a specific tool.{{pagination}}',
       toolNotFound:
         'Tool "{{name}}" not found. Use query to search by keyword.',
       detailMode:
-        'Call as: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--field=value].',
+        "Use execute-tool with toolName set to {{name}}{{aliases}}. Put the listed parameter names and their values inside one input object. CLI: vibe {{name}} [--field=value].",
       detailModeAliases: " (aliases: {{aliases}})",
       switchedOffMatch:
         "Exists, but is switched off for this skill: {{names}}.",
       switchedOffCount:
         "{{count}} more tools exist but are switched off for this skill; a query finds them too.",
       switchedOffHow:
-        "Only the user can switch one on: edit the skill, turn the tool on under \"Tools\" and press \"Save & Use\".",
+        'Only the user can switch one on: edit the skill, turn the tool on under "Tools" and press "Save & Use".',
       switchedOffByRun:
         "The caller of this run chose its tools, so they cannot be switched on here.",
       noToolsMatched:

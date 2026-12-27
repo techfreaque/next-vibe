@@ -443,16 +443,15 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         "Aucun instantané des capacités pour l'instance \"{{instanceId}}\". Connectez l'instance et attendez une synchronisation.",
       remoteFullSchema:
-        'Schéma complet pour {{count}} outil(s) de "{{instanceId}}". Appel : execute-tool toolName="{{instanceId}}__<name>" input={...}.',
+        "Schémas complets de {{count}} outils sur {{instanceId}}. Dans execute-tool, copiez le nom complet avec son préfixe dans toolName et placez les paramètres listés et leurs valeurs dans input.",
       remoteList:
         '{{matched}} outils sur {{total}} de l\'instance distante "{{instanceId}}". Affinez la recherche à ≤{{detailThreshold}} résultats pour obtenir les schémas complets, ou passez toolName= pour un outil précis.{{pagination}}',
       toolNotFound:
         'Outil "{{name}}" introuvable. Utilisez query pour chercher par mot-clé.',
       detailMode:
-        'Appel : execute-tool toolName="{{name}}"{{aliases}}. CLI : vibe {{name}} [--field=value].',
+        "Dans execute-tool, indiquez {{name}}{{aliases}} dans toolName. Placez les paramètres listés et leurs valeurs dans un seul objet input. CLI : vibe {{name}} [--champ=valeur].",
       detailModeAliases: " (alias : {{aliases}})",
-      switchedOffMatch:
-        "Existe, mais désactivé pour ce skill : {{names}}.",
+      switchedOffMatch: "Existe, mais désactivé pour ce skill : {{names}}.",
       switchedOffCount:
         "{{count}} autres outils existent mais sont désactivés pour ce skill ; une recherche avec query les trouve aussi.",
       switchedOffHow:

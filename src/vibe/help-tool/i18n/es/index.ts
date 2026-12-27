@@ -444,13 +444,13 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         'No hay instantánea de la capacidad por ejemplo " {{instanceId}}". Conecta el caso y espera un pulso de sincronización.',
       remoteFullSchema:
-        'Esquema completo para herramienta {{count}}(s) de " {{instanceId}}". Llamar a través de: ejecutar-tool toolName =" {{instanceId}} __ <name> " input= {...}.',
+        "Esquemas completos de {{count}} herramientas en {{instanceId}}. En execute-tool, copia el nombre completo con su prefijo en toolName y coloca los parámetros indicados y sus valores en input.",
       remoteList:
         '{{matched}} de las herramientas {{total}} desde instancia remota " {{instanceId}}". Búsqueda estrecha a ≤{{detailThreshold}} resultados para esquemas completos, o pasar toolName= para una herramienta específica.{{pagination}}',
       toolNotFound:
         'Herramienta " {{name}}" no encontrada. Utilice la consulta para buscar por palabra clave.',
       detailMode:
-        'Llamar como: ejecutar-tool toolName =" {{name}} " {{aliases}}. CLI : vibe {{name}} [--field=value].',
+        "En execute-tool, indica {{name}}{{aliases}} en toolName. Coloca los parámetros indicados y sus valores en un solo objeto input. CLI: vibe {{name}} [--campo=valor].",
       detailModeAliases: " (aliases: {{aliases}})",
       switchedOffMatch:
         "Existe, pero está desactivada en este skill: {{names}}.",

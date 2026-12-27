@@ -18,21 +18,22 @@ import {
 } from "./tool-json-schema";
 
 describe("toolInputToJsonSchema", () => {
-  it("leaves non-recursive schemas exactly as zod emits them", () => {
+  it("closes declared objects but leaves open records and catchalls flexible", () => {
     const schema = z.object({
       name: z.string().describe("Name"),
-      count: z.number().optional(),
-      mode: z.enum(["a", "b"]),
+      nested: z.object({ count: z.number().optional() }),
+      record: z.record(z.string(), z.string()),
+      open: z.looseObject({ mode: z.enum(["a", "b"]) }),
     });
-    expect(JSON.stringify(toolInputToJsonSchema(schema))).toBe(
-      JSON.stringify(
-        z.toJSONSchema(schema, {
-          target: "draft-7",
-          io: "input",
-          unrepresentable: "any",
-        }),
-      ),
-    );
+    expect(toolInputToJsonSchema(schema)).toMatchObject({
+      additionalProperties: false,
+      properties: {
+        name: { type: "string", description: "Name" },
+        nested: { additionalProperties: false },
+        record: { additionalProperties: { type: "string" } },
+        open: { additionalProperties: {} },
+      },
+    });
   });
 
   it("inlines the recursive WidgetData record without any $ref or definitions", () => {

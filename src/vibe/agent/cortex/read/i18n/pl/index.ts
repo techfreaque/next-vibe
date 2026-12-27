@@ -104,6 +104,8 @@ export const translations: typeof enTranslations = {
           "Pod {{path}} nie ma pliku ani żadnego pliku o nazwie {{name}}. Wywołaj cortex-list ze ścieżką {{folder}}, żeby zobaczyć, co tam jest, a potem odczytaj dokładną ścieżkę.",
         noMatchNoList:
           "Pod {{path}} nie ma pliku ani żadnego pliku o nazwie {{name}}. Poproś o dokładną ścieżkę lub kopię pliku.",
+        nearbyFiles:
+          "Nie ma pliku pod ścieżką {{path}}. Pliki znajdujące się w pobliżu. Jeśli któryś jest tym, którego szukasz, odczytaj go, używając jego dokładnej ścieżki:\n{{files}}",
         candidates:
           "Pod {{path}} nie ma pliku. Pliki o nazwie {{name}}: {{candidates}}. Odczytaj ponownie, podając pełną ścieżkę właściwego pliku.",
       },

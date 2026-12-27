@@ -442,20 +442,19 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         'Belum ada snapshot kapabilitas untuk instans "{{instanceId}}". Hubungkan instans tersebut lalu tunggu sinkronisasi.',
       remoteFullSchema:
-        'Skema lengkap untuk {{count}} alat dari "{{instanceId}}". Panggil lewat: execute-tool toolName="{{instanceId}}__<name>" input={...}.',
+        "Skema lengkap untuk {{count}} alat di {{instanceId}}. Di execute-tool, salin nama lengkap beserta awalannya ke toolName dan isi input dengan parameter yang tercantum beserta nilainya.",
       remoteList:
         '{{matched}} dari {{total}} alat pada instans jarak jauh "{{instanceId}}". Persempit pencarian hingga ≤{{detailThreshold}} hasil untuk skema lengkap, atau berikan toolName= untuk alat tertentu.{{pagination}}',
       toolNotFound:
         'Alat "{{name}}" tidak ditemukan. Gunakan query untuk mencari berdasarkan kata kunci.',
       detailMode:
-        'Panggil dengan: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--field=value].',
+        "Di execute-tool, isi toolName dengan {{name}}{{aliases}}. Masukkan parameter yang tercantum beserta nilainya ke dalam satu objek input. CLI: vibe {{name}} [--field=value].",
       detailModeAliases: " (alias: {{aliases}})",
-      switchedOffMatch:
-        "Ada, tetapi dimatikan untuk skill ini: {{names}}.",
+      switchedOffMatch: "Ada, tetapi dimatikan untuk skill ini: {{names}}.",
       switchedOffCount:
         "Ada {{count}} alat lain yang dimatikan untuk skill ini; pencarian dengan query juga menemukannya.",
       switchedOffHow:
-        "Hanya pengguna yang bisa menyalakannya: edit skill, nyalakan alatnya di \"Alat\", lalu tekan \"Simpan dan gunakan\".",
+        'Hanya pengguna yang bisa menyalakannya: edit skill, nyalakan alatnya di "Alat", lalu tekan "Simpan dan gunakan".',
       switchedOffByRun:
         "Alat untuk proses ini dipilih oleh yang memulainya, jadi tidak bisa dinyalakan di sini.",
       noToolsMatched:

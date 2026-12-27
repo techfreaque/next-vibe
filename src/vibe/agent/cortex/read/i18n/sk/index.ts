@@ -105,6 +105,8 @@ export const translations: typeof enTranslations = {
           "Na ceste {{path}} nie je žiadny súbor a žiadny súbor sa nevolá {{name}}. Zavolaj cortex-list s cestou {{folder}}, pozri sa, čo tam je, a potom načítaj presnú cestu.",
         noMatchNoList:
           "Na ceste {{path}} nie je súbor a žiadny súbor sa nevolá {{name}}. Vyžiadaj si presnú cestu alebo kópiu súboru.",
+        nearbyFiles:
+          "Na ceste {{path}} nie je súbor. Existujúce súbory v blízkych priečinkoch. Ak medzi nimi nájdete hľadaný súbor, prečítajte ho pomocou presnej cesty:\n{{files}}",
         candidates:
           "Na ceste {{path}} nie je žiadny súbor. Súbory s názvom {{name}}: {{candidates}}. Načítaj znova s celou cestou k správnemu súboru.",
       },

@@ -440,16 +440,15 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         'Brak snapshotu możliwości dla instancji "{{instanceId}}". Połącz instancję i poczekaj na puls synchronizacji.',
       remoteFullSchema:
-        'Pełny schemat dla {{count}} narzędzi z "{{instanceId}}". Wywołaj: execute-tool toolName="{{instanceId}}__<name>" input={...}.',
+        "Pełne schematy {{count}} narzędzi na instancji {{instanceId}}. W execute-tool wpisz pełną nazwę z prefiksem w polu toolName, a podane parametry i ich wartości umieść w input.",
       remoteList:
         '{{matched}} z {{total}} narzędzi zdalnej instancji "{{instanceId}}". Ogranicz do ≤{{detailThreshold}} wyników dla pełnych schematów lub podaj toolName=.{{pagination}}',
       toolNotFound:
         'Narzędzie "{{name}}" nie znalezione. Użyj query do wyszukiwania po słowach kluczowych.',
       detailMode:
-        'Wywołaj: execute-tool toolName="{{name}}"{{aliases}}. CLI: vibe {{name}} [--pole=wartość].',
+        "W execute-tool wpisz {{name}}{{aliases}} w polu toolName. Podane parametry i ich wartości umieść w jednym obiekcie input. CLI: vibe {{name}} [--pole=wartość].",
       detailModeAliases: " (aliasy: {{aliases}})",
-      switchedOffMatch:
-        "Istnieje, ale jest wyłączone w tym skillu: {{names}}.",
+      switchedOffMatch: "Istnieje, ale jest wyłączone w tym skillu: {{names}}.",
       switchedOffCount:
         "Narzędzia wyłączone w tym skillu: jeszcze {{count}}. Wyszukiwanie przez query też je znajdzie.",
       switchedOffHow:

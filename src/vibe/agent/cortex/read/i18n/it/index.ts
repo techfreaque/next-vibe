@@ -112,6 +112,8 @@ export const translations: typeof enTranslations = {
           "Nessun file in {{path}} e nessun file con il nome {{name}}. Chiama cortex-list con il percorso {{folder}} per vedere cosa c'è, poi leggi il percorso esatto.",
         noMatchNoList:
           "Non ci sono file in {{path}} né file chiamati {{name}}. Chiedi il percorso esatto o una copia del file.",
+        nearbyFiles:
+          "Nessun file in {{path}}. File esistenti nelle cartelle vicine. Se trovi il file che cerchi, leggilo usando il percorso esatto:\n{{files}}",
         candidates:
           "Nessun file in {{path}}. File con il nome {{name}}: {{candidates}}. Rileggi con il percorso completo del file che intendi.",
       },

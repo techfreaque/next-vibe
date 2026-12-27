@@ -196,7 +196,12 @@ export function closestLines(
   content: string,
   find: string,
   maxLines = 6,
-): { startLine: number; endLine: number; text: string } | null {
+): {
+  startLine: number;
+  endLine: number;
+  text: string;
+  truncated?: true;
+} | null {
   const words = new Set(
     find
       .toLowerCase()
@@ -231,13 +236,19 @@ export function closestLines(
     return null;
   }
   const end = Math.min(lines.length, best + window);
+  const excerpt = lines.slice(best, end);
+  const maxLineChars = 300;
   return {
     startLine: best + 1,
     endLine: end,
-    text: lines
-      .slice(best, end)
-      .map((line, index) => `${best + index + 1}: ${line.slice(0, 300)}`)
+    text: excerpt
+      .map(
+        (line, index) => `${best + index + 1}: ${line.slice(0, maxLineChars)}`,
+      )
       .join("\n"),
+    ...(excerpt.some((line) => line.length > maxLineChars) && {
+      truncated: true,
+    }),
   };
 }
 

@@ -46,6 +46,14 @@ export function toolInputToJsonSchema(schema: z.ZodType): JSONSchema7 {
       if (ctx.zodSchema._zod.def.type === "custom") {
         ctx.jsonSchema.type = "object";
       }
+      // The AI validator rejects fields a plain Zod object would strip.
+      // Advertise that constraint without closing records or catchalls.
+      if (
+        ctx.zodSchema instanceof z.ZodObject &&
+        ctx.zodSchema._zod.def.catchall === undefined
+      ) {
+        ctx.jsonSchema.additionalProperties = false;
+      }
     },
   });
   // zod's JSONSchema type carries an `unknown` index signature; validate the

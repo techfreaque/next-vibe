@@ -441,16 +441,15 @@ export const translations: typeof enTranslations = {
       noCapabilitySnapshot:
         'Nessuna snapshot di funzionalità per esempio " {{instanceId}} ". Collegare l\'istanza e attendere un impulso di sincronizzazione.',
       remoteFullSchema:
-        'Schema completo per gli strumenti {{count}} da " {{instanceId}} ". Chiamare via: esegui-tool toolName =" {{instanceId}} __ <name> " input= {...}.',
+        "Schemi completi per {{count}} strumenti su {{instanceId}}. In execute-tool, copia il nome completo con il prefisso in toolName e inserisci i parametri elencati e i loro valori in input.",
       remoteList:
         '{{matched}} di strumenti {{total}} da istanza remota " {{instanceId}} ". Ricerca stretta a ≤{{detailThreshold}} risultati per schemi completi, o passare toolName= per uno strumento specifico.{{pagination}}',
       toolNotFound:
         'Strumento " {{name}} " non trovato. Utilizzare la query per cercare per parola chiave.',
       detailMode:
-        'Chiamare come: esegui-tool toolName =" {{name}} " {{aliases}}. CLI: vibe {{name}} [--field=value].',
+        "In execute-tool, imposta toolName su {{name}}{{aliases}}. Inserisci i parametri elencati e i loro valori in un unico oggetto input. CLI: vibe {{name}} [--campo=valore].",
       detailModeAliases: " (aliasi: {{aliases}})",
-      switchedOffMatch:
-        "Esiste, ma è disattivato per questa skill: {{names}}.",
+      switchedOffMatch: "Esiste, ma è disattivato per questa skill: {{names}}.",
       switchedOffCount:
         "Esistono altri {{count}} strumenti, disattivati per questa skill; con query si trovano anche questi.",
       switchedOffHow:

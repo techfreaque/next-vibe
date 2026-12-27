@@ -401,8 +401,12 @@ export function createToolFromEndpoint(
   }
   if (toolName === EXECUTE_TOOL_ALIAS) {
     // The shared endpoint defaults omitted input for zero-argument calls.
-    // Tell the model to supply the target's input explicitly, even if empty.
+    // Advertising that default invites models to use it for every target.
     schemaObj.required = [...new Set([...(schemaObj.required ?? []), "input"])];
+    const inputField = schemaObj.properties?.input;
+    if (inputField) {
+      delete inputField.default;
+    }
     // Keep dispatch validation intact if a provider sends an unadvertised
     // remote target. Local-only folders should never offer that field.
     if (!allowsRemoteDispatch && schemaObj.properties) {
@@ -1324,6 +1328,9 @@ function emptyInputIssue(
     missingRequiredFields.includes("url")
   ) {
     return `input is empty. ${name} needs url. Copy the full HTTP or HTTPS address into input.url. Send {"toolName":"${name}","input":{"url":"<exact page URL>"}}. If the page address is unavailable, ask the user for it before calling ${name}.`;
+  }
+  if (name === TEXT_TO_SPEECH_ALIAS && missingRequiredFields.includes("text")) {
+    return `No audio was generated. Put the complete text to speak in input.text in one call: ${JSON.stringify({ toolName: name, input: { text: "<text to speak>" } })}. Replace the example text with the requested narration. If you do not have the text, ask the user for it before calling the tool.`;
   }
   return `input is empty. ${name} needs ${missingRequiredFields.join(", ")}. Send {"toolName":"${name}","input":{${missingRequiredFields.map((field) => `"${field}":...`).join(",")}}}`;
 }
@@ -2286,7 +2293,7 @@ function buildToolCatalog(
           "Call tools marked [native] directly by their exact name with their fields at the top level.",
         ]
       : []),
-    `${hasNativeTools ? "Call the remaining tools" : "Execute any tool"} via: execute-tool({ toolName, input${supportsCallbacks ? ", callbackMode?" : ""} })`,
+    `${hasNativeTools ? "Call the remaining tools" : "Call tools in the catalog"} with execute-tool. Set toolName to the catalog entry and put values for its declared fields inside input.`,
     "Send tool arguments as one complete JSON object with quoted field names.",
     remoteEntries.length > 0
       ? "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix."

@@ -110,6 +110,8 @@ export const translations: typeof enTranslations = {
           "Não há arquivo em {{path}} nem arquivo com o nome {{name}}. Chame cortex-list com o caminho {{folder}} para ver o que há lá e depois leia o caminho exato.",
         noMatchNoList:
           "Não há arquivo em {{path}} nem arquivo com o nome {{name}}. Peça o caminho exato ou uma cópia do arquivo.",
+        nearbyFiles:
+          "Não há arquivo em {{path}}. Arquivos existentes em pastas próximas. Se algum for o que você procura, leia-o usando o caminho exato:\n{{files}}",
         candidates:
           "Não há arquivo em {{path}}. Arquivos com o nome {{name}}: {{candidates}}. Leia de novo com o caminho completo do arquivo certo.",
       },
