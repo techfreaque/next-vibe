@@ -81,6 +81,12 @@ import {
   type ChatT,
   scopedTranslation as chatScopedTranslation,
 } from "../../i18n";
+import {
+  changeRow,
+  removeRows,
+  type RowList,
+  saveListChanges,
+} from "../../list-changes";
 import { groupByTime } from "../../thread-time-group";
 import {
   SendThreadToSupportDialog,
@@ -88,9 +94,9 @@ import {
 } from "../[threadId]/export/widget";
 import { ThreadPermissionsDialog } from "../[threadId]/permissions/widget";
 import { ThreadShareDialog } from "../[threadId]/share-links/widget";
-import { handleThreadDeleteError } from "../[threadId]/stale-delete";
-import type definition from "../definition";
+import { isStaleThreadDelete } from "../[threadId]/stale-delete";
 import type { ThreadListResponseOutput } from "../definition";
+import definition from "../definition";
 import { scopedTranslation } from "../i18n";
 
 type ThreadFromResponse = ThreadListResponseOutput["threads"][number];
@@ -169,58 +175,52 @@ function ThreadRow({
 
   const isIncognito = thread.rootFolderId === DefaultFolderId.INCOGNITO;
 
-  const mutateThread = async (updates: {
+  const listOptions = {
+    requestData: {
+      rootFolderId: thread.rootFolderId,
+      subFolderId: thread.folderId ?? null,
+    },
+  };
+  const listed: RowList<ThreadFromResponse> = {
+    update: (change) =>
+      apiClient.updateEndpointData(
+        definition.GET,
+        logger,
+        (old) =>
+          old?.success
+            ? success({ ...old.data, threads: change(old.data.threads) })
+            : old,
+        listOptions,
+      ),
+    refetch: () => apiClient.refetchEndpoint(definition.GET, logger, listOptions),
+  };
+
+  const mutateThread = (updates: {
     title?: string;
     pinned?: boolean;
     archived?: boolean;
     folderId?: string | null;
   }): Promise<void> => {
-    // Optimistic update - apply immediately in cache
-    const threadsDefModule = await import("../definition");
+    // Moved to a different folder: out of this list
+    // (server will include it in the target folder's list)
     const isFolderMove =
       "folderId" in updates && updates.folderId !== thread.folderId;
-    apiClient.updateEndpointData(
-      threadsDefModule.default.GET,
-      logger,
-      (old) => {
-        if (!old?.success) {
-          return old;
-        }
-        // When moving to a different folder, remove from current list
-        // (server will include it in the target folder's list)
-        if (isFolderMove) {
-          return success({
-            ...old.data,
-            threads: old.data.threads.filter((row) => row.id !== thread.id),
-          });
-        }
-        return success({
-          ...old.data,
-          threads: old.data.threads.map((row) =>
-            row.id === thread.id ? { ...row, ...updates } : row,
-          ),
-        });
-      },
-      {
-        requestData: {
-          rootFolderId: thread.rootFolderId,
-          subFolderId: thread.folderId ?? null,
-        },
-      },
-    );
-
-    if (isIncognito) {
-      const { ChatThreadsRepositoryClient } =
-        await import("../repository-client");
-      await ChatThreadsRepositoryClient.updateThread(
-        thread.id,
-        updates,
-        logger,
-        locale,
-      );
-    } else {
+    const change = isFolderMove
+      ? removeRows(listed, () => new Set([thread.id]))
+      : changeRow(listed, thread.id, updates);
+    return saveListChanges([change], async () => {
+      if (isIncognito) {
+        const { ChatThreadsRepositoryClient } =
+          await import("../repository-client");
+        return ChatThreadsRepositoryClient.updateThread(
+          thread.id,
+          updates,
+          logger,
+          locale,
+        );
+      }
       const threadDef = await import("../[threadId]/definition");
-      await apiClient.mutate(
+      return apiClient.mutate(
         threadDef.default.PATCH,
         logger,
         user,
@@ -228,7 +228,7 @@ function ThreadRow({
         { threadId: thread.id },
         locale,
       );
-    }
+    });
   };
 
   const handleSaveEdit = (): void => {
@@ -277,52 +277,20 @@ function ThreadRow({
   };
 
   const handleConfirmDelete = (): void => {
-    void (async (): Promise<void> => {
-      // Optimistic update - remove thread from cache immediately
-      const threadsDefModule = await import("../definition");
-      apiClient.updateEndpointData(
-        threadsDefModule.default.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            threads: old.data.threads.filter((row) => row.id !== thread.id),
-            totalCount: old.data.totalCount - 1,
-          });
-        },
-        {
-          requestData: {
-            rootFolderId: thread.rootFolderId,
-            subFolderId: thread.folderId ?? null,
-          },
-        },
-      );
-
-      if (isIncognito) {
-        const { ChatThreadsRepositoryClient } =
-          await import("../repository-client");
-        await ChatThreadsRepositoryClient.deleteThread(
-          thread.id,
-          logger,
-          locale,
-        );
-      } else {
+    void saveListChanges(
+      [removeRows(listed, () => new Set([thread.id]))],
+      async () => {
+        if (isIncognito) {
+          const { ChatThreadsRepositoryClient } =
+            await import("../repository-client");
+          return ChatThreadsRepositoryClient.deleteThread(
+            thread.id,
+            logger,
+            locale,
+          );
+        }
         const threadDef = await import("../[threadId]/definition");
-        const deletedRow = {
-          threadId: thread.id,
-          rootFolderId: thread.rootFolderId,
-          folderId: thread.folderId ?? null,
-          list: "threads" as const,
-          createdAt: thread.createdAt,
-          updatedAt: thread.updatedAt,
-          ownerKnown: null,
-          streamingState: thread.streamingState ?? null,
-          isActive,
-        };
-        await apiClient.mutate(
+        return apiClient.mutate(
           threadDef.default.DELETE,
           logger,
           user,
@@ -338,23 +306,26 @@ function ThreadRow({
                 await import("../../../ai-stream/stream/hooks/audio-queue");
               getAudioQueue(logger).discardThread(thread.id);
             },
-            onError: ({ error }) =>
-              handleThreadDeleteError(error, deletedRow, logger, () =>
-                apiClient.refetchEndpoint(
-                  threadsDefModule.default.GET,
-                  logger,
-                  {
-                    requestData: {
-                      rootFolderId: thread.rootFolderId,
-                      subFolderId: thread.folderId ?? null,
-                    },
-                  },
-                ),
-              ),
           },
         );
-      }
-    })();
+      },
+      (error) =>
+        isStaleThreadDelete(
+          error,
+          {
+            threadId: thread.id,
+            rootFolderId: thread.rootFolderId,
+            folderId: thread.folderId ?? null,
+            list: "threads",
+            createdAt: thread.createdAt,
+            updatedAt: thread.updatedAt,
+            ownerKnown: null,
+            streamingState: thread.streamingState ?? null,
+            isActive,
+          },
+          logger,
+        ),
+    );
     setDeleteDialogOpen(false);
   };
 

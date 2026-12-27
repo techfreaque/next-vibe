@@ -13,7 +13,8 @@
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
-import { success } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -110,19 +111,74 @@ import {
   type ChatT,
   scopedTranslation as chatScopedTranslation,
 } from "../../i18n";
+import {
+  addRow,
+  changeRow,
+  type ListChange,
+  removeRows,
+  type RowList,
+  saveListChanges,
+} from "../../list-changes";
 import { getTimeGroup } from "../../thread-time-group";
 import {
   SendThreadToSupportDialog,
   ThreadExportMenuItems,
 } from "../../threads/[threadId]/export/widget";
 import { ThreadShareDialog } from "../../threads/[threadId]/share-links/widget";
-import { handleThreadDeleteError } from "../../threads/[threadId]/stale-delete";
+import { isStaleThreadDelete } from "../../threads/[threadId]/stale-delete";
 import { scopedTranslation as threadsScopedTranslation } from "../../threads/i18n";
 import type { FolderContentsItem } from "./definition";
 import definitions from "./definition";
 import { folderIdToChannelKind } from "./subscription";
 
 type FolderFromList = FolderListResponseOutput["folders"][number];
+
+/** The sidebar level below `subFolderId` (null = directly in the root folder). */
+function contentsList(
+  logger: EndpointLogger,
+  rootFolderId: DefaultFolderId,
+  subFolderId: string | null,
+): RowList<FolderContentsItem> {
+  const options = {
+    urlPathParams: { rootFolderId },
+    requestData: { subFolderId, threadIds: null },
+  };
+  return {
+    update: (change) =>
+      apiClient.updateEndpointData(
+        definitions.GET,
+        logger,
+        (old) =>
+          old?.success
+            ? success({ ...old.data, items: change(old.data.items) })
+            : old,
+        options,
+      ),
+    refetch: () => apiClient.refetchEndpoint(definitions.GET, logger, options),
+  };
+}
+
+/** Every folder of a root folder: feeds the "move to folder" menus. */
+function foldersList(
+  logger: EndpointLogger,
+  rootFolderId: DefaultFolderId,
+): RowList<FolderFromList> {
+  const options = { urlPathParams: { rootFolderId } };
+  return {
+    update: (change) =>
+      apiClient.updateEndpointData(
+        foldersDefinition.GET,
+        logger,
+        (old) =>
+          old?.success
+            ? success({ ...old.data, folders: change(old.data.folders) })
+            : old,
+        options,
+      ),
+    refetch: () =>
+      apiClient.refetchEndpoint(foldersDefinition.GET, logger, options),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Folder name helper using scoped chat translation
@@ -248,7 +304,9 @@ function ThreadRow({
     pushState(url);
   };
 
-  const mutateThread = async (updates: {
+  const listed = contentsList(logger, item.rootFolderId, item.folderId ?? null);
+
+  const mutateThread = (updates: {
     title?: string;
     pinned?: boolean;
     archived?: boolean;
@@ -256,86 +314,31 @@ function ThreadRow({
   }): Promise<void> => {
     const isFolderMove =
       "folderId" in updates && updates.folderId !== item.folderId;
-
-    if (isFolderMove) {
-      // Remove from current folder's cache
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.filter((i) => i.id !== item.id),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: item.rootFolderId },
-          requestData: { subFolderId: item.folderId ?? null, threadIds: null },
-        },
-      );
-      // Add to target folder's cache
-      const updatedItem: FolderContentsItem = {
-        ...item,
-        ...updates,
-        folderId: updates.folderId ?? null,
-        updatedAt: new Date(),
-      };
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: [updatedItem, ...old.data.items],
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: item.rootFolderId },
-          requestData: {
-            subFolderId: updates.folderId ?? null,
-            threadIds: null,
-          },
-        },
-      );
-    } else {
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.map((i) =>
-              i.id === item.id ? { ...i, ...updates } : i,
-            ),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: item.rootFolderId },
-          requestData: { subFolderId: item.folderId ?? null, threadIds: null },
-        },
-      );
-    }
-    if (isIncognito) {
-      const { ChatThreadsRepositoryClient } =
-        await import("../../threads/repository-client");
-      await ChatThreadsRepositoryClient.updateThread(
-        item.id,
-        updates,
-        logger,
-        locale,
-      );
-    } else {
+    const targetFolderId = updates.folderId ?? null;
+    const changes = isFolderMove
+      ? [
+          removeRows(listed, () => new Set([item.id])),
+          addRow(contentsList(logger, item.rootFolderId, targetFolderId), {
+            ...item,
+            ...updates,
+            folderId: targetFolderId,
+            updatedAt: new Date(),
+          }),
+        ]
+      : [changeRow(listed, item.id, updates)];
+    return saveListChanges(changes, async () => {
+      if (isIncognito) {
+        const { ChatThreadsRepositoryClient } =
+          await import("../../threads/repository-client");
+        return ChatThreadsRepositoryClient.updateThread(
+          item.id,
+          updates,
+          logger,
+          locale,
+        );
+      }
       const threadDef = await import("../../threads/[threadId]/definition");
-      await apiClient.mutate(
+      return apiClient.mutate(
         threadDef.default.PATCH,
         logger,
         user,
@@ -343,7 +346,7 @@ function ThreadRow({
         { threadId: item.id },
         locale,
       );
-    }
+    });
   };
 
   const handleSaveEdit = async (): Promise<void> => {
@@ -403,50 +406,20 @@ function ThreadRow({
   };
 
   const handleConfirmDelete = (): void => {
-    void (async (): Promise<void> => {
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.filter((i) => i.id !== item.id),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: item.rootFolderId },
-          requestData: { subFolderId: item.folderId ?? null, threadIds: null },
-        },
-      );
-      if (isActive) {
-        setNavigation({
-          activeThreadId: NEW_MESSAGE_ID,
-          currentRootFolderId: item.rootFolderId,
-          currentSubFolderId: null,
-        });
-        pushState(`/${locale}/threads/${item.rootFolderId}/${NEW_MESSAGE_ID}`);
-      }
-      if (isIncognito) {
-        const { ChatThreadsRepositoryClient } =
-          await import("../../threads/repository-client");
-        await ChatThreadsRepositoryClient.deleteThread(item.id, logger, locale);
-      } else {
+    void saveListChanges(
+      [removeRows(listed, () => new Set([item.id]))],
+      async () => {
+        if (isIncognito) {
+          const { ChatThreadsRepositoryClient } =
+            await import("../../threads/repository-client");
+          return ChatThreadsRepositoryClient.deleteThread(
+            item.id,
+            logger,
+            locale,
+          );
+        }
         const threadDef = await import("../../threads/[threadId]/definition");
-        const deletedRow = {
-          threadId: item.id,
-          rootFolderId: item.rootFolderId,
-          folderId: item.folderId ?? null,
-          list: "folder-contents" as const,
-          createdAt: item.createdAt,
-          updatedAt: item.updatedAt,
-          ownerKnown: item.userId !== null,
-          streamingState: item.streamingState ?? null,
-          isActive,
-        };
-        await apiClient.mutate(
+        return apiClient.mutate(
           threadDef.default.DELETE,
           logger,
           user,
@@ -460,20 +433,34 @@ function ThreadRow({
                 await import("../../../ai-stream/stream/hooks/audio-queue");
               getAudioQueue(logger).discardThread(item.id);
             },
-            onError: ({ error }) =>
-              handleThreadDeleteError(error, deletedRow, logger, () =>
-                apiClient.refetchEndpoint(definitions.GET, logger, {
-                  urlPathParams: { rootFolderId: item.rootFolderId },
-                  requestData: {
-                    subFolderId: item.folderId ?? null,
-                    threadIds: null,
-                  },
-                }),
-              ),
           },
         );
-      }
-    })();
+      },
+      (error) =>
+        isStaleThreadDelete(
+          error,
+          {
+            threadId: item.id,
+            rootFolderId: item.rootFolderId,
+            folderId: item.folderId ?? null,
+            list: "folder-contents",
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+            ownerKnown: item.userId !== null,
+            streamingState: item.streamingState ?? null,
+            isActive,
+          },
+          logger,
+        ),
+    );
+    if (isActive) {
+      setNavigation({
+        activeThreadId: NEW_MESSAGE_ID,
+        currentRootFolderId: item.rootFolderId,
+        currentSubFolderId: null,
+      });
+      pushState(`/${locale}/threads/${item.rootFolderId}/${NEW_MESSAGE_ID}`);
+    }
     setDeleteDialogOpen(false);
   };
 
@@ -639,46 +626,24 @@ function ThreadRow({
                       <DropdownMenuItem
                         onSelect={() => {
                           setDropdownOpen(false);
-                          void (async (): Promise<void> => {
-                            // Remove from private folder cache
-                            apiClient.updateEndpointData(
-                              definitions.GET,
-                              logger,
-                              (old) => {
-                                if (!old?.success) {
-                                  return old;
-                                }
-                                return success({
-                                  ...old.data,
-                                  items: old.data.items.filter(
-                                    (i) => i.id !== item.id,
-                                  ),
-                                });
-                              },
-                              {
-                                urlPathParams: {
-                                  rootFolderId: item.rootFolderId,
+                          void saveListChanges(
+                            [removeRows(listed, () => new Set([item.id]))],
+                            async () => {
+                              const threadDef =
+                                await import("../../threads/[threadId]/definition");
+                              return apiClient.mutate(
+                                threadDef.default.PATCH,
+                                logger,
+                                user,
+                                {
+                                  rootFolderId: DefaultFolderId.SHARED,
+                                  folderId: null,
                                 },
-                                requestData: {
-                                  subFolderId: item.folderId ?? null,
-                                  threadIds: null,
-                                },
-                              },
-                            );
-                            const threadDef =
-                              await import("../../threads/[threadId]/definition");
-                            await apiClient.mutate(
-                              threadDef.default.PATCH,
-                              logger,
-                              user,
-                              {
-                                rootFolderId: DefaultFolderId.SHARED,
-                                folderId: null,
-                              },
-                              { threadId: item.id },
-                              locale,
-                            );
-                          })();
+                                { threadId: item.id },
+                                locale,
+                              );
+                            },
+                          );
                         }}
                         className="cursor-pointer"
                       >
@@ -898,63 +863,24 @@ function ThreadRowShared({
     pushState(url);
   };
 
-  const mutateThread = async (updates: {
+  const listed = contentsList(logger, item.rootFolderId, item.folderId ?? null);
+
+  const mutateThread = (updates: {
     title?: string;
     pinned?: boolean;
     archived?: boolean;
-    folderId?: string | null;
-  }): Promise<void> => {
-    const isFolderMove =
-      "folderId" in updates && updates.folderId !== item.folderId;
-    if (isFolderMove) {
-      apiClient.updateEndpointData(
-        definitions.GET,
+  }): Promise<void> =>
+    saveListChanges([changeRow(listed, item.id, updates)], async () => {
+      const threadDef = await import("../../threads/[threadId]/definition");
+      return apiClient.mutate(
+        threadDef.default.PATCH,
         logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.filter((i) => i.id !== item.id),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: item.rootFolderId },
-          requestData: { subFolderId: item.folderId ?? null, threadIds: null },
-        },
+        user,
+        { ...updates, rootFolderId: item.rootFolderId },
+        { threadId: item.id },
+        locale,
       );
-    } else {
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.map((i) =>
-              i.id === item.id ? { ...i, ...updates } : i,
-            ),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: item.rootFolderId },
-          requestData: { subFolderId: item.folderId ?? null, threadIds: null },
-        },
-      );
-    }
-    const threadDef = await import("../../threads/[threadId]/definition");
-    await apiClient.mutate(
-      threadDef.default.PATCH,
-      logger,
-      user,
-      { ...updates, rootFolderId: item.rootFolderId },
-      { threadId: item.id },
-      locale,
-    );
-  };
+    });
 
   const handleSaveEdit = (): void => {
     if (editTitle.trim() && editTitle.trim() !== item.title) {
@@ -964,71 +890,52 @@ function ThreadRowShared({
   };
 
   const handleConfirmDelete = (): void => {
-    void (async (): Promise<void> => {
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.filter((i) => i.id !== item.id),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: item.rootFolderId },
-          requestData: { subFolderId: item.folderId ?? null, threadIds: null },
-        },
-      );
-      if (isActive) {
-        setNavigation({
-          activeThreadId: NEW_MESSAGE_ID,
-          currentRootFolderId: item.rootFolderId,
-          currentSubFolderId: null,
-        });
-        pushState(`/${locale}/threads/${item.rootFolderId}/${NEW_MESSAGE_ID}`);
-      }
-      const threadDef = await import("../../threads/[threadId]/definition");
-      const deletedRow = {
-        threadId: item.id,
-        rootFolderId: item.rootFolderId,
-        folderId: item.folderId ?? null,
-        list: "folder-contents" as const,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-        ownerKnown: item.userId !== null,
-        streamingState: item.streamingState ?? null,
-        isActive,
-      };
-      await apiClient.mutate(
-        threadDef.default.DELETE,
-        logger,
-        user,
-        { rootFolderId: item.rootFolderId },
-        { threadId: item.id },
-        locale,
-        {
-          onSuccess: async () => {
-            useChatStore.getState().markThreadDeleted(item.id);
-            const { getAudioQueue } =
-              await import("../../../ai-stream/stream/hooks/audio-queue");
-            getAudioQueue(logger).discardThread(item.id);
+    void saveListChanges(
+      [removeRows(listed, () => new Set([item.id]))],
+      async () => {
+        const threadDef = await import("../../threads/[threadId]/definition");
+        return apiClient.mutate(
+          threadDef.default.DELETE,
+          logger,
+          user,
+          { rootFolderId: item.rootFolderId },
+          { threadId: item.id },
+          locale,
+          {
+            onSuccess: async () => {
+              useChatStore.getState().markThreadDeleted(item.id);
+              const { getAudioQueue } =
+                await import("../../../ai-stream/stream/hooks/audio-queue");
+              getAudioQueue(logger).discardThread(item.id);
+            },
           },
-          onError: ({ error }) =>
-            handleThreadDeleteError(error, deletedRow, logger, () =>
-              apiClient.refetchEndpoint(definitions.GET, logger, {
-                urlPathParams: { rootFolderId: item.rootFolderId },
-                requestData: {
-                  subFolderId: item.folderId ?? null,
-                  threadIds: null,
-                },
-              }),
-            ),
-        },
-      );
-    })();
+        );
+      },
+      (error) =>
+        isStaleThreadDelete(
+          error,
+          {
+            threadId: item.id,
+            rootFolderId: item.rootFolderId,
+            folderId: item.folderId ?? null,
+            list: "folder-contents",
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+            ownerKnown: item.userId !== null,
+            streamingState: item.streamingState ?? null,
+            isActive,
+          },
+          logger,
+        ),
+    );
+    if (isActive) {
+      setNavigation({
+        activeThreadId: NEW_MESSAGE_ID,
+        currentRootFolderId: item.rootFolderId,
+        currentSubFolderId: null,
+      });
+      pushState(`/${locale}/threads/${item.rootFolderId}/${NEW_MESSAGE_ID}`);
+    }
     setDeleteDialogOpen(false);
   };
 
@@ -1433,184 +1340,100 @@ function FolderRow({
     );
   };
 
-  const mutateFolder = async (updates: {
+  const folders = foldersList(logger, activeRootFolderId);
+  const listed = contentsList(
+    logger,
+    activeRootFolderId,
+    item.parentId ?? null,
+  );
+
+  const folderChanges = (updates: {
     name?: string;
     icon?: IconKey | null;
     parentId?: string | null;
-    sortOrder?: number;
     pinned?: boolean;
-  }): Promise<void> => {
-    const foldersDef = await import("../../folders/[rootFolderId]/definition");
-    apiClient.updateEndpointData(
-      foldersDef.default.GET,
-      logger,
-      (old) => {
-        if (!old?.success) {
-          return old;
-        }
-        return success({
-          ...old.data,
-          folders: old.data.folders.map((f) =>
-            f.id === item.id ? { ...f, ...updates } : f,
-          ),
-        });
-      },
-      { urlPathParams: { rootFolderId: activeRootFolderId } },
-    );
-
+  }): ListChange[] => {
     const isParentMove =
       "parentId" in updates && updates.parentId !== item.parentId;
-
-    if (isParentMove) {
-      // Remove from old parent's folder-contents cache
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.filter((i) => i.id !== item.id),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: activeRootFolderId },
-          requestData: { subFolderId: item.parentId ?? null, threadIds: null },
-        },
-      );
-      // Add to new parent's folder-contents cache
-      const updatedItem: FolderContentsItem = {
-        ...item,
-        ...updates,
-        parentId: updates.parentId ?? null,
-      };
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: [updatedItem, ...old.data.items],
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: activeRootFolderId },
-          requestData: {
-            subFolderId: updates.parentId ?? null,
-            threadIds: null,
-          },
-        },
-      );
-    } else {
-      // In-place update at the same parent level
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.map((i) =>
-              i.id === item.id ? { ...i, ...updates } : i,
-            ),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: activeRootFolderId },
-          requestData: { subFolderId: item.parentId ?? null, threadIds: null },
-        },
-      );
-    }
-
-    // Incognito folders resolve to the client route (browser storage only)
-    const folderDef =
-      await import("../../folders/subfolders/[subFolderId]/update/definition");
-    await apiClient.mutate(
-      folderDef.default.PATCH,
-      logger,
-      user,
-      updates,
-      { subFolderId: item.id },
-      locale,
-    );
+    const targetParentId = updates.parentId ?? null;
+    return [
+      changeRow(folders, item.id, updates),
+      ...(isParentMove
+        ? [
+            removeRows(listed, () => new Set([item.id])),
+            addRow(contentsList(logger, activeRootFolderId, targetParentId), {
+              ...item,
+              ...updates,
+              parentId: targetParentId,
+            }),
+          ]
+        : [changeRow(listed, item.id, updates)]),
+    ];
   };
 
-  const handleConfirmDelete = (): void => {
-    void (async (): Promise<void> => {
-      const foldersDef =
-        await import("../../folders/[rootFolderId]/definition");
-      // Remove the folder and its nested subfolders from the folders list cache
-      apiClient.updateEndpointData(
-        foldersDef.default.GET,
+  const mutateFolder = (updates: {
+    parentId?: string | null;
+    pinned?: boolean;
+  }): Promise<void> =>
+    saveListChanges(folderChanges(updates), async () => {
+      // Incognito folders resolve to the client route (browser storage only)
+      const folderDef =
+        await import("../../folders/subfolders/[subFolderId]/update/definition");
+      return apiClient.mutate(
+        folderDef.default.PATCH,
         logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
+        user,
+        updates,
+        { subFolderId: item.id },
+        locale,
+      );
+    });
+
+  const handleConfirmDelete = (): void => {
+    void saveListChanges(
+      [
+        // The folder and its nested subfolders
+        removeRows(folders, (rows) => {
           const removed = new Set([item.id]);
           let grew = true;
           while (grew) {
             grew = false;
-            for (const f of old.data.folders) {
+            for (const f of rows) {
               if (f.parentId && removed.has(f.parentId) && !removed.has(f.id)) {
                 removed.add(f.id);
                 grew = true;
               }
             }
           }
-          return success({
-            ...old.data,
-            folders: old.data.folders.filter((f) => !removed.has(f.id)),
-          });
-        },
-        { urlPathParams: { rootFolderId: activeRootFolderId } },
-      );
-      // Also remove from folder-contents cache at the parent level
-      apiClient.updateEndpointData(
-        definitions.GET,
-        logger,
-        (old) => {
-          if (!old?.success) {
-            return old;
-          }
-          return success({
-            ...old.data,
-            items: old.data.items.filter((i) => i.id !== item.id),
-          });
-        },
-        {
-          urlPathParams: { rootFolderId: activeRootFolderId },
-          requestData: { subFolderId: item.parentId ?? null, threadIds: null },
-        },
-      );
-      // Navigate away if currently inside the deleted folder
-      if (activeFolderId === item.id) {
-        setNavigation({
-          activeThreadId: NEW_MESSAGE_ID,
-          currentRootFolderId: activeRootFolderId,
-          currentSubFolderId: null,
-        });
-        pushState(`/${locale}/threads/${activeRootFolderId}/${NEW_MESSAGE_ID}`);
-      }
-      // Incognito folders resolve to the client route (browser storage only)
-      const folderDef =
-        await import("../../folders/subfolders/[subFolderId]/definition");
-      await apiClient.mutate(
-        folderDef.default.DELETE,
-        logger,
-        user,
-        undefined,
-        { subFolderId: item.id },
-        locale,
-      );
-    })();
+          return removed;
+        }),
+        removeRows(listed, () => new Set([item.id])),
+      ],
+      async () => {
+        // Incognito folders resolve to the client route (browser storage only)
+        const folderDef =
+          await import("../../folders/subfolders/[subFolderId]/definition");
+        return apiClient.mutate(
+          folderDef.default.DELETE,
+          logger,
+          user,
+          undefined,
+          { subFolderId: item.id },
+          locale,
+        );
+      },
+      (error) =>
+        error.errorType.errorCode === ErrorResponseTypes.NOT_FOUND.errorCode,
+    );
+    // Navigate away if currently inside the deleted folder
+    if (activeFolderId === item.id) {
+      setNavigation({
+        activeThreadId: NEW_MESSAGE_ID,
+        currentRootFolderId: activeRootFolderId,
+        currentSubFolderId: null,
+      });
+      pushState(`/${locale}/threads/${activeRootFolderId}/${NEW_MESSAGE_ID}`);
+    }
     setDeleteDialogOpen(false);
   };
 
@@ -1881,10 +1704,13 @@ function FolderRow({
                 mutationOptions: {
                   onSuccess: ({ requestData }) => {
                     setRenameDialogOpen(false);
-                    void mutateFolder({
-                      name: (requestData as { name?: string }).name,
-                      icon: (requestData as { icon?: IconKey | null }).icon,
-                    });
+                    // The form has saved it: only the lists follow
+                    for (const change of folderChanges({
+                      name: requestData.name,
+                      icon: requestData.icon,
+                    })) {
+                      change.apply();
+                    }
                   },
                 },
               },

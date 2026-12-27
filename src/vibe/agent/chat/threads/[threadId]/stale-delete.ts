@@ -22,21 +22,20 @@ export interface StaleThreadDeleteSource {
 
 /**
  * A sidebar DELETE that comes back 404 means the row was stale: the server no
- * longer has the thread. The optimistic removal already dropped it from this
- * list; `reconcile` refetches the list so no other stale row survives either.
+ * longer has the thread, so the row stays out of the list. Any other failure
+ * returns false: the thread still exists and its row must come back.
  * The warn carries the row's provenance (age, optimistic placeholder or not,
  * page age) so the next occurrence explains where the stale row came from.
  * The transport row ("Endpoint call rejected") is logged separately by the
  * API client; this one is the sidebar side of the same event (same threadId).
  */
-export function handleThreadDeleteError(
+export function isStaleThreadDelete(
   error: ErrorResponseType,
   source: StaleThreadDeleteSource,
   logger: EndpointLogger,
-  reconcile: () => Promise<void>,
-): void {
+): boolean {
   if (error.errorType.errorCode !== ErrorResponseTypes.NOT_FOUND.errorCode) {
-    return;
+    return false;
   }
   const now = Date.now();
   logger.warn(
@@ -57,5 +56,5 @@ export function handleThreadDeleteError(
           : Math.round(performance.now()),
     },
   );
-  void reconcile();
+  return true;
 }
