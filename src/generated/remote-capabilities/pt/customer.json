@@ -740688,6 +740688,7 @@
                                   "type": "enum",
                                   "entries": {
                                     "enums.unlockHold.paymentRisk": "enums.unlockHold.paymentRisk",
+                                    "enums.unlockHold.cardVerification": "enums.unlockHold.cardVerification",
                                     "enums.unlockHold.rejectedCheck": "enums.unlockHold.rejectedCheck",
                                     "enums.unlockHold.awaitingCardPayment": "enums.unlockHold.awaitingCardPayment"
                                   }
@@ -740695,11 +740696,13 @@
                                 "type": "enum",
                                 "enum": {
                                   "enums.unlockHold.paymentRisk": "enums.unlockHold.paymentRisk",
+                                  "enums.unlockHold.cardVerification": "enums.unlockHold.cardVerification",
                                   "enums.unlockHold.rejectedCheck": "enums.unlockHold.rejectedCheck",
                                   "enums.unlockHold.awaitingCardPayment": "enums.unlockHold.awaitingCardPayment"
                                 },
                                 "options": [
                                   "enums.unlockHold.paymentRisk",
+                                  "enums.unlockHold.cardVerification",
                                   "enums.unlockHold.rejectedCheck",
                                   "enums.unlockHold.awaitingCardPayment"
                                 ]
@@ -740827,6 +740830,7 @@
                                 "type": "enum",
                                 "entries": {
                                   "enums.unlockHold.paymentRisk": "enums.unlockHold.paymentRisk",
+                                  "enums.unlockHold.cardVerification": "enums.unlockHold.cardVerification",
                                   "enums.unlockHold.rejectedCheck": "enums.unlockHold.rejectedCheck",
                                   "enums.unlockHold.awaitingCardPayment": "enums.unlockHold.awaitingCardPayment"
                                 }
@@ -740834,11 +740838,13 @@
                               "type": "enum",
                               "enum": {
                                 "enums.unlockHold.paymentRisk": "enums.unlockHold.paymentRisk",
+                                "enums.unlockHold.cardVerification": "enums.unlockHold.cardVerification",
                                 "enums.unlockHold.rejectedCheck": "enums.unlockHold.rejectedCheck",
                                 "enums.unlockHold.awaitingCardPayment": "enums.unlockHold.awaitingCardPayment"
                               },
                               "options": [
                                 "enums.unlockHold.paymentRisk",
+                                "enums.unlockHold.cardVerification",
                                 "enums.unlockHold.rejectedCheck",
                                 "enums.unlockHold.awaitingCardPayment"
                               ]
