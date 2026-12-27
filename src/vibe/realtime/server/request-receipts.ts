@@ -17,6 +17,7 @@
 import type { Redis } from "ioredis";
 import { z } from "zod";
 
+import type { DefaultFolderId } from "../../core/execution-context";
 import { realtimeEnv } from "./env";
 
 export type RequestReceiptOutcome =
@@ -520,6 +521,61 @@ export async function readStoppedRun(
     return raw === null
       ? null
       : (stoppedRunSchema.safeParse(JSON.parse(raw)).data ?? null);
+  } catch {
+    return null;
+  }
+}
+
+const threadFinishReceiptSchema = z.object({
+  sequence: z.number().int().positive(),
+  at: z.number(),
+  accepted: z.number(),
+  queued: z.number(),
+  dropped: z.number(),
+});
+type ThreadFinishReceipt = z.infer<typeof threadFinishReceiptSchema>;
+
+function threadFinishKey(
+  threadId: string,
+  rootFolderId: DefaultFolderId,
+): string {
+  return `thread-finish:${rootFolderId}:${threadId}`;
+}
+
+/** Separate the app's scheduled publish from the hub's actual fan-out. */
+export async function recordThreadFinishDelivery(
+  threadId: string,
+  rootFolderId: DefaultFolderId,
+  receipt: ThreadFinishReceipt,
+  store: RequestReceiptStore = defaultStore,
+): Promise<void> {
+  if (!REQUEST_ID_PATTERN.test(threadId)) {
+    return;
+  }
+  try {
+    await store.put(
+      threadFinishKey(threadId, rootFolderId),
+      JSON.stringify(receipt),
+      RECEIPT_TTL_MS,
+    );
+  } catch {
+    // A missing receipt leaves the delivery outcome unknown.
+  }
+}
+
+export async function readThreadFinishDelivery(
+  threadId: string,
+  rootFolderId: DefaultFolderId,
+  store: RequestReceiptStore = defaultStore,
+): Promise<ThreadFinishReceipt | null> {
+  if (!REQUEST_ID_PATTERN.test(threadId)) {
+    return null;
+  }
+  try {
+    const raw = await store.get(threadFinishKey(threadId, rootFolderId));
+    return raw === null
+      ? null
+      : (threadFinishReceiptSchema.safeParse(JSON.parse(raw)).data ?? null);
   } catch {
     return null;
   }

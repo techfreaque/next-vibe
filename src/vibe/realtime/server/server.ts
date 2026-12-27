@@ -48,6 +48,7 @@ import {
   publicBanRevocationSchema,
 } from "../../agent/chat/moderation/public-ban/revocation";
 import { coreEnv } from "../../core/env";
+import { DefaultFolderId } from "../../core/execution-context";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
 import { MAX_SERVER_REQUEST_BODY_BYTES } from "../../core/route/body-limit";
@@ -144,6 +145,7 @@ import {
 } from "./replay-buffer";
 import {
   recordRequestReceipt,
+  recordThreadFinishDelivery,
   recordWebsocketProgress,
 } from "./request-receipts";
 import {
@@ -390,6 +392,21 @@ const broadcastBodySchema = z.union([
   }),
 ]);
 
+const threadFinishEnvelopeSchema = z.object({
+  endpointPath: z.tuple([
+    z.literal("vibe"),
+    z.literal("agent"),
+    z.literal("chat"),
+    z.literal("threads"),
+    z.literal("[threadId]"),
+    z.literal("messages"),
+  ]),
+  endpointMethod: z.literal("GET"),
+  eventName: z.literal("stream-finished"),
+  urlPathParams: z.object({ threadId: z.string() }),
+});
+const threadFinishFolderSchema = z.enum(DefaultFolderId);
+
 export function broadcastLocalToAll(
   channel: string,
   event: string,
@@ -402,6 +419,13 @@ export function broadcastLocalToAll(
   }
 
   const message: WsWireMessage = { channel, event, data, seq };
+  const finish =
+    data?.eventName === "stream-finished"
+      ? threadFinishEnvelopeSchema.safeParse(data).data
+      : undefined;
+  let accepted = 0;
+  let queued = 0;
+  let dropped = 0;
 
   const sendStart = performance.now();
   let payload: string | null = null;
@@ -409,17 +433,46 @@ export function broadcastLocalToAll(
     const queue = ws.data.replayQueues?.get(channel);
     if (queue) {
       queue.push(message);
+      if (finish) {
+        queued += 1;
+      }
       continue;
     }
     payload ??= JSON.stringify(message);
     try {
-      ws.send(payload);
+      const sent = ws.send(payload);
+      if (finish) {
+        if (sent > 0) {
+          accepted += 1;
+        } else if (sent < 0) {
+          queued += 1;
+        } else {
+          dropped += 1;
+        }
+      }
     } catch {
       // Socket may be closing - silently skip
+      if (finish) {
+        dropped += 1;
+      }
     }
   }
   if (payload !== null) {
     recordWsBroadcast(channel, payload.length, performance.now() - sendStart);
+  }
+  // The folder is a bound cache-key field in the channel, so this event's
+  // payload does not include it in requestData.
+  const rootFolderId =
+    finish &&
+    threadFinishFolderSchema.safeParse(
+      /-{"rootFolderId":"([a-z]+)"}$/.exec(channel)?.[1],
+    ).data;
+  if (finish && rootFolderId && seq > 0) {
+    void recordThreadFinishDelivery(
+      finish.urlPathParams.threadId,
+      rootFolderId,
+      { sequence: seq, at: Date.now(), accepted, queued, dropped },
+    );
   }
 }
 

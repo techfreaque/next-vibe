@@ -73,6 +73,12 @@ const EVIDENCE_KEYS = [
   "stoppedRunPublishScheduled",
   "stoppedRunRelayed",
   "stoppedRunAt",
+  "latestThreadFinishAt",
+  "latestThreadFinishSequence",
+  "latestThreadFinishAccepted",
+  "latestThreadFinishQueued",
+  "latestThreadFinishDropped",
+  "stoppedThreadChannelCursor",
   // A replacement socket that never confirmed its subscriptions
   "newSocketLastFrameAgeMs",
   "newSocketHeartbeatAgeMs",

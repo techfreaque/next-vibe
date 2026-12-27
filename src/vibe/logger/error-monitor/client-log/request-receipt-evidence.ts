@@ -7,11 +7,15 @@
 
 import "server-only";
 
+import { z } from "zod";
+
+import { DefaultFolderId } from "../../../core/execution-context";
 import { parseJsonData, type WidgetData } from "../../../core/utils/json";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import {
   readRequestReceipt,
   readStoppedRun,
+  readThreadFinishDelivery,
   readWebsocketProgress,
   recordRequestReceipt,
   type RequestReceiptStore,
@@ -234,8 +238,18 @@ export async function stoppedRunEvidence(
     ) {
       continue;
     }
-    const run = await readStoppedRun(entry["threadId"], store);
-    return run
+    const channel = readStoppedChannel(entry["channelDelivery"]);
+    const [run, finish] = await Promise.all([
+      readStoppedRun(entry["threadId"], store),
+      channel
+        ? readThreadFinishDelivery(
+            entry["threadId"],
+            channel.rootFolderId,
+            store,
+          )
+        : null,
+    ]);
+    const runEvidence = run
       ? {
           stoppedRun: run.by,
           stoppedRunFinalState: run.finalState,
@@ -245,8 +259,38 @@ export async function stoppedRunEvidence(
           stoppedRunAt: new Date(run.at).toISOString(),
         }
       : { stoppedRun: "none-recorded" };
+    if (!finish || !channel) {
+      return runEvidence;
+    }
+    return {
+      ...runEvidence,
+      // The latest matching hub observation may be from another turn. Keep
+      // its time alongside the run's stop time so the two can be compared.
+      latestThreadFinishAt: new Date(finish.at).toISOString(),
+      latestThreadFinishSequence: finish.sequence,
+      latestThreadFinishAccepted: finish.accepted,
+      latestThreadFinishQueued: finish.queued,
+      latestThreadFinishDropped: finish.dropped,
+      stoppedThreadChannelCursor: channel.channelCursor,
+    };
   }
   return null;
+}
+
+const stoppedChannelSchema = z.object({
+  rootFolderId: z.enum(DefaultFolderId),
+  channelCursor: z.number().nullable(),
+});
+
+function readStoppedChannel(
+  value: WidgetData,
+): z.infer<typeof stoppedChannelSchema> | undefined {
+  try {
+    const decoded = typeof value === "string" ? parseJsonData(value) : value;
+    return stoppedChannelSchema.safeParse(decoded).data;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Join the failed upgrade attempts, distinct from the original live socket. */

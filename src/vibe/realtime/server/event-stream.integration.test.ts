@@ -20,6 +20,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
+import messagesDefinitions from "../../agent/chat/threads/[threadId]/messages/definition";
+import { DefaultFolderId } from "../../core/execution-context";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { db } from "../../database";
 import { leads } from "../../identity/lead/db";
@@ -27,6 +29,7 @@ import { LeadSource, LeadStatus } from "../../identity/lead/enum";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
+import { buildUserWsChannel } from "../core/channel";
 import {
   EVENT_STREAM_PATH,
   LINE_CHECK_CONNECTION_PARAM,
@@ -38,8 +41,9 @@ import {
 } from "../core/event-stream";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
+import { parseWsFrame } from "../core/types";
 import type { WebSocketServerHandle } from "./server";
-import { readRequestReceipt } from "./request-receipts";
+import { readRequestReceipt, readThreadFinishDelivery } from "./request-receipts";
 
 const location = { host: "127.0.0.1:0" };
 vi.mock("next-vibe/ui/lib/location", () => ({
@@ -515,4 +519,59 @@ describe("HTTP event stream fallback (real client + real server)", () => {
     );
     expect(closes).toEqual([{ code: 1012, reason: "server-draining" }]);
   }, 20_000);
+
+  it("keeps the hub sequence of a finish written to an incognito event stream", async () => {
+    const stream = await openRawStream(port);
+    try {
+      const { GET } = messagesDefinitions;
+      const threadId = crypto.randomUUID();
+      const rootFolderId = DefaultFolderId.INCOGNITO;
+      const channel = buildUserWsChannel(
+        GET,
+        LEAD_ID,
+        { threadId },
+        { rootFolderId },
+        logger,
+      );
+      expect(await stream.post([subscribeFrame(channel)])).toBe(204);
+      await waitFor(
+        () =>
+          stream.frames.some((frame) => frame.includes('"type":"subscribed"')),
+        3_000,
+      );
+      getLocalBroadcast()?.broadcastToAll(channel, "__event__", {
+        endpointPath: GET.path,
+        endpointMethod: GET.method,
+        eventName: "stream-finished",
+        urlPathParams: { threadId },
+        requestData: undefined,
+        responseData: { streamingState: "idle" },
+        payload: undefined,
+        channel,
+      });
+      await waitFor(
+        () =>
+          stream.frames.some((frame) =>
+            frame.includes('"eventName":"stream-finished"'),
+          ),
+        2_000,
+      );
+      const finish = parseWsFrame(
+        stream.frames.find((frame) =>
+          frame.includes('"eventName":"stream-finished"'),
+        ) ?? "",
+      );
+      expect(finish && "seq" in finish && finish.seq > 0).toBe(true);
+      expect(await readThreadFinishDelivery(threadId, rootFolderId))
+        .toMatchObject({
+          sequence: finish && "seq" in finish ? finish.seq : null,
+          accepted: 1,
+          queued: 0,
+          dropped: 0,
+        });
+    } finally {
+      stream.abort();
+      await stream.ended;
+    }
+  });
 });

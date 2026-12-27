@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
 
+import { DefaultFolderId } from "../../../core/execution-context";
 import {
   recordStoppedRun,
+  recordThreadFinishDelivery,
   type RequestReceiptStore,
 } from "../../../realtime/server/request-receipts";
 import { clientOccurrenceEvidence } from "./occurrence-evidence";
@@ -57,4 +59,47 @@ it("says so when no run recorded an end, and ignores other reports", async () =>
     stoppedRun: "none-recorded",
   });
   expect(await stoppedRunEvidence([{ threadId: THREAD_ID }], store)).toBeNull();
+});
+
+it("keeps the hub's finish sequence next to the cursor from the same folder", async () => {
+  const store = memoryStore();
+  await recordThreadFinishDelivery(
+    THREAD_ID,
+    DefaultFolderId.INCOGNITO,
+    {
+      sequence: 10,
+      at: Date.UTC(2026, 11, 27, 18),
+      accepted: 1,
+      queued: 1,
+      dropped: 0,
+    },
+    store,
+  );
+  const channelDelivery = JSON.stringify({
+    rootFolderId: "incognito",
+    channelCursor: 12,
+  });
+  const evidence = await stoppedRunEvidence(
+    [{ ...report[0], channelDelivery }],
+    store,
+  );
+  expect(evidence).toMatchObject({
+    latestThreadFinishAt: "2026-12-27T18:00:00.000Z",
+    latestThreadFinishSequence: 10,
+    latestThreadFinishAccepted: 1,
+    latestThreadFinishQueued: 1,
+    latestThreadFinishDropped: 0,
+    stoppedThreadChannelCursor: 12,
+  });
+  expect(
+    await stoppedRunEvidence(
+      [
+        {
+          ...report[0],
+          channelDelivery: { rootFolderId: "private", channelCursor: 12 },
+        },
+      ],
+      store,
+    ),
+  ).toEqual({ stoppedRun: "none-recorded" });
 });
