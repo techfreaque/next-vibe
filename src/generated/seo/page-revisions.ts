@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 158
+ * routes: 166
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -20,11 +20,19 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/models/compare": "2f5df737",
   "/models/compare/[a]/[b]": "c4bb7a2e",
   "/models/guide": "bb76fd9c",
-  "/ops/account/[userId]": "916885a0",
+  "/ops/account/[userId]": "2316462a",
+  "/ops/email-delivery": "cecc5a10",
+  "/ops/error-log": "7bf2c720",
   "/ops/finance": "2f00004c",
-  "/ops/free-allowance": "fe68fea5",
+  "/ops/free-allowance": "5f33aa9f",
   "/ops/model-catalog": "13c501bb",
+  "/ops/moderation": "20d8a7a4",
+  "/ops/newsletter": "9556895f",
+  "/ops/payment-review": "117fe770",
   "/ops/payment-risk/[userId]": "8e701818",
+  "/ops/project-task/[taskId]": "1eb9bfe7",
+  "/ops/related-accounts": "2c21dee2",
+  "/ops/support": "4f065131",
   "/quote/[estimateId]": "59090f93",
   "/skill/[skillId]": "d39148f1",
   "/skills": "9650fec2",
