@@ -94,6 +94,7 @@ describe("Product catalog administration on Atlas", () => {
         const physicalId = randomUUID();
         const warehouseId = randomUUID();
         const offeringId = randomUUID();
+        const offerReference = `price_synthetic_studio_${offeringId}`;
         const serviceName = "000 Fixture monthly service";
         const physicalName = "001 Fixture warehouse item";
         const companyKey = `/api/${locale}/products/catalog/list`;
@@ -186,22 +187,18 @@ describe("Product catalog administration on Atlas", () => {
             currency: "EUR",
           },
         ]);
-        await db
-          .insert(productPrices)
-          .values({
-            productId: serviceId,
-            price: 22.5,
-            currency: "EUR",
-            tierName: "Fixture regional tier",
-          });
-        await db
-          .insert(warehouses)
-          .values({
-            id: warehouseId,
-            companyId,
-            name: "Fixture warehouse",
-            code: "FIX-1",
-          });
+        await db.insert(productPrices).values({
+          productId: serviceId,
+          price: 22.5,
+          currency: "EUR",
+          tierName: "Fixture regional tier",
+        });
+        await db.insert(warehouses).values({
+          id: warehouseId,
+          companyId,
+          name: "Fixture warehouse",
+          code: "FIX-1",
+        });
         await db
           .insert(stockLevels)
           .values({ warehouseId, productId: physicalId, quantityOnHand: 17 });
@@ -240,7 +237,7 @@ describe("Product catalog administration on Atlas", () => {
           productId: serviceId,
           provider: PaymentProvider.STRIPE,
           merchantId: "synthetic-merchant",
-          offerId: "price_synthetic_studio",
+          offerId: offerReference,
           currency: "EUR",
           recognition: "immediate",
           receivableAccountId: receivable,
@@ -288,13 +285,11 @@ describe("Product catalog administration on Atlas", () => {
               )
             ).status,
           ).toBe(403);
-          await db
-            .insert(companyMembers)
-            .values({
-              companyId,
-              userId: coworkerId,
-              role: CompanyMemberRole.VIEWER,
-            });
+          await db.insert(companyMembers).values({
+            companyId,
+            userId: coworkerId,
+            role: CompanyMemberRole.VIEWER,
+          });
           const visible = listSchema.parse(
             await (
               await coworkerHttp.get(companyKey, { params: companyParams })
@@ -319,15 +314,28 @@ describe("Product catalog administration on Atlas", () => {
           await page.goto(`${baseUrl}/${locale}/tools/products-catalog-list`, {
             waitUntil: "domcontentloaded",
           });
+          await page
+            .locator('#admin-tools-toolbar[data-admin-ready="true"]')
+            .waitFor();
         };
         const catalog = page.locator("#admin-tool-products-catalog-list");
-        const service = catalog.getByText(serviceName, { exact: true }).filter({ visible: true });
-        const physical = catalog.getByText(physicalName, { exact: true }).filter({ visible: true });
+        const service = catalog
+          .getByText(serviceName, { exact: true })
+          .filter({ visible: true });
+        const physical = catalog
+          .getByText(physicalName, { exact: true })
+          .filter({ visible: true });
         const [scopedRead] = await Promise.all([
-          page.waitForResponse((reply) => {
-            const url = new URL(reply.url());
-            return url.pathname === companyKey && url.searchParams.get("filters.companyId") === companyId;
-          }, { timeout: 60_000 }),
+          page.waitForResponse(
+            (reply) => {
+              const url = new URL(reply.url());
+              return (
+                url.pathname === companyKey &&
+                url.searchParams.get("filters.companyId") === companyId
+              );
+            },
+            { timeout: 60_000 },
+          ),
           openCatalog(),
         ]);
         expect(scopedRead.ok()).toBe(true);
@@ -337,26 +345,30 @@ describe("Product catalog administration on Atlas", () => {
           service.waitFor(),
         );
         expect(
-          await catalog.getByText(listT("get.widget.checkout"), { exact: true }).count(),
+          await catalog
+            .getByText(listT("get.widget.checkout"), { exact: true })
+            .count(),
         ).toBe(0);
-        expect(await catalog.getByText("credit_pack", { exact: true }).count()).toBe(0);
+        expect(
+          await catalog.getByText("credit_pack", { exact: true }).count(),
+        ).toBe(0);
 
-        const search = page.getByRole("textbox", {
-          name: listT("get.widget.searchPage"),
+        const search = page.getByPlaceholder(listT("get.widget.searchPage"), {
           exact: true,
         });
         await search.fill("STUDIO-SVC-01");
-        expect(await physical.count()).toBe(0);
+        await search.press("Enter");
+        await physical.waitFor({ state: "hidden" });
         await search.clear();
+        await search.press("Enter");
+        await physical.waitFor();
         await service.click();
         const configure = page.getByRole("button", {
           name: t("get.widget.configureOffer"),
           exact: true,
         });
         await configure.waitFor({ timeout: 60_000 });
-        await page
-          .getByText("price_synthetic_studio", { exact: true })
-          .waitFor();
+        await page.getByText(offerReference, { exact: true }).waitFor();
         expect(
           await page
             .getByRole("button", {
