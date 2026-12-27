@@ -14,6 +14,7 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetForm,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
@@ -25,6 +26,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { CortexNav } from "../_shared/cortex-nav";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
+import { ApprovalFields } from "../preview/change-preview";
 import { RevisionChanges } from "../revert/widget/revision-changes";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -39,6 +41,7 @@ export function CortexWriteWidget({
   const value = useWidgetValue<typeof definition.POST>();
   const children = field.children;
   const isDisabled = useWidgetDisabled();
+  const form = useWidgetForm<typeof definition.POST>();
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
 
@@ -65,25 +68,33 @@ export function CortexWriteWidget({
 
       {/* Form */}
       {!isDisabled && (
-        <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
-          <TextFieldWidget fieldName="path" field={children.path} />
-          <TextareaFieldWidget fieldName="content" field={children.content} />
-          <BooleanFieldWidget
-            fieldName="createParents"
-            field={children.createParents}
-          />
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof definition.POST>
-              field={{
-                text: "post.submitButton.label",
-                loadingText: "post.submitButton.loadingText",
-                icon: "save",
-                variant: "primary",
-              }}
+        <ApprovalFields
+          request={{
+            change: "write",
+            path: form?.watch("path") ?? "",
+            content: form?.watch("content"),
+          }}
+        >
+          <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
+            <TextFieldWidget fieldName="path" field={children.path} />
+            <TextareaFieldWidget fieldName="content" field={children.content} />
+            <BooleanFieldWidget
+              fieldName="createParents"
+              field={children.createParents}
             />
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{
+                  text: "post.submitButton.label",
+                  loadingText: "post.submitButton.loadingText",
+                  icon: "save",
+                  variant: "primary",
+                }}
+              />
+            </Div>
           </Div>
-        </Div>
+        </ApprovalFields>
       )}
 
       {/* Response */}

@@ -12,6 +12,7 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -24,6 +25,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { CortexNav } from "../_shared/cortex-nav";
 import { DomainEnrichment } from "../_shared/domain-enrichment";
 import { formatBytes } from "../_shared/format-bytes";
+import { ApprovalFields } from "../preview/change-preview";
 import { RevisionChanges } from "../revert/widget/revision-changes";
 import type definition from "./definition";
 
@@ -38,6 +40,7 @@ export function CortexEditWidget({
   const children = field.children;
   const t = useWidgetTranslation<typeof definition.PATCH>();
   const isDisabled = useWidgetDisabled();
+  const form = useWidgetForm<typeof definition.PATCH>();
 
   return (
     <Div className="flex flex-col gap-4">
@@ -62,43 +65,58 @@ export function CortexEditWidget({
 
       {/* Form */}
       {!isDisabled && (
-        <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
-          <TextFieldWidget fieldName="path" field={children.path} />
-          <Div className="grid grid-cols-12 gap-4">
-            <Div className="col-span-6">
-              <TextFieldWidget fieldName="find" field={children.find} />
+        <ApprovalFields
+          request={{
+            change: "edit",
+            path: form?.watch("path") ?? "",
+            find: form?.watch("find"),
+            replace: form?.watch("replace"),
+            startLine: form?.watch("startLine") ?? undefined,
+            endLine: form?.watch("endLine"),
+            newContent: form?.watch("newContent"),
+          }}
+        >
+          <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
+            <TextFieldWidget fieldName="path" field={children.path} />
+            <Div className="grid grid-cols-12 gap-4">
+              <Div className="col-span-6">
+                <TextFieldWidget fieldName="find" field={children.find} />
+              </Div>
+              <Div className="col-span-6">
+                <TextFieldWidget fieldName="replace" field={children.replace} />
+              </Div>
             </Div>
-            <Div className="col-span-6">
-              <TextFieldWidget fieldName="replace" field={children.replace} />
+            <Div className="grid grid-cols-12 gap-4">
+              <Div className="col-span-4">
+                <NumberFieldWidget
+                  fieldName="startLine"
+                  field={children.startLine}
+                />
+              </Div>
+              <Div className="col-span-4">
+                <NumberFieldWidget
+                  fieldName="endLine"
+                  field={children.endLine}
+                />
+              </Div>
             </Div>
-          </Div>
-          <Div className="grid grid-cols-12 gap-4">
-            <Div className="col-span-4">
-              <NumberFieldWidget
-                fieldName="startLine"
-                field={children.startLine}
+            <TextareaFieldWidget
+              fieldName="newContent"
+              field={children.newContent}
+            />
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof definition.PATCH>
+                field={{
+                  text: "patch.submitButton.label",
+                  loadingText: "patch.submitButton.loadingText",
+                  icon: "edit-2",
+                  variant: "primary",
+                }}
               />
             </Div>
-            <Div className="col-span-4">
-              <NumberFieldWidget fieldName="endLine" field={children.endLine} />
-            </Div>
           </Div>
-          <TextareaFieldWidget
-            fieldName="newContent"
-            field={children.newContent}
-          />
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof definition.PATCH>
-              field={{
-                text: "patch.submitButton.label",
-                loadingText: "patch.submitButton.loadingText",
-                icon: "edit-2",
-                variant: "primary",
-              }}
-            />
-          </Div>
-        </Div>
+        </ApprovalFields>
       )}
 
       {/* Response */}

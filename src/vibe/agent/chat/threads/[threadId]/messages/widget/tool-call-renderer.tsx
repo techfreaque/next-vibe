@@ -233,9 +233,26 @@ export function ToolCallRenderer({
 
   // Create a form for managing the tool parameters when waiting for confirmation
   const toolArgs = readResourceRecord(toolCall.args);
+  // An execute-tool call asks with the card of the tool it runs, except when
+  // that tool runs on another instance: its card would read the files here.
+  const askedDefinition =
+    isWaitingForConfirmation &&
+    toolCall.toolName === EXECUTE_TOOL_ALIAS &&
+    loadedInnerTool !== null &&
+    loadedInnerTool.name === toolArgs?.toolName &&
+    !loadedInnerTool.name.includes("__") &&
+    !toolArgs.instanceId &&
+    loadedInnerTool.definition.method !== Methods.GET
+      ? loadedInnerTool.definition
+      : null;
+  const askedArgs = askedDefinition
+    ? readResourceRecord(toolArgs?.input)
+    : toolArgs;
   // The definition is loaded at runtime, so the form has dynamic field names.
+  // `values`: a call that is still streaming in gets its arguments later.
   const confirmationFormOptions: UseFormProps = {
-    defaultValues: toolArgs ?? {},
+    defaultValues: askedArgs ?? {},
+    values: askedArgs ?? {},
   };
   const confirmationForm = useForm(confirmationFormOptions);
 
@@ -1454,6 +1471,7 @@ export function ToolCallRenderer({
                   // to avoid triggering an actual API mutation on confirm.
                   const isGetConfirmation =
                     needsConfirmation && definition.method === Methods.GET;
+                  const asked = needsConfirmation ? askedDefinition : null;
                   const parsedPath = isGetConfirmation
                     ? definition.requestUrlPathParamsSchema.safeParse(argsObj)
                     : undefined;
@@ -1583,9 +1601,10 @@ export function ToolCallRenderer({
                         <NavigationStackProvider>
                           <EndpointRenderer
                             user={user}
-                            endpoint={definition}
+                            key={asked?.path.join("/")}
+                            endpoint={asked ?? definition}
                             locale={locale}
-                            data={mergedData}
+                            data={asked ? askedArgs : mergedData}
                             logger={logger}
                             platform={loadPlatform}
                             disabled={!needsConfirmation || hasPendingDecision}

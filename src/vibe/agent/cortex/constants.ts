@@ -24,6 +24,7 @@ export const CORTEX_AUDIT_ALIAS = "cortex-audit";
 /** Existing files a request may change without the user having named them. */
 export const UNNAMED_CHANGES = 5;
 export const CORTEX_PROPOSE_ALIAS = "cortex-propose";
+export const CORTEX_PREVIEW_ALIAS = "cortex-preview";
 export const CORTEX_PIN_ALIAS = "cortex-pin";
 export const CORTEX_RULES_ALIAS = "cortex-rules";
 

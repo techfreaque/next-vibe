@@ -256,3 +256,66 @@ export function applyLineReplace(
   const after = lines.slice(endLine);
   return [...before, newContent, ...after].join("\n");
 }
+
+export type AppliedEdit =
+  | {
+      kind: "edited";
+      content: string;
+      replacements: number;
+      /** The text matched only after spaces and quotes were made equal. */
+      tolerant: boolean;
+      /** Set when the range ran past the end of the file. */
+      lineCount?: number;
+    }
+  | { kind: "noMatch" }
+  | { kind: "outOfBounds"; lineCount: number }
+  | { kind: "noEdit" };
+
+/**
+ * One edit on `current`: find and replace, or a line range. The save and the
+ * preview on the approval card both decide here what an edit does.
+ */
+export function applyEdit(
+  current: string,
+  {
+    find,
+    replace,
+    startLine,
+    endLine,
+    newContent,
+  }: {
+    find?: string | undefined;
+    replace?: string | undefined;
+    startLine?: number | undefined;
+    endLine?: number | undefined;
+    newContent?: string | undefined;
+  },
+): AppliedEdit {
+  if (find !== undefined && replace !== undefined) {
+    const result = applyTolerantFindReplace(current, find, replace);
+    return result.replacements === 0
+      ? { kind: "noMatch" }
+      : { kind: "edited", ...result };
+  }
+  if (
+    startLine === undefined ||
+    endLine === undefined ||
+    newContent === undefined
+  ) {
+    return { kind: "noEdit" };
+  }
+  const lineCount = current.split("\n").length;
+  if (startLine > lineCount + 1 || endLine < startLine) {
+    return { kind: "outOfBounds", lineCount };
+  }
+  // Prod 2026-12-22 (52dx-64R6NEk4nt0, 9 occ): models replace to the end with
+  // an endLine past the last line. startLine lineCount + 1 appends.
+  const lastLine = Math.min(endLine, lineCount);
+  return {
+    kind: "edited",
+    content: applyLineReplace(current, startLine, lastLine, newContent),
+    replacements: 1,
+    tolerant: false,
+    ...(lastLine !== endLine && { lineCount }),
+  };
+}

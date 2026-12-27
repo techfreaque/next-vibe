@@ -1,0 +1,103 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  post: {
+    title: "Ver un cambio antes de aplicarlo",
+    titleShort: "Vista previa",
+    description:
+      "Muestra qué cambiaría en un archivo de Cortex al editarlo, reescribirlo, borrarlo o moverlo. No cambia nada.",
+    tags: { cortex: "Cortex" },
+    status: { loading: "Cargando vista previa...", done: "Vista previa lista" },
+    fields: {
+      change: { label: "Cambio" },
+      path: { label: "Ruta" },
+      to: { label: "Ruta nueva" },
+      find: { label: "Texto que se sustituye" },
+      replace: { label: "Texto nuevo" },
+      startLine: { label: "Primera línea" },
+      endLine: { label: "Última línea" },
+      newContent: { label: "Líneas nuevas" },
+      content: { label: "Texto nuevo del archivo" },
+      recursive: { label: "Incluir el contenido de la carpeta" },
+    },
+    response: {
+      path: { content: "Ruta" },
+      files: { content: "Archivos" },
+      fileCount: { content: "Número de archivos" },
+      isNew: { content: "Archivo nuevo" },
+      diff: { content: "Cambios" },
+      problem: { content: "Por qué no cambiaría nada" },
+    },
+    modes: {
+      edit: "Editar",
+      write: "Escribir",
+      delete: "Borrar",
+      move: "Mover",
+    },
+    submit: "Ver el cambio",
+    widget: {
+      newFile: "Archivo nuevo",
+      unchanged: "El texto se queda como está.",
+      deleteCount: "Archivos que se borrarán: {{count}}",
+      moveCount: "Archivos que se moverán: {{count}}",
+      showAll: "Mostrar todo ({{count}})",
+      showLess: "Mostrar menos",
+      more: "Hay {{count}} más que no aparecen aquí.",
+      adjust: "Ajustar",
+      hide: "Ocultar campos",
+      failed:
+        "No se pudo cargar la vista previa. Los campos de abajo muestran lo que se pidió.",
+    },
+    problems: {
+      missing: "Este archivo no existe. Si lo apruebas, no cambia nada.",
+      noMatch:
+        "El texto que se quiere sustituir no está en el archivo. Si lo apruebas, no cambia nada.",
+      needsRecursive:
+        "Es una carpeta y su contenido no está incluido. Si lo apruebas, no se borra nada.",
+      targetTaken:
+        "Ya hay algo en el sitio nuevo. Si lo apruebas, no se mueve nada.",
+    },
+    errors: {
+      validation: {
+        title: "Error de validación",
+        description: "No se pudo cargar la vista previa.",
+      },
+      network: {
+        title: "Error de red",
+        description: "No se pudo cargar la vista previa.",
+      },
+      unauthorized: {
+        title: "No autorizado",
+        description: "No se pudo cargar la vista previa.",
+      },
+      forbidden: {
+        title: "Prohibido",
+        description: "No se pudo cargar la vista previa.",
+      },
+      notFound: {
+        title: "No encontrado",
+        description: "No se pudo cargar la vista previa.",
+      },
+      server: {
+        title: "Error del servidor",
+        description: "No se pudo cargar la vista previa.",
+      },
+      unknown: {
+        title: "Error desconocido",
+        description: "No se pudo cargar la vista previa.",
+      },
+      unsavedChanges: {
+        title: "Cambios sin guardar",
+        description: "No se pudo cargar la vista previa.",
+      },
+      conflict: {
+        title: "Conflicto",
+        description: "No se pudo cargar la vista previa.",
+      },
+    },
+    success: {
+      title: "Vista previa lista",
+      description: "No se ha cambiado nada",
+    },
+  },
+};

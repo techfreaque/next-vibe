@@ -56,6 +56,37 @@ export interface ConfirmedExecutionResult {
   wakeUpPending: boolean;
 }
 
+/**
+ * The arguments with what the user adjusted on the card. The card of an
+ * execute-tool call shows the fields of the tool it runs, so those go into
+ * `input`; a key of the wrapper itself stays where it is.
+ */
+export function withUpdatedArgs(
+  args: Record<string, WidgetData>,
+  updated: Record<string, string | number | boolean | null>,
+  isWrapper: boolean,
+): Record<string, WidgetData> {
+  if (!isWrapper) {
+    return { ...args, ...updated };
+  }
+  const own = Object.entries(updated).filter(([key]) =>
+    Object.hasOwn(args, key),
+  );
+  const inner = Object.entries(updated).filter(
+    ([key]) => !Object.hasOwn(args, key),
+  );
+  return {
+    ...args,
+    ...Object.fromEntries(own),
+    ...(inner.length > 0 && {
+      input: {
+        ...PendingCalls.toOutputObject(args.input),
+        ...Object.fromEntries(inner),
+      },
+    }),
+  };
+}
+
 export class ConfirmedExecution {
   /**
    * Re-execute a confirmed tool call and return the raw outcome for the caller to
@@ -87,10 +118,11 @@ export class ConfirmedExecution {
 
     const baseArgsRecord = PendingCalls.toOutputObject(toolCall.args);
     const baseArgs: WidgetData = updatedArgs
-      ? {
-          ...(baseArgsRecord ?? {}),
-          ...updatedArgs,
-        }
+      ? withUpdatedArgs(
+          baseArgsRecord ?? {},
+          updatedArgs,
+          toolCall.toolName === EXECUTE_TOOL_ALIAS,
+        )
       : toolCall.args;
     const baseArgsObj = PendingCalls.toOutputObject(baseArgs);
 

@@ -38,8 +38,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import type { CortexDiff } from "../_shared/content-diff";
 import {
-  applyLineReplace,
-  applyTolerantFindReplace,
+  applyEdit,
   closestLines,
   diagnoseFindMiss,
 } from "../_shared/edit-operations";
@@ -53,9 +52,7 @@ import { recordOwnChange } from "../_shared/read-ledger";
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
-  basename,
-  DOCUMENTS_PREFIX,
-  findFilesByName,
+  findEditTarget,
   getMountPrefix,
   getNode,
   getVirtualTemplateEntries,
@@ -63,7 +60,6 @@ import {
   isVirtualWritable,
   isWritablePath,
   listChildFilePaths,
-  MEMORIES_PREFIX,
   normalizePath,
   normalizeToCanonicalPath,
   parentPath,
@@ -194,92 +190,80 @@ export class CortexEditRepository {
     logger: EndpointLogger;
     t: CortexEditT;
   }): CortexEditApplied {
-    // Strategy 1: Find and replace
-    if (find !== undefined && replace !== undefined) {
-      const result = applyTolerantFindReplace(current, find, replace);
-      if (result.replacements === 0) {
+    const applied = applyEdit(current, {
+      find,
+      replace,
+      startLine,
+      endLine,
+      newContent,
+    });
+    switch (applied.kind) {
+      case "edited":
+        if (applied.tolerant) {
+          logger.info(
+            "[Cortex] Edit matched after whitespace/quote normalization",
+            { findChars: find?.length },
+          );
+        }
+        if (applied.lineCount !== undefined) {
+          logger.info("[Cortex] Edit clamped endLine to file length", {
+            startLine,
+            endLine,
+            lineCount: applied.lineCount,
+          });
+        }
+        return {
+          ok: true,
+          content: applied.content,
+          replacements: applied.replacements,
+        };
+      case "noMatch":
         return {
           ok: false,
-          failure: CortexEditRepository.findMissed(t, current, find, path),
+          failure: CortexEditRepository.findMissed(
+            t,
+            current,
+            find ?? "",
+            path,
+          ),
         };
-      }
-      if (result.tolerant) {
-        logger.info(
-          "[Cortex] Edit matched after whitespace/quote normalization",
-          {
-            findChars: find.length,
-          },
-        );
-      }
-      return {
-        ok: true,
-        content: result.content,
-        replacements: result.replacements,
-      };
-    }
-    // Strategy 2: Line range replace
-    if (
-      startLine !== undefined &&
-      endLine !== undefined &&
-      newContent !== undefined
-    ) {
-      const lineCount = current.split("\n").length;
-      if (startLine > lineCount + 1 || endLine < startLine) {
+      case "outOfBounds": {
+        const range = {
+          startLine: startLine ?? 0,
+          endLine: endLine ?? 0,
+          lineCount: applied.lineCount,
+        };
         return {
           ok: false,
           failure: withRouteFailureSource(
             fail({
-              message: t("patch.errors.lineRangeOutOfBounds", {
-                startLine,
-                endLine,
-                lineCount,
-              }),
+              message: t("patch.errors.lineRangeOutOfBounds", range),
               errorType: ErrorResponseTypes.VALIDATION_ERROR,
             }),
             "handler-result",
             "cortex-edit-range-out-of-bounds",
-            { startLine, endLine, lineCount },
+            range,
           ),
         };
       }
-      // Prod 2026-12-22 (52dx-64R6NEk4nt0, 9 occ): models replace to EOF with
-      // endLine past lineCount (e.g. 8-15 on a 10-line file). Clamp endLine to
-      // lineCount when startLine is in range (or lineCount + 1 to append).
-      const effectiveEndLine = Math.min(endLine, lineCount);
-      if (effectiveEndLine !== endLine) {
-        logger.info("[Cortex] Edit clamped endLine to file length", {
-          startLine,
-          endLine,
-          lineCount,
-        });
-      }
-      return {
-        ok: true,
-        content: applyLineReplace(
-          current,
-          startLine,
-          effectiveEndLine,
-          newContent,
-        ),
-        replacements: 1,
-      };
-    }
-    return {
-      ok: false,
-      failure: fail({
-        message: t("patch.errors.missingEditStrategy", {
-          writeTool: CORTEX_WRITE_ALIAS,
-          provided: listProvidedEditParams(t, {
-            find,
-            replace,
-            startLine,
-            endLine,
-            newContent,
+      default:
+        return {
+          ok: false,
+          failure: fail({
+            message: t("patch.errors.missingEditStrategy", {
+              writeTool: CORTEX_WRITE_ALIAS,
+              provided: listProvidedEditParams(t, {
+                find,
+                replace,
+                startLine,
+                endLine,
+                newContent,
+              }),
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
           }),
-        }),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      }),
-    };
+        };
+    }
   }
 
   static async editFile({
@@ -324,12 +308,9 @@ export class CortexEditRepository {
     resolveByName?: boolean;
   }): Promise<ResponseType<CortexEditResult>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
-    const retryByName = (
-      mountPrefix: string | null,
-    ): Promise<ResponseType<CortexEditResult>> =>
+    const retryByName = (): Promise<ResponseType<CortexEditResult>> =>
       CortexEditRepository.editByFileName({
         path,
-        mountPrefix,
         logger,
         t,
         locale,
@@ -403,7 +384,7 @@ export class CortexEditRepository {
     if (!isWritablePath(path, locale)) {
       // A bare filename ("projects.md" -> "/projects.md") is a call by name.
       if (resolveByName && parentPath(path) === "/") {
-        return retryByName(null);
+        return retryByName();
       }
       return fail({
         message: t("patch.errors.forbidden.title"),
@@ -420,7 +401,7 @@ export class CortexEditRepository {
       );
     if (!node) {
       if (resolveByName) {
-        return retryByName(getMountPrefix(path, locale));
+        return retryByName();
       }
       return CortexEditRepository.notFound(
         t("patch.errors.notFound.findPath", { listTool: CORTEX_LIST_ALIAS }),
@@ -594,7 +575,6 @@ export class CortexEditRepository {
     userId,
     locale,
     path,
-    mountPrefix,
     logger,
     t,
     user,
@@ -605,7 +585,6 @@ export class CortexEditRepository {
     userId: string;
     locale: CountryLanguage;
     path: string;
-    mountPrefix: string | null;
     logger: EndpointLogger;
     t: CortexEditT;
     user: JwtPrivatePayloadType;
@@ -613,14 +592,7 @@ export class CortexEditRepository {
     platform: Platform;
     retry: (resolvedPath: string) => Promise<ResponseType<CortexEditResult>>;
   }): Promise<ResponseType<CortexEditResult>> {
-    const roots =
-      mountPrefix === null
-        ? [MEMORIES_PREFIX, DOCUMENTS_PREFIX]
-        : mountPrefix === MEMORIES_PREFIX || mountPrefix === DOCUMENTS_PREFIX
-          ? [mountPrefix]
-          : [];
-    const name = basename(path);
-    const candidates = await findFilesByName(userId, locale, name, roots).catch(
+    const found = await findEditTarget(userId, locale, path).catch(
       (error: Error) => {
         logger.error("Cortex edit filename lookup failed", {
           endpoint: "cortex-edit",
@@ -629,7 +601,7 @@ export class CortexEditRepository {
         return null;
       },
     );
-    if (candidates === null) {
+    if (found === null) {
       return withRouteFailureSource(
         fail({
           message: t("patch.errors.server.title"),
@@ -639,9 +611,7 @@ export class CortexEditRepository {
         "cortex-edit-filename-lookup-failed",
       );
     }
-    // Only a bare name, or a name right under the mount root, is a call by
-    // filename. A wrong folder deeper down gets the candidates, not a pick.
-    const byName = parentPath(path) === (mountPrefix ?? "/");
+    const { candidates, byName, mountPrefix, name, roots } = found;
     logger.info("Cortex edit missed, looked up by filename", {
       endpoint: "cortex-edit",
       refusalDetail: {
@@ -650,12 +620,8 @@ export class CortexEditRepository {
         candidateCount: candidates.length,
       },
     });
-    const only = candidates.length === 1 ? candidates[0] : undefined;
-    if (
-      only !== undefined &&
-      (byName || parentPath(only) === parentPath(path))
-    ) {
-      return retry(only);
+    if (found.target !== null) {
+      return retry(found.target);
     }
     if (candidates.length === 0) {
       // No file of that name in the searched roots: the model edits a file it

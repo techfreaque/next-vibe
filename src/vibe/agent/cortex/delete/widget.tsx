@@ -28,6 +28,7 @@ import { useEffect, useMemo } from "react";
 
 import { CortexNav, parentDir } from "../_shared/cortex-nav";
 import cortexListDefinitions from "../list/definition";
+import { ApprovalFields } from "../preview/change-preview";
 import cortexTreeDefinitions from "../tree/definition";
 import type definition from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -42,6 +43,7 @@ export function CortexDeleteWidget({
   const value = useWidgetValue<typeof definition.DELETE>();
   const children = field.children;
   const isDisabled = useWidgetDisabled();
+  const form = useWidgetForm<typeof definition.DELETE>();
   const { locale } = useTranslation();
   const { t } = scopedTranslation.scopedT(locale);
   const isFile = useIsFileTarget();
@@ -75,27 +77,35 @@ export function CortexDeleteWidget({
 
       {/* Form */}
       {!isDisabled && (
-        <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
-          <TextFieldWidget fieldName="path" field={children.path} />
-          {/* "Include contents" only means something for a folder */}
-          {!isFile && (
-            <BooleanFieldWidget
-              fieldName="recursive"
-              field={children.recursive}
-            />
-          )}
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof definition.DELETE>
-              field={{
-                text: "delete.submitButton.label",
-                loadingText: "delete.submitButton.loadingText",
-                icon: "trash",
-                variant: "destructive",
-              }}
-            />
+        <ApprovalFields
+          request={{
+            change: "delete",
+            path: form?.watch("path") ?? "",
+            recursive: form?.watch("recursive"),
+          }}
+        >
+          <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
+            <TextFieldWidget fieldName="path" field={children.path} />
+            {/* "Include contents" only means something for a folder */}
+            {!isFile && (
+              <BooleanFieldWidget
+                fieldName="recursive"
+                field={children.recursive}
+              />
+            )}
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof definition.DELETE>
+                field={{
+                  text: "delete.submitButton.label",
+                  loadingText: "delete.submitButton.loadingText",
+                  icon: "trash",
+                  variant: "destructive",
+                }}
+              />
+            </Div>
           </Div>
-        </Div>
+        </ApprovalFields>
       )}
 
       {/* Response */}

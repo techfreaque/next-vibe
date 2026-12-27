@@ -668,3 +668,44 @@ export async function findFilesByName(
   );
   return [...found].toSorted();
 }
+
+/**
+ * The file meant by an edit on a path that names none. Only a bare name, or a
+ * name right under the mount root, is a call by filename; a wrong folder
+ * deeper down gets the candidates, not a pick.
+ */
+export async function findEditTarget(
+  userId: string,
+  locale: CountryLanguage,
+  path: string,
+): Promise<{
+  target: string | null;
+  mountPrefix: string | null;
+  name: string;
+  roots: readonly string[];
+  candidates: string[];
+  byName: boolean;
+}> {
+  const mountPrefix = getMountPrefix(path, locale);
+  const roots =
+    mountPrefix === null
+      ? NATIVE_WRITABLE_PREFIXES
+      : NATIVE_WRITABLE_PREFIXES.filter((root) => root === mountPrefix);
+  const name = basename(path);
+  const candidates = await findFilesByName(userId, locale, name, roots);
+  const byName = parentPath(path) === (mountPrefix ?? "/");
+  const [only] = candidates;
+  return {
+    target:
+      only !== undefined &&
+      candidates.length === 1 &&
+      (byName || parentPath(only) === parentPath(path))
+        ? only
+        : null,
+    mountPrefix,
+    name,
+    roots,
+    candidates,
+    byName,
+  };
+}

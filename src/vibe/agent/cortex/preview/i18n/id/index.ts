@@ -1,0 +1,95 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  post: {
+    title: "Lihat Perubahan Sebelum Disimpan",
+    titleShort: "Pratinjau",
+    description:
+      "Menampilkan apa yang berubah pada file Cortex jika diedit, ditulis ulang, dihapus, atau dipindahkan. Tidak mengubah apa pun.",
+    tags: { cortex: "Cortex" },
+    status: { loading: "Memuat pratinjau...", done: "Pratinjau siap" },
+    fields: {
+      change: { label: "Perubahan" },
+      path: { label: "Path" },
+      to: { label: "Path baru" },
+      find: { label: "Teks yang diganti" },
+      replace: { label: "Teks baru" },
+      startLine: { label: "Baris pertama" },
+      endLine: { label: "Baris terakhir" },
+      newContent: { label: "Baris baru" },
+      content: { label: "Isi baru file" },
+      recursive: { label: "Sertakan isi folder" },
+    },
+    response: {
+      path: { content: "Path" },
+      files: { content: "File" },
+      fileCount: { content: "Jumlah file" },
+      isNew: { content: "File baru" },
+      diff: { content: "Perubahan" },
+      problem: { content: "Mengapa tidak ada yang berubah" },
+    },
+    modes: { edit: "Edit", write: "Tulis", delete: "Hapus", move: "Pindahkan" },
+    submit: "Tampilkan pratinjau",
+    widget: {
+      newFile: "File baru",
+      unchanged: "Isinya tetap sama.",
+      deleteCount: "File yang akan dihapus: {{count}}",
+      moveCount: "File yang akan dipindahkan: {{count}}",
+      showAll: "Tampilkan semua ({{count}})",
+      showLess: "Tampilkan lebih sedikit",
+      more: "{{count}} file lain tidak ditampilkan di sini.",
+      adjust: "Sesuaikan",
+      hide: "Sembunyikan kolom",
+      failed:
+        "Pratinjau tidak bisa dimuat. Kolom di bawah menunjukkan apa yang diminta.",
+    },
+    problems: {
+      missing: "File ini tidak ada. Jika Anda setujui, tidak ada yang berubah.",
+      noMatch:
+        "Teks yang ingin diganti tidak ada di file. Jika Anda setujui, tidak ada yang berubah.",
+      needsRecursive:
+        "Ini folder, dan isinya tidak disertakan. Jika Anda setujui, tidak ada yang dihapus.",
+      targetTaken:
+        "Sudah ada sesuatu di tempat baru. Jika Anda setujui, tidak ada yang dipindahkan.",
+    },
+    errors: {
+      validation: {
+        title: "Kesalahan Validasi",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      network: {
+        title: "Kesalahan Jaringan",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      unauthorized: {
+        title: "Tidak Diizinkan",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      forbidden: {
+        title: "Dilarang",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      notFound: {
+        title: "Tidak Ditemukan",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      server: {
+        title: "Kesalahan Server",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      unknown: {
+        title: "Kesalahan Tidak Diketahui",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      unsavedChanges: {
+        title: "Perubahan Belum Disimpan",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+      conflict: {
+        title: "Konflik",
+        description: "Pratinjau tidak bisa dimuat.",
+      },
+    },
+    success: { title: "Pratinjau siap", description: "Tidak ada yang diubah" },
+  },
+};

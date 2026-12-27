@@ -342,6 +342,26 @@ function refusalFor(
   return caller.confirmed ? null : refuse(caller, "needsApproval", rule);
 }
 
+/** The live files at or below a path. */
+export async function liveFilesAt(
+  userId: string,
+  path: string,
+  reader: Pick<typeof db, "select"> = db,
+): Promise<string[]> {
+  const rows = await reader
+    .select({ path: cortexNodes.path })
+    .from(cortexNodes)
+    .where(
+      and(
+        eq(cortexNodes.userId, userId),
+        eq(cortexNodes.isDeleted, false),
+        eq(cortexNodes.nodeType, CortexNodeType.FILE),
+        atOrUnderPath(cortexNodes.path, path),
+      ),
+    );
+  return rows.map((row) => row.path);
+}
+
 /**
  * The refusal when these existing files need the user's word first
  * (change-scope.ts). New files and pinned rules never do: the owner wants no
@@ -500,20 +520,8 @@ export class CortexStore {
     return refusalFor(this.caller, this.rules, targets);
   }
 
-  /** The live files at or below a path. */
-  private async filesBelow(path: string): Promise<string[]> {
-    const rows = await this.tx
-      .select({ path: cortexNodes.path })
-      .from(cortexNodes)
-      .where(
-        and(
-          eq(cortexNodes.userId, this.caller.userId),
-          eq(cortexNodes.isDeleted, false),
-          eq(cortexNodes.nodeType, CortexNodeType.FILE),
-          atOrUnderPath(cortexNodes.path, path),
-        ),
-      );
-    return rows.map((row) => row.path);
+  private filesBelow(path: string): Promise<string[]> {
+    return liveFilesAt(this.caller.userId, path, this.tx);
   }
 
   /** The row at a path, deleted ones included. */

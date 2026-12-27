@@ -13,6 +13,7 @@ import { FolderInput } from "next-vibe/ui/components/icons/FolderInput";
 import { Span } from "next-vibe/ui/components/span";
 import {
   useWidgetDisabled,
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -21,6 +22,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 
 import { CortexNav } from "../_shared/cortex-nav";
+import { ApprovalFields } from "../preview/change-preview";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -34,6 +36,7 @@ export function CortexMoveWidget({
   const children = field.children;
   const t = useWidgetTranslation<typeof definition.POST>();
   const isDisabled = useWidgetDisabled();
+  const form = useWidgetForm<typeof definition.POST>();
 
   return (
     <Div className="flex flex-col gap-4">
@@ -55,27 +58,35 @@ export function CortexMoveWidget({
 
       {/* Form */}
       {!isDisabled && (
-        <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
-          <Div className="grid grid-cols-12 gap-4">
-            <Div className="col-span-6">
-              <TextFieldWidget fieldName="from" field={children.from} />
+        <ApprovalFields
+          request={{
+            change: "move",
+            path: form?.watch("from") ?? "",
+            to: form?.watch("to"),
+          }}
+        >
+          <Div className="flex flex-col gap-3 p-4 border rounded-lg bg-card mx-4">
+            <Div className="grid grid-cols-12 gap-4">
+              <Div className="col-span-6">
+                <TextFieldWidget fieldName="from" field={children.from} />
+              </Div>
+              <Div className="col-span-6">
+                <TextFieldWidget fieldName="to" field={children.to} />
+              </Div>
             </Div>
-            <Div className="col-span-6">
-              <TextFieldWidget fieldName="to" field={children.to} />
+            <FormAlertWidget field={{}} />
+            <Div className="flex gap-2">
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{
+                  text: "post.submitButton.label",
+                  loadingText: "post.submitButton.loadingText",
+                  icon: "folder-input",
+                  variant: "primary",
+                }}
+              />
             </Div>
           </Div>
-          <FormAlertWidget field={{}} />
-          <Div className="flex gap-2">
-            <SubmitButtonWidget<typeof definition.POST>
-              field={{
-                text: "post.submitButton.label",
-                loadingText: "post.submitButton.loadingText",
-                icon: "folder-input",
-                variant: "primary",
-              }}
-            />
-          </Div>
-        </Div>
+        </ApprovalFields>
       )}
 
       {/* Response */}

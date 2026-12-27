@@ -1,10 +1,7 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  ErrorResponseTypes,
-  fail,
-} from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -163,12 +160,37 @@ describe("ConfirmedExecution failure logging", () => {
         refusalDetail: expect.objectContaining({
           validationIssues: {
             endpoint: "generate_video",
-            issues: [{ field: "frameReferences", depth: 1, code: "invalid_type" }],
+            issues: [
+              { field: "frameReferences", depth: 1, code: "invalid_type" },
+            ],
           },
         }),
       }),
     );
     expect(JSON.stringify(error.mock.calls)).not.toContain(privateValue);
     expect(JSON.stringify(info.mock.calls)).not.toContain(privateValue);
+  });
+});
+
+test("adjusted fields of a wrapped call go to the tool it runs", async () => {
+  const { withUpdatedArgs } = await import("./confirmed");
+  const args = {
+    toolName: "cortex-edit",
+    input: { path: "/documents/a.md", find: "x", replace: "y" },
+  };
+  expect(
+    withUpdatedArgs(args, { path: "/documents/a.md", replace: "z" }, true),
+  ).toEqual({
+    toolName: "cortex-edit",
+    input: { path: "/documents/a.md", find: "x", replace: "z" },
+  });
+  // A page from before this change sends the fields of the wrapper.
+  expect(withUpdatedArgs(args, { toolName: "cortex-edit" }, true)).toEqual(
+    args,
+  );
+  expect(withUpdatedArgs(args.input, { replace: "z" }, false)).toEqual({
+    path: "/documents/a.md",
+    find: "x",
+    replace: "z",
   });
 });
