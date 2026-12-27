@@ -392,6 +392,9 @@ describe("signing requests", () => {
       configurable: true,
       value: fakeDocument,
     });
+    // The transport stub fires pagehide as it returns the failed request.
+    // Give both events the same wall time regardless of CI scheduling.
+    const clock = spyOn(Date, "now").mockReturnValue(Date.now());
     try {
       pageLifecycle();
       const { chatFileLinkKey, requestSignedLink } = await hook();
@@ -418,9 +421,11 @@ describe("signing requests", () => {
         errorKey: ErrorResponseTypes.HTTP_ERROR.errorKey,
         lifecycle: {
           reason: "teardown",
+          trail: ["pagehide@0"],
         },
       });
     } finally {
+      clock.mockRestore();
       Object.defineProperty(globalThis, "window", {
         configurable: true,
         value: originalWindow,
