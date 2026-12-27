@@ -100,22 +100,13 @@ export function NewsletterPage({
   const hasPrefilledEmail =
     prefilledEmail !== undefined && prefilledEmail.length > 0;
 
-  // A returning guest whose lead is on the list: show their address and its
-  // real state instead of an empty "Subscribe" form.
-  const ownEmail = promo.email;
-  useEffect(() => {
-    if (!isLoggedIn && !hasPrefilledEmail && !email && ownEmail) {
-      setEmail(ownEmail);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ownEmail, isLoggedIn, hasPrefilledEmail]);
-
-  // Pending double opt-in for the address in the form
+  // Pending double opt-in for the address in the form. Guests never get their
+  // stored address back (a lead id is not a login), so the typed one counts.
   const isPendingHere =
     isSubscribed &&
     promo.state === "pending" &&
-    promo.email !== undefined &&
-    promo.email.toLowerCase() === email.toLowerCase();
+    (promo.email === undefined ||
+      promo.email.toLowerCase() === email.toLowerCase());
 
   const benefits = [
     {

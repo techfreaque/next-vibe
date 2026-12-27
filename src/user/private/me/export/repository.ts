@@ -242,7 +242,11 @@ export class ExportMyDataRepository {
           .where(
             or(
               eq(leads.convertedUserId, userId),
-              inArray(leads.id, linkedLeadIds),
+              // A linked browser may belong to another person's account.
+              and(
+                isNull(leads.convertedUserId),
+                inArray(leads.id, linkedLeadIds),
+              ),
               eq(leads.email, account.email),
             ),
           ),
@@ -252,7 +256,10 @@ export class ExportMyDataRepository {
           .where(
             or(
               eq(growthJourneys.userId, userId),
-              inArray(growthJourneys.leadId, linkedLeadIds),
+              and(
+                isNull(growthJourneys.userId),
+                inArray(growthJourneys.leadId, linkedLeadIds),
+              ),
             ),
           ),
         db

@@ -32,6 +32,7 @@ import {
   type NewsletterSubscriptionStatusValue,
 } from "@/newsletter/enum";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
+import * as models from "@/vibe/agent/models/models";
 
 import { freePoolClaims } from "./anti-farming/db";
 import { creditTransactions, creditWallets } from "./db";
@@ -54,6 +55,10 @@ const { guest, newsletterBonus } = FREE_CREDIT_ALLOWANCE;
 // guest 20 + signedIn 20 = 40 base, +50 newsletter = 90.
 const userBase = FREE_CREDIT_ALLOWANCE.guest + FREE_CREDIT_ALLOWANCE.signedIn;
 const logger = createEndpointLogger(false, defaultLocale);
+// These tests count credits; the exemption from the paid price ramp has its
+// own test (free-tier-ramp.test.ts).
+const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+afterAll(() => listedPrice.mockRestore());
 // DB cases sign up real accounts (signup sends its emails over SMTP, ~1s each,
 // plus cold module loads on the first one): far past bun's 5s default.
 const POOL_TEST_TIMEOUT_MS = 30_000;
@@ -975,7 +980,7 @@ describe("free grants in transaction history (DB)", () => {
     const onB = await history(guestUser(deviceB));
     expect(onB).toContainEqual({
       type: t("historyLabels.linkedAccount"),
-      amount: -6,
+      amount: -8,
     });
     expect(sum(onB)).toBe(await freeBalance(guestUser(deviceB)));
     expect(sum(onB)).toBe(userBase - 8);

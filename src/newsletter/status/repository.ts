@@ -29,7 +29,7 @@ import type { NewsletterStatusT } from "./i18n";
 
 type StatusRow = Pick<
   typeof newsletterSubscriptions.$inferSelect,
-  "id" | "email" | "status" | "confirmedAt"
+  "id" | "email" | "status" | "confirmedAt" | "userId"
 >;
 
 const NOT_SUBSCRIBED: StatusGetResponseOutput = {
@@ -115,6 +115,8 @@ export class NewsletterStatusRepository {
    * state-aware (and by layouts for SSR so nothing flashes).
    * Accounts: account email, user id, own + linked leads.
    * Guests: their lead only.
+   * A lead id is not a login and can be shared by several people: guests never
+   * get an address back, accounts only their own.
    * Throws on DB errors; getStatus wraps it.
    */
   static async getOwnStatus(
@@ -161,11 +163,18 @@ export class NewsletterStatusRepository {
         email: newsletterSubscriptions.email,
         status: newsletterSubscriptions.status,
         confirmedAt: newsletterSubscriptions.confirmedAt,
+        userId: newsletterSubscriptions.userId,
       })
       .from(newsletterSubscriptions)
       .where(or(...conditions));
 
-    const best = rows.reduce<StatusRow | undefined>(
+    const ownsRow = (row: StatusRow): boolean =>
+      !user.isPublic && (row.userId === user.id || row.email === accountEmail);
+    const visible = user.isPublic
+      ? rows
+      : rows.filter((row) => row.userId === null || ownsRow(row));
+
+    const best = visible.reduce<StatusRow | undefined>(
       (top, row) => (!top || rankRow(row) > rankRow(top) ? row : top),
       undefined,
     );
@@ -186,7 +195,11 @@ export class NewsletterStatusRepository {
       status: best.status,
       confirmed: subscribed && best.confirmedAt !== null,
       // A pending row needs its address for "resend"; otherwise the account email
-      subscriptionEmail: subscribed ? best.email : accountEmail,
+      subscriptionEmail: !subscribed
+        ? accountEmail
+        : ownsRow(best)
+          ? best.email
+          : undefined,
     };
   }
 

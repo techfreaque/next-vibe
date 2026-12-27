@@ -122,7 +122,7 @@ export function NewsletterSubscribeInline({
       <NewsletterPendingNotice
         locale={locale}
         user={user}
-        email={promo.email ?? userEmail}
+        email={promo.email ?? (user.isPublic ? email || undefined : undefined)}
         className={className}
       />
     );

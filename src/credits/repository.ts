@@ -6440,11 +6440,11 @@ export class CreditRepository {
 
   /**
    * Transaction history for a logged-out device.
-   * Shows this device's own transactions and every grant of the pool it draws
-   * on. When that pool belongs to an account (the device was linked to it),
-   * the account's spending elsewhere shows as "Used by the linked account";
-   * for a guest pool it shows as "Used on another device". The account's paid
-   * transactions are never shown without signing in.
+   * A guest pool: this device's own transactions, every grant, and spending
+   * elsewhere as "Used on another device". A pool that belongs to an account
+   * (the device was linked to it): the grants and one "Used by the linked
+   * account" total. The lead id is not a login, so what the account used, and
+   * when, is only listed after signing in; its paid transactions never are.
    */
   private static async getTransactionsByLeadId(
     leadId: string | undefined,
@@ -6500,11 +6500,12 @@ export class CreditRepository {
         });
       }
 
+      const summaryOnly = pool.poolType === "USER_POOL" && !readOnly;
       return success(
         await CreditRepository.buildPoolHistory({
           pool,
-          ownWalletIds: [currentWallet.id],
-          ownLeadIds: [leadId],
+          ownWalletIds: summaryOnly ? [] : [currentWallet.id],
+          ownLeadIds: summaryOnly ? [] : [leadId],
           othersLabel:
             pool.poolType === "USER_POOL"
               ? t("historyLabels.linkedAccount")
