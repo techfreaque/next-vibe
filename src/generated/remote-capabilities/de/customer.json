@@ -736622,6 +736622,80 @@
           },
           "schemaType": "primitive"
         },
+        "navigationViewerRoles": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "enums.userRole.public": "enums.userRole.public",
+                        "enums.userRole.customer": "enums.userRole.customer",
+                        "enums.userRole.partnerAdmin": "enums.userRole.partnerAdmin",
+                        "enums.userRole.partnerEmployee": "enums.userRole.partnerEmployee",
+                        "enums.userRole.admin": "enums.userRole.admin"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "enums.userRole.public": "enums.userRole.public",
+                      "enums.userRole.customer": "enums.userRole.customer",
+                      "enums.userRole.partnerAdmin": "enums.userRole.partnerAdmin",
+                      "enums.userRole.partnerEmployee": "enums.userRole.partnerEmployee",
+                      "enums.userRole.admin": "enums.userRole.admin"
+                    },
+                    "options": [
+                      "enums.userRole.public",
+                      "enums.userRole.customer",
+                      "enums.userRole.partnerAdmin",
+                      "enums.userRole.partnerEmployee",
+                      "enums.userRole.admin"
+                    ]
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "enums.userRole.public": "enums.userRole.public",
+                      "enums.userRole.customer": "enums.userRole.customer",
+                      "enums.userRole.partnerAdmin": "enums.userRole.partnerAdmin",
+                      "enums.userRole.partnerEmployee": "enums.userRole.partnerEmployee",
+                      "enums.userRole.admin": "enums.userRole.admin"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "enums.userRole.public": "enums.userRole.public",
+                    "enums.userRole.customer": "enums.userRole.customer",
+                    "enums.userRole.partnerAdmin": "enums.userRole.partnerAdmin",
+                    "enums.userRole.partnerEmployee": "enums.userRole.partnerEmployee",
+                    "enums.userRole.admin": "enums.userRole.admin"
+                  },
+                  "options": [
+                    "enums.userRole.public",
+                    "enums.userRole.customer",
+                    "enums.userRole.partnerAdmin",
+                    "enums.userRole.partnerEmployee",
+                    "enums.userRole.admin"
+                  ]
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "catalogCheckedAt": {
           "type": "text",
           "label": "Arbeitsbereiche",
