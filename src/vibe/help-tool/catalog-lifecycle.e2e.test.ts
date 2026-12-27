@@ -5,7 +5,6 @@ import { resolve } from "node:path";
 
 import type { EndpointMeta } from "next-vibe/core/definition/endpoints-meta";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
-import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -13,14 +12,13 @@ import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/re
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
-import endpoint, { type HelpGetResponseOutput } from "./definition";
+import endpoint from "./definition";
 import { scopedTranslation } from "./i18n";
 import {
   extendHelpPayload,
   fixtureCatalog,
   generatedSnapshot,
   installFixture,
-  readAtlasHelp,
   retireFixture,
 } from "./test-files/catalog-lifecycle/catalog";
 import {
@@ -79,57 +77,37 @@ describe("E2E: dynamic help catalog definition lifecycle", () => {
       let liveRequests = 0;
       let verifiedSharedLookupIsolated = true;
 
-      const session = await createTestSessionToken(admin);
-      expect(session.success).toBe(true);
-      if (!session.success) {
-        return;
-      }
-      const token = session.data;
-      let browserData: HelpGetResponseOutput | undefined;
-
-      // Only the synthetic search response is replayed in this browser, using a
-      // fresh real authenticated Atlas result for each current role and stage.
+      // Preserve the real request's workspace and role scope when adding fixtures.
       await page.route(
         /\/api\/[^/]+\/vibe\/help-tool(?:\?|$)/,
         async (route) => {
-          const url = new URL(route.request().url());
+          const request = route.request();
           if (
-            !browserData ||
-            url.origin !== atlas.origin ||
-            readFields(route.request()).get("query")?.toLowerCase() !== query
+            new URL(request.url()).origin !== atlas.origin ||
+            readFields(request).get("query")?.toLowerCase() !== query
           ) {
             await route.continue();
             return;
           }
-          await route.fulfill({ json: { success: true, data: browserData } });
+          const live = await route.fetch();
+          const decoded = responseSchema.safeParse(await live.json());
+          if (!decoded.success) {
+            await route.fulfill({ response: live });
+            return;
+          }
+          const base = decoded.data.data;
+          liveRequests++;
+          verifiedSharedLookupIsolated &&=
+            Boolean(base.adminCatalogDestinations) &&
+            !base.adminCatalogDestinations?.[proofAlias] &&
+            !base.tools.some(({ name }) => name === proofAlias);
+          const data = extendHelpPayload(
+            base,
+            fixtureCatalog(definitions, admin, previewRole, query),
+          );
+          await route.fulfill({ response: live, json: { success: true, data } });
         },
       );
-
-      const loadStage = async (): Promise<void> => {
-        const url = new URL(`/api/${E2E_LOCALE}/vibe/help-tool`, atlas);
-        url.searchParams.set("query", query);
-        url.searchParams.set("statsFilter", "webPinned");
-        if (previewRole) {
-          url.searchParams.set("viewAsRole", previewRole);
-        }
-        const live = await readAtlasHelp(url, token);
-        expect(live.status).toBe(200);
-        const decoded = responseSchema.safeParse(JSON.parse(live.body));
-        expect(decoded.success).toBe(true);
-        if (!decoded.success) {
-          return;
-        }
-        const base = decoded.data.data;
-        expect(Boolean(base.adminCatalogDestinations)).toBe(true);
-        liveRequests++;
-        verifiedSharedLookupIsolated &&=
-          !base.adminCatalogDestinations?.[proofAlias] &&
-          !base.tools.some(({ name }) => name === proofAlias);
-        browserData = extendHelpPayload(
-          base,
-          fixtureCatalog(definitions, admin, previewRole, query),
-        );
-      };
 
       const search = page
         .getByRole("textbox", {
@@ -139,8 +117,9 @@ describe("E2E: dynamic help catalog definition lifecycle", () => {
         .last();
       const result = page.getByText(proofTitle, { exact: true });
       const performSearch = async (): Promise<void> => {
-        await loadStage();
-        await gotoReady("/tools?catalog=all&sf=webPinned", () =>
+        const filters = new URLSearchParams({ catalog: "all", sf: "webPinned" });
+        if (previewRole) filters.set("view", previewRole);
+        await gotoReady(`/tools?${filters}`, () =>
           page
             .locator('#admin-tools-toolbar[data-admin-ready="true"]')
             .waitFor(),

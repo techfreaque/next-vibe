@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, rename, writeFile } from "node:fs/promises";
-import { get } from "node:http";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -165,41 +164,4 @@ export function extendHelpPayload(
       ...fixture.landings,
     },
   };
-}
-
-export function readAtlasHelp(
-  url: URL,
-  token: string,
-): Promise<{ status: number; body: string }> {
-  return new Promise((resolveRequest, reject) => {
-    const request = get(
-      url,
-      { headers: { authorization: `Bearer ${token}` }, timeout: 10_000 },
-      (response) => {
-        const chunks: Buffer[] = [];
-        let bytes = 0;
-        response.on("data", (chunk: Buffer) => {
-          bytes += chunk.length;
-          if (bytes > 8 * 1024 * 1024) {
-            response.destroy(
-              new Error("Catalog fixture response exceeded its bound"),
-            );
-            return;
-          }
-          chunks.push(chunk);
-        });
-        response.once("end", () =>
-          resolveRequest({
-            status: response.statusCode ?? 500,
-            body: Buffer.concat(chunks).toString("utf8"),
-          }),
-        );
-        response.once("error", reject);
-      },
-    );
-    request.once("timeout", () =>
-      request.destroy(new Error("Atlas help request timed out")),
-    );
-    request.once("error", reject);
-  });
 }
