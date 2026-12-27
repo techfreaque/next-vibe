@@ -422,7 +422,7 @@ async function sample() {
   void (async () => {
     pressureBefore = await readHostPressure();
   })();
-  const before = await readHostCpu();
+  const baseline = readHostCpu();
   const dbProbeStartedAt = new Date().toISOString();
   const database = databaseAnswers();
   // Sample the VM again on a database miss even when the renderer answers.
@@ -435,6 +435,7 @@ async function sample() {
         pgDiag: undefined,
       };
     }
+    const before = await baseline;
     const pressureBaseline = pressureBefore;
     const [afterCpu, afterPressure, pgDiag] = await Promise.all([
       before ? readHostCpu() : Promise.resolve(undefined),
@@ -456,11 +457,18 @@ async function sample() {
     app.state === "unavailable" && rendererBaseline
       ? readRendererCpuTicks()
       : undefined;
-  const after =
-    app.state === "unavailable" && before ? await readHostCpu() : undefined;
-  const cpuStealPct = hostCpuStealPct(before, after);
+  const rendererHostEvidence =
+    app.state === "unavailable"
+      ? baseline.then(async (before) =>
+          before ? hostCpuStealPct(before, await readHostCpu()) : undefined,
+        )
+      : undefined;
   const dbProbe = await database;
   const db = dbProbe.reason === "ready";
+  // Host counters distinguish renderer timeout classifications only when
+  // the writer passed. A healthy sample and a definitive failure can publish
+  // without waiting for kernel telemetry.
+  const cpuStealPct = db ? await rendererHostEvidence : undefined;
   const cpuStealDuringProbe = probeMs >= 250 && cpuStealPct >= 30;
   // Reject fresh requests during a measured host-wide stall without changing
   // the admission behavior for an isolated renderer probe failure.
@@ -495,10 +503,12 @@ async function sample() {
   if (report) {
     // These counters explain a miss but do not determine admission.
     const reportedAt = new Date().toISOString();
-    const [rendererAfter, dbEvidence] = await Promise.all([
-      rendererDiagnostics,
-      databaseDiagnostics,
-    ]);
+    const [rendererAfter, dbEvidence, reportedHostCpuStealPct] =
+      await Promise.all([
+        rendererDiagnostics,
+        databaseDiagnostics,
+        rendererHostEvidence,
+      ]);
     const sameRenderer =
       rendererBaseline?.rendererPid === rendererAfter?.rendererPid;
     const sameProxy = rendererBaseline?.proxyPid === rendererAfter?.proxyPid;
@@ -531,7 +541,7 @@ async function sample() {
       status,
       `dbProbeMs=${dbProbe.elapsedMs}`,
       `rendererProbeMs=${probeMs}`,
-      `hostCpuStealPct=${cpuStealPct ?? "unmeasured"}`,
+      `hostCpuStealPct=${reportedHostCpuStealPct ?? "unmeasured"}`,
       ...(previousSampleExpired
         ? [
             `previousSampleAgeMs=${Math.round(previousSampleAgeMs)}`,
@@ -592,7 +602,7 @@ async function sample() {
             `proxyRunQueueMs=${proxyRunQueueMs ?? "unmeasured"}`,
           ]
         : []),
-      ...(cpuStealDuringProbe
+      ...(probeMs >= 250 && reportedHostCpuStealPct >= 30
         ? ["evidence=hypervisor-cpu-steal-during-renderer-probe"]
         : []),
     );

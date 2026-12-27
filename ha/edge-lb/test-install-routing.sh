@@ -20,7 +20,15 @@ case "\$1" in
   test) [ -f "$T\${3}" ] ;;
   cat) cat "$T\${2}" ;;
   rm) rm -f "$T\${3}" ;;
-  sh) eval "\${3//\/data/$T/data}" ;;
+  sh)
+    if [ "\$3" = 'cat > "\$1"' ] && [ -f "$T/fail-write" ] && [ "\$5" = /data/ha-routing/b.caddy ]; then
+      : > "$T\$5"
+      mv "$T/fail-write" "$T/fail-write.used"
+      exit 125
+    fi
+    if [ "\$3" != 'cat > "\$1"' ] && [ -f "$T/fail-snapshot" ]; then exit 125; fi
+    bash -c "\$3" sh "$T\$5"
+    ;;
   caddy)
     if flock -n "$T/lock" true; then echo unlocked >> "$T/lockstate"; else echo locked >> "$T/lockstate"; fi
     if [ "\$2" = validate ] && grep -q BROKEN "$T"/data/ha-routing/*.caddy; then exit 1; fi
@@ -64,7 +72,42 @@ if grep -q "caddy reload" "$T/calls"; then
 fi
 grep -q "previous files restored" "$T/err"
 
-# 3. Only .caddy snippets are accepted.
+# 3. A daemon error while taking a snapshot is distinct from an absent file.
+echo before-snapshot > "$T/new/a.caddy"
+touch "$T/fail-snapshot"
+if run s1 "$T/new/a.caddy" 2> "$T/err"; then
+  echo "FAIL: missing snapshot accepted" >&2
+  exit 1
+fi
+mv "$T/fail-snapshot" "$T/fail-snapshot.used"
+grep -q "cannot snapshot a.caddy" "$T/err"
+[ "$(cat "$T/data/ha-routing/a.caddy")" = new-a ]
+
+# 4. A partial write failure restores the entire written set before exit.
+echo newer-a > "$T/new/a.caddy"
+echo newer-b > "$T/new/b.caddy"
+touch "$T/fail-write"
+if run s2 "$T/new/a.caddy" "$T/new/b.caddy" 2> "$T/err"; then
+  echo "FAIL: incomplete routing set accepted" >&2
+  exit 1
+fi
+grep -q "could not write b.caddy" "$T/err"
+[ "$(cat "$T/data/ha-routing/a.caddy")" = new-a ]
+[ "$(cat "$T/data/ha-routing/b.caddy")" = new-b ]
+
+# 5. A reload that cannot pass drift verification restores and reloads the previous set.
+: > "$T/calls"
+echo 'raise SystemExit(1)' > "$T/lib/host-evidence.py"
+if run s2 "$T/new/a.caddy" "$T/new/b.caddy" 2> "$T/err"; then
+  echo "FAIL: failed routing readback accepted" >&2
+  exit 1
+fi
+grep -q "configuration readback failed; previous files restored" "$T/err"
+[ "$(grep -c 'caddy reload' "$T/calls")" = 2 ]
+[ "$(cat "$T/data/ha-routing/a.caddy")" = new-a ]
+[ "$(cat "$T/data/ha-routing/b.caddy")" = new-b ]
+
+# 6. Only .caddy snippets are accepted.
 echo x > "$T/new/other.txt"
 if run s1 "$T/new/other.txt" 2> /dev/null; then
   echo "FAIL: non-snippet accepted" >&2

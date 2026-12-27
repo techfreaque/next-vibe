@@ -226,7 +226,6 @@ async function run() {
     true,
     "renderer baseline starts during host baseline",
   );
-  releaseInitialHostStat();
   const url = `http://127.0.0.1:${companion.address().port}/_ha/ready`;
   const state = async (status, reason, detail) => {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the HA readiness companion, not a vibe endpoint
@@ -241,7 +240,9 @@ async function run() {
     );
   };
   await until(() => state(503, "v1-renderer-not-listening"));
-  // Neither diagnostic may hold up the actual DB or renderer check.
+  // The host, process and pressure reads all remain pending while the
+  // connection refusal reaches the readiness consumer.
+  releaseInitialHostStat();
   releaseInitialRendererScan();
   releaseInitialPressureRead();
   await new Promise((resolve) => {
