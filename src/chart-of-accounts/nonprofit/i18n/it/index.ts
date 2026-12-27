@@ -95,7 +95,6 @@ export const translations: typeof enTranslations = {
     dimensionId: "Centro di costo o progetto",
     dimensionHelp:
       "Scegli per nome. Lascia vuoto il campo per rimuovere l’assegnazione.",
-    dimensionClear: "Cancella la selezione",
     taxable: "Di solito imponibile",
     code: "Codice",
     name: "Conto",

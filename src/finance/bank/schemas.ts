@@ -13,6 +13,7 @@ export const bankLineSchema = z.object({
   id: z.uuid(),
   accountId: z.uuid().optional(),
   transactionId: z.string(),
+  sourceReference: z.string().nullable().optional(),
   bookedDate: z.iso.date(),
   accountName: z.string().optional(),
   isMatched: z.boolean().optional(),

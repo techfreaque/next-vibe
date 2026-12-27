@@ -59,10 +59,8 @@ export const category: CategoryDefinition = {
   order: 9,
   appHome: ["expense-reports"],
   launcher: { group: "money", order: 6 },
-  createActions: ["expenses_report_create_POST"],
   landing: {
     destinations: [EXPENSE_REPORTS_ALIAS],
-    actions: ["expenses_report_create_POST"],
     destinationDescriptions: {
       [EXPENSE_REPORTS_ALIAS]: {
         "en-US": "Your reports, those to approve, to post and to pay back.",

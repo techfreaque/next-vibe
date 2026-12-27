@@ -29,8 +29,8 @@ export const translations: typeof enTranslations = {
   profitLossQuestion: "¿Obtuvo beneficios {{company}}?",
   balanceSheetQuestion: "¿Qué bienes y obligaciones tiene {{company}}?",
   trialBalanceQuestion: "¿Coinciden el debe y el haber de {{company}}?",
-  profit: "Los ingresos superaron los gastos en {{amount}}.",
-  loss: "Los gastos superaron los ingresos en {{amount}}.",
+  profit: "Los ingresos superaron los gastos.",
+  loss: "Los gastos superaron los ingresos.",
   breakEven: "Los ingresos y los gastos fueron iguales.",
   revenueExplanation:
     "Ventas y otros ingresos, descontando devoluciones y reversiones.",

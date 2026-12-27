@@ -153,7 +153,9 @@ export const translations: typeof enTranslations = {
     pickLineHint: "बैंक लेनदेन खोलें और स्टेटमेंट की वह पंक्ति चुनें जिसका मिलान बाकी है।",
     search: "खोजें",
     searchPlaceholder: "नाम, विवरण या संदर्भ",
+    noMatchedLines: "इस स्टेटमेंट में कोई लेन-देन मैच नहीं हुआ",
     noSearchResults: "खोज से मेल खाने वाला कोई लेन-देन नहीं मिला",
+    downloadPage: "यह पेज CSV में डाउनलोड करें",
     clearSearch: "खोज हटाएँ",
     noAccounts: "आपके खातों में अभी कोई बैंक खाता नहीं है",
     noAccountsHint:

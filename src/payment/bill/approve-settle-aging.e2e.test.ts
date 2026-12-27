@@ -579,7 +579,11 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
             .waitFor();
         };
         if (!journalSourceOnly) {
-          await fixtures.goto(`/tools/${reportView}?${reportParams}`, locale);
+          await fixtures.gotoReady(
+            `/tools/${reportView}?${reportParams}`,
+            agingReady,
+            locale,
+          );
           await saveAdminViewMatrix(
             page,
             category,
@@ -587,7 +591,11 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
             agingReady,
           );
         }
-        await fixtures.goto(`/tools/${billView}?billId=${targetId}`, locale);
+        await fixtures.gotoReady(
+          `/tools/${billView}?billId=${targetId}`,
+          paidReady,
+          locale,
+        );
         if (!journalSourceOnly) {
           await saveAdminViewMatrix(
             page,
@@ -606,8 +614,9 @@ describe("E2E: approve, settle and reconcile a supplier bill", () => {
           });
           for (const timeout of [10_000, 20_000]) {
             if (timeout === 20_000) {
-              await fixtures.goto(
+              await fixtures.gotoReady(
                 `/tools/${billView}?billId=${targetId}`,
+                paidReady,
                 locale,
               );
             }

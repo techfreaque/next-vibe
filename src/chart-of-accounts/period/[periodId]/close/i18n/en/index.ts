@@ -11,6 +11,7 @@ export const translations = {
     accountant: "Owner · Accountant",
     openRecord: "Open {{reference}}",
     more: "{{count}} more records. Resolve the visible records and refresh.",
+    backToChecklist: "Back to closing checklist",
     refresh: "Refresh checks",
     accruals: "Review accruals",
     accrualEvidence: "Accrual review evidence",

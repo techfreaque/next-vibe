@@ -158,6 +158,9 @@ export const translations: typeof enTranslations = {
     pageSizeApplied: "Pro Seite",
     pageCount: "Seiten",
     selectedCompanyId: "Unternehmen",
+    canCreate: "Kann Spesenabrechnungen erstellen",
+    canRecordBills: "Kann Lieferantenrechnungen erfassen",
+    canManageEmployees: "Kann Mitarbeiter verwalten",
     canWrite: "Darf bearbeiten",
     reportNumber: "Nummer",
     title: "Titel",
@@ -367,6 +370,15 @@ export const translations: typeof enTranslations = {
     allReports: "Alle Abrechnungen",
     openReport: "Abrechnung öffnen",
     empty: "Noch keine Spesenabrechnungen.",
+    reimbursementTitle: "Auslagenerstattung für Mitarbeiter",
+    useBillsHint:
+      "Erfassen Sie Belege und Rechnungen für betriebliche Einkäufe unter Eingangsrechnungen.",
+    addEmployeeHint:
+      "Legen Sie einen aktiven Mitarbeiter an, bevor Sie eine Auslagenerstattung erfassen.",
+    linkEmployeeHint:
+      "Bitten Sie Ihren Firmenadministrator, Ihr Benutzerkonto mit einem aktiven Mitarbeiter zu verknüpfen, damit Sie eine Abrechnung einreichen können.",
+    recordBill: "Eingangsrechnung erfassen",
+    openEmployees: "Mitarbeiter öffnen",
     emptyHint: "Abrechnung anlegen, Belege erfassen, einreichen.",
     nothingToApprove: "Nichts wartet auf Ihre Genehmigung.",
     nothingToPost: "Keine genehmigten Abrechnungen zum Buchen.",

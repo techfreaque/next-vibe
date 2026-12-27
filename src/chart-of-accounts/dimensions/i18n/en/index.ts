@@ -118,6 +118,8 @@ export const translations = {
     deleteRuleBtn: "Delete",
     runAutoAssignBtn: "Run Auto-Assignment",
     saveAllocationBtn: "Save Allocation",
+    splitHint:
+      "Use amounts or percentages consistently. The splits must add up to the whole line.",
     addSplitRow: "Add Split",
     removeRow: "Remove",
     dimensionsSection: "Dimensions ({{count}})",

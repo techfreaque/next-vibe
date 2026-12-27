@@ -92,7 +92,6 @@ export const translations = {
     sphereHelp: "Only the spheres of the company's country apply.",
     dimensionId: "Cost centre or project",
     dimensionHelp: "Choose by name. Leave blank to clear the assignment.",
-    dimensionClear: "Clear selection",
     taxable: "Usually taxable",
     code: "Code",
     name: "Account",

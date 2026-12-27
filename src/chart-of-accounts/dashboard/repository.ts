@@ -28,6 +28,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { proposeOpeningMonth } from "@/companies/[companyId]/onboard/first-period";
 import { getCompanySetupCountry } from "@/companies/[companyId]/onboard/setup-country";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
@@ -192,8 +193,22 @@ export class AccountingDashboardRepository {
       const canPost =
         canConfigure || authResult.data.role === CompanyMemberRole.ACCOUNTANT;
       let primaryActionAlias: AccountingDashboardResponseOutput["primaryActionAlias"];
+      const setupCountry = hasSetup
+        ? undefined
+        : getCompanySetupCountry(company.country);
+      const primaryActionArgs =
+        canConfigure && setupCountry
+          ? {
+              companyId: company.id,
+              country: setupCountry,
+              openFirstPeriod: String(true),
+              ...proposeOpeningMonth(locale, now),
+            }
+          : undefined;
       if (!hasSetup) {
-        primaryActionAlias = canConfigure ? "coa-setup" : undefined;
+        primaryActionAlias = primaryActionArgs
+          ? "companies_companyId_onboard_POST"
+          : undefined;
       } else if (!openPeriod) {
         primaryActionAlias = canConfigure ? "coa-period-create" : undefined;
       } else if (canPost) {
@@ -203,12 +218,11 @@ export class AccountingDashboardRepository {
       return success({
         selectedCompanyId: company.id,
         selectedCompanyName: company.name,
-        setupCountry: hasSetup
-          ? undefined
-          : getCompanySetupCountry(company.country),
+        setupCountry,
         canConfigure,
         canPost,
         primaryActionAlias,
+        primaryActionArgs,
         currentPeriodId: openPeriod?.id ?? null,
         currentPeriodName: openPeriod?.name ?? null,
         currentPeriodStatus: openPeriod?.status ?? null,

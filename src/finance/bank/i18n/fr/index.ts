@@ -164,7 +164,9 @@ export const translations: typeof enTranslations = {
       "Ouvrez les opérations bancaires et choisissez une ligne à rapprocher.",
     search: "Rechercher",
     searchPlaceholder: "Nom, libellé ou référence",
+    noMatchedLines: "Aucune opération rapprochée sur ce relevé",
     noSearchResults: "Aucune opération ne correspond à la recherche",
+    downloadPage: "Télécharger cette page en CSV",
     clearSearch: "Effacer la recherche",
     noAccounts: "Aucun compte bancaire dans votre comptabilité",
     noAccountsHint:

@@ -330,10 +330,11 @@ export function useE2E(
           const goto = async (
             path: string,
             locale: CountryLanguage = E2E_LOCALE,
+            waitUntil: "load" | "domcontentloaded" = "load",
           ): Promise<void> => {
             for (let attempt = 0; ; attempt++) {
               const response = await page.goto(`${baseUrl}/${locale}${path}`, {
-                waitUntil: "load",
+                waitUntil,
                 timeout: E2E_HYDRATION_TIMEOUT_MS,
               });
               // The dev proxy can return a temporary busy, upstream or timeout
@@ -386,7 +387,8 @@ export function useE2E(
           ): Promise<void> => {
             for (let attempt = 0; ; attempt++) {
               const reload = devReload();
-              await goto(path, locale);
+              // The ready callback waits for the actual form or record.
+              await goto(path, locale, "domcontentloaded");
               const outcome = await Promise.race([
                 ready().then(() => "ready" as const),
                 reload,

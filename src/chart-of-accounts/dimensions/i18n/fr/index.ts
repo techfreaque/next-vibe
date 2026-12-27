@@ -122,6 +122,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Supprimer",
     runAutoAssignBtn: "Lancer l'affectation auto",
     saveAllocationBtn: "Enregistrer la ventilation",
+    splitHint:
+      "Utilisez des montants ou des pourcentages pour toutes les répartitions. Le total doit couvrir la ligne entière.",
     addSplitRow: "Ajouter une ligne",
     removeRow: "Retirer",
     dimensionsSection: "Axes analytiques ({{count}})",

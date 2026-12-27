@@ -13,12 +13,21 @@ import { companies } from "@/companies/db";
 import { bankStatementLines } from "@/finance/bank/db";
 import bankList from "@/finance/bank/list/definition";
 import billList from "@/payment/bill/list/definition";
-import { paymentBills, paymentInvoiceLines, paymentInvoices } from "@/payment/db";
+import {
+  paymentBills,
+  paymentInvoiceLines,
+  paymentInvoices,
+} from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 import { VatTreatment } from "@/tax/compliance/enum";
 
 import { accountingPeriods, accountNodes, journalEntries } from "../db";
-import { AccountSubtype, AccountType, JournalEntryStatus, JournalSourceType } from "../enum";
+import {
+  AccountSubtype,
+  AccountType,
+  JournalEntryStatus,
+  JournalSourceType,
+} from "../enum";
 import { scopedTranslation as ledgerTranslation } from "../i18n";
 import journalList from "../journal/list/definition";
 import { scopedTranslation as closeTranslation } from "../period/[periodId]/close/i18n";
@@ -71,25 +80,41 @@ describe("A04 period close drills", () => {
       if (!link) {
         return;
       }
-      const foreign = await prepareAtlasCompany(fixtures, "Foreign drill fixture");
-      const { companyId, headers } = await prepareAtlasCompany(fixtures, "October drill fixture", {
-        ...actor.user,
-        leadId: link.leadId,
-      });
+      const foreign = await prepareAtlasCompany(
+        fixtures,
+        "Foreign drill fixture",
+      );
+      const { companyId, headers } = await prepareAtlasCompany(
+        fixtures,
+        "October drill fixture",
+        {
+          ...actor.user,
+          leadId: link.leadId,
+        },
+      );
       const companyIds = [companyId, foreign.companyId];
       const periodId = randomUUID();
       const foreignPeriodId = randomUUID();
       const accountId = randomUUID();
       const foreignAccountId = randomUUID();
-      const invoiceIds = Array.from({ length: recordCount }, () => randomUUID());
+      const invoiceIds = Array.from({ length: recordCount }, () =>
+        randomUUID(),
+      );
       fixtures.cleanup(async () => {
-        await db.delete(paymentInvoices).where(inArray(paymentInvoices.id, invoiceIds));
+        await db
+          .delete(paymentInvoices)
+          .where(inArray(paymentInvoices.id, invoiceIds));
         await db
           .delete(bankStatementLines)
           .where(inArray(bankStatementLines.companyId, companyIds));
-        await db.delete(paymentBills).where(inArray(paymentBills.companyId, companyIds));
+        await db
+          .delete(paymentBills)
+          .where(inArray(paymentBills.companyId, companyIds));
       });
-      await db.update(companies).set({ country: "SK" }).where(eq(companies.id, companyId));
+      await db
+        .update(companies)
+        .set({ country: "SK" })
+        .where(eq(companies.id, companyId));
       await db.insert(accountingPeriods).values([
         {
           id: periodId,
@@ -128,10 +153,20 @@ describe("A04 period close drills", () => {
       const references = Array.from({ length: recordCount }, (_, index) =>
         String(index + 1).padStart(2, "0"),
       );
-      const bankReferences = references.map((reference) => `Drill bank ${reference}`);
-      const billReferences = references.map((reference) => `Drill bill ${reference}`);
-      const vatReferences = references.map((reference) => `Drill invoice ${reference}`);
-      const bankLine = (description: string, bookedDate: string, foreignRecord = false) => ({
+      const bankReferences = references.map(
+        (reference) => `Drill bank ${reference}`,
+      );
+      const billReferences = references.map(
+        (reference) => `Drill bill ${reference}`,
+      );
+      const vatReferences = references.map(
+        (reference) => `Drill invoice ${reference}`,
+      );
+      const bankLine = (
+        description: string,
+        bookedDate: string,
+        foreignRecord = false,
+      ) => ({
         companyId: foreignRecord ? foreign.companyId : companyId,
         accountId: foreignRecord ? foreignAccountId : accountId,
         transactionId: description,
@@ -149,7 +184,10 @@ describe("A04 period close drills", () => {
           bankLine("Bank before window", "2026-09-30"),
           bankLine("Bank after window", "2026-11-01"),
           bankLine("Bank other company", through, true),
-          { ...bankLine("Bank already matched", through), matchedAt: new Date(through) },
+          {
+            ...bankLine("Bank already matched", through),
+            matchedAt: new Date(through),
+          },
         ]);
       const bill = (
         billNumber: string,
@@ -175,8 +213,17 @@ describe("A04 period close drills", () => {
             ),
           ),
           bill("Bill before window", new Date("2026-09-30"), BillStatus.DRAFT),
-          bill("Bill after window", new Date("2026-11-01"), BillStatus.RECEIVED),
-          bill("Bill other company", new Date(through), BillStatus.RECEIVED, foreign.companyId),
+          bill(
+            "Bill after window",
+            new Date("2026-11-01"),
+            BillStatus.RECEIVED,
+          ),
+          bill(
+            "Bill other company",
+            new Date(through),
+            BillStatus.RECEIVED,
+            foreign.companyId,
+          ),
           bill("Bill already reviewed", new Date(through), BillStatus.APPROVED),
         ]);
       const journalIds = invoiceIds.map(() => randomUUID());
@@ -271,9 +318,9 @@ describe("A04 period close drills", () => {
       expect(bank.response.success).toBe(true);
       if (bank.response.success) {
         expect(bank.response.data.total).toBe(recordCount);
-        expect(bank.response.data.lines.map((line) => line.transactionId).toSorted()).toEqual(
-          bankReferences,
-        );
+        expect(
+          bank.response.data.lines.map((line) => line.transactionId).toSorted(),
+        ).toEqual(bankReferences);
       }
       await page
         .getByText("Drill bank 14", { exact: true })
@@ -283,7 +330,9 @@ describe("A04 period close drills", () => {
       await back();
 
       await page.setViewportSize({ width: 390, height: 844 });
-      const bills = await capture(billList.GET, () => open(t("checklist.bills")));
+      const bills = await capture(billList.GET, () =>
+        open(t("checklist.bills")),
+      );
       expect(bills.requestBody).toMatchObject({
         companyId,
         dateFrom: from,
@@ -293,9 +342,9 @@ describe("A04 period close drills", () => {
       expect(bills.response.success).toBe(true);
       if (bills.response.success) {
         expect(bills.response.data.totalCount).toBe(recordCount);
-        expect(bills.response.data.bills.map((row) => row.billNumber).toSorted()).toEqual(
-          billReferences,
-        );
+        expect(
+          bills.response.data.bills.map((row) => row.billNumber).toSorted(),
+        ).toEqual(billReferences);
       }
       await page
         .getByText("Drill bill 14", { exact: true })
@@ -304,13 +353,18 @@ describe("A04 period close drills", () => {
         .waitFor();
       await back();
 
-      const drafts = await capture(journalList.GET, () => open(t("checklist.drafts")));
+      const drafts = await capture(journalList.GET, () =>
+        open(t("checklist.drafts")),
+      );
       expect(drafts.requestBody).toMatchObject({
         companyId,
         periodId,
         status: JournalEntryStatus.DRAFT,
       });
-      expect(drafts.response).toMatchObject({ success: true, data: { totalCount: 1 } });
+      expect(drafts.response).toMatchObject({
+        success: true,
+        data: { totalCount: 1 },
+      });
       await page
         .getByText("DRILL-DRAFT", { exact: false })
         .filter({ visible: true })
@@ -318,7 +372,9 @@ describe("A04 period close drills", () => {
         .waitFor();
       await back();
 
-      const vatFirst = await capture(periodDetails.GET, () => open(t("checklist.vat")));
+      const vatFirst = await capture(periodDetails.GET, () =>
+        open(t("checklist.vat")),
+      );
       expect(vatFirst.requestBody).toMatchObject({ closeVatPage: "1" });
       expect(vatFirst.response).toMatchObject({
         success: true,
@@ -344,7 +400,10 @@ describe("A04 period close drills", () => {
               checks: {
                 vat: {
                   count: recordCount,
-                  rows: [{ reference: "Drill invoice 13" }, { reference: "Drill invoice 14" }],
+                  rows: [
+                    { reference: "Drill invoice 13" },
+                    { reference: "Drill invoice 14" },
+                  ],
                 },
               },
             },
@@ -359,7 +418,7 @@ describe("A04 period close drills", () => {
         .filter({ visible: true })
         .last()
         .waitFor();
-      await open(ledgerT("periodGet.widget.back"));
+      await open(t("checklist.backToChecklist"));
       await checklist().waitFor();
 
       for (const [path, query] of [
@@ -374,16 +433,27 @@ describe("A04 period close drills", () => {
         ],
         [
           "payment/bill/list",
-          { companyId: foreign.companyId, dateFrom: from, dateTo: through, needsReview: "true" },
+          {
+            companyId: foreign.companyId,
+            dateFrom: from,
+            dateTo: through,
+            needsReview: "true",
+          },
         ],
-        [`chart-of-accounts/period/${foreignPeriodId}/get`, { closeVatPage: "1" }],
+        [
+          `chart-of-accounts/period/${foreignPeriodId}/get`,
+          { closeVatPage: "1" },
+        ],
       ] as const) {
         const denied = await getAtlasFixture(
           `${fixtures.baseUrl}/api/${E2E_LOCALE}/${path}`,
           query,
           headers,
         );
-        expect(denied.status, "Foreign company drill must require active membership").toBe(403);
+        expect(
+          denied.status,
+          "Foreign company drill must require active membership",
+        ).toBe(403);
       }
     },
     150_000,

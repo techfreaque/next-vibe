@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Eliminar",
     runAutoAssignBtn: "Ejecutar asignación automática",
     saveAllocationBtn: "Guardar imputación",
+    splitHint:
+      "Usa importes o porcentajes en todos los repartos. La suma debe cubrir el apunte completo.",
     addSplitRow: "Añadir reparto",
     removeRow: "Quitar",
     dimensionsSection: "Dimensiones ({{count}})",

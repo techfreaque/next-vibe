@@ -163,7 +163,9 @@ export const translations: typeof enTranslations = {
     pickLineHint: "Apri i movimenti bancari e scegli una riga da riconciliare.",
     search: "Cerca",
     searchPlaceholder: "Nome, descrizione o riferimento",
+    noMatchedLines: "Nessun movimento riconciliato in questo estratto conto",
     noSearchResults: "Nessun movimento corrisponde alla ricerca",
+    downloadPage: "Scarica questa pagina in CSV",
     clearSearch: "Cancella ricerca",
     noAccounts: "Non ci sono ancora conti bancari in contabilità",
     noAccountsHint:

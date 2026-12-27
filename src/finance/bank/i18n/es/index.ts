@@ -164,7 +164,9 @@ export const translations: typeof enTranslations = {
       "Abre los movimientos bancarios y elige una línea pendiente de conciliar.",
     search: "Buscar",
     searchPlaceholder: "Nombre, descripción o referencia",
+    noMatchedLines: "No hay movimientos conciliados en este extracto",
     noSearchResults: "Ningún movimiento coincide con la búsqueda",
+    downloadPage: "Descargar esta página en CSV",
     clearSearch: "Borrar búsqueda",
     noAccounts: "Aún no hay una cuenta bancaria en tu contabilidad",
     noAccountsHint:

@@ -7,7 +7,10 @@ import {
   E2E_HYDRATION_TIMEOUT_MS,
   E2E_LOCALE,
 } from "next-vibe/tooling/testing/e2e/config";
-import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import {
+  endpointMethod,
+  readFields,
+} from "next-vibe/tooling/testing/e2e/endpoint-form";
 import {
   useE2E,
   type E2EFixtures,
@@ -268,9 +271,22 @@ describe("A03 VAT return reconciliation", () => {
       const { page } = fixtures;
       const waitForReturn = (requestedPeriod: string) =>
         page.waitForResponse(
-          (response) =>
-            endpointMethod(response.request()) === "GET" &&
-            response.url() === vatUrl(companyId, requestedPeriod),
+          (response) => {
+            const request = response.request();
+            const endpointUrl = new URL(response.url());
+            if (
+              endpointMethod(request) !== "GET" ||
+              endpointUrl.origin + endpointUrl.pathname !==
+                `${api}/tax/vat-return`
+            ) {
+              return false;
+            }
+            const fields = readFields(request);
+            return (
+              fields.get("companyId") === companyId &&
+              fields.get("period") === requestedPeriod
+            );
+          },
           { timeout: E2E_HYDRATION_TIMEOUT_MS },
         );
       const summary = page.getByText(

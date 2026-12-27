@@ -215,7 +215,13 @@ export function BreakEvenReportWidget({
         <TextFieldWidget fieldName="currency" field={c.currency} />
         <DateFieldWidget fieldName="from" field={c.from} />
         <DateFieldWidget fieldName="to" field={c.to} />
-        <TextFieldWidget fieldName="dimensionId" field={c.dimensionId} />
+        {companyId && (
+          <EntityPickerFieldWidget
+            fieldName="dimensionId"
+            field={c.dimensionId}
+            listData={{ companyId }}
+          />
+        )}
         <NumberFieldWidget fieldName="unitsSold" field={c.unitsSold} />
       </AdminFormSection>
     </AdminForm>

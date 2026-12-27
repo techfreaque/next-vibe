@@ -5,7 +5,11 @@ import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
-import { createTestUser, deleteTestUser } from "next-vibe/tooling/testing/testing-suite/test-users";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -21,7 +25,6 @@ import {
   JournalEntryStatus,
   LineType,
 } from "@/chart-of-accounts/enum";
-import { scopedTranslation as ledgerTranslation } from "@/chart-of-accounts/i18n";
 import {
   authAtlas,
   getAtlasFixture,
@@ -31,7 +34,11 @@ import {
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 
-import { bankStatementLines, bankStatementLineSplits, bankStatements } from "../db";
+import {
+  bankStatementLines,
+  bankStatementLineSplits,
+  bankStatements,
+} from "../db";
 import { scopedTranslation } from "../i18n";
 import importDefinition from "../import/definition";
 import listDefinition from "../list/definition";
@@ -59,7 +66,9 @@ describe("Bank statement boundaries on Atlas", () => {
         expect.fail(owner.message);
       }
       cleanup(() => deleteTestUser(owner.data.user.id));
-      const accountant = await createTestUser(uniqueEmail("bank-statement-accountant"));
+      const accountant = await createTestUser(
+        uniqueEmail("bank-statement-accountant"),
+      );
       if (!accountant.success) {
         expect.fail(accountant.message);
       }
@@ -92,8 +101,12 @@ describe("Bank statement boundaries on Atlas", () => {
         await db
           .delete(bankStatementLineSplits)
           .where(eq(bankStatementLineSplits.companyId, companyId));
-        await db.delete(bankStatementLines).where(eq(bankStatementLines.companyId, companyId));
-        await db.delete(bankStatements).where(eq(bankStatements.companyId, companyId));
+        await db
+          .delete(bankStatementLines)
+          .where(eq(bankStatementLines.companyId, companyId));
+        await db
+          .delete(bankStatements)
+          .where(eq(bankStatements.companyId, companyId));
       });
       await db.insert(companyMembers).values([
         {
@@ -102,7 +115,12 @@ describe("Bank statement boundaries on Atlas", () => {
           role: CompanyMemberRole.ACCOUNTANT,
           isActive: true,
         },
-        { companyId, userId: viewer.data.user.id, role: CompanyMemberRole.VIEWER, isActive: true },
+        {
+          companyId,
+          userId: viewer.data.user.id,
+          role: CompanyMemberRole.VIEWER,
+          isActive: true,
+        },
         {
           companyId: inactiveOrForeign.companyId,
           userId: accountant.data.user.id,
@@ -190,7 +208,14 @@ describe("Bank statement boundaries on Atlas", () => {
       );
       await db.insert(journalEntryLines).values(
         movements.flatMap(({ id, amount, type, label }) => [
-          { journalEntryId: id, accountId, type, amount, currency: "EUR", description: label },
+          {
+            journalEntryId: id,
+            accountId,
+            type,
+            amount,
+            currency: "EUR",
+            description: label,
+          },
           {
             journalEntryId: id,
             accountId: expenseAccountId,
@@ -215,7 +240,11 @@ describe("Bank statement boundaries on Atlas", () => {
         data: importDefinition.POST.responseSchema,
       });
       const requestImport = (csv: string) =>
-        postAtlas(fixture, "finance/bank/import", { ...scope, format: "mt940", csv });
+        postAtlas(fixture, "finance/bank/import", {
+          ...scope,
+          format: "mt940",
+          csv,
+        });
       const readBalance = async () => {
         const result = await getAtlasFixture(listUrl, scope, headers);
         expect(result.ok).toBe(true);
@@ -243,16 +272,21 @@ describe("Bank statement boundaries on Atlas", () => {
           })
         ).status,
       ).toBe(403);
-      expect((await requestImport(mt940.replace("110,0101", "110,0100"))).status).toBe(400);
+      expect(
+        (await requestImport(mt940.replace("110,0101", "110,0100"))).status,
+      ).toBe(400);
       expect((await readBalance()).statementComparison).toBeUndefined();
 
       await page.setViewportSize({ width: 1440, height: 900 });
       const importAction = { name: t("ui.importAction"), exact: true };
-      const collection = page.locator("form").filter({
+      const collection = page.locator("[data-tool-page]").filter({
         has: page.getByRole("heading", { name: t("list.title"), exact: true }),
         visible: true,
       });
-      const closingDifference = collection.getByText(t("balances.closingDifference"), { exact: true });
+      const closingDifference = collection.getByText(
+        t("balances.closingDifference"),
+        { exact: true },
+      );
       const startImport = page
         .getByRole("button", importAction)
         .filter({ visible: true });
@@ -265,28 +299,58 @@ describe("Bank statement boundaries on Atlas", () => {
           .count(),
       ).toBe(0);
       await startImport.click();
-      const importHeading = page.getByRole("heading", { name: t("import.title"), exact: true });
-      const importForm = page.locator("form").filter({ has: importHeading, visible: true });
+      const importHeading = page.getByRole("heading", {
+        name: t("import.title"),
+        exact: true,
+      });
+      const importForm = page
+        .locator("[data-tool-page]")
+        .filter({ has: importHeading, visible: true });
       await importHeading.waitFor();
-      const chooser = page.waitForEvent("filechooser");
-      await importForm.getByRole("button", { name: t("ui.upload"), exact: true }).click();
-      await (
-        await chooser
-      ).setFiles({
+      const upload = importForm.getByRole("button", {
+        name: t("ui.upload"),
+        exact: true,
+      });
+      await upload.waitFor();
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        upload.click(),
+      ]);
+      await chooser.setFiles({
         name: "synthetic-statement.mt940",
         mimeType: "text/plain",
         buffer: Buffer.from(mt940),
       });
-      await importForm.getByText(t("balances.bankClosing"), { exact: true }).waitFor();
-      await importForm.getByRole("checkbox", { name: t("statement.preview"), exact: true }).check();
-      await importForm.getByTestId("endpoint-submit").and(importForm.getByRole("button", importAction)).click();
-      await importForm.getByText(t("statement.projected"), { exact: true }).waitFor();
+      await importForm
+        .getByText(t("balances.bankClosing"), { exact: true })
+        .waitFor();
+      await importForm
+        .getByRole("checkbox", { name: t("statement.preview"), exact: true })
+        .check();
+      await importForm
+        .getByTestId("endpoint-submit")
+        .and(importForm.getByRole("button", importAction))
+        .click();
+      await importForm
+        .getByText(t("statement.projected"), { exact: true })
+        .waitFor();
       expect(
-        await db.select().from(bankStatements).where(eq(bankStatements.companyId, companyId)),
+        await db
+          .select()
+          .from(bankStatements)
+          .where(eq(bankStatements.companyId, companyId)),
       ).toEqual([]);
-      const showBankLines = importForm.getByRole("button", { name: t("ui.listAction"), exact: true });
-      await showBankLines.locator("..").getByRole("button", importAction).click();
-      await importForm.getByText(t("import.success"), { exact: true }).waitFor();
+      const showBankLines = importForm.getByRole("button", {
+        name: t("ui.listAction"),
+        exact: true,
+      });
+      await showBankLines
+        .locator("..")
+        .getByRole("button", importAction)
+        .click();
+      await importForm
+        .getByText(t("import.success"), { exact: true })
+        .waitFor();
       await showBankLines.click();
 
       await closingDifference.waitFor();
@@ -300,14 +364,16 @@ describe("Bank statement boundaries on Atlas", () => {
         openingDifference: "0.0000",
         closingDifference: "-15.3400",
       });
+      const { t: panelT } = panelTranslation.scopedT(E2E_LOCALE);
+      const reference = "FIXTURE-SPEND";
       const search = page.getByRole("textbox", {
-        name: t("ui.search"),
+        name: panelT("searchLabel"),
         exact: true,
       });
-      await search.fill("FIXTURE-SPEND");
+      await search.fill(reference);
       await search.press("Enter");
       const clearSearch = page.getByRole("button", {
-        name: t("ui.clearSearch"),
+        name: panelT("removeFacet", { label: reference }),
         exact: true,
       });
       await clearSearch.waitFor();
@@ -324,42 +390,69 @@ describe("Bank statement boundaries on Atlas", () => {
       });
       await clearSearch.click();
       await clearSearch.waitFor({ state: "hidden" });
-      expect(importResponse.parse(await (await requestImport(mt940)).json()).data).toMatchObject({
+      expect(
+        importResponse.parse(await (await requestImport(mt940)).json()).data,
+      ).toMatchObject({
         imported: 0,
         skipped: 2,
       });
       expect(
-        (await requestImport(mt940.replace("FIXTURE-SPEND", "CONFLICTING-SPEND"))).status,
+        (
+          await requestImport(
+            mt940.replace("FIXTURE-SPEND", "CONFLICTING-SPEND"),
+          )
+        ).status,
       ).toBe(409);
 
-      await collection.getByRole("button", { name: t("balances.periodLedger"), exact: true }).click();
-      const { t: ledgerT } = ledgerTranslation.scopedT(E2E_LOCALE);
-      const ledger = page.locator("form").filter({
-        has: page.getByRole("heading", { name: ledgerT("ledger.title"), exact: true }),
-        visible: true,
-      });
-      await ledger.getByText("Fixture last instant credit", { exact: true }).waitFor();
-      expect(await ledger.getByText("Fixture after-boundary reversal", { exact: true }).count()).toBe(
-        0,
-      );
-      expect(await ledger.getByText("Fixture opening journal", { exact: true }).count()).toBe(0);
+      await collection
+        .getByRole("button", { name: t("balances.periodLedger"), exact: true })
+        .click();
+      const ledger = page.getByRole("table").filter({ visible: true });
+      await ledger
+        .getByText("Fixture last instant credit", { exact: true })
+        .waitFor();
+      expect(
+        await ledger
+          .getByText("Fixture after-boundary reversal", { exact: true })
+          .count(),
+      ).toBe(0);
+      expect(
+        await ledger
+          .getByText("Fixture opening journal", { exact: true })
+          .count(),
+      ).toBe(0);
 
       await fixture.gotoReady(path, () => closingDifference.waitFor());
-      const bankRow = collection.getByRole("row").filter({ hasText: "Statement fixture bank fee" });
-      await bankRow.getByRole("button", { name: t("ui.matchRow"), exact: true }).click();
-      await page.getByRole("button", { name: t("split.openAction"), exact: true }).last().click();
+      const bankRow = collection
+        .getByRole("row")
+        .filter({ hasText: "Statement fixture bank fee" });
+      await bankRow
+        .getByRole("button", { name: t("ui.matchRow"), exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: t("split.openAction"), exact: true })
+        .last()
+        .click();
       await page
         .getByRole("combobox")
         .filter({ hasText: t("split.types.invoice") })
         .click();
-      await page.getByRole("option", { name: t("split.types.account"), exact: true }).click();
+      await page
+        .getByRole("option", { name: t("split.types.account"), exact: true })
+        .click();
       await page
         .getByRole("combobox")
         .filter({ hasText: t("split.selectTarget") })
         .click();
-      await page.getByRole("option", { name: "6100 Fixture bank charges", exact: true }).click();
-      await page.getByPlaceholder(t("fields.amount"), { exact: true }).fill("-15.34");
-      await page.getByRole("button", { name: t("split.confirmAction"), exact: true }).click();
+      await page
+        .getByRole("option", { name: "6100 Fixture bank charges", exact: true })
+        .click();
+      await page
+        .getByPlaceholder(t("fields.amount"), { exact: true })
+        .fill("-15.34");
+      await page
+        .getByRole("button", { name: t("split.confirmAction"), exact: true })
+        .click();
       await page
         .getByText(t("split.success"), { exact: true })
         .or(page.getByText(t("ui.alreadyMatched"), { exact: true }))
@@ -430,23 +523,40 @@ describe("Bank statement boundaries on Atlas", () => {
       );
       expect(await readBalance()).toMatchObject({
         statementCounts: { total: 2, matched: 1 },
-        statementComparison: { ledgerClosing: "110.0101", closingDifference: "0.0000" },
+        statementComparison: {
+          ledgerClosing: "110.0101",
+          closingDifference: "0.0000",
+        },
       });
 
       const splitPayload = {
         companyId,
         lineId: bankLine.id,
         confirm: true,
-        allocations: [{ targetType: "account", targetId: expenseAccountId, amount: "-15.34" }],
+        allocations: [
+          {
+            targetType: "account",
+            targetId: expenseAccountId,
+            amount: "-15.34",
+          },
+        ],
       };
-      expect((await postAtlas(fixture, "finance/bank/split", splitPayload)).status).toBe(409);
+      expect(
+        (await postAtlas(fixture, "finance/bank/split", splitPayload)).status,
+      ).toBe(409);
       const viewerHeaders = await authAtlas(fixture, viewer.data.user);
-      expect((await getAtlasFixture(listUrl, scope, viewerHeaders)).ok).toBe(true);
+      expect((await getAtlasFixture(listUrl, scope, viewerHeaders)).ok).toBe(
+        true,
+      );
       expect((await requestImport(mt940)).status).toBe(403);
-      expect((await postAtlas(fixture, "finance/bank/split", splitPayload)).status).toBe(403);
+      expect(
+        (await postAtlas(fixture, "finance/bank/split", splitPayload)).status,
+      ).toBe(403);
       await fixture.gotoReady(path, () => closingDifference.waitFor());
       expect(
-        await page.getByRole("button", { name: t("ui.importAction"), exact: true }).count(),
+        await page
+          .getByRole("button", { name: t("ui.importAction"), exact: true })
+          .count(),
       ).toBe(0);
     },
   );

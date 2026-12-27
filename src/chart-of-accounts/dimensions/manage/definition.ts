@@ -368,9 +368,12 @@ const { POST } = createEndpoint({
       }),
       accountId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.accountId" as const,
         schema: z.uuid().nullable().optional(),
+        listEndpoint: async () =>
+          (await import("../../account/list/definition")).default.GET,
+        labelField: "name",
       }),
       keywordPattern: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

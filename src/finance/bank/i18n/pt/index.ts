@@ -165,7 +165,9 @@ export const translations: typeof enTranslations = {
       "Abra Transações bancárias e selecione uma transação pendente do extrato.",
     search: "Buscar",
     searchPlaceholder: "Nome, descrição ou referência",
+    noMatchedLines: "Nenhum lançamento conciliado neste extrato",
     noSearchResults: "Nenhuma movimentação corresponde à busca",
+    downloadPage: "Baixar esta página em CSV",
     clearSearch: "Limpar busca",
     noAccounts: "Ainda não há conta bancária na sua contabilidade",
     noAccountsHint:

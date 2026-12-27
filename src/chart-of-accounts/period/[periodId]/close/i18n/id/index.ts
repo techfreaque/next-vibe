@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     accountant: "Penanggung jawab · Akuntan",
     openRecord: "Buka {{reference}}",
     more: "Masih ada {{count}} catatan. Selesaikan catatan yang ditampilkan, lalu muat ulang.",
+    backToChecklist: "Kembali ke daftar periksa tutup buku",
     refresh: "Perbarui hasil pemeriksaan",
     accruals: "Periksa akrual",
     accrualEvidence: "Bukti pemeriksaan akrual",

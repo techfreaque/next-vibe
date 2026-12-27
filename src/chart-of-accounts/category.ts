@@ -183,7 +183,11 @@ export const category: CategoryDefinition = {
   launcher: { group: "money", order: 4 },
   createActions: ["coa-journal-create", "coa-period-create"],
   landing: {
-    actions: ["coa-setup", "coa-period-create", "coa-journal-create"],
+    actions: [
+      "companies_companyId_onboard_POST",
+      "coa-period-create",
+      "coa-journal-create",
+    ],
     contextualActions: true,
     overview: { alias: "accounting-dashboard", scope: "company" },
     destinations: [

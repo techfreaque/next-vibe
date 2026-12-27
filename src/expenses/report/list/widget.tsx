@@ -23,8 +23,9 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { ExpenseReportScope, ExpenseReportScopeDB } from "../../enum";
 import {
@@ -133,7 +134,9 @@ export function ExpenseReportListWidget(): JSX.Element {
         : scope === ExpenseReportScope.TO_REIMBURSE
           ? t("widget.nothingToReimburse")
           : t("widget.empty");
-  const canCreate = interactive && data?.canWrite === true;
+  const canCreate = interactive && data?.canCreate === true;
+  const firstReport =
+    reports.length === 0 && scope === ExpenseReportScope.ALL && !search;
 
   const compact = (
     <Div className="divide-y rounded-sm border">
@@ -170,7 +173,7 @@ export function ExpenseReportListWidget(): JSX.Element {
         subtitle={t("list.description")}
         backButton={interactive ? <ExpensesBackButton /> : undefined}
         actions={
-          canCreate ? (
+          canCreate && !firstReport ? (
             <Button type="button" size="sm" onClick={create}>
               {t("widget.newReport")}
             </Button>
@@ -214,6 +217,7 @@ export function ExpenseReportListWidget(): JSX.Element {
           {t("widget.noCompany")}
         </Span>
       ) : null}
+      {data && <ExpenseReportPrerequisite data={data} />}
       {response?.success === false ? (
         <EmptyBlock
           title={response.message}
@@ -232,11 +236,9 @@ export function ExpenseReportListWidget(): JSX.Element {
         <EmptyBlock
           size="page"
           title={emptyTitle}
-          message={
-            scope === ExpenseReportScope.ALL ? t("widget.emptyHint") : undefined
-          }
+          message={firstReport && canCreate ? t("widget.emptyHint") : undefined}
           action={
-            canCreate && scope === ExpenseReportScope.ALL
+            canCreate && firstReport
               ? { label: t("widget.newReport"), onClick: create }
               : undefined
           }
@@ -279,4 +281,67 @@ function renderStatusPill(
   status: ExpenseReportListResponseOutput["reports"][number]["status"],
 ): JSX.Element {
   return <ExpenseStatusPill status={status} />;
+}
+
+export function ExpenseReportCollectionControls({
+  children,
+}: {
+  children: ReactNode;
+}): JSX.Element {
+  const data = useWidgetValue<typeof definition.GET>();
+  return (
+    <CollectionSlots header={data && <ExpenseReportPrerequisite data={data} />}>
+      {children}
+    </CollectionSlots>
+  );
+}
+
+export function ExpenseReportPrerequisite({
+  data,
+}: {
+  data: ExpenseReportListResponseOutput;
+}): JSX.Element | null {
+  const interactive = useWidgetIsInteractive();
+  const navigation = useWidgetNavigation();
+  const t = useWidgetTranslation<typeof definition.GET>();
+  const companyId = data.selectedCompanyId;
+  if (!interactive || !companyId || !data.canWrite || data.canCreate) {
+    return null;
+  }
+
+  return (
+    <EmptyBlock
+      title={t("widget.reimbursementTitle")}
+      message={t(
+        data.canRecordBills
+          ? "widget.useBillsHint"
+          : data.canManageEmployees
+            ? "widget.addEmployeeHint"
+            : "widget.linkEmployeeHint",
+      )}
+      action={
+        data.canRecordBills
+          ? {
+              label: t("widget.recordBill"),
+              onClick: () => {
+                void import("@/payment/bill/create/definition").then(
+                  ({ default: bill }) =>
+                    navigation.push(bill.POST, { data: { companyId } }),
+                );
+              },
+            }
+          : data.canManageEmployees
+            ? {
+                label: t("widget.openEmployees"),
+                onClick: () => {
+                  void import("@/hr/employee/list/definition").then(
+                    ({ default: employees }) =>
+                      navigation.push(employees.GET, { data: { companyId } }),
+                  );
+                },
+              }
+            : undefined
+      }
+    />
+  );
 }

@@ -590,6 +590,7 @@ function ReconcileLine({
                     <Button
                       type="button"
                       className="min-h-11"
+                      aria-label={t("reconcile.confirm")}
                       disabled={busy || !selected?.confirm}
                       onClick={() => void confirm()}
                     >
@@ -613,6 +614,7 @@ function ReconcileLine({
                     type="button"
                     variant="ghost"
                     className="min-h-11"
+                    aria-label={t("reconcile.skip")}
                     disabled={busy || !next}
                     onClick={skip}
                   >
@@ -656,6 +658,9 @@ function ReconcileLine({
                         type="button"
                         variant="outline"
                         className="min-h-11"
+                        aria-label={t("reconcile.private", {
+                          account: drawing.name,
+                        })}
                         disabled={busy}
                         onClick={() => void book(drawing.id, true)}
                       >
@@ -680,6 +685,7 @@ function ReconcileLine({
                       type="button"
                       variant="outline"
                       className="min-h-11"
+                      aria-label={t("split.openAction")}
                       onClick={openSplit}
                     >
                       {t("split.openAction")}

@@ -161,6 +161,9 @@ export const translations: typeof enTranslations = {
     pageSizeApplied: "Par page",
     pageCount: "Pages",
     selectedCompanyId: "Entreprise",
+    canCreate: "Peut créer une note de frais",
+    canRecordBills: "Peut enregistrer des factures fournisseurs",
+    canManageEmployees: "Peut gérer les salariés",
     canWrite: "Peut modifier",
     reportNumber: "Numéro",
     title: "Intitulé",
@@ -366,6 +369,15 @@ export const translations: typeof enTranslations = {
     allReports: "Toutes les notes",
     openReport: "Ouvrir la note",
     empty: "Aucune note de frais pour l'instant.",
+    reimbursementTitle: "Remboursement des frais des salariés",
+    useBillsHint:
+      "Saisissez les justificatifs et factures de vos achats professionnels dans Factures fournisseurs.",
+    addEmployeeHint:
+      "Ajoutez un salarié actif avant de saisir une note de frais.",
+    linkEmployeeHint:
+      "Demandez à votre administrateur de rattacher votre compte à un salarié actif pour pouvoir déposer une note de frais.",
+    recordBill: "Saisir une facture fournisseur",
+    openEmployees: "Voir les salariés",
     emptyHint: "Créez une note, ajoutez les justificatifs et soumettez-la.",
     nothingToApprove: "Rien n'attend votre validation.",
     nothingToPost: "Aucune note validée à comptabiliser.",

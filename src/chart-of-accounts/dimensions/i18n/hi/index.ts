@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "हटाएँ",
     runAutoAssignBtn: "ऑटो-असाइनमेंट चलाएँ",
     saveAllocationBtn: "आवंटन सहेजें",
+    splitHint:
+      "सभी हिस्सों के लिए या तो रकम दें या प्रतिशत। हिस्सों का जोड़ पूरी एंट्री लाइन के बराबर होना चाहिए।",
     addSplitRow: "विभाजन जोड़ें",
     removeRow: "हटाएँ",
     dimensionsSection: "डाइमेंशन ({{count}})",

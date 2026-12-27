@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Odstrániť",
     runAutoAssignBtn: "Spustiť automatické priradenie",
     saveAllocationBtn: "Uložiť rozúčtovanie",
+    splitHint:
+      "Vo všetkých častiach použite sumy alebo percentá. Súčet musí zodpovedať celej položke.",
     addSplitRow: "Pridať rozdelenie",
     removeRow: "Odobrať",
     dimensionsSection: "Dimenzie ({{count}})",

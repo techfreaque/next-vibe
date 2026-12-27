@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Usuń",
     runAutoAssignBtn: "Uruchom automatyczne przypisanie",
     saveAllocationBtn: "Zapisz alokację",
+    splitHint:
+      "Stosuj we wszystkich pozycjach kwoty albo wartości procentowe. Podział musi objąć całą pozycję zapisu.",
     addSplitRow: "Dodaj podział",
     removeRow: "Usuń",
     dimensionsSection: "Wymiary ({{count}})",

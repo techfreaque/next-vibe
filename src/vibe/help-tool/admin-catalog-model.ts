@@ -401,6 +401,15 @@ function isLandingCreation(tool: EndpointMeta): boolean {
   return isUnboundAdminMutation(tool) && getAdminToolRole(tool) === "create";
 }
 
+function isCompanyLandingMutation(tool: EndpointMeta): boolean {
+  return (
+    tool.method === "POST" &&
+    tool.category !== "accountSettings" &&
+    tool.path.filter((segment) => segment.startsWith("[")).join("/") ===
+      "[companyId]"
+  );
+}
+
 export function getAdminCategoryLandings(
   categories: readonly CategoryDefinitionSerialized[],
   webCatalog: readonly EndpointMeta[],
@@ -497,9 +506,10 @@ export function getAdminCategoryLandings(
             !!tool &&
             (isLandingCreation(tool) ||
               (contextualActions &&
-                tool.category === key &&
-                isUnboundAdminMutation(tool) &&
-                getAdminToolRole(tool) === "record"))
+                getAdminToolRole(tool) === "record" &&
+                ((tool.category === key && isUnboundAdminMutation(tool)) ||
+                  (overview?.scope === "company" &&
+                    isCompanyLandingMutation(tool)))))
           );
         }),
       );

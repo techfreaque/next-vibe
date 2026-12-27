@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Excluir",
     runAutoAssignBtn: "Executar atribuição auto",
     saveAllocationBtn: "Salvar alocação",
+    splitHint:
+      "Use valores ou percentuais em todos os rateios. A soma deve corresponder ao total do lançamento.",
     addSplitRow: "Adicionar rateio",
     removeRow: "Remover",
     dimensionsSection: "Dimensões ({{count}})",

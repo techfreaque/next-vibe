@@ -161,7 +161,9 @@ export const translations = {
       "Open Bank transactions and choose an unmatched statement line.",
     search: "Search",
     searchPlaceholder: "Name, description or reference",
+    noMatchedLines: "No matched transactions in this statement",
     noSearchResults: "No transactions match your search",
+    downloadPage: "Download this page as CSV",
     clearSearch: "Clear search",
     noAccounts: "No bank account in your books yet",
     noAccountsHint:

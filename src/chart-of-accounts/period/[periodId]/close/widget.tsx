@@ -299,14 +299,13 @@ export function CoaPeriodCloseWidget({
         }
         backButton={
           showActions &&
-          (vatPage !== null || navigation.canGoBack) && (
+          vatPage === null &&
+          navigation.canGoBack && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() =>
-                vatPage === null ? navigation.pop() : setVatPage(null)
-              }
+              onClick={() => navigation.pop()}
             >
               <ChevronLeft className="h-4 w-4" />{" "}
               {accountingT("periodGet.widget.back")}
@@ -364,6 +363,15 @@ export function CoaPeriodCloseWidget({
           )}
           {review && vatPage !== null && (
             <SectionGroup title={t("checklist.vat")}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setVatPage(null)}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                {t("checklist.backToChecklist")}
+              </Button>
               <P className="text-sm text-muted-foreground">
                 {t("checklist.vatScope")}
               </P>

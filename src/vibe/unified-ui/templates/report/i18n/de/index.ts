@@ -30,8 +30,8 @@ export const translations: typeof enTranslations = {
   balanceSheetQuestion:
     "Was besitzt {{company}} und was schuldet das Unternehmen?",
   trialBalanceQuestion: "Stimmen Soll und Haben bei {{company}} überein?",
-  profit: "Die Erträge lagen um {{amount}} über den Aufwendungen.",
-  loss: "Die Aufwendungen lagen um {{amount}} über den Erträgen.",
+  profit: "Die Erträge lagen über den Aufwendungen.",
+  loss: "Die Aufwendungen lagen über den Erträgen.",
   breakEven: "Erträge und Aufwendungen waren gleich hoch.",
   revenueExplanation:
     "Umsätze und sonstige Erträge abzüglich Erstattungen und Stornos.",

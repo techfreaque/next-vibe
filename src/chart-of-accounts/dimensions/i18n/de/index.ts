@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Löschen",
     runAutoAssignBtn: "Automatisch zuordnen",
     saveAllocationBtn: "Zuordnung speichern",
+    splitHint:
+      "Verwenden Sie durchgehend Beträge oder Prozentanteile. Die Summe muss der gesamten Buchungszeile entsprechen.",
     addSplitRow: "Aufteilung hinzufügen",
     removeRow: "Entfernen",
     dimensionsSection: "Dimensionen ({{count}})",

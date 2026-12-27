@@ -31,7 +31,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { CompanyMemberRole } from "@/companies/enum";
+import { companies } from "@/companies/db";
+import { CompanyMemberRole, CompanyType } from "@/companies/enum";
 import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { hrEmployees } from "@/hr/db";
 
@@ -41,6 +42,7 @@ import {
   expensesServerError,
   isExpensesAdmin,
   isFinance,
+  linkedEmployee,
   reportRights,
   resolveExpensesCompany,
   seesAllReports,
@@ -69,11 +71,51 @@ export class ExpenseReportListRepository {
         return resolved;
       }
       const member = resolved.data;
+      const finance = member ? isFinance(member.role) : false;
+      const canWrite = Boolean(
+        member && member.role !== CompanyMemberRole.VIEWER,
+      );
+      const ownEmployee =
+        member && canWrite
+          ? await linkedEmployee(db, member.companyId, userId)
+          : undefined;
+      const [activeEmployee] =
+        member && finance && !ownEmployee
+          ? await db
+              .select({ id: hrEmployees.id })
+              .from(hrEmployees)
+              .where(
+                and(
+                  eq(hrEmployees.companyId, member.companyId),
+                  eq(hrEmployees.isActive, true),
+                ),
+              )
+              .limit(1)
+          : [];
+      const canCreate = Boolean(ownEmployee || activeEmployee);
+      const [soleTrader] =
+        member && finance && !canCreate
+          ? await db
+              .select({ id: companies.id })
+              .from(companies)
+              .where(
+                and(
+                  eq(companies.id, member.companyId),
+                  eq(companies.type, CompanyType.INDIVIDUAL),
+                ),
+              )
+              .limit(1)
+          : [];
       const empty = {
         total: 0,
         ...documentPage(0, data.page, data.pageSize),
         selectedCompanyId: member?.companyId ?? null,
-        canWrite: member ? member.role !== CompanyMemberRole.VIEWER : false,
+        canWrite,
+        canCreate,
+        canFileForSelf: Boolean(ownEmployee),
+        canFileForOthers: finance && canCreate,
+        canRecordBills: Boolean(soleTrader),
+        canManageEmployees: Boolean(member && isExpensesAdmin(member.role)),
         reports: [],
       };
       if (!member) {
@@ -107,7 +149,6 @@ export class ExpenseReportListRepository {
           : [];
       const seesAll = seesAllReports(member.role);
       const admin = isExpensesAdmin(member.role);
-      const finance = isFinance(member.role);
 
       let scopeFilter: SQL | undefined;
       let nothing = false;

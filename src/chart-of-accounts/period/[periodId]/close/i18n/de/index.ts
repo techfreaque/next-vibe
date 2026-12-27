@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     accountant: "Zuständig · Buchhaltung",
     openRecord: "{{reference}} öffnen",
     more: "Noch {{count}} Belege. Bearbeiten Sie die angezeigten Belege und laden Sie die Prüfliste neu.",
+    backToChecklist: "Zurück zur Abschlusscheckliste",
     refresh: "Prüfliste aktualisieren",
     accruals: "Periodenabgrenzung prüfen",
     accrualEvidence: "Nachweis zur Periodenabgrenzung",

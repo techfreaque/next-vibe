@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     accountant: "Zodpovedá · Účtovníctvo",
     openRecord: "Otvoriť {{reference}}",
     more: "Zostáva {{count}} položiek. Vybavte zobrazené položky a zoznam obnovte.",
+    backToChecklist: "Späť na kontrolný zoznam uzávierky",
     refresh: "Obnoviť kontroly",
     accruals: "Skontrolovať časové rozlíšenie",
     accrualEvidence: "Doklad o kontrole časového rozlíšenia",

@@ -79,8 +79,17 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         hidden: true,
         schema: z
-          .enum(["coa-setup", "coa-period-create", "coa-journal-create"])
+          .enum([
+            "companies_companyId_onboard_POST",
+            "coa-period-create",
+            "coa-journal-create",
+          ])
           .optional(),
+      }),
+      primaryActionArgs: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.record(z.string(), z.string()).optional(),
       }),
       canConfigure: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -27,8 +27,8 @@ export const translations = {
   profitLossQuestion: "Did {{company}} make a profit?",
   balanceSheetQuestion: "What does {{company}} own and owe?",
   trialBalanceQuestion: "Do the debits and credits for {{company}} balance?",
-  profit: "Revenue exceeded expenses by {{amount}}.",
-  loss: "Expenses exceeded revenue by {{amount}}.",
+  profit: "Revenue exceeded expenses.",
+  loss: "Expenses exceeded revenue.",
   breakEven: "Revenue and expenses were equal.",
   revenueExplanation:
     "Sales and other income, reduced by refunds and reversals.",

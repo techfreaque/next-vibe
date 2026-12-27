@@ -29,8 +29,8 @@ export const translations: typeof enTranslations = {
   balanceSheetQuestion:
     "Quais são os bens e as obrigações da empresa {{company}}?",
   trialBalanceQuestion: "Os débitos e créditos da empresa {{company}} fecham?",
-  profit: "As receitas superaram as despesas em {{amount}}.",
-  loss: "As despesas superaram as receitas em {{amount}}.",
+  profit: "As receitas superaram as despesas.",
+  loss: "As despesas superaram as receitas.",
   breakEven: "As receitas e as despesas ficaram no mesmo valor.",
   revenueExplanation:
     "Vendas e outras receitas, descontados os reembolsos e estornos.",

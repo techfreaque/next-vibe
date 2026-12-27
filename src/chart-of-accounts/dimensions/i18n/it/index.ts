@@ -120,6 +120,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Elimina",
     runAutoAssignBtn: "Esegui assegnazione auto",
     saveAllocationBtn: "Salva ripartizione",
+    splitHint:
+      "Usa importi o percentuali per tutte le quote. Il totale deve coprire l’intera riga.",
     addSplitRow: "Aggiungi quota",
     removeRow: "Rimuovi",
     dimensionsSection: "Dimensioni ({{count}})",

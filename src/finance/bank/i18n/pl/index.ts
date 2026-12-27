@@ -160,7 +160,9 @@ export const translations: typeof enTranslations = {
       "Otwórz transakcje bankowe i wybierz pozycję z wyciągu do uzgodnienia.",
     search: "Szukaj",
     searchPlaceholder: "Nazwa, opis lub numer referencyjny",
+    noMatchedLines: "Brak rozliczonych transakcji na tym wyciągu",
     noSearchResults: "Brak pasujących transakcji",
+    downloadPage: "Pobierz tę stronę jako CSV",
     clearSearch: "Wyczyść wyszukiwanie",
     noAccounts: "Brak konta bankowego w księgowości",
     noAccountsHint:

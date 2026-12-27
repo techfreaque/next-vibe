@@ -166,7 +166,10 @@ describe("category landing primary actions", () => {
       async (fixture) => {
         const { page, baseUrl } = fixture;
         const states = [
-          { name: "Fixture no chart", alias: "coa-setup" },
+          {
+            name: "Fixture no chart",
+            alias: "companies_companyId_onboard_POST",
+          },
           { name: "Fixture no period", alias: "coa-period-create" },
           { name: "Fixture ready books", alias: "coa-journal-create" },
         ] as const;
@@ -227,6 +230,12 @@ describe("category landing primary actions", () => {
           const data = dashboardResponse.parse(await response.json()).data;
           expect(data.selectedCompanyId).toBe(company.companyId);
           expect(data.primaryActionAlias).toBe(states[index]?.alias);
+          if (company === empty) {
+            expect(data.primaryActionArgs).toMatchObject({
+              companyId: company.companyId,
+              openFirstPeriod: "true",
+            });
+          }
         }
 
         const response = await getAtlasFixture(

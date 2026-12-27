@@ -30,8 +30,8 @@ export const translations: typeof enTranslations = {
   profitLossQuestion: "Apakah {{company}} mencetak laba?",
   balanceSheetQuestion: "Apa saja aset dan kewajiban {{company}}?",
   trialBalanceQuestion: "Apakah debit dan kredit {{company}} seimbang?",
-  profit: "Pendapatan lebih besar daripada beban sebesar {{amount}}.",
-  loss: "Beban lebih besar daripada pendapatan sebesar {{amount}}.",
+  profit: "Pendapatan lebih besar daripada beban.",
+  loss: "Beban lebih besar daripada pendapatan.",
   breakEven: "Pendapatan dan beban sama besar.",
   revenueExplanation:
     "Penjualan dan pendapatan lain setelah dikurangi pengembalian dana dan pembalikan.",

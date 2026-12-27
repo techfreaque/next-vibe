@@ -157,6 +157,9 @@ export const translations: typeof enTranslations = {
     pageSizeApplied: "Per pagina",
     pageCount: "Pagine",
     selectedCompanyId: "Azienda",
+    canCreate: "Può creare una nota spese",
+    canRecordBills: "Può registrare fatture fornitori",
+    canManageEmployees: "Può gestire i dipendenti",
     canWrite: "Può modificare",
     reportNumber: "Numero",
     title: "Titolo",
@@ -361,6 +364,15 @@ export const translations: typeof enTranslations = {
     allReports: "Tutte le note",
     openReport: "Apri nota",
     empty: "Ancora nessuna nota spese.",
+    reimbursementTitle: "Rimborsi ai dipendenti",
+    useBillsHint:
+      "Registra ricevute e fatture degli acquisti aziendali in Fatture fornitori.",
+    addEmployeeHint:
+      "Aggiungi un dipendente attivo prima di presentare una richiesta di rimborso.",
+    linkEmployeeHint:
+      "Chiedi all’amministratore dell’azienda di collegare il tuo account a un dipendente attivo per poter presentare una richiesta.",
+    recordBill: "Registra una fattura fornitore",
+    openEmployees: "Apri Dipendenti",
     emptyHint: "Aprire una nota, aggiungere i giustificativi e inviarla.",
     nothingToApprove: "Nessuna nota in attesa di approvazione.",
     nothingToPost: "Nessuna nota approvata da registrare.",

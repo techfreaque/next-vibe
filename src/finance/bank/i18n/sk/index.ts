@@ -163,7 +163,9 @@ export const translations: typeof enTranslations = {
       "Otvorte bankové pohyby a vyberte položku výpisu na spárovanie.",
     search: "Hľadať",
     searchPlaceholder: "Názov, popis alebo referencia",
+    noMatchedLines: "Na tomto výpise nie sú spárované transakcie",
     noSearchResults: "Vyhľadávaniu nezodpovedajú žiadne transakcie",
+    downloadPage: "Stiahnuť túto stránku ako CSV",
     clearSearch: "Vymazať vyhľadávanie",
     noAccounts: "V účtovníctve ešte nemáte bankový účet",
     noAccountsHint:

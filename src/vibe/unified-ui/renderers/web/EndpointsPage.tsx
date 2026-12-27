@@ -26,9 +26,11 @@ import {
   lazy,
   type ReactElement,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
@@ -78,7 +80,6 @@ import {
   useNavigationStack,
 } from "../../hooks/use-navigation-stack";
 import { scopedTranslation as collectionTranslation } from "../../templates/collection/i18n";
-import { scopedTranslation as statesTranslation } from "../../templates/states/i18n";
 import {
   readResourceField,
   readResourceRecord,
@@ -87,6 +88,7 @@ import {
 import { useResourceRead } from "../../templates/collection/resource-request";
 import { ToolTrailContext } from "../../templates/control-panel/context";
 import { ToolPageFrameReset } from "../../templates/control-panel/frame-reset";
+import { scopedTranslation as statesTranslation } from "../../templates/states/i18n";
 import { EndpointRenderer, type SubmitButtonConfig } from "./EndpointRenderer";
 import type { ToolEndpointTemplateProps } from "./ToolEndpointTemplate";
 
@@ -1685,56 +1687,55 @@ function StackEntryLayer({
   // popNavigationOnSuccess, replaceOnSuccess, onSuccessCallback from it.
   // The endpoint hooks already apply definition callbacks.
   const entryStack = useMemo(() => [entry], [entry]);
-
-  const navigationOverride = useMemo(() => {
-    if (isModal) {
-      return {
-        push: navigationPush,
-        replace: navigationReplace,
-        pop: (): void => {
-          setModalOpenState(
-            (prev: Record<number, boolean>): Record<number, boolean> => ({
-              ...prev,
-              [entry.timestamp]: false,
-            }),
-          );
-          navigationPop();
-        },
-        canGoBack: true,
-        stack: entryStack,
-        current: entry,
-      };
+  const closedModal = useRef<number | undefined>(undefined);
+  const closeModal = useCallback((): void => {
+    // Older picker widgets also pop after selecting. Close this layer once.
+    if (closedModal.current === entry.timestamp) {
+      return;
     }
-    return {
+    closedModal.current = entry.timestamp;
+    setModalOpenState(
+      (prev: Record<number, boolean>): Record<number, boolean> => ({
+        ...prev,
+        [entry.timestamp]: false,
+      }),
+    );
+    navigationPop();
+  }, [entry.timestamp, navigationPop, setModalOpenState]);
+
+  const navigationOverride = useMemo(
+    () => ({
       push: navigationPush,
       replace: navigationReplace,
-      pop: navigationPop,
+      pop: isModal ? closeModal : navigationPop,
       canGoBack: true,
       stack: entryStack,
       current: entry,
-    };
-  }, [
-    isModal,
-    entry,
-    entryStack,
-    navigationPop,
-    navigationPush,
-    navigationReplace,
-    setModalOpenState,
-  ]);
+    }),
+    [
+      closeModal,
+      entry,
+      entryStack,
+      isModal,
+      navigationPop,
+      navigationPush,
+      navigationReplace,
+    ],
+  );
 
-  // Wrap pickerCallback to auto-pop the modal/layer after a value is selected
-  const pickerCallbackWithPop = useMemo(() => {
-    if (!entry.pickerCallback) {
-      return undefined;
-    }
-    const cb = entry.pickerCallback;
-    const popFn = navigationOverride?.pop ?? navigationPop;
-    return (value: WidgetData): void => {
-      cb(value);
-      popFn();
-    };
-  }, [entry.pickerCallback, navigationOverride, navigationPop]);
+  const pickerCallback = entry.pickerCallback;
+  const selectPickerValue = useCallback(
+    (value: WidgetData): void => {
+      pickerCallback?.(value);
+      if (isModal) {
+        closeModal();
+      } else {
+        navigationPop();
+      }
+    },
+    [pickerCallback, isModal, closeModal, navigationPop],
+  );
+  const pickerCallbackWithPop = pickerCallback ? selectPickerValue : undefined;
 
   // CLI picker mode: when pickerCallback is set and platform is CLI, render an
   // interactive Select instead of the full widget (Button onClick doesn't work in Ink)

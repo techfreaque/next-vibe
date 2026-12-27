@@ -153,9 +153,12 @@ const { POST } = createEndpoint({
       }),
       journalEntryId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.journalEntryId" as const,
         schema: z.uuid().optional(),
+        listEndpoint: async () =>
+          (await import("../../journal/list/definition")).default.GET,
+        labelField: "entryNumber",
       }),
       dimensionType: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -198,9 +201,12 @@ const { POST } = createEndpoint({
           children: {
             dimensionId: requestField(scopedTranslation, {
               type: WidgetType.FORM_FIELD,
-              fieldType: FieldDataType.TEXT,
+              fieldType: FieldDataType.ENTITY_PICKER,
               label: "fields.dimensionId" as const,
               schema: z.uuid(),
+              listEndpoint: async () =>
+                (await import("../manage/definition")).default.GET,
+              labelField: "name",
             }),
             amount: requestField(scopedTranslation, {
               type: WidgetType.FORM_FIELD,

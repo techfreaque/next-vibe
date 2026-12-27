@@ -8,6 +8,7 @@ import { Input } from "next-vibe/ui/components/input";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
   Select,
   SelectContent,
@@ -40,12 +41,16 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
+import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
+import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useEffect, useState } from "react";
+import { type JSX, useEffect, useMemo, useState } from "react";
 
 import {
   ReportCompanyPicker,
@@ -204,7 +209,7 @@ export function DimensionsManageWidget(): JSX.Element {
     void import("../allocate/definition").then((mod) =>
       navigation.push(mod.default.POST, {
         data: activeCompanyId
-          ? { companyId: activeCompanyId, mode: "AUTO_ASSIGN" }
+          ? { companyId: activeCompanyId, mode: "ALLOCATE" }
           : undefined,
       }),
     );
@@ -627,6 +632,70 @@ export function DimensionsSaveWidget({
   const t = useWidgetTranslation<typeof definitions.POST>();
   const navigation = useWidgetNavigation();
   const interactive = useWidgetIsInteractive();
+  const form = useWidgetForm<typeof definitions.POST>();
+  const result = useWidgetValue<typeof definitions.POST>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const companyId = form.watch("companyId");
+  const action = form.watch("action") ?? "CREATE_DIMENSION";
+  const dimensionId = form.watch("dimensionId");
+  const ruleId = form.watch("ruleId");
+  const readOptions = useMemo(
+    () => ({
+      read: {
+        initialState: { companyId },
+        queryOptions: { enabled: interactive && Boolean(companyId) },
+      },
+    }),
+    [companyId, interactive],
+  );
+  const read = useEndpoint(definitions, readOptions, logger, user).read;
+  const data =
+    read?.data?.reportCompanyId === companyId ? read?.data : undefined;
+  const editsDimension = action === "UPDATE_DIMENSION";
+  const deactivatesDimension = action === "DEACTIVATE_DIMENSION";
+  const createsDimension = action === "CREATE_DIMENSION";
+  const createsRule = action === "CREATE_RULE";
+  const editsRule = action === "UPDATE_RULE";
+  const deletesRule = action === "DELETE_RULE";
+  const dimensions = data?.dimensions ?? [];
+  const rules = data?.rules ?? [];
+  const dimension = dimensions.find((item) => item.id === dimensionId);
+  const rule = rules.find((item) => item.id === ruleId);
+  const options = { shouldDirty: true };
+  const selectDimension = (id: string): void => {
+    const selected = dimensions.find((item) => item.id === id);
+    if (!selected) {
+      return;
+    }
+    form.setValue("dimensionId", selected.id, options);
+    if (editsDimension) {
+      form.setValue("dimensionType", selected.dimensionType, options);
+      form.setValue("code", selected.code, options);
+      form.setValue("name", selected.name, options);
+      form.setValue("description", selected.description, options);
+      form.setValue("isActive", selected.isActive, options);
+    }
+  };
+  const selectRule = (id: string): void => {
+    const selected = rules.find((item) => item.id === id);
+    if (!selected) {
+      return;
+    }
+    form.setValue("ruleId", selected.id, options);
+    if (editsRule) {
+      form.setValue("dimensionId", selected.dimensionId, options);
+      form.setValue("accountId", selected.accountId, options);
+      form.setValue("keywordPattern", selected.keywordPattern, options);
+      form.setValue("priority", selected.priority, options);
+      form.setValue("isActive", selected.isActive, options);
+    }
+  };
+  const canSubmit =
+    data?.canWrite &&
+    (createsDimension ||
+      ((editsDimension || deactivatesDimension || createsRule) && dimension) ||
+      ((editsRule || deletesRule) && rule));
 
   return (
     <WidgetShell layout="page">
@@ -649,21 +718,95 @@ export function DimensionsSaveWidget({
         }
       />
       <FormAlertWidget field={{}} />
+      {result && (
+        <ResultBanner variant="success" title={t("manage.saveSuccess")} />
+      )}
       <Div className="grid grid-cols-1 gap-4 @md:grid-cols-2">
+        <EntityPickerFieldWidget
+          fieldName="companyId"
+          field={children.companyId}
+        />
         <SelectFieldWidget fieldName="action" field={children.action} />
-        <SelectFieldWidget
-          fieldName="dimensionType"
-          field={children.dimensionType}
-        />
-        <TextFieldWidget fieldName="code" field={children.code} />
-        <TextFieldWidget fieldName="name" field={children.name} />
-        <TextFieldWidget fieldName="description" field={children.description} />
-        <TextFieldWidget
-          fieldName="keywordPattern"
-          field={children.keywordPattern}
-        />
+        {(editsRule || deletesRule) && (
+          <Select value={rule?.id} onValueChange={selectRule}>
+            <SelectTrigger aria-label={t("fields.ruleId")}>
+              <SelectValue placeholder={t("fields.ruleId")} />
+            </SelectTrigger>
+            <SelectContent>
+              {rules.map((item) => (
+                <SelectItem key={item.id} value={item.id}>
+                  {[
+                    item.dimensionCode,
+                    item.dimensionName,
+                    item.accountName,
+                    item.keywordPattern,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {(editsDimension ||
+          deactivatesDimension ||
+          createsRule ||
+          (editsRule && rule)) && (
+          <Select value={dimension?.id} onValueChange={selectDimension}>
+            <SelectTrigger aria-label={t("fields.dimensionId")}>
+              <SelectValue placeholder={t("fields.dimensionId")} />
+            </SelectTrigger>
+            <SelectContent>
+              {dimensions
+                .filter((item) => editsDimension || item.isActive)
+                .map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {`${item.code} · ${item.name}`}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        )}
+        {(createsDimension || (editsDimension && dimension)) && (
+          <>
+            <SelectFieldWidget
+              fieldName="dimensionType"
+              field={children.dimensionType}
+            />
+            <TextFieldWidget fieldName="code" field={children.code} />
+            <TextFieldWidget fieldName="name" field={children.name} />
+            <TextFieldWidget
+              fieldName="description"
+              field={children.description}
+            />
+          </>
+        )}
+        {companyId && (createsRule || (editsRule && rule)) && (
+          <>
+            <EntityPickerFieldWidget
+              fieldName="accountId"
+              field={children.accountId}
+              listData={{ companyId, postableOnly: true }}
+              selectedLabel={rule?.accountName ?? undefined}
+              showPrefilled
+            />
+            <TextFieldWidget
+              fieldName="keywordPattern"
+              field={children.keywordPattern}
+            />
+            <NumberFieldWidget fieldName="priority" field={children.priority} />
+          </>
+        )}
+        {((editsDimension && dimension) || (editsRule && rule)) && (
+          <BooleanFieldWidget fieldName="isActive" field={children.isActive} />
+        )}
       </Div>
-      <SubmitButtonWidget field={{ text: "manage.saveTitleShort" }} />
+      {read?.response?.success === false && (
+        <ResultBanner variant="warning" title={read.response.message} />
+      )}
+      {canSubmit && (
+        <SubmitButtonWidget field={{ text: "manage.saveTitleShort" }} />
+      )}
     </WidgetShell>
   );
 }

@@ -1047,6 +1047,7 @@ export class BankReconciliationRepository {
       .select({
         id: bankStatementLines.id,
         transactionId: bankStatementLines.transactionId,
+        sourceReference: bankStatementLines.sourceReference,
         bookedDate: bankStatementLines.bookedDate,
         accountName: accountNodes.name,
         amount: bankStatementLines.amount,

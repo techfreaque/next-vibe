@@ -157,6 +157,9 @@ export const translations: typeof enTranslations = {
     pageSizeApplied: "Na stranu",
     pageCount: "Strany",
     selectedCompanyId: "Firma",
+    canCreate: "Môže vytvoriť vyúčtovanie výdavkov",
+    canRecordBills: "Môže zaevidovať dodávateľské faktúry",
+    canManageEmployees: "Môže spravovať zamestnancov",
     canWrite: "Môže upravovať",
     reportNumber: "Číslo",
     title: "Názov",
@@ -361,6 +364,15 @@ export const translations: typeof enTranslations = {
     allReports: "Všetky vyúčtovania",
     openReport: "Otvoriť vyúčtovanie",
     empty: "Zatiaľ žiadne vyúčtovania.",
+    reimbursementTitle: "Preplácanie výdavkov zamestnancov",
+    useBillsHint:
+      "Doklady a faktúry za firemné nákupy zaevidujte medzi prijatými faktúrami.",
+    addEmployeeHint:
+      "Pred podaním žiadosti o preplatenie výdavkov pridajte aktívneho zamestnanca.",
+    linkEmployeeHint:
+      "Požiadajte správcu firmy, aby prepojil váš účet s aktívnym zamestnancom. Potom môžete podať žiadosť.",
+    recordBill: "Zaevidovať prijatú faktúru",
+    openEmployees: "Otvoriť zamestnancov",
     emptyHint: "Založte vyúčtovanie, pridajte doklady a odošlite ho.",
     nothingToApprove: "Na vaše schválenie nič nečaká.",
     nothingToPost: "Žiadne schválené vyúčtovania na zaúčtovanie.",

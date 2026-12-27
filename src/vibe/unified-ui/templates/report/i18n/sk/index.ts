@@ -29,8 +29,8 @@ export const translations: typeof enTranslations = {
   balanceSheetQuestion: "Čo spoločnosť {{company}} vlastní a čo dlhuje?",
   trialBalanceQuestion:
     "Rovnajú sa v spoločnosti {{company}} obraty na stranách Má dať a Dal?",
-  profit: "Výnosy prevýšili náklady o {{amount}}.",
-  loss: "Náklady prevýšili výnosy o {{amount}}.",
+  profit: "Výnosy prevýšili náklady.",
+  loss: "Náklady prevýšili výnosy.",
   breakEven: "Výnosy a náklady boli rovnaké.",
   revenueExplanation: "Tržby a ostatné výnosy po odpočítaní vratiek a storn.",
   expenseExplanation: "Zaúčtované náklady po odpočítaní vratiek a storn.",

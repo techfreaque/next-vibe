@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
   profitLossQuestion: "Czy {{company}} osiągnęła zysk?",
   balanceSheetQuestion: "Jaki majątek i jakie zobowiązania ma {{company}}?",
   trialBalanceQuestion: "Czy obroty Wn i Ma w {{company}} są równe?",
-  profit: "Przychody były o {{amount}} wyższe od kosztów.",
-  loss: "Koszty były o {{amount}} wyższe od przychodów.",
+  profit: "Przychody były wyższe od kosztów.",
+  loss: "Koszty były wyższe od przychodów.",
   breakEven: "Przychody i koszty były równe.",
   revenueExplanation:
     "Sprzedaż i pozostałe przychody po uwzględnieniu zwrotów i storn.",

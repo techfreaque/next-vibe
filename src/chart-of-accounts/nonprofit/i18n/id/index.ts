@@ -95,7 +95,6 @@ export const translations: typeof enTranslations = {
     dimensionId: "Pusat biaya atau proyek",
     dimensionHelp:
       "Pilih berdasarkan nama. Kosongkan kolom untuk menghapus penetapan.",
-    dimensionClear: "Hapus pilihan",
     taxable: "Biasanya kena pajak",
     code: "Kode",
     name: "Akun",

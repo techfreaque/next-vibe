@@ -165,7 +165,10 @@ export const translations: typeof enTranslations = {
       "Buka Transaksi bank, lalu pilih transaksi yang belum dicocokkan.",
     search: "Cari",
     searchPlaceholder: "Nama, keterangan, atau referensi",
+    noMatchedLines:
+      "Belum ada transaksi yang dicocokkan pada rekening koran ini",
     noSearchResults: "Tidak ada transaksi yang cocok",
+    downloadPage: "Unduh halaman ini sebagai CSV",
     clearSearch: "Hapus pencarian",
     noAccounts: "Belum ada rekening bank di pembukuan",
     noAccountsHint:

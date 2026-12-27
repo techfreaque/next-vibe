@@ -164,7 +164,9 @@ export const translations: typeof enTranslations = {
       "Öffnen Sie die Bankumsätze und wählen Sie einen offenen Umsatz aus.",
     search: "Suchen",
     searchPlaceholder: "Name, Buchungstext oder Referenz",
+    noMatchedLines: "Keine zugeordneten Umsätze in diesem Auszug",
     noSearchResults: "Keine Bankumsätze für diese Suche",
+    downloadPage: "Diese Seite als CSV herunterladen",
     clearSearch: "Suche löschen",
     noAccounts: "Noch kein Bankkonto in der Buchhaltung",
     noAccountsHint:

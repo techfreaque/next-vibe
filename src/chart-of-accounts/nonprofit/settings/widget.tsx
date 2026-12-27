@@ -1,8 +1,6 @@
 "use client";
 
-import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
-import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
@@ -33,7 +31,6 @@ export function NonprofitSettingsWidget({
   const c = field.children;
   const companyId = form.watch("companyId");
   const sphere = form.watch("sphere");
-  const dimensionId = form.watch("dimensionId");
 
   return (
     <AdminForm
@@ -104,26 +101,11 @@ export function NonprofitSettingsWidget({
         <BooleanFieldWidget fieldName="isNonprofit" field={c.isNonprofit} />
         <SelectFieldWidget fieldName="sphere" field={c.sphere} />
         {companyId && sphere && (
-          <Div className="flex flex-col gap-2">
-            <EntityPickerFieldWidget
-              fieldName="dimensionId"
-              field={c.dimensionId}
-              listData={{ companyId }}
-            />
-            {dimensionId && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="self-start"
-                onClick={() =>
-                  form.setValue("dimensionId", undefined, { shouldDirty: true })
-                }
-              >
-                {t("fields.dimensionClear")}
-              </Button>
-            )}
-          </Div>
+          <EntityPickerFieldWidget
+            fieldName="dimensionId"
+            field={c.dimensionId}
+            listData={{ companyId }}
+          />
         )}
       </AdminFormSection>
       <ResultBanner variant="info" title={t("settings.howItWorks")} />

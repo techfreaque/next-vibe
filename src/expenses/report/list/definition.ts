@@ -45,6 +45,12 @@ const ListWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ExpenseReportListWidget })),
 );
 
+const ExpenseReportCollectionControls = lazyWidget(() =>
+  import("./widget").then((m) => ({
+    default: m.ExpenseReportCollectionControls,
+  })),
+);
+
 const fields = customWidgetObject({
   render: ListWidgetLazy,
   usage: { request: "data", response: true },
@@ -136,6 +142,34 @@ const fields = customWidgetObject({
     canWrite: responseField(scopedTranslation, {
       type: WidgetType.TEXT,
       label: "response.canWrite" as const,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    canCreate: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.canCreate" as const,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    canFileForSelf: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    canFileForOthers: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    canRecordBills: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.canRecordBills" as const,
+      hidden: true,
+      schema: z.boolean(),
+    }),
+    canManageEmployees: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "response.canManageEmployees" as const,
       hidden: true,
       schema: z.boolean(),
     }),
@@ -277,6 +311,7 @@ const { GET } = createEndpoint({
     recordOf: "expense-report",
     scope: "company",
     view: {
+      controls: ExpenseReportCollectionControls,
       rows: "reports",
       identity: "id",
       title: "reportNumber",
@@ -334,6 +369,11 @@ const { GET } = createEndpoint({
         pageCount: 1,
         selectedCompanyId: EXPENSES_EXAMPLE_IDS.company,
         canWrite: true,
+        canCreate: true,
+        canFileForSelf: true,
+        canFileForOthers: true,
+        canRecordBills: false,
+        canManageEmployees: true,
         reports: [
           {
             id: EXPENSES_EXAMPLE_IDS.report,

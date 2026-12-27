@@ -96,7 +96,6 @@ export const translations: typeof enTranslations = {
     dimensionId: "Kostenstelle oder Projekt",
     dimensionHelp:
       "Wählen Sie einen Namen aus. Lassen Sie das Feld leer, um die Zuordnung zu entfernen.",
-    dimensionClear: "Auswahl aufheben",
     taxable: "In der Regel steuerpflichtig",
     code: "Konto-Nr.",
     name: "Konto",

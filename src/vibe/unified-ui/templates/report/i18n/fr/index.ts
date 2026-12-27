@@ -31,8 +31,8 @@ export const translations: typeof enTranslations = {
   balanceSheetQuestion: "Que possède et que doit {{company}} ?",
   trialBalanceQuestion:
     "Les débits et les crédits de {{company}} s’équilibrent-ils ?",
-  profit: "Les produits ont dépassé les charges de {{amount}}.",
-  loss: "Les charges ont dépassé les produits de {{amount}}.",
+  profit: "Les produits ont dépassé les charges.",
+  loss: "Les charges ont dépassé les produits.",
   breakEven: "Les produits et les charges étaient à égalité.",
   revenueExplanation:
     "Ventes et autres produits, après déduction des remboursements et contrepassations.",

@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
     accountant: "Responsable · Contabilidad",
     openRecord: "Abrir {{reference}}",
     more: "Quedan {{count}} registros. Resuelve los que se muestran y actualiza la lista.",
+    backToChecklist: "Volver a la lista de comprobación del cierre",
     refresh: "Actualizar comprobaciones",
     accruals: "Revisar los devengos",
     accrualEvidence: "Justificante de la revisión de devengos",

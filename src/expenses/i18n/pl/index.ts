@@ -156,6 +156,9 @@ export const translations: typeof enTranslations = {
     pageSizeApplied: "Na stronę",
     pageCount: "Strony",
     selectedCompanyId: "Firma",
+    canCreate: "Może utworzyć rozliczenie wydatków",
+    canRecordBills: "Może rejestrować faktury zakupu",
+    canManageEmployees: "Może zarządzać pracownikami",
     canWrite: "Może edytować",
     reportNumber: "Numer",
     title: "Tytuł",
@@ -361,6 +364,15 @@ export const translations: typeof enTranslations = {
     allReports: "Wszystkie rozliczenia",
     openReport: "Otwórz rozliczenie",
     empty: "Nie ma jeszcze żadnych rozliczeń.",
+    reimbursementTitle: "Zwrot wydatków pracowniczych",
+    useBillsHint:
+      "Paragony i faktury za zakupy firmowe rejestruj w fakturach zakupu.",
+    addEmployeeHint:
+      "Dodaj aktywnego pracownika przed utworzeniem wniosku o zwrot wydatków.",
+    linkEmployeeHint:
+      "Poproś administratora firmy o powiązanie Twojego konta z aktywnym pracownikiem, aby móc złożyć wniosek.",
+    recordBill: "Zarejestruj fakturę zakupu",
+    openEmployees: "Przejdź do pracowników",
     emptyHint: "Załóż rozliczenie, dodaj paragony i wyślij je do akceptacji.",
     nothingToApprove: "Nic nie czeka na Twoją akceptację.",
     nothingToPost: "Brak zatwierdzonych rozliczeń do zaksięgowania.",

@@ -121,6 +121,8 @@ export const translations: typeof enTranslations = {
     deleteRuleBtn: "Hapus",
     runAutoAssignBtn: "Jalankan Penetapan Otomatis",
     saveAllocationBtn: "Simpan Alokasi",
+    splitHint:
+      "Gunakan nominal atau persentase untuk semua bagian. Jumlahnya harus mencakup seluruh baris jurnal.",
     addSplitRow: "Tambah Pembagian",
     removeRow: "Hapus",
     dimensionsSection: "Dimensi ({{count}})",

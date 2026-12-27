@@ -159,6 +159,9 @@ export const translations: typeof enTranslations = {
     pageSizeApplied: "Por página",
     pageCount: "Páginas",
     selectedCompanyId: "Empresa",
+    canCreate: "Pode criar relatórios de despesas",
+    canRecordBills: "Pode registrar contas de fornecedores",
+    canManageEmployees: "Pode gerenciar funcionários",
     canWrite: "Pode editar",
     reportNumber: "Número",
     title: "Título",
@@ -364,6 +367,15 @@ export const translations: typeof enTranslations = {
     allReports: "Todos os relatórios",
     openReport: "Abrir relatório",
     empty: "Nenhum relatório de despesas ainda.",
+    reimbursementTitle: "Reembolso de despesas de funcionários",
+    useBillsHint:
+      "Registre recibos e notas fiscais de compras da empresa em Contas de fornecedores.",
+    addEmployeeHint:
+      "Cadastre um funcionário ativo antes de solicitar um reembolso.",
+    linkEmployeeHint:
+      "Peça ao administrador da empresa para vincular sua conta a um funcionário ativo antes de solicitar um reembolso.",
+    recordBill: "Registrar conta de fornecedor",
+    openEmployees: "Abrir Funcionários",
     emptyHint: "Abra um relatório, inclua os comprovantes e envie.",
     nothingToApprove: "Nada aguardando sua aprovação.",
     nothingToPost: "Nenhum relatório aprovado para lançar.",

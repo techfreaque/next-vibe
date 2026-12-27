@@ -11,8 +11,7 @@ import type { WidgetData } from "../../core/utils/json";
  * Usage in list/lookup widgets:
  *   const onPick = usePickerCallback<{ id: string; title: string }>();
  *   if (onPick) {
- *     onPick({ id: item.id, title: item.title });  // picker mode: return value
- *     navigation.pop();
+ *     onPick({ id: item.id, title: item.title });  // save selection and close picker
  *   } else {
  *     navigation.push(...);  // normal mode: drill into detail
  *   }

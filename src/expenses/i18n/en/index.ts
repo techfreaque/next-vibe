@@ -154,6 +154,9 @@ export const translations = {
     pageSizeApplied: "Per page",
     pageCount: "Pages",
     selectedCompanyId: "Company",
+    canCreate: "Can create an expense report",
+    canRecordBills: "Can record supplier bills",
+    canManageEmployees: "Can manage employees",
     canWrite: "Can write",
     reportNumber: "Number",
     title: "Title",
@@ -358,6 +361,15 @@ export const translations = {
     allReports: "All reports",
     openReport: "Open report",
     empty: "No expense reports yet.",
+    reimbursementTitle: "Employee reimbursements",
+    useBillsHint:
+      "Use Bills to record receipts and invoices for your business purchases.",
+    addEmployeeHint:
+      "Add an active employee before filing a reimbursement claim.",
+    linkEmployeeHint:
+      "Ask your company administrator to link your login to an active employee before filing a claim.",
+    recordBill: "Record a supplier bill",
+    openEmployees: "Open Employees",
     emptyHint: "Start a report, add the receipts and submit it.",
     nothingToApprove: "Nothing waiting for your approval.",
     nothingToPost: "No approved reports to post.",

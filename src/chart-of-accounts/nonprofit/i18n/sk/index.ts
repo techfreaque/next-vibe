@@ -95,7 +95,6 @@ export const translations: typeof enTranslations = {
     dimensionId: "Nákladové stredisko alebo projekt",
     dimensionHelp:
       "Vyberte podľa názvu. Ak chcete priradenie zrušiť, pole nechajte prázdne.",
-    dimensionClear: "Zrušiť výber",
     taxable: "Zvyčajne zdaniteľné",
     code: "Číslo",
     name: "Účet",

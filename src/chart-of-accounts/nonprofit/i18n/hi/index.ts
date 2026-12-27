@@ -93,7 +93,6 @@ export const translations: typeof enTranslations = {
     sphereHelp: "सिर्फ़ कंपनी के देश के क्षेत्र लागू होते हैं।",
     dimensionId: "लागत केंद्र या प्रोजेक्ट",
     dimensionHelp: "नाम से चुनें। आवंटन हटाने के लिए इसे खाली छोड़ दें।",
-    dimensionClear: "चयन हटाएँ",
     taxable: "आमतौर पर टैक्स योग्य",
     code: "कोड",
     name: "खाता",

@@ -375,9 +375,13 @@ export function ProfitLossWidget({
           answer={
             data.revenue.length === 0 && (data.expenses?.length ?? 0) === 0
               ? reportT("noPostingsAnswer", { company: scope.companyName })
-              : (data.netProfit ?? 0) === 0
-                ? reportT("breakEven")
-                : t("profitLoss.response.netProfit")
+              : reportT(
+                  (data.netProfit ?? 0) > 0
+                    ? "profit"
+                    : (data.netProfit ?? 0) < 0
+                      ? "loss"
+                      : "breakEven",
+                )
           }
           headline={data.netProfit}
           sections={[

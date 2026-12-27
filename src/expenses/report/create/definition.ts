@@ -75,7 +75,6 @@ const { POST } = createEndpoint({
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.employeeId.label" as const,
-        description: "fields.employeeId.description" as const,
         placeholder: "fields.employeeId.placeholder" as const,
         columns: 6,
         schema: z.uuid().optional(),

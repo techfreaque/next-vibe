@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
     accountant: "ज़िम्मेदार · लेखाकार",
     openRecord: "{{reference}} खोलें",
     more: "{{count}} और रिकॉर्ड हैं। दिख रहे रिकॉर्ड निपटाएँ और सूची फिर लोड करें।",
+    backToChecklist: "क्लोज़िंग चेकलिस्ट पर लौटें",
     refresh: "जाँच के नतीजे फिर लोड करें",
     accruals: "प्रोद्भवन की जाँच करें",
     accrualEvidence: "प्रोद्भवन की जाँच का प्रमाण",

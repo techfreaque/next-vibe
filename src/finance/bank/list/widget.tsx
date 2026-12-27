@@ -1,5 +1,7 @@
 "use client";
 
+import { useSenseView } from "next-vibe/dataflow/views/saved/use-sense-view";
+import { senseTableCsv } from "next-vibe/dataflow/views/table/csv";
 import {
   filterUserPermissionRoles,
   UserRole,
@@ -8,7 +10,6 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { Input } from "next-vibe/ui/components/input";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -24,6 +25,7 @@ import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { downloadFile } from "next-vibe/ui/lib/download";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
@@ -37,8 +39,9 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { scopedTranslation as frameworkTranslation } from "next-vibe/unified-ui/hooks/i18n";
+import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
+import { ControlPanelSearch } from "next-vibe/unified-ui/templates/control-panel/search";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
@@ -72,6 +75,10 @@ export function BankListWidget(): JSX.Element {
     );
   const accountId = requestedAccountId ?? data?.selectedAccountId ?? undefined;
   const activeStatus = form.watch("status") ?? "open";
+  const { t: panelT } = panelTranslation.scopedT(locale);
+  const preference = useSenseView(`bank-statement-lines/${accountId ?? ""}`, {
+    companyId: data?.selectedCompanyId ?? undefined,
+  });
   const search = form.watch("search") ?? "";
   const statusLabels = {
     open: t("ui.unmatched"),
@@ -106,6 +113,22 @@ export function BankListWidget(): JSX.Element {
     form.setValue("status", status, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });
     onSubmit?.();
+  };
+  const restoreFilters = (): void => {
+    const saved = preference.saved?.filters;
+    const status = saved?.status;
+    const statementId = saved?.statementId;
+    form.setValue(
+      "statementId",
+      typeof statementId === "string" &&
+        (statementId === "all" ||
+          data?.statementPeriods?.some((period) => period.id === statementId))
+        ? statementId
+        : undefined,
+      { shouldDirty: true },
+    );
+    form.setValue("search", undefined, { shouldDirty: true });
+    submitStatus(status === "matched" || status === "all" ? status : "open");
   };
   const openImport = (): void => {
     void (async (): Promise<void> => {
@@ -190,7 +213,72 @@ export function BankListWidget(): JSX.Element {
     form.setValue("statementId", undefined, { shouldDirty: true });
     submitPage(1);
   };
-  const rows = (data?.lines ?? []).map((line) => {
+  const lines = data?.lines ?? [];
+  const bankReference = (line: (typeof lines)[number]): string | null =>
+    line.sourceReference ||
+    (/^(?:(?:hash|id):)?[a-f0-9]{64}$/u.test(line.transactionId)
+      ? null
+      : line.transactionId);
+  const lineLabel = (line: (typeof lines)[number]): string =>
+    line.counterparty ||
+    line.description ||
+    bankReference(line) ||
+    t("fields.line");
+  const isMatchedLine = (line: (typeof lines)[number]): boolean =>
+    line.isMatched ?? Boolean(line.matchedAt || line.matchKind);
+  const statusLabel = (line: (typeof lines)[number]): string =>
+    isMatchedLine(line)
+      ? t(line.matchKind === "split" ? "ui.splitMatched" : "ui.matched")
+      : t("ui.unmatched");
+  const exportPage = (): void => {
+    const dateColumn = t("fields.bookedDate");
+    const accountColumn = t("fields.account");
+    const counterpartyColumn = t("statement.columns.counterparty");
+    const referenceColumn = t("statement.columns.id");
+    const descriptionColumn = t("fields.description");
+    const amountColumn = t("fields.amount");
+    const currencyColumn = t("fields.currency");
+    const statusColumn = t("fields.status");
+    const columns = [
+      dateColumn,
+      accountColumn,
+      counterpartyColumn,
+      referenceColumn,
+      descriptionColumn,
+      amountColumn,
+      currencyColumn,
+      statusColumn,
+    ];
+    downloadFile(
+      "bank-transactions.csv",
+      senseTableCsv(
+        columns,
+        lines.map((line) => ({
+          key: line.id,
+          cells: Object.fromEntries<string | null>([
+            [dateColumn, line.bookedDate],
+            [
+              accountColumn,
+              line.accountName ?? data?.selectedAccountName ?? null,
+            ],
+            [counterpartyColumn, line.counterparty ?? null],
+            [referenceColumn, bankReference(line)],
+            [descriptionColumn, line.description ?? null],
+            [amountColumn, line.amount],
+            [currencyColumn, line.currency],
+            [statusColumn, statusLabel(line)],
+          ]),
+        })),
+        {
+          source: "bank-statement-lines",
+          page: String(data?.currentPage ?? 1),
+          rows: String(lines.length),
+        },
+      ),
+      "text/csv;charset=utf-8",
+    );
+  };
+  const rows = lines.map((line) => {
     const amount = formatStatementMoney(line.amount, line.currency, locale);
     const amountCell = (
       <Span
@@ -206,20 +294,13 @@ export function BankListWidget(): JSX.Element {
       interactive && !companyWide
         ? (): void => openCandidates(line.id)
         : undefined;
-    const isMatched =
-      line.isMatched ?? Boolean(line.matchedAt || line.matchKind);
+    const isMatched = isMatchedLine(line);
     const statusPill = (
       <Div className="flex flex-wrap gap-1">
         <StatusPill
           status={isMatched ? (line.matchKind ?? "matched") : "unmatched"}
           variant={isMatched ? "success" : "warning"}
-          label={
-            isMatched
-              ? line.matchKind === "split"
-                ? t("ui.splitMatched")
-                : t("ui.matched")
-              : t("ui.unmatched")
-          }
+          label={statusLabel(line)}
         />
       </Div>
     );
@@ -232,12 +313,7 @@ export function BankListWidget(): JSX.Element {
       id: line.id,
       cells: {
         account: line.accountName,
-        transactionId:
-          line.counterparty ||
-          line.description ||
-          (/^(?:(?:hash|id):)?[a-f0-9]{64}$/u.test(line.transactionId)
-            ? t("fields.line")
-            : line.transactionId),
+        transactionId: lineLabel(line),
         date,
         amount: amountCell,
         status: statusPill,
@@ -601,45 +677,80 @@ export function BankListWidget(): JSX.Element {
           />
         </SectionGroup>
       )}
-      {data?.selectedAccountId &&
-        interactive &&
-        !companyWide &&
-        !isEmptyAccount && (
-          <Div className="flex flex-wrap items-center justify-between gap-2">
-            <Div className="flex flex-wrap gap-2">
-              {(["open", "matched", "all"] as const).map((statusVal) => (
-                <Button
-                  key={statusVal}
-                  type="button"
-                  size="sm"
-                  variant={activeStatus === statusVal ? "default" : "outline"}
-                  onClick={() => submitStatus(statusVal)}
-                >
-                  {statusLabels[statusVal]}
-                </Button>
-              ))}
-            </Div>
-            <Div className="flex w-full min-w-0 gap-2 @sm:w-auto">
-              <Input
-                type="text"
-                className="min-w-0"
-                aria-label={t("ui.search")}
-                placeholder={t("ui.searchPlaceholder")}
-                value={search}
-                onChangeText={(value) => {
-                  form.setValue("search", value, { shouldDirty: true });
-                  form.setValue("page", 1, { shouldDirty: true });
-                }}
-              />
-              <SubmitButtonWidget<typeof definition.GET>
-                field={{ text: "ui.search", variant: "outline" }}
-              />
-              {data.appliedSearch && rows.length > 0 && (
-                <Button type="button" variant="ghost" onClick={clearSearch}>
-                  {t("ui.clearSearch")}
-                </Button>
-              )}
-            </Div>
+      {interactive &&
+        (companyWide || (data?.selectedAccountId && !isEmptyAccount)) && (
+          <Div className="flex flex-wrap items-start gap-2">
+            {!companyWide && (
+              <Div className="min-w-0 flex-1">
+                <ControlPanelSearch
+                  locale={locale}
+                  searchable
+                  placeholder={t("ui.searchPlaceholder")}
+                  value={search}
+                  onValueChange={(value) =>
+                    form.setValue("search", value.slice(0, 120), {
+                      shouldDirty: true,
+                    })
+                  }
+                  onSubmit={() => submitPage(1)}
+                  facets={
+                    data?.appliedSearch
+                      ? [
+                          {
+                            id: "bank-search",
+                            kind: "search",
+                            label: data.appliedSearch,
+                            onRemove: clearSearch,
+                          },
+                        ]
+                      : []
+                  }
+                  filters={(["open", "matched", "all"] as const).map(
+                    (status) => ({
+                      id: status,
+                      label: statusLabels[status],
+                      active: status === activeStatus,
+                      onSelect: () => submitStatus(status),
+                    }),
+                  )}
+                  favorites={
+                    preference.saved
+                      ? [
+                          {
+                            id: "bank-saved",
+                            label: panelT("savedSearch"),
+                            active: false,
+                            onSelect: restoreFilters,
+                          },
+                        ]
+                      : []
+                  }
+                  onSaveFavorite={
+                    !user.isPublic && preference.loaded
+                      ? () => {
+                          const statementId = form.getValues("statementId");
+                          preference.save({
+                            filters: {
+                              status: activeStatus,
+                              ...(statementId ? { statementId } : {}),
+                            },
+                          });
+                        }
+                      : undefined
+                  }
+                />
+              </Div>
+            )}
+            {lines.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={exportPage}
+              >
+                {t("ui.downloadPage")}
+              </Button>
+            )}
           </Div>
         )}
       {data?.selectedAccountId || (companyWide && data?.bookingRange) ? (
@@ -706,6 +817,21 @@ export function BankListWidget(): JSX.Element {
             className="rounded-lg border bg-card"
             title={t("ui.allMatchedTitle")}
             message={t("ui.allMatchedHint")}
+            action={
+              interactive
+                ? {
+                    label: t("ui.showAllLines"),
+                    onClick: () => submitStatus("all"),
+                    variant: "outline",
+                  }
+                : undefined
+            }
+          />
+        ) : activeStatus === "matched" && hasBankActivity ? (
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border bg-card"
+            title={t("ui.noMatchedLines")}
             action={
               interactive
                 ? {

@@ -95,7 +95,6 @@ export const translations: typeof enTranslations = {
     dimensionId: "Miejsce powstawania kosztów lub projekt",
     dimensionHelp:
       "Wybierz po nazwie. Pozostaw puste pole, aby usunąć przypisanie.",
-    dimensionClear: "Wyczyść wybór",
     taxable: "Zwykle opodatkowane",
     code: "Numer",
     name: "Konto",
