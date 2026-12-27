@@ -154,6 +154,38 @@ export function countsRefusedCaller(outcome: string): boolean {
   return REFUSED_DIMENSION_OUTCOMES.has(outcome);
 }
 
+const SCRIPT_PREFIX = "script: ";
+const SCRIPT_CAUSES = [
+  "assertion",
+  "syntax",
+  "file-not-found",
+  "sandbox",
+  "raised",
+] as const;
+export type ScriptCause = (typeof SCRIPT_CAUSES)[number];
+/** A model id of our catalog. Only the server counts this outcome. */
+const MODEL_ID = /^[a-z0-9][\w.-]{0,79}$/i;
+
+/** `script: assertion, <model id>`: why run_code raised, and whose code it was. */
+export function scriptDimension(cause: ScriptCause, model: string): string {
+  return `${SCRIPT_PREFIX}${cause}, ${model}`;
+}
+
+function isScriptDimension(dimension: string): boolean {
+  if (!dimension.startsWith(SCRIPT_PREFIX)) {
+    return false;
+  }
+  const [cause, model, ...rest] = dimension
+    .slice(SCRIPT_PREFIX.length)
+    .split(", ");
+  return (
+    rest.length === 0 &&
+    SCRIPT_CAUSES.some((known) => known === cause) &&
+    model !== undefined &&
+    MODEL_ID.test(model)
+  );
+}
+
 export type DimensionedOutcomeKey = `${OperationalOutcomeName} [${string}]`;
 
 function isBusyReason(value: string): value is PageBusyReason {
@@ -192,6 +224,9 @@ export function dimensionedOutcomeKey(
 ): DimensionedOutcomeKey | null {
   if (countsRefusedCaller(outcome)) {
     return isRefusedDimension(dimension) ? `${outcome} [${dimension}]` : null;
+  }
+  if (outcome === OperationalOutcome.RUN_CODE_SCRIPT_EXCEPTION) {
+    return isScriptDimension(dimension) ? `${outcome} [${dimension}]` : null;
   }
   if (!BUSY_DIMENSION_OUTCOMES.has(outcome)) {
     return null;

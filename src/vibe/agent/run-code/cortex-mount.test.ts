@@ -12,7 +12,7 @@ import * as workspaceFiles from "../cortex/_shared/workspace-files";
 import { cortexNodes } from "../cortex/db";
 import { CortexNodeType } from "../cortex/enum";
 import { RUN_CODE_LIMITS } from "./constants";
-import { planMounts } from "./cortex-mount";
+import { planMounts, storedFilesNamedInCode } from "./cortex-mount";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -122,5 +122,97 @@ describe("planMounts native prefix optimization", () => {
     } finally {
       loadSpy.mockRestore();
     }
+  });
+
+  it("loads a stored file whose path the code joins, and names what it left out", async () => {
+    const e2eUser = await createE2ECreditUser("run-code-mount", 0);
+    createdUsers.push(e2eUser);
+    const { user } = e2eUser;
+    const stored = (path: string): typeof cortexNodes.$inferInsert => ({
+      userId: user.id,
+      path,
+      nodeType: CortexNodeType.FILE,
+      content: "",
+      frontmatter: {
+        mediaUrl: `/api/en-US/vibe/agent/chat/threads/files/00000000-0000-4000-8000-000000000001/${path.split("/").at(-1)}`,
+      },
+      size: 16,
+    });
+    await db
+      .insert(cortexNodes)
+      .values([
+        stored("/documents/project/state.json"),
+        stored("/documents/project/other.json"),
+      ]);
+    const loadSpy = spyOn(
+      workspaceFiles,
+      "loadWorkspaceFileBytes",
+    ).mockResolvedValue({
+      bytes: Buffer.from("{}", "utf8"),
+      mimeType: "application/json",
+      stored: true,
+    });
+    try {
+      const plan = await planMounts({
+        user,
+        locale: defaultLocale,
+        code: 'open(os.path.join(base, "state.json"))',
+        requested: [],
+        incognito: false,
+        logger,
+      });
+      expect(plan.files.map((file) => file.path)).toEqual([
+        "/documents/project/state.json",
+      ]);
+      expect(plan.mounted.map((file) => file.path)).toEqual([
+        "/documents/project/state.json",
+      ]);
+      expect(plan.notLoaded).toEqual(["/documents/project/other.json"]);
+
+      const many = Array.from({ length: RUN_CODE_LIMITS.inputFiles + 3 }).map(
+        (_, index) => stored(`/documents/many/part-${index}.json`),
+      );
+      await db.insert(cortexNodes).values(many);
+      const folder = await planMounts({
+        user,
+        locale: defaultLocale,
+        code: 'open(f"/documents/many/part-{n}.json"); open(base + "state.json")',
+        requested: [],
+        incognito: false,
+        logger,
+      });
+      expect(folder.mounted).toHaveLength(RUN_CODE_LIMITS.inputFiles);
+      expect(folder.mounted[0]?.path).toBe("/documents/project/state.json");
+      expect(folder.overCount).toBe(4);
+    } finally {
+      loadSpy.mockRestore();
+    }
+  });
+});
+
+describe("storedFilesNamedInCode", () => {
+  const paths = [
+    "/documents/run/day-1.jsonl",
+    "/documents/run/day-2.jsonl",
+    "/documents/else/report.pdf",
+  ];
+
+  it("matches a file name and the folder of a composed path", () => {
+    expect(storedFilesNamedInCode('base + "/report.pdf"', paths)).toEqual([
+      "/documents/else/report.pdf",
+    ]);
+    for (const code of [
+      'open(f"/documents/run/day-{n}.jsonl")',
+      'open("/documents/run/day-%d.jsonl" % n)',
+      'open("/documents/run/" + name)',
+    ]) {
+      expect(storedFilesNamedInCode(code, paths)).toEqual(paths.slice(0, 2));
+    }
+  });
+
+  it("does not load everything for a path composed at the root", () => {
+    expect(storedFilesNamedInCode('open(f"/documents/{name}")', paths)).toEqual(
+      [],
+    );
   });
 });

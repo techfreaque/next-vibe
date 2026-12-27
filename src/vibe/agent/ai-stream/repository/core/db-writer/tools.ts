@@ -25,6 +25,7 @@ import {
   sanitizeToolCallForJsonb,
 } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
+import { countScriptException } from "../../../../run-code/script-outcome";
 import type { ToolExecutionContextImpl } from "../stream";
 import {
   isTurnEndedByUser,
@@ -407,6 +408,13 @@ export async function emitToolResult(
       error: failure,
       model,
       callbackMode: toolCall.callbackMode,
+    });
+  } else {
+    countScriptException({
+      target: toolCallTarget(toolName, toolCall.args) ?? toolName,
+      result: params.result ?? toolCall.result,
+      model,
+      logger: w.deps.logger,
     });
   }
 

@@ -51,6 +51,8 @@ export const RUN_CODE_LIMITS = {
   codeChars: 100_000,
   /** stdout and stderr each, characters (head and tail kept). */
   streamChars: 20_000,
+  /** Input files one run may name: in `files`, or found through its code. */
+  inputFiles: 50,
   /** All input files together, bytes. */
   inputTotalBytes: 100 * 1024 * 1024,
   /** One output file, bytes. */

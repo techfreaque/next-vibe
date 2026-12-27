@@ -101,7 +101,10 @@ export const { POST } = createEndpoint({
         description: "post.fields.files.description" as const,
         placeholder: "post.fields.files.placeholder" as const,
         columns: 12,
-        schema: z.array(z.string().trim().min(1).max(2048)).max(50).optional(),
+        schema: z
+          .array(z.string().trim().min(1).max(2048))
+          .max(RUN_CODE_LIMITS.inputFiles)
+          .optional(),
       }),
 
       // === RESPONSE ===

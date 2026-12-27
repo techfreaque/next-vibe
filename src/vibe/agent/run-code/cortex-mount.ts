@@ -103,6 +103,10 @@ export interface MountPlan {
   /** Files loaded because the call named them (not the automatic text). */
   mounted: MountedFile[];
   refused: MountRefusal[];
+  /** Existing stored files this run cannot open: nothing in the call names them. */
+  notLoaded: string[];
+  /** Files the code may mean beyond RUN_CODE_LIMITS.inputFiles. */
+  overCount: number;
   totalBytes: number;
   timing: RunCodeMountTiming;
 }
@@ -118,6 +122,44 @@ export function extractCortexPathLiterals(code: string): string[] {
     }
   }
   return [...found];
+}
+
+/** Folders whose files the code builds a path to: f"/documents/x/{name}". */
+function composedFolders(code: string): string[] {
+  const found = new Set<string>();
+  for (const match of code.matchAll(
+    /["'](\/(?:documents|memories)\/[^"'\n\r{}%]*)(?:[{}%]|(?<=\/)["'])/g,
+  )) {
+    const folder = match[1]?.slice(0, match[1].lastIndexOf("/") + 1);
+    if (folder && folder !== "/documents/" && folder !== "/memories/") {
+      found.add(folder);
+    }
+  }
+  return [...found];
+}
+
+/**
+ * Stored files (json, pdf, zip...) the code names without a full path literal.
+ * Prod 2026-12-24/26: 20 runs of 4 chats got FileNotFoundError for files that
+ * exist, because the code joined a folder and a name.
+ */
+export function storedFilesNamedInCode(
+  code: string,
+  storedPaths: readonly string[],
+): string[] {
+  const folders = composedFolders(code);
+  const byName: string[] = [];
+  const byFolder: string[] = [];
+  for (const path of storedPaths) {
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    if (name.length >= 4 && code.includes(name)) {
+      byName.push(path);
+    } else if (folders.some((folder) => path.startsWith(folder))) {
+      byFolder.push(path);
+    }
+  }
+  // Exact names first: the file limit must not drop them for a folder's rest.
+  return [...byName, ...byFolder];
 }
 
 function dirname(path: string): string {
@@ -144,6 +186,9 @@ class MountBuilder {
   readonly files: SandboxInputFile[] = [];
   readonly mounted: MountedFile[] = [];
   readonly refused: MountRefusal[] = [];
+  /** Every stored file of the workspace, loaded or not. */
+  storedPaths: string[] = [];
+  overCount = 0;
   totalBytes = 0;
   private readonly paths = new Set<string>();
 
@@ -161,9 +206,7 @@ class MountBuilder {
       return true;
     }
     if (this.totalBytes + bytes.byteLength > RUN_CODE_LIMITS.inputTotalBytes) {
-      if (named) {
-        this.refused.push({ source, reason: "too-large" });
-      }
+      this.refuse(source, "too-large", named);
       return false;
     }
     this.paths.add(path);
@@ -176,7 +219,9 @@ class MountBuilder {
   }
 
   refuse(source: string, reason: MountRefusalReason, named: boolean): void {
-    if (named) {
+    // A path the code names may be a file it is about to create, so only an
+    // existing file that did not fit is reported without being asked for.
+    if (named || reason === "too-large") {
       this.refused.push({ source, reason });
     }
   }
@@ -186,6 +231,8 @@ class MountBuilder {
       files: this.files,
       mounted: this.mounted,
       refused: this.refused,
+      notLoaded: this.storedPaths.filter((path) => !this.paths.has(path)),
+      overCount: this.overCount,
       totalBytes: this.totalBytes,
       timing,
     };
@@ -481,10 +528,12 @@ async function mountWorkspaceText(
   let budget = AUTO_TEXT_BUDGET_BYTES;
   for (const row of rows) {
     if (workspaceBinaryPointer(row)) {
+      builder.storedPaths.push(row.path);
       continue;
     }
     const size = row.size ?? 0;
     if (size > budget) {
+      builder.storedPaths.push(row.path);
       continue;
     }
     budget -= size;
@@ -573,6 +622,24 @@ export async function planMounts(params: {
     if (!named.has(literal)) {
       named.set(literal, false);
     }
+  }
+  // Counted together with `files`, and reported like them: the result says
+  // which of these were loaded and which were not.
+  const literalFolders = [...named.keys()].map((path) => `${path}/`);
+  let free = Math.max(0, RUN_CODE_LIMITS.inputFiles - requested.length);
+  for (const path of storedFilesNamedInCode(code, builder.storedPaths)) {
+    if (
+      named.has(path) ||
+      literalFolders.some((folder) => path.startsWith(folder))
+    ) {
+      continue;
+    }
+    if (free === 0) {
+      builder.overCount += 1;
+      continue;
+    }
+    free -= 1;
+    named.set(path, true);
   }
   const seenNativePaths = new Set<string>();
   for (const [source, explicit] of named) {

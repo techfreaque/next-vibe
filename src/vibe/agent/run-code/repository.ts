@@ -61,8 +61,10 @@ import {
 } from "./constants";
 import { persistOutputs, planMounts } from "./cortex-mount";
 import type { RunCodeResponseOutput } from "./definition";
+import { fileExtension } from "./file-types";
 import type { RunCodeT } from "./i18n";
 import { runInSandbox, type SandboxFailureKind } from "./sandbox/pool";
+import { missesFile, sandboxGap } from "./script-outcome";
 import {
   idleCallEvidence,
   importEvidence,
@@ -235,6 +237,15 @@ export class RunCodeRepository {
             : refused.reason === "not-allowed"
               ? t("post.notes.inputNotAllowed", { source: refused.source })
               : t("post.notes.inputNotFound", { source: refused.source }),
+      );
+    }
+
+    if (plan.overCount > 0) {
+      notes.push(
+        t("post.notes.moreFilesNotLoaded", {
+          count: plan.overCount,
+          limit: RUN_CODE_LIMITS.inputFiles,
+        }),
       );
     }
 
@@ -415,6 +426,32 @@ export class RunCodeRepository {
           { paths: result.discarded.slice(0, 10).join(", ") },
         ),
       );
+    }
+
+    // The program asked for a file that exists but was not in its sandbox:
+    // our gap, not the program's mistake. Say how to load it, and log it.
+    const missingFile = plan.notLoaded.find((path) =>
+      missesFile(result.error, path),
+    );
+    if (missingFile !== undefined) {
+      notes.push(t("post.notes.existsNotLoaded", { path: missingFile }));
+      logger.error(`${LOG_TAG} An existing file was missing in the sandbox`, {
+        extension: fileExtension(missingFile) ?? null,
+        storedFiles: plan.notLoaded.length,
+        inputFiles: plan.files.length,
+        inputBytes: plan.totalBytes,
+        requestedFiles: files?.length ?? 0,
+        toolMessageTag,
+      });
+    }
+    const gap = sandboxGap(result.error);
+    if (gap !== null) {
+      logger.error(`${LOG_TAG} The sandbox lacks what a script needed`, {
+        gap,
+        // Known library names only (stop-evidence.ts), never the code.
+        imports: importEvidence(code),
+        toolMessageTag,
+      });
     }
 
     const overtimeStartedAt = performance.now();
