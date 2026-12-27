@@ -78,14 +78,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   },
   {
     reason:
-      "Runs the full type check of a test project many times, which needs several GB of memory.",
-    owner: "Test infrastructure: run it when the checker changes",
-    files: [
-      "src/vibe/tooling/check/route.test.ts",
-    ],
-  },
-  {
-    reason:
       "Measures wall-clock time and fails on a loaded machine. Needs a clock the test controls.",
     owner: "Test infrastructure",
     files: [
