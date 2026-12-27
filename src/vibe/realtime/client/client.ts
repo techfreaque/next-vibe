@@ -297,7 +297,9 @@ const RESUME_PROBE_ACK_FACTOR = 4;
  * to be a whole liveness tick (5 s): a tab woken from a freeze or a network
  * change with a socket that died silently showed stale text for 5.4 to 6.5 s
  * (slow-line.e2e measurements 2026-12-27). The deadline still grows with the
- * slowest ack this page saw, so a slow line keeps its patience.
+ * slowest ack this page saw. This early, only the hub's word that the question
+ * never reached it proves the socket dead; without it a merely slow socket
+ * keeps the whole liveness tick (replaceSilentSocket).
  */
 const RESUME_PROBE_FLOOR_MS = 2_000;
 const RESUME_PROBE_STALE_REASON = "resume-probe-silent";
@@ -4269,8 +4271,9 @@ function probeSocket(
 /**
  * The socket did not answer in time. A stalled or slow line looks the same as
  * a dead socket, and replacing a healthy one only adds work to that line. So
- * the hub is asked over HTTP: if it answers and the socket stays silent, the
- * socket is dead. Without an answer the socket gets one heartbeat interval,
+ * the hub is asked over HTTP: a socket whose question never reached it is dead.
+ * An answer without that word only shows that the line works, so the socket
+ * then has a whole liveness tick to speak. Without an answer the socket gets one heartbeat interval,
  * in which both the answer and a heartbeat were due.
  */
 async function replaceSilentSocket(
@@ -4292,10 +4295,12 @@ async function replaceSilentSocket(
   /** Waits until one pause ends on time, i.e. with nothing queued behind it. */
   const settleQueuedMessages = async (ms: number): Promise<void> => {
     let late = true;
+    let waitMs = ms;
     while (late && stillSilent()) {
-      const dueAt = Date.now() + ms;
-      await pause(ms);
+      const dueAt = Date.now() + waitMs;
+      await pause(waitMs);
       late = Date.now() - dueAt > SILENCE_PROOF_LATE_MS;
+      waitMs = Math.min(ms, SILENCE_PROOF_SETTLE_MS);
     }
   };
   const giveUpAt = askedAt + HUB_PING_INTERVAL_MS;
@@ -4307,16 +4312,19 @@ async function replaceSilentSocket(
   let proven = false;
   while (stillSilent() && !proven && Date.now() < giveUpAt) {
     const remainingMs = giveUpAt - Date.now();
+    let settleMs = SILENCE_PROOF_SETTLE_MS;
     if (proofCounts) {
       const { answered, heardMsAgo } = await askHub(
         Math.min(LINE_CHECK_TIMEOUT_MS, remainingMs),
         sharedWsRequestId,
       );
       // Heard since the question: the connection works and is only slow.
-      proven =
-        answered &&
-        (!probe.early ||
-          (heardMsAgo !== null && heardMsAgo > Date.now() - askedAt));
+      const questionNeverArrived =
+        heardMsAgo !== null && heardMsAgo > Date.now() - askedAt;
+      proven = answered && (!probe.early || questionNeverArrived);
+      if (answered && !questionNeverArrived) {
+        settleMs += Math.max(0, askedAt + LIVENESS_TICK_MS - Date.now());
+      }
     }
     if (probe.early && !proven) {
       if (resumeProbe === probe) {
@@ -4326,7 +4334,7 @@ async function replaceSilentSocket(
     }
     if (stillSilent()) {
       await settleQueuedMessages(
-        Math.min(SILENCE_PROOF_SETTLE_MS, remainingMs),
+        Math.min(settleMs, remainingMs),
       );
     }
   }

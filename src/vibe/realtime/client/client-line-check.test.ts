@@ -114,6 +114,8 @@ Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
 
 let lineWorks = true;
 let questions = 0;
+/** When the hub last heard from the connection, in its answer; null: unsaid. */
+let heardAt: number | null = null;
 const restore: Array<() => void> = [];
 /** The client keeps its times between tests: the clock never goes back. */
 let clock = Date.now();
@@ -131,7 +133,12 @@ beforeEach(() => {
       () => {
         questions++;
         return lineWorks
-          ? Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN }))
+          ? Promise.resolve(
+              Response.json({
+                error: EVENT_STREAM_UNKNOWN,
+                ...(heardAt !== null && { heardMsAgo: Date.now() - heardAt }),
+              }),
+            )
           : Promise.reject(new TypeError("Failed to fetch"));
       },
       { preconnect: () => undefined },
@@ -143,6 +150,7 @@ beforeEach(() => {
   );
   lineWorks = true;
   questions = 0;
+  heardAt = null;
   fakeDocument.visibilityState = "visible";
 });
 
@@ -284,6 +292,34 @@ it("keeps a silent connection while the line itself is silent, and after a late 
   socket.receive({ type: "subscribed", channel, cursor: 5, complete: true });
   await pass(8_000);
   expect(socket.closeRequest).toBeNull();
+  leave();
+});
+
+it.each([
+  { heard: "before the question", closedAfter3s: true },
+  { heard: "after the question", closedAfter3s: false },
+])("a woken page replaces a silent socket early only when the hub never got its question: heard $heard", async ({ closedAfter3s }) => {
+  // An earlier test may have used up the one replacement on proof.
+  await pass(70_000);
+  const { socket: first, leave } = await openPage();
+  // A fresh connection whose quick ack is measured: the question is due in 2 s.
+  first.drop();
+  await pass(600);
+  const socket = latest();
+  socket.open();
+  const before = Date.now();
+  await pass(300);
+  fakeDocument.dispatchEvent(new Event("resume"));
+  heardAt = closedAfter3s ? before : Date.now() + 1;
+  await pass(3_500);
+  expect(questions).toBe(1);
+  expect(socket.closeRequest !== null).toBe(closedAfter3s);
+  if (!closedAfter3s) {
+    // The slow phone line delivers the answer after all: nothing reconnects.
+    socket.receive({ type: "subscribed", channel, cursor: 5, complete: true });
+    await pass(8_000);
+    expect(socket.closeRequest).toBeNull();
+  }
   leave();
 });
 

@@ -72,7 +72,7 @@ function subscribes(socket: TestSocket, channel: string): Array<{
 /** The hub answers the line check. */
 const hubAnswer = spyOn(globalThis, "fetch").mockImplementation(
   Object.assign(
-    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN })),
+    () => Promise.resolve(Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 60_000 })),
     { preconnect: () => undefined },
   ),
 );
@@ -206,7 +206,8 @@ it("resubscribes on resume and replaces a socket that stays silent", async () =>
     expect(socket.closeRequest).toBeNull();
     expect(hubAnswer).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1);
-    // The hub answers over HTTP, the socket stays silent one second more.
+    // The hub answers over HTTP that nothing of this connection reached it for
+    // a minute; the socket stays silent one second more.
     await settle();
     expect(hubAnswer).toHaveBeenCalledTimes(1);
     expect(socket.closeRequest).toBeNull();
