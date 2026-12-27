@@ -35,6 +35,8 @@ async function run() {
   let proxyMainThreadTicks = 0;
   let rendererRunQueueNs = 0;
   let proxyRunQueueNs = 0;
+  let releaseInitialHostStat;
+  let scanStarted = false;
   const diagnostics = [];
   const renderer = http.createServer((...[, res]) => {
     if (rendererReady) {
@@ -60,6 +62,7 @@ async function run() {
     "node:fs/promises": {
       async readdir(path) {
         assert.equal(path, "/proc");
+        scanStarted = true;
         return ["self", "1", "55"];
       },
       async readFile(path) {
@@ -104,6 +107,11 @@ async function run() {
           return `allocstall_normal ${allocStalls}\nallocstall_movable 0\n`;
         }
         assert.equal(path, "/proc/stat");
+        if (!releaseInitialHostStat) {
+          await new Promise((resolve) => {
+            releaseInitialHostStat = resolve;
+          });
+        }
         totalTicks += 100;
         stealTicks += cpuSteal ? 63 : 0;
         return `cpu  ${totalTicks - stealTicks} 0 0 0 0 0 0 ${stealTicks} 0 0\n`;
@@ -179,6 +187,14 @@ async function run() {
       process: { env: { DATABASE_URL: "postgres://fixture.invalid/db" } },
     },
   );
+  await Promise.resolve();
+  assert.ok(releaseInitialHostStat);
+  assert.equal(
+    scanStarted,
+    true,
+    "renderer baseline starts during host baseline",
+  );
+  releaseInitialHostStat();
   const url = `http://127.0.0.1:${companion.address().port}/_ha/ready`;
   const state = async (status, reason, detail) => {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API: the HA readiness companion, not a vibe endpoint

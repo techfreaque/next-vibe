@@ -412,6 +412,9 @@ async function databaseAnswers() {
 }
 async function sample() {
   const sampleStartedAt = performance.now();
+  // Read independent procfs counters together so that scheduler delays in
+  // one group do not postpone starting the other group.
+  const rendererBaseline = readRendererCpuTicks();
   const [before, pressureBefore] = await Promise.all([
     readHostCpu(),
     readHostPressure(),
@@ -440,17 +443,18 @@ async function sample() {
       pgDiag,
     };
   });
-  const rendererBefore = await readRendererCpuTicks();
+  const rendererBefore = await rendererBaseline;
   const rendererProbeStartedAt = new Date().toISOString();
   const probeStartedAt = performance.now();
   const app = await localAppAnswers();
   const probeMs = Math.round(performance.now() - probeStartedAt);
-  const after =
-    app.state === "unavailable" && before ? await readHostCpu() : undefined;
-  const rendererAfter =
-    app.state === "unavailable" && rendererBefore !== undefined
-      ? await readRendererCpuTicks()
-      : undefined;
+  const [after, rendererAfter] =
+    app.state === "unavailable"
+      ? await Promise.all([
+          before ? readHostCpu() : undefined,
+          rendererBefore ? readRendererCpuTicks() : undefined,
+        ])
+      : [];
   const sameRenderer =
     rendererBefore?.rendererPid === rendererAfter?.rendererPid;
   const sameProxy = rendererBefore?.proxyPid === rendererAfter?.proxyPid;
