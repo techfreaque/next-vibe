@@ -1,0 +1,15 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "Désabonner de la newsletter",
+  description: "Désabonnez une adresse sans envoyer de notification.",
+  failed: "Impossible de résilier cet abonnement.",
+  missing: "Abonnement introuvable.",
+  complete: "La vérification du désabonnement est terminée.",
+  subscriptionId: "Identifiant de l’abonnement",
+  dryRun: "Simulation",
+  dryRunHelp:
+    "Vérifiez le résultat du désabonnement sans modifier l’abonnement.",
+  wouldRemove: "Serait désabonné",
+  removed: "Désabonné",
+};

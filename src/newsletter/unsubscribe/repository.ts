@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq, ne, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -39,114 +39,27 @@ export class NewsletterUnsubscribeRepository {
     t: NewsletterUnsubscribeT,
   ): Promise<ResponseType<UnsubscribePostResponseOutput>> {
     try {
-      logger.debug("Starting newsletter unsubscription", {
+      const result = await NewsletterUnsubscribeRepository.suppress({
         email: data.email,
+        locale,
+        logger,
       });
-
-      // Update lead status to unsubscribed if lead exists
-      const leadsT = leadsScopedTranslation.scopedT(locale).t;
-      const leadUpdateResult =
-        await LeadsRepository.updateLeadStatusOnNewsletterUnsubscribe(
-          data.email,
-          logger,
-          leadsT,
+      if (result === "updated") {
+        const { sendConfirmationSms, sendAdminNotificationSms } =
+          await import("./sms");
+        sendConfirmationSms(data, user, locale, logger).catch(
+          (smsError: Error) =>
+            logger.debug("Confirmation SMS failed but continuing", {
+              smsError,
+            }),
         );
-      if (leadUpdateResult.success) {
-        logger.debug("Lead status update result", {
-          email: data.email,
-          leadFound: leadUpdateResult.data?.leadFound,
-        });
-      } else {
-        logger.error(
-          "Failed to update lead status during newsletter unsubscribe",
-          {
-            email: data.email,
-            errorType: leadUpdateResult.errorType,
-            message: leadUpdateResult.message,
-          },
+        sendAdminNotificationSms(data, user, locale, logger).catch(
+          (smsError: Error) =>
+            logger.debug("Admin SMS failed but continuing", { smsError }),
         );
       }
 
-      // Immediately exit every lifecycle journey for this contact
-      await LifecycleRepository.exitOnUnsubscribe(data.email, logger);
-
-      // Handle newsletter subscription
-      const [subscription] = await db
-        .select()
-        .from(newsletterSubscriptions)
-        .where(eq(newsletterSubscriptions.email, data.email))
-        .limit(1);
-
-      if (!subscription) {
-        // Create an opt-out record for users who haven't subscribed yet
-        logger.debug("Creating opt-out record for non-subscriber", {
-          email: data.email,
-        });
-
-        await db.insert(newsletterSubscriptions).values({
-          email: data.email,
-          status: NewsletterSubscriptionStatus.UNSUBSCRIBED,
-          marketingConsent: false,
-          subscriptionDate: new Date(),
-          unsubscribedDate: new Date(),
-          source: "opt-out",
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-
-        logger.debug("Created opt-out record for newsletter", {
-          email: data.email,
-        });
-
-        return success({
-          success: true,
-          message: t("response.success"),
-        });
-      }
-
-      if (subscription.status === NewsletterSubscriptionStatus.UNSUBSCRIBED) {
-        logger.debug("User already unsubscribed from newsletter", {
-          email: data.email,
-        });
-        return success({
-          success: true,
-          message: t("response.success"),
-        });
-      }
-
-      // Update existing subscription status
-      await db
-        .update(newsletterSubscriptions)
-        .set({
-          status: NewsletterSubscriptionStatus.UNSUBSCRIBED,
-          marketingConsent: false,
-          unsubscribedDate: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(newsletterSubscriptions.email, data.email));
-
-      logger.debug("Successfully unsubscribed from newsletter", {
-        email: data.email,
-        subscriptionId: subscription.id,
-      });
-
-      // Send SMS notifications after successful unsubscription (fire-and-forget)
-      const { sendConfirmationSms, sendAdminNotificationSms } =
-        await import("./sms");
-      sendConfirmationSms(data, user, locale, logger).catch((smsError: Error) =>
-        logger.debug("Confirmation SMS failed but continuing", {
-          smsError,
-        }),
-      );
-      sendAdminNotificationSms(data, user, locale, logger).catch(
-        (smsError: Error) =>
-          logger.debug("Admin SMS failed but continuing", { smsError }),
-      );
-
-      return success({
-        success: true,
-        message: t("response.success"),
-      });
+      return success({ success: true, message: t("response.success") });
     } catch (error) {
       const parsedError = parseError(error);
       logger.error("Newsletter unsubscription failed", {
@@ -159,5 +72,87 @@ export class NewsletterUnsubscribeRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /**
+   * Shared opt-out operation for public, one-click and admin routes.
+   * Admin callers scope the write to an existing subscription ID.
+   * Delivery belongs to the public caller, outside this operation.
+   */
+  static async suppress({
+    email,
+    locale,
+    logger,
+    subscriptionId,
+  }: {
+    email: string;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+    subscriptionId?: string;
+  }): Promise<"updated" | "unchanged"> {
+    const where = subscriptionId
+      ? and(
+          eq(newsletterSubscriptions.id, subscriptionId),
+          eq(newsletterSubscriptions.email, email),
+        )
+      : eq(newsletterSubscriptions.email, email);
+    const now = new Date();
+    const patch = {
+      status: NewsletterSubscriptionStatus.UNSUBSCRIBED,
+      marketingConsent: false,
+      unsubscribedDate: now,
+      updatedAt: now,
+    };
+    const mayChange = or(
+      ne(
+        newsletterSubscriptions.status,
+        NewsletterSubscriptionStatus.UNSUBSCRIBED,
+      ),
+      eq(newsletterSubscriptions.marketingConsent, true),
+    );
+    const [updated] = await db
+      .update(newsletterSubscriptions)
+      .set(patch)
+      .where(and(where, mayChange))
+      .returning({ id: newsletterSubscriptions.id });
+
+    if (!subscriptionId && !updated) {
+      await db
+        .insert(newsletterSubscriptions)
+        .values({
+          email,
+          status: NewsletterSubscriptionStatus.UNSUBSCRIBED,
+          marketingConsent: false,
+          subscriptionDate: now,
+          unsubscribedDate: now,
+          source: "opt-out",
+          createdAt: now,
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: newsletterSubscriptions.email,
+          set: patch,
+          setWhere: mayChange,
+        });
+    }
+
+    const leadsT = leadsScopedTranslation.scopedT(locale).t;
+    const leadResult =
+      await LeadsRepository.updateLeadStatusOnNewsletterUnsubscribe(
+        email,
+        logger,
+        leadsT,
+      );
+    if (!leadResult.success) {
+      logger.error(
+        "Failed to update lead status during newsletter unsubscribe",
+        {
+          errorType: leadResult.errorType,
+          message: leadResult.message,
+        },
+      );
+    }
+    await LifecycleRepository.exitOnUnsubscribe(email, logger);
+    return updated ? "updated" : "unchanged";
   }
 }
