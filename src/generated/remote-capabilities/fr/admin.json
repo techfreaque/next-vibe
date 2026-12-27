@@ -110924,25 +110924,31 @@
           "description": "Saisissez l’année civile au cours de laquelle commence l’exercice.",
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
+              "type": "optional",
+              "innerType": {
+                "def": {
                   "type": "number",
-                  "isFinite": true
+                  "coerce": true,
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
                 },
-                {},
-                {}
-              ]
+                "type": "number",
+                "isFinite": true
+              }
             },
-            "type": "number",
-            "isFinite": true
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -265253,7 +265259,7 @@
   {
     "toolName": "supplier-invoice-upload",
     "title": "Déposer une facture fournisseur",
-    "titleShort": "Déposer une facture",
+    "titleShort": "Importer une facture PDF",
     "description": "Déposez la facture PDF d'un fournisseur. Elle est lue, enregistrée en brouillon et rapprochée du paiement bancaire qui l'a réglée.",
     "fields": {
       "usage": {
@@ -629691,9 +629697,9 @@
   },
   {
     "toolName": "tax-calendar",
-    "title": "Calendrier des Obligations Fiscales",
-    "titleShort": "Calendrier Fiscal",
-    "description": "Échéances fiscales légales pilotées par le profil pays, recoupement avec les déclarations enregistrées et liens directs vers les brouillons.",
+    "title": "Échéances fiscales",
+    "titleShort": "Échéances fiscales",
+    "description": "Voyez ce qui est dû, à quelle date et où préparer chaque déclaration.",
     "fields": {
       "usage": {
         "request": "data",
@@ -772382,7 +772388,7 @@
     "toolName": "run_code",
     "title": "Exécuter du Python",
     "titleShort": "Python",
-    "description": "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Pas de shell, de sous-processus ni de threads. Aucune police système : avec Pillow, utilisez ImageFont.load_default(size=24). Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats incognito, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. Les attentes et sleep comptent dans les 5 minutes. Une exécution arrêtée ne renvoie rien : découpez un traitement qui risque de dépasser une limite en plusieurs appels qui enregistrent chacun un résultat intermédiaire sous /documents/. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu), une erreur Python revient dans error avec la trace (traceback). Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
+    "description": "Exécute Python 3 dans un bac à sable sur les fichiers Cortex de l'utilisateur. Sert à créer ou convertir des fichiers (Excel .xlsx, Word .docx, PDF, CSV, JSON, graphiques en PNG) et à nettoyer, filtrer, fusionner, trier ou résumer des données. Prêts à importer : pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Pas de shell, de sous-processus ni de threads. Aucune police système : avec Pillow, utilisez ImageFont.load_default(size=24). Pas de réseau ni de pip : téléchargez d'abord les données avec fetch-url (saveTo), puis lisez-les ici. Fichiers : le Cortex apparaît à ses chemins habituels. Chaque fichier texte sous /documents et /memories est présent. Les fichiers stockés (xlsx, pdf...) et les chemins /uploads/... et /gens/... sont chargés quand votre code les cite comme littéral de chaîne ou que vous les listez dans files (un dossier apporte ses fichiers). Enregistrez les résultats sous /documents/ (par ex. /documents/exports/report.xlsx) : les fichiers nouveaux ou modifiés y sont enregistrés dans le Cortex et renvoyés avec un lien de téléchargement. Tout ce qui est écrit ailleurs (répertoire de travail /work, /tmp) est supprimé. Créez d'abord un nouveau dossier : os.makedirs(\"/documents/exports\", exist_ok=True). Dans les chats incognito, le Cortex est désactivé : passez vos propres URL de fichiers dans files (elles apparaissent sous /inputs/) et écrivez les résultats dans /outputs/. Chaque appel démarre un interpréteur neuf (aucun état entre les appels). Limites par exécution : 120 secondes CPU, 1,5 Go de mémoire, 5 minutes, 50 fichiers de sortie de 50 Mo maximum chacun. Les attentes et sleep comptent dans les 5 minutes. Une exécution arrêtée ne renvoie rien : découpez un traitement qui risque de dépasser une limite en plusieurs appels qui enregistrent chacun un résultat intermédiaire sous /documents/. stdout et stderr sont renvoyés (une sortie longue est coupée au milieu), une erreur Python revient dans error avec la trace (traceback). Liens de téléchargement : présente toujours chaque lien comme un lien markdown [nom du fichier](url), jamais entre accents graves ni dans un bloc de code. Le lien fonctionne dans le navigateur connecté de l'utilisateur (cookie), au clic ou dans un nouvel onglet ; il n'est pas prévu pour les outils fetch ni d'autres sessions.",
     "fields": {
       "usage": {
         "request": "data",

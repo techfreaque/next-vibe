@@ -17255,7 +17255,7 @@ const chunk1: EndpointMeta[] = [
     ui: { kind: "action", scope: "company" },
     uiHints: { companyInput: true },
     title: "Unggah tagihan pemasok",
-    titleShort: "Unggah tagihan",
+    titleShort: "Unggah PDF tagihan",
     description:
       "Unggah tagihan PDF dari pemasok. Tagihan dibaca, disimpan sebagai draf, dan dicocokkan dengan pembayaran bank yang melunasinya.",
     icon: "upload",
@@ -32764,6 +32764,11 @@ const chunk3: EndpointMeta[] = [
         savable: ["status"],
         presets: [
           {
+            id: "unpaid",
+            title: "unpaid",
+            request: { status: "enums.invoiceStatus.open" },
+          },
+          {
             id: "overdue",
             title: "widget.overdue",
             request: { status: "overdue" },
@@ -44568,10 +44573,10 @@ const chunk4: EndpointMeta[] = [
     admin: { role: "destination" },
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
-    title: "Kalender Kewajiban Pajak",
-    titleShort: "Kalender Pajak",
+    title: "Tenggat pajak",
+    titleShort: "Tenggat pajak",
     description:
-      "Jadwal tenggat pajak berdasarkan profil negara, pencocokan status pelaporan, dan tautan langsung ke layar draf.",
+      "Lihat apa yang harus dilaporkan, kapan tenggatnya, dan tempat menyiapkan laporannya.",
     icon: "calendar",
     category: "tax",
     subCategory: "Tax Reports",
@@ -56467,7 +56472,7 @@ const chunk5: EndpointMeta[] = [
     title: "Jalankan Python",
     titleShort: "Python",
     description:
-      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Tanpa shell, subproses, atau thread. Tidak ada font sistem: di Pillow gunakan ImageFont.load_default(size=24). Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. Menunggu dan sleep ikut dihitung dalam 5 menit. Run yang dihentikan tidak mengembalikan output: bagi pekerjaan yang bisa melewati batas ke beberapa panggilan yang masing-masing menyimpan hasil antara di /documents/. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
+      'Menjalankan Python 3 di sandbox pada file Cortex milik pengguna. Gunakan untuk membuat atau mengonversi file (Excel .xlsx, Word .docx, PDF, CSV, JSON, grafik sebagai PNG) dan untuk membersihkan, memfilter, menggabungkan, mengurutkan, atau meringkas data. Siap di-import: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Tanpa shell, subproses, atau thread. Tidak ada font sistem: di Pillow gunakan ImageFont.load_default(size=24). Tanpa jaringan dan tanpa pip: unduh data dulu dengan fetch-url (saveTo), lalu baca di sini. File: Cortex tersedia di path biasanya. Setiap file teks di /documents dan /memories sudah ada. File tersimpan (xlsx, pdf...) serta path /uploads/... dan /gens/... dimuat jika kode Anda menyebutnya sebagai string literal atau Anda mencantumkannya di files (folder ikut membawa file di dalamnya). Simpan hasil di /documents/ (misalnya /documents/exports/report.xlsx): file baru atau yang berubah di sana disimpan ke Cortex dan dikembalikan dengan tautan unduhan. Semua yang ditulis di tempat lain (direktori kerja /work, /tmp) dibuang. Buat folder baru terlebih dahulu: os.makedirs("/documents/exports", exist_ok=True). Di chat penyamaran, Cortex nonaktif: berikan URL file Anda sendiri di files (muncul di /inputs/) dan tulis hasil ke /outputs/. Setiap panggilan memakai interpreter baru (tidak ada state antar panggilan). Batas per run: 120 detik CPU, 1,5 GB memori, 5 menit, 50 file output masing-masing hingga 50 MB. Menunggu dan sleep ikut dihitung dalam 5 menit. Run yang dihentikan tidak mengembalikan output: bagi pekerjaan yang bisa melewati batas ke beberapa panggilan yang masing-masing menyimpan hasil antara di /documents/. stdout dan stderr dikembalikan (output panjang dipotong di bagian tengah), error Python dikembalikan sebagai error beserta traceback. Tautan unduhan: selalu tampilkan setiap tautan sebagai tautan markdown [nama file](url), jangan pernah dalam backtick atau blok kode. Tautan berfungsi di browser pengguna yang sudah masuk (cookie) saat diklik atau dibuka di tab baru; tidak ditujukan untuk alat fetch atau sesi lain.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",

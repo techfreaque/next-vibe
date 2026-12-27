@@ -17271,7 +17271,7 @@ const chunk1: EndpointMeta[] = [
     ui: { kind: "action", scope: "company" },
     uiHints: { companyInput: true },
     title: "Lieferantenrechnung hochladen",
-    titleShort: "Rechnung hochladen",
+    titleShort: "Rechnung als PDF hochladen",
     description:
       "Lade die PDF-Rechnung eines Lieferanten hoch. Sie wird ausgelesen, als Rechnungsentwurf gespeichert und der Bankzahlung zugeordnet, mit der sie bezahlt wurde.",
     icon: "upload",
@@ -32777,6 +32777,11 @@ const chunk3: EndpointMeta[] = [
         savable: ["status"],
         presets: [
           {
+            id: "unpaid",
+            title: "unpaid",
+            request: { status: "enums.invoiceStatus.open" },
+          },
+          {
             id: "overdue",
             title: "widget.overdue",
             request: { status: "overdue" },
@@ -44603,10 +44608,10 @@ const chunk4: EndpointMeta[] = [
     admin: { role: "destination" },
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
-    title: "Steuerterminkalender",
-    titleShort: "Steuerkalender",
+    title: "Steuertermine",
+    titleShort: "Steuertermine",
     description:
-      "Länderprofil-gesteuerte gesetzliche Steuerfristen, Abgleich mit eingereichten Meldungen und Direktlinks zu den Entwürfen.",
+      "Sehen Sie, was fällig ist, bis wann es einzureichen ist und wo Sie die Meldung vorbereiten können.",
     icon: "calendar",
     category: "tax",
     subCategory: "Tax Reports",
@@ -56515,7 +56520,7 @@ const chunk5: EndpointMeta[] = [
     title: "Python ausführen",
     titleShort: "Python",
     description:
-      'Führt Python 3 in einer Sandbox auf den Cortex-Dateien des Nutzers aus. Damit erstellst oder konvertierst du Dateien (Excel .xlsx, Word .docx, PDF, CSV, JSON, Diagramme als PNG) und bereinigst, filterst, verknüpfst, sortierst oder fasst Daten zusammen. Sofort importierbar: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Keine Shell, keine Unterprozesse, keine Threads. Es gibt keine Systemschriften: Nutze in Pillow ImageFont.load_default(size=24). Kein Netzwerk und kein pip: Lade Daten zuerst mit fetch-url (saveTo) herunter und lies sie dann hier ein. Dateien: Der Cortex liegt unter seinen gewohnten Pfaden. Jede Textdatei unter /documents und /memories ist vorhanden. Gespeicherte Dateien (xlsx, pdf...) sowie Pfade unter /uploads/... und /gens/... werden geladen, wenn dein Code sie als String-Literal nennt oder du sie in files angibst (ein Ordner bringt seine Dateien mit). Speichere Ergebnisse unter /documents/ (z. B. /documents/exports/report.xlsx): Neue oder geänderte Dateien dort landen im Cortex und kommen mit Download-Link zurück. Alles, was woanders geschrieben wird (Arbeitsverzeichnis /work, /tmp), wird verworfen. Neue Ordner zuerst anlegen: os.makedirs("/documents/exports", exist_ok=True). In Inkognito-Chats ist der Cortex aus: Übergib eigene Datei-URLs in files (sie erscheinen unter /inputs/) und schreibe Ergebnisse nach /outputs/. Jeder Aufruf startet einen frischen Interpreter (kein Zustand zwischen Aufrufen). Limits pro Lauf: 120 CPU-Sekunden, 1,5 GB Arbeitsspeicher, 5 Minuten, 50 Ausgabedateien mit je bis zu 50 MB. Warten und sleep zählen zu den 5 Minuten. Ein gestoppter Lauf liefert keine Ausgabe: Teile Arbeit, die eine Grenze sprengen könnte, auf mehrere Aufrufe auf, die je ein Zwischenergebnis unter /documents/ speichern. stdout und stderr kommen zurück (lange Ausgaben werden in der Mitte gekürzt), ein Python-Fehler kommt als error mit Traceback zurück. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.',
+      'Führt Python 3 in einer Sandbox auf den Cortex-Dateien des Nutzers aus. Damit erstellst oder konvertierst du Dateien (Excel .xlsx, Word .docx, PDF, CSV, JSON, Diagramme als PNG) und bereinigst, filterst, verknüpfst, sortierst oder fasst Daten zusammen. Sofort importierbar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Keine Shell, keine Unterprozesse, keine Threads. Es gibt keine Systemschriften: Nutze in Pillow ImageFont.load_default(size=24). Kein Netzwerk und kein pip: Lade Daten zuerst mit fetch-url (saveTo) herunter und lies sie dann hier ein. Dateien: Der Cortex liegt unter seinen gewohnten Pfaden. Jede Textdatei unter /documents und /memories ist vorhanden. Gespeicherte Dateien (xlsx, pdf...) sowie Pfade unter /uploads/... und /gens/... werden geladen, wenn dein Code sie als String-Literal nennt oder du sie in files angibst (ein Ordner bringt seine Dateien mit). Speichere Ergebnisse unter /documents/ (z. B. /documents/exports/report.xlsx): Neue oder geänderte Dateien dort landen im Cortex und kommen mit Download-Link zurück. Alles, was woanders geschrieben wird (Arbeitsverzeichnis /work, /tmp), wird verworfen. Neue Ordner zuerst anlegen: os.makedirs("/documents/exports", exist_ok=True). In Inkognito-Chats ist der Cortex aus: Übergib eigene Datei-URLs in files (sie erscheinen unter /inputs/) und schreibe Ergebnisse nach /outputs/. Jeder Aufruf startet einen frischen Interpreter (kein Zustand zwischen Aufrufen). Limits pro Lauf: 120 CPU-Sekunden, 1,5 GB Arbeitsspeicher, 5 Minuten, 50 Ausgabedateien mit je bis zu 50 MB. Warten und sleep zählen zu den 5 Minuten. Ein gestoppter Lauf liefert keine Ausgabe: Teile Arbeit, die eine Grenze sprengen könnte, auf mehrere Aufrufe auf, die je ein Zwischenergebnis unter /documents/ speichern. stdout und stderr kommen zurück (lange Ausgaben werden in der Mitte gekürzt), ein Python-Fehler kommt als error mit Traceback zurück. Download-Links: Zeige jeden Link immer als Markdown-Link [Dateiname](url), nie in Backticks oder im Codeblock. Ein Link funktioniert im angemeldeten Browser des Nutzers (Cookie-Login), per Klick oder im neuen Tab; für Fetch-Tools oder andere Sitzungen ist er nicht gedacht.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",

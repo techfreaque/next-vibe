@@ -17267,7 +17267,7 @@ const chunk1: EndpointMeta[] = [
     ui: { kind: "action", scope: "company" },
     uiHints: { companyInput: true },
     title: "Enviar fatura de fornecedor",
-    titleShort: "Enviar fatura",
+    titleShort: "Enviar conta em PDF",
     description:
       "Envie a fatura em PDF de um fornecedor. Ela é lida, salva como rascunho e ligada ao pagamento bancário que a quitou.",
     icon: "upload",
@@ -32813,6 +32813,11 @@ const chunk3: EndpointMeta[] = [
         savable: ["status"],
         presets: [
           {
+            id: "unpaid",
+            title: "unpaid",
+            request: { status: "enums.invoiceStatus.open" },
+          },
+          {
             id: "overdue",
             title: "widget.overdue",
             request: { status: "overdue" },
@@ -44636,10 +44641,10 @@ const chunk4: EndpointMeta[] = [
     admin: { role: "destination" },
     ui: { kind: "report", job: "close-month", scope: "company" },
     uiHints: { companyInput: true },
-    title: "Calendário de Obrigações Fiscais",
-    titleShort: "Calendário Fiscal",
+    title: "Prazos fiscais",
+    titleShort: "Prazos fiscais",
     description:
-      "Prazos fiscais legais guiados pelo perfil do país, verificação de declarações registradas e atalhos diretos para rascunhos.",
+      "Veja o que precisa ser entregue, até quando e onde preparar cada declaração.",
     icon: "calendar",
     category: "tax",
     subCategory: "Tax Reports",
@@ -56536,7 +56541,7 @@ const chunk5: EndpointMeta[] = [
     title: "Executar Python",
     titleShort: "Python",
     description:
-      'Executa Python 3 num sandbox sobre os arquivos do Cortex do usuário. Use para criar ou converter arquivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos em PNG) e para limpar, filtrar, juntar, ordenar ou resumir dados. Prontos para importar: pandas, numpy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Sem shell, subprocessos ou threads. Não há fontes do sistema: no Pillow, use ImageFont.load_default(size=24). Sem rede e sem pip: baixe os dados antes com fetch-url (saveTo) e depois leia aqui. Arquivos: o Cortex aparece nos caminhos de sempre. Todo arquivo de texto em /documents e /memories está lá. Arquivos armazenados (xlsx, pdf...) e caminhos /uploads/... e /gens/... são carregados quando o código os cita como literal de string ou quando você os lista em files (uma pasta traz os arquivos dela). Salve os resultados em /documents/ (ex.: /documents/exports/report.xlsx): arquivos novos ou alterados ali são salvos no Cortex e voltam com um link de download. Tudo o que for gravado em outro lugar (diretório de trabalho /work, /tmp) é descartado. Crie primeiro uma pasta nova: os.makedirs("/documents/exports", exist_ok=True). Em chats anônimos o Cortex fica desligado: passe as URLs dos seus arquivos em files (elas aparecem em /inputs/) e grave os resultados em /outputs/. Cada chamada usa um interpretador novo (nenhum estado entre chamadas). Limites por execução: 120 segundos de CPU, 1,5 GB de memória, 5 minutos, 50 arquivos de saída de até 50 MB cada. Esperas e sleep contam para os 5 minutos. Uma execução interrompida não devolve saída: divida trabalhos que possam passar de um limite em várias chamadas que salvem cada uma um resultado intermediário em /documents/. stdout e stderr são devolvidos (saída longa é cortada no meio), um erro de Python volta como error com o traceback. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.',
+      'Executa Python 3 num sandbox sobre os arquivos do Cortex do usuário. Use para criar ou converter arquivos (Excel .xlsx, Word .docx, PDF, CSV, JSON, gráficos em PNG) e para limpar, filtrar, juntar, ordenar ou resumir dados. Prontos para importar: pandas, numpy, scipy, openpyxl, xlsxwriter, python-docx (import docx), pypdf, matplotlib, lxml, pillow. Sem shell, subprocessos ou threads. Não há fontes do sistema: no Pillow, use ImageFont.load_default(size=24). Sem rede e sem pip: baixe os dados antes com fetch-url (saveTo) e depois leia aqui. Arquivos: o Cortex aparece nos caminhos de sempre. Todo arquivo de texto em /documents e /memories está lá. Arquivos armazenados (xlsx, pdf...) e caminhos /uploads/... e /gens/... são carregados quando o código os cita como literal de string ou quando você os lista em files (uma pasta traz os arquivos dela). Salve os resultados em /documents/ (ex.: /documents/exports/report.xlsx): arquivos novos ou alterados ali são salvos no Cortex e voltam com um link de download. Tudo o que for gravado em outro lugar (diretório de trabalho /work, /tmp) é descartado. Crie primeiro uma pasta nova: os.makedirs("/documents/exports", exist_ok=True). Em chats anônimos o Cortex fica desligado: passe as URLs dos seus arquivos em files (elas aparecem em /inputs/) e grave os resultados em /outputs/. Cada chamada usa um interpretador novo (nenhum estado entre chamadas). Limites por execução: 120 segundos de CPU, 1,5 GB de memória, 5 minutos, 50 arquivos de saída de até 50 MB cada. Esperas e sleep contam para os 5 minutos. Uma execução interrompida não devolve saída: divida trabalhos que possam passar de um limite em várias chamadas que salvem cada uma um resultado intermediário em /documents/. stdout e stderr são devolvidos (saída longa é cortada no meio), um erro de Python volta como error com o traceback. Links de download: mostre sempre cada um como link markdown [nome do arquivo](url), nunca entre crases nem em bloco de código. O link funciona no navegador com a sessão do usuário (cookie), ao clicar ou numa nova aba; não serve para ferramentas fetch nem outras sessões.',
     icon: "code",
     category: "ai",
     subCategory: "Tools",
