@@ -55227,10 +55227,8 @@ const chunk5: EndpointMeta[] = [
         default: {
           inputMediaUrl:
             "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/photo.png",
-          aspectRatio: "9:16",
+          aspectRatio: "1:1",
           fit: "crop",
-          targetWidth: 1080,
-          targetHeight: 1920,
         },
         box: {
           inputMediaUrl:
@@ -55245,9 +55243,9 @@ const chunk5: EndpointMeta[] = [
       responses: {
         default: {
           imageUrl:
-            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.png",
-          width: 1080,
-          height: 1920,
+            "/api/en-GLOBAL/vibe/agent/chat/threads/files/7d3c1e6a-1b2f-4c55-9a0e-2f4b8c1d9e70/cropped-image.webp",
+          width: 1536,
+          height: 1536,
           sourceWidth: 1536,
           sourceHeight: 2048,
         },
