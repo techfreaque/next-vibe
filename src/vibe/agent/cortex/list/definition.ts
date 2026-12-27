@@ -23,9 +23,13 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
 import { coverageSchema } from "../_shared/coverage-schema";
-import { CORTEX_LIST_ALIAS, resolveCortexIcon } from "../constants";
+import { shownPath } from "../_shared/roots";
+import {
+  CORTEX_COLLECTION,
+  CORTEX_LIST_ALIAS,
+  resolveCortexIcon,
+} from "../constants";
 import { CortexProtectionModeDB } from "../enum";
 import { scopedTranslation } from "./i18n";
 
@@ -37,6 +41,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "cortex", "list"],
+  options: { accountCollection: CORTEX_COLLECTION },
   aliases: [CORTEX_LIST_ALIAS] as const,
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   defaultAiPinned: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
@@ -83,6 +88,7 @@ const { GET } = createEndpoint({
         description: "get.fields.path.description" as const,
         columns: 12,
         schema: z.string().optional().default("/"),
+        includeInCacheKey: true,
       }),
 
       // === RESPONSE ===

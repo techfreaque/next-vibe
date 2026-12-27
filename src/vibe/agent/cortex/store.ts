@@ -21,8 +21,8 @@ import {
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
-  ErrorResponseTypes,
   type ErrorResponseType,
+  ErrorResponseTypes,
   fail,
   type ResponseType,
   success,
@@ -34,6 +34,7 @@ import {
   markHttpRefusalReported,
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import type { SkillProtectedPathRule } from "../skills/db";
@@ -48,6 +49,7 @@ import {
   type CortexViewTypeValue,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { publishCortexListChange } from "./list-invalidation";
 import {
   getVirtualTemplateEntries,
   normalizePath,
@@ -493,6 +495,12 @@ const TOMBSTONE = {
 } as const;
 
 export class CortexStore {
+  private changed = false;
+
+  hasChanges(): boolean {
+    return this.changed;
+  }
+
   constructor(
     private readonly tx: CortexTransaction,
     private readonly caller: CortexCaller,
@@ -702,6 +710,7 @@ export class CortexStore {
     if (kept !== null) {
       await pruneVersions(this.tx, eq(cortexNodeRevisions.nodeId, saved.id));
     }
+    this.changed = true;
     return success({
       id: saved.id,
       path,
@@ -737,6 +746,7 @@ export class CortexStore {
         .update(cortexNodes)
         .set({ viewType, updatedAt: new Date() })
         .where(eq(cortexNodes.id, existing.id));
+      this.changed = true;
       return success({ created: false });
     }
     if (createParents) {
@@ -763,6 +773,7 @@ export class CortexStore {
           updatedAt: new Date(),
         },
       });
+    this.changed = true;
     return success({ created: true });
   }
 
@@ -812,6 +823,7 @@ export class CortexStore {
       .where(doomed)
       .returning({ id: cortexNodes.id });
     const hidden = await this.hideTemplates(templates);
+    this.changed ||= deleted.length + hidden > 0;
     return success({ nodesDeleted: deleted.length + hidden });
   }
 
@@ -925,6 +937,7 @@ export class CortexStore {
       .returning({ id: cortexNodes.id });
     // The templates now live at the destination: hide them at the source.
     await this.hideTemplates(templates);
+    this.changed ||= rows.length > 0;
     return success({ nodesAffected: rows.length });
   }
 
@@ -997,6 +1010,7 @@ export class CortexStore {
         operation: CortexRevisionOperation.PROTECT,
         protectionMode: mode,
       });
+      this.changed = true;
     }
     return success({ protectionMode: mode });
   }
@@ -1041,9 +1055,18 @@ export class CortexStore {
    * stands.
    */
   async separately<T>(change: (store: CortexStore) => Promise<T>): Promise<T> {
-    return await this.tx.transaction((tx) =>
-      change(new CortexStore(tx, this.caller, this.rules, this.changeSetId)),
-    );
+    const { result, changed } = await this.tx.transaction(async (tx) => {
+      const store = new CortexStore(
+        tx,
+        this.caller,
+        this.rules,
+        this.changeSetId,
+      );
+      const savepointResult = await change(store);
+      return { result: savepointResult, changed: store.hasChanges() };
+    });
+    this.changed ||= changed;
+    return result;
   }
 
   /** Read sync candidates while holding this user's Cortex write lock. */
@@ -1093,6 +1116,7 @@ export class CortexStore {
       .update(cortexNodes)
       .set(this.syncedValues(remote))
       .where(this.ownNode(localId));
+    this.changed = true;
     if (
       remote.nodeType === CortexNodeType.FILE &&
       (moved || before !== remote.content)
@@ -1138,6 +1162,7 @@ export class CortexStore {
           content: cortexNodes.content,
         });
       const files = rows.filter((row) => row.nodeType === CortexNodeType.FILE);
+      this.changed ||= rows.length > 0;
       if (files.length > 0) {
         await this.tx.insert(cortexNodeRevisions).values(
           files.map((file) => ({
@@ -1192,6 +1217,7 @@ export class CortexStore {
       .update(cortexNodes)
       .set({ ...TOMBSTONE, updatedAt: deletedAt })
       .where(this.ownNode(localId));
+    this.changed = true;
     return success({ deleted: true });
   }
 
@@ -1225,23 +1251,34 @@ export async function commitCortex<T>(
   change: (store: CortexStore) => Promise<T>,
   within?: CortexTransaction,
 ): Promise<T> {
-  const run = async (tx: CortexTransaction): Promise<T> => {
+  const run = async (
+    tx: CortexTransaction,
+  ): Promise<{ result: T; changed: boolean }> => {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`cortex:${caller.userId}`}, 0))`,
     );
     await adoptVersions(tx, caller.userId);
     const changeSetId = crypto.randomUUID();
-    const result = await change(
-      new CortexStore(
-        tx,
-        caller,
-        await loadProtection(tx, caller),
-        changeSetId,
-      ),
+    const store = new CortexStore(
+      tx,
+      caller,
+      await loadProtection(tx, caller),
+      changeSetId,
     );
-    return result;
+    const result = await change(store);
+    return { result, changed: store.hasChanges() };
   };
-  return within ? run(within) : db.transaction(run);
+  if (within) {
+    return (await run(within)).result;
+  }
+  const { result, changed } = await db.transaction(run);
+  if (changed) {
+    publishCortexListChange(
+      caller.userId,
+      createEndpointLogger(false, caller.locale),
+    );
+  }
+  return result;
 }
 
 /**

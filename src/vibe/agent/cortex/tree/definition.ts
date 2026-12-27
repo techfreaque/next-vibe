@@ -19,9 +19,13 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { shownPath } from "../_shared/roots";
 import { coverageSchema } from "../_shared/coverage-schema";
-import { CORTEX_TREE_ALIAS, resolveCortexIcon } from "../constants";
+import { shownPath } from "../_shared/roots";
+import {
+  CORTEX_COLLECTION,
+  CORTEX_TREE_ALIAS,
+  resolveCortexIcon,
+} from "../constants";
 import { scopedTranslation } from "./i18n";
 
 const CortexTreeWidget = lazyWidget(() =>
@@ -32,6 +36,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "cortex", "tree"],
+  options: { accountCollection: CORTEX_COLLECTION },
   aliases: [CORTEX_TREE_ALIAS] as const,
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   defaultAiPinned: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
@@ -78,6 +83,7 @@ const { GET } = createEndpoint({
         description: "get.fields.path.description" as const,
         columns: 12,
         schema: z.string().optional().default("/"),
+        includeInCacheKey: true,
       }),
       depth: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -86,6 +92,7 @@ const { GET } = createEndpoint({
         description: "get.fields.depth.description" as const,
         columns: 6,
         schema: z.coerce.number().int().min(1).max(10).optional().default(5),
+        includeInCacheKey: true,
       }),
 
       // === RESPONSE ===

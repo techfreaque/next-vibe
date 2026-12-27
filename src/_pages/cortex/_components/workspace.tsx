@@ -38,6 +38,7 @@ import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   type JSX,
   useCallback,
@@ -79,6 +80,40 @@ interface CortexWorkspaceProps {
   initialFile: string | null;
   locale: CountryLanguage;
   user: JwtPayloadType;
+}
+
+function FolderSnapshot({
+  path,
+  user,
+  onSnapshot,
+}: {
+  path: string;
+  user: JwtPayloadType;
+  onSnapshot: (path: string, state: FolderState) => void;
+}): null {
+  const logger = useLogger();
+  const { read } = useEndpoint(
+    cortexListDefinitions,
+    { read: { initialState: { path } } },
+    logger,
+    user,
+  );
+  const { response } = read;
+  useEffect(() => {
+    if (response) {
+      onSnapshot(
+        path,
+        response.success
+          ? {
+              status: "ready",
+              entries: response.data.entries,
+              writable: response.data.writable,
+            }
+          : { status: "error", message: response.message },
+      );
+    }
+  }, [onSnapshot, path, response]);
+  return null;
 }
 
 /**
@@ -138,48 +173,25 @@ export function CortexWorkspace({
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const loadFolder = useCallback(
-    async (path: string): Promise<void> => {
-      setFolders((prev) => ({ ...prev, [path]: { status: "loading" } }));
-      const result = await apiClient.fetch(
-        cortexListDefinitions.GET,
-        logger,
-        user,
-        { path },
-        undefined,
-        locale,
-      );
-      setFolders((prev) => ({
-        ...prev,
-        [path]: result.success
-          ? {
-              status: "ready",
-              entries: result.data.entries,
-              writable: result.data.writable,
-            }
-          : { status: "error", message: result.message },
-      }));
+  const onFolderSnapshot = useCallback(
+    (path: string, state: FolderState): void => {
+      setFolders((prev) => ({ ...prev, [path]: state }));
     },
-    [logger, user, locale],
+    [],
   );
 
   // On mount: restore this browser tab's open files and folders (a reload
   // keeps the workspace), then load the root and every open folder.
   const restored = useRef(false);
   useEffect(() => {
-    if (restored.current) {
-      return;
-    }
-    restored.current = true;
-    const session = readWorkspaceSession(
-      getSessionItem(WORKSPACE_SESSION_KEY, logger),
-    );
-    void (async (): Promise<void> => {
-      await loadFolder(ROOT_PATH);
-      for (const path of session.expanded) {
-        void loadFolder(path);
+    queueMicrotask(() => {
+      if (restored.current) {
+        return;
       }
-      // Reopen once the tree is there, so the active file shows in it.
+      restored.current = true;
+      const session = readWorkspaceSession(
+        getSessionItem(WORKSPACE_SESSION_KEY, logger),
+      );
       setExpanded(
         Object.fromEntries(session.expanded.map((path) => [path, true])),
       );
@@ -190,8 +202,8 @@ export function CortexWorkspace({
         setTabs(paths.map((path) => ({ path, draft: undefined })));
         setActivePath(initialFile ?? session.active ?? paths[0] ?? null);
       }
-    })();
-  }, [initialFile, loadFolder, logger]);
+    });
+  }, [initialFile, logger]);
 
   const sessionValue = writeWorkspaceSession({
     tabs: tabs.map((tab) => tab.path),
@@ -207,19 +219,10 @@ export function CortexWorkspace({
   const toggleFolder = (path: string): void => {
     const willOpen = expanded[path] !== true;
     setExpanded((prev) => ({ ...prev, [path]: willOpen }));
-    const state = folders[path];
-    if (willOpen && (!state || state.status === "error")) {
-      void loadFolder(path);
-    }
   };
 
   const refreshTree = (): void => {
-    void loadFolder(ROOT_PATH);
-    for (const [path, isOpen] of Object.entries(expanded)) {
-      if (isOpen) {
-        void loadFolder(path);
-      }
-    }
+    void apiClient.refetchEndpointVariants(cortexListDefinitions.GET, logger);
   };
 
   const openFile = (path: string): void => {
@@ -328,9 +331,6 @@ export function CortexWorkspace({
       }
       return next;
     });
-    for (let i = 2; i <= parts.length; i += 1) {
-      void loadFolder(parts.slice(0, i).join("/"));
-    }
     openFile(path);
   };
 
@@ -514,7 +514,15 @@ export function CortexWorkspace({
               filter={filter.trim().toLowerCase()}
               onToggleFolder={toggleFolder}
               onOpenFile={openFile}
-              onRetry={(path) => void loadFolder(path)}
+              onRetry={(path) =>
+                void apiClient.refetchEndpoint(
+                  cortexListDefinitions.GET,
+                  logger,
+                  {
+                    requestData: { path },
+                  },
+                )
+              }
             />
           </Div>
         </>
@@ -546,6 +554,21 @@ export function CortexWorkspace({
 
   return (
     <Div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
+      <FolderSnapshot
+        path={ROOT_PATH}
+        user={user}
+        onSnapshot={onFolderSnapshot}
+      />
+      {Object.keys(expanded)
+        .filter((path) => path !== ROOT_PATH && expanded[path])
+        .map((path) => (
+          <FolderSnapshot
+            key={path}
+            path={path}
+            user={user}
+            onSnapshot={onFolderSnapshot}
+          />
+        ))}
       {/* Workspace bar */}
       <Div className="flex h-10 shrink-0 items-center gap-2 border-b bg-muted/30 px-2">
         <Button

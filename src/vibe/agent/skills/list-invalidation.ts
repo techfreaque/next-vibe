@@ -7,6 +7,7 @@ import {
   publishSharedCollectionChange,
 } from "next-vibe/realtime/core/account-collection-publisher";
 
+import { publishCortexListChange } from "../cortex/list-invalidation";
 import { SKILLS_COLLECTION } from "./constants";
 import type { customSkills } from "./db";
 import { SkillOwnershipType, SkillStatus } from "./enum";
@@ -29,6 +30,7 @@ export function publishSkillListChange(
   previous = skill,
 ): void {
   publishAccountCollectionChange(skill.userId, SKILLS_COLLECTION, logger);
+  publishCortexListChange(skill.userId, logger);
   if (isListed(skill) || isListed(previous)) {
     publishSharedCollectionChange(SharedCollection.SKILLS, logger);
   }

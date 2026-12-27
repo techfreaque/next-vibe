@@ -20,6 +20,7 @@ import {
   type NATIVE_WRITABLE_PREFIXES,
   type VIRTUAL_MOUNTS,
 } from "../_shared/roots";
+import { publishCortexListChange } from "../list-invalidation";
 import type { CortexRevisionSourceValue } from "../revisions/enum";
 import type { SshWriteFailure } from "./ssh";
 
@@ -252,6 +253,9 @@ export async function resolveVirtualWrite(
         onSkillFailure?.(result.failure);
         return null;
       }
+      if (result) {
+        publishCortexListChange(ctx.userId, ctx.logger);
+      }
       return result;
     }
     case "/ssh": {
@@ -265,6 +269,7 @@ export async function resolveVirtualWrite(
         onSshFailure?.(result.failure);
         return null;
       }
+      publishCortexListChange(ctx.userId, ctx.logger);
       return result;
     }
     default:
@@ -276,6 +281,18 @@ export async function resolveVirtualWrite(
  * Resolve a virtual path delete - delegates to mount-specific handler
  */
 export async function resolveVirtualDelete(
+  ctx: MountWriteContext,
+  path: string,
+  mountPrefix: string,
+): Promise<VirtualDeleteResult | ErrorResponseType | null> {
+  const result = await deleteFromMount(ctx, path, mountPrefix);
+  if (result && "deleted" in result && result.deleted) {
+    publishCortexListChange(ctx.userId, ctx.logger);
+  }
+  return result;
+}
+
+async function deleteFromMount(
   ctx: MountWriteContext,
   path: string,
   mountPrefix: string,
@@ -301,6 +318,19 @@ export async function resolveVirtualDelete(
  * Resolve a virtual path move - delegates to mount-specific handler
  */
 export async function resolveVirtualMove(
+  ctx: MountWriteContext,
+  fromPath: string,
+  toPath: string,
+  mountPrefix: string,
+): Promise<VirtualMoveResult | ErrorResponseType | null> {
+  const result = await moveInMount(ctx, fromPath, toPath, mountPrefix);
+  if (result && "from" in result) {
+    publishCortexListChange(ctx.userId, ctx.logger);
+  }
+  return result;
+}
+
+async function moveInMount(
   ctx: MountWriteContext,
   fromPath: string,
   toPath: string,

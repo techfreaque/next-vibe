@@ -3,6 +3,7 @@ import "server-only";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { publishAccountCollectionChange } from "next-vibe/realtime/core/account-collection-publisher";
 
+import { publishCortexListChange } from "../../cortex/list-invalidation";
 import { FAVORITES_COLLECTION } from "./constants";
 
 export function publishFavoritesListChange(
@@ -10,4 +11,5 @@ export function publishFavoritesListChange(
   logger: EndpointLogger,
 ): void {
   publishAccountCollectionChange(userId, FAVORITES_COLLECTION, logger);
+  publishCortexListChange(userId, logger);
 }

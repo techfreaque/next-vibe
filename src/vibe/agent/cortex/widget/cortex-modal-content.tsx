@@ -66,6 +66,7 @@ export function CortexModalContent({
         platform={platform}
         endpointOptions={{
           read: {
+            initialState: { path: "/" },
             queryOptions: {
               staleTime: 0,
               refetchOnWindowFocus: false,

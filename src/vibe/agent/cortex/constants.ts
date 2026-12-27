@@ -1,4 +1,5 @@
 export const CORTEX_MAX_PATH_LENGTH = 1024;
+export const CORTEX_COLLECTION = "cortex";
 
 /**
  * Cortex Tool Aliases
