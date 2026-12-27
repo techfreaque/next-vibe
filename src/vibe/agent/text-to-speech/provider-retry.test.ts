@@ -250,15 +250,21 @@ describe("TTS provider transient retry", () => {
         providerEdgeRay: "fixture-FRA",
         status: 503,
       }),
-      {
+      expect.objectContaining({
         recovered: true,
         retryAttempts: 3,
+        occurrenceEvidence: expect.objectContaining({
+          providerRequestId: "tts-fixture-503",
+          retryRequestId: "tts-fixture-200",
+          retryStatus: 200,
+          recovered: true,
+        }),
         retryResponse: {
           status: 200,
           providerRequestId: "tts-fixture-200",
           providerEdgeRay: "fixture-LHR",
         },
-      },
+      }),
     );
   });
 
@@ -293,15 +299,20 @@ describe("TTS provider transient retry", () => {
     expect(error).toHaveBeenCalledWith(
       "[TTS] Upstream provider transient error, retrying",
       expect.objectContaining({ provider: "NanoGPT", status: 503 }),
-      {
+      expect.objectContaining({
         recovered: false,
         retryAttempts: 3,
+        occurrenceEvidence: expect.objectContaining({
+          status: 503,
+          retryStatus: 503,
+          recovered: false,
+        }),
         retryResponse: {
           status: 503,
           providerRequestId: null,
           providerEdgeRay: null,
         },
-      },
+      }),
     );
   });
 

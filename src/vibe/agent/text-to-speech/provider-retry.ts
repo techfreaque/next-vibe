@@ -397,7 +397,10 @@ export async function fetchTtsWithRetry(
     ((ms: number, response?: Response): Promise<void> =>
       pollDelay(ms, response, signal ?? undefined));
   const startedAt = now();
-  const failures: { message: string; evidence: LoggerMetadata }[] = [];
+  const failures: {
+    message: string;
+    evidence: Record<string, LoggerMetadata>;
+  }[] = [];
 
   function finish(result: TtsRetryFetchResult): TtsRetryFetchResult {
     const recovered = result.ok && result.response.ok;
@@ -417,6 +420,25 @@ export async function fetchTtsWithRetry(
         recovered,
         retryAttempts: result.attempts,
         retryResponse,
+        occurrenceEvidence: {
+          provider: evidence.provider,
+          attempt: evidence.attempt,
+          status: evidence.status,
+          providerRequestId: evidence.providerRequestId,
+          providerEdgeRay: evidence.providerEdgeRay,
+          providerFailureClass: evidence.providerFailureClass,
+          providerErrorCode: evidence.providerErrorCode,
+          errorCode: evidence.errorCode,
+          causeCode: evidence.causeCode,
+          retryAfterMs: evidence.retryAfterMs,
+          retryDelayMs: evidence.retryDelayMs,
+          elapsedMs: evidence.elapsedMs,
+          recovered,
+          retryAttempts: result.attempts,
+          retryStatus: retryResponse?.status ?? null,
+          retryRequestId: retryResponse?.providerRequestId ?? null,
+          retryEdgeRay: retryResponse?.providerEdgeRay ?? null,
+        },
       });
     }
     return result;
