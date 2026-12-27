@@ -192,14 +192,25 @@ function emptyHeld(): Record<HeldReasonValue, number> {
   };
 }
 
-export async function planContacts(opts: {
+interface ContactPlanOptions {
   mode: "auto" | "backfill";
   now: Date;
   settings: SettingsValues;
   onlyEmails?: readonly string[];
   signupOnly?: boolean;
   checkDomain?: CheckLifecycleDomain;
-}): Promise<ContactPlan> {
+}
+
+export async function planContacts(
+  opts: ContactPlanOptions,
+): Promise<ContactPlan> {
+  return buildContactPlan(opts, false);
+}
+
+async function buildContactPlan(
+  opts: ContactPlanOptions,
+  enrollmentOnly: boolean,
+): Promise<ContactPlan> {
   const signupWindowStart = new Date(
     opts.now.getTime() - SIGNUP_ENROLL_WINDOW_MS,
   );
@@ -208,10 +219,6 @@ export async function planContacts(opts: {
     : await listCandidateEmails(
         opts.signupOnly ? signupWindowStart : undefined,
       );
-  const snapshots = await loadSnapshots(emails);
-
-  const blocked = await loadAutomatedMailSuppression(emails);
-
   const existingRows =
     emails.length === 0 ? [] : await selectEnrollmentsByEmails(emails);
   const journeysByEmail = new Map<string, Set<string>>();
@@ -224,6 +231,21 @@ export async function planContacts(opts: {
       activeEmails.add(row.email);
     }
   }
+
+  // Scheduled enrollment needs only contacts that can receive a new row.
+  // Reports still classify every contact so their eligibility counts are complete.
+  const candidatesToLoad = enrollmentOnly
+    ? emails.filter((address) => {
+        const email = normalizeEmail(address);
+        return (
+          !activeEmails.has(email) &&
+          (!opts.signupOnly ||
+            !journeysByEmail.get(email)?.has(LifecycleJourney.UNPAID_SIGNUP))
+        );
+      })
+    : emails;
+  const snapshots = await loadSnapshots(candidatesToLoad);
+  const blocked = await loadAutomatedMailSuppression(candidatesToLoad);
 
   const perJourney = new Map<typeof LifecycleJourneyValue, JourneyPlanCount>(
     LifecycleJourneyDB.map((journey) => [
@@ -425,7 +447,7 @@ export async function enrollNew(opts: {
   signupOnly?: boolean;
   checkDomain?: CheckLifecycleDomain;
 }): Promise<number> {
-  const plan = await planContacts({ ...opts, mode: "auto" });
+  const plan = await buildContactPlan({ ...opts, mode: "auto" }, true);
   const enrolled = await enrollPlanned(
     plan.toEnroll,
     ({ item }) => {
