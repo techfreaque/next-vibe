@@ -72,7 +72,6 @@ import { ChatSettingsRepositoryClient } from "../../../../settings/repository-cl
 import messagesDefinition from "../definition";
 import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
-import { useAwaitAnswer } from "../hooks/use-await-answer";
 import { useBranchManagement } from "../hooks/use-branch-management";
 import { useCollapseState } from "../hooks/use-collapse-state";
 import { useIncognitoReplayRecovery } from "../hooks/use-incognito-replay-recovery";
