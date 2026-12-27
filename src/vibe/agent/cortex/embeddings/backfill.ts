@@ -6,8 +6,12 @@ import "server-only";
  * Step 2: Find all cortex_nodes with NULL embeddings and generate them in batches.
  * Rate-limited to avoid API throttling.
  */
-import { and, asc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
-import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import { and, asc, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  DefaultFolderId,
+  makeHeadlessContext,
+} from "next-vibe/core/execution-context";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import {
   db,
   getLongRunningDb,
@@ -102,27 +106,41 @@ async function getAllUserIds(): Promise<string[]> {
 }
 
 /**
- * Materialize all virtual mount content for a user into cortexNodes rows.
- * This is a prerequisite for embedding: nodes must exist before they can be embedded.
- * Uses upsertVirtualNode (no embedding API call) - embedding backfill picks them up next.
- * Returns count of nodes upserted.
+ * Add the search rows that are missing for what a user's live mounts list. A
+ * row that is there stays as it is: whatever changes its source writes it.
+ * Uses upsertVirtualNode (no embedding API call) - embedding backfill picks
+ * them up next. Returns the number of rows added.
  */
-async function materializeVirtualMounts(userId: string): Promise<number> {
+export async function materializeVirtualMounts(
+  userId: string,
+): Promise<number> {
   const { upsertVirtualNode } = await import("./sync-virtual");
   const { resolveVirtualRead } = await import("../mounts/resolver");
   const { indexLiveRoot } = await import("../workspace-index");
   const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
-  let upserted = 0;
+  const present = new Set(
+    (
+      await db
+        .select({ path: cortexNodes.path })
+        .from(cortexNodes)
+        .where(eq(cortexNodes.userId, userId))
+    ).map((row) => row.path),
+  );
+  let added = 0;
+  const add = async (path: string, content: string): Promise<void> => {
+    await upsertVirtualNode(userId, path, content);
+    present.add(path);
+    added++;
+  };
 
   // --- Threads (thin references - title + tags + preview only) ---
   {
     const { chatThreads } = await import("../../chat/db");
-    const { desc } = await import("drizzle-orm");
     const { threadFileName } = await import("../mounts/threads");
     const { buildThinThreadContent } =
       await import("../../ai-stream/repository/core/message-db-writer");
 
-    const recentThreads = await db
+    const threads = await db
       .select({
         id: chatThreads.id,
         userId: chatThreads.userId,
@@ -132,18 +150,19 @@ async function materializeVirtualMounts(userId: string): Promise<number> {
         description: chatThreads.description,
       })
       .from(chatThreads)
-      .where(eq(chatThreads.userId, userId))
-      .orderBy(desc(chatThreads.updatedAt))
-      .limit(200);
+      .where(
+        and(
+          eq(chatThreads.userId, userId),
+          // Incognito chats leave no searchable trace.
+          ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
+        ),
+      );
 
-    for (const thread of recentThreads) {
-      const content = buildThinThreadContent(thread);
-      await upsertVirtualNode(
-        userId,
-        `/threads/${thread.rootFolderId}/${threadFileName(thread)}`,
-        content,
-      ).catch(() => undefined);
-      upserted++;
+    for (const thread of threads) {
+      const path = `/threads/${thread.rootFolderId}/${threadFileName(thread)}`;
+      if (!present.has(path)) {
+        await add(path, buildThinThreadContent(thread));
+      }
     }
   }
 
@@ -157,7 +176,12 @@ async function materializeVirtualMounts(userId: string): Promise<number> {
   ] as const) {
     const { entries } = await indexLiveRoot(userId, root);
     for (const entry of entries) {
-      if (entry.nodeType !== "file") {
+      // A task or skill is listed without the .md its row can have.
+      if (
+        entry.nodeType !== "file" ||
+        present.has(entry.path) ||
+        present.has(`${entry.path}.md`)
+      ) {
         continue;
       }
       const result = await resolveVirtualRead(
@@ -166,17 +190,14 @@ async function materializeVirtualMounts(userId: string): Promise<number> {
         root,
         false,
         defaultLocale,
-      ).catch(() => null);
+      );
       if (result?.content) {
-        await upsertVirtualNode(userId, entry.path, result.content).catch(
-          () => undefined,
-        );
-        upserted++;
+        await add(entry.path, result.content);
       }
     }
   }
 
-  return upserted;
+  return added;
 }
 
 /**
@@ -214,21 +235,30 @@ async function reclaimVirtualMountContent(): Promise<number> {
  * Step 1 of backfill - populates cortexNodes rows without embeddings.
  * Fast: only DB reads + upserts, no embedding API calls.
  */
-export async function materializeAllVirtualMounts(): Promise<number> {
-  // One-time idempotent reclaim of any content duplicated onto virtual index
-  // rows by older materialization runs (cortex = index, source owns content).
-  const reclaimed = await reclaimVirtualMountContent().catch(() => 0);
+export async function materializeAllVirtualMounts(
+  logger: EndpointLogger,
+): Promise<number> {
+  // Idempotent reclaim of content duplicated onto virtual index rows by older
+  // materialization runs (cortex = index, source owns content).
+  const reclaimed = await reclaimVirtualMountContent();
   if (reclaimed > 0) {
-    process.stdout.write(
-      `[cortex-backfill] Reclaimed content from ${reclaimed} virtual index rows\n`,
-    );
+    logger.info("Cortex search rows held copied text, removed", { reclaimed });
   }
 
   const userIds = await getAllUserIds();
   let total = 0;
   for (const userId of userIds) {
-    const count = await materializeVirtualMounts(userId).catch(() => 0);
-    total += count;
+    if (isDatabaseClosing()) {
+      break;
+    }
+    try {
+      total += await materializeVirtualMounts(userId);
+    } catch (error) {
+      logger.error("Cortex search rows of an account could not be added", {
+        userId,
+        ...databaseFailureDiagnostics(parseError(error)),
+      });
+    }
   }
   return total;
 }

@@ -25,12 +25,7 @@ export const translations: typeof enTranslations = {
       label: "Rozpocznij",
       loadingText: "Przetwarzanie...",
     },
-    response: {
-      materialized: { text: "Zmaterializowane" },
-      processed: { text: "Osadzone" },
-      failed: { text: "Nieudane" },
-      skipped: { text: "Pominięte" },
-    },
+    response: { started: "Działa w tle. Wynik znajdziesz potem w logu serwera." },
     errors: {
       validation: {
         title: "Błędne dane",

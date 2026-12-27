@@ -4,43 +4,44 @@ import { DrizzleQueryError } from "drizzle-orm";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { success } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { trackPendingDbWork } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { isCliPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import type { CortexBackfillResponseOutput } from "./definition";
 
-export const CortexBackfillRepository = {
-  async backfill(
-    data: { force?: boolean | null },
-    logger: EndpointLogger,
-  ): Promise<ResponseType<CortexBackfillResponseOutput>> {
+async function run(force: boolean, logger: EndpointLogger): Promise<void> {
+  try {
     const { materializeAllVirtualMounts, backfillEmbeddings } =
       await import("../backfill");
+    const added = await materializeAllVirtualMounts(logger);
+    logger.info("Missing Cortex search rows added", { added });
+    const result = await backfillEmbeddings(logger, force);
+    logger.info("Cortex embedding backfill completed", { ...result });
+  } catch (error) {
+    logger.error(
+      "Cortex embedding backfill failed",
+      error instanceof DrizzleQueryError
+        ? databaseFailureDiagnostics(error)
+        : parseError(error),
+    );
+  }
+}
 
-    // Step 1: Materialize virtual mounts synchronously - fast, just DB upserts
-    const materialized = await materializeAllVirtualMounts();
-    logger.info("Cortex virtual mounts materialized", { materialized });
-
-    // Step 2: Run embedding backfill in background - rate-limited, takes minutes
-    void backfillEmbeddings(logger, data.force ?? false)
-      .then((result) => {
-        logger.info("Cortex embedding backfill completed", result);
-        return result;
-      })
-      .catch((error) => {
-        logger.warn(
-          "[cortex] embedding backfill failed",
-          error instanceof DrizzleQueryError
-            ? databaseFailureDiagnostics(error)
-            : parseError(error),
-        );
-      });
-
-    return success({
-      materialized,
-      processed: 0,
-      failed: 0,
-      skipped: 0,
-    });
+export const CortexBackfillRepository = {
+  /** Reads every account and embeds at a limited rate: minutes, not a request. */
+  async backfill(
+    data: { force?: boolean | null },
+    platform: Platform,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<CortexBackfillResponseOutput>> {
+    const work = run(data.force ?? false, logger);
+    trackPendingDbWork(work);
+    if (isCliPlatform(platform)) {
+      // The process ends with the command and would take the work with it.
+      await work;
+    }
+    return success({ started: true });
   },
 };

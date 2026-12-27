@@ -27,12 +27,7 @@ export const translations: typeof enTranslations = {
       label: "Lancer",
       loadingText: "Traitement...",
     },
-    response: {
-      materialized: { text: "Matérialisés" },
-      processed: { text: "Indexés" },
-      failed: { text: "Échecs" },
-      skipped: { text: "Ignorés" },
-    },
+    response: { started: "En cours en arrière-plan. Le résultat s'affichera dans le journal du serveur." },
     errors: {
       validation: {
         title: "Saisie invalide",

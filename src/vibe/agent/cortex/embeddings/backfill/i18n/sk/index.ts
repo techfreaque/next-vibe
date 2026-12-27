@@ -26,12 +26,7 @@ export const translations: typeof enTranslations = {
       label: "Spustiť dopĺňanie",
       loadingText: "Spracúva sa…",
     },
-    response: {
-      materialized: { text: "Sprístupnené uzly" },
-      processed: { text: "Vektorizované uzly" },
-      failed: { text: "Zlyhalo" },
-      skipped: { text: "Preskočené" },
-    },
+    response: { started: "Beží na pozadí. Výsledok nájdete v logu servera." },
     errors: {
       validation: {
         title: "Neplatný vstup",

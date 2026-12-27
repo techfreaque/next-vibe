@@ -6,7 +6,6 @@
 "use client";
 
 import { useTranslation } from "next-vibe/core/i18n/core/client";
-import { Badge } from "next-vibe/ui/components/badge";
 import { Card, CardContent } from "next-vibe/ui/components/card";
 import { Div } from "next-vibe/ui/components/div";
 import { Cpu } from "next-vibe/ui/components/icons/Cpu";
@@ -57,21 +56,7 @@ export function CortexBackfillWidget(): React.JSX.Element {
               <Div className="rounded-full bg-violet-500/10 p-2">
                 <Cpu className="h-4 w-4 text-violet-500" />
               </Div>
-              <Div className="flex items-center gap-2">
-                <Badge variant="default">
-                  {value.processed} {t("post.response.processed.text")}
-                </Badge>
-                {value.failed > 0 && (
-                  <Badge variant="destructive">
-                    {value.failed} {t("post.response.failed.text")}
-                  </Badge>
-                )}
-                {value.skipped > 0 && (
-                  <Badge variant="secondary">
-                    {value.skipped} {t("post.response.skipped.text")}
-                  </Badge>
-                )}
-              </Div>
+              <Span className="text-sm">{t("post.response.started")}</Span>
             </Div>
           </CardContent>
         </Card>

@@ -70,25 +70,10 @@ const { POST } = createEndpoint({
       }),
 
       // === RESPONSE ===
-      materialized: responseField(scopedTranslation, {
+      started: responseField(scopedTranslation, {
         type: WidgetType.BADGE,
-        text: "post.response.materialized.text" as const,
-        schema: z.number(),
-      }),
-      processed: responseField(scopedTranslation, {
-        type: WidgetType.BADGE,
-        text: "post.response.processed.text" as const,
-        schema: z.number(),
-      }),
-      failed: responseField(scopedTranslation, {
-        type: WidgetType.BADGE,
-        text: "post.response.failed.text" as const,
-        schema: z.number(),
-      }),
-      skipped: responseField(scopedTranslation, {
-        type: WidgetType.BADGE,
-        text: "post.response.skipped.text" as const,
-        schema: z.number(),
+        text: "post.response.started" as const,
+        schema: z.boolean(),
       }),
     },
   }),
@@ -143,12 +128,7 @@ const { POST } = createEndpoint({
       force: { force: true },
     },
     responses: {
-      done: {
-        materialized: 150,
-        processed: 42,
-        failed: 1,
-        skipped: 3,
-      },
+      started: { started: true },
     },
   },
 });

@@ -11,6 +11,7 @@ const STORE = "src/vibe/agent/cortex/store.ts";
 const SEARCH_INDEX = [
   "src/vibe/agent/cortex/embeddings/auto-embed.ts",
   "src/vibe/agent/cortex/embeddings/backfill.ts",
+  "src/vibe/agent/cortex/embeddings/clean-up/repository.ts",
   "src/vibe/agent/cortex/embeddings/sync-virtual.ts",
 ];
 

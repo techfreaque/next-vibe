@@ -428,20 +428,6 @@ export class CronTasksRepository {
       await db.delete(cronTasks).where(eq(cronTasks.id, canonicalId));
       logger.info("Successfully deleted cron task", { id });
 
-      // Remove cortex_nodes entry for this task
-      if (userId) {
-        void (async (): Promise<void> => {
-          const { removeVirtualNode } =
-            await import("../../agent/cortex/embeddings/sync-virtual");
-          await removeVirtualNode(userId, `/tasks/${canonicalId}.md`);
-        })().catch((error: Error) => {
-          logger.error(
-            "Deleted cron task could not be removed from Cortex",
-            databaseFailureDiagnostics(error),
-          );
-        });
-      }
-
       // Emit task-removed to WS subscribers
       const { emitTaskList, emitTaskQueue } = createTaskEmitters(logger, user);
       const removedPayload = { tasks: [{ id: canonicalId }] };

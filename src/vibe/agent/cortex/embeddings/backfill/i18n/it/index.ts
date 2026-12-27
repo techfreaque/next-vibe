@@ -27,12 +27,7 @@ export const translations: typeof enTranslations = {
       label: "Avviare il backup",
       loadingText: "Elaborazione in corso…",
     },
-    response: {
-      materialized: { text: "Materiali" },
-      processed: { text: "Embedded" },
-      failed: { text: "Non riuscito" },
-      skipped: { text: "Asciugata" },
-    },
+    response: { started: "In corso in background. Il risultato finisce nel log del server." },
     errors: {
       validation: {
         title: "Bad Input",

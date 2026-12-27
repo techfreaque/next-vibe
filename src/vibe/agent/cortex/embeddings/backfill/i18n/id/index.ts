@@ -27,12 +27,7 @@ export const translations: typeof enTranslations = {
       label: "Mulai lengkapi embedding",
       loadingText: "Memproses…",
     },
-    response: {
-      materialized: { text: "Node yang disiapkan" },
-      processed: { text: "Node yang sudah diberi embedding" },
-      failed: { text: "Gagal" },
-      skipped: { text: "Dilewati" },
-    },
+    response: { started: "Berjalan di latar belakang. Hasilnya dicatat di log server." },
     errors: {
       validation: {
         title: "Masukan tidak valid",

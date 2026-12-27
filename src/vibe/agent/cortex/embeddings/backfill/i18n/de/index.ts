@@ -25,12 +25,7 @@ export const translations: typeof enTranslations = {
       label: "Starten",
       loadingText: "Läuft...",
     },
-    response: {
-      materialized: { text: "Materialisiert" },
-      processed: { text: "Eingebettet" },
-      failed: { text: "Fehlgeschlagen" },
-      skipped: { text: "Übersprungen" },
-    },
+    response: { started: "Läuft im Hintergrund. Das Ergebnis steht danach im Server-Log." },
     errors: {
       validation: {
         title: "Ungültige Eingabe",

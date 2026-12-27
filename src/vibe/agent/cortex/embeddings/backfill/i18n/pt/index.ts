@@ -27,12 +27,7 @@ export const translations: typeof enTranslations = {
       label: "Iniciar geração",
       loadingText: "Processando...",
     },
-    response: {
-      materialized: { text: "Materializados" },
-      processed: { text: "Com embeddings" },
-      failed: { text: "Com falha" },
-      skipped: { text: "Ignorados" },
-    },
+    response: { started: "Em execução em segundo plano. O resultado fica no log do servidor." },
     errors: {
       validation: {
         title: "Entrada inválida",

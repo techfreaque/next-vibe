@@ -8,7 +8,7 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, logger }) =>
-      CortexBackfillRepository.backfill(data, logger),
+    handler: ({ data, platform, logger }) =>
+      CortexBackfillRepository.backfill(data, platform, logger),
   },
 });

@@ -11,16 +11,13 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
  * /documents belong to the store (../store.ts), and /ssh and /favorites are
  * never indexed (live, volatile, sensitive).
  */
+import { and, eq, ne, type SQL, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
-import {
-  escapeLikePattern,
-  isEmbeddableMount,
-  parseFrontmatter,
-} from "../repository";
+import { isEmbeddableMount, parseFrontmatter } from "../repository";
 import { queueEmbedding } from "./auto-embed";
 import { computeEmbeddingHash } from "./service";
 
@@ -71,6 +68,7 @@ export async function syncVirtualNodeToEmbedding(
   if (!row) {
     return;
   }
+  await forgetEarlierNames(userId, path);
 
   // Skip embedding if content hash matches and embedding already exists
   if (row.contentHash === newHash && row.embedding !== null) {
@@ -117,6 +115,7 @@ export async function upsertVirtualNode(
       target: [cortexNodes.userId, cortexNodes.path],
       set: { content: null, size, frontmatter, updatedAt: now },
     });
+  await forgetEarlierNames(userId, path);
 }
 
 /**
@@ -135,8 +134,6 @@ export async function syncVirtualNodeWithCachedEmbedding(
   if (!isEmbeddableMount(path)) {
     return;
   }
-
-  const { eq, and } = await import("drizzle-orm");
 
   // Check if this node already has the correct embedding - skip if so
   const [existing] = await db
@@ -189,42 +186,34 @@ export async function removeVirtualNode(
   if (!isEmbeddableMount(path)) {
     return;
   }
-  const { and, eq } = await import("drizzle-orm");
   await db
     .delete(cortexNodes)
     .where(and(eq(cortexNodes.userId, userId), eq(cortexNodes.path, path)));
 }
 
 /**
- * Remove all materialized cortex_nodes index rows for a source entity, matching
- * by id substring in the path. Used when a source row (thread, upload, search,
- * gen) is deleted: the materialized path embeds the entity id
- * (e.g. /threads/<root>/<slug>-<id>.md, /uploads/<type>/<thread>/<id>-<name>),
- * and slugs derived from titles drift over time — so we match on the stable id,
- * never reconstruct the slug.
- *
- * Returns the number of index rows removed.
+ * The path of a chat or upload row holds the chat's title, so a renamed chat
+ * gets a new row. Its rows under earlier names go with that write.
  */
-export async function removeVirtualNodesByEntityId(
-  userId: string,
-  mountPrefix: string,
-  entityId: string,
-): Promise<number> {
-  if (!isEmbeddableMount(mountPrefix)) {
-    return 0;
+async function forgetEarlierNames(userId: string, path: string): Promise<void> {
+  if (!path.startsWith("/threads/") && !path.startsWith("/uploads/")) {
+    return;
   }
-  const { and, eq, sql } = await import("drizzle-orm");
-  // Escape LIKE wildcards in the mount prefix and id.
-  const safePrefix = escapeLikePattern(mountPrefix);
-  const safeId = escapeLikePattern(entityId);
-  const rows = await db
-    .delete(cortexNodes)
-    .where(
-      and(
-        eq(cortexNodes.userId, userId),
-        sql`${cortexNodes.path} LIKE ${`${safePrefix}/%${safeId}%`} ESCAPE ${"\\"}`,
-      ),
-    )
-    .returning({ id: cortexNodes.id });
-  return rows.length;
+  const root = path.slice(0, path.indexOf("/", 1));
+  await db.delete(cortexNodes).where(
+    and(
+      eq(cortexNodes.userId, userId),
+      ne(cortexNodes.path, path),
+      sql`cortex_source_key(${cortexNodes.path}) = cortex_source_key(${path})`,
+      sql`starts_with(${cortexNodes.path}, ${`${root}/`})`,
+      root === "/uploads"
+        ? sql`cortex_slug(${fileName(sql`${cortexNodes.path}`)}, 50) = cortex_slug(${fileName(sql`${path}::text`)}, 50)`
+        : undefined,
+    ),
+  );
+}
+
+/** The last part of a path, without `.md`. */
+export function fileName(path: SQL): SQL {
+  return sql`regexp_replace(${path}, '^.*/|\\.md$', '', 'g')`;
 }

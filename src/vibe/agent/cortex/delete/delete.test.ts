@@ -4,9 +4,7 @@
  * Proves the cortex DELETE endpoint behaves correctly against real state created
  * through the real WRITE / MKDIR endpoints and verified through the real READ /
  * LIST endpoints. DB pokes are used only to assert the tombstone semantics that
- * delete exists to produce (soft-delete: isDeleted=true + bumped updatedAt), and
- * to exercise the documented cross-instance cleanup primitive
- * removeVirtualNodesByEntityId().
+ * delete exists to produce (soft-delete: isDeleted=true + bumped updatedAt).
  *
  * Implementation facts asserted here (verified against ./delete/repository.ts):
  *   - Native /documents + /memories delete is a SOFT delete: it sets
@@ -36,8 +34,6 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { cortexNodes } from "../db";
-import { removeVirtualNodesByEntityId } from "../embeddings/sync-virtual";
-import { CortexNodeType } from "../enum";
 import listEndpoint from "../list/definition";
 import mkdirEndpoint from "../mkdir/definition";
 import readEndpoint from "../read/definition";
@@ -474,68 +470,6 @@ describe("Cortex DELETE — E2E", () => {
     TEST_TIMEOUT,
   );
 
-  // ── 7: cross-instance cleanup primitive ────────────────────────────────────
-  // removeVirtualNodesByEntityId() is the documented cleanup wired into thread /
-  // message delete. It hard-removes materialized index rows by id-substring match
-  // on the path. We insert a materialized /threads row directly (the materialized
-  // path embeds the entity id) and prove the helper removes exactly it.
-  it(
-    "removeVirtualNodesByEntityId hard-removes materialized rows by id-substring match",
-    async () => {
-      const entityId = `delete-test-entity-${Date.now()}`;
-      const matchingPath = `/threads/root-folder/some-slug-${entityId}.md`;
-      const unrelatedPath = `/threads/root-folder/keep-this-other.md`;
-
-      // Insert two materialized /threads index rows: one matches the id, one not.
-      await db
-        .insert(cortexNodes)
-        .values([
-          {
-            userId: user.id,
-            path: matchingPath,
-            nodeType: CortexNodeType.FILE,
-            content: null,
-            size: 0,
-          },
-          {
-            userId: user.id,
-            path: unrelatedPath,
-            nodeType: CortexNodeType.FILE,
-            content: null,
-            size: 0,
-          },
-        ])
-        .onConflictDoNothing();
-
-      try {
-        const removed = await removeVirtualNodesByEntityId(
-          user.id,
-          "/threads",
-          entityId,
-        );
-        expect(removed).toBe(1);
-
-        // Matching row gone (hard delete, not soft).
-        const gone = await fetchRow(user.id, matchingPath);
-        expect(gone).toBeNull();
-
-        // Unrelated row untouched.
-        const kept = await fetchRow(user.id, unrelatedPath);
-        expect(kept, "unrelated /threads row must survive").not.toBeNull();
-      } finally {
-        // Cleanup the /threads rows (outside the /documents prefix purge).
-        await db
-          .delete(cortexNodes)
-          .where(
-            and(
-              eq(cortexNodes.userId, user.id),
-              like(cortexNodes.path, `/threads/root-folder/%`),
-            ),
-          );
-      }
-    },
-    TEST_TIMEOUT,
-  );
   it(
     "describes what exists near a missing target without logging paths",
     async () => {

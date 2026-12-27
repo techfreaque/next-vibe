@@ -1,16 +1,6 @@
 /**
- * Cortex Embedding Backfill Endpoint — End-to-End Tests
- *
- * Drives the real BACKFILL endpoint via sendTestRequest. Backfill does two
- * things: (1) synchronously materializes all virtual mounts into cortex_nodes
- * (fast DB upserts) and returns immediately, and (2) kicks off the rate-limited
- * embedding generation in the background (fire-and-forget). The synchronous
- * response therefore reports the materialized count plus zeroed processed /
- * failed / skipped counters — the background job does not block the response.
- *
- * This means the endpoint is safe to drive live: it returns quickly and never
- * waits on the embedding API. We assert the numeric response shape and the
- * admin-only authorization contract.
+ * Who may start the backfill. What it adds is tested in search-rows.integration.test.ts;
+ * a full run reads every account of the database and pays for embeddings.
  */
 
 import "server-only";
@@ -23,7 +13,7 @@ import type {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import backfillEndpoint from "./backfill/definition";
 
@@ -41,59 +31,6 @@ describe("Cortex Embedding Backfill E2E", () => {
       roles: [UserPermissionRole.PUBLIC],
     };
   });
-
-  afterAll(() => {
-    // No persistent state to clean: backfill upserts virtual mounts (idempotent)
-    // and runs embeddings in the background.
-  });
-
-  it("runs backfill as admin and returns the numeric count shape", async () => {
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: backfillEndpoint.POST,
-      data: { force: false },
-      user,
-    });
-
-    expect(
-      res.success,
-      `backfill failed: ${res.success ? "" : res.message}`,
-    ).toBe(true);
-    if (!res.success) {
-      return;
-    }
-
-    // The synchronous response reports the materialized mount count and the
-    // zeroed background counters. Assert the shape, not exact magnitudes.
-    expect(typeof res.data.materialized).toBe("number");
-    expect(res.data.materialized).toBeGreaterThanOrEqual(0);
-    expect(res.data.processed).toBe(0);
-    expect(res.data.failed).toBe(0);
-    expect(res.data.skipped).toBe(0);
-  }, 60_000);
-
-  it("is idempotent — a second run still returns a valid count shape", async () => {
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: backfillEndpoint.POST,
-      data: { force: false },
-      user,
-    });
-
-    expect(
-      res.success,
-      `second backfill failed: ${res.success ? "" : res.message}`,
-    ).toBe(true);
-    if (!res.success) {
-      return;
-    }
-
-    expect(typeof res.data.materialized).toBe("number");
-    expect(res.data.materialized).toBeGreaterThanOrEqual(0);
-    expect(res.data.processed).toBe(0);
-    expect(res.data.failed).toBe(0);
-    expect(res.data.skipped).toBe(0);
-  }, 60_000);
 
   it("rejects a public (non-admin) caller", async () => {
     const res = await sendTestRequest({

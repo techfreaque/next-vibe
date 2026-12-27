@@ -1045,13 +1045,11 @@ export class FolderContentsRepository {
       });
     }
 
-    // Emit thread-deleted on the threads endpoint (sidebar root cache) and kick
-    // off cortex cleanup for each deleted remote thread.
+    // Emit thread-deleted on the threads endpoint (sidebar root cache) for
+    // each deleted remote thread.
     if (affectedThreads.length > 0) {
       const { default: threadsByIdDefinitions } =
         await import("../../threads/[threadId]/definition");
-      const { removeVirtualNodesByEntityId } =
-        await import("../../../cortex/embeddings/sync-virtual");
       for (const thread of affectedThreads) {
         if (thread.rootFolderId) {
           createEndpointEmitter(threadsByIdDefinitions.DELETE, logger, user, {
@@ -1060,18 +1058,6 @@ export class FolderContentsRepository {
           })("thread-deleted", {
             requestData: { rootFolderId: thread.rootFolderId },
           });
-        }
-        if (thread.userId) {
-          void removeVirtualNodesByEntityId(
-            thread.userId,
-            "/threads",
-            thread.id,
-          ).catch((err: Error) =>
-            logger.warn("[applyRemoteFolderDeleted] cortex cleanup failed", {
-              threadId: thread.id,
-              error: err.message,
-            }),
-          );
         }
       }
     }

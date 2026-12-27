@@ -24,12 +24,7 @@ export const translations = {
       label: "Start Backfill",
       loadingText: "Processing...",
     },
-    response: {
-      materialized: { text: "Materialized" },
-      processed: { text: "Embedded" },
-      failed: { text: "Failed" },
-      skipped: { text: "Skipped" },
-    },
+    response: { started: "Running in the background. The result is written to the server log." },
     errors: {
       validation: {
         title: "Bad Input",

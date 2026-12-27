@@ -26,12 +26,7 @@ export const translations: typeof enTranslations = {
       label: "बैकफ़िल शुरू करें",
       loadingText: "प्रोसेस हो रहा है...",
     },
-    response: {
-      materialized: { text: "मटेरियलाइज़ हुए" },
-      processed: { text: "एम्बेड हुए" },
-      failed: { text: "फ़ेल हुए" },
-      skipped: { text: "छोड़े गए" },
-    },
+    response: { started: "बैकग्राउंड में चल रहा है। नतीजा सर्वर लॉग में मिलेगा।" },
     errors: {
       validation: {
         title: "गलत इनपुट",

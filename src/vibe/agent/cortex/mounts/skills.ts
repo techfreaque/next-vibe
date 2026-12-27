@@ -521,13 +521,6 @@ export async function deleteSkillPath(
     await tx.delete(customSkills).where(eq(customSkills.id, targetId));
   });
 
-  void (async (): Promise<void> => {
-    const { removeVirtualNode } = await import("../embeddings/sync-virtual");
-    await removeVirtualNode(ctx.userId, path);
-  })().catch(() => {
-    // Best-effort embedding sync
-  });
-
   return { path, deleted: true };
 }
 

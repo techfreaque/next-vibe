@@ -27,12 +27,7 @@ export const translations: typeof enTranslations = {
       label: "Start Backfill",
       loadingText: "Procesando…",
     },
-    response: {
-      materialized: { text: "Materializado" },
-      processed: { text: "Embedded" },
-      failed: { text: "Failed" },
-      skipped: { text: "Saltó." },
-    },
+    response: { started: "En marcha en segundo plano. El resultado queda en el registro del servidor." },
     errors: {
       validation: {
         title: "Mala entrada",

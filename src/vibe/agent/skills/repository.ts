@@ -2284,15 +2284,6 @@ export class SkillsRepository {
         );
       }
 
-      // Fire-and-forget: remove embedding from cortex_nodes
-      void (async (): Promise<void> => {
-        const { removeVirtualNode } =
-          await import("../cortex/embeddings/sync-virtual");
-        await removeVirtualNode(userId, `/skills/${deleted.id}.md`);
-      })().catch(() => {
-        // Best-effort embedding removal
-      });
-
       return success({
         name: deleted.name,
         tagline: deleted.tagline,
