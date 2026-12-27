@@ -2025,6 +2025,9 @@ export async function middleware(
         refusalDetail: {
           ownClientRefused,
           identityRenewed: request.headers.has(IDENTITY_RENEWED_HEADER),
+          renewalDocumentLeadState: readDocumentLeadState(
+            request.headers.get(IDENTITY_RENEWED_HEADER),
+          ),
           client: userAgentFamily(userAgent),
           userAgentShell: userAgentShell(userAgent),
           userAgentProduct: userAgentProduct(userAgent),

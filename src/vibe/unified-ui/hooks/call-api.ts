@@ -3529,6 +3529,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // would act as someone else.
     let lostIdentity: "signed-out" | "cookies-blocked" | "refused" | null =
       null;
+    const renewalDocument: { leadState?: string } = {};
     if (
       platform.isBrowser &&
       urlOrigin === getCurrentOrigin() &&
@@ -3537,7 +3538,14 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     ) {
       if (!user.isPublic) {
         lostIdentity = "signed-out";
-      } else if ((await renewGuestIdentity(logger)) && !signal?.aborted) {
+      } else if (
+        (await renewGuestIdentity(logger, (state) => {
+          if (state) {
+            renewalDocument.leadState = state;
+          }
+        })) &&
+        !signal?.aborted
+      ) {
         const renewedCsrfToken = isMutatingMethod
           ? await getCsrfToken(logger)
           : null;
@@ -3545,7 +3553,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
           headers[CSRF_TOKEN_HEADER_NAME] = renewedCsrfToken;
         }
         // Still refused after this: the server logs it as an error.
-        headers[IDENTITY_RENEWED_HEADER] = "1";
+        headers[IDENTITY_RENEWED_HEADER] = renewalDocument.leadState ?? "1";
         response = await fetchWithAdmissionRetry();
         if (await isLostIdentityResponse(response)) {
           lostIdentity = await explainLostIdentity(logger);

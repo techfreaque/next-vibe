@@ -20,6 +20,7 @@ import { guestLeadCheckoutDelayMs } from "./vibe/identity/lead/database-deadline
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
   GUEST_DOCUMENT_PROOF_TIMING_METRIC,
+  GUEST_RENEWAL_DOCUMENT_HEADER,
   VERIFIED_CRAWLER_TIMING_METRIC,
 } from "./vibe/logger/document-lead-timing";
 import { applyFrameIdentity } from "./vibe/platforms/vibe-frame/frame-identity";
@@ -138,10 +139,14 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
       // head script show a signed-in visitor's chrome before first paint.
       applySessionHint(request, withPathname);
     }
+    const navigation = request.headers.get("sec-fetch-mode") === "navigate";
+    const guestRenewal =
+      request.headers.get(GUEST_RENEWAL_DOCUMENT_HEADER) === "1" &&
+      request.headers.get("sec-fetch-site") === "same-origin";
     if (
       !verifiedCrawler &&
       request.method === "GET" &&
-      request.headers.get("sec-fetch-mode") === "navigate" &&
+      (navigation || guestRenewal) &&
       !/^\/api(?:\/|$)/.test(request.nextUrl.pathname)
     ) {
       // Report what the document received and attempted to send. Only a
@@ -158,6 +163,7 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
         `${DOCUMENT_LEAD_TIMING_METRIC};desc="${state}"`,
       );
       if (
+        navigation &&
         (state === "cookie-set" || state === "cookie-present") &&
         isAnonymousDocumentRead(request) &&
         permitsGuestDocumentProof(request.nextUrl.pathname)

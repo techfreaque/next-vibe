@@ -18,6 +18,10 @@ import { getCurrentPathname } from "next-vibe/ui/lib/location";
 import { z } from "zod";
 
 import { parseError } from "../../core/utils/parse-error";
+import {
+  GUEST_RENEWAL_DOCUMENT_HEADER,
+  readDocumentLeadTiming,
+} from "../../logger/document-lead-timing";
 import type { EndpointLogger } from "../../logger/types";
 
 const INVALID_IDENTITY = "invalid_identity";
@@ -42,32 +46,49 @@ export async function isLostIdentityResponse(
   }
 }
 
+type RenewalResult = {
+  ready: boolean;
+  documentLeadState: ReturnType<typeof readDocumentLeadTiming>;
+};
 /** Calls refused together share one document request. */
-let renewal: Promise<boolean> | null = null;
+let renewal: Promise<RenewalResult> | null = null;
 /** This browser stores no cookie: another document changes nothing. */
 let cookiesBlocked = false;
 
-async function requestDocument(logger: EndpointLogger): Promise<boolean> {
+async function requestDocument(logger: EndpointLogger): Promise<RenewalResult> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- a page document, not an API endpoint
     const response = await fetch(getCurrentPathname(), {
-      headers: { Accept: "text/html" },
+      headers: { Accept: "text/html", [GUEST_RENEWAL_DOCUMENT_HEADER]: "1" },
       credentials: "include",
       cache: "no-store",
     });
     void response.body?.cancel().catch(() => undefined);
-    return response.ok;
+    const state = readDocumentLeadTiming(response.headers.get("server-timing"));
+    // A degraded document can render successfully without issuing an identity.
+    // Keep that failure visible and avoid repeating the same protected call.
+    if (state === "degraded" || state === "no-cookie") {
+      logger.error(
+        "Guest identity renewal document returned without a cookie",
+        {
+          documentLeadState: state,
+        },
+      );
+      return { ready: false, documentLeadState: state };
+    }
+    return { ready: response.ok, documentLeadState: state };
   } catch (error) {
     logger.warn("A page could not request a new guest identity", {
       error: parseError(error).message,
     });
-    return false;
+    return { ready: false, documentLeadState: null };
   }
 }
 
 /** Get this browser a new guest identity. False: repeating is pointless. */
 export async function renewGuestIdentity(
   logger: EndpointLogger,
+  reportDocumentLeadState?: (state: RenewalResult["documentLeadState"]) => void,
 ): Promise<boolean> {
   if (cookiesBlocked) {
     return false;
@@ -75,7 +96,9 @@ export async function renewGuestIdentity(
   renewal ??= requestDocument(logger).finally(() => {
     renewal = null;
   });
-  return renewal;
+  const result = await renewal;
+  reportDocumentLeadState?.(result.documentLeadState);
+  return result.ready;
 }
 
 async function storesCookies(logger: EndpointLogger): Promise<boolean> {

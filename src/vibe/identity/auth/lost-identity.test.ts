@@ -12,7 +12,11 @@ import aiStream from "../../agent/ai-stream/stream/definition";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
 import { IDEMPOTENCY_KEY_HEADER_NAME } from "../../core/route/idempotency/constants";
-import { IDENTITY_RENEWED_HEADER } from "../../logger/document-lead-timing";
+import {
+  DOCUMENT_LEAD_TIMING_METRIC,
+  GUEST_RENEWAL_DOCUMENT_HEADER,
+  IDENTITY_RENEWED_HEADER,
+} from "../../logger/document-lead-timing";
 import { createEndpointLogger } from "../../logger/server";
 import { callApi } from "../../unified-ui/hooks/call-api";
 import { onGuestLeadRecovered } from "./tab-sync";
@@ -43,6 +47,7 @@ describe("a page that lost its identity", () => {
   let sent: Sent[] = [];
   let answers: (Response | Error)[] = [];
   let storesCookies = true;
+  let documentTiming: string | undefined;
 
   const documents = (): Sent[] => sent.filter(({ url }) => url === DOCUMENT);
   const calls = (): Sent[] => sent.filter(({ url }) => url !== DOCUMENT);
@@ -60,6 +65,7 @@ describe("a page that lost its identity", () => {
     sent = [];
     answers = [];
     storesCookies = true;
+    documentTiming = undefined;
     platform.isBrowser = true;
     const jar = new Map<string, string>();
     spies.push(
@@ -88,7 +94,9 @@ describe("a page that lost its identity", () => {
         const url = input instanceof Request ? input.url : String(input);
         sent.push({ url, headers: new Headers(init?.headers), body: init?.body });
         if (url === DOCUMENT) {
-          return new Response("<html></html>");
+          return new Response("<html></html>", {
+            headers: documentTiming ? { "Server-Timing": documentTiming } : {},
+          });
         }
         const answer = answers.shift() ?? lostIdentity();
         return answer instanceof Error ? Promise.reject(answer) : answer;
@@ -143,10 +151,23 @@ describe("a page that lost its identity", () => {
   });
 
   it("stops after one repeat that is refused again", async () => {
+    documentTiming = `${DOCUMENT_LEAD_TIMING_METRIC};desc="cookie-set"`;
     const result = await write();
     expect(calls()).toHaveLength(2);
     expect(documents()).toHaveLength(1);
+    expect(calls()[1]?.headers.get(IDENTITY_RENEWED_HEADER)).toBe("cookie-set");
     expect<string | null>(result.success ? null : result.message).toBe("Authentication error");
+  });
+
+  it("keeps a document without an identity from retrying a refused call", async () => {
+    for (const state of ["degraded", "no-cookie"]) {
+      sent = [];
+      documentTiming = `edge;dur=2, ${DOCUMENT_LEAD_TIMING_METRIC};desc="${state}"`;
+      expect((await write()).success).toBe(false);
+      expect(calls()).toHaveLength(1);
+      expect(documents()).toHaveLength(1);
+      expect(documents()[0]?.headers.get(GUEST_RENEWAL_DOCUMENT_HEADER)).toBe("1");
+    }
   });
 
   it("repeats nothing a handler may have seen", async () => {
