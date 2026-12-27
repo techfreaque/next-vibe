@@ -653,9 +653,12 @@ export function FavoriteEditContainer({
           </Button>
         )}
         {(form.formState.isDirty || isSubmitting) && (
-          <>
+          <Div className="flex min-w-0 flex-wrap items-center gap-2">
             <SubmitButtonWidget<typeof definitionPatch.PATCH>
-              field={children.saveButton}
+              field={{
+                ...children.saveButton,
+                className: "h-auto min-h-10 max-w-full whitespace-normal px-3",
+              }}
             />
             {!isActiveFavorite && (
               <SaveAndUseButton
@@ -671,7 +674,7 @@ export function FavoriteEditContainer({
                 t={t}
               />
             )}
-          </>
+          </Div>
         )}
       </Div>
 
@@ -1603,7 +1606,7 @@ function SaveAndUseButton({
       type="button"
       variant="default"
       size="default"
-      className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+      className="h-auto min-h-10 max-w-full gap-2 whitespace-normal bg-primary px-3 text-primary-foreground hover:bg-primary/90"
       onClick={handleSaveAndUse}
       disabled={isSubmitting || isRunning}
     >
