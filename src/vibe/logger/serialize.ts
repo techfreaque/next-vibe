@@ -8,7 +8,11 @@
  * url, responseBody, ...), wherever they sit inside the metadata.
  */
 
-import { sanitizeLogString, sanitizeLogText } from "./telemetry-privacy";
+import {
+  boundedFieldName,
+  sanitizeLogString,
+  sanitizeLogText,
+} from "./telemetry-privacy";
 import type { LoggerMetadata } from "./types";
 
 const MAX_STRING_LENGTH = 2000;
@@ -48,7 +52,7 @@ function serializeError(
     if (key in out || SKIPPED_ERROR_KEYS.has(key)) {
       continue;
     }
-    out[key] = toLogValue(value, seen, depth + 1, key);
+    out[boundedFieldName(key)] = toLogValue(value, seen, depth + 1, key);
   }
   if (error instanceof AggregateError) {
     out["errors"] = toLogValue(error.errors, seen, depth + 1);
@@ -128,7 +132,8 @@ function serializeObject(
   if (value instanceof Map) {
     const out: { [key: string]: LoggerMetadata } = {};
     for (const [key, entry] of value) {
-      out[String(key)] = toLogValue(entry, seen, depth + 1, String(key));
+      const name = String(key);
+      out[boundedFieldName(name)] = toLogValue(entry, seen, depth + 1, name);
     }
     return out;
   }
@@ -139,7 +144,7 @@ function serializeObject(
   }
   const out: { [key: string]: LoggerMetadata } = {};
   for (const [key, entry] of Object.entries(value)) {
-    out[key] = toLogValue(entry, seen, depth + 1, key);
+    out[boundedFieldName(key)] = toLogValue(entry, seen, depth + 1, key);
   }
   return out;
 }
@@ -156,7 +161,7 @@ export function serializeLogRecord(record: { [key: string]: LoggerMetadata }): {
   const out: { [key: string]: LoggerMetadata } = {};
   const seen = new WeakSet();
   for (const [key, value] of Object.entries(record)) {
-    out[key] = toLogValue(value, seen, 0, key);
+    out[boundedFieldName(key)] = toLogValue(value, seen, 0, key);
   }
   return out;
 }

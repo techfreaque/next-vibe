@@ -20,6 +20,7 @@ import {
   type CallbackModeValue,
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
+import { loggedFieldName } from "../../logger/telemetry-privacy";
 
 export const EXECUTE_TOOL_ENVELOPE_HINT =
   "Write the answer to the user in the assistant message. An execute-tool call requires both toolName (the exact target name from the catalog) and input (a JSON object filled with that target's arguments). Use an empty input object only for a target that takes no arguments. If you lack required information, ask for it in the assistant message.";
@@ -1147,6 +1148,9 @@ export function safeToolIssues(
     }
   } else if (isRecord(raw)) {
     for (const [field, entry] of Object.entries(raw)) {
+      if (loggedFieldName(field) !== field) {
+        message = message.replaceAll(field, loggedFieldName(field));
+      }
       message = safeToolIssues(
         message,
         entry,
@@ -1179,7 +1183,7 @@ export function toolArgsForLog(value: WidgetData, key = ""): WidgetData {
   if (isRecord(value)) {
     return Object.fromEntries(
       Object.entries(value).map(([name, entry]) => [
-        name,
+        loggedFieldName(name),
         toolArgsForLog(entry, name),
       ]),
     );

@@ -103,6 +103,22 @@ export function sanitizeLogString(key: string, value: string): string {
   return sanitizeLogText(value);
 }
 
+/**
+ * A field name as a log row may hold it. A model that breaks its JSON can put
+ * a whole text where a name belongs (prod 2026-12-27 7EKdNcoh: a chapter of a
+ * user's story was stored as the "name" of a run_code argument).
+ */
+export function loggedFieldName(name: string): string {
+  return /^[\w$.-]{1,40}$/.test(name)
+    ? name
+    : `[text as field name, ${name.length} chars]`;
+}
+
+/** The logger's own bound: names in code stay, a text used as one does not. */
+export function boundedFieldName(name: string): string {
+  return name.length <= 100 ? name : loggedFieldName(name);
+}
+
 /** Scrub previously serialized metadata without reformatting unrelated fields. */
 export function scrubStoredLogValue(
   value: LoggerMetadata,

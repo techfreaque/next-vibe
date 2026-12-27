@@ -12,12 +12,14 @@ import type {
   JWTPublicPayloadType,
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
+import { serializeLogRecord } from "next-vibe/logger/serialize";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import * as endpoints from "@/generated/endpoints/endpoint";
 
 import { ChatModelId } from "../../agent/ai-stream/models";
+import { argumentKeyPaths } from "../../agent/ai-stream/providers/shared/tool-call-delta-buffer";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
@@ -2861,6 +2863,28 @@ describe("model tool arguments", () => {
     expect(safeToolIssues("name: rejected private text", raw)).toBe(
       "name: rejected [redacted]",
     );
+  });
+
+  it("keeps a text used as a field name out of the log (prod 7EKdNcoh)", () => {
+    const story = "Anna opened the door.\n\nNobody was there. ".repeat(20);
+    const raw = { toolName: "run_code", input: { code: "1 + 1", [story]: "2 + 2" } };
+    const name = `[text as field name, ${story.length} chars]`;
+    expect(toolArgsForLog(raw)).toEqual({
+      toolName: "run_code",
+      input: { code: "[redacted]", [name]: "[redacted]" },
+    });
+    expect(safeToolIssues(`input: Unknown key '${story}' in input.`, raw)).toBe(
+      `input: Unknown key '${name}' in input.`,
+    );
+    expect(argumentKeyPaths(JSON.stringify(raw))).toEqual([
+      "toolName",
+      "input",
+      "input.code",
+      `input.${name}`,
+    ]);
+    expect(serializeLogRecord({ args: { [story]: 1 } })).toEqual({
+      args: { [name]: 1 },
+    });
   });
 
   it("refuses thread-media-list before dispatch in incognito chats (prod XHxLcEzE)", async () => {

@@ -50,6 +50,7 @@ import type {
 } from "@ai-sdk/provider";
 import { type JSONValue, wrapLanguageModel } from "ai";
 import { isToolCallCancelled } from "next-vibe/execute-tool/tool-cancel";
+import { loggedFieldName } from "next-vibe/logger/telemetry-privacy";
 import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -264,14 +265,15 @@ export function argumentKeyPaths(text: string): string[] {
     }
     const paths: string[] = [];
     for (const [key, value] of Object.entries(parsed.data)) {
-      paths.push(key);
+      const name = loggedFieldName(key);
+      paths.push(name);
       if (
         value !== null &&
         typeof value === "object" &&
         !Array.isArray(value)
       ) {
         for (const inner of Object.keys(value).slice(0, 10)) {
-          paths.push(`${key}.${inner}`);
+          paths.push(`${name}.${loggedFieldName(inner)}`);
         }
       }
     }
