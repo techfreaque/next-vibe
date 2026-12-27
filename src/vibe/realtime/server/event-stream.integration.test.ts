@@ -39,6 +39,7 @@ import {
 import { getLocalBroadcast } from "../core/local-broadcast";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import type { WebSocketServerHandle } from "./server";
+import { readRequestReceipt } from "./request-receipts";
 
 const location = { host: "127.0.0.1:0" };
 vi.mock("next-vibe/ui/lib/location", () => ({
@@ -303,11 +304,16 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       }),
     ).toBe(403);
     // An unknown stream (other node, ended) answers 404: the page reconnects.
+    const requestId = crypto.randomUUID();
     const unknown = await withLeadCookie(
-      `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?streamId=nope-nope-nope-nope`,
+      `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?streamId=nope-nope-nope-nope&requestId=${requestId}`,
       { method: "POST", body: JSON.stringify([subscribeFrame(channel)]) },
     );
     expect(unknown.status).toBe(404);
+    expect(await readRequestReceipt(requestId)).toMatchObject({
+      outcome: "event-stream-post-returned",
+      responseStatus: 404,
+    });
     // Malformed body.
     expect(await stream.post([])).toBe(400);
 

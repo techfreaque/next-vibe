@@ -286,19 +286,44 @@ export async function websocketReceiptEvidence(
       ),
     ];
     if (ids.length > 0) {
-      const receipts = await Promise.all(
-        ids.map(async (id): Promise<Record<string, LoggerMetadata>> => {
-          const [receipt, progress] = await Promise.all([
-            attemptReceipt(id, store, "websocket"),
-            readWebsocketProgress(id, store),
-          ]);
-          return {
-            ...receipt,
-            serverReceiptRequestId: id,
-            ...(progress && { serverSocketProgress: progress }),
-          };
-        }),
-      );
+      const streamSend = entry["streamSend"];
+      const postIds =
+        streamSend !== null &&
+        typeof streamSend === "object" &&
+        !Array.isArray(streamSend) &&
+        !(streamSend instanceof Date) &&
+        Array.isArray(streamSend["startupPostRequestIds"])
+          ? streamSend["startupPostRequestIds"].slice(-2)
+          : [];
+      const [receipts, framePosts] = await Promise.all([
+        Promise.all(
+          ids.map(async (id): Promise<Record<string, LoggerMetadata>> => {
+            const [receipt, progress] = await Promise.all([
+              attemptReceipt(id, store, "websocket"),
+              readWebsocketProgress(id, store),
+            ]);
+            return {
+              ...receipt,
+              serverReceiptRequestId: id,
+              ...(progress && { serverSocketProgress: progress }),
+            };
+          }),
+        ),
+        Promise.all(
+          [...new Set(postIds.map(receiptId))]
+            .filter((id) => id !== null)
+            .map(async (id) => {
+              const receipt = await readRequestReceipt(id, store);
+              return {
+                requestId: id,
+                outcome: receipt?.outcome ?? "none-recorded",
+                status: receipt?.responseStatus ?? null,
+                elapsedMs: receipt?.elapsedMs ?? null,
+                ingressRequestId: receipt?.ingressRequestId ?? null,
+              };
+            }),
+        ),
+      ]);
       const pendingReceipt = receipts.find(
         (receipt) => receipt["serverReceiptRequestId"] === pending,
       );
@@ -309,6 +334,9 @@ export async function websocketReceiptEvidence(
       );
       return {
         websocketServerReceipts: receipts,
+        ...(framePosts.length > 0 && {
+          eventStreamFramePostReceipts: framePosts,
+        }),
         ...(pendingReceipt && {
           pendingHandshakeReceiptOutcome:
             pendingReceipt["serverReceiptOutcome"] ??

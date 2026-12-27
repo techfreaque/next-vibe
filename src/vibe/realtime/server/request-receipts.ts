@@ -38,6 +38,10 @@ export type RequestReceiptOutcome =
   | "event-stream-opened"
   /** The hub answered a reconnect over the long-poll fallback. */
   | "long-poll-opened"
+  /** The hub began handling a frame POST on the HTTP realtime transport. */
+  | "event-stream-post-admitted"
+  /** The frame POST handler finished and prepared a status. */
+  | "event-stream-post-returned"
   /** The edge saw the upload end early; it may never have reached an app node. */
   | "edge-upload-cut"
   /** The browser left while the response body was still being written. */
@@ -116,6 +120,8 @@ const receiptSchema = z.object({
     "websocket-retry-upgraded",
     "event-stream-opened",
     "long-poll-opened",
+    "event-stream-post-admitted",
+    "event-stream-post-returned",
     "edge-upload-cut",
     "client-left-during-response",
     "upstream-response-interrupted",

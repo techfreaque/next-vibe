@@ -245,7 +245,7 @@ describe("event stream mode", () => {
 
   it("repeats a frame POST lost on the network once and replaces one that hangs", async () => {
     const original = globalThis.fetch;
-    const posts: { body: string; signal: AbortSignal | undefined }[] = [];
+    const posts: { body: string; requestId: string | null }[] = [];
     const answers: ("lost" | "hang" | "ok")[] = ["lost", "ok", "hang", "ok", "lost", "lost"];
     const fakeFetch: typeof fetch = Object.assign(
       (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -267,7 +267,7 @@ describe("event stream mode", () => {
         }
         posts.push({
           body: String(init.body),
-          signal: init.signal ?? undefined,
+          requestId: new URL(String(_input)).searchParams.get("requestId"),
         });
         const answer = answers[posts.length - 1];
         if (answer === "ok") {
@@ -296,10 +296,17 @@ describe("event stream mode", () => {
       socket.send("one");
       await flush();
       expect(posts.map((post) => post.body)).toEqual(['["one"]', '["one"]']);
+      expect(posts[0]?.requestId).toBeString();
+      expect(posts[1]?.requestId).toBeString();
+      expect(posts[0]?.requestId).not.toBe(posts[1]?.requestId);
+      expect(socket.sendEvidence().startupPostRequestIds).toEqual(
+        posts.map((post) => post.requestId ?? ""),
+      );
 
       socket.send("two");
       await flush();
       expect(posts).toHaveLength(3);
+      expect(posts[2]?.requestId).toBeNull();
       expect(socket.sendEvidence()).toMatchObject({
         answeredPosts: 1,
         lastPostStatus: 204,

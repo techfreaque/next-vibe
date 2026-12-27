@@ -1620,7 +1620,32 @@ export function startWebSocketServer(
         );
       }
       if (url.pathname === EVENT_STREAM_PATH && req.method === "POST") {
-        return await postEventStreamFrames(req, url, logger);
+        const requestId = url.searchParams.get("requestId");
+        if (requestId === null || isCrossSiteStreamRequest(req, url)) {
+          return await postEventStreamFrames(req, url, logger);
+        }
+        const startedAt = Date.now();
+        const ingressRequestId = readWsIngressRequestId(req.headers);
+        void recordRequestReceipt(requestId, {
+          outcome: "event-stream-post-admitted",
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs: 0,
+          at: startedAt,
+          ...(ingressRequestId ? { ingressRequestId } : {}),
+        });
+        const response = await postEventStreamFrames(req, url, logger);
+        const at = Date.now();
+        void recordRequestReceipt(requestId, {
+          outcome: "event-stream-post-returned",
+          responseStatus: response.status,
+          receivedBytes: null,
+          contentLength: null,
+          elapsedMs: at - startedAt,
+          at,
+          ...(ingressRequestId ? { ingressRequestId } : {}),
+        });
+        return response;
       }
 
       // ── Proxy non-/ws WebSocket upgrades to internal Next.js (e.g. HMR) ──

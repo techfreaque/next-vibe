@@ -14,6 +14,7 @@
 
 import { nameOwnPromise } from "../../logger/browser-failure-evidence";
 import { recordBrowserRequestAbort } from "../../logger/browser-transport-evidence";
+import { mintRequestId } from "../../logger/with-log-context";
 import {
   createEventStreamParser,
   EVENT_STREAM_ACK_PARAM,
@@ -399,6 +400,7 @@ export type StreamSendEvidence = {
   answeredPosts: number;
   lastPostStatus: number | null;
   repeatedPosts: number;
+  startupPostRequestIds?: string[];
 };
 
 /**
@@ -417,6 +419,7 @@ class StreamFrameSender {
   private answeredPosts = 0;
   private repeatedPosts = 0;
   private lastPostStatus: number | null = null;
+  private readonly startupPostRequestIds: string[] = [];
 
   constructor(
     private readonly streamUrl: () => string,
@@ -451,6 +454,9 @@ class StreamFrameSender {
       answeredPosts: this.answeredPosts,
       lastPostStatus: this.lastPostStatus,
       repeatedPosts: this.repeatedPosts,
+      ...(this.startupPostRequestIds.length > 0 && {
+        startupPostRequestIds: [...this.startupPostRequestIds],
+      }),
     };
   }
 
@@ -462,11 +468,19 @@ class StreamFrameSender {
     const stop = (): void => attempt.abort();
     this.streamSignal.addEventListener("abort", stop, { once: true });
     this.pending = { startedAt: Date.now(), attempt };
+    const requestId = this.answeredPosts === 0 ? mintRequestId() : null;
+    if (requestId !== null) {
+      this.startupPostRequestIds.push(requestId);
+      if (this.startupPostRequestIds.length > 2) {
+        this.startupPostRequestIds.shift();
+      }
+    }
     const status = await postStreamFrames(
       this.streamUrl(),
       streamId,
       frames,
       attempt.signal,
+      requestId,
     );
     this.streamSignal.removeEventListener("abort", stop);
     this.pending = null;
@@ -512,11 +526,15 @@ async function postStreamFrames(
   streamId: string,
   frames: string[],
   signal: AbortSignal,
+  requestId: string | null,
 ): Promise<number | null> {
   const target = new URL(streamUrl);
   target.pathname = EVENT_STREAM_PATH;
   target.search = "";
   target.searchParams.set(EVENT_STREAM_ID_PARAM, streamId);
+  if (requestId !== null) {
+    target.searchParams.set("requestId", requestId);
+  }
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (the WebSocket's send() over HTTP), not an endpoint call
     const response = await fetch(target.toString(), {
