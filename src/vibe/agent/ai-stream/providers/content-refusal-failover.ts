@@ -457,6 +457,20 @@ export interface ContentRefusalFailoverTarget {
   readonly onFailover: () => void;
 }
 
+function replacementEnding(
+  reason: LanguageModelV4GenerateResult["finishReason"]["unified"],
+  hasOutput: boolean,
+): RouteRefusalOutcome["ending"] {
+  if (
+    reason === "error" ||
+    reason === "content-filter" ||
+    reason === "interrupted"
+  ) {
+    return "next-route-failed";
+  }
+  return hasOutput ? "recovered" : "next-route-empty";
+}
+
 function observeReplacementOutput(
   result: LanguageModelV4StreamResult,
   onEnding: (
@@ -542,15 +556,7 @@ function observeReplacementOutput(
       } else if (value.type === "finish") {
         const reason = value.finishReason.unified;
         finishReason = reason;
-        report(
-          reason === "error" ||
-            reason === "content-filter" ||
-            reason === "interrupted"
-            ? "next-route-failed"
-            : hasOutput
-              ? "recovered"
-              : "next-route-empty",
-        );
+        report(replacementEnding(reason, hasOutput));
       }
     },
     cancel: (reason) => {
@@ -738,6 +744,25 @@ export function withContentRefusalFailover(
           }) === "content-policy"
             ? classifyRouteRefusalResult(value)
             : null,
+        (value, refusal) => {
+          const ending = replacementEnding(
+            value.finishReason.unified,
+            value.content.some(
+              (part) =>
+                (part.type === "text" && part.text.trim().length > 0) ||
+                part.type === "tool-call" ||
+                part.type === "tool-result" ||
+                part.type === "file",
+            ),
+          );
+          onOutcome?.({
+            ...refusal,
+            ending,
+            recovered: ending === "recovered",
+            nextError: null,
+          });
+          return value;
+        },
       ),
     doStream: async (options: LanguageModelV4CallOptions) => {
       const result = await run(

@@ -87,6 +87,41 @@ function fakeModel(
 }
 
 describe("content-policy failover", () => {
+  it.each([
+    { reason: "stop", text: "   ", ending: "next-route-empty" },
+    { reason: "content-filter", text: "", ending: "next-route-failed" },
+    { reason: "stop", text: "An answer", ending: "recovered" },
+  ] as const)("checks the replacement completion for $ending", async ({
+    reason,
+    text,
+    ending,
+  }) => {
+    const primary = {
+      ...fakeModel("primary", []),
+      doGenerate: () => Promise.reject(contentPolicy()),
+    };
+    const alternate: LanguageModelV4 = {
+      ...fakeModel("alternate", []),
+      doGenerate: async () => ({
+        content: [{ type: "reasoning", text: "Thinking" }, { type: "text", text }],
+        finishReason: { unified: reason, raw: reason },
+        usage: finish.usage,
+        warnings: [],
+      }),
+    };
+    const outcomes: RouteRefusalOutcome[] = [];
+    const model = withContentRefusalFailover(
+      primary,
+      async () => ({ model: alternate, onFailover: () => undefined }),
+      (outcome) => outcomes.push(outcome),
+    );
+
+    await expect(model.doGenerate(options)).resolves.toMatchObject({
+      finishReason: { unified: reason },
+    });
+    expect(outcomes).toMatchObject([{ ending, recovered: ending === "recovered" }]);
+  });
+
   it("uses an alternate after NanoGPT exhausts its bare gateway retry", async () => {
     const logger = createEndpointLogger(false, "en-US");
     const send = mock(async () =>
