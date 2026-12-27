@@ -20,6 +20,12 @@ import { StdioTransport } from "./stdio-transport";
 
 const MODULE_POLICY_POLL_INTERVAL_MS = 5_000;
 
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle !== "number") {
+    handle.unref?.();
+  }
+}
+
 /**
  * MCP Server
  */
@@ -128,7 +134,7 @@ export class MCPServer {
           this.modulePolicyWatch = setInterval(() => {
             void publishModuleChanges();
           }, MODULE_POLICY_POLL_INTERVAL_MS);
-          this.modulePolicyWatch.unref();
+          unrefTimer(this.modulePolicyWatch);
         }
       });
 
