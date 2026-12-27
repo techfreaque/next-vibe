@@ -20,16 +20,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { storagePurgeJobs } from "./db";
 import { enqueueStoragePurge } from "./enqueue";
-import { StoragePurgeRepository } from "./repository";
+import { storedFileKey } from "./file-references";
+import { deletedFileMark, StoragePurgeRepository } from "./repository";
 
 /** One stored file, as parseStorageFileRef names it. */
 export interface DeletedFileRef {
   threadId: string;
   filename: string;
-}
-
-function fileKey({ threadId, filename }: DeletedFileRef): string {
-  return `${threadId}/${filename}`;
 }
 
 /**
@@ -46,7 +43,7 @@ export async function recordFileDeletion(
     reason,
     userId: null,
     leadIds: [],
-    threadIds: files.map(fileKey),
+    threadIds: files.map(storedFileKey),
   });
 }
 
@@ -61,7 +58,7 @@ export async function isFileQueuedForDeletion(
     .where(
       and(
         eq(storagePurgeJobs.status, "pendingFiles"),
-        sql`${storagePurgeJobs.threadIds} @> ${JSON.stringify([fileKey(file)])}::jsonb`,
+        sql`${storagePurgeJobs.threadIds} @> ${JSON.stringify([storedFileKey(file)])}::jsonb`,
       ),
     )
     .limit(1);
@@ -69,15 +66,54 @@ export async function isFileQueuedForDeletion(
 }
 
 /**
+ * Whether a file that is not in storage was deleted on purpose. Pages opened
+ * before the delete still ask for it; without this the refusal looks like a
+ * lost file. Ask only for a missing file: it reads every finished job.
+ */
+export async function wasFileDeleted(
+  database: Pick<typeof db, "select">,
+  file: DeletedFileRef,
+): Promise<boolean> {
+  const mark = deletedFileMark(file.threadId, file.filename);
+  const [job] = await database
+    .select({ id: storagePurgeJobs.id })
+    .from(storagePurgeJobs)
+    .where(
+      sql`${storagePurgeJobs.threadIds} @> ${JSON.stringify([mark])}::jsonb`,
+    )
+    .limit(1);
+  return job !== undefined;
+}
+
+const waitingJobs = new Set<string>();
+let purge: Promise<void> | null = null;
+
+async function purgeWaitingJobs(logger: EndpointLogger): Promise<void> {
+  while (waitingJobs.size > 0) {
+    const jobIds = [...waitingJobs];
+    waitingJobs.clear();
+    await StoragePurgeRepository.runJobsNow(jobIds, logger);
+  }
+  purge = null;
+}
+
+/**
  * Start deleting the queued files, after the commit. Nobody waits for it: the
- * files are refused from the commit on, and finding out who else uses one can
- * take seconds. A failure is logged and the job stays queued.
+ * files are refused from the commit on, and finding out who else uses them can
+ * take seconds. Deletes that arrive while a purge runs share the next one, so
+ * emptying a library reads each table a few times and not once per file.
+ * A failure is logged and the job stays queued.
  */
 export function purgeDeletedFiles(
   jobId: string | null,
   logger: EndpointLogger,
 ): void {
-  if (jobId) {
-    trackBackgroundWork(StoragePurgeRepository.runJobsNow([jobId], logger));
+  if (!jobId) {
+    return;
+  }
+  waitingJobs.add(jobId);
+  if (!purge) {
+    purge = purgeWaitingJobs(logger);
+    trackBackgroundWork(purge);
   }
 }

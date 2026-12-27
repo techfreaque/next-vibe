@@ -8,6 +8,8 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -32,12 +34,13 @@ import {
 import { storageFilePages, yieldToEventLoop } from "../scan-pages";
 import {
   STORAGE_PURGE_DELETE_CHUNK,
+  STORAGE_PURGE_FILE_BATCH,
   STORAGE_PURGE_JOB_BATCH,
   STORAGE_PURGE_PAUSE_MS,
 } from "./constants";
 import { type StoragePurgeJob, storagePurgeJobs } from "./db";
 import { isSingleFileReason } from "./enqueue";
-import { findFileUse } from "./file-references";
+import { findFileUses } from "./file-references";
 import type {
   StoragePurgePostRequestOutput,
   StoragePurgePostResponseOutput,
@@ -53,6 +56,8 @@ import {
 interface JobProgress {
   /** Single-file jobs: the files still to delete. */
   remaining?: Set<string>;
+  /** Single-file jobs: `deletedFileMark` of every file that is gone. */
+  deletedMarks?: Set<string>;
   filesDeleted: number;
   bytesDeleted: number;
   failed: number;
@@ -66,6 +71,21 @@ interface ScanState {
   deletedSincePause: number;
   /** `threadId/fileId` of files already handled through the owner index. */
   handled: Set<string>;
+}
+
+const DELETED_FILE_MARK = "deleted:";
+
+/**
+ * What a job keeps of a file it deleted, in place of the file's name: enough
+ * to answer "was this file deleted?" for a name somebody asks for, and useless
+ * without the name.
+ */
+export function deletedFileMark(threadId: string, filename: string): string {
+  return `${DELETED_FILE_MARK}${createHash("sha256").update(`${threadId}/${filename}`).digest("base64url")}`;
+}
+
+function isDeletedFileMark(key: string): boolean {
+  return key.startsWith(DELETED_FILE_MARK);
 }
 
 function fileKey(file: Pick<FileMetadata, "threadId" | "id">): string {
@@ -218,16 +238,14 @@ export class StoragePurgeRepository {
     );
     const adapter = getStorageAdapter();
 
-    for (const job of fileJobs) {
-      await StoragePurgeRepository.purgeNamedFiles(
-        adapter,
-        job,
-        state,
-        dryRun,
-        abortSignal,
-        logger,
-      );
-    }
+    await StoragePurgeRepository.purgeNamedFiles(
+      adapter,
+      fileJobs,
+      state,
+      dryRun,
+      abortSignal,
+      logger,
+    );
     if (index.byUser.size > 0 || index.byLead.size > 0) {
       await StoragePurgeRepository.purgeIndexedFiles(
         adapter,
@@ -292,98 +310,141 @@ export class StoragePurgeRepository {
   }
 
   /**
-   * Delete the single files of a job that no other entry uses. The delete goes by key, so
-   * bytes without metadata, and the owner row of a file that is already gone,
-   * are removed too.
+   * Delete the single files of the jobs that no other entry uses. The delete
+   * goes by key, so bytes without metadata, and the owner row of a file that
+   * is already gone, are removed too.
    */
   private static async purgeNamedFiles(
     adapter: StorageAdapter,
-    job: StoragePurgeJob,
+    jobs: readonly StoragePurgeJob[],
     state: ScanState,
     dryRun: boolean,
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
   ): Promise<void> {
-    const progress = state.progress.get(job.id);
-    if (!progress) {
-      return;
-    }
-    const remaining = new Set(job.threadIds);
-    progress.remaining = remaining;
-    for (const key of job.threadIds) {
-      if (abortSignal?.aborted) {
-        return;
+    const queued = jobs.flatMap((job) => {
+      const progress = state.progress.get(job.id);
+      if (!progress) {
+        return [];
       }
-      const [threadId = "", filename = ""] = key.split("/");
-      const id = filename.split(".")[0] ?? "";
-      const stored = await adapter
-        .getFileMetadata(id, threadId, { strict: true })
-        .catch((error: Error) => {
-          logger.warn("[StoragePurge] Metadata unreadable, deleting by key", {
-            jobId: job.id,
-            error: error.message,
-          });
-          return null;
-        });
-      const file: FileMetadata = {
-        id,
-        threadId,
-        filename,
-        originalFilename: filename,
-        mimeType: "application/octet-stream",
-        size: stored?.size ?? 0,
-        uploadedAt: new Date(0),
-      };
-      if (!isSafeStoredFile(file, threadId)) {
-        progress.failed++;
-        progress.lastError = "Unsafe file key";
-        logger.error("[StoragePurge] Unsafe file key", { jobId: job.id });
-        continue;
-      }
-      if (job.reason === "fileDeletion") {
-        let use: string | null;
-        try {
-          use = await findFileUse({
-            threadId,
-            filename,
-            uploadedBy: stored?.uploadedBy,
-            leadId: stored?.leadId,
-          });
-        } catch (error) {
-          // Unknown is not unused: try again with the next run.
-          const parsed = parseError(error);
-          progress.failed++;
-          progress.lastError = parsed.message;
-          logger.error("[StoragePurge] File use unknown, not deleted", {
-            jobId: job.id,
-            error: parsed.message,
-          });
-          continue;
-        }
-        if (use) {
-          remaining.delete(key);
-          logger.info("[StoragePurge] File kept, another entry uses it", {
-            jobId: job.id,
-            use,
-          });
-          continue;
-        }
-      }
-      const failedBefore = progress.failed;
-      await StoragePurgeRepository.purgeFile(
-        adapter,
-        file,
-        job.id,
+      const keys = job.threadIds.filter((key) => !isDeletedFileMark(key));
+      const remaining = new Set(keys);
+      // An earlier run may have deleted some of the files already.
+      const deletedMarks = new Set(job.threadIds.filter(isDeletedFileMark));
+      progress.remaining = remaining;
+      progress.deletedMarks = deletedMarks;
+      return keys.map((key) => ({
+        job,
+        key,
         progress,
-        state,
-        dryRun,
-        abortSignal,
-        logger,
-      );
-      if (progress.failed === failedBefore) {
-        remaining.delete(key);
+        remaining,
+        deletedMarks,
+      }));
+    });
+    for (let i = 0; i < queued.length; i += STORAGE_PURGE_FILE_BATCH) {
+      const batch: ((typeof queued)[number] & { file: FileMetadata })[] = [];
+      for (const entry of queued.slice(i, i + STORAGE_PURGE_FILE_BATCH)) {
+        if (abortSignal?.aborted) {
+          return;
+        }
+        const file = await StoragePurgeRepository.readNamedFile(
+          adapter,
+          entry.key,
+          entry.job.id,
+          logger,
+        );
+        if (isSafeStoredFile(file, file.threadId)) {
+          batch.push({ ...entry, file });
+          continue;
+        }
+        entry.progress.failed++;
+        entry.progress.lastError = "Unsafe file key";
+        logger.error("[StoragePurge] Unsafe file key", { jobId: entry.job.id });
+      }
+      let uses: Map<string, string> | null = null;
+      let lookupError = "";
+      try {
+        uses = await findFileUses(
+          batch
+            .filter(({ job }) => job.reason === "fileDeletion")
+            .map(({ file }) => file),
+        );
+      } catch (error) {
+        lookupError = parseError(error).message;
+        logger.error("[StoragePurge] File use unknown, not deleted", {
+          files: batch.length,
+          error: lookupError,
+        });
+      }
+      for (const entry of batch) {
+        const { job, key, progress, remaining, file } = entry;
+        if (abortSignal?.aborted) {
+          return;
+        }
+        if (job.reason === "fileDeletion") {
+          if (!uses) {
+            // Unknown is not unused: try again with the next run.
+            progress.failed++;
+            progress.lastError = lookupError;
+            continue;
+          }
+          const use = uses.get(key);
+          if (use) {
+            remaining.delete(key);
+            logger.info("[StoragePurge] File kept, another entry uses it", {
+              jobId: job.id,
+              use,
+            });
+            continue;
+          }
+        }
+        const failedBefore = progress.failed;
+        await StoragePurgeRepository.purgeFile(
+          adapter,
+          file,
+          job.id,
+          progress,
+          state,
+          dryRun,
+          abortSignal,
+          logger,
+        );
+        if (progress.failed === failedBefore) {
+          remaining.delete(key);
+          entry.deletedMarks.add(deletedFileMark(file.threadId, file.filename));
+        }
       }
     }
+  }
+
+  private static async readNamedFile(
+    adapter: StorageAdapter,
+    key: string,
+    jobId: string,
+    logger: EndpointLogger,
+  ): Promise<FileMetadata> {
+    const [threadId = "", filename = ""] = key.split("/");
+    const id = filename.split(".")[0] ?? "";
+    const stored = await adapter
+      .getFileMetadata(id, threadId, { strict: true })
+      .catch((error: Error) => {
+        logger.warn("[StoragePurge] Metadata unreadable, deleting by key", {
+          jobId,
+          error: error.message,
+        });
+        return null;
+      });
+    return {
+      id,
+      threadId,
+      filename,
+      originalFilename: filename,
+      mimeType: "application/octet-stream",
+      size: stored?.size ?? 0,
+      uploadedAt: new Date(0),
+      uploadedBy: stored?.uploadedBy,
+      leadId: stored?.leadId,
+    };
   }
 
   private static async purgeNamespace(
@@ -613,13 +674,18 @@ export class StoragePurgeRepository {
         ...(status === "completed"
           ? {
               completedAt: now,
-              // Done: drop the owner ids, keep only the counts.
+              // Done: drop the owner ids and names, keep the counts and marks.
               userId: null,
               leadIds: [],
-              threadIds: [],
+              threadIds: [...(progress.deletedMarks ?? [])],
             }
           : progress.remaining
-            ? { threadIds: [...progress.remaining] }
+            ? {
+                threadIds: [
+                  ...progress.remaining,
+                  ...(progress.deletedMarks ?? []),
+                ],
+              }
             : {}),
       })
       .where(

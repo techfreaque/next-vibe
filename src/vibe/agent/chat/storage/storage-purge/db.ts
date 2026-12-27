@@ -41,7 +41,8 @@ export const storagePurgeJobs = pgTable(
     leadIds: jsonb("lead_ids").$type<string[]>().notNull().default([]),
     /**
      * Thread namespaces deleted with the account: every file in them goes.
-     * Single-file jobs list the files instead, as `threadId/filename`.
+     * Single-file jobs list the files instead, as `threadId/filename`; a
+     * deleted one is replaced by its `deletedFileMark` (./repository.ts).
      */
     threadIds: jsonb("thread_ids").$type<string[]>().notNull().default([]),
     attempts: integer("attempts").notNull().default(0),

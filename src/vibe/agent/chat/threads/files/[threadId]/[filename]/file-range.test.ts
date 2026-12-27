@@ -876,7 +876,12 @@ test("incognito thread-<uuid> attachment skips the chat_threads uuid lookup and 
       expect(await response.response.bytes()).toEqual(new Uint8Array(bytes));
     }
     expect(error).not.toHaveBeenCalled();
-    expect(selectSpy).not.toHaveBeenCalled();
+    // Only the queue of deleted files is asked, never a chat by this id.
+    const { storagePurgeJobs } =
+      await import("../../../../storage/storage-purge/db");
+    expect(
+      selectSpy.mock.calls.map(([fields]) => fields.id === storagePurgeJobs.id),
+    ).toEqual([true]);
   } finally {
     selectSpy.mockRestore();
     error.mockRestore();

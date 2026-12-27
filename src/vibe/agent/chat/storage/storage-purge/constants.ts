@@ -27,3 +27,6 @@ export const STORAGE_PURGE_JOB_BATCH = 50;
 /** Files deleted between short pauses, to keep S3 request bursts small. */
 export const STORAGE_PURGE_DELETE_CHUNK = 25;
 export const STORAGE_PURGE_PAUSE_MS = 200;
+
+/** Single files looked up together before they are deleted. */
+export const STORAGE_PURGE_FILE_BATCH = 100;

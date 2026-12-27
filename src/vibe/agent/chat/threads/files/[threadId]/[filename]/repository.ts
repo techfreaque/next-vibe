@@ -69,7 +69,10 @@ import {
 } from "../../../../storage/read-error";
 import { verifyChatFileSignature } from "../../../../storage/signed-file-url";
 import { hasSignedFileParams } from "../../../../storage/signed-file-url-params";
-import { isFileQueuedForDeletion } from "../../../../storage/storage-purge/file-deletion";
+import {
+  isFileQueuedForDeletion,
+  wasFileDeleted,
+} from "../../../../storage/storage-purge/file-deletion";
 import { findDeletedThreadNamespaces } from "../../../../storage/storage-purge/thread-deletion";
 import {
   buildStorageFilePath,
@@ -789,6 +792,9 @@ export class ChatFileRepository {
           if (ownFile) {
             return { source: ownFile };
           }
+          if (await wasFileDeleted(db, data)) {
+            return { source: null, denialCode: "attachment-thread-deleted" };
+          }
           // Not a permission question: nothing exists under this thread id
           // (deleted file, wrong link, probe). Served as 404 like a denial.
           // Same-origin user-activated document navigations are handled by
@@ -1342,13 +1348,15 @@ export class ChatFileRepository {
         },
       };
     }
+    if (fileMetadata === undefined) {
+      return { source: null, denialCode: "attachment-metadata-read-failed" };
+    }
     if (!fileMetadata) {
       return {
         source: null,
-        denialCode:
-          fileMetadata === undefined
-            ? "attachment-metadata-read-failed"
-            : "attachment-thread-has-no-matching-file",
+        denialCode: (await wasFileDeleted(db, data))
+          ? "attachment-thread-deleted"
+          : "attachment-thread-has-no-matching-file",
       };
     }
     return {

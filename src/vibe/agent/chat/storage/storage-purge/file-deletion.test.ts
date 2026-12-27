@@ -6,10 +6,19 @@
 import { randomUUID } from "node:crypto";
 
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, beforeEach, expect, mock, test } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from "bun:test";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
@@ -168,7 +177,7 @@ async function addMessage(
     [
       randomUUID(),
       threadId,
-      ChatMessageRole.USER,
+      metadata.toolCall ? ChatMessageRole.TOOL : ChatMessageRole.USER,
       content,
       JSON.stringify(metadata),
     ],
@@ -214,8 +223,14 @@ test("an unused file goes, its neighbour stays, a file already gone is no error"
   await purgeNow(id);
   expect(stored.has(doomed.id)).toBe(false);
   expect(stored.has(neighbour.id)).toBe(true);
-  expect(await job(id)).toMatchObject({ status: "completed", threadIds: [] });
+  const done = await job(id);
+  expect(done).toMatchObject({ status: "completed", userId: null });
   expect(await deletion.isFileQueuedForDeletion(appDb, doomed)).toBe(false);
+  // A page opened before the delete still asks for the file: the finished job
+  // answers that, without naming the file.
+  expect(await deletion.wasFileDeleted(appDb, doomed)).toBe(true);
+  expect(await deletion.wasFileDeleted(appDb, neighbour)).toBe(false);
+  expect(JSON.stringify(done?.threadIds)).not.toContain(doomed.id);
 });
 
 test("a rolled back delete queues nothing", async () => {
@@ -239,11 +254,13 @@ test("a failed file stays queued until the cron run deletes it", async () => {
     threadIds: [`${chat}/${file.filename}`],
   });
   expect(await deletion.isFileQueuedForDeletion(appDb, file)).toBe(true);
+  expect(await deletion.wasFileDeleted(appDb, file)).toBe(false);
 
   storageFails = false;
   await purge.run({ dryRun: false }, undefined, logger, defaultLocale);
   expect(stored.has(file.id)).toBe(false);
   expect((await job(id))?.status).toBe("completed");
+  expect(await deletion.wasFileDeleted(appDb, file)).toBe(true);
 });
 
 test("the purge asks who uses the file when it deletes, not when it was queued", async () => {
@@ -260,6 +277,8 @@ test("the purge asks who uses the file when it deletes, not when it was queued",
   expect(stored.has(file.id)).toBe(true);
   expect((await job(id))?.status).toBe("completed");
   expect(await deletion.isFileQueuedForDeletion(appDb, file)).toBe(false);
+  // Kept, so it was not deleted.
+  expect(await deletion.wasFileDeleted(appDb, file)).toBe(false);
 });
 
 test("a second chat entry keeps the file, the last one lets it go", async () => {
@@ -339,4 +358,32 @@ test("a job keeps only the files it could not finish", async () => {
   // The kept file is served again at once, not only when its job is done.
   expect((await job(id))?.threadIds).toEqual([`${chat}/${failing.filename}`]);
   expect(await deletion.isFileQueuedForDeletion(appDb, kept)).toBe(false);
+});
+
+test("many deletes at once share a search and each file is judged on its own", async () => {
+  const files = Array.from({ length: 12 }, () => store());
+  const [first, second] = files;
+  if (!first || !second) {
+    return;
+  }
+  await addMessage(chat, attachment(first));
+  await addMessage(chat, toolResult(second, IMAGE_GEN_ALIAS));
+  const jobIds = await Promise.all(files.map((file) => queue([file])));
+  let searches = 0;
+  const run = purge.runJobsNow.bind(purge);
+  const spy = spyOn(purge, "runJobsNow").mockImplementation(async (...args) => {
+    searches++;
+    await run(...args);
+  });
+  for (const id of jobIds) {
+    deletion.purgeDeletedFiles(id, logger);
+  }
+  expect(await drainBackgroundWork(10_000)).toBe(true);
+  spy.mockRestore();
+
+  expect(searches).toBe(2);
+  expect(files.filter((file) => stored.has(file.id))).toEqual([first, second]);
+  for (const id of jobIds) {
+    expect((await job(id))?.status).toBe("completed");
+  }
 });

@@ -45,6 +45,11 @@ describe("Public message restoration and deletion", () => {
     const parentId = await seedMessage(owner, threadId, "Parent");
     const createdAt = new Date();
     const childId = await seedMessage(owner, threadId, "Reply", { parentId, role: ChatMessageRole.ASSISTANT });
+    // The reply came after the lost message; in one millisecond they are equal.
+    await db
+      .update(chatMessages)
+      .set({ createdAt: new Date(createdAt.getTime() + 1000) })
+      .where(eq(chatMessages.id, childId));
     const messageId = crypto.randomUUID();
     const file = await seedThreadFile(owner, threadId, {
       name: "restore-test.png", mimeType: "image/png", bytes: TINY_PNG,
