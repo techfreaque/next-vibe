@@ -1254,6 +1254,31 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual({ ...wrapped, callbackMode: "wait" });
   });
 
+  it("lifts a local tool-help query and its synchronous callback together", () => {
+    const toolName = "tool-help";
+    const input = { query: "thread search" };
+    const wrapped = { toolName, input: { input, callbackMode: "endLoop" } };
+    expect(normalizeExecuteToolArgs(wrapped)).toEqual({
+      toolName,
+      input,
+      callbackMode: "endLoop",
+    });
+
+    const waiting = { toolName, input: { input, callbackMode: "wait" } };
+    expect(normalizeExecuteToolArgs(waiting)).toEqual({
+      toolName,
+      input,
+      callbackMode: "wait",
+    });
+
+    const remote = { ...wrapped, instanceId: "peer" };
+    const conflicting = { ...wrapped, callbackMode: "wait" };
+    const deferred = { toolName, input: { input, callbackMode: "detach" } };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+    expect(normalizeExecuteToolArgs(deferred)).toEqual(deferred);
+  });
+
   it("requires a local rename target and a compatible mode to lift a split title", () => {
     const input = {
       input: { toolName: "rename-thread", title: "Weekend plans" },

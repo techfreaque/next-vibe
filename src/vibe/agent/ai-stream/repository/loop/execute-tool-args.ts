@@ -1171,28 +1171,26 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
     !Object.hasOwn(targetInput["input"], "toolName")
   ) {
     const fields = targetInput["input"];
-    const nestedRenameEndLoop =
-      targetTool === THREAD_RENAME_ALIAS &&
+    const layerMode = targetInput["callbackMode"];
+    const outerMode = out["callbackMode"];
+    const nestedSynchronousMode =
+      !targetTool.includes("__") &&
       Object.keys(targetInput).length === 2 &&
-      targetInput["callbackMode"] === CallbackMode.END_LOOP &&
-      (out["callbackMode"] === undefined ||
-        out["callbackMode"] === CallbackMode.END_LOOP) &&
-      (typeof fields["title"] === "string" ||
-        typeof fields["description"] === "string") &&
-      Object.keys(fields).every(
-        (key) =>
-          key === "title" || key === "description" || key === "userRequested",
-      );
+      (layerMode === CallbackMode.WAIT ||
+        layerMode === CallbackMode.END_LOOP) &&
+      (outerMode === undefined || outerMode === layerMode) &&
+      !Object.hasOwn(fields, "callbackMode");
     // GLM wraps a local target's fields twice without repeating toolName
     // (cortex-edit; prod 2026-12-19 D7AK2gwE: cortex-write { input: { input:
     // { path, content } } }). No local tool but this dispatcher takes an
     // object named input (the v1 routes take text or a list). Keep all inner
-    // fields for endpoint validation and leave mixed or remote envelopes
-    // untouched: a peer's schema is not known here.
-    if (Object.keys(targetInput).length === 1 || nestedRenameEndLoop) {
+    // fields for endpoint validation. Move a synchronous callback with the
+    // extra envelope, as the same control would move without it. Preserve
+    // conflicting controls and remote envelopes for validation.
+    if (Object.keys(targetInput).length === 1 || nestedSynchronousMode) {
       return {
         ...out,
-        ...(nestedRenameEndLoop && { callbackMode: CallbackMode.END_LOOP }),
+        ...(nestedSynchronousMode && { callbackMode: layerMode }),
         input: fields,
       };
     }
