@@ -370,7 +370,7 @@ describe("Statement of Changes in Equity & Financial Statement Notes E2E", () =>
 
       // 2. Verify coa-statement-notes GET page + API + POST persistence
       await fixtures.open(statementNotesDefinition.GET, {
-        query: { companyId, fiscalYear: 2026 },
+        query: { companyId, fiscalYear: "2026" },
         ready: async () => {
           await page
             .getByText(notesT("widget.sectionEntity"), { exact: true })
@@ -431,7 +431,7 @@ describe("Statement of Changes in Equity & Financial Statement Notes E2E", () =>
       expect(saveRes.ok).toBe(true);
 
       await fixtures.open(statementNotesDefinition.GET, {
-        query: { companyId, fiscalYear: 2026 },
+        query: { companyId, fiscalYear: "2026" },
         ready: async () => {
           await page
             .getByText("E2E historical cost accounting policy summary.", {

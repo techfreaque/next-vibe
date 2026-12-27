@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import { db } from "next-vibe/database";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
@@ -68,14 +68,22 @@ describe("Company membership on Atlas", () => {
       );
       expect(added.response).toMatchObject({
         success: true,
-        data: { result: { userId, role: CompanyMemberRole.VIEWER } },
+        data: { result: { email, role: CompanyMemberRole.VIEWER } },
       });
       await inviteView
         .getByText(inviteT("post.widget.invited"), { exact: true })
         .first()
         .waitFor();
-      if (!added.response.success) return;
-      const memberId = added.response.data.result.memberId;
+      // The answer never tells whether the address has an account
+      const [{ memberId }] = await db
+        .select({ memberId: companyMembers.id })
+        .from(companyMembers)
+        .where(
+          and(
+            eq(companyMembers.companyId, companyId),
+            eq(companyMembers.userId, userId),
+          ),
+        );
       const member = `${company}&arg.memberId=${memberId}`;
       const readMember = () =>
         db.select().from(companyMembers).where(eq(companyMembers.id, memberId));

@@ -61,7 +61,7 @@ export interface E2EOpenOptions {
   /** Locale-less page path ("/user/login"). Default: the endpoint's /tools/<alias> page. */
   path?: string;
   /**
-   * Query string. On /tools/<alias> pages, `[param]` keys become URL path
+   * Query string. On /tools/<alias> pages, `arg.param` keys become URL path
    * params and the rest prefill request fields (help-tool seeds the stack).
    */
   query?: Record<string, string>;
@@ -299,6 +299,20 @@ export function useE2E(
             });
           }
           await context.tracing.start({ screenshots: true, snapshots: true });
+          // Vite covers every open page with an overlay when any request on the
+          // dev server breaks off, also one of another test. Only that one goes;
+          // an overlay about code stays and fails the test.
+          await context.addInitScript(() => {
+            new MutationObserver(() => {
+              // oxlint-disable-next-line restricted/no-browser-globals -- runs inside the browser page, not app code
+              const overlay = document.querySelector("vite-error-overlay");
+              const message =
+                overlay?.shadowRoot?.querySelector(".message")?.textContent;
+              if (message?.trim() === "socket hang up") {
+                overlay?.remove();
+              }
+            }).observe(document, { childList: true, subtree: true });
+          });
           const page = await newTestBrowserPage(context);
 
           const pageErrors: string[] = [];

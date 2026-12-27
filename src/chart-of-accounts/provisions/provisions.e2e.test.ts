@@ -301,7 +301,7 @@ describe("E2E: accountant manages provisions & impairment allowances register wi
 
       // 5. Open list UI with aging preview enabled, create UI, and action UI in real browser
       await fixtures.open(provisionsListDef.GET, {
-        query: { companyId, includeAgingPreview: true },
+        query: { companyId, includeAgingPreview: "true" },
         ready: () => page.getByText("PRV-2026-0001").first().waitFor(),
       });
       await page.getByText(t("list.agingDisclaimer")).first().waitFor();
@@ -315,8 +315,7 @@ describe("E2E: accountant manages provisions & impairment allowances register wi
       });
 
       await fixtures.open(provisionActionDef.POST, {
-        urlPathParams: { provisionId },
-        query: { companyId },
+        query: { "arg.provisionId": provisionId, companyId },
         ready: () =>
           page
             .getByRole("button", { name: t("action.submitAction"), exact: true })

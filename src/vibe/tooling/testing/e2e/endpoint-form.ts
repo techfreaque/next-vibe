@@ -29,6 +29,7 @@ import { FieldDataType, Methods } from "../../../core/definition/enums";
 import { isReadInBody } from "../../../core/definition/private-read";
 import type { ResponseType } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
+import { API_ROUTE_INDEX } from "@/generated/routes/api-route-index";
 import { getTranslatorFromEndpoint } from "../../../unified-ui/_shared/field-helpers";
 import { E2E_LOCALE, E2E_RESPONSE_TIMEOUT_MS } from "./config";
 import { recordField, recordOutcome } from "./coverage";
@@ -95,7 +96,18 @@ function apiPathPattern(endpoint: CreateApiEndpointAny): RegExp {
       ? "[^/]+"
       : escapeRegex(segment),
   );
-  return new RegExp(`/api/[^/]+/${segments.join("/")}$`);
+  return new RegExp(`/api/[^/]+/(${segments.join("/")})$`);
+}
+
+/** Routes without a path parameter: they win over a sibling that has one. */
+const FIXED_ROUTES: ReadonlySet<string> = new Set(
+  API_ROUTE_INDEX.map(([path]) => path).filter((path) => !path.includes("[")),
+);
+
+/** Whether the server gives this path to `endpoint`: /skills/favorites is not /skills/[id]. */
+function isCallTo(pattern: RegExp, hasParams: boolean, path: string): boolean {
+  const route = pattern.exec(path)?.[1];
+  return route !== undefined && !(hasParams && FIXED_ROUTES.has(route));
 }
 
 function rootChildren(
@@ -251,10 +263,12 @@ class CallRecorder<TEndpoint extends CreateApiEndpointAny> {
   private readonly listeners = new Set<() => void>();
   private readonly endpointId: string;
   private readonly pattern: RegExp;
+  private readonly hasParams: boolean;
 
   constructor(private readonly endpoint: TEndpoint) {
     this.endpointId = e2eEndpointId(endpoint);
     this.pattern = apiPathPattern(endpoint);
+    this.hasParams = !FIXED_ROUTES.has(endpoint.path.join("/"));
   }
 
   async attach(page: Page): Promise<void> {
@@ -263,7 +277,7 @@ class CallRecorder<TEndpoint extends CreateApiEndpointAny> {
     const expectedMethod: string = this.endpoint.method;
     forwardedCalls.set(context, pending);
     await page.route(
-      (url) => this.pattern.test(url.pathname),
+      (url) => isCallTo(this.pattern, this.hasParams, url.pathname),
       async (route) => {
         const request = route.request();
         if (endpointMethod(request) !== expectedMethod) {
