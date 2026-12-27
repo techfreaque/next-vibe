@@ -8,6 +8,7 @@ import {
   busyDimension,
   type DimensionedOutcomeKey,
   dimensionedOutcomeKey,
+  outcomeDimensionForSample,
   parseDimensionedOutcome,
   refusedDimension,
   searchSourceDimension,
@@ -71,6 +72,38 @@ describe("outcome dimension", () => {
     ]) {
       expect(dimensionedOutcomeKey(PROMPTED, dimension)).toBeNull();
     }
+  });
+
+  it("counts telemetry separately from endpoint calls after a page loses its cookies", () => {
+    const outcome = OperationalOutcome.API_SESSION_COOKIES_CLEARED;
+    const outcomeDimension = "refused: chrome-mobile, own-page";
+    for (const [method, telemetryEndpoint, purpose] of [
+      ["POST", "analytics/web-vitals", "telemetry"],
+      ["GET", null, "endpoint-read"],
+      ["HEAD", null, "endpoint-read"],
+      ["POST", null, "endpoint-write"],
+    ] as const) {
+      const dimension = outcomeDimensionForSample(outcome, {
+        outcomeDimension,
+        method,
+        telemetryEndpoint,
+      });
+      expect(dimensionedOutcomeKey(outcome, dimension ?? "")).toBe(
+        `${outcome} [${outcomeDimension}, ${purpose}]`,
+      );
+    }
+    expect(dimensionedOutcomeKey(outcome, outcomeDimension)).toBe(
+      `${outcome} [${outcomeDimension}]`,
+    );
+    expect(
+      dimensionedOutcomeKey(outcome, `${outcomeDimension}, /private`),
+    ).toBeNull();
+    expect(
+      dimensionedOutcomeKey(
+        OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
+        `${outcomeDimension}, telemetry`,
+      ),
+    ).toBeNull();
   });
 
   it("keeps the key space bounded at 16 per outcome", () => {

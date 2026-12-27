@@ -21,7 +21,7 @@ import {
   isOperationalOutcome,
   type OperationalOutcomeName,
 } from "./operational-outcomes";
-import { OUTCOME_DIMENSION_KEY } from "./outcome-dimension";
+import { outcomeDimensionForSample } from "./outcome-dimension";
 import { serializeLogRecord, serializeLogValue } from "./serialize";
 import { redactLogLine } from "./telemetry-privacy";
 import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
@@ -171,13 +171,7 @@ export function createLogger(
             ? boundedOutcomeCount(sample.outcomeCount)
             : 1;
         // A bounded breakdown (outcome-dimension.ts), validated by the sink.
-        const dimension =
-          sample !== null &&
-          typeof sample === "object" &&
-          OUTCOME_DIMENSION_KEY in sample &&
-          typeof sample[OUTCOME_DIMENSION_KEY] === "string"
-            ? sample[OUTCOME_DIMENSION_KEY]
-            : undefined;
+        const dimension = outcomeDimensionForSample(message, sample);
         onOutcome(message, count, dimension);
       }
       const metadataObj = metadata.length > 0 ? { metadata } : undefined;

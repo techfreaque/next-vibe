@@ -6,8 +6,8 @@
  * Only outcomes listed here take a breakdown, and only from a fixed enum,
  * deduplicated and in enum order: at most 2^4 = 16 keys per outcome. Anything
  * else is dropped on the client and rejected again on the server. Refused API
- * callers are counted by client family and reason (at most 9 x 2 x 8 keys),
- * so a counted refusal still says who was turned away.
+ * callers are counted by client family and reason. Cookie loss also has a
+ * bounded request purpose so telemetry can be counted separately.
  *
  * First use: the stale-tab reload outcomes (stale-build.ts) name what kept a
  * tab from reloading itself (page-busy.ts), so the counts show whether the
@@ -19,6 +19,7 @@ import {
   type OperationalOutcomeName,
 } from "./operational-outcomes";
 import { PAGE_BUSY_REASONS, type PageBusyReason } from "./page-busy";
+import type { LoggerMetadata } from "./types";
 
 /** Metadata key a reporter sets on the outcome's first metadata object. */
 export const OUTCOME_DIMENSION_KEY = "outcomeDimension";
@@ -33,6 +34,11 @@ const BUSY_DIMENSION_OUTCOMES: ReadonlySet<string> = new Set<string>([
 
 /** Refusals of callers: their counts name who was turned away and why. */
 const REFUSED_PREFIX = "refused: ";
+const COOKIELESS_REQUEST_PURPOSES = [
+  "telemetry",
+  "endpoint-read",
+  "endpoint-write",
+] as const;
 
 const REFUSED_DIMENSION_OUTCOMES: ReadonlySet<string> = new Set<string>([
   OperationalOutcome.API_SESSION_COOKIES_CLEARED,
@@ -121,7 +127,10 @@ export function refusedDimension(caller: RefusedCaller): string {
  * Who a request's logger speaks for, so every place that counts a refusal
  * names the caller without passing it along. Set by security-event.ts.
  */
-const refusedDimensionSources = new WeakMap<WeakKey, () => string | undefined>();
+const refusedDimensionSources = new WeakMap<
+  WeakKey,
+  () => string | undefined
+>();
 
 export function setRefusedDimensionSource(
   logger: WeakKey,
@@ -134,19 +143,57 @@ export function refusedDimensionOf(logger: WeakKey): string | undefined {
   return refusedDimensionSources.get(logger)?.();
 }
 
-function isRefusedDimension(dimension: string): boolean {
+function isRefusedDimension(
+  dimension: string,
+  includesRequestPurpose: boolean,
+): boolean {
   if (!dimension.startsWith(REFUSED_PREFIX)) {
     return false;
   }
-  const [client, reason, ...rest] = dimension
+  const [client, reason, purpose, ...rest] = dimension
     .slice(REFUSED_PREFIX.length)
     .split(", ");
   const family = client?.replace(/-mobile$/, "");
   return (
     rest.length === 0 &&
+    (purpose === undefined ||
+      (includesRequestPurpose &&
+        COOKIELESS_REQUEST_PURPOSES.some((known) => known === purpose))) &&
     REFUSED_FAMILIES.some((known) => known === family) &&
     REFUSED_REASONS.some((known) => known === reason)
   );
+}
+
+export function outcomeDimensionForSample(
+  outcome: OperationalOutcomeName,
+  sample: LoggerMetadata,
+): string | undefined {
+  if (
+    sample === null ||
+    typeof sample !== "object" ||
+    !(OUTCOME_DIMENSION_KEY in sample) ||
+    typeof sample[OUTCOME_DIMENSION_KEY] !== "string"
+  ) {
+    return undefined;
+  }
+  const dimension = sample[OUTCOME_DIMENSION_KEY];
+  if (
+    outcome !== OperationalOutcome.API_SESSION_COOKIES_CLEARED ||
+    !("telemetryEndpoint" in sample) ||
+    !("method" in sample) ||
+    typeof sample.method !== "string"
+  ) {
+    return dimension;
+  }
+  // Beacons never renew the guest identity. Keep their counts apart from
+  // endpoint calls when measuring how often the renewal path is needed.
+  const purpose =
+    typeof sample.telemetryEndpoint === "string"
+      ? "telemetry"
+      : sample.method === "GET" || sample.method === "HEAD"
+        ? "endpoint-read"
+        : "endpoint-write";
+  return `${dimension}, ${purpose}`;
 }
 
 /** True for an outcome whose count names the refused caller. */
@@ -249,7 +296,12 @@ export function dimensionedOutcomeKey(
   dimension: string,
 ): DimensionedOutcomeKey | null {
   if (countsRefusedCaller(outcome)) {
-    return isRefusedDimension(dimension) ? `${outcome} [${dimension}]` : null;
+    return isRefusedDimension(
+      dimension,
+      outcome === OperationalOutcome.API_SESSION_COOKIES_CLEARED,
+    )
+      ? `${outcome} [${dimension}]`
+      : null;
   }
   if (outcome === OperationalOutcome.RUN_CODE_SCRIPT_EXCEPTION) {
     return isScriptDimension(dimension) ? `${outcome} [${dimension}]` : null;
