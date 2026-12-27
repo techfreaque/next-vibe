@@ -1984,6 +1984,41 @@ it("stores repaired discovered image arguments for confirmation", async () => {
   expect(dispatch).not.toHaveBeenCalled();
 });
 
+it("records a failed tool step when the provider supplies an error without its input", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const emitted = spyOn(loop.p.ctx.dbWriter, "emitToolCall").mockResolvedValue(
+    undefined,
+  );
+  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult").mockResolvedValue(
+    undefined,
+  );
+
+  await onToolError(
+    loop,
+    {
+      type: "tool-error",
+      toolName: "native:codex:read",
+      toolCallId: "fixture-provider-tool-error",
+      providerExecuted: true,
+      error: "The provider rejected the call before reading its arguments.",
+    },
+    undefined,
+  );
+
+  expect(emitted.mock.calls[0]?.[0].toolCall).toMatchObject({
+    toolCallId: "fixture-provider-tool-error",
+    args: null,
+  });
+  expect(stored.mock.calls[0]?.[0]).toMatchObject({
+    toolCall: { status: "failed" },
+    error: {
+      message: t("errors.toolExecutionErrorDetail", {
+        error: "The provider rejected the call before reading its arguments.",
+      }),
+    },
+  });
+});
+
 it("classifies an unrecognized tool name in onToolError as INVALID_REQUEST_ERROR (400), not EXTERNAL_SERVICE_ERROR (500) (prod umTlGGtCnFYW6Q-S)", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   loop.p.activeToolNames = new Set(["web-search"]);

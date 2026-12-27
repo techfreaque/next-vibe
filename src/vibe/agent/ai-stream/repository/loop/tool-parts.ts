@@ -1360,28 +1360,27 @@ export async function onToolError(
           toolCallId: part.toolCallId,
         },
       );
-      // No message to store the result on, but the call still failed.
-      if (!isTurnEndedByUser(state.p.streamAbortController.signal.reason)) {
-        logToolCallFailure({
-          logger,
-          toolCallId: part.toolCallId,
-          toolName: part.toolName,
-          targetToolName: undefined,
-          error: fail({
-            message: t("errors.toolExecutionFailed"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          model,
-        });
+      if (isTurnEndedByUser(state.p.streamAbortController.signal.reason)) {
+        return null;
       }
-      return null;
+      logToolCallFailure({
+        logger,
+        toolCallId: part.toolCallId,
+        toolName: part.toolName,
+        targetToolName: undefined,
+        error: fail({
+          message: t("errors.toolExecutionFailed"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+        model,
+      });
     }
     const prep = await state.ensureAssistantMessage(ctx.currentParentId);
     const toolCallId = part.toolCallId;
     const recoveredToolCall: ToolCall = {
       toolCallId,
       toolName: part.toolName,
-      args: part.input,
+      args: part.input === undefined ? null : part.input,
       creditsUsed: 0,
       requiresConfirmation: false,
       isConfirmed: false,
