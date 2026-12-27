@@ -33,6 +33,7 @@ import {
   type WebSearchTurnTiming,
 } from "../../../web-search/turn-timing-evidence";
 import { ChatModelId } from "../../models";
+import { recordRouteWait } from "../../providers/route-speed";
 import type {
   describeProviderTransportError,
   ProviderGateRelease,
@@ -1013,6 +1014,16 @@ export class TurnTiming {
         if (!observed) {
           recordOwnStall();
           attempt.firstOutputAtMs = receivedAtMs;
+          if (attempt.apiProvider && attempt.providerModel) {
+            recordRouteWait(
+              {
+                apiProvider: attempt.apiProvider,
+                providerModel: attempt.providerModel,
+              },
+              // The host's own time, without a stall of our process.
+              receivedAtMs - attempt.sentAtMs - (attempt.ownStallMs ?? 0),
+            );
+          }
           this.providerWireOutput.set(attempt, {
             first: { receivedAtMs, kind },
             lastOutputAtMs: receivedAtMs,

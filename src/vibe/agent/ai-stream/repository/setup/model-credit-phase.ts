@@ -35,6 +35,7 @@ import {
 import { ApiProvider } from "../../../models/models";
 import {
   type ChatModelOption,
+  findChatModelRouteForUser,
   getChatModelById,
   getChatModelForUser,
   isChatModelServable,
@@ -47,6 +48,7 @@ import {
   isQuotaRouteOpen,
   isQuotaRouteShort,
 } from "../../providers/quota-routes";
+import { fasterHost } from "../../providers/route-speed";
 import {
   activeProviderModelHold,
   isRouteStalled,
@@ -323,7 +325,37 @@ export async function runModelCreditPhase(params: {
             ),
         );
   const failover = failoverRoute !== primaryRoute && !fixtureReplay;
-  const modelConfig = servingRoute;
+  // A route in a slow spell hands this request to a host of the same model
+  // that is fast right now (route-speed.ts). Never a plan route: its requests
+  // are paid for already.
+  const faster =
+    fixtureReplay ||
+    coreEnv.NODE_ENV === Environment.TEST ||
+    servingRoute !== failoverRoute
+      ? undefined
+      : fasterHost(servingRoute, (isFaster) =>
+          findChatModelRouteForUser(
+            data.model,
+            user,
+            availability,
+            (option) =>
+              option === servingRoute ||
+              isRouteSkipped(option) ||
+              !isFaster(option),
+          ),
+        );
+  const modelConfig = faster?.host ?? servingRoute;
+  if (faster) {
+    logger.info("[Setup] Slow route passed over for a faster host", {
+      model: data.model,
+      slowProvider: servingRoute.apiProvider,
+      slowProviderModel: servingRoute.providerModel,
+      recentWaitMs: faster.slowness.recentMs,
+      usualWaitMs: faster.slowness.usualMs,
+      servingProvider: faster.host.apiProvider,
+      servingProviderModel: faster.host.providerModel,
+    });
+  }
   if (servingRoute !== failoverRoute) {
     logger.debug("[Setup] Plan quota route serves the turn", {
       model: data.model,
