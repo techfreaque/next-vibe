@@ -453,6 +453,61 @@ describe("restrictIncognitoHistoryStorage", () => {
     }
   });
 
+  it("says of a missing attachment what file it was and where it went", async () => {
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    try {
+      const attachment = (url: string, filename: string, mimeType: string) => ({
+        id: crypto.randomUUID(),
+        url,
+        filename,
+        mimeType,
+        size: 1,
+      });
+      const video = `${crypto.randomUUID()}.mp4`;
+      await restrictIncognitoHistoryStorage(
+        [
+          message({
+            attachments: [
+              attachment(ownUrl, "x.png", "image/png"),
+              attachment(
+                buildStorageFilePath(foreignThread, video),
+                "x.mp4",
+                "video/mp4",
+              ),
+            ],
+          }),
+        ],
+        user,
+        logger,
+        () => Promise.resolve("storage-metadata-missing"),
+        undefined,
+        (file) =>
+          Promise.resolve(
+            file.threadId === ownThread ? "deleted" : "under-another-chat",
+          ),
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[1]).toMatchObject({
+        refusalDetail: {
+          missingFiles: 2,
+          missingAttachments: [
+            { extension: ".png", ofThisChat: true, state: "deleted" },
+            {
+              extension: ".mp4",
+              ofThisChat: false,
+              state: "under-another-chat",
+            },
+          ],
+        },
+      });
+      const row = JSON.stringify(warn.mock.calls);
+      expect(row).not.toContain(ownFile);
+      expect(row).not.toContain(video);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("keeps a history with only owned files unchanged", async () => {
     const history = [
       message({

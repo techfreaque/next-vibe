@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 
 import type { ChatMessage } from "next-vibe/agent/chat/db";
+import { parseStorageFileRef } from "next-vibe/agent/chat/storage/storage-url";
 import {
   checkStorageFileAccess,
   parseStorageUrl,
@@ -21,6 +22,53 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 type StorageRef = { threadId: string; fileId: string };
+/** Why a file is not where the history says it is. */
+type MissingFileState =
+  | "deleted"
+  | "under-another-chat"
+  | "unknown"
+  | "lookup-failed";
+type ExplainMissing = (
+  file: { threadId: string; filename: string },
+  user: JwtPayloadType,
+) => Promise<MissingFileState>;
+
+/** Files explained per row: enough to name the cause, few extra queries. */
+const EXPLAINED_FILES = 5;
+
+async function explainMissingFile(
+  file: { threadId: string; filename: string },
+  user: JwtPayloadType,
+): Promise<MissingFileState> {
+  try {
+    const [
+      { db },
+      { wasFileDeleted },
+      { findDeletedThreadNamespaces },
+      { findOwnedStoredFile },
+    ] = await Promise.all([
+      import("next-vibe/database"),
+      import("next-vibe/agent/chat/storage/storage-purge/file-deletion"),
+      import("next-vibe/agent/chat/storage/storage-purge/thread-deletion"),
+      import("next-vibe/agent/chat/storage/owner-index/index-store"),
+    ]);
+    if (
+      (await findDeletedThreadNamespaces(db, [file.threadId])).size > 0 ||
+      (await wasFileDeleted(db, file))
+    ) {
+      return "deleted";
+    }
+    const owned = await findOwnedStoredFile(file.filename, {
+      userId: user.isPublic ? null : user.id,
+      leadId: user.leadId ?? null,
+    });
+    return owned && owned.threadId !== file.threadId
+      ? "under-another-chat"
+      : "unknown";
+  } catch {
+    return "lookup-failed";
+  }
+}
 type ToolCallMetadata = NonNullable<
   NonNullable<ChatMessage["metadata"]>["toolCall"]
 >;
@@ -214,6 +262,7 @@ export async function restrictIncognitoHistoryStorage(
   canRead: AccessCheck = (ref, caller) =>
     checkStorageFileAccess(ref, caller, { strict: true }),
   syncPrunedToolMessages: SyncPrunedToolMessages = emitPrunedIncognitoToolMessages,
+  explainMissing: ExplainMissing = explainMissingFile,
 ): Promise<ChatMessage[]> {
   const verdicts = new Map<string, Promise<AccessVerdict>>();
   // Per refused reference: why (file gone vs owned by someone else) and where.
@@ -253,6 +302,23 @@ export async function restrictIncognitoHistoryStorage(
       refusals.set(key, { verdict, sources: new Set([source]) });
     }
     return verdict;
+  };
+
+  // Missing files by storage key, for the row that has to explain them.
+  const missingFilesByKey = new Map<
+    string,
+    { threadId: string; filename: string; ofThisChat: boolean }
+  >();
+  const noteMissingFile = (url: string, message: ChatMessage): void => {
+    const file = parseStorageFileRef(url);
+    if (file) {
+      missingFilesByKey.set(`${file.threadId}/${file.filename}`, {
+        threadId: file.threadId,
+        filename: file.filename,
+        ofThisChat:
+          file.threadId.toLowerCase() === message.threadId.toLowerCase(),
+      });
+    }
   };
 
   let removed = 0;
@@ -300,6 +366,7 @@ export async function restrictIncognitoHistoryStorage(
               const verdict = await recordAccess(ref, "attachment");
               if (verdict === "storage-metadata-missing") {
                 messageHasMissingRef = true;
+                noteMissingFile(attachment.url, message);
               }
               return verdict === "allowed" ? attachment : null;
             }),
@@ -314,6 +381,9 @@ export async function restrictIncognitoHistoryStorage(
       const verdict = await recordAccess(generatedMediaRef, "generatedMedia");
       if (verdict === "storage-metadata-missing") {
         messageHasMissingRef = true;
+        if (metadata.generatedMedia?.url) {
+          noteMissingFile(metadata.generatedMedia.url, message);
+        }
       }
       keepMedia = verdict === "allowed";
     }
@@ -421,6 +491,18 @@ export async function restrictIncognitoHistoryStorage(
       await syncPrunedToolMessages(threadId, patches, user, logger);
       syncedClientToolResults += patches.length;
     }
+    // Deleted by the person, looked up in the wrong chat, or really lost: the
+    // row of 2026-12-23 (YWPFvbbzywVREyNx: a file gone minutes after the send)
+    // could not tell. No storage key is logged.
+    const missingAttachments = await Promise.all(
+      [...missingFilesByKey.values()]
+        .slice(0, EXPLAINED_FILES)
+        .map(async ({ threadId, filename, ofThisChat }) => ({
+          extension: /\.[a-z0-9]{1,8}$/iu.exec(filename)?.[0] ?? null,
+          ofThisChat,
+          state: await explainMissing({ threadId, filename }, user),
+        })),
+    );
     const toolNames = [...affectedToolNames].toSorted();
     const oldestMissingMessageAgeHours =
       missingFiles > 0 && oldestMissingCreatedAtMs !== undefined
@@ -438,6 +520,7 @@ export async function restrictIncognitoHistoryStorage(
       missingFiles,
       unavailableFiles,
       ...(missingSetTag && { missingSetTag }),
+      ...(missingAttachments.length > 0 && { missingAttachments }),
       ...(preservedToolResults > 0 && { preservedToolResults }),
       ...(syncedClientToolResults > 0 && { syncedClientToolResults }),
       ...(toolNames.length > 0 && { toolNames }),
