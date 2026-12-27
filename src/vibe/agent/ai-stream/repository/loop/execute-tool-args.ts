@@ -136,6 +136,34 @@ function isRecord(value: WidgetData): value is ArgsRecord {
   );
 }
 
+/** Find a full self envelope behind layers that carry only an input record. */
+function findNestedSelfEnvelope(
+  toolName: string,
+  args: ArgsRecord,
+): ArgsRecord | undefined {
+  let envelope = args;
+  while (
+    Object.keys(envelope).length === 1 &&
+    Object.hasOwn(envelope, "input")
+  ) {
+    const inner = envelope["input"];
+    if (!isRecord(inner)) {
+      return undefined;
+    }
+    if (
+      Object.keys(inner).length === 2 &&
+      Object.hasOwn(inner, "toolName") &&
+      inner["toolName"] === toolName &&
+      Object.hasOwn(inner, "input") &&
+      isRecord(inner["input"])
+    ) {
+      return inner;
+    }
+    envelope = inner;
+  }
+  return undefined;
+}
+
 /** Describe model arguments without storing their contents in the error log. */
 export function describeToolArgShape(value: WidgetData): string {
   if (value === undefined) {
@@ -1102,7 +1130,19 @@ function repairExecuteToolEnvelope(args: ArgsRecord): ArgsRecord {
   // redundant `input.toolName` that matches the outer `toolName` (kimi-k3,
   // prod 2026-11-29).
   const targetTool = out["toolName"];
-  const targetInput = out["input"];
+  let targetInput = out["input"];
+  if (
+    typeof targetTool === "string" &&
+    targetTool !== EXECUTE_TOOL_ALIAS &&
+    out["instanceId"] === undefined &&
+    isRecord(targetInput)
+  ) {
+    const selfEnvelope = findNestedSelfEnvelope(targetTool, targetInput);
+    if (selfEnvelope) {
+      out = { ...out, input: selfEnvelope };
+      targetInput = selfEnvelope;
+    }
+  }
   if (
     targetTool === IMAGE_GEN_ALIAS &&
     out["instanceId"] === undefined &&
@@ -1415,6 +1455,9 @@ export function unwrapSelfToolEnvelope(
   schemaFields: readonly string[],
   args: ArgsRecord,
 ): ArgsRecord {
+  if (!schemaFields.includes("input") && !schemaFields.includes("toolName")) {
+    args = findNestedSelfEnvelope(toolName, args) ?? args;
+  }
   // glm-5.3 sent cortex-edit { input: "{\"path\": ..., \"newContent\": ...}",
   // callbackMode } with the fields as JSON text (prod 2026-12-20 MLbTaGiC);
   // the execute-tool envelope already parses that form, this path did not.

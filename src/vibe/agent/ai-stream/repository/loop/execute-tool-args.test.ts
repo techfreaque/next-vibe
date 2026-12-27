@@ -53,6 +53,23 @@ describe("describeToolArgShape", () => {
 });
 
 describe("normalizeExecuteToolArgs", () => {
+  it("unwraps a same-target envelope behind an input-only layer", () => {
+    const toolName = "rename-thread";
+    const fields = { title: "Work plan", description: "Review the draft.", userRequested: true };
+    const input = { input: { toolName, input: fields } };
+    expect(normalizeExecuteToolArgs({ toolName, input })).toEqual({
+      toolName,
+      input: fields,
+    });
+    const remote = { toolName, input, instanceId: "peer" };
+    expect(normalizeExecuteToolArgs(remote)).toEqual(remote);
+    const differentTarget = {
+      toolName,
+      input: { input: { toolName: "tool-help", input: fields } },
+    };
+    expect(normalizeExecuteToolArgs(differentTarget)).toEqual(differentTarget);
+  });
+
   it("uses the registered Background root for each ai-run alias", () => {
     for (const toolName of ["ai-run", "run-ai", "agent-run"]) {
       const input = {
@@ -1488,6 +1505,19 @@ describe("describeExecuteToolValidationStage", () => {
 });
 
 describe("unwrapSelfToolEnvelope", () => {
+  it("recognizes the same envelope on a direct tool without discarding fields", () => {
+    const toolName = "rename-thread";
+    const input = { title: "Work plan", userRequested: true };
+    const outer = { input: { toolName, input } };
+    const fields = ["title", "userRequested"];
+    expect(unwrapSelfToolEnvelope(toolName, fields, outer)).toEqual(input);
+    const conflicting = {
+      input: { toolName, input, title: "Other plan" },
+    };
+    expect(unwrapSelfToolEnvelope(toolName, fields, conflicting)).toEqual(conflicting.input);
+    expect(unwrapSelfToolEnvelope(toolName, ["input"], outer)).toBe(outer);
+  });
+
   it("removes the repeated name from an otherwise valid native call", () => {
     const input = {
       path: "/documents/fixture.md",
