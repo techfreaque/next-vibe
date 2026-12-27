@@ -4,7 +4,9 @@
  * Frames the hub `send()`s are numbered and kept until the page acknowledges
  * them with its next poll, so a poll response lost on the way costs nothing.
  * A poll waits up to `holdMs` for a frame; a page that stops polling for
- * `idleMs` is gone.
+ * `idleMs` is gone. A stream the hub closed stays readable for `idleMs`: the
+ * page is often between two polls just then, or that answer gets lost, and its
+ * next poll still collects the close and every frame before it.
  */
 
 import type { EventStreamClosePayload } from "../core/event-stream";
@@ -36,6 +38,8 @@ export interface LongPollPeerOptions {
   idleMs: number;
   /** Called once when the peer ends, however it ended. */
   onClosed: (peer: LongPollPeer, code: number, reason: string) => void;
+  /** Called once when no later poll can collect anything any more. */
+  onReleased: (peer: LongPollPeer) => void;
 }
 
 interface Waiter {
@@ -57,6 +61,7 @@ export class LongPollPeer implements RealtimePeer {
   private readonly holdMs: number;
   private readonly idleMs: number;
   private readonly onClosed: LongPollPeerOptions["onClosed"];
+  private readonly onReleased: LongPollPeerOptions["onReleased"];
 
   constructor(options: LongPollPeerOptions) {
     this.data = options.data;
@@ -64,6 +69,7 @@ export class LongPollPeer implements RealtimePeer {
     this.holdMs = options.holdMs;
     this.idleMs = options.idleMs;
     this.onClosed = options.onClosed;
+    this.onReleased = options.onReleased;
     this.armIdle();
   }
 
@@ -219,5 +225,19 @@ export class LongPollPeer implements RealtimePeer {
     // A waiting poll carries the close (and every frame before it) home.
     this.answer(this.pending());
     this.onClosed(this, code, reason);
+    if (code === ABNORMAL_CLOSE_CODE) {
+      this.onReleased(this);
+      return;
+    }
+    const release = setTimeout(() => this.onReleased(this), this.idleMs);
+    // Never keep a stopping process alive for a page that may not ask again.
+    unrefTimer(release);
+  }
+}
+
+/** A number in the DOM typings, an object with unref on Bun and Node. */
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
   }
 }

@@ -23,8 +23,10 @@ function createPeer(
 ): {
   peer: LongPollPeer;
   closes: { code: number; reason: string }[];
+  released: () => number;
 } {
   const closes: { code: number; reason: string }[] = [];
+  let releases = 0;
   const peer = new LongPollPeer({
     data: peerData(),
     streamId: "stream-id-0000000000000001",
@@ -33,8 +35,11 @@ function createPeer(
     onClosed: (_peer, code, reason) => {
       closes.push({ code, reason });
     },
+    onReleased: () => {
+      releases++;
+    },
   });
-  return { peer, closes };
+  return { peer, closes, released: () => releases };
 }
 
 const never = new AbortController().signal;
@@ -93,13 +98,35 @@ describe("LongPollPeer", () => {
     expect(peer.send("after")).toBe(0);
   });
 
+  it("keeps the close for a page that was between two polls, or lost the answer", async () => {
+    const { peer, closes, released } = createPeer(100, 120);
+    peer.send("token");
+    expect((await peer.poll(0, never)).frames).toHaveLength(1);
+    // The page is applying that answer; no poll is waiting.
+    peer.send("server-restart");
+    peer.close(1012, "server-draining");
+    expect(closes).toEqual([{ code: 1012, reason: "server-draining" }]);
+    expect(released()).toBe(0);
+    const last = {
+      frames: [{ seq: 2, data: "server-restart" }],
+      close: { code: 1012, reason: "server-draining" },
+    };
+    expect(await peer.poll(1, never)).toEqual(last);
+    expect(await peer.poll(1, never)).toEqual(last);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 200);
+    });
+    expect(released()).toBe(1);
+  });
+
   it("ends a stream whose page stopped polling", async () => {
-    const { peer, closes } = createPeer(100, 120);
+    const { peer, closes, released } = createPeer(100, 120);
     expect((await peer.poll(0, never)).frames).toEqual([]);
     await new Promise((resolve) => {
       setTimeout(resolve, 200);
     });
     expect(closes).toEqual([{ code: 1006, reason: "client-gone" }]);
+    expect(released()).toBe(1);
   });
 
   it("answers an older poll empty when a newer one arrives, and on abort", async () => {
