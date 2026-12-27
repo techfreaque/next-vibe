@@ -26,6 +26,39 @@ describe("E2E: fetch URL content", () => {
   const e2e = useE2E("vibe/agent/fetch-url-content");
 
   e2e.it(
+    "keeps the form open with guidance when an app API URL is refused",
+    async ({ loginAs, open, page }) => {
+      const locale = "en-US";
+      const { t } = scopedTranslation.scopedT(locale);
+      const path = "/api/en-US/vibe/agent/example/items/fixture/list";
+      const url = new URL(path, "https://example.test").href;
+      const refusal = await FetchUrlContentRepository.fetchUrl(
+        new URL(path, coreEnv.NEXT_PUBLIC_APP_URL).href,
+        undefined,
+        createEndpointLogger(false, locale),
+        t,
+        rootlessToolExecutionContext(),
+      );
+      if (refusal.success) {
+        expect.unreachable("The app API URL must be refused");
+      }
+
+      await loginAs(await resolveTestAdminUser());
+      const form = await open(endpoint);
+      await page.route(
+        (address) => address.pathname.endsWith("/vibe/agent/fetch-url-content"),
+        (route) =>
+          route.fulfill({ json: refusal, status: refusal.errorType.errorCode }),
+      );
+      await form.fill({ url });
+      await form.submitButton.click();
+      await page.getByText(refusal.message, { exact: true }).waitFor();
+      expect(await form.submitButton.isVisible()).toBe(true);
+      expect(await form.root.locator("input").first().inputValue()).toBe(url);
+    },
+  );
+
+  e2e.it(
     "renders a robots connection reset on the fetch form",
     async ({ loginAs, open, page }) => {
       const locale = "en-US";

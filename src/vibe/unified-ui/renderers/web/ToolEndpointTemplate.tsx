@@ -16,7 +16,10 @@ import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
 import { resolveUiMeta } from "../../../help-tool/ui-meta";
-import type { AdminRecordContext } from "../../_shared/admin-record-context";
+import {
+  type AdminRecordContext,
+  isOnDemandRead,
+} from "../../_shared/admin-record-context";
 import { usePickerCallback } from "../../_shared/picker-context";
 import {
   type ToolPageWidth,
@@ -111,14 +114,14 @@ export function ToolEndpointTemplate({
       : undefined;
   // The person starts this read from a form (export, search). The form shows
   // its progress and refusal itself; a page state would take the form away.
-  const readOnDemand =
-    endpoint.options !== undefined &&
-    "queryOptions" in endpoint.options &&
-    endpoint.options.queryOptions?.enabled === false;
+  const readOnDemand = isOnDemandRead(endpoint);
   const state = resolveToolPageState({
     // The page state describes the record read. A failed action still
     // belongs to its form, so the user can see the refusal and correct it.
-    response: read?.response,
+    response:
+      readOnDemand && read?.response?.success === false
+        ? undefined
+        : read?.response,
     missingArgument:
       response?.success !== true &&
       needsEndpointArgument(endpoint, pathParams, values),

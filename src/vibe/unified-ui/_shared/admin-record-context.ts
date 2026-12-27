@@ -34,3 +34,13 @@ export function isToolsAdminOperator(
 export function canRetryRecordRead(status: number): boolean {
   return status >= 500 || status === 408 || status === 429;
 }
+
+/** Whether the user starts this read by submitting the form. */
+export function isOnDemandRead(endpoint: CreateApiEndpointAny): boolean {
+  const options = endpoint.options;
+  return (
+    options !== undefined &&
+    "queryOptions" in options &&
+    options.queryOptions?.enabled === false
+  );
+}
