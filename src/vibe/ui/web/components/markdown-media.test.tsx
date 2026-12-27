@@ -115,6 +115,11 @@ describe("Markdown media", () => {
     expect(
       isRenderableMarkdownMediaSrc("https://example.com/uploads/..."),
     ).toBe(false);
+    expect(
+      isRenderableMarkdownMediaSrc(
+        "/files/9ad4de1b-113e-4c23-91f5-5bc71bdb3d02.webp",
+      ),
+    ).toBe(false);
     expect(isRenderableMarkdownMediaSrc("/api/chat/files/a/b.webp")).toBe(true);
     expect(
       isRenderableMarkdownMediaSrc("/api/chat/files/a/photo...v2.png"),

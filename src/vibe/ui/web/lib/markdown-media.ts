@@ -17,6 +17,15 @@ export function isIncompleteMarkdownUploadPath(src: string): boolean {
 }
 
 /**
+ * `/files/{name}` is a storage link whose thread the model left out. We serve
+ * nothing there. The stored answer gets the thread back when it ends
+ * (repairGarbledStorageThreadIdsInText); until then there is nothing to load.
+ */
+function isThreadlessFilePath(pathname: string): boolean {
+  return /^\/files\/[^/]+$/.test(pathname);
+}
+
+/**
  * Only render markdown media elements when `src` is a concrete URL or root path.
  * Bare relative placeholders (e.g. `BASE/foo.webp` or `url` written by a model)
  * resolve against the active chat route (`/en-GLOBAL/threads/incognito/url`),
@@ -31,8 +40,10 @@ export function isRenderableMarkdownMediaSrc(src: string): boolean {
     const [pathname] = trimmed.split(/[?#]/, 1);
     return (
       trimmed.length > 1 &&
-      Boolean(pathname) &&
+      pathname !== undefined &&
+      pathname !== "" &&
       !isIncompleteMarkdownUploadPath(trimmed) &&
+      !isThreadlessFilePath(pathname) &&
       !hasPlaceholderEllipsisSegment(pathname)
     );
   }

@@ -92,6 +92,13 @@ export function isStorageThreadUuid(threadId: string): boolean {
 }
 
 /**
+ * The storage link without its thread: `/files/{fileId}.webp`, alone or on the
+ * storage route. A bare `/files/...` counts only without a host (another site
+ * may have such a path) and only for a file id with a media extension.
+ */
+const THREADLESS_STORAGE_URL_SOURCE = `(?<![A-Za-z0-9_./-])(?:(?:https?:\\/\\/[^\\s/"'()<>\\[\\]\\\\]+)?\\/api\\/[A-Za-z]{2}-[A-Za-z]+(?:\\/vibe)?\\/agent\\/chat\\/threads)?\\/files\\/${UUID_SOURCE}\\.${MEDIA_EXTENSION_SOURCE}(?![A-Za-z0-9_/-])`;
+
+/**
  * Storage links in an answer whose thread segment is not a UUID while the
  * filename is a `{fileId}.{ext}`: the model garbled the thread id while
  * copying a tool result's link (prod Ggx4MJnwx2V3obRc 2026-12-18, a 36-char
@@ -100,6 +107,10 @@ export function isStorageThreadUuid(threadId: string): boolean {
  * the segment becomes `threadId`. Valid UUID segments (links to files of
  * other threads) are left alone; so is everything when `threadId` itself is
  * not a UUID.
+ *
+ * The same for a link that lost the thread segment altogether (prod
+ * WaSou_65KiPHnxdk 12-27: `/files/{fileId}.webp` answered 404 with our HTML
+ * page, and the reader saw no picture although the file was in the thread).
  */
 export function repairGarbledStorageThreadIdsInText(
   text: string,
@@ -108,13 +119,19 @@ export function repairGarbledStorageThreadIdsInText(
   if (!UUID_EXACT.test(threadId)) {
     return text;
   }
-  return text.replace(
-    new RegExp(STORAGE_URL_SOURCE, "g"),
-    (match: string, segment: string, filename: string): string =>
-      UUID_EXACT.test(segment) || !FILE_ID_NAME_EXACT.test(filename)
-        ? match
-        : buildStorageFilePath(threadId, filename),
-  );
+  return text
+    .replace(
+      new RegExp(STORAGE_URL_SOURCE, "g"),
+      (match: string, segment: string, filename: string): string =>
+        UUID_EXACT.test(segment) || !FILE_ID_NAME_EXACT.test(filename)
+          ? match
+          : buildStorageFilePath(threadId, filename),
+    )
+    .replace(
+      new RegExp(THREADLESS_STORAGE_URL_SOURCE, "g"),
+      (link: string): string =>
+        buildStorageFilePath(threadId, link.slice(link.lastIndexOf("/") + 1)),
+    );
 }
 
 /** Root-relative, host-free storage path: the form to persist. */

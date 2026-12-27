@@ -287,6 +287,29 @@ describe("repairGarbledStorageThreadIdsInText", () => {
     }
   });
 
+  it("adds the turn's thread to a link that lost its thread segment", () => {
+    for (const link of [
+      `/files/${FILE}`,
+      `${STORAGE_FILES_ROUTE}/${FILE}`,
+      `https://unbottled.example/api/es-ES/vibe/agent/chat/threads/files/${FILE}`,
+    ]) {
+      expect(
+        repairGarbledStorageThreadIdsInText(`![a](${link}) and ${link}`, THREAD),
+      ).toBe(
+        `![a](${buildStorageFilePath(THREAD, FILE)}) and ${buildStorageFilePath(THREAD, FILE)}`,
+      );
+    }
+    for (const other of [
+      `https://example.org/files/${FILE}`,
+      `/assets/files/${FILE}`,
+      "/files/report.webp",
+      `/files/${FILE}/preview`,
+      buildStorageFilePath(OTHER, FILE),
+    ]) {
+      expect(repairGarbledStorageThreadIdsInText(other, THREAD)).toBe(other);
+    }
+  });
+
   it("leaves links to other threads, non-file names and bad turn ids alone", () => {
     const otherThread = buildStorageFilePath(OTHER, FILE);
     expect(repairGarbledStorageThreadIdsInText(otherThread, THREAD)).toBe(
