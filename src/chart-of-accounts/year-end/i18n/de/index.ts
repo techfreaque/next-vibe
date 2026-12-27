@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checklist: {
+    nothingHint: "Es gibt nichts abzuschließen. Wählen Sie ein anderes Jahr oder buchen Sie zuerst, was noch fehlt.",
+    nothingTitle: "Keine Buchungen in diesem Jahr",
     title: "Checkliste zum Jahresabschluss",
     next: "Nächster Schritt",
     steps: {

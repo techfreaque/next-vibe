@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checklist: {
+    nothingHint: "Il n’y a rien à clôturer. Choisissez un autre exercice ou saisissez d’abord les écritures manquantes.",
+    nothingTitle: "Aucune écriture sur cet exercice",
     title: "Liste de contrôle de clôture",
     next: "Étape suivante",
     steps: {

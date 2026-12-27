@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checklist: {
+    nothingHint: "Tidak ada yang perlu ditutup. Pilih tahun lain, atau masukkan dulu pembukuan yang belum ada.",
+    nothingTitle: "Tidak ada pembukuan di tahun ini",
     title: "Daftar periksa tutup buku",
     next: "Langkah berikutnya",
     steps: {

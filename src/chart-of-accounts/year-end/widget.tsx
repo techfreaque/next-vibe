@@ -5,9 +5,17 @@ import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { Label } from "next-vibe/ui/components/label";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
@@ -20,12 +28,15 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetResponseOnly,
   useWidgetTranslation,
@@ -44,6 +55,7 @@ import { type JSX, useEffect, useMemo, useRef } from "react";
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { JournalEntryStatus } from "../enum";
+import { scopedTranslation as createPeriodCopy } from "../period/create/i18n";
 import { formatJournalUnits } from "../shared/journal-validation";
 import definition, {
   type YearEndPreviewResponse,
@@ -145,6 +157,47 @@ function CloseChecklist({
   ): { label: string; run: () => void } | undefined => {
     if (!interactive || responseOnly || step.status !== "blocked") {
       return undefined;
+    }
+    if (
+      step.step === "opening" &&
+      !data.openingPeriodId &&
+      step.reasons.includes("openingPeriod") &&
+      !step.reasons.includes("openingActivity")
+    ) {
+      return {
+        label: createPeriodCopy.scopedT(locale).t("post.titleShort"),
+        run: () => {
+          void import("../period/create/definition").then(
+            ({ default: endpoint }) => {
+              if (
+                permissionsRegistry.validateEndpointAccess(
+                  endpoint.POST,
+                  user,
+                  platform,
+                ).allowed
+              ) {
+                const startDate = new Date(data.summary.nextFrom);
+                const endDate = new Date(
+                  Date.UTC(
+                    startDate.getUTCFullYear(),
+                    startDate.getUTCMonth() + 1,
+                    0,
+                  ),
+                );
+                const name = new Intl.DateTimeFormat(toIntlLocale(locale), {
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "UTC",
+                }).format(startDate);
+                navigation.push(endpoint.POST, {
+                  data: { ...scope, startDate, endDate, name },
+                });
+              }
+              return undefined;
+            },
+          );
+        },
+      };
     }
     if (step.step === "periods" || step.step === "opening") {
       return {
@@ -254,12 +307,14 @@ function CloseChecklist({
             <Div
               key={step.step}
               className={
-                step.next ? "rounded-sm bg-primary/5 p-3" : "px-3 py-2.5"
+                step.next && step.step !== "posting"
+                  ? "rounded-sm bg-primary/5 p-3"
+                  : "px-3 py-2.5"
               }
             >
               <Div className="flex flex-wrap items-start justify-between gap-2">
                 <Div className="flex min-w-0 flex-col gap-1">
-                  {step.next && (
+                  {step.next && step.step !== "posting" && (
                     <Span className="text-xs font-medium text-primary">
                       {t("checklist.next")}
                     </Span>
@@ -311,6 +366,23 @@ function CloseChecklist({
   );
 }
 
+function formatClosingAmount(
+  locale: ReturnType<typeof useWidgetLocale>,
+  missing: string,
+): (amount: string | null) => string {
+  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  });
+  return (amount: string | null): string => {
+    if (amount === null) {
+      return missing;
+    }
+    const units = amountUnits(amount);
+    return `${units < 0 ? "−" : ""}${formatJournalUnits(units < 0 ? -units : units, formatter)}`;
+  };
+}
+
 function PreviewDetails({
   data,
 }: {
@@ -319,17 +391,7 @@ function PreviewDetails({
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   const { summary, plan, accounts, receipt } = data;
-  const formatter = new Intl.NumberFormat(toIntlLocale(locale), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
-  const decimal = (amount: string | null): string => {
-    if (amount === null) {
-      return t("unavailable");
-    }
-    const units = amountUnits(amount);
-    return `${units < 0 ? "−" : ""}${formatJournalUnits(units < 0 ? -units : units, formatter)}`;
-  };
+  const decimal = formatClosingAmount(locale, t("unavailable"));
   return (
     <Div className="flex flex-col gap-4">
       {isPendingReviewProfile(summary.profile) && (
@@ -340,41 +402,14 @@ function PreviewDetails({
         />
       )}
       {receipt && <Receipt receipt={receipt} />}
+      {data.blockers.includes("empty") && (
+        <ResultBanner
+          variant="info"
+          title={t("checklist.nothingTitle")}
+          message={t("checklist.nothingHint")}
+        />
+      )}
       <CloseChecklist data={data} />
-      <SectionGroup title={t("summary")}>
-        <DetailGrid>
-          <DetailField
-            label={t("range")}
-            value={`${summary.from} / ${summary.through}`}
-          />
-          <DetailField label={t("nextFrom")} value={summary.nextFrom} />
-          <DetailField
-            label={t("currency")}
-            value={summary.currency || t("unavailable")}
-          />
-          <DetailField label={t("debit")} value={decimal(summary.debit)} />
-          <DetailField label={t("credit")} value={decimal(summary.credit)} />
-          <DetailField
-            label={t("difference")}
-            value={decimal(summary.difference)}
-          />
-          <DetailField
-            label={t("beforeTax")}
-            value={decimal(summary.beforeTax)}
-          />
-          <DetailField
-            label={t("currentTax")}
-            value={decimal(summary.currentTax)}
-          />
-          <DetailField label={t("result")} value={decimal(summary.result)} />
-          {summary.retainedProfit && summary.retainedLoss && (
-            <DetailField
-              label={t("retained")}
-              value={`${summary.retainedProfit} / ${summary.retainedLoss}`}
-            />
-          )}
-        </DetailGrid>
-      </SectionGroup>
       {accounts.length > 0 && (
         <SectionGroup title={t("accounts")} collapsible>
           <Div className="overflow-x-auto">
@@ -435,6 +470,46 @@ function PreviewDetails({
   );
 }
 
+function CloseSnapshot({
+  summary,
+}: {
+  summary: YearEndPreviewResponse["summary"];
+}): JSX.Element {
+  const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const decimal = formatClosingAmount(
+    locale,
+    t(summary.profile ? "checklist.steps.ledger" : "checklist.steps.setup"),
+  );
+  return (
+    <SectionGroup title={t("summary")}>
+      <DetailGrid>
+        <DetailField label={t("debit")} value={decimal(summary.debit)} />
+        <DetailField label={t("credit")} value={decimal(summary.credit)} />
+        <DetailField
+          label={t("difference")}
+          value={decimal(summary.difference)}
+        />
+        <DetailField
+          label={t("beforeTax")}
+          value={decimal(summary.beforeTax)}
+        />
+        <DetailField
+          label={t("currentTax")}
+          value={decimal(summary.currentTax)}
+        />
+        <DetailField label={t("result")} value={decimal(summary.result)} />
+        {summary.retainedProfit && summary.retainedLoss && (
+          <DetailField
+            label={t("retained")}
+            value={`${summary.retainedProfit} / ${summary.retainedLoss}`}
+          />
+        )}
+      </DetailGrid>
+    </SectionGroup>
+  );
+}
+
 export function YearEndPreviewWidget({
   field: { children },
 }: {
@@ -444,6 +519,8 @@ export function YearEndPreviewWidget({
   const form = useWidgetForm<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
   const navigation = useWidgetNavigation();
+  const locale = useWidgetLocale();
+  const onSubmit = useWidgetOnSubmit();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const activeCompany = useToolCompanyId();
@@ -475,49 +552,104 @@ export function YearEndPreviewWidget({
       (data.companyScope === (activeCompany ?? companyId) &&
         (yearInput === undefined || data.yearScope === year)));
 
+  const dateRange = (from: string, through: string): string =>
+    `${formatDocDate(from, locale)} – ${formatDocDate(through, locale)}`;
+  const summary = matching && data ? data.summary : undefined;
+  const token = matching && data && !data.receipt ? data.previewToken : null;
+
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("title")}
-        subtitle={t("description")}
-      />
+    <AdminRecordDetail
+      title={t("title")}
+      subtitle={t("description")}
+      summary={
+        summary
+          ? [
+              {
+                key: "range",
+                label: t("range"),
+                value: dateRange(summary.from, summary.through),
+              },
+              {
+                key: "next",
+                label: t("nextFrom"),
+                value: formatDocDate(summary.nextFrom, locale),
+              },
+              {
+                key: "currency",
+                label: t("currency"),
+                value: summary.currency || t("checklist.steps.setup"),
+              },
+            ]
+          : undefined
+      }
+      inlineAction={
+        summary &&
+        !data?.blockers.includes("empty") && (
+          <CloseSnapshot summary={summary} />
+        )
+      }
+      nextAction={
+        showForm && token && data
+          ? {
+              key: "confirm-close",
+              label: t("review"),
+              detail: t("checklist.steps.posting"),
+              onClick: () => {
+                navigation.push(definition.POST, {
+                  data: {
+                    companyId: data.companyScope,
+                    year: data.yearScope,
+                    previewToken: token,
+                  },
+                });
+              },
+            }
+          : undefined
+      }
+    >
       <FormAlertWidget field={{}} />
       {showForm && (
-        <Div className="grid gap-3 rounded-xl border bg-card p-4 @lg:grid-cols-3 @lg:items-end">
+        <Div className="flex flex-wrap items-end gap-3">
           {!activeCompany && (
             <EntityPickerFieldWidget
               fieldName="companyId"
               field={children.companyId}
             />
           )}
-          {yearInput !== undefined && (
+          {data?.fiscalYears?.length ? (
+            <Div className="flex min-w-0 flex-col gap-1">
+              <Label htmlFor="fiscal-close-year">{t("range")}</Label>
+              <Select
+                value={String(year ?? data.yearScope)}
+                onValueChange={(value) => {
+                  form?.setValue("year", Number(value), { shouldDirty: true });
+                  onSubmit?.();
+                }}
+              >
+                <SelectTrigger id="fiscal-close-year" className="min-w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {data.fiscalYears.map((option) => (
+                    <SelectItem key={option.year} value={String(option.year)}>
+                      {dateRange(option.from, option.through)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Div>
+          ) : yearInput !== undefined ? (
             <IntFieldWidget fieldName="year" field={children.year} />
+          ) : null}
+          {!data?.fiscalYears?.length && (
+            <SubmitButtonWidget<typeof definition.GET>
+              field={{ text: "preview" }}
+            />
           )}
-          <SubmitButtonWidget<typeof definition.GET>
-            field={{ text: "preview" }}
-          />
         </Div>
       )}
       {matching && <PreviewDetails data={data} />}
-      {showForm && matching && data.previewToken && !data.receipt && (
-        <Button
-          type="button"
-          className="self-start"
-          onClick={() =>
-            navigation.push(definition.POST, {
-              data: {
-                companyId: data.companyScope,
-                year: data.yearScope,
-                previewToken: data.previewToken ?? undefined,
-              },
-            })
-          }
-        >
-          {t("review")}
-        </Button>
-      )}
-    </WidgetShell>
+    </AdminRecordDetail>
   );
 }
 

@@ -1,5 +1,7 @@
 export const translations = {
   checklist: {
+    nothingHint: "There is nothing to close. Choose another year, or enter the missing bookings first.",
+    nothingTitle: "No bookings in this year",
     title: "Closing checklist",
     next: "Next step",
     steps: {

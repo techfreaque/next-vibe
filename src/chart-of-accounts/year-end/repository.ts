@@ -111,13 +111,20 @@ export class YearEndRepository {
             return auth;
           }
           const { companyId } = data;
-          const year = data.year ?? (await this.latestEndedYear(tx, companyId));
+          const calendar = await this.fiscalYearOptions(
+            tx,
+            companyId,
+            data.year,
+          );
+          const year = data.year ?? calendar.latestEnded;
+          const fiscalYears = calendar.years;
           const scope = { companyId, year };
           const history = await this.findHistory(tx, scope);
           if (history) {
             return success({
               companyScope: data.companyId,
               yearScope: year,
+              fiscalYears,
               ...history.snapshot,
               blockers: [],
               checklist: makeCloseChecklist(new Set(), true),
@@ -130,6 +137,7 @@ export class YearEndRepository {
           return success({
             companyScope: data.companyId,
             yearScope: year,
+            fiscalYears,
             ...next.snapshot,
             blockers: [...next.blockers],
             checklist: makeCloseChecklist(next.blockers, false),
@@ -419,10 +427,14 @@ export class YearEndRepository {
     }
   }
 
-  private static async latestEndedYear(
+  private static async fiscalYearOptions(
     tx: LedgerTransaction,
     companyId: string,
-  ): Promise<number> {
+    selected: number | undefined,
+  ): Promise<{
+    latestEnded: number;
+    years: NonNullable<YearEndPreviewResponse["fiscalYears"]>;
+  }> {
     const [company] = await tx
       .select({ month: companies.fiscalYearStart })
       .from(companies)
@@ -430,10 +442,30 @@ export class YearEndRepository {
     const month = company?.month ?? 1;
     const startMonth = month >= 1 && month <= 12 ? month : 1;
     const today = accountingDay(new Date());
-    const currentYear = today.getUTCFullYear();
-    return today.getUTCMonth() + 1 >= startMonth
-      ? currentYear - 1
-      : currentYear - 2;
+    const yearAt = (day: Date): number =>
+      day.getUTCFullYear() - (day.getUTCMonth() + 1 < startMonth ? 1 : 0);
+    const current = yearAt(today);
+    const periods = await tx
+      .selectDistinct({ start: accountingPeriods.startDate })
+      .from(accountingPeriods)
+      .where(eq(accountingPeriods.companyId, companyId));
+    const years = new Set([selected ?? current - 1, current - 1, current]);
+    for (const { start } of periods) {
+      years.add(yearAt(start));
+    }
+    return {
+      latestEnded: current - 1,
+      years: [...years]
+        .toSorted((a, b) => b - a)
+        .map((year) => {
+          const dates = fiscalYear(year, startMonth);
+          return {
+            year,
+            from: isoDay(dates.from),
+            through: isoDay(dates.through),
+          };
+        }),
+    };
   }
 
   private static async findHistory(

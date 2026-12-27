@@ -180,6 +180,19 @@ const { GET } = createEndpoint({
         label: "year",
         schema: z.number().int(),
       }),
+      fiscalYears: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "range",
+        schema: z
+          .array(
+            z.object({
+              year: z.number().int(),
+              from: z.iso.date(),
+              through: z.iso.date(),
+            }),
+          )
+          .optional(),
+      }),
       summary: summaryField,
       accounts: accountRows,
       plan: planRows,

@@ -2,6 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   checklist: {
+    nothingHint: "बंद करने के लिए कुछ नहीं है। दूसरा साल चुनें, या पहले छूटी हुई प्रविष्टियाँ दर्ज करें।",
+    nothingTitle: "इस साल में कोई प्रविष्टि नहीं है",
     title: "साल के समापन की जाँच सूची",
     next: "अगला कदम",
     steps: {
