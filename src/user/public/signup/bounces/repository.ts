@@ -540,7 +540,7 @@ export async function recordOutgoingDeliveryFailures(
       continue;
     }
     const outgoing = await db
-      .select({ id: emails.id })
+      .select({ id: emails.id, templateId: emails.templateId })
       .from(emails)
       .where(and(match, identity))
       .limit(2);
@@ -638,13 +638,28 @@ export async function recordOutgoingDeliveryFailures(
           ),
         );
       marked++;
+      // The queue may retry a refused sender for days: say so at the first
+      // delay, not when the mail is given up.
+      if (policy?.block && alerts) {
+        await alertOnDeliveryBlock(
+          policy,
+          alerts,
+          { receivedAt, templateId: outbound.templateId },
+          locale,
+          t,
+          logger,
+        );
+      }
       continue;
     }
     // Action: failed is final for this dispatch, even if the underlying
     // cause was temporary (for example 5.4.7 after the relay stopped retrying).
+    // A refused sender counts as bounced whatever status carried it: the
+    // provider alert counts bounced mails.
     const soft =
-      failure.temporary === true ||
-      failure.reason === SignupBounceReason.MAILBOX_FULL;
+      !failure.policy?.block &&
+      (failure.temporary === true ||
+        failure.reason === SignupBounceReason.MAILBOX_FULL);
     const status = soft ? MessageStatus.FAILED : MessageStatus.BOUNCED;
     const reason = policy
       ? `${policy.prefix}${policy.reason}`

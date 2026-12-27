@@ -66,6 +66,38 @@ describe("signup delivery reports", () => {
     ]);
   });
 
+  it.each(["failed", "delayed"])(
+    "names a sender block refused in the greeting (%s, t-online.de)",
+    async (action) => {
+      const raw = await readFile(
+        new URL("./fixtures/office365-policy.eml", import.meta.url),
+        "utf8",
+      );
+      const report = await parseDeliveryReport(
+        Buffer.from(
+          raw
+            .replaceAll("student@live.cvesd.org", "recipient@t-online.de")
+            .replace("Action: failed", `Action: ${action}`)
+            .replace("Status: 5.7.1", "Status: 4.0.0")
+            .replace(
+              /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
+              "Diagnostic-Code: X-Postfix; host mx00.t-online.de[203.0.113.9] refused to talk to me:\n 554 IP=203.0.113.8 - None/bad reputation. Ask your postmaster for help or to\n contact the provider for reset. (NOWL)",
+            ),
+        ),
+      );
+      expect(report?.failures).toEqual([
+        {
+          recipient: "recipient@t-online.de",
+          reason: SignupBounceReason.POLICY,
+          smtpStatus: "4.0.0",
+          policy: { status: "4.0.0", block: "sender-blocklisted" },
+          temporary: true,
+          ...(action === "delayed" && { delayed: true }),
+        },
+      ]);
+    },
+  );
+
   it("classifies Gmail 550 5.1.1 and reads the returned message ID", async () => {
     const report = await sample("gmail-address-not-found");
     expect(report).toMatchObject({

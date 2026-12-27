@@ -55,8 +55,18 @@ function recipientAddress(value: string): string | undefined {
     ?.toLowerCase();
 }
 
+/**
+ * The provider refuses our sending address, not the recipient. Deutsche
+ * Telekom does so in its greeting, without an enhanced status, so Postfix
+ * reports it as a temporary 4.x failure and three signups of a t-online.de
+ * customer failed without an alert (prod 2026-12-25).
+ */
+const SENDER_BLOCK =
+  /(?:sending ip|ip address|their network|your network).{0,180}(?:block[- ]?list|black[- ]?list|blocked)|\b(?:bad|poor|low) reputation\b/i;
+
 function classify(diagnostic: string): typeof SignupBounceReasonValue {
   if (
+    SENDER_BLOCK.test(diagnostic) ||
     /\b5\.7\.\d{1,3}\b|mail flow rule|not permitted to receive email from outside|external senders? (?:are |is )?not (?:allowed|permitted)/i.test(
       diagnostic,
     )
@@ -82,20 +92,15 @@ function classify(diagnostic: string): typeof SignupBounceReasonValue {
 
 function policyEvidence(diagnostic: string): FailedRecipient["policy"] {
   const status = /\b5\.7\.\d{1,3}\b/.exec(diagnostic)?.[0];
-  if (!status) {
-    return undefined;
-  }
-  if (/\bS3150\b/i.test(diagnostic)) {
+  if (status && /\bS3150\b/i.test(diagnostic)) {
     return { status, block: "S3150" };
   }
-  if (
-    /(?:sending ip|ip address|their network|your network).{0,180}(?:block[- ]?list|black[- ]?list|blocked)/i.test(
-      diagnostic,
-    )
-  ) {
-    return { status, block: "sender-blocklisted" };
+  const anyStatus =
+    status ?? /\b[45]\.\d{1,3}\.\d{1,3}\b/.exec(diagnostic)?.[0];
+  if (anyStatus && SENDER_BLOCK.test(diagnostic)) {
+    return { status: anyStatus, block: "sender-blocklisted" };
   }
-  return { status };
+  return status ? { status } : undefined;
 }
 
 function structuredFailures(status: string): FailedRecipient[] {

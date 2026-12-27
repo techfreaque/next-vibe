@@ -92,7 +92,7 @@ export async function readDeliveryPolicyReceipt(
     });
   const error = rows.length === 1 ? rows[0]?.error : null;
   const match = error?.startsWith(identity.prefix)
-    ? /^(5\.7\.\d{1,3})(?: (S3150|sender-blocklisted))?$/.exec(
+    ? /^([45]\.\d{1,3}\.\d{1,3})(?: (S3150|sender-blocklisted))?$/.exec(
         error.slice(identity.prefix.length),
       )
     : null;
