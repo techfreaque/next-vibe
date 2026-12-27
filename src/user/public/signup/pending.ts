@@ -714,7 +714,12 @@ export async function consumeSignupChallenge(
     reason: SignupChallengeRejectReasonValue,
     row?: Pick<
       PendingSignup,
-      "attempts" | "sentAt" | "expiresAt" | "deliveryFailed"
+      | "attempts"
+      | "sentAt"
+      | "expiresAt"
+      | "deliveryFailed"
+      | "bounced"
+      | "messageId"
     >,
     linkEvidence?: SignupLinkEvidence,
     recordedAttempt?: number | null,
@@ -773,6 +778,15 @@ export async function consumeSignupChallenge(
           ? Math.max(0, rejectedAt - row.expiresAt.getTime())
           : null,
       codeDeliveryFailed: row?.deliveryFailed ?? null,
+      codeMailState: !row
+        ? null
+        : row.bounced
+          ? "bounced"
+          : row.deliveryFailed
+            ? "delivery-failed"
+            : row.messageId === null
+              ? "no-relay-receipt"
+              : "relay-accepted",
       linkState,
       ...(linkState === SignupLinkState.NONE && {
         latestSignupEvent: latestEvent?.type ?? null,

@@ -447,6 +447,7 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
       attemptNumber: 1,
       codeAgeMs: expect.any(Number),
       codeDeliveryFailed: false,
+      codeMailState: "no-relay-receipt",
       expiredForMs: expect.any(Number),
     }),
   );
@@ -492,6 +493,7 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
     "codeAgeMs",
     "expiredForMs",
     "codeDeliveryFailed",
+    "codeMailState",
     // What the browser's lead has when a link matches nothing.
     "linkState",
     "latestSignupEvent",
