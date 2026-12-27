@@ -3136,7 +3136,8 @@ export const translations = {
     title: "Create Skill",
     titleShort: "Create Skill",
     dynamicTitle: "Create: {{name}}",
-    description: "Create a new custom skill",
+    description:
+      "Create a skill with name, tagline and description. It stays private unless isPublic is true. Put behavior instructions in systemPrompt. Omit category to use Assistant.",
     form: {
       title: "Create Your Custom Skill",
       description:
@@ -3181,7 +3182,7 @@ export const translations = {
     skillDescription: {
       label: "Skill Description",
       description:
-        "Concise summary of what this skill does and how it helps (10 to 500 characters).",
+        "Summary shown on the skill card. Put behavior instructions in systemPrompt.",
       placeholder: "Describe your skill's purpose and capabilities",
       validation: {
         minLength: "Description must be at least 10 characters",
@@ -3253,7 +3254,7 @@ export const translations = {
     systemPrompt: {
       label: "System Prompt",
       description:
-        "Define your skill's behavior, personality, and expertise. This is the core instruction that shapes how the AI responds. Be detailed about tone, knowledge areas, and conversation style.",
+        "Instructions the AI follows in chat. Omit or use null for no custom instructions.",
       placeholder: "You are a helpful assistant who specializes in...",
       validation: {
         minLength: "System prompt must be at least 10 characters",
@@ -3269,17 +3270,20 @@ export const translations = {
     variants: {
       label: "Variants",
       description:
-        "Named variants with per-variant model selections. Each variant needs: id (unique string), modelSelection (required), isDefault (exactly one must be true). Optional: displayName, voice/vision/gen model overrides.",
+        "Send a JSON array of variants. Give each a unique lowercase slug as id and a modelSelection. For filters, selectionType is enums.selectionType.filters. For a specific model, use enums.selectionType.manual and the exact manualModelId. Omit to use the standard chat model selection. If no variant is marked as default, the first is used.",
+      duplicateIds: "variants: Give every variant a distinct id.",
+      defaultRequired:
+        "variants: Set isDefault to true on exactly one variant.",
     },
     availableTools: {
       label: "Allowed Tools",
       description:
-        "List of tools this skill can use. Each entry needs a toolId (use system_help_GET to discover available tool IDs). Set requiresConfirmation: true to prompt before executing. Pass null to inherit from global settings.",
+        "Send a JSON array of objects with toolId from tool-help and optional requiresConfirmation (false by default). Use [] to allow no tools or null to inherit.",
     },
     pinnedTools: {
       label: "Pinned Tools",
       description:
-        "Tools pinned to the toolbar for quick access when using this skill. Subset of availableTools. Pass null to use default pinned tools.",
+        "Send a JSON array of objects with toolId and optional requiresConfirmation (false by default). Use [] to pin no tools or null to inherit.",
     },
     toolGuardrails: {
       label: "Tool Guardrails",

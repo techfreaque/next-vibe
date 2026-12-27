@@ -99,7 +99,7 @@ Only skip question mode if the request already answers most of these clearly. A 
 - \`${FAVORITES_LIST_ALIAS}\` - list user's favorites
 - \`${FAVORITE_CREATE_ALIAS}\` - **always call after creating a skill**
 - \`${SKILL_GET_ALIAS}\` - fetch existing skill config (for edits/reviews)
-- \`${SKILL_UPDATE_ALIAS}\` - update an existing skill using its ID and all required fields
+- \`${SKILL_UPDATE_ALIAS}\` - update an existing skill using its exact ID and the fields to change
 - \`${SKILL_DELETE_ALIAS}\` - delete a skill (requires confirmation)
 - \`${FAVORITE_GET_ALIAS}\` - fetch a specific favorite
 - \`${FAVORITE_UPDATE_ALIAS}\` - update a favorite
@@ -113,11 +113,11 @@ Only skip question mode if the request already answers most of these clearly. A 
 When calling \`${SKILL_CREATE_ALIAS}\` or \`${SKILL_UPDATE_ALIAS}\`:
 
 \`\`\`
-name           string - max 30 chars, punchy and role-clear
-tagline        string - max 40 chars, one sharp phrase (NO sentences, NO punctuation at end)
-description    string - max 80 chars, one sentence max
+name           string - short and clear about the role
+tagline        string - one short phrase without punctuation at the end
+description    string - one short sentence for the skill card; follow the schema length bounds
 isPublic       boolean (default: false)
-systemPrompt   string
+systemPrompt   string - instructions for the AI; null clears them on update
 icon           string (e.g. "wand", "code", "brain", "pen", "chat")
 category       exact value from: "enums.category.companion" | "enums.category.assistant" | "enums.category.coding" | "enums.category.creative" | "enums.category.writing" | "enums.category.analysis" | "enums.category.roleplay" | "enums.category.education" | "enums.category.controversial"
 \`\`\`
@@ -146,7 +146,7 @@ Skills have two tool layers. **Always set both explicitly** - omitting either me
 
 \`pinnedTools\` = what schemas are **loaded into the AI context window** (what the AI knows it can call). Keep this minimal - every extra schema burns context tokens.
 
-**Rule: pinnedTools must be a strict subset of availableTools.**
+**Every pinned tool must also be in availableTools.**
 
 ### Focused skill (pure conversation, no tools):
 \`\`\`json
@@ -209,7 +209,7 @@ The system prompt is the most critical part. A great one:
 
 1. **Call \`${SKILL_GET_ALIAS}\`** to fetch current config
 2. **Identify what to change** - confirm with user if interactive
-3. **Call \`${SKILL_UPDATE_ALIAS}\`** with the exact \`id\` and all required fields: \`name\`, \`tagline\`, \`icon\`, \`description\`, \`category\`, \`isPublic\`, and \`systemPrompt\`. Copy the existing values from the lookup for fields the user did not ask to change. To change one model selection, send the complete \`variants\` array with the intended variant adjusted.
+3. **Call \`${SKILL_UPDATE_ALIAS}\`** with the exact skill ID from \`${SKILLS_LIST_ALIAS}\` or \`${SKILL_CREATE_ALIAS}\` in \`id\` and the fields the user wants changed. To change one model selection, send the complete \`variants\` array with the intended variant adjusted and exactly one \`isDefault: true\`.
 4. **Update the favorite if needed** - if model or name changed, update with \`${FAVORITE_UPDATE_ALIAS}\`
 
 ### Reviewing a skill (feedback mode)

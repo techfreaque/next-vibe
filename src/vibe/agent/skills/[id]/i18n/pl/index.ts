@@ -214,6 +214,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    noChanges:
+      "Prześlij co najmniej jedno pole do zmiany, np. name, tagline lub variants.",
+    endpointDescription:
+      "Zaktualizuj umiejętność, podając dokładny skillId z skills lub id z skill-create. Prześlij pola, które chcesz zmienić. Przy zmianie wariantów prześlij całą listę variants.",
     title: "Aktualizuj skill",
     titleShort: "Edytuj skill",
     dynamicTitle: "Edycja: {{name}}",
@@ -255,7 +259,8 @@ export const translations: typeof enTranslations = {
     },
     description: {
       label: "Opis",
-      description: "Krótki opis skilla",
+      description:
+        "Krótki opis na karcie umiejętności. Instrukcje działania wpisz w systemPrompt.",
       placeholder: "Opisz cel i możliwości skilla",
       validation: {
         minLength: "Opis musi mieć co najmniej 10 znaków",
@@ -268,7 +273,8 @@ export const translations: typeof enTranslations = {
     },
     systemPrompt: {
       label: "Prompt systemowy",
-      description: "Prompt systemowy definiujący zachowanie skilla",
+      description:
+        "Instrukcje dla AI podczas rozmowy. Pomiń pole, aby zachować instrukcje, lub podaj null, aby je usunąć.",
       placeholder: "Wprowadź prompt systemowy",
       validation: {
         minLength: "Prompt systemowy musi mieć co najmniej 10 znaków",
@@ -349,7 +355,7 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Warianty",
       description:
-        "Nazwane warianty z własnymi ustawieniami modelu. Każdy wariant wymaga: id, modelSelection (wymagane), isDefault (dokładnie jeden true).",
+        "Prześlij tablicę JSON z wariantami. Każdy musi mieć unikatowy identyfikator id zapisany małymi literami oraz modelSelection. Dla filtrów ustaw selectionType na enums.selectionType.filters. Aby wskazać konkretny model, użyj enums.selectionType.manual i jego dokładnego manualModelId. Ustaw isDefault na true w dokładnie jednym wariancie. Pomiń variants, aby zachować listę, lub podaj [], aby ją wyczyścić.",
       addButton: "Dodaj wariant",
       setDefault: "Ustaw jako domyślny",
       remove: "Usuń",
@@ -366,12 +372,12 @@ export const translations: typeof enTranslations = {
     availableTools: {
       label: "Dozwolone narzędzia",
       description:
-        "Narzędzia dla tego skilla. Każdy wpis wymaga toolId. Null = ustawienia globalne.",
+        "Prześlij tablicę JSON obiektów z toolId z tool-help i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] blokuje wszystkie narzędzia, a null przywraca ustawienie domyślne.",
     },
     pinnedTools: {
       label: "Przypięte narzędzia",
       description:
-        "Przypięte narzędzia paska narzędzi dla tego skilla. Null = ustawienia globalne.",
+        "Prześlij tablicę JSON obiektów z toolId i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] usuwa przypięcia, a null przywraca ustawienie domyślne.",
     },
     toolGuardrails: {
       label: "Reguly ochrony narzedzi",

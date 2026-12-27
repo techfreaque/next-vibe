@@ -3265,7 +3265,8 @@ export const translations: typeof enTranslations = {
     title: "Buat skill",
     titleShort: "Buat skill",
     dynamicTitle: "Buat {{name}}",
-    description: "Buat skill kustom baru",
+    description:
+      "Buat skill dengan nama, slogan, dan deskripsi. Skill tetap privat jika isPublic tidak diatur ke true. Tulis petunjuk percakapan di systemPrompt. Jika category dikosongkan, skill masuk kategori Asisten.",
     form: {
       title: "Buat skill kustom Anda",
       description:
@@ -3310,7 +3311,7 @@ export const translations: typeof enTranslations = {
     skillDescription: {
       label: "Deskripsi skill",
       description:
-        "Ringkasan singkat tentang peran skill ini dan cara kerjanya (10 sampai 500 karakter).",
+        "Ringkasan yang tampil di kartu skill. Tulis petunjuk percakapan di systemPrompt.",
       placeholder: "Jelaskan tujuan dan kemampuan skill",
       validation: {
         minLength: "Deskripsi minimal 10 karakter",
@@ -3382,7 +3383,7 @@ export const translations: typeof enTranslations = {
     systemPrompt: {
       label: "Prompt sistem",
       description:
-        "Tentukan perilaku, kepribadian, dan keahlian skill ini. Instruksi ini mengarahkan cara AI menjawab. Jelaskan nada, bidang pengetahuan, dan gaya percakapannya.",
+        "Petunjuk yang diikuti AI saat mengobrol. Lewati kolom ini atau gunakan null jika tidak perlu petunjuk khusus.",
       placeholder: "Anda adalah asisten yang ahli dalam...",
       validation: {
         minLength: "Prompt sistem minimal 10 karakter",
@@ -3398,17 +3399,20 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Varian",
       description:
-        "Beri nama dan pilih model untuk tiap varian. Tiap varian wajib punya id (string unik) dan modelSelection. Tepat satu varian harus punya isDefault bernilai true. Anda juga bisa mengisi displayName dan mengganti model suara, analisis media, atau pembuatan media.",
+        "Kirim array JSON berisi varian. Setiap varian perlu id unik dengan huruf kecil dan modelSelection. Untuk filter, isi selectionType dengan enums.selectionType.filters. Untuk model tertentu, gunakan enums.selectionType.manual dan manualModelId yang persis. Lewati kolom ini untuk memakai pemilihan model chat seperti biasa. Jika tidak ada varian bawaan, varian pertama yang dipakai.",
+      duplicateIds: "variants: Berikan id yang berbeda untuk setiap varian.",
+      defaultRequired:
+        "variants: Tetapkan isDefault ke true pada satu varian saja.",
     },
     availableTools: {
       label: "Alat yang diizinkan",
       description:
-        "Daftar alat yang boleh dipakai skill ini. Setiap entri harus punya toolId (gunakan system_help_GET untuk melihat ID alat yang tersedia). Atur requiresConfirmation: true untuk meminta konfirmasi sebelum alat dijalankan. Isi null untuk mengikuti pengaturan global.",
+        "Kirim array JSON berisi objek dengan toolId dari tool-help dan requiresConfirmation jika perlu (bawaan false). Gunakan [] jika tidak mengizinkan alat apa pun, atau null untuk mengikuti pengaturan.",
     },
     pinnedTools: {
       label: "Alat yang disematkan",
       description:
-        "Sematkan alat ke bilah alat agar mudah diakses saat memakai skill ini. Pilih dari availableTools. Isi null untuk memakai daftar sematan bawaan.",
+        "Kirim array JSON berisi objek dengan toolId dan requiresConfirmation jika perlu (bawaan false). Gunakan [] jika tidak ingin menyematkan alat, atau null untuk mengikuti pengaturan.",
     },
     toolGuardrails: {
       label: "Aturan Pagar Alat",

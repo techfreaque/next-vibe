@@ -44,7 +44,11 @@ import { sttModelSelectionSchema } from "../../speech-to-text/models";
 import { voiceModelSelectionSchema } from "../../text-to-speech/models";
 import { videoGenModelSelectionSchema } from "../../video-generation/models";
 import { SKILL_CREATE_ALIAS } from "../constants";
-import { skillToolGuardrailsSchema, skillVariantsSchema } from "../db";
+import {
+  skillToolGuardrailsSchema,
+  skillToolListSchema,
+  skillVariantsSchema,
+} from "../db";
 import {
   CATEGORY_CONFIG,
   CategoryOptions,
@@ -399,7 +403,7 @@ const { POST } = createEndpoint({
         },
       }),
       systemPrompt: requestField(scopedTranslation, {
-        schema: z.string().nullable(),
+        schema: z.string().nullable().default(null),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "post.systemPrompt.label" as const,
@@ -427,15 +431,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "post.availableTools.label" as const,
         description: "post.availableTools.description" as const,
-        schema: z
-          .array(
-            z.object({
-              toolId: z.string(),
-              requiresConfirmation: z.boolean().default(false),
-            }),
-          )
-          .nullable()
-          .optional(),
+        schema: skillToolListSchema,
       }),
 
       // Pinned tools - tools that are always shown in the toolbar for this skill
@@ -444,15 +440,7 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "post.pinnedTools.label" as const,
         description: "post.pinnedTools.description" as const,
-        schema: z
-          .array(
-            z.object({
-              toolId: z.string(),
-              requiresConfirmation: z.boolean().default(false),
-            }),
-          )
-          .nullable()
-          .optional(),
+        schema: skillToolListSchema,
       }),
 
       // Platform-enforced tool guardrails (forbidden tools/arg patterns, required order, protected paths, verbatim fragments)
@@ -656,6 +644,15 @@ const { POST } = createEndpoint({
 
   examples: {
     requests: {
+      createCookingHelper: {
+        name: "Cooking Helper",
+        tagline: "Dinner with what you have",
+        description: "Suggests meals using the ingredients you already have.",
+        systemPrompt:
+          "Ask about ingredients and dietary needs before suggesting a recipe.",
+        availableTools: [],
+        pinnedTools: [],
+      },
       // Pin a specific model: use MANUAL when you need exact model behavior
       createManual: {
         name: "Code Reviewer",
@@ -716,13 +713,17 @@ const { POST } = createEndpoint({
       },
     },
     responses: {
+      createCookingHelper: {
+        success: "post.success.title",
+        id: "cooking-helper",
+      },
       createManual: {
         success: "post.success.title",
         id: "code-reviewer",
       },
       createFilters: {
         success: "post.success.title",
-        id: "research-agent",
+        id: "creative-writer",
       },
     },
   },

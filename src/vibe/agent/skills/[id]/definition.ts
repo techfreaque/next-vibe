@@ -43,6 +43,7 @@ import {
 } from "../constants";
 import {
   skillToolGuardrailsSchema,
+  skillToolListSchema,
   skillVariantsResponseSchema,
   skillVariantsSchema,
 } from "../db";
@@ -53,6 +54,7 @@ import {
   IntelligenceLevel,
   ModelSelectionType,
   SkillCategory,
+  SkillCategoryDB,
   SkillOwnershipType,
   SkillVoteDirection,
   SkillVoteDirectionDB,
@@ -358,7 +360,7 @@ const { PATCH } = createEndpoint({
 
   title: "patch.title" as const,
   titleShort: "patch.titleShort" as const,
-  description: "patch.container.description" as const,
+  description: "patch.endpointDescription" as const,
   dynamicTitle: ({ request }) => {
     if (request?.name && typeof request.name === "string") {
       return {
@@ -535,7 +537,7 @@ const { PATCH } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "patch.id.label" as const,
         hidden: true,
-        schema: z.string(),
+        schema: z.string().min(1),
       }),
 
       // === RESPONSE ===
@@ -552,7 +554,8 @@ const { PATCH } = createEndpoint({
           })
           .max(100, {
             message: "patch.name.validation.maxLength" as const,
-          }),
+          })
+          .optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "patch.name.label" as const,
@@ -572,7 +575,8 @@ const { PATCH } = createEndpoint({
           })
           .max(500, {
             message: "patch.tagline.validation.maxLength" as const,
-          }),
+          })
+          .optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "patch.tagline.label" as const,
@@ -585,7 +589,7 @@ const { PATCH } = createEndpoint({
         } as const,
       }),
       icon: requestField(scopedTranslation, {
-        schema: iconSchema,
+        schema: iconSchema.optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.ICON,
         label: "patch.icon.label" as const,
@@ -604,7 +608,8 @@ const { PATCH } = createEndpoint({
           })
           .max(500, {
             message: "patch.description.validation.maxLength" as const,
-          }),
+          })
+          .optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "patch.description.label" as const,
@@ -617,7 +622,7 @@ const { PATCH } = createEndpoint({
         } as const,
       }),
       category: requestField(scopedTranslation, {
-        schema: z.enum(SkillCategory),
+        schema: z.enum(SkillCategoryDB).optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
         label: "patch.category.label" as const,
@@ -630,7 +635,7 @@ const { PATCH } = createEndpoint({
         } as const,
       }),
       isPublic: requestField(scopedTranslation, {
-        schema: z.boolean(),
+        schema: z.boolean().optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
         label: "patch.isPublic.label" as const,
@@ -643,7 +648,7 @@ const { PATCH } = createEndpoint({
       }),
 
       systemPrompt: requestField(scopedTranslation, {
-        schema: z.string().nullable(),
+        schema: z.string().nullable().optional(),
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXTAREA,
         label: "patch.systemPrompt.label" as const,
@@ -682,30 +687,14 @@ const { PATCH } = createEndpoint({
         fieldType: FieldDataType.TEXT,
         label: "patch.availableTools.label" as const,
         description: "patch.availableTools.description" as const,
-        schema: z
-          .array(
-            z.object({
-              toolId: z.string(),
-              requiresConfirmation: z.boolean().default(false),
-            }),
-          )
-          .nullable()
-          .optional(),
+        schema: skillToolListSchema,
       }),
       pinnedTools: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
         label: "patch.pinnedTools.label" as const,
         description: "patch.pinnedTools.description" as const,
-        schema: z
-          .array(
-            z.object({
-              toolId: z.string(),
-              requiresConfirmation: z.boolean().default(false),
-            }),
-          )
-          .nullable()
-          .optional(),
+        schema: skillToolListSchema,
       }),
       toolGuardrails: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -808,6 +797,9 @@ const { PATCH } = createEndpoint({
         const skillId = urlPathParams.id;
 
         const category = requestData.category;
+        if (category === undefined) {
+          return;
+        }
         const [
           { apiClient },
           { SkillsRepositoryClient },
@@ -868,26 +860,30 @@ const { PATCH } = createEndpoint({
   examples: {
     requests: {
       update: {
-        name: "Updated Code Reviewer",
-        description: "Updated description",
-        icon: "technologist",
-        systemPrompt: "Updated system prompt",
-        category: SkillCategory.CODING,
-        tagline: "Updated tagline",
-        isPublic: true,
-        availableTools: [
-          { toolId: "execute-tool", requiresConfirmation: false },
+        tagline: "Find bugs before they ship",
+      },
+      replaceVariants: {
+        variants: [
+          {
+            id: "conversation",
+            displayName: "Conversation practice",
+            isDefault: true,
+            modelSelection: { selectionType: ModelSelectionType.FILTERS },
+          },
         ],
-        pinnedTools: [{ toolId: "execute-tool", requiresConfirmation: false }],
       },
     },
     responses: {
       update: {
         success: "patch.success.title",
       },
+      replaceVariants: {
+        success: "patch.success.title",
+      },
     },
     urlPathParams: {
       update: { id: "code-reviewer" },
+      replaceVariants: { id: "language-tutor" },
     },
   },
 });

@@ -3209,7 +3209,8 @@ export const translations: typeof enTranslations = {
     title: "Créer une compétence",
     titleShort: "Créer une compétence",
     dynamicTitle: "Créer : {{name}}",
-    description: "Créer une nouvelle compétence personnalisée",
+    description:
+      "Créez une compétence avec un nom, une accroche et une description. Elle restera privée sauf si isPublic vaut true. Placez les consignes dans systemPrompt. Si vous omettez category, la catégorie Assistant sera utilisée.",
     form: {
       title: "Créez votre compétence personnalisée",
       description:
@@ -3254,7 +3255,7 @@ export const translations: typeof enTranslations = {
     skillDescription: {
       label: "Description de la compétence",
       description:
-        "Résumé court de ce que fait cette compétence et de son utilité (10 à 500 caractères).",
+        "Résumé affiché sur la fiche de la compétence. Placez les consignes dans systemPrompt.",
       placeholder: "Décrivez l'objectif et les capacités de votre compétence",
       validation: {
         minLength: "La description doit contenir au moins 10 caractères",
@@ -3326,7 +3327,7 @@ export const translations: typeof enTranslations = {
     systemPrompt: {
       label: "Prompt système",
       description:
-        "Définissez le comportement, la personnalité et l'expertise de votre compétence. C'est l'instruction centrale qui façonne les réponses de l'IA. Détaillez le ton, les domaines de connaissance et le style de conversation.",
+        "Consignes que suit l’IA dans la conversation. Omettez ce champ ou utilisez null si vous ne souhaitez pas ajouter de consignes.",
       placeholder: "Vous êtes un assistant serviable spécialisé dans...",
       validation: {
         minLength: "Le prompt système doit contenir au moins 10 caractères",
@@ -3342,17 +3343,20 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Variantes",
       description:
-        "Variantes nommées avec leur propre sélection de modèle. Chaque variante a besoin de : id (chaîne unique), modelSelection (obligatoire), isDefault (exactement une doit être true). Facultatif : displayName, remplacements des modèles de voix, de vision et de génération.",
+        "Envoyez un tableau JSON de variantes, chacune avec un id unique en minuscules et un modelSelection. Pour les filtres, utilisez enums.selectionType.filters dans selectionType. Pour un modèle précis, utilisez enums.selectionType.manual avec le manualModelId exact. Omettez ce champ pour utiliser la sélection habituelle de modèles. Si aucune variante n’est définie par défaut, la première sera utilisée.",
+      duplicateIds: "variants : attribuez un id différent à chaque variante.",
+      defaultRequired:
+        "variants : définissez isDefault sur true pour une seule variante.",
     },
     availableTools: {
       label: "Outils autorisés",
       description:
-        "Liste des outils que cette compétence peut utiliser. Chaque entrée a besoin d'un toolId (utilisez system_help_GET pour découvrir les ID d'outils disponibles). Mettez requiresConfirmation: true pour demander confirmation avant l'exécution. Passez null pour hériter des réglages globaux.",
+        "Envoyez un tableau JSON d’objets avec un toolId issu de tool-help et, au besoin, requiresConfirmation (false par défaut). Utilisez [] pour n’autoriser aucun outil ou null pour hériter des réglages.",
     },
     pinnedTools: {
       label: "Outils épinglés",
       description:
-        "Outils épinglés dans la barre d'outils pour un accès rapide avec cette compétence. Sous-ensemble de availableTools. Passez null pour utiliser les outils épinglés par défaut.",
+        "Envoyez un tableau JSON d’objets avec toolId et, au besoin, requiresConfirmation (false par défaut). Utilisez [] pour ne rien épingler ou null pour hériter des réglages.",
     },
     toolGuardrails: {
       label: "Garde-fous d'outils",

@@ -216,6 +216,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    noChanges:
+      "Invia almeno un campo da modificare, ad esempio name, tagline o variants.",
+    endpointDescription:
+      "Aggiorna una competenza con lo skillId esatto da skills o l’id restituito da skill-create. Invia i campi da modificare. Se modifichi le varianti, invia l’elenco completo in variants.",
     title: "Capacità di aggiornamento",
     titleShort: "Abilità di aggiornamento",
     dynamicTitle: "Modifica: {{name}}",
@@ -274,7 +278,7 @@ export const translations: typeof enTranslations = {
     description: {
       label: "descrizione",
       description:
-        "Descrivi ciò che rende questa abilità unica. Qual e' il loro ruolo? Con cosa possono aiutare? Sii specifico e dettagliato.",
+        "Riepilogo mostrato nella scheda della competenza. Scrivi le istruzioni in systemPrompt.",
       placeholder: "Descrivi lo scopo e le capacità della tua abilità",
       validation: {
         minLength: "Descrizione deve essere almeno 10 competenze",
@@ -339,7 +343,7 @@ export const translations: typeof enTranslations = {
     systemPrompt: {
       label: "Prompt di sistema",
       description:
-        "Definisci comportamento, personalità e competenze della tua skill. È l'istruzione principale che guida le risposte dell'IA. Indica con precisione tono, ambiti di conoscenza e stile di conversazione.",
+        "Istruzioni che l’IA segue durante la chat. Ometti il campo per conservare le istruzioni o usa null per cancellarle.",
       placeholder: "Sei un assistente utile che si specializza in...",
       validation: {
         minLength: "Il prompt dei sistemi deve essere di almeno 10 competenze",
@@ -360,7 +364,7 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Varianti",
       description:
-        "Varianti denominate con selezioni di modelli per-varianti. Ogni variante ha bisogno: id (corda unica), modelSelection (richiesto), isDefault (esattamente si deve essere veri). Opzionale: displayName, overrides del modello vocale/vision/gen.",
+        "Invia un array JSON di varianti, ciascuna con un id univoco in minuscolo e un modelSelection. Per i filtri usa enums.selectionType.filters come selectionType. Per un modello specifico usa enums.selectionType.manual e il manualModelId esatto. Imposta isDefault su true per una sola variante. Ometti variants per conservare l’elenco o usa [] per svuotarlo.",
       addButton: "Aggiungere Variante",
       setDefault: "Impostare come predefinito",
       remove: "Rimuovi",
@@ -378,12 +382,12 @@ export const translations: typeof enTranslations = {
     availableTools: {
       label: "Strumenti consentiti",
       description:
-        "Elenco di strumenti che questa abilità può utilizzare. Ogni voce ha bisogno di un toolId (utilizzare system_help_GET per scoprire gli ID degli strumenti disponibili). Impostare requiresConfirmation: true per richiedere prima di eseguire. Passare null per ereditare dalle impostazioni globali.",
+        "Invia un array JSON di oggetti con toolId da tool-help e, se necessario, requiresConfirmation (false per impostazione predefinita). Usa [] per escludere tutti gli strumenti o null per ereditare le impostazioni.",
     },
     pinnedTools: {
       label: "Strumenti perniciati",
       description:
-        "Utensili fissati alla barra degli strumenti per un rapido accesso quando si utilizza questa abilità. Subset di availableTools. Passare null per utilizzare strumenti pinned di default.",
+        "Invia un array JSON di oggetti con toolId e, se necessario, requiresConfirmation (false per impostazione predefinita). Usa [] per non fissare strumenti o null per ereditare le impostazioni.",
     },
     toolGuardrails: {
       label: "Regole di protezione strumenti",

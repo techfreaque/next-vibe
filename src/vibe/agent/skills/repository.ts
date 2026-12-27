@@ -88,6 +88,7 @@ import type {
   SkillUpdateRequestOutput,
   SkillUpdateResponseOutput,
 } from "./[id]/definition";
+import { scopedTranslation as skillDetailTranslation } from "./[id]/i18n";
 import skillIdDefinitions from "./[id]/definition";
 import { DEFAULT_SKILLS, type Skill, type SkillVariant } from "./config";
 import {
@@ -123,10 +124,7 @@ import {
   type SkillTrustLevelValue,
 } from "./enum";
 import { chatFavorites } from "./favorites/db";
-import {
-  hasGuardrails,
-  refuseLoosenedGuardrails,
-} from "./guardrail-changes";
+import { hasGuardrails, refuseLoosenedGuardrails } from "./guardrail-changes";
 import type { SkillsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import { skillsListForPageBuild } from "./list-response-compat";
@@ -134,6 +132,15 @@ import { storedTools } from "./stored-tools";
 import { getStoredSkillMediaDefaults } from "./media-defaults";
 import { pickSkillVariant } from "./pick-variant";
 import { SkillsRepositoryClient } from "./repository-client";
+
+function hasDuplicateSkillVariantIds(
+  variants: readonly SkillVariantData[] | undefined,
+): boolean {
+  return (
+    variants !== undefined &&
+    new Set(variants.map(({ id }) => id)).size !== variants.length
+  );
+}
 
 /**
  * Skills Repository - Static class pattern
@@ -1604,15 +1611,11 @@ export class SkillsRepository {
         name: data.name,
       });
 
-      // Validate variant IDs are unique within the skill
-      if (data.variants && data.variants.length > 0) {
-        const variantIds = data.variants.map((v) => v.id);
-        if (new Set(variantIds).size !== variantIds.length) {
-          return fail({
-            message: t("post.errors.server.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
+      if (hasDuplicateSkillVariantIds(data.variants)) {
+        return fail({
+          message: t("post.variants.duplicateIds"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
       }
 
       // When relaying a remote create, use the origin's slug so slugs stay identical
@@ -1821,39 +1824,32 @@ export class SkillsRepository {
         });
       }
 
-      // Validate: if variants provided, exactly one must be isDefault + all IDs unique
-      if (data.variants && data.variants.length > 0) {
-        const defaultCount = data.variants.filter((v) => v.isDefault).length;
-        if (defaultCount !== 1) {
-          return fail({
-            message: t("id.patch.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        const variantIds = data.variants.map((v) => v.id);
-        const uniqueVariantIds = new Set(variantIds);
-        if (uniqueVariantIds.size !== variantIds.length) {
-          return fail({
-            message: t("id.patch.errors.validation.title"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
+      if (!Object.values(data).some((value) => value !== undefined)) {
+        return fail({
+          message: skillDetailTranslation.scopedT(locale).t("patch.noChanges"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (hasDuplicateSkillVariantIds(data.variants)) {
+        return fail({
+          message: t("post.variants.duplicateIds"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      if (
+        data.variants?.length &&
+        data.variants.filter((variant) => variant.isDefault).length !== 1
+      ) {
+        return fail({
+          message: t("post.variants.defaultRequired"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
       }
 
-      // Check if this is a default skill
-      const isDefaultSkill = DEFAULT_SKILLS.some((c) => c.id === skillId);
-
-      if (isDefaultSkill) {
-        // Create a new custom skill instead of updating the default one
-        logger.debug("Creating custom skill from default", {
-          userId,
-          defaultSkillId: skillId,
-        });
-
+      const builtIn = DEFAULT_SKILLS.find((skill) => skill.id === skillId);
+      if (builtIn) {
         // The copy keeps the built-in skill's rules unless the user drops them.
-        const builtInGuardrails = DEFAULT_SKILLS.find(
-          (c) => c.id === skillId,
-        )?.toolGuardrails;
+        const builtInGuardrails = builtIn.toolGuardrails;
         const derivedGuardrails =
           data.toolGuardrails === undefined
             ? (builtInGuardrails ?? null)
@@ -1868,42 +1864,36 @@ export class SkillsRepository {
           return refusal;
         }
 
-        // Fall back to the default skill's icon if not provided
-        const defaultSkillForIcon = DEFAULT_SKILLS.find(
-          (c) => c.id === skillId,
-        );
-        const iconToUse = data.icon ?? defaultSkillForIcon?.icon ?? "sparkles";
+        const name = data.name ?? t(builtIn.name);
+        const derivedSlug =
+          await SkillsRepository.generateUniqueSkillSlug(name);
 
-        // Generate slug for the new custom skill derived from a default skill
-        const derivedSlug = await SkillsRepository.generateUniqueSkillSlug(
-          data.name,
-        );
-
-        // Derive model selections from the default variant (variants are now the source of truth)
-        const derivedVariants: SkillVariantData[] =
-          data.variants && data.variants.length > 0
-            ? data.variants
-            : [
-                {
-                  id: "default",
-                  modelSelection: DEFAULT_CHAT_MODEL_SELECTION,
-                  isDefault: true,
-                },
-              ];
-        const derivedDefaultVariant =
-          derivedVariants.find((v) => v.isDefault) ?? derivedVariants[0];
+        const template = buildDefaultSkillGetResponse(skillId, locale);
+        const derivedVariants = data.variants ?? template?.variants ?? [];
+        const derivedDefaultVariant = pickSkillVariant(derivedVariants, null);
 
         const [derivedSkill] = await db
           .insert(customSkills)
           .values({
             userId,
             slug: derivedSlug,
-            name: data.name,
-            description: data.description,
-            tagline: data.tagline,
-            icon: iconToUse,
-            systemPrompt: data.systemPrompt,
-            category: data.category,
+            name,
+            description: data.description ?? t(builtIn.description),
+            tagline: data.tagline ?? t(builtIn.tagline),
+            icon: data.icon ?? builtIn.icon,
+            systemPrompt:
+              data.systemPrompt === undefined
+                ? builtIn.systemPrompt
+                : data.systemPrompt,
+            category: data.category ?? builtIn.category,
+            availableTools:
+              data.availableTools === undefined
+                ? template?.availableTools
+                : data.availableTools,
+            pinnedTools:
+              data.pinnedTools === undefined
+                ? template?.pinnedTools
+                : data.pinnedTools,
             // Sync top-level columns from default variant for backward compat
             voiceModelSelection: SkillsRepository.normalizeTtsSelection(
               derivedDefaultVariant?.voiceModelSelection ?? null,
@@ -1932,7 +1922,10 @@ export class SkillsRepository {
             ownershipType: data.isPublic
               ? SkillOwnershipType.PUBLIC
               : SkillOwnershipType.USER,
-            compactTrigger: data.compactTrigger ?? null,
+            compactTrigger:
+              data.compactTrigger === undefined
+                ? template?.compactTrigger
+                : data.compactTrigger,
             toolGuardrails: derivedGuardrails,
           })
           .returning();
@@ -1957,8 +1950,8 @@ export class SkillsRepository {
                 derivedSkill.ownershipType === SkillOwnershipType.PUBLIC,
               systemPrompt: derivedSkill.systemPrompt || null,
               variants: derivedSkill.variants ?? undefined,
-              availableTools: data.availableTools,
-              pinnedTools: data.pinnedTools,
+              availableTools: derivedSkill.availableTools,
+              pinnedTools: derivedSkill.pinnedTools,
               toolGuardrails: derivedGuardrails,
               compactTrigger: derivedSkill.compactTrigger ?? null,
             },
@@ -2116,7 +2109,9 @@ export class SkillsRepository {
         notifyIndexNowPaths(
           [`/skill/${encodeURIComponent(publicSlug)}`, "/skills"],
           logger,
-          { lastmod: new Date().toISOString().slice(0, 10) },
+          {
+            lastmod: new Date().toISOString().slice(0, 10),
+          },
         );
       }
 

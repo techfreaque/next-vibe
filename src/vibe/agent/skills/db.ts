@@ -23,8 +23,8 @@ import { z } from "zod";
 
 import type { ChatModelSelection } from "../ai-stream/models";
 import {
+  chatManualModelSelectionSchema,
   chatModelSelectionResponseSchema,
-  chatModelSelectionSchema,
 } from "../ai-stream/models";
 import type {
   AudioVisionModelSelection,
@@ -39,6 +39,7 @@ import {
 import type { ToolConfigItem } from "../chat/settings/definition";
 import type { ImageGenModelSelection } from "../image-generation/models";
 import { imageGenModelSelectionSchema } from "../image-generation/models";
+import { filtersSelectionSchema } from "../models/selection";
 import type { MusicGenModelSelection } from "../music-generation/models";
 import { musicGenModelSelectionSchema } from "../music-generation/models";
 import type { SttModelSelection } from "../speech-to-text/models";
@@ -57,6 +58,7 @@ import type {
   SkillVoteDirectionValue,
 } from "./enum";
 import {
+  ModelSelectionType,
   SkillTrustLevel,
   SkillTrustLevelDB,
   SkillVoteDirection,
@@ -391,7 +393,16 @@ export const skillVariantSchema: z.ZodType<SkillVariantData> = z.object({
   description: z.string().max(200).optional(),
   strength: z.string().max(120).optional(),
   weakness: z.string().max(120).optional(),
-  modelSelection: chatModelSelectionSchema,
+  modelSelection: z.discriminatedUnion(
+    "selectionType",
+    [chatManualModelSelectionSchema, filtersSelectionSchema],
+    {
+      error: (issue) =>
+        issue.code === "invalid_union"
+          ? `${ModelSelectionType.FILTERS} | ${ModelSelectionType.MANUAL}`
+          : undefined,
+    },
+  ),
   imageGenModelSelection: imageGenModelSelectionSchema.nullable().optional(),
   musicGenModelSelection: musicGenModelSelectionSchema.nullable().optional(),
   videoGenModelSelection: videoGenModelSelectionSchema.nullable().optional(),
@@ -419,6 +430,16 @@ export const skillVariantSchema: z.ZodType<SkillVariantData> = z.object({
  */
 export const skillVariantsSchema: z.ZodType<SkillVariantData[]> =
   z.array(skillVariantSchema);
+
+export const skillToolListSchema = z
+  .array(
+    z.object({
+      toolId: z.string().min(1),
+      requiresConfirmation: z.boolean().default(false),
+    }),
+  )
+  .nullable()
+  .optional();
 
 /**
  * RESPONSE-side variant: tolerant of model ids this bundle does not know (a tab

@@ -212,6 +212,10 @@ export const translations = {
     },
   },
   patch: {
+    noChanges:
+      "Send at least one editable field, such as name, tagline, or variants.",
+    endpointDescription:
+      "Update a skill using its exact skillId from skills, or the id from skill-create. Send the fields you want to change. To edit variants, send the complete variants list.",
     title: "Update skill",
     titleShort: "Update Skill",
     dynamicTitle: "Edit: {{name}}",
@@ -270,11 +274,11 @@ export const translations = {
     description: {
       label: "skill Description",
       description:
-        "Describe what makes this skill unique. What's their role? What can they help with? Be specific and detailed.",
+        "Summary shown on the skill card. Put behavior instructions in systemPrompt.",
       placeholder: "Describe your skill's purpose and capabilities",
       validation: {
-        minLength: "Description must be at least 10 skills",
-        maxLength: "Description must be less than 500 skills",
+        minLength: "Description must be at least 10 characters",
+        maxLength: "Description can be at most 500 characters",
       },
     },
     category: {
@@ -335,7 +339,7 @@ export const translations = {
     systemPrompt: {
       label: "System Prompt",
       description:
-        "Define your skill's behavior, personality, and expertise. This is the core instruction that shapes how the AI responds. Be detailed about tone, knowledge areas, and conversation style.",
+        "Instructions the AI follows in chat. Omit to keep the current instructions. Use null to clear them.",
       placeholder: "You are a helpful assistant who specializes in...",
       validation: {
         minLength: "System prompt must be at least 10 skills",
@@ -354,7 +358,7 @@ export const translations = {
     variants: {
       label: "Variants",
       description:
-        "Named variants with per-variant model selections. Each variant needs: id (unique string), modelSelection (required), isDefault (exactly one must be true). Optional: displayName, voice/vision/gen model overrides.",
+        "Send a JSON array of variants. Give each a unique lowercase slug as id and a modelSelection. For filters, selectionType is enums.selectionType.filters. For a specific model, use enums.selectionType.manual and the exact manualModelId. Set isDefault to true on exactly one variant. Omit variants to keep the current list, or use [] to clear it.",
       addButton: "Add Variant",
       setDefault: "Set as Default",
       remove: "Remove",
@@ -371,12 +375,12 @@ export const translations = {
     availableTools: {
       label: "Allowed Tools",
       description:
-        "List of tools this skill can use. Each entry needs a toolId (use system_help_GET to discover available tool IDs). Set requiresConfirmation: true to prompt before executing. Pass null to inherit from global settings.",
+        "Send a JSON array of objects with toolId from tool-help and optional requiresConfirmation (false by default). Use [] to allow no tools or null to inherit.",
     },
     pinnedTools: {
       label: "Pinned Tools",
       description:
-        "Tools pinned to the toolbar for quick access when using this skill. Subset of availableTools. Pass null to use default pinned tools.",
+        "Send a JSON array of objects with toolId and optional requiresConfirmation (false by default). Use [] to pin no tools or null to inherit.",
     },
     toolGuardrails: {
       label: "Tool Guardrails",

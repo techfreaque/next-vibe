@@ -3139,7 +3139,8 @@ export const translations: typeof enTranslations = {
     title: "Utwórz skill",
     titleShort: "Utwórz skill",
     dynamicTitle: "Utwórz: {{name}}",
-    description: "Utwórz nową niestandardowy skill",
+    description:
+      "Utwórz umiejętność, podając nazwę, hasło i opis. Pozostanie prywatna, jeśli nie ustawisz isPublic na true. Instrukcje działania umieść w systemPrompt. Bez category zostanie wybrana kategoria Asystent.",
     form: {
       title: "Utwórz swój niestandardowy skill",
       description:
@@ -3167,7 +3168,8 @@ export const translations: typeof enTranslations = {
     },
     skillDescription: {
       label: "Opis",
-      description: "Krótki opis skilla (od 10 do 500 znaków).",
+      description:
+        "Krótki opis na karcie umiejętności. Instrukcje działania wpisz w systemPrompt.",
       placeholder: "Opisz cel i możliwości skilla",
       validation: {
         minLength: "Opis musi mieć co najmniej 10 znaków",
@@ -3181,7 +3183,8 @@ export const translations: typeof enTranslations = {
     },
     systemPrompt: {
       label: "Prompt systemowy",
-      description: "Prompt systemowy definiujący zachowanie skilla",
+      description:
+        "Instrukcje dla AI podczas rozmowy. Pomiń pole lub podaj null, jeśli nie chcesz dodawać własnych instrukcji.",
       placeholder: "Jesteś pomocnym asystentem, który specjalizuje się w...",
       validation: {
         minLength: "Prompt systemowy musi mieć co najmniej 10 znaków",
@@ -3296,17 +3299,20 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Warianty",
       description:
-        "Nazwane warianty z własnymi ustawieniami modelu. Każdy wariant wymaga: id (unikalny string), modelSelection (wymagane), isDefault (dokładnie jeden musi być true).",
+        "Prześlij tablicę JSON z wariantami. Każdy musi mieć unikatowy identyfikator id zapisany małymi literami oraz modelSelection. Dla filtrów ustaw selectionType na enums.selectionType.filters. Aby wskazać konkretny model, użyj enums.selectionType.manual i jego dokładnego manualModelId. Pomiń, aby użyć standardowego wyboru modelu. Jeśli żaden wariant nie jest domyślny, zostanie użyty pierwszy.",
+      duplicateIds: "variants: Nadaj każdemu wariantowi inny id.",
+      defaultRequired:
+        "variants: Ustaw isDefault na true w dokładnie jednym wariancie.",
     },
     availableTools: {
       label: "Dozwolone narzędzia",
       description:
-        "Narzędzia dla tego skilla. Każdy wpis wymaga toolId (system_help_GET dla ID). Null = ustawienia globalne.",
+        "Prześlij tablicę JSON obiektów z toolId z tool-help i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] blokuje wszystkie narzędzia, a null przywraca ustawienie domyślne.",
     },
     pinnedTools: {
       label: "Przypięte narzędzia",
       description:
-        "Przypięte narzędzia paska narzędzi dla tego skilla. Null = ustawienia globalne.",
+        "Prześlij tablicę JSON obiektów z toolId i opcjonalnym requiresConfirmation (domyślnie false). Wartość [] usuwa przypięcia, a null przywraca ustawienie domyślne.",
     },
     toolGuardrails: {
       label: "Reguly ochrony narzedzi",

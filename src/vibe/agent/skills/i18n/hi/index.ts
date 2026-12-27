@@ -3065,7 +3065,8 @@ export const translations: typeof enTranslations = {
     title: "स्किल बनाएँ",
     titleShort: "स्किल बनाएँ",
     dynamicTitle: "बनाएँ: {{name}}",
-    description: "नई कस्टम स्किल बनाएँ",
+    description:
+      "नाम, छोटी पहचान-पंक्ति और विवरण देकर स्किल बनाएँ। isPublic को true न करने पर स्किल निजी रहेगी। चैट के निर्देश systemPrompt में लिखें। category छोड़ने पर सहायक श्रेणी चुनी जाएगी।",
     form: {
       title: "अपनी कस्टम स्किल बनाएँ",
       description:
@@ -3109,7 +3110,7 @@ export const translations: typeof enTranslations = {
     skillDescription: {
       label: "स्किल का विवरण",
       description:
-        "इस स्किल की भूमिका और यह किस काम में मदद करती है, इसका संक्षिप्त विवरण (10 से 500 अक्षर)।",
+        "स्किल कार्ड पर दिखने वाला संक्षिप्त विवरण। चैट के निर्देश systemPrompt में लिखें।",
       placeholder: "अपनी स्किल का मक़सद और क्षमताएँ बताएँ",
       validation: {
         minLength: "विवरण कम से कम 10 अक्षर का होना चाहिए",
@@ -3181,7 +3182,7 @@ export const translations: typeof enTranslations = {
     systemPrompt: {
       label: "सिस्टम प्रॉम्प्ट",
       description:
-        "अपनी स्किल का व्यवहार, पर्सनैलिटी और विशेषज्ञता तय करें। यही वह मूल निर्देश है जो AI के जवाब गढ़ता है। लहजे, ज्ञान के क्षेत्र और बातचीत के अंदाज़ के बारे में विस्तार से लिखें।",
+        "वे निर्देश जिनका AI चैट में पालन करता है। अपने निर्देश नहीं जोड़ने हैं तो फ़ील्ड छोड़ें या null दें।",
       placeholder: "आप एक मददगार असिस्टेंट हैं जो खास तौर पर... में माहिर है",
       validation: {
         minLength: "सिस्टम प्रॉम्प्ट कम से कम 10 अक्षर का होना चाहिए",
@@ -3197,17 +3198,19 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "वैरिएंट",
       description:
-        "नाम वाले वैरिएंट, हर वैरिएंट के अपने मॉडल चुनाव के साथ। हर वैरिएंट में चाहिए: id (यूनिक स्ट्रिंग), modelSelection (ज़रूरी), isDefault (ठीक एक true होना चाहिए)। वैकल्पिक: displayName, voice/vision/gen मॉडल ओवरराइड।",
+        "वैरिएंट का JSON ऐरे भेजें। हर वैरिएंट में छोटे अक्षरों वाला अलग id और modelSelection दें। फ़िल्टर चुनने के लिए selectionType में enums.selectionType.filters दें। किसी खास मॉडल के लिए enums.selectionType.manual और उसका सटीक manualModelId दें। फ़ील्ड छोड़ने पर चैट का सामान्य मॉडल चयन लागू होगा। डिफ़ॉल्ट वैरिएंट तय न करने पर पहला वैरिएंट इस्तेमाल होगा।",
+      duplicateIds: "variants: हर वैरिएंट को अलग id दें।",
+      defaultRequired: "variants: सिर्फ़ एक वैरिएंट में isDefault को true रखें।",
     },
     availableTools: {
       label: "अनुमत टूल",
       description:
-        "वे टूल जो यह स्किल इस्तेमाल कर सकती है। हर एंट्री में toolId चाहिए (उपलब्ध टूल ID जानने के लिए system_help_GET इस्तेमाल करें)। चलाने से पहले पूछने के लिए requiresConfirmation: true सेट करें। ग्लोबल सेटिंग्स से लेने के लिए null दें।",
+        "JSON ऐरे में ऑब्जेक्ट भेजें। हर ऑब्जेक्ट में tool-help से मिला toolId दें। requiresConfirmation वैकल्पिक है और उसका डिफ़ॉल्ट false है। कोई टूल अनुमति न देने के लिए [] और मौजूदा सेटिंग अपनाने के लिए null दें।",
     },
     pinnedTools: {
       label: "पिन किए टूल",
       description:
-        "इस स्किल के इस्तेमाल में जल्दी पहुँच के लिए टूलबार में पिन किए टूल। availableTools का सबसेट। डिफ़ॉल्ट पिन किए टूल इस्तेमाल करने के लिए null दें।",
+        "JSON ऐरे में ऑब्जेक्ट भेजें। हर ऑब्जेक्ट में toolId दें। requiresConfirmation वैकल्पिक है और उसका डिफ़ॉल्ट false है। कोई टूल पिन न करने के लिए [] और मौजूदा सेटिंग अपनाने के लिए null दें।",
     },
     toolGuardrails: {
       label: "टूल सुरक्षा नियम",

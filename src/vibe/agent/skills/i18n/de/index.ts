@@ -3167,7 +3167,8 @@ export const translations: typeof enTranslations = {
     title: "Skill erstellen",
     titleShort: "Skill erstellen",
     dynamicTitle: "Erstellen: {{name}}",
-    description: "Einen neuen benutzerdefinierten Skill erstellen",
+    description:
+      "Erstelle einen Skill mit Name, Kurzzeile und Beschreibung. Wenn isPublic nicht auf true steht, bleibt er privat. Schreibe Anweisungen für den Chat in systemPrompt. Ohne category wird der Skill als Assistent eingeordnet.",
     form: {
       title: "Erstellen Sie Ihr benutzerdefiniertes Skill",
       description:
@@ -3195,7 +3196,8 @@ export const translations: typeof enTranslations = {
     },
     skillDescription: {
       label: "Beschreibung",
-      description: "Kurze Beschreibung des Skills (10 bis 500 Zeichen).",
+      description:
+        "Kurzbeschreibung auf der Skill-Karte. Anweisungen für den Chat gehören in systemPrompt.",
       placeholder: "Zweck und Fähigkeiten des Skills beschreiben",
       validation: {
         minLength: "Beschreibung muss mindestens 10 Zeichen lang sein",
@@ -3209,7 +3211,8 @@ export const translations: typeof enTranslations = {
     },
     systemPrompt: {
       label: "System-Prompt",
-      description: "Der System-Prompt, der das Verhalten des Skills definiert",
+      description:
+        "Anweisungen, an die sich die KI im Chat hält. Ohne Angabe oder mit null gelten keine eigenen Anweisungen.",
       placeholder:
         "Sie sind ein hilfreicher Assistent, der sich spezialisiert auf...",
       validation: {
@@ -3327,17 +3330,20 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Varianten",
       description:
-        "Benannte Varianten mit eigener Modellauswahl. Jede Variante braucht: id (eindeutiger String), modelSelection (Pflicht), isDefault (genau eine muss true sein).",
+        "Sende die Varianten als JSON-Array. Jede braucht eine eigene kleingeschriebene id und eine modelSelection. Für Filter ist selectionType gleich enums.selectionType.filters. Für ein bestimmtes Modell verwende enums.selectionType.manual und die exakte manualModelId. Ohne Varianten greift die normale Chat-Modellauswahl. Wenn keine Variante als Standard markiert ist, gilt die erste.",
+      duplicateIds: "variants: Vergib für jede Variante eine eigene id.",
+      defaultRequired:
+        "variants: Setze isDefault bei genau einer Variante auf true.",
     },
     availableTools: {
       label: "Erlaubte Tools",
       description:
-        "Tools für dieses Skill. Jeder Eintrag benötigt eine toolId (system_help_GET für IDs). Null = globale Einstellungen.",
+        "Sende ein JSON-Array mit Objekten, die eine toolId aus tool-help und optional requiresConfirmation (standardmäßig false) enthalten. Mit [] erlaubst du keine Tools, mit null übernimmst du die Voreinstellung.",
     },
     pinnedTools: {
       label: "Angeheftete Tools",
       description:
-        "Angeheftete Toolbar-Tools für dieses Skill. Null = globale Einstellungen.",
+        "Sende ein JSON-Array mit Objekten, die toolId und optional requiresConfirmation (standardmäßig false) enthalten. Mit [] pinnst du keine Tools, mit null übernimmst du die Voreinstellung.",
     },
     toolGuardrails: {
       label: "Tool-Schutzregeln",

@@ -214,6 +214,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    noChanges:
+      "Pošli aspoň jedno pole, ktoré chceš upraviť, napríklad name, tagline alebo variants.",
+    endpointDescription:
+      "Uprav zručnosť pomocou presného skillId zo skills alebo id zo skill-create. Pošli polia, ktoré chceš zmeniť. Pri úprave variantov pošli celý zoznam variants.",
     title: "Upraviť zručnosť",
     titleShort: "Upraviť zručnosť",
     dynamicTitle: "Upraviť: {{name}}",
@@ -270,7 +274,7 @@ export const translations: typeof enTranslations = {
     description: {
       label: "Opis zručnosti",
       description:
-        "Opíš, akú úlohu má zručnosť plniť a s čím pomáha. Uveď konkrétne príklady alebo podrobnosti.",
+        "Stručný opis na karte zručnosti. Pokyny pre AI zapíš do systemPrompt.",
       placeholder: "Opíš účel zručnosti a čo dokáže",
       validation: {
         minLength: "Opis musí mať aspoň 10 znakov.",
@@ -334,7 +338,7 @@ export const translations: typeof enTranslations = {
     systemPrompt: {
       label: "Systémové zadanie",
       description:
-        "Urči, ako sa má zručnosť správať, akú má mať osobnosť a v čom sa má vyznať. Toto zadanie určuje, ako AI odpovedá. Spresni tón, oblasti odbornosti a štýl rozhovoru.",
+        "Pokyny, ktorými sa AI riadi v rozhovore. Pole vynechaj, ak chceš pokyny ponechať. Hodnotou null ich vymažeš.",
       placeholder: "Si asistent so zameraním na…",
       validation: {
         minLength: "Systémové zadanie musí mať aspoň 10 znakov.",
@@ -353,7 +357,7 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Varianty",
       description:
-        "Pomenované varianty s vlastným výberom modelu. Každý variant potrebuje id (jedinečný reťazec), modelSelection (povinný výber modelu) a isDefault (presne jeden variant musí mať hodnotu true). Voliteľné sú displayName a vlastné modely pre hlas, analýzu vstupov a tvorbu médií.",
+        "Pošli pole variantov vo formáte JSON. Každý variant potrebuje jedinečné id písané malými písmenami a modelSelection. Pre filtre nastav selectionType na enums.selectionType.filters. Pre konkrétny model použi enums.selectionType.manual a presné manualModelId. Nastav isDefault na true presne pri jednom variante. Zoznam ponecháš vynechaním variants a vymažeš hodnotou [].",
       addButton: "Pridať variant",
       setDefault: "Nastaviť ako predvolený",
       remove: "Odobrať",
@@ -371,12 +375,12 @@ export const translations: typeof enTranslations = {
     availableTools: {
       label: "Povolené nástroje",
       description:
-        "Zoznam povolených nástrojov. Každá položka potrebuje toolId. Dostupné identifikátory získate z system_help_GET. Ak má používateľ vykonanie najprv potvrdiť, nastavte requiresConfirmation: true. Hodnota null prevezme globálne nastavenia.",
+        "Pošli pole objektov JSON s toolId z nástroja tool-help a voliteľným requiresConfirmation (predvolene false). Použi [] pre zákaz všetkých nástrojov alebo null na prevzatie nastavení.",
     },
     pinnedTools: {
       label: "Pripnuté nástroje",
       description:
-        "Nástroje pripnuté na paneli pre rýchly prístup pri používaní zručnosti. Vyberte ich z availableTools. Hodnota null použije predvolené pripnuté nástroje.",
+        "Pošli pole objektov JSON s toolId a voliteľným requiresConfirmation (predvolene false). Použi [] bez pripnutých nástrojov alebo null na prevzatie nastavení.",
     },
     toolGuardrails: {
       label: "Ochrannne pravidla nastrojov",

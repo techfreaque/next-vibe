@@ -217,6 +217,10 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
+    noChanges:
+      "Sende mindestens ein Feld, das du ändern möchtest, etwa name, tagline oder variants.",
+    endpointDescription:
+      "Bearbeite einen Skill mit der exakten skillId aus skills oder der id aus skill-create. Sende die Felder, die du ändern möchtest. Wenn du Varianten änderst, sende die vollständige Liste unter variants.",
     title: "Skill aktualisieren",
     titleShort: "Skill bearbeiten",
     dynamicTitle: "Bearbeiten: {{name}}",
@@ -259,7 +263,8 @@ export const translations: typeof enTranslations = {
     },
     description: {
       label: "Beschreibung",
-      description: "Eine kurze Beschreibung das Skill",
+      description:
+        "Kurzbeschreibung auf der Skill-Karte. Anweisungen für den Chat gehören in systemPrompt.",
       placeholder: "Zweck und Fähigkeiten des Skills beschreiben",
       validation: {
         minLength: "Beschreibung muss mindestens 10 Zeichen lang sein",
@@ -272,7 +277,8 @@ export const translations: typeof enTranslations = {
     },
     systemPrompt: {
       label: "System-Prompt",
-      description: "Der System-Prompt, der das Verhalten das Skill definiert",
+      description:
+        "Anweisungen, an die sich die KI im Chat hält. Ohne Angabe bleiben die Anweisungen erhalten. Mit null löschst du sie.",
       placeholder: "System-Prompt eingeben",
       validation: {
         minLength: "System-Prompt muss mindestens 10 Zeichen lang sein",
@@ -353,7 +359,7 @@ export const translations: typeof enTranslations = {
     variants: {
       label: "Varianten",
       description:
-        "Benannte Varianten mit eigener Modellauswahl. Jede Variante braucht: id, modelSelection (Pflicht), isDefault (genau eine true).",
+        "Sende die Varianten als JSON-Array. Jede braucht eine eigene kleingeschriebene id und eine modelSelection. Für Filter ist selectionType gleich enums.selectionType.filters. Für ein bestimmtes Modell verwende enums.selectionType.manual und die exakte manualModelId. Setze isDefault bei genau einer Variante auf true. Ohne variants bleibt die Liste erhalten. Mit [] leerst du sie.",
       addButton: "Variante hinzufügen",
       setDefault: "Als Standard setzen",
       remove: "Entfernen",
@@ -371,12 +377,12 @@ export const translations: typeof enTranslations = {
     availableTools: {
       label: "Erlaubte Tools",
       description:
-        "Tools für dieses Skill. Jeder Eintrag benötigt eine toolId. Null = globale Einstellungen.",
+        "Sende ein JSON-Array mit Objekten, die eine toolId aus tool-help und optional requiresConfirmation (standardmäßig false) enthalten. Mit [] erlaubst du keine Tools, mit null übernimmst du die Voreinstellung.",
     },
     pinnedTools: {
       label: "Angeheftete Tools",
       description:
-        "Angeheftete Toolbar-Tools für dieses Skill. Null = globale Einstellungen.",
+        "Sende ein JSON-Array mit Objekten, die toolId und optional requiresConfirmation (standardmäßig false) enthalten. Mit [] pinnst du keine Tools, mit null übernimmst du die Voreinstellung.",
     },
     toolGuardrails: {
       label: "Tool-Schutzregeln",
