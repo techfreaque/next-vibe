@@ -139,7 +139,7 @@ describe("no video model substitution", () => {
       const { balance, generate } = await setup();
       await generate(option.id, START);
       expect(balance).toHaveBeenCalledTimes(1);
-      expect({ requested: option.id, billed: balance.mock.calls[0]?.[4] }).toEqual({
+      expect({ requested: option.id, billed: balance.mock.calls[0]?.[4]?.id }).toEqual({
         requested: option.id,
         billed: option.id,
       });

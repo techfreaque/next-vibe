@@ -273,7 +273,7 @@ function isKnownEntrypoint(key: string): boolean {
     // loaded by the runtime preload flag, never statically imported.
     sysRel === "platforms/cli/runtime/env-preload" ||
     // bun test preloads — referenced by bunfig.toml `preload`, never imported.
-    /(^|\/)setup-tests$/.test(sysRel) ||
+    /(^|\/)(setup-tests|child-process-preload)$/.test(sysRel) ||
     // Launchpad + guard standalone scripts — spawned as processes.
     /^tooling\/launchpad\/src\/(index|scripts\/)/.test(sysRel) ||
     // Test fixtures — inputs for the builder's own tests, not app code.

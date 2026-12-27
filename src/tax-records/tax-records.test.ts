@@ -26,7 +26,10 @@ import { getTaxRecordsProfile } from "./profile";
 const pg = new PGlite();
 const db = drizzle(pg);
 let routeUser: JwtPrivatePayloadType | undefined;
-mock.module("next-vibe/database", () => ({ db }));
+mock.module("next-vibe/database", () => ({
+  db,
+  runOnLongRunningPool: <T>(fn: () => Promise<T>): Promise<T> => fn(),
+}));
 mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: {
     getAuthMinimalUser: (): Promise<JwtPrivatePayloadType | undefined> =>
@@ -34,10 +37,12 @@ mock.module("next-vibe/identity/auth/repository", () => ({
   },
 }));
 
-const taxRecords = await import("./route");
-const method = await import("./method/route");
+let taxRecords: typeof import("./route");
+let method: typeof import("./method/route");
 
 beforeAll(async () => {
+  taxRecords = await import("./route");
+  method = await import("./method/route");
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (
@@ -65,7 +70,8 @@ beforeAll(async () => {
   if (migration) {
     await pg.exec(migration);
   }
-});
+  // The first import compiles the whole route.
+}, 60_000);
 
 afterAll(() => pg.close());
 

@@ -13,6 +13,7 @@ plugin({
     build.onLoad({ filter: /\/platforms\/cli\/auth\/cli-user\.ts$/ }, () => ({
       contents: `
         import { createCliBypassUser } from "./cli-bypass-user";
+        export const createDefaultCliUser = createCliBypassUser;
         export async function getCliUser() {
           return { success: true, data: createCliBypassUser() };
         }

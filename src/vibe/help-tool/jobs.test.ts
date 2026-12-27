@@ -188,7 +188,7 @@ test("only discoverable public GET destinations can cross the self catalog bound
   ];
   expect(scopeToolsPageCatalog(ineligible, customer)).toEqual([]);
   for (const tool of ineligible) {
-    expect(catalogJobMeta(tool, undefined, customer, true)).toBeUndefined();
+    expect(catalogJobMeta(tool, undefined, customer, false)).toBeUndefined();
   }
 });
 

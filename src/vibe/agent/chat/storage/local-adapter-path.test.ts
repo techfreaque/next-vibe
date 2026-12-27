@@ -45,6 +45,8 @@ test("reads a file of the addressed thread", async () => {
   expect(await storage.getFileSize(otherThread, otherFilename)).toBe(6);
   const file = await storage.readFileContent(otherThread, otherFilename);
   expect(file?.length).toBe(6);
+  // Closes the file; left open, Bun reports it in a later test.
+  await file?.body.cancel();
 });
 
 test("object reads log filesystem failure codes and leave missing files quiet", async () => {

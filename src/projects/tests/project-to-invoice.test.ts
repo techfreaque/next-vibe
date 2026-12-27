@@ -185,10 +185,11 @@ describe("project to invoice", () => {
         urlPathParams: { projectId },
         user: owner,
       });
+      // The invoice is still a draft: revenue counts once it is issued.
       expect(figures.success && figures.data.profitability).toMatchObject({
-        revenue: 900,
+        revenue: 0,
         cost: 240,
-        margin: 660,
+        margin: -240,
         costUnknownHours: 3,
       });
     },

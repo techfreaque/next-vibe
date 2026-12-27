@@ -20,11 +20,19 @@ import "server-only";
 // module that reads agentEnvAvailability is imported.
 import { installTransactionGuard } from "next-vibe/database/transaction-guard";
 import { loadEnvironment } from "next-vibe/platforms/cli/runtime/environment";
-import { installTestPreload } from "next-vibe/tooling/testing/production-guard.mjs";
+import {
+  installTestPreload,
+  passPreloadToChildProcesses,
+} from "next-vibe/tooling/testing/production-guard.mjs";
 import { installTestFetchGuard } from "next-vibe/tooling/testing/test-fetch-guard";
 
 loadEnvironment();
 installTestPreload(installTestFetchGuard);
+passPreloadToChildProcesses(
+  Bun.fileURLToPath(
+    import.meta.resolve("next-vibe/tooling/testing/child-process-preload"),
+  ),
+);
 installTransactionGuard();
 
 // No fixture-mode env flag exists anymore: fixture record/replay activates

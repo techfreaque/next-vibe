@@ -1,5 +1,6 @@
 // Shared by Bun tests and standalone Node smoke scripts. Errors never echo URLs.
 import { isIPv4 } from "node:net";
+import { isMainThread } from "node:worker_threads";
 
 const reservedDatabases = ["postgres", "prod", "production"];
 const targetVariables = [
@@ -12,6 +13,9 @@ const targetVariables = [
   "TEST_SERVER_URL",
 ];
 
+/** Set by the preload, read by the worker threads of the same process. */
+const GUARDED_PROCESS_VARIABLE = "VIBE_TEST_GUARDED";
+
 let testPreloadInstalled = false;
 /** @type {boolean | undefined} */
 let bunTestRuntime;
@@ -21,6 +25,21 @@ export function installTestPreload(installRequestGuard) {
   validateTestEnvironment(process.env);
   installRequestGuard();
   testPreloadInstalled = true;
+  process.env[GUARDED_PROCESS_VARIABLE] = "1";
+}
+
+/**
+ * Bun processes a test starts inherit NODE_ENV=test, but only `bun test` in the
+ * project root reads the preload of bunfig.toml. Pass it on, or a child script
+ * is refused at its first database access.
+ * @param {string} preloadPath
+ */
+export function passPreloadToChildProcesses(preloadPath) {
+  const options = process.env["BUN_OPTIONS"] ?? "";
+  // BUN_OPTIONS cannot quote a path: with a space in it children stay refused.
+  if (!options.includes(preloadPath) && !/\s/.test(preloadPath)) {
+    process.env["BUN_OPTIONS"] = `${options} --preload=${preloadPath}`.trim();
+  }
 }
 
 function isBunTest() {
@@ -51,6 +70,13 @@ function isBunTest() {
 /** Reject unguarded tests and report whether this process installed the preload. */
 export function requireTestPreload() {
   if (testPreloadInstalled) {
+    return true;
+  }
+  if (!isMainThread && process.env[GUARDED_PROCESS_VARIABLE] === "1") {
+    // Bun runs no preload in a worker thread. The process it belongs to has
+    // one, so check the settings this thread sees and let it work.
+    validateTestEnvironment(process.env);
+    testPreloadInstalled = true;
     return true;
   }
   if (process.env["NODE_ENV"] === "test" || isBunTest()) {

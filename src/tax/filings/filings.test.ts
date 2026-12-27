@@ -20,15 +20,18 @@ import originalDefinition from "./original/definition";
 const pg = new PGlite();
 const db = drizzle(pg);
 let routeUser: JwtPrivatePayloadType | undefined;
-mock.module("next-vibe/database", () => ({ db }));
+mock.module("next-vibe/database", () => ({
+  db,
+  runOnLongRunningPool: <T>(fn: () => Promise<T>): Promise<T> => fn(),
+}));
 mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: {
     getAuthMinimalUser: (): Promise<JwtPrivatePayloadType | undefined> =>
       Promise.resolve(routeUser),
   },
 }));
-const route = await import("./route");
-const receiptRoute = await import("./original/route");
+let route: typeof import("./route");
+let receiptRoute: typeof import("./original/route");
 const base = `https://example.test/api/${defaultLocale}/tax/filings`;
 const params = { params: Promise.resolve({ locale: defaultLocale }) };
 const headers = { authorization: "Bearer fixture", "content-type": "application/json" };
@@ -41,6 +44,8 @@ const evidence = Buffer.from(
 ).toString("base64");
 
 beforeAll(async () => {
+  route = await import("./route");
+  receiptRoute = await import("./original/route");
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY);
     CREATE TABLE companies (id uuid PRIMARY KEY, owner_user_id uuid NOT NULL, country text, vat_number text, is_active boolean NOT NULL DEFAULT true);
@@ -66,7 +71,8 @@ beforeAll(async () => {
   if (migration) {
     await pg.exec(migration);
   }
-});
+  // The first import compiles the whole route.
+}, 60_000);
 afterAll(() => pg.close());
 
 async function company(
@@ -120,7 +126,10 @@ async function read<TSchema extends z.ZodType>(
   schema: TSchema,
 ): Promise<z.output<TSchema>> {
   expect(response.status).toBe(200);
-  return z.object({ success: z.literal(true), data: schema }).parse(await response.json()).data;
+  const body = z
+    .object({ success: z.literal(true), data: z.json() })
+    .parse(await response.json());
+  return schema.parse(body.data);
 }
 
 function draft(

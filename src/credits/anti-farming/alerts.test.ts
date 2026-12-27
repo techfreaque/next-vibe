@@ -137,6 +137,7 @@ it.each([true, false])(
       expect(outcome).toHaveBeenCalledWith(
         OperationalOutcome.RELATED_POOL_BURST_NOTIFIED,
         1,
+        undefined,
       );
       expect(persist).not.toHaveBeenCalled();
     } else {

@@ -30,7 +30,7 @@ test("coding-agent reports an unresponsive database before dispatch", async () =
       {
         env: {
           ...process.env,
-          DATABASE_URL: `postgres://postgres@127.0.0.1:${address.port}/postgres`,
+          DATABASE_URL: `postgres://postgres@127.0.0.1:${address.port}/cli_auth_test`,
         },
         stdout: "pipe",
         stderr: "pipe",

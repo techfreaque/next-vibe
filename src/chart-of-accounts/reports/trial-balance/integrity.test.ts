@@ -16,7 +16,10 @@ import { AccountType, JournalEntryStatus, LineType } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+mock.module("next-vibe/database", () => ({
+  db: drizzle(pg),
+  runOnLongRunningPool: <T>(fn: () => Promise<T>): Promise<T> => fn(),
+}));
 
 const companyId = crypto.randomUUID();
 const otherCompanyId = crypto.randomUUID();
@@ -448,7 +451,7 @@ const translatedCounts: [CountryLanguage, string][] = [
 for (const [locale, expected] of translatedCounts) {
   test(`interpolates the distinct counts in ${locale}`, () => {
     const { t } = scopedTranslation.scopedT(locale);
-    expect(
+    expect<string>(
       t("trialBalance.integrity.shown", { shown: 2, total: 8, journals: 5 }),
     ).toBe(expected);
   });

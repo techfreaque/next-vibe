@@ -85,13 +85,13 @@ test("dev tax seeding recovers when the committed insert loses its reply", async
     const error = mock((_message: string, ..._metadata: LoggerMetadata[]) => {});
     const logger = { ...createEndpointLogger(false, defaultLocale), error };
 
-    await dev(logger, defaultLocale);
-    await Promise.all([dev(logger, defaultLocale), dev(logger, defaultLocale)]);
+    await dev(logger);
+    await Promise.all([dev(logger), dev(logger)]);
     expect(droppedInsertReply?.toString()).toContain("INSERT 0 2");
     expect(error).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledWith(
       "PGlite connection lost while seeding tax rates. Retrying once.",
-      expect.objectContaining({ message: "Connection terminated unexpectedly" }),
+      { error: "Connection terminated unexpectedly" },
     );
     const result = await pool.query<{
       code: string;
@@ -104,7 +104,7 @@ test("dev tax seeding recovers when the committed insert loses its reply", async
       { code: "DE_VAT_7", name: "MwSt 7%", is_active: true },
     ]);
     await pool.query("DROP TABLE tax_rates");
-    await expect(dev(logger, defaultLocale)).rejects.toMatchObject({
+    await expect(dev(logger)).rejects.toMatchObject({
       cause: { code: "42P01" },
     });
     expect(error).toHaveBeenCalledTimes(1);

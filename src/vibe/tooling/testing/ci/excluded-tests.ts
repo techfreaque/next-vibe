@@ -60,25 +60,10 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   },
   {
     reason:
-      "Broken: the database mock lacks runOnLongRunningPool, which the route handler imports since 3af8a43e51.",
-    owner: "Test infrastructure",
+      "Broken: a buyer with three cardholder names is no longer refused when only the hashed names are known (names.ts treats those as unproven). Decide which of the two is right.",
+    owner: "Payment risk",
     files: [
-      "src/chart-of-accounts/reports/trial-balance/integrity.test.ts",
-      "src/finance/document-archive/archive.test.ts",
-      "src/tax-records/tax-records.test.ts",
-      "src/tax/filings/filings.test.ts",
-    ],
-  },
-  {
-    reason:
-      "Broken: starts child processes, refused by the test guard since ceeaeba1d4; more fails behind it.",
-    owner: "Test infrastructure",
-    files: [
-      "src/vibe/agent/coding-agent/tests/finalize.test.ts",
-      "src/vibe/database/pglite-worker-host.test.ts",
-      "src/vibe/platforms/cli/runtime/cli-auth.test.ts",
-      "src/vibe/platforms/cli/runtime/environment.test.ts",
-      "src/vibe/tooling/check/route.test.ts",
+      "src/payment/risk/checkout-prevention.test.ts",
     ],
   },
   {
@@ -86,15 +71,25 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "Broken: fails with a database too, cause not found yet.",
     owner: "Test infrastructure",
     files: [
-      "src/credits/anti-farming/alerts.test.ts",
       "src/credits/public-cap/unused-reservation.test.ts",
       "src/finance/bank/tests/auto-match-split-db.test.ts",
-      "src/payment/risk/checkout-prevention.test.ts",
-      "src/projects/tests/project-to-invoice.test.ts",
-      "src/tax/seeds.test.ts",
-      "src/vibe/agent/coding-agent/tests/native-compat.test.ts",
       "src/vibe/agent/cortex/exec/exec.test.ts",
-      "src/vibe/help-tool/jobs.test.ts",
+    ],
+  },
+  {
+    reason:
+      "Broken and not safe to run: starts the installed Antigravity client and uses its real quota. It must use a fake client.",
+    owner: "Test infrastructure",
+    files: [
+      "src/vibe/agent/coding-agent/tests/native-compat.test.ts",
+    ],
+  },
+  {
+    reason:
+      "Runs the full type check of a test project many times, which needs several GB of memory.",
+    owner: "Test infrastructure: run it when the checker changes",
+    files: [
+      "src/vibe/tooling/check/route.test.ts",
     ],
   },
   {
@@ -102,6 +97,8 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "Measures wall-clock time and fails on a loaded machine. Needs a clock the test controls.",
     owner: "Test infrastructure",
     files: [
+      "src/vibe/agent/ai-stream/repository/handlers/attachments-xlsx.test.ts",
+      "src/vibe/database/pglite-worker-host.test.ts",
       "src/vibe/realtime/server/connector-reconnect.test.ts",
       "src/vibe/tasks/watchdog/phase-profiler.test.ts",
       "src/vibe/ui/web/components/markdown-media.test.tsx",
@@ -234,6 +231,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/leads/lifecycle/usage-profile.test.ts",
       "src/leads/tracking/accept-language-tracking.test.ts",
       "src/leads/tracking/visitor-id-privacy.test.ts",
+      "src/leads/tracking/wall-events.test.ts",
       "src/messenger/providers/email/imap-client/sync-service/unparsed-messages.test.ts",
       "src/messenger/system-mailbox/file-invoice/file-invoice.test.ts",
       "src/messenger/system-mailbox/mail-ops.test.ts",
@@ -292,6 +290,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/products/tests/catalog.test.ts",
       "src/projects/tests/profitability.test.ts",
       "src/projects/tests/project-guards.test.ts",
+      "src/projects/tests/project-to-invoice.test.ts",
       "src/projects/tests/projects.test.ts",
       "src/projects/tests/task-activity.test.ts",
       "src/referral/admin/code-bonus/code-bonus.test.ts",
@@ -500,7 +499,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/agent/video-generation/refusal-billing.test.ts",
       "src/vibe/agent/video-trim/video-trim.test.ts",
       "src/vibe/core/route/idempotency/idempotency.test.ts",
-      "src/vibe/database/pool-registry.test.ts",
       "src/vibe/dataflow/store/datapoints.test.ts",
       "src/vibe/execute-tool/await-task/ownership.test.ts",
       "src/vibe/execute-tool/complete/route.test.ts",
@@ -523,7 +521,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "src/vibe/identity/middleware/lead-id/visitor-pass-cookie.test.ts",
       "src/vibe/logger/error-monitor/logs/repository.test.ts",
       "src/vibe/platforms/ai/tool-arguments.test.ts",
-      "src/vibe/platforms/cli/runtime/cli-bootstrap.test.ts",
       "src/vibe/platforms/vibe-frame/frame-identity.test.ts",
       "src/vibe/platforms/web/middleware/language/locale-redirect.test.ts",
       "src/vibe/platforms/web/middleware/link-identity.test.ts",

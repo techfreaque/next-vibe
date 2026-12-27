@@ -28,19 +28,26 @@ import { archiveRetention } from "./retention";
 const pg = new PGlite();
 const db = drizzle(pg);
 let user: JwtPrivatePayloadType | undefined;
-mock.module("next-vibe/database", () => ({ db }));
+mock.module("next-vibe/database", () => ({
+  db,
+  runOnLongRunningPool: <T>(fn: () => Promise<T>): Promise<T> => fn(),
+}));
 mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: { getAuthMinimalUser: () => Promise.resolve(user) },
 }));
-const archiveRoute = await import("./route");
-const originalRoute = await import("./original/route");
-const holdRoute = await import("./hold/route");
-const exportRoute = await import("./export/route");
+let archiveRoute: typeof import("./route");
+let originalRoute: typeof import("./original/route");
+let holdRoute: typeof import("./hold/route");
+let exportRoute: typeof import("./export/route");
 const base = `https://example.test/api/${defaultLocale}/finance/document-archive`;
 const params = { params: Promise.resolve({ locale: defaultLocale }) };
 const headers = { authorization: "Bearer fixture", "content-type": "application/json" };
 
 beforeAll(async () => {
+  archiveRoute = await import("./route");
+  originalRoute = await import("./original/route");
+  holdRoute = await import("./hold/route");
+  exportRoute = await import("./export/route");
   await pg.exec(`
     CREATE TABLE companies (
       id uuid PRIMARY KEY, name text NOT NULL, country text, fiscal_year_start integer DEFAULT 1,
@@ -81,7 +88,8 @@ beforeAll(async () => {
     expect(migration).toContain("CREATE TRIGGER accounting_originals_protect_bill_company");
     await pg.exec(migration);
   }
-});
+  // The first import compiles the whole route.
+}, 60_000);
 afterAll(() => pg.close());
 
 async function addMember(
@@ -179,7 +187,10 @@ async function read<TSchema extends z.ZodType>(
   schema: TSchema,
 ): Promise<z.output<TSchema>> {
   expect(response.status).toBe(200);
-  return z.object({ success: z.literal(true), data: schema }).parse(await response.json()).data;
+  const body = z
+    .object({ success: z.literal(true), data: z.json() })
+    .parse(await response.json());
+  return schema.parse(body.data);
 }
 
 function pdf(label: string): Buffer {
@@ -237,7 +248,7 @@ test("registers original bytes once under concurrent retries and verifies real r
   const lookupResponse = await lookup({ companyId, billId, id: first.id });
   expect(lookupResponse.headers.get("cache-control")).toBe("private, no-store");
   const drilldown = await read(lookupResponse, original.POST.responseSchema);
-  expect(Buffer.from(drilldown.contents, "base64")).toEqual(pdf("origin"));
+  expect(Buffer.from(drilldown.contents, "base64").equals(pdf("origin"))).toBe(true);
   expect(drilldown.original.sha256).toBe(createHash("sha256").update(pdf("origin")).digest("hex"));
   expect(drilldown.original.recordedBy).toBe(owner.id);
   expect(drilldown.original.minimumThrough).toBe("2036-12-31");
