@@ -184,16 +184,33 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
       await atlasPage.getByRole("button", { name: ADD_ALL_LABEL, exact: true }).click();
     }
 
-    // Only the favorite card uses this variant name.
-    const CAREER_COACH_VARIANT = "Headhunter";
+    // "Add All" creates the two variants one after the other, and only the
+    // favorites use their names. A round that went on after the first one
+    // cleaned up before the second existed, or while its relay was still on
+    // the way: hermes kept it, and the next round started with a leftover
+    // (CI 2026-12-27: two failed runs synced 9 favorites here, five passes 8).
+    const CAREER_COACH_VARIANTS = ["Headhunter", "Speedy Intern"];
+
+    async function countCareerCoachInHermes(): Promise<number> {
+      const counts = await Promise.all(
+        CAREER_COACH_VARIANTS.map((name) =>
+          hermesPage.getByText(name, { exact: true }).count(),
+        ),
+      );
+      return counts.reduce((sum, count) => sum + count, 0);
+    }
 
     async function assertNoCareerCoachInHermes(): Promise<void> {
-      await hermesPage.getByText(CAREER_COACH_VARIANT, { exact: true })
-        .waitFor({ state: "hidden" });
+      for (const name of CAREER_COACH_VARIANTS) {
+        await hermesPage.getByText(name, { exact: true })
+          .waitFor({ state: "hidden" });
+      }
     }
 
     async function waitForCareerCoachInHermes(): Promise<void> {
-      await hermesPage.getByText(CAREER_COACH_VARIANT, { exact: true }).waitFor();
+      for (const name of CAREER_COACH_VARIANTS) {
+        await hermesPage.getByText(name, { exact: true }).waitFor();
+      }
     }
 
     /**
@@ -307,7 +324,7 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
     // atlas.transportMode = "direct-http" → atlas POSTs bridge event to hermes
 
     fit("FSB1 [direct-http]: hermes has no Headhunter card before add", async () => {
-      expect(await hermesPage.getByText(CAREER_COACH_VARIANT, { exact: true }).count()).toBe(0);
+      expect(await countCareerCoachInHermes()).toBe(0);
     });
 
     fit("FSB2 [direct-http]: add career-coach on atlas via browser UI", async () => {
@@ -332,7 +349,7 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
     });
 
     fit("FSB6 [reverse-ws]: hermes has no Headhunter card before add", async () => {
-      expect(await hermesPage.getByText(CAREER_COACH_VARIANT, { exact: true }).count()).toBe(0);
+      expect(await countCareerCoachInHermes()).toBe(0);
     });
 
     fit("FSB7 [reverse-ws]: add career-coach on atlas via browser UI", async () => {

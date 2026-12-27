@@ -108,6 +108,14 @@ bun test --isolate --timeout=20000 ./src/vibe/agent/skills/favorites/sync-browse
 bun test --isolate --timeout=20000 \
   ./src/vibe/agent/cortex/cortex-sync.test.ts || failed=1
 if [[ "$failed" == 1 ]]; then
+  # The tail holds only the last test file. A sync test that waited for a change
+  # in vain (favorites FSB8) needs what the pair's socket, bridge and sync
+  # exchange did while it waited.
+  for app in atlas hermes; do
+    echo "==> $app: connection, bridge and sync lines"
+    grep -nE 'WsConnection|RemoteEventBridge|ReverseUpdate|Sync provider|remote-event-bridge|/ws|[Ff]avorite' \
+      "$fixture_root/$app.log" | cut -c1-300 | tail -n 200 || true
+  done
   tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
 fi
 exit "$failed"
