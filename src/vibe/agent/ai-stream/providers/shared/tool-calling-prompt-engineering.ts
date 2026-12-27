@@ -236,12 +236,23 @@ function withReminder(message: OpenAIMessage): OpenAIMessage {
 export function keepLastUserTurnLast(
   messages: OpenAIMessage[],
 ): OpenAIMessage[] {
-  const index = messages.findLastIndex(({ role }) => role !== "system");
-  const turn = messages[index];
-  if (turn?.role !== "user" || index === messages.length - 1) {
+  const end = messages.findLastIndex(({ role }) => role !== "system") + 1;
+  // Native tool results must directly follow their call: that call and all
+  // its results move as one turn.
+  const start =
+    messages[end - 1]?.role === "tool"
+      ? messages.findLastIndex(({ role }) => role === "assistant")
+      : end - 1;
+  const lastRole = messages[end - 1]?.role;
+  const isTurn = lastRole === "user" || lastRole === "tool";
+  if (!isTurn || start < 0 || end === messages.length) {
     return messages;
   }
-  return [...messages.slice(0, index), ...messages.slice(index + 1), turn];
+  return [
+    ...messages.slice(0, start),
+    ...messages.slice(end),
+    ...messages.slice(start, end),
+  ];
 }
 
 /** Append the format reminder to the last message when it is a user turn. */

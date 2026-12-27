@@ -1,8 +1,8 @@
 /**
  * Venice.ai Provider
- * OpenAI-compatible endpoint that emulates tool calling via prompt engineering
- * (native tool calling unsupported for uncensored models). Token-billed, so the
- * streaming processor waits for usage; the real per-call cost it reports
+ * OpenAI-compatible endpoint. Models in `hasNativeVeniceTools` get tool
+ * definitions natively; the others read them in the prompt. Token-billed, so
+ * the streaming processor waits for usage; the real per-call cost it reports
  * (`cost.usd`) is billed x markup. See the shared factory.
  */
 
@@ -32,6 +32,17 @@ import {
 } from "./shared/openai-compatible-provider";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { veniceCostExtractor } from "./shared/upstream-cost";
+
+/**
+ * Venice models that take tool definitions natively. Venice lists function
+ * calling for GLM 5.3 Flash Uncensored (GET /api/v1/models, 2026-12-26). With
+ * the tools described in the prompt it ended a turn without the call it had
+ * planned more often than the same model with native tools on another host
+ * (T-226).
+ */
+function hasNativeVeniceTools(modelId: string): boolean {
+  return isVeniceClaude55(modelId) || modelId === "glm-5-3-flash-uncensored";
+}
 
 const VENICE_OVERLOAD_MESSAGE =
   "The model is currently overloaded. Please try again later.";
@@ -135,8 +146,8 @@ export function createVeniceAI(
     errorStructure: veniceErrorStructure,
     heldResponse: heldModelResponse,
     observeHttpError: holdOverloadedModel,
-    // Every prompt-engineered Venice model (non-Claude) expects the final
-    // message to be the user/tool turn so chat templates do not terminate in a
+    // Every Venice model except Claude expects the final message to be the
+    // user/tool turn so chat templates do not terminate in a
     // trailing system block and stop after reasoning or echo tool results
     // (seen on Obliteratus, Venice Uncensored, GLM 5.3 Flash, and Abliterated
     // Large Flash v2). Moving trailing system notes ahead of the last user
@@ -147,7 +158,7 @@ export function createVeniceAI(
     // A stream that ends without that cost (stopped, cut) is still billed.
     recordUnreportedAttempt,
     nativeTools: {
-      supports: isVeniceClaude55,
+      supports: hasNativeVeniceTools,
       metadataExtractor: veniceCostExtractor,
     },
     extraBodyFields: (parsedBody): Record<string, JSONValue> => ({

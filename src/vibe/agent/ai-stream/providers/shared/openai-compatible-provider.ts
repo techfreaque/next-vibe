@@ -374,7 +374,7 @@ export function createPromptEngineeredProvider(
       return heldResponse;
     }
     const nativeTools = config.nativeTools?.supports(parsedBody.model) === true;
-    // Strip tools/tool_choice — these models don't support native tool calling.
+    // A model without native tools reads them in its prompt instead.
     const { tools, tool_choice, messages, ...restBody } = parsedBody;
     const allowTools =
       !nativeTools &&
@@ -397,8 +397,13 @@ export function createPromptEngineeredProvider(
       );
     }
 
+    const nativeBody = config.placeTrailingSystemBeforeUser?.(parsedBody.model)
+      ? { ...rawValue, messages: keepLastUserTurnLast(messages) }
+      : rawValue;
     const requestBody = {
-      ...(nativeTools ? rawValue : { ...restBody, messages: modifiedMessages }),
+      ...(nativeTools
+        ? nativeBody
+        : { ...restBody, messages: modifiedMessages }),
       ...(config.extraBodyFields?.(parsedBody) ?? {}),
     };
 

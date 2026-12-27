@@ -1,5 +1,5 @@
 import { expect, it, mock, spyOn } from "bun:test";
-import { generateText, jsonSchema, type ModelMessage, streamText, tool } from "ai";
+import { generateText, isStepCount, jsonSchema, type ModelMessage, streamText, tool } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -16,7 +16,10 @@ import { createVeniceAI } from "./venice-ai";
 const logger = createEndpointLogger(false, defaultLocale);
 const modelName = "glm-5-3-flash-uncensored";
 
-it("streams with inlined tool schemas and preserves the Venice cost receipt", async () => {
+it.each([
+  ["natively", modelName, true],
+  ["in the prompt", "venice-uncensored-1-2", false],
+])("sends whole tool schemas %s and keeps the Venice cost receipt", async (_label, testModel, native) => {
   const schema = inlineRecursiveRefs({
     type: "object",
     properties: { values: { $ref: "#/definitions/KeyedValues" } },
@@ -35,7 +38,7 @@ it("streams with inlined tool schemas and preserves the Venice cost receipt", as
       id: "venice-tool-schema-fixture",
       object: "chat.completion.chunk",
       created: 1,
-      model: modelName,
+      model: testModel,
     };
     const events = [
       {
@@ -59,7 +62,7 @@ it("streams with inlined tool schemas and preserves the Venice cost receipt", as
     Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
   );
   const result = streamText({
-    model: provider.chat(modelName),
+    model: provider.chat(testModel),
     prompt: "Say hi",
     maxRetries: 0,
     tools: { lookup: tool({ inputSchema: jsonSchema(schema) }) },
@@ -70,10 +73,132 @@ it("streams with inlined tool schemas and preserves the Venice cost receipt", as
   expect(sent).toContain("propertyNames");
   expect(sent).toContain("^item-");
   expect(sent).not.toContain("KeyedValues");
-  expect(sent).not.toContain('"tools":');
+  const body = openAiRequestBodySchema.parse(JSON.parse(sent));
+  expect(body.tools?.map((entry) => entry.function.name)).toEqual(
+    native ? ["lookup"] : undefined,
+  );
+  expect(JSON.stringify(body.messages).includes("lookup")).toBe(!native);
   expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
     0.0001208,
   );
+});
+
+it("GLM 5.3 Flash calls a tool natively and gets the call and its result back in native form (T-226)", async () => {
+  const bodies: string[] = [];
+  const chunk = {
+    id: "venice-native-call",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: modelName,
+  };
+  const usage = {
+    ...chunk,
+    choices: [],
+    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+    cost: { usd: 0.0001, diem: 0 },
+  };
+  const steps = [
+    [
+      {
+        ...chunk,
+        choices: [
+          { index: 0, delta: { reasoning_content: "I should look it up." }, finish_reason: null },
+        ],
+      },
+      {
+        ...chunk,
+        choices: [
+          {
+            index: 0,
+            delta: {
+              content: "I look it up.",
+              tool_calls: [
+                {
+                  index: 0,
+                  id: "call_1",
+                  type: "function",
+                  function: { name: "lookup", arguments: '{"key":"a"}' },
+                },
+              ],
+            },
+            finish_reason: null,
+          },
+        ],
+      },
+      { ...chunk, choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] },
+      usage,
+    ],
+    [
+      { ...chunk, choices: [{ index: 0, delta: { content: "Found." }, finish_reason: "stop" }] },
+      usage,
+    ],
+  ];
+  const fetchFixture = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+    bodies.push(typeof init?.body === "string" ? init.body : "");
+    const events = steps[bodies.length - 1] ?? [];
+    return Promise.resolve(
+      new Response(
+        `${events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("")}data: [DONE]\n\n`,
+        { headers: { "content-type": "text/event-stream" } },
+      ),
+    );
+  });
+  const provider = createVeniceAI(
+    logger,
+    Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+  );
+  const calls: string[] = [];
+  const result = streamText({
+    model: provider.chat(modelName),
+    allowSystemInMessages: true,
+    messages: [
+      { role: "system", content: "Rules" },
+      { role: "user", content: "Look up a" },
+      { role: "system", content: "Turn note" },
+    ],
+    maxRetries: 0,
+    stopWhen: isStepCount(2),
+    tools: {
+      lookup: tool({
+        inputSchema: jsonSchema<{ key: string }>({
+          type: "object",
+          properties: { key: { type: "string" } },
+          required: ["key"],
+        }),
+        execute: ({ key }) => {
+          calls.push(key);
+          return `value of ${key}`;
+        },
+      }),
+    },
+  });
+
+  expect(await result.text).toBe("Found.");
+  expect(calls).toEqual(["a"]);
+  expect(bodies).toHaveLength(2);
+  const [first, second] = bodies.map((body) =>
+    openAiRequestBodySchema.parse(JSON.parse(body)),
+  );
+  expect(first?.tools?.[0]?.function.name).toBe("lookup");
+  // The chat template still has to end on the user's turn.
+  expect(first?.messages.map(({ role }) => role)).toEqual([
+    "system",
+    "system",
+    "user",
+  ]);
+  const assistant = second?.messages.find(({ role }) => role === "assistant");
+  expect(assistant?.tool_calls?.[0]).toMatchObject({
+    id: "call_1",
+    function: { name: "lookup", arguments: '{"key":"a"}' },
+  });
+  expect(second?.messages.at(-1)).toMatchObject({
+    role: "tool",
+    tool_call_id: "call_1",
+  });
+  expect(JSON.stringify(bodies)).not.toContain(TOOL_FORMAT_REMINDER);
+  for (const step of await result.steps) {
+    expect(readStepUpstreamCost(step.providerMetadata).costUsd).toBe(0.0001);
+  }
 });
 
 it("counts a Venice 422 content-policy refusal as an operational outcome and returns it to the caller", async () => {
@@ -304,18 +429,26 @@ it.each([
   expect(textDeltas.join("")).toBe("Answer");
   const metadata = await result.providerMetadata;
   expect(readStepUpstreamCost(metadata).costUsd).toBe(0.00025);
-  expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
-    requestToolResultCount: hasToolResult ? 1 : 0,
-    requestUserMessageCount: 1,
-    requestLastRole: hasTrailingSystem ? "system" : "tool",
-    wireLastRole: wireEndsWithSystem ? "system" : "user",
-    wireLastConversationRole: "user",
-    wireTrailingSystemMessageCount: wireEndsWithSystem ? 2 : 0,
-    requestToolsEnabled: true,
-  });
+  // Only the prompt-tool parser records the shape of the raw answer.
+  if (model !== modelName) {
+    expect(metadata?.[RESPONSE_SHAPE_METADATA_KEY]).toMatchObject({
+      requestToolResultCount: hasToolResult ? 1 : 0,
+      requestUserMessageCount: 1,
+      requestLastRole: hasTrailingSystem ? "system" : "tool",
+      wireLastRole: wireEndsWithSystem ? "system" : "user",
+      wireLastConversationRole: "user",
+      wireTrailingSystemMessageCount: wireEndsWithSystem ? 2 : 0,
+      requestToolsEnabled: true,
+    });
+  }
   if (!wireEndsWithSystem) {
     const wire = openAiRequestBodySchema.parse(JSON.parse(sent));
-    expect(wire.messages.at(-1)?.content).toContain(TOOL_FORMAT_REMINDER);
+    expect(wire.messages.at(-1)?.role).not.toBe("system");
+    const toolIndex = wire.messages.findIndex(({ role }) => role === "tool");
+    if (toolIndex >= 0) {
+      expect(wire.messages[toolIndex - 1]?.tool_calls).toHaveLength(1);
+    }
+    expect(sent.includes(TOOL_FORMAT_REMINDER)).toBe(model !== modelName);
   }
   if (hasTrailingSystem) {
     expect(sent).toContain("Fixture context.");
