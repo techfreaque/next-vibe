@@ -46,6 +46,7 @@ import {
   type PinStatus,
   resolvePinFlags,
 } from "../_shared/pinned-rules";
+import { recordOwnChange } from "../_shared/read-ledger";
 import { CORTEX_LIST_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
 import {
@@ -487,6 +488,13 @@ export class CortexEditRepository {
     const { id, content, size, frontmatter, updatedAt, revisionId } =
       committed.data;
     const before = committed.data.before ?? "";
+    recordOwnChange(toolExecutionContext, {
+      path,
+      content,
+      updatedAt,
+      previousUpdatedAt: committed.data.previousUpdatedAt,
+      whole: false,
+    });
 
     logger.info(`Cortex edit: ${path} (${replacements} replacements)`);
 

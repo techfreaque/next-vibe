@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       loadingText: "Cargando...",
     },
     response: {
+      coverage: { content: "Leído en esta conversación" },
       tree: { content: "Árbol" },
       totalFiles: { text: "Archivos" },
       totalDirs: { text: "Carpetas" },

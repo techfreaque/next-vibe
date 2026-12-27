@@ -7,6 +7,16 @@ export const translations: typeof enTranslations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Regola: questo file viene caricato in ogni conversazione.",
+    notLoaded: "Salvato, ma non è una regola: una conversazione vede questo file solo se c’entra con l’argomento o se viene aperto. Fissalo per caricarlo in ogni conversazione.",
+    archived: "Questo file è archiviato, quindi non viene caricato nelle conversazioni. Fissalo per farlo tornare una regola.",
+    others: "{{note}} I file fissati si dividono {{totalLimit}} caratteri, prima i più recenti. Non caricati per intero: {{paths}}.",
+    turnOn: "Carica in ogni conversazione",
+    on: "Regola in ogni conversazione",
+    turnOff: "Non caricare più in ogni conversazione",
+    saveFirst: "Prima salva le modifiche",
+    badge: "Regola",
+    badgeCut: "Regola, caricata in parte",
     cutByFile:
       "Questo file è fissato ma troppo lungo: {{chars}} caratteri, e di ogni file fissato se ne caricano al massimo {{fileLimit}}. Le righe {{from}}-{{to}} non arrivano nelle conversazioni. Accorcia il file o sposta quelle righe in un secondo file fissato.",
     cutByTotal:

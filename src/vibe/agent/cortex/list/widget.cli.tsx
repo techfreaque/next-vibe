@@ -21,6 +21,16 @@ interface CliWidgetProps {
   fieldName: string;
 }
 
+/** Which files are rules in every chat, and which of those are cut. */
+function pinMark(entry: CortexListResponseOutput["entries"][number]): string {
+  if (!entry.pinned) {
+    return "";
+  }
+  return entry.pinFits === false
+    ? "  [pinned, partly loaded]"
+    : "  [pinned]";
+}
+
 export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
   const platform = useWidgetPlatform();
   const isMcp = platform === Platform.MCP;
@@ -57,7 +67,7 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
           lines.push(`  ${label} ${e.entryPath}${size}`);
         } else {
           const size = e.size !== null ? ` ${e.size}B` : "";
-          lines.push(`  file ${e.entryPath}${size}`);
+          lines.push(`  file ${e.entryPath}${size}${pinMark(e)}`);
         }
       }
       return lines.join("\n");
@@ -94,7 +104,7 @@ export function CortexListWidget({ field }: CliWidgetProps): JSX.Element {
         const icon = chalk.green("📄");
         const name = chalk.white(e.name.padEnd(maxName));
         const size = chalk.dim(formatBytesCli(e.size));
-        lines.push(`  ${icon} ${name}  ${size}`);
+        lines.push(`  ${icon} ${name}  ${size}${chalk.yellow(pinMark(e))}`);
       }
     }
 

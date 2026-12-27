@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "Não há arquivo em {{requested}}. O único arquivo com esse nome é {{path}}, mostrado aqui. Use este caminho completo daqui em diante.",
     response: {
+      coverage: { content: "Lido nesta conversa" },
       path: { content: "Caminho" },
       content: { content: "Conteúdo" },
       size: { text: "Tamanho" },
@@ -68,6 +69,8 @@ export const translations: typeof enTranslations = {
       page: { content: "Limites da página", next: "Continuar lendo" },
       totalLines: { text: "Linhas" },
       readonly: { text: "Somente leitura" },
+      pinned: { text: "Fixado" },
+      pinFits: { text: "Cabe no prompt" },
       nodeType: { text: "Tipo" },
       updatedAt: { content: "Atualizado" },
       downloadUrl: { content: "Link para baixar" },

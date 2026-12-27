@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
     },
     noResults: "Keine Ergebnisse gefunden",
     response: {
+      coverage: { content: "In diesem Gespräch gelesen" },
       query: { content: "Gesucht" },
       results: {
         path: { content: "Pfad" },

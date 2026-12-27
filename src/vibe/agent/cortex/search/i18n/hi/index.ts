@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
     },
     noResults: "कोई नतीजा नहीं मिला",
     response: {
+      coverage: { content: "इस बातचीत में पढ़ा गया" },
       query: { content: "खोजा गया" },
       results: {
         path: { content: "पाथ" },

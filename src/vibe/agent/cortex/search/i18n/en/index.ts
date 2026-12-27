@@ -32,6 +32,7 @@ export const translations = {
     },
     noResults: "No results found",
     response: {
+      coverage: { content: "Read in this chat" },
       query: { content: "Searched" },
       results: {
         path: { content: "Path" },

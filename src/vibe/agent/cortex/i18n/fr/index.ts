@@ -7,6 +7,16 @@ export const translations: typeof enTranslations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Règle : ce fichier est chargé dans chaque conversation.",
+    notLoaded: "Enregistré, mais ce n’est pas une règle : une conversation ne voit ce fichier que s’il correspond au sujet ou s’il est ouvert. Épingle-le pour le charger dans chaque conversation.",
+    archived: "Ce fichier est archivé, il n’est donc pas chargé dans les conversations. Épingle-le pour qu’il redevienne une règle.",
+    others: "{{note}} Les fichiers épinglés se partagent {{totalLimit}} caractères, les plus récents d’abord. Pas entièrement chargés : {{paths}}.",
+    turnOn: "Charger dans chaque conversation",
+    on: "Règle dans chaque conversation",
+    turnOff: "Ne plus charger dans chaque conversation",
+    saveFirst: "Enregistre d’abord tes modifications",
+    badge: "Règle",
+    badgeCut: "Règle, chargée en partie",
     cutByFile:
       "Ce fichier est épinglé, mais trop long : {{chars}} caractères, alors que chaque fichier épinglé est chargé jusqu’à {{fileLimit}}. Les lignes {{from}}-{{to}} n’arrivent pas dans les conversations. Raccourcis le fichier ou déplace ces lignes dans un second fichier épinglé.",
     cutByTotal:
@@ -189,9 +199,9 @@ export const translations: typeof enTranslations = {
       local: "Local uniquement",
     },
     protectionMode: {
-      none: "Non protege",
+      none: "Non protégé",
       confirm: "Confirmer",
-      block: "Verrouille",
+      block: "Verrouillé",
     },
     creditFeature: {
       write: "Écriture",
@@ -220,7 +230,7 @@ export const translations: typeof enTranslations = {
       "Le Cortex n'est disponible que dans les fils privés et partagés. Lancez un fil privé pour utiliser la mémoire de votre IA.",
   },
   protection: {
-    title: "Protection ecriture IA",
+    title: "Protection en écriture IA",
   },
   nav: {
     back: "Retour",

@@ -18,6 +18,8 @@ export const translations = {
       delete: "Delete",
       move: "Move",
       protect: "Protect",
+      pin: "Pin",
+      unpin: "Unpin",
     },
   },
   fields: {

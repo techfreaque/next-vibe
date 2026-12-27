@@ -28,11 +28,15 @@ import {
   loadPinnedRules,
   PINNED_RULES_FILE_CHARS,
 } from "./_shared/pinned-rules";
+import { renderCortexReceipt } from "./_shared/read-ledger";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
 import { cosineSimilarity } from "./_shared/vector-utils";
 import {
+  CORTEX_AUDIT_ALIAS,
   CORTEX_EXEC_ALIAS,
   CORTEX_LIST_ALIAS,
+  CORTEX_PIN_ALIAS,
+  CORTEX_PROTECT_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SAVE_MEDIA_ALIAS,
   CORTEX_SEARCH_ALIAS,
@@ -40,7 +44,10 @@ import {
   CORTEX_WRITE_ALIAS,
 } from "./constants";
 import type { cortexNodes as cortexNodesTable } from "./db";
-import type { CortexNodeType as cortexNodeTypeValue } from "./enum";
+import {
+  type CortexNodeType as cortexNodeTypeValue,
+  CortexProtectionMode,
+} from "./enum";
 import type { WorkspaceEntry } from "./workspace-index";
 
 // Type-only imports above give vectorSearchPglite's parameters real types
@@ -135,6 +142,7 @@ export async function renderPinnedRules({
   isIncognito,
   rootFolderId,
   excludeMemories,
+  recordCarriedRules,
 }: SystemPromptServerParams): Promise<string | null> {
   if (
     user.isPublic ||
@@ -148,7 +156,9 @@ export async function renderPinnedRules({
   // A pinned 50k-char file once rode along in full on every turn and buried
   // the short standing rules (T-235). Each file and the whole block are
   // capped; the prompt names every line it leaves out (T-243).
-  const memories = (await loadPinnedRules(user.id)).map(
+  const rules = await loadPinnedRules(user.id);
+  recordCarriedRules?.(rules);
+  const memories = rules.map(
     ({ path, shown, notLoadedFromLine, totalLines }) =>
       notLoadedFromLine === null
         ? `### ${path}\n\n${shown}`
@@ -193,6 +203,25 @@ export const cortexPinnedRulesFragment: SystemPromptFragment = {
       return null;
     }
   },
+};
+
+/**
+ * What this run has read and changed, as the server counted it. The trailing
+ * part is rebuilt before each step, so it stands before the final answer.
+ */
+export const cortexReceiptFragment: SystemPromptFragment = {
+  id: "cortex-receipt",
+  placement: "trailing",
+  priority: 195,
+  build: async ({ toolExecutionContext, user, locale, logger }) =>
+    user.isPublic
+      ? null
+      : await renderCortexReceipt({
+          context: toolExecutionContext,
+          user,
+          locale,
+          logger,
+        }),
 };
 
 export const cortexFragment: SystemPromptFragment = {
@@ -557,7 +586,8 @@ ${treeStr}
 **Standing instructions:** When the user gives a lasting rule (file or folder names, thread titles, formats, conventions, things to always or never do), save it in the same turn to \`${memoriesPath}/context/preferences.md\` with \`pinned: true\` frontmatter: one rule per line, newest first. When a rule changes, edit that line instead of adding a new file. Pinned files appear in this prompt on every turn, so follow them without being reminded. Keep each pinned file under ${PINNED_RULES_FILE_CHARS} characters: what is longer is not loaded.
 **Read arguments:** Use \`${CORTEX_READ_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","maxLines":100}\`. Omit \`maxLines\` for the whole file. Use \`startLine\` only for line replacement with \`cortex-edit\`.
 **File arguments:** The tree names every file by its full path. Copy that path exactly: a bare filename is not a path. Only call \`cortex-edit\` on a path already in the tree (or returned by \`${CORTEX_LIST_ALIAS}\`). For a new file or full rewrite, call \`${CORTEX_WRITE_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","content":"New file text"}\` (never \`cortex-edit\` with only \`path\` and \`newContent\`). For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. For line replacement, send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. For one line, make both line numbers equal, for example \`{"path":"${documentsPath}/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}\`. Use one edit form per call. When using \`execute-tool\`, put the complete file arguments in \`input\`.
-**Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive over deleting, pin critical files (always shown): both are frontmatter lines in the file's content (\`archived: true\`, \`pinned: true\`), set with \`cortex-edit\`. No tool takes a pin or archive argument.
+**Check everything:** When the user asks to check, review or tidy all files (or a whole folder), use \`${CORTEX_AUDIT_ALIAS}\` (\`{"path":"/"}\`). It names the open files; read each one whole, send its finding, and go on until nothing is open. Report the counts it returns.
+**Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive over deleting, pin critical files (always shown). Pin or unpin an existing file with \`${CORTEX_PIN_ALIAS}\` (\`{"path":"${memoriesPath}/context/preferences.md","pinned":true}\`) or its \`pinned: true\` frontmatter line; archive with an \`archived: true\` frontmatter line. When the user says a file must never change, lock it with \`${CORTEX_PROTECT_ALIAS}\` (\`{"path":"...","protectionMode":"${CortexProtectionMode.BLOCK}"}\`); only the user can unlock it. A file is a rule only when it is pinned: read the \`pinned\` value and \`note\` in each result before you tell the user a rule is active.
 **Downloads:** \`${CORTEX_WRITE_ALIAS}\` and \`${CORTEX_READ_ALIAS}\` return the file's \`downloadUrl\`. To hand a file to the user, give that link verbatim as a markdown link (\`[name.ext](downloadUrl)\`); never build one yourself.
 **Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (existing custom skills only; create new skills with \`skill-create\`)
 **Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only

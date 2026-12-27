@@ -2,6 +2,7 @@
 
 import { cortexDownloadUrl } from "next-vibe/agent/cortex/_shared/document-download";
 import { formatBytes } from "next-vibe/agent/cortex/_shared/format-bytes";
+import { CortexPinControl } from "next-vibe/agent/cortex/_shared/pin-control";
 import { CortexProtectionControl } from "next-vibe/agent/cortex/_shared/protection-toggle";
 import readDefinitions from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
@@ -93,7 +94,7 @@ export function EditorPane({
       {/* File toolbar */}
       <Div className="flex min-h-10 shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1">
         <Span
-          className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground"
+          className="min-w-40 flex-1 truncate font-mono text-xs text-muted-foreground"
           title={path}
         >
           {path}
@@ -109,6 +110,18 @@ export function EditorPane({
           <CortexProtectionControl
             path={data.responsePath}
             initialMode={data.protectionMode}
+            locale={locale}
+            user={user}
+            logger={logger}
+          />
+        ) : null}
+        {data?.pinned !== undefined && !data.readonly ? (
+          <CortexPinControl
+            path={data.responsePath}
+            pinned={data.pinned}
+            fits={data.pinFits !== false}
+            // Unsaved text may still hold the old header line.
+            disabled={isDirty}
             locale={locale}
             user={user}
             logger={logger}

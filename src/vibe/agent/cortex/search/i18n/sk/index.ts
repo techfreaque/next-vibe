@@ -35,6 +35,7 @@ export const translations: typeof enTranslations = {
     },
     noResults: "Nenašli sa žiadne výsledky",
     response: {
+      coverage: { content: "Prečítané v tejto konverzácii" },
       query: { content: "Vyhľadané" },
       results: {
         path: { content: "Cesta" },

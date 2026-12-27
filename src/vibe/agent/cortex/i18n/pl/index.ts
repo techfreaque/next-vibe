@@ -5,6 +5,16 @@ export const translations: typeof enTranslations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Reguła: ten plik jest wczytywany w każdej rozmowie.",
+    notLoaded: "Zapisano, ale to nie jest reguła: rozmowa widzi ten plik tylko wtedy, gdy pasuje do tematu albo zostanie otwarty. Przypnij go, aby był wczytywany w każdej rozmowie.",
+    archived: "Ten plik jest zarchiwizowany, więc rozmowy go nie wczytują. Przypnij go, aby znów był regułą.",
+    others: "{{note}} Przypięte pliki mają razem {{totalLimit}} znaków, nowsze mają pierwszeństwo. Nie w całości wczytane: {{paths}}.",
+    turnOn: "Wczytuj w każdej rozmowie",
+    on: "Reguła w każdej rozmowie",
+    turnOff: "Nie wczytuj już w każdej rozmowie",
+    saveFirst: "Najpierw zapisz zmiany",
+    badge: "Reguła",
+    badgeCut: "Reguła, wczytana częściowo",
     cutByFile:
       "Ten plik jest przypięty, ale za długi: ma {{chars}} znaków, a z każdego przypiętego pliku wczytuje się najwyżej {{fileLimit}}. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć plik albo przenieś te wiersze do drugiego przypiętego pliku.",
     cutByTotal:
@@ -188,7 +198,7 @@ export const translations: typeof enTranslations = {
     },
     protectionMode: {
       none: "Bez ochrony",
-      confirm: "Potwierdz",
+      confirm: "Potwierdź",
       block: "Zablokowane",
     },
     creditFeature: {

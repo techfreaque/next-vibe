@@ -6,13 +6,13 @@ export const translations: typeof enTranslations = {
     titleShort: "Ochrana",
     dynamicTitle: "Ochrana: {{path}}",
     description:
-      "Nastav ochranu proti zapisu AI pre subor alebo priecinok Cortex. Chranene cesty blokuju upravy AI alebo vyzaduju potvrdenie v chate.",
+      "Nastav ochranu proti zápisu AI pre subor alebo priecinok Cortex. Chranene cesty blokuju upravy AI alebo vyzaduju potvrdenie v chate.",
     tags: {
       cortex: "Cortex",
     },
     status: {
       loading: "Aktualizuje sa ochrana...",
-      done: "Ochrana aktualizovana",
+      done: "Ochrana aktualizovaná",
     },
     fields: {
       path: {
@@ -36,57 +36,57 @@ export const translations: typeof enTranslations = {
       },
     },
     modes: {
-      none: "Nechranene",
-      confirm: "Potvrdit v chate",
-      block: "Blokovane pre AI",
+      none: "Nechránené",
+      confirm: "Potvrdiť v chate",
+      block: "Blokované pre AI",
     },
     submitButton: {
-      label: "Ulozit ochranu",
-      loadingText: "Uklada sa...",
+      label: "Uložiť ochranu",
+      loadingText: "Ukladá sa...",
     },
     errors: {
       invalidPath:
-        "Chranit mozno len subory a priecinky v /memories alebo /documents.",
+        "Chrániť možno len súbory a priečinky v /memories alebo /documents.",
       validation: {
-        title: "Chyba validacie",
-        description: "Neplatna cesta alebo rezim ochrany",
+        title: "Chyba validácie",
+        description: "Neplatná cesta alebo režim ochrany",
       },
       network: {
         title: "Chyba siete",
-        description: "Chyba siete pri aktualizacii ochrany",
+        description: "Chyba siete pri aktualizácii ochrany",
       },
       unauthorized: {
-        title: "Neautorizovane",
-        description: "Prihlaste sa na zmenu ochrany Cortex",
+        title: "Neautorizované",
+        description: "Prihláste sa na zmenu ochrany Cortex",
       },
       forbidden: {
-        title: "Zakazane",
-        description: "Pre tuto cestu nemozete zmenit ochranu",
+        title: "Zakázané",
+        description: "Pre túto cestu nemôžete zmeniť ochranu",
       },
       notFound: {
-        title: "Nenajdene",
-        description: "Cesta nebola najdena",
+        title: "Nenájdené",
+        description: "Cesta nebola nájdená",
       },
       server: {
         title: "Chyba servera",
-        description: "Nepodarilo sa aktualizovat ochranu",
+        description: "Nepodarilo sa aktualizovať ochranu",
       },
       unknown: {
-        title: "Neznama chyba",
-        description: "Vyskytla sa neocakavana chyba",
+        title: "Neznáma chyba",
+        description: "Vyskytla sa neočakávaná chyba",
       },
       unsavedChanges: {
-        title: "Neulozene zmeny",
-        description: "Mate neulozene zmeny",
+        title: "Neuložené zmeny",
+        description: "Máte neuložené zmeny",
       },
       conflict: {
         title: "Konflikt",
-        description: "Konflikt pri aktualizacii ochrany",
+        description: "Konflikt pri aktualizácii ochrany",
       },
     },
     success: {
-      title: "Ochrana aktualizovana",
-      description: "Ochrana proti zapisu AI bola pre tuto cestu aktualizovana",
+      title: "Ochrana aktualizovaná",
+      description: "Ochrana proti zápisu AI bola pre túto cestu aktualizovaná",
     },
   },
 };

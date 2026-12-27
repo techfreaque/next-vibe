@@ -6,13 +6,13 @@ export const translations: typeof enTranslations = {
     titleShort: "Proteger",
     dynamicTitle: "Proteger: {{path}}",
     description:
-      "Configura la proteccion contra escritura de la IA para un archivo o carpeta de Cortex. Las rutas protegidas bloquean cambios de la IA o piden confirmacion en el chat.",
+      "Configura la protección contra escritura de la IA para un archivo o carpeta de Cortex. Las rutas protegidas bloquean cambios de la IA o piden confirmacion en el chat.",
     tags: {
       cortex: "Cortex",
     },
     status: {
-      loading: "Actualizando proteccion...",
-      done: "Proteccion actualizada",
+      loading: "Actualizando protección...",
+      done: "Protección actualizada",
     },
     fields: {
       path: {
@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
         placeholder: "/documents/rules",
       },
       protectionMode: {
-        label: "Modo de proteccion",
+        label: "Modo de protección",
         description:
           "Ninguno permite cambios de la IA. Confirmar pide aprobacion en el chat. Bloquear impide todos los cambios de la IA.",
       },
@@ -32,36 +32,36 @@ export const translations: typeof enTranslations = {
         content: "Ruta",
       },
       protectionMode: {
-        text: "Proteccion",
+        text: "Protección",
       },
     },
     modes: {
-      none: "Sin proteccion",
+      none: "Sin protección",
       confirm: "Confirmar en chat",
       block: "Bloqueado para IA",
     },
     submitButton: {
-      label: "Guardar proteccion",
+      label: "Guardar protección",
       loadingText: "Guardando...",
     },
     errors: {
       invalidPath:
         "Solo se pueden proteger archivos y carpetas en /memories o /documents.",
       validation: {
-        title: "Error de validacion",
-        description: "Ruta o modo de proteccion no valido",
+        title: "Error de validación",
+        description: "Ruta o modo de protección no válido",
       },
       network: {
         title: "Error de red",
-        description: "Error de red al actualizar la proteccion",
+        description: "Error de red al actualizar la protección",
       },
       unauthorized: {
         title: "No autorizado",
-        description: "Inicia sesion para cambiar la proteccion de Cortex",
+        description: "Inicia sesión para cambiar la protección de Cortex",
       },
       forbidden: {
         title: "Prohibido",
-        description: "No puedes cambiar la proteccion de esta ruta",
+        description: "No puedes cambiar la protección de esta ruta",
       },
       notFound: {
         title: "No encontrado",
@@ -69,11 +69,11 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Error del servidor",
-        description: "No se pudo actualizar la proteccion",
+        description: "No se pudo actualizar la protección",
       },
       unknown: {
         title: "Error desconocido",
-        description: "Ocurrio un error inesperado",
+        description: "Ocurrió un error inesperado",
       },
       unsavedChanges: {
         title: "Cambios sin guardar",
@@ -81,13 +81,13 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflicto",
-        description: "Conflicto al actualizar la proteccion",
+        description: "Conflicto al actualizar la protección",
       },
     },
     success: {
-      title: "Proteccion actualizada",
+      title: "Protección actualizada",
       description:
-        "Se actualizo la proteccion contra escritura de la IA para esta ruta",
+        "Se actualizó la protección contra escritura de la IA para esta ruta",
     },
   },
 };

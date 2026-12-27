@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
       delete: "Hapus",
       move: "Pindah",
       protect: "Lindungi",
+      pin: "Sematkan",
+      unpin: "Lepas sematan",
     },
   },
   fields: {

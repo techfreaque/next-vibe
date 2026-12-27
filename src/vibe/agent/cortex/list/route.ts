@@ -8,12 +8,13 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: async ({ data, user, locale, logger, t }) =>
+    handler: async ({ data, user, locale, logger, t, toolExecutionContext }) =>
       CortexListRepository.listDirectory({
         userId: user.id,
         user,
         locale,
         path: data.path ?? "/",
+        toolExecutionContext,
         logger,
         t,
       }),

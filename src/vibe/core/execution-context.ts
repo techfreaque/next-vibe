@@ -70,6 +70,32 @@ export enum DefaultFolderId {
   REMOTE = "remote",
 }
 
+/** The lines of one file a conversation has read. */
+export interface CortexFileReads {
+  totalLines: number;
+  spans: Array<[number, number]>;
+  /** State of the file that was read (epoch ms). A newer file is unread. */
+  seenAt: number;
+  /** Where the last page stopped inside a line. */
+  openAt?: { line: number; byte: number };
+}
+
+/**
+ * What a conversation has really read and changed in Cortex, kept by the
+ * server from the calls that ran (see agent/cortex/_shared/read-ledger.ts).
+ */
+export interface CortexLedger {
+  /** Last message before this run: the branch whose earlier reads count too. */
+  branchTipId: string | null;
+  /** Longest tool result the model gets to see. */
+  resultCharLimit: number;
+  files: Map<string, CortexFileReads>;
+  /** Loading the reads of earlier turns, started by the first lookup. */
+  earlier?: Promise<void>;
+  /** Paths of the files this run changed, as the store committed them. */
+  changes: Set<string>;
+}
+
 /**
  * Stream Context - rich context passed to tool executions during AI streaming.
  * Replaces the old single `rootFolderId` parameter with a structured object
@@ -353,6 +379,8 @@ export interface ToolExecutionContext {
    * guardrails can enforce "tool B only after tool A in this turn".
    */
   executedToolsInTurn?: Set<string>;
+  /** Set by the AI loop for its run; absent for every other caller. */
+  cortexLedger?: CortexLedger;
   /**
    * Set by tool-confirmation-handler before re-executing a confirmed tool.
    * Signals that the execute-tool requiresConfirmation gate should be bypassed.

@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "Na ceste {{requested}} nie je žiadny súbor. Jediný súbor s týmto názvom je {{path}} a zobrazuje sa tu. Odteraz používaj túto celú cestu.",
     response: {
+      coverage: { content: "Prečítané v tejto konverzácii" },
       path: { content: "Cesta" },
       content: { content: "Obsah" },
       size: { text: "Veľkosť" },
@@ -69,6 +70,8 @@ export const translations: typeof enTranslations = {
       page: { content: "Rozsah strany", next: "Čítať ďalej" },
       totalLines: { text: "Riadky" },
       readonly: { text: "Iba na čítanie" },
+      pinned: { text: "Pripnuté" },
+      pinFits: { text: "Zmestí sa do promptu" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualizované" },
       downloadUrl: { content: "Odkaz na stiahnutie" },

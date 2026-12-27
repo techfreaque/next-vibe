@@ -17,6 +17,7 @@ import type {
   ToolExecutionContext,
 } from "../../../core/execution-context";
 import type { ProjectRecallCache } from "../../chat/folders/subfolders/[subFolderId]/project/recall-cache";
+import type { PinnedRule } from "../../cortex/_shared/pinned-rules";
 import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import type { MediaPromptLimit } from "../../models/prompt-limits";
 
@@ -75,6 +76,8 @@ export interface SystemPromptServerParams {
    */
   messageEmbedReady?: Promise<void>;
   projectRecallCache?: ProjectRecallCache;
+  /** Set when this prompt is sent: keeps which pinned rules it carries. */
+  recordCarriedRules?: (rules: readonly PinnedRule[]) => void;
   /** Reports how long one stage of the prompt build took (turn timing). */
   reportPromptStage?: (stage: string, elapsedMs: number) => void;
   /** Active thread ID — passed to fragments that need thread context (e.g. rename) */

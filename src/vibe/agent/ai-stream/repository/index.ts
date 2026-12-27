@@ -2273,6 +2273,7 @@ export class AiStreamRepository {
             "currentToolMessageId",
             "aiMessageId",
             "leafMessageId",
+            "cortexLedger",
           ] as const) {
             Object.defineProperty(toolsContext, field, bridgeField(field));
           }

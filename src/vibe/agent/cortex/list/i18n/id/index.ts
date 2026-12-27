@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
       context: "Konteks",
     },
     response: {
+      coverage: { content: "Dibaca di percakapan ini" },
       path: { content: "Jalur" },
       entries: {
         name: { content: "Nama" },
@@ -55,6 +56,8 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Jenis" },
         size: { text: "Ukuran" },
         updatedAt: { content: "Diperbarui" },
+        pinned: { text: "Disematkan" },
+        pinFits: { text: "Muat di prompt" },
       },
       total: { text: "Total" },
       complete: {

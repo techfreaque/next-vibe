@@ -400,6 +400,7 @@ export async function runRelayBranch(
         headless: headless ?? false,
         subAgentDepth,
         threadId: localThreadId,
+        sentToRelay: true,
       }),
       buildRelayToolSchemas(
         ((): string[] => {

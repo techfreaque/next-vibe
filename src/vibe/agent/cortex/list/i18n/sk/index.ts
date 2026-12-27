@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
       context: "Kontext",
     },
     response: {
+      coverage: { content: "Prečítané v tejto konverzácii" },
       path: { content: "Cesta" },
       entries: {
         name: { content: "Názov" },
@@ -55,6 +56,8 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Typ" },
         size: { text: "Veľkosť" },
         updatedAt: { content: "Aktualizované" },
+        pinned: { text: "Pripnuté" },
+        pinFits: { text: "Zmestí sa do promptu" },
       },
       total: { text: "Spolu" },
       complete: {

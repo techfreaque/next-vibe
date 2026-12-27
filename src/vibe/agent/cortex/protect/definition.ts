@@ -32,11 +32,9 @@ const { POST } = createEndpoint({
   method: Methods.POST,
   path: ["vibe", "agent", "cortex", "protect"],
   aliases: [CORTEX_PROTECT_ALIAS] as const,
-  allowedRoles: [
-    UserRole.CUSTOMER,
-    UserRole.ADMIN,
-    UserRole.AI_TOOL_OFF,
-  ] as const,
+  // The assistant may add protection when the user asks for it; the store lets
+  // nobody but the user loosen one.
+  allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   cli: { firstCliArgKey: "path" },
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,

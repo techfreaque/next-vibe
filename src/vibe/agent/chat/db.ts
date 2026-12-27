@@ -332,6 +332,13 @@ export type MessageMetadata = {
     mimeType: string;
     size: number;
   }>;
+  /** What the user wrote in the summarized messages, word for word. */
+  compactedUserMessages?: Array<{
+    id: string;
+    at: string;
+    text: string;
+    cut?: number;
+  }>;
 
   // Attachments
   removedAttachments?: RemovedAttachment[];

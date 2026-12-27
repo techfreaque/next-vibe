@@ -111,6 +111,7 @@ import {
   absorbUnfinishedSummary,
   type SummaryModelCharge,
 } from "./unpaid-summary";
+import { compactedUserMessagesOf } from "./user-words";
 
 /** Upper bound for one text kept whole in a summarizer input that is over budget. */
 const COMPACTING_TEXT_CHAR_CAP = 80_000;
@@ -611,6 +612,12 @@ async function runSummary(
           },
         },
       ]);
+  const compactedUserMessages = stage
+    ? []
+    : compactedUserMessagesOf(
+        params.attachmentMessages ?? messagesToCompact,
+        modelConfig.contextWindow,
+      );
   const fileActions = stage
     ? ""
     : compactedFileActions(sourceMessages, messagesToCompact);
@@ -1527,6 +1534,7 @@ async function runSummary(
           settledCreditCost: wireCharge ? settledWireCredits : undefined,
           settlesHoldIds: summaryHolds,
           compactedAttachments,
+          compactedUserMessages,
         });
         providerTiming.persistenceMs = Math.round(
           performance.now() - persistenceStartedAt,
@@ -1643,6 +1651,7 @@ async function runSummary(
       user,
       creditCost: 0,
       compactedAttachments,
+      compactedUserMessages,
     });
   }
   return {

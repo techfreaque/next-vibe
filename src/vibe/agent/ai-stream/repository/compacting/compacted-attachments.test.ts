@@ -11,6 +11,7 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { toAiSdkMessage } from "../context/convert";
 import { compactedAttachmentPrompt, compactedAttachmentsOf, compactedIncognitoAttachmentRefs } from "./media-recovery";
+import { compactedUserMessagesOf } from "./user-words";
 
 const threadId = "00000000-0000-4000-8000-00000000c0de";
 const logger = createEndpointLogger(false, "en-US");
@@ -116,4 +117,58 @@ it("keeps an incognito SDK attachment path through consecutive compactions", () 
     { role: "system", content: `Previous conversation summary:\n\n${compactedAttachmentPrompt(refs)}` },
   ], threadId);
   expect(next).toEqual(refs);
+});
+
+it("keeps the user's own words through consecutive summaries (T-214)", async () => {
+  const at = (minute: number): Date => new Date(Date.UTC(2026, 0, 1, 0, minute));
+  const said = (text: string, minute: number): ChatMessage => ({
+    ...message(ChatMessageRole.USER, {}, text),
+    createdAt: at(minute),
+  });
+  const decision = 'Use "Garamond", never Arial.\nNo exceptions.';
+  const first = compactedUserMessagesOf(
+    [
+      said(decision, 1),
+      message(ChatMessageRole.ASSISTANT, {}, "Understood, Garamond."),
+      said("x".repeat(5_000), 2),
+    ],
+    200_000,
+  );
+  expect(first.map(({ text }) => text.length)).toEqual([
+    decision.length,
+    3_000,
+  ]);
+  expect(first[1]?.cut).toBe(2_000);
+
+  // The next compact sees the summary row, not the messages before it.
+  const second = compactedUserMessagesOf(
+    [
+      message(ChatMessageRole.ASSISTANT, {
+        isCompacting: true,
+        compactedUserMessages: first,
+      }),
+      said("Now the cover.", 3),
+    ],
+    200_000,
+  );
+  expect(second.map(({ text }) => text)).toEqual([
+    decision,
+    "x".repeat(3_000),
+    "Now the cover.",
+  ]);
+  // A small context keeps the newest.
+  expect(compactedUserMessagesOf([said(decision, 1), said("new", 2)], 100)).toHaveLength(1);
+
+  const converted = await toAiSdkMessage(
+    message(
+      ChatMessageRole.ASSISTANT,
+      { isCompacting: true, compactedUserMessages: second },
+      "- A font was chosen.",
+    ),
+    logger,
+  );
+  expect(converted).toMatchObject({
+    role: "system",
+    content: expect.stringContaining(decision),
+  });
 });

@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
     },
     noResults: "Tidak ada hasil",
     response: {
+      coverage: { content: "Dibaca di percakapan ini" },
       query: { content: "Kata pencarian" },
       results: {
         path: { content: "Lokasi" },

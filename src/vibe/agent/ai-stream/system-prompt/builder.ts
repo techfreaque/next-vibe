@@ -47,6 +47,7 @@ import {
   THREAD_MESSAGE_SEARCH_TOOL,
 } from "../../chat/threads/[threadId]/messages/constants";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../chat/threads/media/constants";
+import { carriedRulesRecorder } from "../../cortex/rules/record";
 import {
   cortexPinnedRulesFragment,
   renderPinnedRules,
@@ -135,6 +136,8 @@ export interface SystemPromptParams {
   subFolderId: string | null;
   callMode: boolean | null | undefined;
   extraInstructions?: string;
+  /** The prompt goes out with a relayed request, not with a local loop. */
+  sentToRelay?: boolean;
   /** Model-pipe relay receiver: the CALLER's relayed context is authoritative —
    *  suppress this instance's own identity fragment so the prompt names only
    *  the originator. */
@@ -243,7 +246,24 @@ export async function buildSystemPrompt(
       ? createProjectRecallCache()
       : undefined;
 
+  // Only for a prompt that goes out: previews and the trailing refresh carry
+  // no rules to any model, and a remote folder uses the remote's prompt.
+  const recordCarriedRules =
+    (refreshLeading || params.sentToRelay) &&
+    placement !== "trailing" &&
+    params.threadId &&
+    !user.isPublic &&
+    !isIncognito &&
+    rootFolderId !== DefaultFolderId.REMOTE
+      ? carriedRulesRecorder({
+          userId: user.id,
+          threadId: params.threadId,
+          logger,
+        })
+      : undefined;
+
   const serverParams: SystemPromptServerParams = {
+    recordCarriedRules,
     toolExecutionContext: params.toolExecutionContext,
     user,
     logger,

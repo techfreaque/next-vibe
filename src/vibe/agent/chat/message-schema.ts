@@ -244,6 +244,17 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   containsMediaReferences: tolerant(z.boolean()),
   /** Stored files of the summarized messages: the model keeps their paths. */
   compactedAttachments: tolerant(z.array(attachmentSchema)),
+  /** What the user wrote in the summarized messages, word for word. */
+  compactedUserMessages: tolerant(
+    z.array(
+      z.object({
+        id: z.string(),
+        at: z.string(),
+        text: z.string(),
+        cut: z.number().optional(),
+      }),
+    ),
+  ),
 
   // Attachments
   attachments: tolerant(z.array(attachmentSchema)),

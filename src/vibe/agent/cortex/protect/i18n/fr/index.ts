@@ -2,17 +2,17 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Proteger un chemin Cortex",
-    titleShort: "Proteger",
-    dynamicTitle: "Proteger : {{path}}",
+    title: "Protéger un chemin Cortex",
+    titleShort: "Protéger",
+    dynamicTitle: "Protéger : {{path}}",
     description:
-      "Definir la protection en ecriture IA pour un fichier ou dossier Cortex. Les chemins proteges bloquent les modifications IA ou demandent une confirmation dans le chat.",
+      "Définir la protection en écriture IA pour un fichier ou dossier Cortex. Les chemins protégés bloquent les modifications IA ou demandent une confirmation dans le chat.",
     tags: {
       cortex: "Cortex",
     },
     status: {
-      loading: "Mise a jour de la protection...",
-      done: "Protection mise a jour",
+      loading: "Mise à jour de la protection...",
+      done: "Protection mise à jour",
     },
     fields: {
       path: {
@@ -36,9 +36,9 @@ export const translations: typeof enTranslations = {
       },
     },
     modes: {
-      none: "Non protege",
+      none: "Non protégé",
       confirm: "Confirmer dans le chat",
-      block: "Bloque pour l'IA",
+      block: "Bloqué pour l'IA",
     },
     submitButton: {
       label: "Enregistrer la protection",
@@ -46,17 +46,17 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       invalidPath:
-        "Seuls les fichiers et dossiers sous /memories ou /documents peuvent etre proteges.",
+        "Seuls les fichiers et dossiers sous /memories ou /documents peuvent être protégés.",
       validation: {
         title: "Erreur de validation",
         description: "Chemin ou mode de protection invalide",
       },
       network: {
-        title: "Erreur reseau",
-        description: "Erreur reseau lors de la mise a jour de la protection",
+        title: "Erreur réseau",
+        description: "Erreur réseau lors de la mise à jour de la protection",
       },
       unauthorized: {
-        title: "Non autorise",
+        title: "Non autorisé",
         description: "Connectez-vous pour modifier la protection Cortex",
       },
       forbidden: {
@@ -69,25 +69,25 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Erreur serveur",
-        description: "Impossible de mettre a jour la protection",
+        description: "Impossible de mettre à jour la protection",
       },
       unknown: {
         title: "Erreur inconnue",
         description: "Une erreur inattendue s'est produite",
       },
       unsavedChanges: {
-        title: "Modifications non enregistrees",
-        description: "Vous avez des modifications non enregistrees",
+        title: "Modifications non enregistrées",
+        description: "Vous avez des modifications non enregistrées",
       },
       conflict: {
         title: "Conflit",
-        description: "Conflit lors de la mise a jour de la protection",
+        description: "Conflit lors de la mise à jour de la protection",
       },
     },
     success: {
-      title: "Protection mise a jour",
+      title: "Protection mise à jour",
       description:
-        "La protection en ecriture IA a ete mise a jour pour ce chemin",
+        "La protection en écriture IA a été mise à jour pour ce chemin",
     },
   },
 };

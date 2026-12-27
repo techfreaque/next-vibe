@@ -48,6 +48,8 @@ export const {
   DELETE: "enums.operation.delete",
   MOVE: "enums.operation.move",
   PROTECT: "enums.operation.protect",
+  PIN: "enums.operation.pin",
+  UNPIN: "enums.operation.unpin",
 } as const);
 
 export type CortexRevisionOperationValue = typeof CortexRevisionOperationValue;
@@ -61,4 +63,6 @@ export const CortexRevisionOperationDB = [
   CortexRevisionOperation.DELETE,
   CortexRevisionOperation.MOVE,
   CortexRevisionOperation.PROTECT,
+  CortexRevisionOperation.PIN,
+  CortexRevisionOperation.UNPIN,
 ] as const;

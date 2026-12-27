@@ -7,6 +7,16 @@ export const translations: typeof enTranslations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Pravidlo: tento súbor sa načíta do každej konverzácie.",
+    notLoaded: "Uložené, ale nie je to pravidlo: konverzácia vidí tento súbor, iba keď sa hodí k téme alebo ho niekto otvorí. Pripni ho, aby sa načítal do každej konverzácie.",
+    archived: "Tento súbor je archivovaný, preto sa do konverzácií nenačíta. Pripni ho, aby bol znova pravidlom.",
+    others: "{{note}} Pripnuté súbory majú spolu {{totalLimit}} znakov, novšie majú prednosť. Nenačítané celé: {{paths}}.",
+    turnOn: "Načítať do každej konverzácie",
+    on: "Pravidlo v každej konverzácii",
+    turnOff: "Už nenačítavať do každej konverzácie",
+    saveFirst: "Najprv ulož zmeny",
+    badge: "Pravidlo",
+    badgeCut: "Pravidlo, načítané čiastočne",
     cutByFile:
       "Tento súbor je pripnutý, ale príliš dlhý: má {{chars}} znakov a z každého pripnutého súboru sa načíta najviac {{fileLimit}}. Riadky {{from}}-{{to}} sa do konverzácií nedostanú. Skráť súbor alebo presuň tieto riadky do druhého pripnutého súboru.",
     cutByTotal:
@@ -209,9 +219,9 @@ export const translations: typeof enTranslations = {
       local: "Len lokálne",
     },
     protectionMode: {
-      none: "Nechranene",
-      confirm: "Potvrdit",
-      block: "Zamknute",
+      none: "Nechránené",
+      confirm: "Potvrdiť",
+      block: "Zamknuté",
     },
     creditFeature: {
       write: "Zapísať",

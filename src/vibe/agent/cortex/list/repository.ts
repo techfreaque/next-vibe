@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -16,6 +17,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { loadPinnedRules } from "../_shared/pinned-rules";
+import { cortexCoverage } from "../_shared/read-ledger";
 import { CortexProtectionMode } from "../enum";
 import {
   DOCUMENTS_PREFIX,
@@ -38,6 +41,7 @@ export class CortexListRepository {
     user,
     locale,
     path: rawPath,
+    toolExecutionContext,
     logger,
     t,
   }: {
@@ -45,6 +49,8 @@ export class CortexListRepository {
     user: JwtPrivatePayloadType;
     locale: CountryLanguage;
     path: string;
+    /** The caller's run: its reads give the coverage. */
+    toolExecutionContext?: ToolExecutionContext;
     logger: EndpointLogger;
     t: CortexListT;
   }): Promise<ResponseType<CortexListResponseOutput>> {
@@ -63,6 +69,14 @@ export class CortexListRepository {
     }
 
     try {
+      const coverage = await cortexCoverage({
+        context: toolExecutionContext,
+        user,
+        folder: path,
+        locale,
+        logger,
+        nameUnread: true,
+      });
       // Root listing: show all mount points + native writable prefixes
       if (path === "/") {
         const now = new Date();
@@ -100,15 +114,20 @@ export class CortexListRepository {
           entries,
           total: entries.length,
           complete: true,
+          ...(coverage && { coverage }),
         });
       }
 
       const isAdmin =
         !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
-      const [currentNode, listing] = await Promise.all([
+      const inMemories =
+        path === MEMORIES_PREFIX || path.startsWith(`${MEMORIES_PREFIX}/`);
+      const [currentNode, listing, rules] = await Promise.all([
         isWritablePath(path, locale) ? getNode(userId, path) : null,
         listFolder({ userId, locale, isAdmin }, path),
+        inMemories ? loadPinnedRules(userId) : [],
       ]);
+      const ruleAt = new Map(rules.map((rule) => [rule.path, rule]));
       const entries: CortexListResponseOutput["entries"] = listing.entries.map(
         (entry) => ({
           name: entry.name,
@@ -117,6 +136,13 @@ export class CortexListRepository {
           size: entry.size,
           updatedAt: entry.updatedAt,
           protectionMode: entry.protectionMode,
+          ...(inMemories &&
+            entry.nodeType === "file" && {
+              pinned: ruleAt.has(entry.path),
+              ...(ruleAt.has(entry.path) && {
+                pinFits: ruleAt.get(entry.path)?.notLoadedFromLine === null,
+              }),
+            }),
         }),
       );
 
@@ -129,6 +155,7 @@ export class CortexListRepository {
         entries,
         total: entries.length,
         complete: listing.complete,
+        ...(coverage && { coverage }),
       });
     } catch (error) {
       logger.error("Cortex list failed", parseError(error), { path });

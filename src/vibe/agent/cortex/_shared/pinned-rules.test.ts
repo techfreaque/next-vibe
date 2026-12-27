@@ -22,12 +22,16 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { cortexNodes } from "../db";
+import { cortexNodeRevisions, cortexNodes } from "../db";
 import editEndpoint from "../edit/definition";
 import { CortexNodeType } from "../enum";
 import moveEndpoint from "../move/definition";
 import readEndpoint from "../read/definition";
 import { cortexPinnedRulesFragment } from "../system-prompt";
+import listEndpoint from "../list/definition";
+import { scopedTranslation as pinT } from "../pin/i18n";
+import { CortexPinRepository } from "../pin/repository";
+import { CortexRevisionOperation } from "../revisions/enum";
 import writeEndpoint from "../write/definition";
 import {
   PINNED_RULES_FILE_CHARS,
@@ -259,5 +263,96 @@ describe("pinned rule files end to end", () => {
     expect((await node(RULES))?.content).toBe(
       "---\npinned: false\ntitle: R\n---\nRule four.",
     );
+  });
+
+  it("pins and unpins without a header line, as a version, in place", async () => {
+    const path = "/memories/context/house-rules.md";
+    const pin = async (
+      pinned: boolean,
+      target = path,
+    ): Promise<Awaited<ReturnType<typeof CortexPinRepository.setPin>>> =>
+      CortexPinRepository.setPin({
+        user,
+        locale: "en-GLOBAL",
+        path: target,
+        pinned,
+        toolExecutionContext: rootlessToolExecutionContext(),
+        platform: Platform.NEXT_API,
+        logger: createEndpointLogger(false, "en-GLOBAL"),
+        t: pinT.scopedT("en-GLOBAL").t,
+      });
+    const listed = async (): Promise<boolean | undefined> => {
+      const result = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: listEndpoint.GET,
+        data: { path: "/memories/context" },
+        user,
+      });
+      return result.success
+        ? result.data.entries.find((entry) => entry.entryPath === path)?.pinned
+        : undefined;
+    };
+    const text = "Answer in haiku.";
+    // Saved is not active, and the answer says so.
+    expect((await write(path, text)).note).toContain("not a rule");
+    expect(await listed()).toBe(false);
+
+    const on = await pin(true);
+    expect(on.success && on.data).toMatchObject({
+      responsePinned: true,
+      pinFits: true,
+      note: "Rule: this file is loaded in every chat.",
+    });
+    expect((await node(path))?.content).toBe(text);
+    expect(await prompt()).toContain(text);
+    expect(await listed()).toBe(true);
+    const pinnedAt = (await node(path))?.updatedAt;
+    await pin(true);
+    expect((await node(path))?.updatedAt).toEqual(pinnedAt);
+    // Edits and rewrites keep it.
+    expect((await edit(path, "haiku", "verse")).pinned).toBe(true);
+    expect((await write(path, "Answer in rhyme.")).pinned).toBe(true);
+
+    expect((await pin(false)).success).toBe(true);
+    expect(await prompt()).not.toContain("Answer in rhyme.");
+    const operations = await db
+      .select({ operation: cortexNodeRevisions.operation })
+      .from(cortexNodeRevisions)
+      .where(
+        and(
+          eq(cortexNodeRevisions.userId, id),
+          eq(cortexNodeRevisions.path, path),
+        ),
+      );
+    expect(
+      operations.filter(({ operation }) =>
+        operation === CortexRevisionOperation.PIN ||
+        operation === CortexRevisionOperation.UNPIN,
+      ),
+    ).toHaveLength(2);
+
+    // A header that says otherwise is corrected, also for archived files.
+    await write(path, "---\npinned: false\narchived: true\n---\nBe kind.");
+    await pin(true);
+    expect((await node(path))?.content).toBe(
+      "---\npinned: true\narchived: false\n---\nBe kind.",
+    );
+    expect((await edit(path, "kind", "brief")).pinned).toBe(true);
+
+    expect((await pin(true, "/documents/a.md")).success).toBe(false);
+    expect((await pin(true, "/memories/context/none.md")).success).toBe(false);
+    expect((await pin(true, "/memories/context")).success).toBe(false);
+  });
+
+  it("names the pinned files a newer one pushes out", async () => {
+    const body = `---\npinned: true\n---\n${"r".repeat(99)}\n`;
+    const long = body + `${"r".repeat(99)}\n`.repeat(78);
+    for (const name of ["one", "two", "three"]) {
+      await write(`/memories/rules/${name}.md`, long);
+    }
+    const last = await write("/memories/rules/four.md", long);
+    expect(last).toMatchObject({ pinned: true, pinFits: true });
+    expect(last.note).toContain("Not fully loaded: ");
+    expect(last.note).toContain("/memories/rules/one.md");
   });
 });

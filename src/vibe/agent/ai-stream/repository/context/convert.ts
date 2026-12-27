@@ -61,6 +61,7 @@ import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-s
 import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
+import { compactedUserWordsPrompt } from "../compacting/user-words";
 import { isDocumentMimeType } from "../handlers/attachments";
 import {
   decodeAttachmentText,
@@ -346,7 +347,7 @@ function replayedSignature(
  */
 function summaryMessage(
   content: string | null,
-  files: MessageMetadata["compactedAttachments"],
+  metadata: MessageMetadata | null | undefined,
 ): ModelMessage | null {
   const summary = content?.trim();
   if (!summary) {
@@ -354,13 +355,14 @@ function summaryMessage(
   }
   // A summary replaced the messages that carried these files: keep each
   // stored file's path so the model can still open it (T-96).
-  const lines = (files ?? []).map((file) => {
+  const lines = (metadata?.compactedAttachments ?? []).map((file) => {
     const ref = parseStorageFileRef(file.url);
     const path = ref
       ? buildStorageFilePath(ref.threadId, ref.filename)
       : file.url;
     return `- ${file.filename} (${file.mimeType}): ${path}`;
   });
+  const userWords = compactedUserWordsPrompt(metadata?.compactedUserMessages);
   return {
     role: "system",
     content: [
@@ -370,6 +372,7 @@ function summaryMessage(
             `[Files the user shared in the summarized messages. The summary holds none of their content; they are still stored. Pass a path to a file or image tool to open one.]\n${lines.join("\n")}`,
           ]
         : []),
+      ...(userWords ? [userWords] : []),
     ].join("\n\n"),
   };
 }
@@ -875,7 +878,7 @@ export async function toAiSdkMessage(
     }
     case ChatMessageRole.ASSISTANT: {
       if ("metadata" in message && isSummaryRow(message)) {
-        return summaryMessage(content, message.metadata?.compactedAttachments);
+        return summaryMessage(content, message.metadata);
       }
       const assistantParts: Array<Exclude<AssistantContent, string>[number]> =
         [];

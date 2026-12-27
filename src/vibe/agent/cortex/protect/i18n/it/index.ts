@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
         "Solo i file e le cartelle in /memories o /documents possono essere protetti.",
       validation: {
         title: "Errore di validazione",
-        description: "Percorso o modalita di protezione non validi",
+        description: "Percorso o modalità di protezione non validi",
       },
       network: {
         title: "Errore di rete",
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
       },
       unknown: {
         title: "Errore sconosciuto",
-        description: "Si e verificato un errore imprevisto",
+        description: "Si è verificato un errore imprevisto",
       },
       unsavedChanges: {
         title: "Modifiche non salvate",
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Protezione aggiornata",
       description:
-        "La protezione da scrittura IA e stata aggiornata per questo percorso",
+        "La protezione da scrittura IA è stata aggiornata per questo percorso",
     },
   },
 };

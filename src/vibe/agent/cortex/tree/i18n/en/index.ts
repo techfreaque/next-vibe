@@ -27,6 +27,7 @@ export const translations = {
       loadingText: "Loading...",
     },
     response: {
+      coverage: { content: "Read in this chat" },
       tree: { content: "Tree" },
       totalFiles: { text: "Files" },
       totalDirs: { text: "Folders" },

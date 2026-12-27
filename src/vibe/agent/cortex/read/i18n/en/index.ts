@@ -60,6 +60,7 @@ export const translations = {
     resolvedByName:
       "There is no file at {{requested}}. The only file with that name is {{path}}, shown here. Use this full path from now on.",
     response: {
+      coverage: { content: "Read in this chat" },
       path: { content: "Path" },
       content: { content: "Content" },
       size: { text: "Size" },
@@ -67,6 +68,8 @@ export const translations = {
       page: { content: "Page bounds", next: "Continue reading" },
       totalLines: { text: "Lines" },
       readonly: { text: "Read-Only" },
+      pinned: { text: "Pinned" },
+      pinFits: { text: "Fits the prompt" },
       nodeType: { text: "Type" },
       updatedAt: { content: "Updated" },
       downloadUrl: { content: "Download link" },

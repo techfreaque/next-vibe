@@ -17,7 +17,7 @@ import type {
 import { toLedgerCredits } from "@/credits/precision";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
 
-import { chatMessages } from "../../../../chat/db";
+import { chatMessages, type MessageMetadata } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
 import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages/repository";
 import type { ChatModelId } from "../../../models";
@@ -221,6 +221,8 @@ export interface CompactingDoneParams {
     mimeType: string;
     size: number;
   }>;
+  /** The user's own words of the summarized part (user-words.ts). */
+  compactedUserMessages?: MessageMetadata["compactedUserMessages"];
   /** Real upstream cost behind creditCost (actual-cost models). */
   upstreamCost?: UsageUpstreamCost;
   /** Provider request/generation ID(s) for matching provider dashboard charges. */
@@ -340,6 +342,9 @@ export async function emitCompactingDone(
             ...(params.compactedAttachments?.length && {
               compactedAttachments: params.compactedAttachments,
             }),
+            ...(params.compactedUserMessages?.length && {
+              compactedUserMessages: params.compactedUserMessages,
+            }),
             ...(archive && { attachments: [archive] }),
           },
         )}::jsonb`,
@@ -382,6 +387,9 @@ export async function emitCompactingDone(
             }),
             ...(params.compactedAttachments?.length && {
               compactedAttachments: params.compactedAttachments,
+            }),
+            ...(params.compactedUserMessages?.length && {
+              compactedUserMessages: params.compactedUserMessages,
             }),
             isStreaming: false,
           },

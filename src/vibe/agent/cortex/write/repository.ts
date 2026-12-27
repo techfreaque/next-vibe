@@ -40,6 +40,7 @@ import {
   resolvePinFlags,
   withUnpinnedHeader,
 } from "../_shared/pinned-rules";
+import { recordOwnChange } from "../_shared/read-ledger";
 import { CortexCreditFeature } from "../enum";
 import type {
   VirtualSkillWriteFailure,
@@ -409,6 +410,13 @@ export class CortexWriteRepository {
         updatedAt,
         revisionId,
       } = committed.data;
+      recordOwnChange(toolExecutionContext, {
+        path,
+        content,
+        updatedAt,
+        previousUpdatedAt: committed.data.previousUpdatedAt,
+        whole: true,
+      });
       // A relayed write has no widget to show a diff in.
       const before = relayed ? null : committed.data.before;
 

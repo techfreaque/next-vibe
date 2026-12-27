@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "Aucun fichier à {{requested}}. Le seul fichier de ce nom est {{path}}, affiché ici. Utilise désormais ce chemin complet.",
     response: {
+      coverage: { content: "Lu dans cette conversation" },
       path: { content: "Chemin" },
       content: { content: "Contenu" },
       size: { text: "Taille" },
@@ -70,6 +71,8 @@ export const translations: typeof enTranslations = {
       page: { content: "Limites de la page", next: "Poursuivre la lecture" },
       totalLines: { text: "Lignes" },
       readonly: { text: "Lecture seule" },
+      pinned: { text: "Épinglé" },
+      pinFits: { text: "Tient dans le prompt" },
       nodeType: { text: "Type" },
       updatedAt: { content: "Mis à jour" },
       downloadUrl: { content: "Lien de téléchargement" },

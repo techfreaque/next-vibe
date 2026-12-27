@@ -46,6 +46,7 @@ export const translations = {
       context: "Context",
     },
     response: {
+      coverage: { content: "Read in this chat" },
       path: { content: "Path" },
       entries: {
         name: { content: "Name" },
@@ -53,6 +54,8 @@ export const translations = {
         nodeType: { text: "Type" },
         size: { text: "Size" },
         updatedAt: { content: "Updated" },
+        pinned: { text: "Pinned" },
+        pinFits: { text: "Fits the prompt" },
       },
       total: { text: "Total" },
       complete: {

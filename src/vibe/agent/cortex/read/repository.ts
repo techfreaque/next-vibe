@@ -38,6 +38,11 @@ import {
 } from "../_shared/document-download";
 import { describePin } from "../_shared/pinned-rules";
 import {
+  cortexCoverage,
+  readPageForModel,
+  recordCortexRead,
+} from "../_shared/read-ledger";
+import {
   loadWorkspaceFileBytes,
   readWorkspaceMediaPreview,
   workspaceBinaryPointer,
@@ -64,7 +69,7 @@ import {
 import { listFolder } from "../workspace-index";
 import type { CortexReadResponseOutput } from "./definition";
 import type { CortexReadT } from "./i18n";
-import { type ReadLineRange, readLineRange } from "./line-range";
+import type { ReadLineRange } from "./line-range";
 import {
   buildMissingDownloadPage,
   isDirectDownloadNavigation,
@@ -238,8 +243,18 @@ export class CortexReadRepository {
         "Cache-Control": "private, no-store",
       });
     }
+    recordCortexRead(params.toolExecutionContext, startByte, result.data);
+    const coverage = await cortexCoverage({
+      context: params.toolExecutionContext,
+      user: params.user,
+      folder: getMountPrefix(responsePath, locale) ?? "/",
+      locale,
+      logger: params.logger,
+      nameUnread: false,
+    });
     return success({
       ...result.data,
+      ...(coverage && { coverage }),
       downloadUrl: cortexDownloadUrl(
         coreEnv.NEXT_PUBLIC_APP_URL,
         locale,
@@ -294,10 +309,11 @@ export class CortexReadRepository {
     content: string,
     range: ReadLineRange,
     fileProbe: boolean,
-  ): ReturnType<typeof readLineRange> {
+    toolExecutionContext: ToolExecutionContext | undefined,
+  ): ReturnType<typeof readPageForModel> {
     return fileProbe
       ? { content: "", truncated: content.length > 0, totalLines: 0 }
-      : readLineRange(content, range);
+      : readPageForModel(content, range, toolExecutionContext?.cortexLedger);
   }
 
   static async readFile({
@@ -370,6 +386,7 @@ export class CortexReadRepository {
         isAdmin,
         locale,
         fileProbe,
+        toolExecutionContext,
       );
     }
 
@@ -392,7 +409,7 @@ export class CortexReadRepository {
         const content = template.content ?? "";
         return success({
           responsePath: path,
-          ...CortexReadRepository.preview(content, range, fileProbe),
+          ...CortexReadRepository.preview(content, range, fileProbe, toolExecutionContext),
           size: Buffer.byteLength(content, "utf8"),
           readonly: false,
           nodeType: "file",
@@ -472,9 +489,9 @@ export class CortexReadRepository {
         });
     return success({
       responsePath: path,
-      ...CortexReadRepository.preview(node.content ?? "", range, fileProbe),
+      ...CortexReadRepository.preview(node.content ?? "", range, fileProbe, toolExecutionContext),
       ...(mediaPreview && { mediaPreview }),
-      ...(pin?.note && { note: pin.note }),
+      ...pin,
       size: node.size,
       readonly: false,
       protectionMode: node.protectionMode,
@@ -639,6 +656,7 @@ export class CortexReadRepository {
     isAdmin: boolean,
     locale: CountryLanguage,
     fileProbe: boolean,
+    toolExecutionContext: ToolExecutionContext | undefined,
   ): Promise<ResponseType<CortexReadResponseOutput>> {
     try {
       // Dynamic import to avoid pulling in all mount code at module load
@@ -693,7 +711,7 @@ export class CortexReadRepository {
 
       return success({
         responsePath: path,
-        ...CortexReadRepository.preview(result.content, range, fileProbe),
+        ...CortexReadRepository.preview(result.content, range, fileProbe, toolExecutionContext),
         size: Buffer.byteLength(result.content, "utf8"),
         readonly: !isVirtualWritable(path),
         nodeType: result.nodeType,

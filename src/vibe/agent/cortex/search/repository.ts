@@ -20,6 +20,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isUuid } from "../../chat/slugify";
+import { cortexCoverage } from "../_shared/read-ledger";
 import { truncateContent } from "../_shared/text-utils";
 import { cosineSimilarity } from "../_shared/vector-utils";
 import { cortexNodes } from "../db";
@@ -125,7 +126,17 @@ export class CortexSearchRepository {
 
       // Resolve excerpts from source for virtual-mount hits whose index row has
       // no content (only the final top-N, so source reads stay bounded).
-      const results = await resolveExcerpts(userId, merged, locale);
+      const [results, coverage] = await Promise.all([
+        resolveExcerpts(userId, merged, locale),
+        cortexCoverage({
+          context: toolExecutionContext,
+          user,
+          folder: path,
+          locale,
+          logger,
+          nameUnread: false,
+        }),
+      ]);
 
       return success({
         responseQuery: query,
@@ -133,6 +144,7 @@ export class CortexSearchRepository {
         total: results.length,
         complete:
           found.length <= maxResults && ftsResults.length < maxResults * 2,
+        ...(coverage && { coverage }),
         searchMode,
       });
     } catch (error) {

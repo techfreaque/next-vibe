@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "No hay ningún archivo en {{requested}}. El único archivo con ese nombre es {{path}} y es el que se muestra. Usa esta ruta completa a partir de ahora.",
     response: {
+      coverage: { content: "Leído en esta conversación" },
       path: { content: "Ruta" },
       content: { content: "Contenido" },
       size: { text: "Tamaño" },
@@ -69,6 +70,8 @@ export const translations: typeof enTranslations = {
       page: { content: "Límites de la página", next: "Seguir leyendo" },
       totalLines: { text: "Líneas" },
       readonly: { text: "Solo lectura" },
+      pinned: { text: "Fijado" },
+      pinFits: { text: "Cabe en el prompt" },
       nodeType: { text: "Tipo" },
       updatedAt: { content: "Actualizado" },
       downloadUrl: { content: "Enlace de descarga" },

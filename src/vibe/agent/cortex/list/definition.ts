@@ -23,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { coverageSchema } from "../_shared/coverage-schema";
 import { CORTEX_LIST_ALIAS, resolveCortexIcon } from "../constants";
 import { CortexProtectionModeDB } from "../enum";
 import { scopedTranslation } from "./i18n";
@@ -139,8 +140,25 @@ const { GET } = createEndpoint({
               text: "get.response.writable.text" as const,
               schema: z.enum(CortexProtectionModeDB).optional(),
             }),
+            // Memory files only: a rule in every chat, and whether it all fits.
+            pinned: responseField(scopedTranslation, {
+              type: WidgetType.BADGE,
+              text: "get.response.entries.pinned.text" as const,
+              schema: z.boolean().optional(),
+            }),
+            pinFits: responseField(scopedTranslation, {
+              type: WidgetType.BADGE,
+              text: "get.response.entries.pinFits.text" as const,
+              schema: z.boolean().optional(),
+            }),
           },
         }),
+      }),
+      // AI runs only: how much of the folder this conversation has read.
+      coverage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.coverage.content" as const,
+        schema: coverageSchema.optional(),
       }),
       total: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

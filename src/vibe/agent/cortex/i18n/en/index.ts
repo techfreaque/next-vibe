@@ -5,6 +5,16 @@ export const translations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Rule: this file is loaded in every chat.",
+    notLoaded: "Saved, but not a rule: a chat only sees this file when it fits the topic or is opened. Pin it to load it in every chat.",
+    archived: "This file is archived, so chats do not load it. Pin it to bring it back as a rule.",
+    others: "{{note}} The pinned files share {{totalLimit}} characters, newest first. Not fully loaded: {{paths}}.",
+    turnOn: "Load in every chat",
+    on: "Rule in every chat",
+    turnOff: "Stop loading in every chat",
+    saveFirst: "Save your changes first",
+    badge: "Rule",
+    badgeCut: "Rule, partly loaded",
     cutByFile:
       "This file is pinned but too long: {{chars}} characters, and each pinned file loads up to {{fileLimit}}. Lines {{from}}-{{to}} are not loaded into conversations. Shorten the file, or move those lines to a second pinned file.",
     cutByTotal:

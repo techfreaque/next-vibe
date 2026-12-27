@@ -2746,6 +2746,20 @@
       "when": 1798346915008,
       "tag": "20261227044835_continues_lead",
       "breakpoints": true
+    },
+    {
+      "idx": 392,
+      "version": "7",
+      "when": 1798348270571,
+      "tag": "20261227051110_cortex_rule_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 393,
+      "version": "7",
+      "when": 1798349584397,
+      "tag": "20261227053304_cortex_audits",
+      "breakpoints": true
     }
   ]
 }

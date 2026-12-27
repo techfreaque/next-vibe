@@ -32,6 +32,7 @@ import {
 import { Platform } from "next-vibe/platforms/platforms";
 
 import type { SkillProtectedPathRule } from "../skills/db";
+import { isRule, withPin } from "./_shared/pinned-rules";
 import { type CortexNode, cortexNodeRevisions, cortexNodes } from "./db";
 import {
   CortexNodeType,
@@ -72,6 +73,8 @@ export interface CortexCaller {
   confirmed: boolean;
   /** Paths the active skill protects. */
   skillRules: readonly SkillProtectedPathRule[];
+  /** Told which files a commit changed. Set for an AI run with a ledger. */
+  onCommitted?: (paths: readonly string[]) => void;
 }
 
 /** The request a change came in with, or who made it when that is known. */
@@ -153,6 +156,13 @@ export async function cortexCaller({
       user.id === userId,
     confirmed: toolExecutionContext.isConfirmedReExecution === true,
     skillRules,
+    ...(toolExecutionContext.cortexLedger && {
+      onCommitted: (paths): void => {
+        for (const path of paths) {
+          toolExecutionContext.cortexLedger?.changes.add(path);
+        }
+      },
+    }),
   };
 }
 
@@ -335,6 +345,8 @@ export interface CortexPutResult {
   created: boolean;
   /** The text it replaced. Null for a new file. */
   before: string | null;
+  /** When the replaced state was saved. Null for a new file or a template. */
+  previousUpdatedAt: Date | null;
   content: string;
   frontmatter: CortexNode["frontmatter"];
   size: number;
@@ -418,13 +430,12 @@ const TOMBSTONE = {
 } as const;
 
 export class CortexStore {
-  /** Everything one commit changes belongs together. */
-  private readonly changeSetId = crypto.randomUUID();
-
   constructor(
     private readonly tx: CortexTransaction,
     private readonly caller: CortexCaller,
     private readonly rules: ProtectionRule[],
+    /** Everything one commit changes belongs together. */
+    private readonly changeSetId: string,
   ) {}
 
   private atPath(path: string): ReturnType<typeof and> {
@@ -600,8 +611,10 @@ export class CortexStore {
       })
       .returning({ id: cortexNodes.id });
     const before = current ? (current.content ?? "") : null;
+    const pinChanged =
+      current !== null && isRule(current.frontmatter) !== isRule(frontmatter);
     const kept =
-      before === content
+      before === content && !pinChanged
         ? null
         : await this.keepVersion({
             nodeId: saved.id,
@@ -622,6 +635,7 @@ export class CortexStore {
       path,
       created: existing === null,
       before,
+      previousUpdatedAt: existing?.updatedAt ?? null,
       content,
       frontmatter,
       size,
@@ -896,12 +910,47 @@ export class CortexStore {
   }
 
   /**
+   * Make a file a rule in every chat, or stop that. A change to the file like
+   * any other: a protected file refuses it, and it leaves a version.
+   */
+  async pin(
+    path: string,
+    pinned: boolean,
+    /** The answer when no file exists at `path`. */
+    missing: ErrorResponseType,
+  ): Promise<ResponseType<Pick<CortexPutResult, "frontmatter">>> {
+    const existing = await this.row(path);
+    // Newer pinned files are loaded first: pinning again must not reorder them.
+    if (
+      existing &&
+      !existing.isDeleted &&
+      existing.nodeType === CortexNodeType.FILE &&
+      isRule(existing.frontmatter) === pinned
+    ) {
+      return success({ frontmatter: existing.frontmatter });
+    }
+    return await this.put(
+      path,
+      pinned ? CortexRevisionOperation.PIN : CortexRevisionOperation.UNPIN,
+      (current) =>
+        current === null
+          ? missing
+          : success(
+              withPin(
+                { content: current.content ?? "", stored: current.frontmatter },
+                pinned,
+              ),
+            ),
+    );
+  }
+
+  /**
    * Run one change on its own savepoint: when it fails, the rest of the commit
    * stands.
    */
   async separately<T>(change: (store: CortexStore) => Promise<T>): Promise<T> {
     return await this.tx.transaction((tx) =>
-      change(new CortexStore(tx, this.caller, this.rules)),
+      change(new CortexStore(tx, this.caller, this.rules, this.changeSetId)),
     );
   }
 
@@ -1069,16 +1118,33 @@ export async function commitCortex<T>(
   change: (store: CortexStore) => Promise<T>,
   within?: CortexTransaction,
 ): Promise<T> {
+  let committed: { path: string }[] = [];
   const run = async (tx: CortexTransaction): Promise<T> => {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`cortex:${caller.userId}`}, 0))`,
     );
     await adoptVersions(tx, caller.userId);
-    return await change(
-      new CortexStore(tx, caller, await loadProtection(tx, caller)),
+    const changeSetId = crypto.randomUUID();
+    const result = await change(
+      new CortexStore(tx, caller, await loadProtection(tx, caller), changeSetId),
     );
+    if (caller.onCommitted) {
+      // Read back what is stored: the receipt can never claim more.
+      committed = await tx
+        .select({ path: cortexNodeRevisions.path })
+        .from(cortexNodeRevisions)
+        .where(
+          and(
+            eq(cortexNodeRevisions.userId, caller.userId),
+            eq(cortexNodeRevisions.changeSetId, changeSetId),
+          ),
+        );
+    }
+    return result;
   };
-  return within ? await run(within) : await db.transaction(run);
+  const result = within ? await run(within) : await db.transaction(run);
+  caller.onCommitted?.(committed.map(({ path }) => path));
+  return result;
 }
 
 /**
@@ -1108,6 +1174,7 @@ export async function keepMountVersion(
       operation: version.operation,
     })
     .returning({ id: cortexNodeRevisions.id });
+  caller.onCommitted?.([version.path]);
   await pruneVersions(
     db,
     and(

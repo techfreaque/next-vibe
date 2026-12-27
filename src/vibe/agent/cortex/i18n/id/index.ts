@@ -7,6 +7,16 @@ export const translations: typeof enTranslations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Aturan: file ini dimuat di setiap percakapan.",
+    notLoaded: "Tersimpan, tapi bukan aturan: percakapan hanya melihat file ini kalau cocok dengan topiknya atau dibuka. Sematkan agar dimuat di setiap percakapan.",
+    archived: "File ini diarsipkan, jadi tidak dimuat ke percakapan. Sematkan agar menjadi aturan lagi.",
+    others: "{{note}} Semua file sematan berbagi {{totalLimit}} karakter, yang terbaru lebih dulu. Tidak dimuat utuh: {{paths}}.",
+    turnOn: "Muat di setiap percakapan",
+    on: "Aturan di setiap percakapan",
+    turnOff: "Berhenti memuat di setiap percakapan",
+    saveFirst: "Simpan dulu perubahanmu",
+    badge: "Aturan",
+    badgeCut: "Aturan, dimuat sebagian",
     cutByFile:
       "File ini disematkan tapi terlalu panjang: {{chars}} karakter, sedangkan tiap file sematan dimuat paling banyak {{fileLimit}}. Baris {{from}}-{{to}} tidak masuk ke percakapan. Persingkat file ini atau pindahkan baris itu ke file sematan kedua.",
     cutByTotal:

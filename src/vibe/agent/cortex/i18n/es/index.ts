@@ -7,6 +7,16 @@ export const translations: typeof enTranslations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Regla: este archivo se carga en cada conversación.",
+    notLoaded: "Guardado, pero no es una regla: una conversación solo ve este archivo si encaja con el tema o si se abre. Fíjalo para cargarlo en cada conversación.",
+    archived: "Este archivo está archivado, por eso no se carga en las conversaciones. Fíjalo para que vuelva a ser una regla.",
+    others: "{{note}} Los archivos fijados comparten {{totalLimit}} caracteres, primero los más recientes. No se cargan enteros: {{paths}}.",
+    turnOn: "Cargar en cada conversación",
+    on: "Regla en cada conversación",
+    turnOff: "Dejar de cargar en cada conversación",
+    saveFirst: "Guarda primero tus cambios",
+    badge: "Regla",
+    badgeCut: "Regla, cargada en parte",
     cutByFile:
       "Este archivo está fijado, pero es demasiado largo: {{chars}} caracteres, y de cada archivo fijado se cargan hasta {{fileLimit}}. Las líneas {{from}}-{{to}} no llegan a las conversaciones. Acorta el archivo o pasa esas líneas a otro archivo fijado.",
     cutByTotal:
@@ -188,7 +198,7 @@ export const translations: typeof enTranslations = {
       local: "Solo local",
     },
     protectionMode: {
-      none: "Sin proteccion",
+      none: "Sin protección",
       confirm: "Confirmar",
       block: "Bloqueado",
     },
@@ -219,7 +229,7 @@ export const translations: typeof enTranslations = {
       "Cortex está disponible en conversaciones privadas y compartidas. Abre una conversación privada para usar la memoria de la IA.",
   },
   protection: {
-    title: "Proteccion de escritura IA",
+    title: "Protección de escritura IA",
   },
   nav: {
     back: "Volver",

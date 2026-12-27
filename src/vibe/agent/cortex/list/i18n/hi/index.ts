@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
       context: "संदर्भ",
     },
     response: {
+      coverage: { content: "इस बातचीत में पढ़ा गया" },
       path: { content: "पाथ" },
       entries: {
         name: { content: "नाम" },
@@ -55,6 +56,8 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "टाइप" },
         size: { text: "साइज़" },
         updatedAt: { content: "अपडेट हुआ" },
+        pinned: { text: "पिन किया गया" },
+        pinFits: { text: "प्रॉम्प्ट में पूरा आता है" },
       },
       total: { text: "कुल" },
       complete: {

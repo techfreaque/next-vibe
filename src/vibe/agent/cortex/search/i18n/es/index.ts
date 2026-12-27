@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
     },
     noResults: "No se encontraron resultados",
     response: {
+      coverage: { content: "Leído en esta conversación" },
       query: { content: "Búsquedas" },
       results: {
         path: { content: "Camino" },

@@ -48,6 +48,7 @@ export const translations: typeof enTranslations = {
       context: "Contesto",
     },
     response: {
+      coverage: { content: "Letto in questa conversazione" },
       path: { content: "Sentiero" },
       entries: {
         name: { content: "Nome" },
@@ -55,6 +56,8 @@ export const translations: typeof enTranslations = {
         nodeType: { text: "Tipologia" },
         size: { text: "Dimensione" },
         updatedAt: { content: "Aggiornato" },
+        pinned: { text: "Fissato" },
+        pinFits: { text: "Sta nel prompt" },
       },
       total: { text: "Totale" },
       complete: {

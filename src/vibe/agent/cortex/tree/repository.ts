@@ -6,6 +6,7 @@ import "server-only";
  * comes from ../workspace-index; this file only draws lines.
  */
 import { asc, eq } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -19,6 +20,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { cortexCoverage } from "../_shared/read-ledger";
 import {
   basename,
   DOCUMENTS_PREFIX,
@@ -35,6 +37,7 @@ import {
   type WorkspaceEntry,
   type WorkspaceListing,
 } from "../workspace-index";
+import type { CortexTreeResponseOutput } from "./definition";
 import type { CortexTreeT } from "./i18n";
 
 /** Roots of the full tree, in display order. */
@@ -96,6 +99,7 @@ export class CortexTreeRepository {
     locale,
     path: rawPath,
     maxDepth,
+    toolExecutionContext,
     logger,
     t,
   }: {
@@ -104,16 +108,11 @@ export class CortexTreeRepository {
     locale: CountryLanguage;
     path: string;
     maxDepth: number;
+    /** The caller's run: its reads give the coverage. */
+    toolExecutionContext?: ToolExecutionContext;
     logger: EndpointLogger;
     t: CortexTreeT;
-  }): Promise<
-    ResponseType<{
-      tree: string;
-      totalFiles: number;
-      totalDirs: number;
-      complete: boolean;
-    }>
-  > {
+  }): Promise<ResponseType<CortexTreeResponseOutput>> {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
 
     const pathError = getPathValidationError(path);
@@ -156,7 +155,16 @@ export class CortexTreeRepository {
           ...CortexTreeRepository.totals(listing),
         };
       }
+      const coverage = await cortexCoverage({
+        context: toolExecutionContext,
+        user,
+        folder: path,
+        locale,
+        logger,
+        nameUnread: true,
+      });
       return success({
+        ...(coverage && { coverage }),
         tree: part.lines.join("\n"),
         totalFiles: part.files,
         totalDirs: part.dirs,

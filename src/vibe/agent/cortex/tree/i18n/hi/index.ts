@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       loadingText: "लोड हो रहा है...",
     },
     response: {
+      coverage: { content: "इस बातचीत में पढ़ा गया" },
       tree: { content: "ट्री" },
       totalFiles: { text: "फ़ाइलें" },
       totalDirs: { text: "फ़ोल्डर" },

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Ochrona",
     dynamicTitle: "Ochrona: {{path}}",
     description:
-      "Ustaw ochrone przed zapisem AI dla pliku lub folderu w Cortex. Chronione sciezki blokuja edycje AI albo wymagaja potwierdzenia na czacie.",
+      "Ustaw ochronę przed zapisem AI dla pliku lub folderu w Cortex. Chronione ścieżki blokuja edycje AI albo wymagaja potwierdzenia na czacie.",
     tags: {
       cortex: "Cortex",
     },
@@ -16,9 +16,9 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       path: {
-        label: "Sciezka",
+        label: "Ścieżka",
         description:
-          "Sciezka pliku lub folderu Cortex (w /memories lub /documents)",
+          "Ścieżka pliku lub folderu Cortex (w /memories lub /documents)",
         placeholder: "/documents/rules",
       },
       protectionMode: {
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       path: {
-        content: "Sciezka",
+        content: "Ścieżka",
       },
       protectionMode: {
         text: "Ochrona",
@@ -37,43 +37,43 @@ export const translations: typeof enTranslations = {
     },
     modes: {
       none: "Bez ochrony",
-      confirm: "Potwierdz na czacie",
+      confirm: "Potwierdź na czacie",
       block: "Zablokowane dla AI",
     },
     submitButton: {
-      label: "Zapisz ochrone",
+      label: "Zapisz ochronę",
       loadingText: "Zapisywanie...",
     },
     errors: {
       invalidPath:
-        "Chronic mozna tylko pliki i foldery w /memories lub /documents.",
+        "Chronić można tylko pliki i foldery w /memories lub /documents.",
       validation: {
-        title: "Blad walidacji",
-        description: "Nieprawidlowa sciezka lub tryb ochrony",
+        title: "Błąd walidacji",
+        description: "Nieprawidłowa ścieżka lub tryb ochrony",
       },
       network: {
-        title: "Blad sieci",
-        description: "Blad sieci podczas aktualizacji ochrony",
+        title: "Błąd sieci",
+        description: "Błąd sieci podczas aktualizacji ochrony",
       },
       unauthorized: {
         title: "Brak autoryzacji",
-        description: "Zaloguj sie, aby zmienic ochrone Cortex",
+        description: "Zaloguj się, aby zmienić ochronę Cortex",
       },
       forbidden: {
-        title: "Brak dostepu",
-        description: "Nie mozesz zmienic ochrony dla tej sciezki",
+        title: "Brak dostępu",
+        description: "Nie możesz zmienić ochrony dla tej ścieżki",
       },
       notFound: {
         title: "Nie znaleziono",
-        description: "Nie znaleziono sciezki",
+        description: "Nie znaleziono ścieżki",
       },
       server: {
-        title: "Blad serwera",
-        description: "Nie udalo sie zaktualizowac ochrony",
+        title: "Błąd serwera",
+        description: "Nie udało się zaktualizować ochrony",
       },
       unknown: {
-        title: "Nieznany blad",
-        description: "Wystapil nieoczekiwany blad",
+        title: "Nieznany błąd",
+        description: "Wystąpił nieoczekiwany błąd",
       },
       unsavedChanges: {
         title: "Niezapisane zmiany",
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Ochrona zaktualizowana",
-      description: "Ochrona przed zapisem AI zostala zaktualizowana",
+      description: "Ochrona przed zapisem AI została zaktualizowana",
     },
   },
 };

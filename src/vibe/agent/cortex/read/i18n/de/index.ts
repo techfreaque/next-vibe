@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "Unter {{requested}} liegt keine Datei. Die einzige Datei mit diesem Namen ist {{path}}, sie wird hier gezeigt. Nutze ab jetzt diesen vollen Pfad.",
     response: {
+      coverage: { content: "In diesem Gespräch gelesen" },
       path: { content: "Pfad" },
       content: { content: "Inhalt" },
       size: { text: "Größe" },
@@ -68,6 +69,8 @@ export const translations: typeof enTranslations = {
       page: { content: "Seitenbereich", next: "Weiterlesen" },
       totalLines: { text: "Zeilen" },
       readonly: { text: "Nur lesen" },
+      pinned: { text: "Angeheftet" },
+      pinFits: { text: "Passt in den Prompt" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Aktualisiert" },
       downloadUrl: { content: "Download-Link" },

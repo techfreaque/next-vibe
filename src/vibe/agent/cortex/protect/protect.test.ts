@@ -14,8 +14,11 @@ import { scopedTranslation } from "./i18n";
 import { CortexProtectRepository } from "./repository";
 
 describe("CortexProtect", () => {
-  it("excludes AI tool callers in the endpoint definition", () => {
-    expect(protectEndpoint.POST.allowedRoles).toContain(UserRole.AI_TOOL_OFF);
+  // store.test.ts proves that the assistant can only add protection.
+  it("lets the assistant lock a file when the user asks for it", () => {
+    expect(protectEndpoint.POST.allowedRoles).not.toContain(
+      UserRole.AI_TOOL_OFF,
+    );
   });
 
   it("tags invalid paths with a typed denial code", async () => {

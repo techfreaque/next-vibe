@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "{{requested}} पर कोई फ़ाइल नहीं है। इस नाम की अकेली फ़ाइल {{path}} है, वही यहाँ दिख रही है। आगे से यही पूरा पाथ इस्तेमाल करें।",
     response: {
+      coverage: { content: "इस बातचीत में पढ़ा गया" },
       path: { content: "पाथ" },
       content: { content: "कंटेंट" },
       size: { text: "साइज़" },
@@ -69,6 +70,8 @@ export const translations: typeof enTranslations = {
       page: { content: "पेज की सीमाएँ", next: "आगे पढ़ें" },
       totalLines: { text: "पंक्तियाँ" },
       readonly: { text: "सिर्फ़ पढ़ने लायक" },
+      pinned: { text: "पिन किया गया" },
+      pinFits: { text: "प्रॉम्प्ट में पूरा आता है" },
       nodeType: { text: "टाइप" },
       updatedAt: { content: "अपडेट हुआ" },
       downloadUrl: { content: "डाउनलोड लिंक" },

@@ -1258,6 +1258,18 @@ export class StreamLoop implements StreamLoopState {
     const id = ctx.streamRunId ?? ctx.preGeneratedAssistantMessageId;
     // Paid tools of this turn tell its own holds from other requests'.
     this.p.toolExecutionContext.turnCreditHoldIds = ctx.dbWriter.creditHoldIds;
+    // Cortex answers with how much of the files this conversation has read.
+    this.p.toolExecutionContext.cortexLedger ??= {
+      branchTipId: ctx.lastParentId,
+      resultCharLimit: toolResultCharLimit(this.p.modelConfig.contextWindow),
+      files: new Map(),
+      changes: new Set(),
+    };
+    // The prompt before each step states the same numbers.
+    if (this.p.systemPromptParams) {
+      this.p.systemPromptParams.toolExecutionContext.cortexLedger =
+        this.p.toolExecutionContext.cortexLedger;
+    }
     const toolProgress = new Map<string, { phase: string; at: number }>();
     this.p.toolExecutionContext.reportToolProgress = (
       toolCallId,

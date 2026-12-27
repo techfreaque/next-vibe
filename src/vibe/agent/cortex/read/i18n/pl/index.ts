@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "Pod {{requested}} nie ma pliku. Jedyny plik o tej nazwie to {{path}} i to on jest tutaj. Od teraz używaj tej pełnej ścieżki.",
     response: {
+      coverage: { content: "Przeczytane w tej rozmowie" },
       path: { content: "Ścieżka" },
       content: { content: "Treść" },
       size: { text: "Rozmiar" },
@@ -68,6 +69,8 @@ export const translations: typeof enTranslations = {
       page: { content: "Granice strony", next: "Czytaj dalej" },
       totalLines: { text: "Wiersze" },
       readonly: { text: "Tylko odczyt" },
+      pinned: { text: "Przypięty" },
+      pinFits: { text: "Mieści się w prompcie" },
       nodeType: { text: "Typ" },
       updatedAt: { content: "Zaktualizowano" },
       downloadUrl: { content: "Link do pobrania" },

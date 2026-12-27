@@ -5,6 +5,16 @@ export const translations: typeof enTranslations = {
   },
   category: "Cortex",
   pin: {
+    loaded: "Regel: Diese Datei wird in jedes Gespräch geladen.",
+    notLoaded: "Gespeichert, aber keine Regel: Ein Gespräch sieht diese Datei nur, wenn sie zum Thema passt oder geöffnet wird. Hefte sie an, damit sie in jedes Gespräch geladen wird.",
+    archived: "Diese Datei ist archiviert und wird deshalb nicht in Gespräche geladen. Hefte sie an, damit sie wieder als Regel gilt.",
+    others: "{{note}} Alle angehefteten Dateien teilen sich {{totalLimit}} Zeichen, neuere zuerst. Nicht vollständig geladen: {{paths}}.",
+    turnOn: "In jedes Gespräch laden",
+    on: "Regel in jedem Gespräch",
+    turnOff: "Nicht mehr in jedes Gespräch laden",
+    saveFirst: "Speichere zuerst deine Änderungen",
+    badge: "Regel",
+    badgeCut: "Regel, nur teilweise geladen",
     cutByFile:
       "Diese Datei ist angeheftet, aber zu lang: {{chars}} Zeichen, geladen werden höchstens {{fileLimit}} pro Datei. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze die Datei oder verschiebe diese Zeilen in eine zweite angeheftete Datei.",
     cutByTotal:
@@ -187,8 +197,8 @@ export const translations: typeof enTranslations = {
       local: "Nur lokal",
     },
     protectionMode: {
-      none: "Ungeschuetzt",
-      confirm: "Bestaetigen",
+      none: "Ungeschützt",
+      confirm: "Bestätigen",
       block: "Gesperrt",
     },
     creditFeature: {

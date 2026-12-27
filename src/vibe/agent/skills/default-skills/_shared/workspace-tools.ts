@@ -2,10 +2,13 @@ import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
 import {
+  CORTEX_AUDIT_ALIAS,
   CORTEX_EDIT_ALIAS,
   CORTEX_LIST_ALIAS,
   CORTEX_MKDIR_ALIAS,
   CORTEX_MOVE_ALIAS,
+  CORTEX_PIN_ALIAS,
+  CORTEX_PROTECT_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SEARCH_ALIAS,
   CORTEX_WRITE_ALIAS,
@@ -14,7 +17,7 @@ import { type SkillToolConfigItem, SKILLS_LIST_ALIAS, tool } from "../../constan
 import { FAVORITES_LIST_ALIAS } from "../../favorites/constants";
 
 const publish = [CORTEX_LIST_ALIAS, CORTEX_READ_ALIAS, CORTEX_WRITE_ALIAS];
-const edit = [...publish, CORTEX_EDIT_ALIAS];
+const edit = [...publish, CORTEX_EDIT_ALIAS, CORTEX_PIN_ALIAS, CORTEX_PROTECT_ALIAS, CORTEX_AUDIT_ALIAS];
 
 // These capabilities fill a skill's allowlist only. Endpoint roles and folder
 // permissions still apply. Destructive tools need a separate explicit grant.

@@ -27,6 +27,44 @@ function isArchived(frontmatter: Frontmatter): boolean {
   return frontmatter["archived"] === true || frontmatter["isArchived"] === true;
 }
 
+/** Whether a memory file with these stored flags is a rule in every chat. */
+export function isRule(stored: Frontmatter): boolean {
+  return stored["pinned"] === true && !isArchived(stored);
+}
+
+/**
+ * The same file, pinned or unpinned by an action instead of a typed header.
+ * The flag alone decides, so the text stays as it is. Only a header that
+ * already says something else is corrected: left alone, it would win again at
+ * the next edit. A pinned file is no longer archived.
+ */
+export function withPin(
+  file: { content: string; stored: Frontmatter },
+  pinned: boolean,
+): { content: string; frontmatter: Frontmatter } {
+  const frontmatter: Frontmatter = { ...file.stored, pinned };
+  const flags = new Map([["pinned", pinned]]);
+  if (pinned) {
+    for (const flag of ["archived", "isArchived"]) {
+      flags.set(flag, false);
+      if (flag in frontmatter) {
+        frontmatter[flag] = false;
+      }
+    }
+  }
+  const content = file.content.replace(/^---\n[\s\S]*?\n---(?=\n|$)/, (header) =>
+    header
+      .split("\n")
+      .map((line) => {
+        const flag = line.slice(0, Math.max(line.indexOf(":"), 0)).trim();
+        const value = flags.get(flag);
+        return value === undefined ? line : `${flag}: ${value}`;
+      })
+      .join("\n"),
+  );
+  return { content, frontmatter };
+}
+
 /**
  * Frontmatter to store after a change. `header` is what the new text says.
  * What it leaves out comes from the file as it was:
@@ -137,16 +175,23 @@ export function planPinnedRules(
   });
 }
 
+export interface PinnedRule extends PinnedRulesEntry {
+  /** Which state of the file this is. */
+  updatedAt: Date;
+}
+
 /** The user's pinned files, newest first, as the prompt loads them. */
-export async function loadPinnedRules(
-  userId: string,
-): Promise<PinnedRulesEntry[]> {
+export async function loadPinnedRules(userId: string): Promise<PinnedRule[]> {
   const { db } = await import("next-vibe/database");
   const { cortexNodes } = await import("../db");
   const { CortexNodeType } = await import("../enum");
   const { and, desc, eq, like, sql } = await import("drizzle-orm");
   const files = await db
-    .select({ path: cortexNodes.path, content: cortexNodes.content })
+    .select({
+      path: cortexNodes.path,
+      content: cortexNodes.content,
+      updatedAt: cortexNodes.updatedAt,
+    })
     .from(cortexNodes)
     .where(
       and(
@@ -159,7 +204,11 @@ export async function loadPinnedRules(
       ),
     )
     .orderBy(desc(cortexNodes.updatedAt), cortexNodes.path);
-  return planPinnedRules(files);
+  const updatedAt = new Map(files.map((file) => [file.path, file.updatedAt]));
+  return planPinnedRules(files).map((entry) => ({
+    ...entry,
+    updatedAt: updatedAt.get(entry.path) ?? new Date(0),
+  }));
 }
 
 export interface PinStatus {
@@ -167,7 +216,7 @@ export interface PinStatus {
   pinned?: boolean;
   /** Whether the whole file fits. Absent when it is not pinned. */
   pinFits?: boolean;
-  /** Which lines are not loaded, and why. */
+  /** What the file is now: a rule, saved only, or cut from which line. */
   note?: TranslatedKeyType;
 }
 
@@ -188,32 +237,49 @@ export async function describePin({
   if (!path.startsWith(MEMORIES_ROOT)) {
     return {};
   }
-  if (stored["pinned"] !== true || isArchived(stored)) {
-    return { pinned: false };
+  const { scopedTranslation } = await import("../i18n");
+  const { t } = scopedTranslation.scopedT(locale);
+  if (!isRule(stored)) {
+    return {
+      pinned: false,
+      note: isArchived(stored) ? t("pin.archived") : t("pin.notLoaded"),
+    };
   }
   try {
-    const entry = (await loadPinnedRules(userId)).find(
-      (item) => item.path === path,
-    );
-    const { scopedTranslation } = await import("../i18n");
-    const { t } = scopedTranslation.scopedT(locale);
-    if (entry && entry.notLoadedFromLine !== null) {
-      const params = {
-        chars: entry.chars,
-        fileLimit: PINNED_RULES_FILE_CHARS,
-        totalLimit: PINNED_RULES_TOTAL_CHARS,
-        from: entry.notLoadedFromLine,
-        to: entry.totalLines,
-      };
-      return {
-        pinned: true,
-        pinFits: false,
-        note: entry.cutByTotal
-          ? t("pin.cutByTotal", params)
-          : t("pin.cutByFile", params),
-      };
+    const rules = await loadPinnedRules(userId);
+    const entry = rules.find((item) => item.path === path);
+    if (!entry) {
+      // An empty file: pinned, nothing to load yet.
+      return { pinned: true, pinFits: true };
     }
-    return { pinned: true, pinFits: true };
+    const params = {
+      chars: entry.chars,
+      fileLimit: PINNED_RULES_FILE_CHARS,
+      totalLimit: PINNED_RULES_TOTAL_CHARS,
+      from: entry.notLoadedFromLine ?? 0,
+      to: entry.totalLines,
+    };
+    const pinFits = entry.notLoadedFromLine === null;
+    const note = pinFits
+      ? t("pin.loaded")
+      : entry.cutByTotal
+        ? t("pin.cutByTotal", params)
+        : t("pin.cutByFile", params);
+    const pushedOut = rules
+      .filter((item) => item.cutByTotal && item.path !== path)
+      .map((item) => item.path);
+    return {
+      pinned: true,
+      pinFits,
+      note:
+        pushedOut.length > 0
+          ? t("pin.others", {
+              note,
+              totalLimit: PINNED_RULES_TOTAL_CHARS,
+              paths: pushedOut.join(", "),
+            })
+          : note,
+    };
   } catch (error) {
     // The file is stored; only the fit is unknown.
     logger.error("Failed to load pinned Cortex rules for a tool result", {

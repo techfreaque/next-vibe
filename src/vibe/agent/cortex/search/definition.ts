@@ -23,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { coverageSchema } from "../_shared/coverage-schema";
 import { CORTEX_SEARCH_ALIAS, resolveCortexIcon } from "../constants";
 import { scopedTranslation } from "./i18n";
 
@@ -151,6 +152,12 @@ const { GET } = createEndpoint({
         type: WidgetType.BADGE,
         text: "get.response.complete.text" as const,
         schema: z.boolean().optional(),
+      }),
+      // AI runs only: how much of the folder this conversation has read.
+      coverage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.coverage.content" as const,
+        schema: coverageSchema.optional(),
       }),
       searchMode: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

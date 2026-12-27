@@ -4,7 +4,7 @@ export const translations = {
     titleShort: "Protect",
     dynamicTitle: "Protect: {{path}}",
     description:
-      "Set AI write protection for a Cortex file or folder. Protected paths block AI edits or require explicit confirmation in chat.",
+      "Set AI write protection for a Cortex file or folder: block AI changes or ask in chat first. When the user says a file must never change, block it. Only the user in person can loosen protection.",
     tags: {
       cortex: "Cortex",
     },

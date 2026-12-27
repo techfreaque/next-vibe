@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
     resolvedByName:
       "Tidak ada file di {{requested}}. Satu-satunya file dengan nama itu adalah {{path}}, yang ditampilkan di sini. Mulai sekarang gunakan jalur lengkap ini.",
     response: {
+      coverage: { content: "Dibaca di percakapan ini" },
       path: { content: "Jalur" },
       content: { content: "Isi" },
       size: { text: "Ukuran" },
@@ -69,6 +70,8 @@ export const translations: typeof enTranslations = {
       page: { content: "Batas halaman", next: "Lanjut membaca" },
       totalLines: { text: "Baris" },
       readonly: { text: "Hanya baca" },
+      pinned: { text: "Disematkan" },
+      pinFits: { text: "Muat di prompt" },
       nodeType: { text: "Jenis" },
       updatedAt: { content: "Diperbarui" },
       downloadUrl: { content: "Tautan unduhan" },

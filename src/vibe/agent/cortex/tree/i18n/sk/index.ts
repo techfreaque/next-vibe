@@ -29,6 +29,7 @@ export const translations: typeof enTranslations = {
       loadingText: "Načítava sa…",
     },
     response: {
+      coverage: { content: "Prečítané v tejto konverzácii" },
       tree: { content: "Strom" },
       totalFiles: { text: "Súbory" },
       totalDirs: { text: "Priečinky" },
