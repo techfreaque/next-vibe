@@ -295,7 +295,8 @@ export function logRouteRefusalOutcome(
     APICallError.isInstance(outcome.error) &&
     outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1";
   if (
-    refused.apiProvider === ApiProvider.NANO_GPT &&
+    (refused.apiProvider === ApiProvider.NANO_GPT ||
+      refused.apiProvider === ApiProvider.OPENUNCENSORED) &&
     APICallError.isInstance(outcome.error) &&
     outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1"
   ) {

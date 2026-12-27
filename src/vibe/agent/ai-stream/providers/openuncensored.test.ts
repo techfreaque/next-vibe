@@ -5,7 +5,7 @@
  */
 
 import { generateText, streamText, tool } from "ai";
-import { describe, expect, it, mock, spyOn } from "bun:test";
+import { describe, expect, it, jest, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -29,6 +29,7 @@ import {
   takeOpenUncensoredCharge,
 } from "./openuncensored";
 import { clearRouteStalls, isRouteStalled } from "./route-stall-breaker";
+import { settlePendingProviderReceipt } from "./shared/provider-failure-receipt";
 import { takeToolCallWireEvidence } from "./shared/tool-call-delta-buffer";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
@@ -409,6 +410,59 @@ describe("OpenUncensored chat model", () => {
         }),
       );
     } finally {
+      clearRouteStalls();
+    }
+  });
+
+  it("flushes a held failure at once when the route failover takes the request over", async () => {
+    jest.useFakeTimers();
+    clearRouteStalls();
+    try {
+      const reporter = createEndpointLogger(false, defaultLocale);
+      const loggedError = spyOn(reporter, "error").mockImplementation(() => {
+        // Capture the receipt without persisting it.
+      });
+      const seen: SeenRequest[] = [];
+      const provider = createOpenUncensored(
+        reporter,
+        fakeFetch(seen, () =>
+          Response.json(
+            {
+              error: {
+                message: "The router is restarting. Retry shortly.",
+                code: "upstream_unavailable",
+                request_id: "fixture-takeover-1",
+              },
+            },
+            { status: 502, headers: { "retry-after-ms": "60000" } },
+          ),
+        ),
+      );
+      await expect(
+        generateText({
+          model: provider.chat("gateway-takeover"),
+          prompt: "fixture",
+          maxRetries: 0,
+        }),
+      ).rejects.toBeDefined();
+      expect(loggedError).not.toHaveBeenCalled();
+      expect(
+        settlePendingProviderReceipt("fixture-takeover-1", { recovered: true }),
+      ).toBe(true);
+      expect(loggedError).toHaveBeenCalledTimes(1);
+      expect(loggedError).toHaveBeenCalledWith(
+        "[OpenUncensored] API Error",
+        expect.objectContaining({
+          recovered: true,
+          retryEvidence: expect.objectContaining({
+            ending: "taken-over-by-route-failover",
+          }),
+        }),
+      );
+      jest.advanceTimersByTime(70_000);
+      expect(loggedError).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
       clearRouteStalls();
     }
   });

@@ -82,7 +82,12 @@ import {
 import { recordRouteStall, routeStallRequester } from "./route-stall-breaker";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
-import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
+import {
+  forgetPendingProviderReceipt,
+  markResponseFailureLogged,
+  PROVIDER_FAILURE_PENDING_HEADER,
+  registerPendingProviderReceipt,
+} from "./shared/provider-failure-receipt";
 import {
   surfaceRefusalField,
   surfaceStreamRefusal,
@@ -1874,13 +1879,16 @@ export function createOpenUncensored(
         | "failover-failed"
         | "not-retried"
         | "request-aborted"
+        | "taken-over-by-route-failover"
         | "retry-not-started",
+      recovered = false,
     ): void => {
       clearTimeout(retryArrivalTimer);
+      forgetPendingProviderReceipt(attempt.summary.providerRequestId);
       logger.error("[OpenUncensored] API Error", {
         ...attempt.metadata,
         model: modelId,
-        recovered: false,
+        recovered,
         retryEvidence: {
           failedAttempts: heldFailures.length + 1,
           ending,
@@ -1984,6 +1992,18 @@ export function createOpenUncensored(
       // Never keep a process alive just to log a held failure.
       unrefOuTimer(arrivalTimer);
       retryArrivalTimer = arrivalTimer;
+      // The chat's route failover may take this request over before the SDK
+      // retries it: it then settles the receipt with its real outcome (same
+      // as the NanoGPT adapter, see provider-failure-receipt.ts).
+      registerPendingProviderReceipt(
+        attempt.summary.providerRequestId,
+        ({ recovered }) => {
+          if (heldFailures.at(-1) === attempt) {
+            heldFailures.pop();
+            logFailedRequest(attempt, "taken-over-by-route-failover", recovered);
+          }
+        },
+      );
       // A stop during the retry wait ends the request without another
       // attempt: the failure stays an error.
       signal?.addEventListener(
@@ -2291,6 +2311,7 @@ export function createOpenUncensored(
           kind === "sdk-request" &&
           retryableFailures === OU_SDK_ATTEMPTS &&
           !requestAborted;
+        let receiptHeld = false;
         if (!failoverDue) {
           if (!sdkRetryable || requestAborted) {
             logFailedRequest(
@@ -2301,6 +2322,7 @@ export function createOpenUncensored(
             logFailedRequest(failedAttempt, "retries-exhausted");
           } else {
             holdFailure(failedAttempt, init?.signal);
+            receiptHeld = true;
           }
         }
         if (failover && failoverDue) {
@@ -2319,6 +2341,9 @@ export function createOpenUncensored(
           }
         }
         const failureResponse = upstreamErrorResponse(response, upstreamError);
+        if (receiptHeld) {
+          failureResponse.headers.set(PROVIDER_FAILURE_PENDING_HEADER, "1");
+        }
         // A direct failover has no SDK retry pending. Its provider error was
         // recorded above, so the caller can attach the routing outcome to it.
         return kind === "route-failover"
