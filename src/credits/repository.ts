@@ -2579,12 +2579,15 @@ export class CreditRepository {
         return success({ total: balance.total, free: balance.free });
       }
 
-      // Atomic balance calc in one PG call
-      const result = await getPoolBalance.call(
-        { p_user_id: null, p_lead_id: leadId, p_free_cap: cap },
+      // A signed-out visitor of an account: what it is shown and charged.
+      const balance = await CreditRepository.getLinkedLeadFreeBalance(
+        poolResult.data,
+        leadId,
+        freeAllowance,
+        cap,
         logger,
       );
-      return success({ total: result.total, free: result.free });
+      return success({ total: balance.total, free: balance.free });
     } catch (error) {
       logger.error("Failed to get lead balance", parseError(error), { leadId });
       return fail({
@@ -3528,6 +3531,17 @@ export class CreditRepository {
   }
 
   /**
+   * The wallet whose paid credits this caller may use. A signed-out visitor
+   * shares the account's free credits, never its paid ones.
+   */
+  private static paidWalletOf(
+    pool: CreditPool,
+    identifier: CreditIdentifier,
+  ): CreditWallet | null {
+    return identifier.userId ? pool.userWallet : null;
+  }
+
+  /**
    * Credits the deduction walk could spend right now for `modelId`, as the
    * wallet holds them (compare a cost only with listedSpendable), read
    * inside `tx`: free credits (pool allowance, shared-allowance cluster and
@@ -3581,13 +3595,14 @@ export class CreditRepository {
       }
     }
     let paid = 0;
-    if (pool.userWallet) {
+    const paidWallet = CreditRepository.paidWalletOf(pool, identifier);
+    if (paidWallet) {
       const packs = await tx
         .select()
         .from(creditPacks)
         .where(
           and(
-            eq(creditPacks.walletId, pool.userWallet.id),
+            eq(creditPacks.walletId, paidWallet.id),
             spendablePacks(now),
           ),
         );
@@ -4452,10 +4467,11 @@ export class CreditRepository {
 
       // Determine which wallets to deduct from based on user type
       let walletsForDeduction: CreditWallet[];
+      const paidWallet = CreditRepository.paidWalletOf(pool, identifier);
 
-      if (identifier.userId && pool.userWallet) {
+      if (paidWallet) {
         // Authenticated user: ALL lead wallets in pool (free credits are shared) + user wallet
-        walletsForDeduction = [...pool.leadWallets, pool.userWallet];
+        walletsForDeduction = [...pool.leadWallets, paidWallet];
       } else {
         // Public user: only lead wallets (no paid credits)
         walletsForDeduction = pool.leadWallets;
@@ -4980,8 +4996,8 @@ export class CreditRepository {
         }
 
         // STEP 2: Deduct from expiring subscription credits
-        if (remaining > 0 && pool.userWallet) {
-          const expiringWalletIds = [pool.userWallet.id];
+        if (remaining > 0 && paidWallet) {
+          const expiringWalletIds = [paidWallet.id];
           const expiringPacks = await tx
             .select()
             .from(creditPacks)
@@ -5073,8 +5089,8 @@ export class CreditRepository {
         }
 
         // STEP 3: Deduct from earned credits (referral rewards)
-        if (remaining > 0 && pool.userWallet && !cryptoOnly) {
-          const earnedWalletIds = [pool.userWallet.id];
+        if (remaining > 0 && paidWallet && !cryptoOnly) {
+          const earnedWalletIds = [paidWallet.id];
           const earnedPacks = await tx
             .select()
             .from(creditPacks)
@@ -5165,8 +5181,8 @@ export class CreditRepository {
         }
 
         // STEP 4: Deduct from permanent purchased credits (LAST - never expire)
-        if (remaining > 0 && pool.userWallet) {
-          const permanentWalletIds = [pool.userWallet.id];
+        if (remaining > 0 && paidWallet) {
+          const permanentWalletIds = [paidWallet.id];
           const permanentPacks = await tx
             .select()
             .from(creditPacks)
