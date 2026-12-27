@@ -9,6 +9,7 @@ import {
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
@@ -21,7 +22,6 @@ import { TaxCalculator } from "@/tax/calculator";
 import { purchaseOrderLines, purchaseOrders } from "../db";
 import { PurchaseOrderStatus } from "../enum";
 
-type PurchaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Order = typeof purchaseOrders.$inferSelect;
 export async function withDraftOrder<T>(
   poId: string,
@@ -29,9 +29,10 @@ export async function withDraftOrder<T>(
   logger: EndpointLogger,
   locale: CountryLanguage,
   messages: { notFound: TranslatedKeyType; conflict: TranslatedKeyType },
-  operate: (tx: PurchaseTransaction, order: Order) => Promise<ResponseType<T>>,
+  operate: (tx: DbTransaction, order: Order) => Promise<ResponseType<T>>,
+  transaction?: DbTransaction,
 ): Promise<ResponseType<T>> {
-  const [owner] = await db
+  const [owner] = await (transaction ?? db)
     .select({ companyId: purchaseOrders.companyId })
     .from(purchaseOrders)
     .where(eq(purchaseOrders.id, poId));
@@ -47,11 +48,12 @@ export async function withDraftOrder<T>(
     CompanyMemberRole.MEMBER,
     logger,
     locale,
+    transaction,
   );
   if (!access.success) {
     return access;
   }
-  return db.transaction(async (tx) => {
+  return (transaction ?? db).transaction(async (tx) => {
     const [order] = await tx
       .select()
       .from(purchaseOrders)
@@ -74,7 +76,7 @@ export async function withDraftOrder<T>(
 
 /** Next company PO number for the current year (PO-YYYY-NNNN); lock the company row first. */
 export async function nextPurchaseOrderNumber(
-  tx: PurchaseTransaction,
+  tx: DbTransaction,
   companyId: string,
 ): Promise<string> {
   const yearPrefix = `PO-${new Date().getUTCFullYear()}-`;
@@ -88,7 +90,7 @@ export async function nextPurchaseOrderNumber(
 }
 
 export async function validOrderReferences(
-  tx: PurchaseTransaction,
+  tx: DbTransaction,
   companyId: string,
   userId: string,
   refs: {
@@ -184,7 +186,7 @@ export function purchaseLineAmounts(line: {
 }
 
 export async function purchaseTotals(
-  tx: PurchaseTransaction,
+  tx: DbTransaction,
   poId: string,
 ): Promise<{ subtotal: number; taxAmount: number; total: number }> {
   const [result] = await tx

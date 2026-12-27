@@ -14,19 +14,23 @@ import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
+import {
+  type DbTransaction,
+  withTransaction,
+} from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { CompanyMemberRole } from "@/companies/enum";
-import { OrderCancelRepository } from "@/purchasing/order/[poId]/cancel/repository";
 import { OrderCreateRepository } from "@/purchasing/order/create/repository";
 import { OrderLineAddRepository } from "@/purchasing/order/line/add/repository";
+import { lockCompany } from "@/purchasing/sourcing/server";
 
 import { resolveReplenishmentCompany } from "../access";
 import { type ReplenishmentRow, replenishmentRows } from "../compute";
@@ -37,9 +41,6 @@ import type {
 } from "./definition";
 
 type Order = ReplenishmentOrderResponseOutput["orders"][number];
-
-/** The replenishment run in progress per company on this server. */
-const runningByCompany = new Map<string, Promise<void>>();
 
 export class ReplenishmentOrderRepository {
   static async order(
@@ -67,32 +68,42 @@ export class ReplenishmentOrderRepository {
         });
       }
       const { companyId } = access.data;
-      // One run per company at a time on this server: a second click waits
-      // for the first run's drafts and then sees them as on order instead
-      // of ordering the same shortfall again. (A DB lock would hold a pool
-      // connection while the drafts need others, and starve the pool.)
-      const previous = runningByCompany.get(companyId) ?? Promise.resolve();
-      const run = previous.then(() =>
-        ReplenishmentOrderRepository.orderForCompany(
+      const rolledBack: { failure?: ErrorResponseType } = {};
+      const response = await withTransaction(
+        logger,
+        async (tx): Promise<ResponseType<ReplenishmentOrderResponseOutput>> => {
+          // Share the company lock used for PO numbering and hold it from
+          // the shortfall read through the last draft line, across processes.
+          await lockCompany(tx, companyId);
+          const result = await ReplenishmentOrderRepository.orderForCompany(
+            tx,
+            companyId,
+            userId,
+            data,
+            logger,
+            locale,
+          );
+          if (!result.success) {
+            rolledBack.failure = result;
+            return tx.rollback();
+          }
+          return result;
+        },
+        () =>
+          rolledBack.failure ??
+          fail({
+            message: t("errors.server.description"),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          }),
+      );
+      if (response.success) {
+        logger.info("Replenishment drafts created", {
           companyId,
-          userId,
-          data,
-          logger,
-          locale,
-        ),
-      );
-      const settled = run.then(
-        () => undefined,
-        () => undefined,
-      );
-      runningByCompany.set(companyId, settled);
-      try {
-        return await run;
-      } finally {
-        if (runningByCompany.get(companyId) === settled) {
-          runningByCompany.delete(companyId);
-        }
+          orders: response.data.orders.length,
+          skipped: response.data.withoutVendor.length,
+        });
       }
+      return response;
     } catch (error) {
       logger.error("Failed to order replenishment", parseError(error));
       return fail({
@@ -103,6 +114,7 @@ export class ReplenishmentOrderRepository {
   }
 
   private static async orderForCompany(
+    tx: DbTransaction,
     companyId: string,
     userId: string,
     data: ReplenishmentOrderRequestOutput,
@@ -116,7 +128,7 @@ export class ReplenishmentOrderRepository {
         ...(data.stockLevelId ? [data.stockLevelId] : []),
       ]),
     ];
-    const rows = await replenishmentRows(db, companyId, userId, {
+    const rows = await replenishmentRows(tx, companyId, userId, {
       warehouseId: data.warehouseId,
       stockLevelIds: selection.length > 0 ? selection : undefined,
     });
@@ -144,6 +156,7 @@ export class ReplenishmentOrderRepository {
     const orders: Order[] = [];
     for (const group of groups.values()) {
       const created = await ReplenishmentOrderRepository.createDraft(
+        tx,
         companyId,
         userId,
         group,
@@ -155,11 +168,6 @@ export class ReplenishmentOrderRepository {
       }
       orders.push(created.data);
     }
-    logger.info("Replenishment drafts created", {
-      companyId,
-      orders: orders.length,
-      skipped: withoutVendor.length,
-    });
     return success({
       orders,
       withoutVendor: withoutVendor.map((row) => ({
@@ -171,9 +179,10 @@ export class ReplenishmentOrderRepository {
 
   /**
    * One draft purchase order with a line per row at the vendor price. A
-   * failed line cancels the draft so no half order stays behind.
+   * failed line rolls back the replenishment run.
    */
   private static async createDraft(
+    tx: DbTransaction,
     companyId: string,
     userId: string,
     group: readonly ReplenishmentRow[],
@@ -208,6 +217,7 @@ export class ReplenishmentOrderRepository {
       },
       logger,
       locale,
+      tx,
     );
     if (!created.success) {
       return fail({
@@ -233,9 +243,9 @@ export class ReplenishmentOrderRepository {
         },
         logger,
         locale,
+        tx,
       );
       if (!line.success) {
-        await OrderCancelRepository.cancelOrder(poId, userId, logger, locale);
         return fail({
           message: t("errors.orderFailed", {
             vendor,

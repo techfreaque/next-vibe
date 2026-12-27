@@ -17,6 +17,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { purchaseOrderLines, purchaseOrders } from "../../../db";
@@ -40,6 +41,7 @@ export class OrderLineAddRepository {
     data: Omit<OrderLineAddRequestOutput, "poId">,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
+    transaction?: DbTransaction,
   ): Promise<ResponseType<OrderLineAddResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -139,6 +141,7 @@ export class OrderLineAddRepository {
             },
           });
         },
+        transaction,
       );
     } catch (error) {
       logger.error("Failed to add line to PO", parseError(error));

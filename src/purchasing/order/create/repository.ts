@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { companies } from "@/companies/db";
@@ -37,6 +38,7 @@ export class OrderCreateRepository {
     data: OrderCreateRequestOutput,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
+    transaction?: DbTransaction,
   ): Promise<ResponseType<OrderCreateResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
@@ -48,6 +50,7 @@ export class OrderCreateRepository {
         CompanyMemberRole.MEMBER,
         logger,
         locale,
+        transaction,
       );
       if (!authResult.success) {
         return fail({
@@ -56,7 +59,7 @@ export class OrderCreateRepository {
         });
       }
 
-      return await db.transaction(async (tx) => {
+      return await (transaction ?? db).transaction(async (tx) => {
         const [company] = await tx
           .select({ id: companies.id })
           .from(companies)
