@@ -3424,7 +3424,6 @@ export class AiStreamRepository {
             locale,
             logger,
             aiStreamT,
-            abortSignal: streamAbortController.signal,
           });
         } else if (pendingWakeUps.length > 0) {
           logger.debug("[WakeUp] Skipping revival - stream was aborted", {

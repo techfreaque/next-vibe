@@ -483,7 +483,6 @@ export async function handleWakeUpRevivalBatch(params: {
   locale: CountryLanguage;
   logger: EndpointLogger;
   aiStreamT: AiStreamT;
-  abortSignal: AbortSignal;
 }): Promise<void> {
   const {
     payloads,
@@ -494,7 +493,6 @@ export async function handleWakeUpRevivalBatch(params: {
     locale,
     logger,
     aiStreamT,
-    abortSignal,
   } = params;
   if (payloads.length === 0) {
     return;
@@ -539,7 +537,12 @@ export async function handleWakeUpRevivalBatch(params: {
     locale,
     logger,
     t: aiStreamT,
-    abortSignal,
+    // A turn of its own, like every revival (execute-tool/revival). The signal
+    // of the turn it follows is already aborted when that turn ended by
+    // endLoop or by parking: the revival then stopped before its first request
+    // and the finished image got no reply (prod _vf3QOLaoAL-1sxr,
+    // rsuKDB3VAP7C0kM-). A stop by the user reaches it through its own run.
+    abortSignal: new AbortController().signal,
   }).catch((err: Error) => {
     logger.error("[WakeUp] Revival failed", {
       threadId,
