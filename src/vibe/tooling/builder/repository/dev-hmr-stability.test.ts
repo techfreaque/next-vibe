@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
 
 import {
   buildNitroReloadPayload,
@@ -138,8 +138,10 @@ describe("dev-hmr-stability", () => {
     }
   });
 
-  it("flushes within maxWaitMs under continuous trickle edits and cancels cleanly on dispose", async () => {
+  it("keeps the original max-wait timer through repeated edits and cancels on dispose", () => {
     const flushed: SsrEvictBatch[] = [];
+    const timers = spyOn(globalThis, "setTimeout");
+    const cancelled = spyOn(globalThis, "clearTimeout");
     const evictor = createCoalescedSsrEvictor({
       debounceMs: 40,
       maxWaitMs: 70,
@@ -155,25 +157,24 @@ describe("dev-hmr-stability", () => {
         triggeredByFiles: ["/repo/src/1.ts"],
         displayFile: "src/1.ts",
       });
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 25);
-      });
       evictor.schedule("ssr", {
         scoped: true,
         triggeredByFiles: ["/repo/src/2.ts"],
         displayFile: "src/2.ts",
-      });
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 25);
       });
       evictor.schedule("ssr", {
         scoped: true,
         triggeredByFiles: ["/repo/src/3.ts"],
         displayFile: "src/3.ts",
       });
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 40);
-      });
+      expect(timers.mock.calls.map(([, delay]) => delay)).toEqual([
+        40, 70, 40, 40,
+      ]);
+      const maxWait = timers.mock.calls[1]?.[0];
+      if (typeof maxWait !== "function") {
+        expect.unreachable("The max-wait callback must be scheduled");
+      }
+      maxWait();
       expect(flushed).toHaveLength(1);
       expect(flushed[0]?.triggeredByFiles).toEqual([
         "/repo/src/1.ts",
@@ -181,18 +182,24 @@ describe("dev-hmr-stability", () => {
         "/repo/src/3.ts",
       ]);
 
+      timers.mockClear();
+      cancelled.mockClear();
       evictor.schedule("ssr", {
         scoped: true,
         triggeredByFiles: ["/repo/src/4.ts"],
         displayFile: "src/4.ts",
       });
       evictor.dispose();
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 90);
-      });
+      expect(timers.mock.results).toHaveLength(2);
+      for (const result of timers.mock.results) {
+        expect(result.type).toBe("return");
+        expect(cancelled).toHaveBeenCalledWith(result.value);
+      }
       expect(flushed).toHaveLength(1);
     } finally {
       evictor.dispose();
+      timers.mockRestore();
+      cancelled.mockRestore();
     }
   });
 
