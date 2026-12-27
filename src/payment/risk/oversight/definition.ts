@@ -60,6 +60,7 @@ const scoredPaymentSchema = z.object({
       reason: z.enum(HoldReasonDB),
       outcome: z.enum(HoldOutcomeDB),
       decidedAt: dateSchema,
+      decisionMs: z.number().nonnegative().nullable().default(null),
     })
     .nullable(),
 });
@@ -142,6 +143,17 @@ const { GET } = createEndpoint({
         label: "next",
         schema: z.boolean(),
       }),
+      holdTiming: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "holdTiming",
+        schema: z
+          .object({
+            medianMs: z.number().nonnegative(),
+            slowestMs: z.number().nonnegative(),
+          })
+          .nullable()
+          .default(null),
+      }),
       payments: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "view.payments",
@@ -222,6 +234,7 @@ const { GET } = createEndpoint({
         resultView: OversightView.PAYMENTS,
         currentPage: 1,
         hasMore: false,
+        holdTiming: null,
         payments: [],
         disputes: [],
         idAppeals: [],

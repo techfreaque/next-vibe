@@ -1,0 +1,1 @@
+ALTER TABLE "payment_hold_reviews" ADD COLUMN "authorized_at" timestamp with time zone;

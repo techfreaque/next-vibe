@@ -22,7 +22,7 @@ import {
 } from "bun:test";
 import { and, eq, sql } from "drizzle-orm";
 import { success } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
+import { db, isPglite } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
@@ -45,7 +45,7 @@ import {
   RISK_HOLD_VOID_FAILURE_CODE,
   RiskHoldState,
 } from "../../checkout/risk-hold";
-import { paymentTransactions } from "../../db";
+import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import * as whopConfig from "../../providers/whop/config";
 import {
@@ -243,8 +243,11 @@ const assessment = (
 function deliver(
   type: string,
   data: { [key: string]: Json },
+  id = `msg_${crypto.randomUUID().replaceAll("-", "")}`,
 ): ReturnType<typeof PaymentRepository.handleWebhook> {
-  const id = `msg_${crypto.randomUUID().replaceAll("-", "")}`;
+  if (type === "payment.authorized") {
+    answers.get ??= () => Response.json(data);
+  }
   const timestamp = String(Math.floor(Date.now() / 1000));
   const body = JSON.stringify({
     id,
@@ -411,7 +414,7 @@ const holdState = (
 ): z.infer<typeof metadataSchema>[string] | undefined =>
   metadataSchema.safeParse(row?.metadata).data?.[RISK_HOLD_METADATA_KEY];
 
-it("maps only a held payment.authorized to the hold event", () => {
+it("routes authorization snapshots to the current-state check", () => {
   const base = {
     id: "pay_x",
     checkout_configuration_id: "ch_x",
@@ -435,11 +438,11 @@ it("maps only a held payment.authorized to the hold event", () => {
       {
         id: "msg_2",
         type: "payment.authorized",
-        data: { ...base, substatus: "succeeded" },
+        data: { ...base, status: "paid", substatus: "succeeded" },
       },
       { membership: null, payment: null },
     ).kind,
-  ).toBe("ignored");
+  ).toBe("event");
 });
 
 it("merges street and postal code checks like Whop's avs_check", () => {
@@ -704,7 +707,9 @@ describe.skipIf(!secret)("held Whop payments", () => {
       };
       answers.void = (): Response =>
         Response.json({ error: { message: "Already paid" } }, { status: 400 });
-      answers.get = (): Response => Response.json(paid);
+      let reads = 0;
+      answers.get = (): Response =>
+        Response.json(reads++ === 0 ? expensive : paid);
 
       expect((await deliver("payment.authorized", expensive)).success).toBe(
         true,
@@ -717,6 +722,169 @@ describe.skipIf(!secret)("held Whop payments", () => {
         calls.filter(({ method }) => method === "POST").map(({ path }) => path),
       ).toEqual([`/api/v1/payments/${paymentId}/void`]);
       expect(mails).toHaveLength(0);
+    });
+  });
+
+  it("records unexpected signed payment events for redelivery", async () => {
+    await withHeldPack(async ({ paymentId }) => {
+      const deliveryId = `msg_${crypto.randomUUID().replaceAll("-", "")}`;
+      expect(
+        (
+          await deliver(
+            "payment.unknown",
+            { id: paymentId, status: "open" },
+            deliveryId,
+          )
+        ).success,
+      ).toBe(false);
+      const eventId = `whop_${deliveryId}`;
+      try {
+        const [stored] = await db
+          .select()
+          .from(paymentWebhooks)
+          .where(eq(paymentWebhooks.providerEventId, eventId));
+        expect(stored).toMatchObject({
+          eventType: "whop.unexpected",
+          processed: false,
+        });
+      } finally {
+        await db
+          .delete(paymentWebhooks)
+          .where(eq(paymentWebhooks.providerEventId, eventId));
+      }
+    });
+  });
+
+  it.each(["incomplete", "new_provider_state"])(
+    "reads past an authorization snapshot with substatus %s",
+    async (substatus) => {
+      await withHeldPack(async ({ paymentId, held, paid }) => {
+        nextScore = assessment(PaymentRiskLevel.LOW);
+        answers.get = () => Response.json(held);
+        answers.capture = () => Response.json(paid);
+        expect(
+          (await deliver("payment.authorized", { ...held, substatus })).success,
+        ).toBe(true);
+        expect((await reviewOf(paymentId))?.outcome).toBe(HoldOutcome.CAPTURED);
+        expect(
+          calls.filter(({ path }) => path.endsWith("/capture")),
+        ).toHaveLength(1);
+      });
+    },
+  );
+
+  it("leaves a transitioning authorization unprocessed until Whop supplies current state", async () => {
+    await withHeldPack(async ({ paymentId, held, paid }) => {
+      nextScore = assessment(PaymentRiskLevel.LOW);
+      const transition = { ...held, substatus: "incomplete" };
+      answers.get = () => Response.json(transition);
+      expect((await deliver("payment.authorized", transition)).success).toBe(
+        false,
+      );
+      answers.get = () => new Response(null, { status: 503 });
+      expect((await deliver("payment.authorized", transition)).success).toBe(
+        false,
+      );
+      expect(await reviewOf(paymentId)).toBeUndefined();
+      const [stored] = await db
+        .select()
+        .from(paymentWebhooks)
+        .where(eq(paymentWebhooks.providerEventId, `whop_hold_${paymentId}`));
+      expect(stored?.processed).toBe(false);
+      answers.get = () => Response.json(held);
+      answers.capture = () => Response.json(paid);
+      expect((await deliver("payment.authorized", transition)).success).toBe(
+        true,
+      );
+      expect(calls.filter(({ method }) => method === "POST")).toHaveLength(1);
+    });
+  });
+
+  it.each([
+    { status: "paid", substatus: "succeeded" },
+    { status: "void", substatus: "canceled" },
+  ])(
+    "acks a stale authorization with current state $status",
+    async (terminal) => {
+      await withHeldPack(async ({ paymentId, held }) => {
+        nextScore = assessment(PaymentRiskLevel.LOW);
+        answers.get = () => Response.json({ ...held, ...terminal });
+        expect((await deliver("payment.authorized", held)).success).toBe(true);
+        expect((await reviewOf(paymentId))?.outcome).toBe(
+          terminal.status === "paid" ? HoldOutcome.CAPTURED : undefined,
+        );
+        expect(calls.filter(({ method }) => method === "POST")).toHaveLength(0);
+      });
+    },
+  );
+
+  it("serializes two signed authorization deliveries with the same decision key", async () => {
+    await withHeldPack(async ({ paymentId, held, paid }) => {
+      nextScore = assessment(PaymentRiskLevel.LOW);
+      answers.capture = () => Response.json(paid);
+      const results = await Promise.all([
+        deliver("payment.authorized", held),
+        deliver("payment.authorized", held),
+      ]);
+      expect(results.some(({ success }) => success)).toBe(true);
+      expect((await deliver("payment.authorized", held)).success).toBe(true);
+      expect((await reviewOf(paymentId))?.outcome).toBe(HoldOutcome.CAPTURED);
+      expect(scoringCalls).toBe(1);
+      expect(
+        calls.filter(({ path }) => path.endsWith("/capture")),
+      ).toHaveLength(1);
+    });
+  });
+
+  it.skipIf(isPglite)(
+    "defers to a decision locked by another PostgreSQL session",
+    async () => {
+      await withHeldPack(async ({ paymentId, held, paid }) => {
+        nextScore = assessment(PaymentRiskLevel.LOW);
+        answers.capture = () => Response.json(paid);
+        const competing = await db.transaction(async (tx) => {
+          await tx.execute(
+            sql`SELECT pg_advisory_xact_lock(hashtextextended(${`whop-hold:${paymentId}`}, 0))`,
+          );
+          return deliver("payment.authorized", held);
+        });
+        expect(competing.success).toBe(false);
+        expect(calls.filter(({ method }) => method === "POST")).toHaveLength(0);
+        expect((await deliver("payment.authorized", held)).success).toBe(true);
+        expect((await reviewOf(paymentId))?.outcome).toBe(HoldOutcome.CAPTURED);
+        expect(
+          calls.filter(({ path }) => path.endsWith("/capture")),
+        ).toHaveLength(1);
+      });
+    },
+  );
+
+  it("shares the hold decision between recovery and a signed delivery", async () => {
+    await withHeldPack(async ({ paymentId, held, paid }) => {
+      nextScore = assessment(PaymentRiskLevel.CLEAR);
+      answers.get = () => Response.json(held);
+      answers.list = () =>
+        Response.json({
+          data: [held],
+          page_info: { end_cursor: null, has_next_page: false },
+        });
+      answers.void = () =>
+        Response.json({ ...held, status: "void", substatus: "canceled" });
+      answers.capture = () => Response.json(paid);
+      const { t } = sweepTranslation.scopedT("en-US");
+      await Promise.all([
+        sweepWhopHolds(false, logger, "en-US", t),
+        deliver("payment.authorized", held),
+      ]);
+      expect((await deliver("payment.authorized", held)).success).toBe(true);
+      expect((await reviewOf(paymentId))?.outcome).toBe(HoldOutcome.VOIDED);
+      expect(scoringCalls).toBe(1);
+      expect(calls.filter(({ path }) => path.endsWith("/void"))).toHaveLength(
+        1,
+      );
+      expect(
+        calls.filter(({ path }) => path.endsWith("/capture")),
+      ).toHaveLength(0);
     });
   });
 
@@ -863,12 +1031,20 @@ describe.skipIf(!secret)("held Whop payments", () => {
     });
   });
 
-  it("leaves a separately scheduled manual capture to its owner", async () => {
+  it("handles scheduled holds that omit the review rule match", async () => {
     await withHeldPack(async ({ paymentId, held }) => {
-      const manual = { ...held, payment_rule_matches: [] };
-      expect((await deliver("payment.authorized", manual)).success).toBe(true);
-      expect(await reviewOf(paymentId)).toBeUndefined();
-      expect(calls.filter(({ method }) => method === "POST")).toHaveLength(0);
+      answers.capture = () =>
+        Response.json({ ...held, status: "paid", substatus: "succeeded" });
+      expect(
+        (
+          await deliver("payment.authorized", {
+            ...held,
+            payment_rule_matches: [],
+          })
+        ).success,
+      ).toBe(true);
+      expect((await reviewOf(paymentId))?.outcome).toBe(HoldOutcome.CAPTURED);
+      expect(calls.filter(({ method }) => method === "POST")).toHaveLength(1);
     });
   });
 
@@ -942,14 +1118,20 @@ describe.skipIf(!secret)("held Whop payments", () => {
         level: PaymentRiskLevel.CLEAR,
         outcome: HoldOutcome.PENDING,
       });
-      answers.list = (): Response => Response.json({
-        data: [],
-        page_info: { end_cursor: null, has_next_page: false },
-      });
-      answers.get = (): Response => new Response("temporarily unavailable", { status: 502 });
+      answers.list = (): Response =>
+        Response.json({
+          data: [],
+          page_info: { end_cursor: null, has_next_page: false },
+        });
+      answers.get = (): Response =>
+        new Response("temporarily unavailable", { status: 502 });
       const { t } = sweepTranslation.scopedT("en-US");
-      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(false);
-      expect(await reviewOf(paymentId)).toMatchObject({ outcome: HoldOutcome.PENDING });
+      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(
+        false,
+      );
+      expect(await reviewOf(paymentId)).toMatchObject({
+        outcome: HoldOutcome.PENDING,
+      });
 
       // The next node sees a terminal payment that a held-only page cannot list.
       answers.get = (): Response =>
@@ -958,10 +1140,16 @@ describe.skipIf(!secret)("held Whop payments", () => {
         success: true,
         data: { matched: 1, handled: 1, overdue: 0 },
       });
-      expect(await reviewOf(paymentId)).toMatchObject({ outcome: HoldOutcome.VOIDED });
-      expect(holdState(await checkoutOf(checkoutId))).toBe(RiskHoldState.VOIDED);
+      expect(await reviewOf(paymentId)).toMatchObject({
+        outcome: HoldOutcome.VOIDED,
+      });
+      expect(holdState(await checkoutOf(checkoutId))).toBe(
+        RiskHoldState.VOIDED,
+      );
       expect(await packsFor(checkoutId)).toEqual([]);
-      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(true);
+      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(
+        true,
+      );
       expect(calls.filter(({ method }) => method === "POST")).toHaveLength(0);
       expect(scoringCalls).toBe(0);
       expect(mails).toHaveLength(1);

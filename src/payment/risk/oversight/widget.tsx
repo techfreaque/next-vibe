@@ -83,6 +83,11 @@ export function PaymentRiskOversightWidget(): JSX.Element {
   const { t: protectiveRefundT } = protectiveRefundTranslation.scopedT(locale);
   const intlLocale = toIntlLocale(locale);
   const number = new Intl.NumberFormat(intlLocale);
+  const seconds = new Intl.NumberFormat(intlLocale, {
+    style: "unit",
+    unit: "second",
+    maximumFractionDigits: 2,
+  });
   const points = new Intl.NumberFormat(intlLocale, {
     signDisplay: "exceptZero",
   });
@@ -205,6 +210,20 @@ export function PaymentRiskOversightWidget(): JSX.Element {
       )}
       <FormAlertWidget field={{}} />
       {!data && response?.success !== false && <LoadingBlock />}
+      {data?.holdTiming && (
+        <SectionGroup title={t("holdTiming")}>
+          <DetailGrid>
+            <DetailField
+              label={t("holdMedian")}
+              value={seconds.format(data.holdTiming.medianMs / 1000)}
+            />
+            <DetailField
+              label={t("holdSlowest")}
+              value={seconds.format(data.holdTiming.slowestMs / 1000)}
+            />
+          </DetailGrid>
+        </SectionGroup>
+      )}
       {empty && <EmptyBlock title={t("empty")} />}
       {payments.map((payment) => {
         const scoreLabel = t("score", { score: number.format(payment.score) });
@@ -281,6 +300,9 @@ export function PaymentRiskOversightWidget(): JSX.Element {
                     holdT(payment.hold.decision),
                     holdT(payment.hold.reason),
                     formatTimestamp(payment.hold.decidedAt, locale),
+                    ...(typeof payment.hold.decisionMs !== "number"
+                      ? []
+                      : [seconds.format(payment.hold.decisionMs / 1000)]),
                   ].join(" · ")}
                 />
               )}

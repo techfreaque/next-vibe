@@ -586,7 +586,7 @@ describe("Whop webhook mapping", () => {
     expect(open.kind).toBe("ignored");
   });
 
-  it("ignores a payment without our checkout metadata", () => {
+  it("surfaces a successful payment without checkout metadata", () => {
     const result = mapWhopWebhook(
       envelope("payment.succeeded", {
         id: "pay_link",
@@ -595,7 +595,7 @@ describe("Whop webhook mapping", () => {
       }),
       noRelated,
     );
-    expect(result.kind).toBe("ignored");
+    expect(result.kind).toBe("unexpected");
   });
 });
 

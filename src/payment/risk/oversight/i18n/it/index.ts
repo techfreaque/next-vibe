@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   title: "Rischio dei pagamenti",
   description:
     "Consulta i punteggi di rischio, le contestazioni sui pagamenti con carta e i ricorsi.",
+  holdTiming: "Tempo tra autorizzazione e decisione",
+  holdMedian: "Mediana",
+  holdSlowest: "Tempo massimo",
   listing: "Vista",
   page: "Pagina",
   limit: "Risultati per pagina",

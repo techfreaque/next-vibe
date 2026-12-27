@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   title: "Risque de paiement",
   description:
     "Consultez les scores de risque, les contestations de paiement par carte et les recours.",
+  holdTiming: "Délai entre l’autorisation et la décision",
+  holdMedian: "Délai médian",
+  holdSlowest: "Délai maximal",
   listing: "Vue",
   page: "Page",
   limit: "Résultats par page",

@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   title: "Riziko platieb",
   description:
     "Skontrolujte rizikové skóre, spory pri kartových platbách a odvolania.",
+  holdTiming: "Čas od autorizácie po rozhodnutie",
+  holdMedian: "Medián",
+  holdSlowest: "Najdlhší čas",
   listing: "Zobrazenie",
   page: "Strana",
   limit: "Výsledky na stranu",

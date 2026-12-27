@@ -35,6 +35,7 @@ export const paymentHoldReviews = pgTable(
     level: text("level", { enum: PaymentRiskLevelDB }),
     outcome: text("outcome", { enum: HoldOutcomeDB }).notNull(),
     providerError: text("provider_error"),
+    authorizedAt: timestamp("authorized_at", { withTimezone: true }),
     decidedAt: timestamp("decided_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

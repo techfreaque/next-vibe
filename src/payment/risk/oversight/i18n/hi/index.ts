@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "भुगतान का जोखिम",
   description: "पेमेंट के जोखिम स्कोर, कार्ड विवाद और अपील देखें।",
+  holdTiming: "प्राधिकरण से फ़ैसले तक का समय",
+  holdMedian: "मध्यिका",
+  holdSlowest: "सबसे लंबा समय",
   listing: "सूची",
   page: "पेज",
   limit: "हर पेज पर नतीजे",

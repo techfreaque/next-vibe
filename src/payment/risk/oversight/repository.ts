@@ -36,6 +36,12 @@ import { OversightView } from "./enum";
 import { describeOversightSignal } from "./evidence";
 import type { PaymentRiskOversightT } from "./i18n";
 
+const holdDecisionMs = sql<
+  number | null
+>`case when ${paymentHoldReviews.authorizedAt} is not null then greatest(
+  0, extract(epoch from (${paymentHoldReviews.decidedAt} - ${paymentHoldReviews.authorizedAt})) * 1000
+)::double precision end`;
+
 type HoldSummary = NonNullable<
   PaymentRiskOversightResponse["payments"][number]["hold"]
 >;
@@ -55,6 +61,7 @@ async function loadLatestHolds(
       reason: paymentHoldReviews.reason,
       outcome: paymentHoldReviews.outcome,
       decidedAt: paymentHoldReviews.decidedAt,
+      decisionMs: holdDecisionMs,
     })
     .from(paymentHoldReviews)
     .where(inArray(paymentHoldReviews.paymentTransactionId, transactionIds))
@@ -80,6 +87,7 @@ export class PaymentRiskOversightRepository {
       currentPage: page,
       hasMore: false,
       payments: [],
+      holdTiming: null,
       disputes: [],
       idAppeals: [],
       refundAppeals: [],
@@ -108,6 +116,24 @@ export class PaymentRiskOversightRepository {
             .orderBy(desc(risk.assessedAt), desc(risk.paymentTransactionId))
             .limit(limit + 1)
             .offset(offset);
+          const [timing] = await db
+            .select({
+              medianMs: sql<
+                number | null
+              >`percentile_cont(0.5) within group (order by ${holdDecisionMs})`,
+              slowestMs: sql<number | null>`max(${holdDecisionMs})`,
+            })
+            .from(paymentHoldReviews);
+          if (
+            timing?.medianMs !== null &&
+            timing?.medianMs !== undefined &&
+            timing.slowestMs !== null
+          ) {
+            response.holdTiming = {
+              medianMs: timing.medianMs,
+              slowestMs: timing.slowestMs,
+            };
+          }
           response.hasMore = rows.length > limit;
           const holds = await loadLatestHolds(
             rows.slice(0, limit).map((row) => row.paymentTransactionId),

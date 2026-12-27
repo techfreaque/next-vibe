@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Risiko pembayaran",
   description: "Lihat skor risiko pembayaran, sengketa kartu, dan banding.",
+  holdTiming: "Waktu dari otorisasi hingga keputusan",
+  holdMedian: "Median",
+  holdSlowest: "Waktu terlama",
   listing: "Tampilan",
   page: "Halaman",
   limit: "Hasil per halaman",

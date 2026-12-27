@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   title: "Ryzyko płatności",
   description:
     "Sprawdź oceny ryzyka, spory dotyczące płatności kartą i odwołania.",
+  holdTiming: "Czas od autoryzacji do decyzji",
+  holdMedian: "Mediana",
+  holdSlowest: "Najdłuższy czas",
   listing: "Widok",
   page: "Strona",
   limit: "Wyniki na stronę",

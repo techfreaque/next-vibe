@@ -2816,6 +2816,13 @@
       "when": 1798378478640,
       "tag": "20261227133438_installation_module_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 402,
+      "version": "7",
+      "when": 1798378908853,
+      "tag": "20261227134148_whop_hold_authorized_at",
+      "breakpoints": true
     }
   ]
 }

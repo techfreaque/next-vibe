@@ -117,6 +117,7 @@ import {
   WHOP_PAYMENT_CANCELED_EVENT,
   WHOP_PAYMENT_HELD_EVENT,
   WHOP_PAYMENT_PENDING_EVENT,
+  WHOP_UNEXPECTED_EVENT,
 } from "./providers/whop/events";
 import type {
   PaymentRefundRequestOutput,
@@ -505,13 +506,27 @@ export class PaymentRepository {
         });
       }
 
-      return await this.processVerifiedEvent(
+      const result = await this.processVerifiedEvent(
         verificationResult.data,
         body,
         locale,
         logger,
         provider,
       );
+      if (provider === PaymentProvider.WHOP) {
+        void import("./risk/hold-review/sweep/recover")
+          .then(({ recoverWhopHolds }) =>
+            recoverWhopHolds(
+              result.success ? "event" : "failure",
+              logger,
+              locale,
+            ),
+          )
+          .catch((error: Error) =>
+            logger.error("Whop hold recovery failed", error),
+          );
+      }
+      return result;
     } catch (error) {
       const parsedError = parseError(error);
       logger.error("payment.webhook.error.processingFailed", {
@@ -580,6 +595,9 @@ export class PaymentRepository {
           : undefined;
       // The signed Whop failure body contains card and billing details.
       // Keep normalized evidence and encrypted display fields for the internal conversion mail.
+      const unexpectedWhop =
+        provider === PaymentProvider.WHOP &&
+        event.type === WHOP_UNEXPECTED_EVENT;
       const storedBody = whopAttempt
         ? JSON.stringify({
             id: event.id,
@@ -610,17 +628,20 @@ export class PaymentRepository {
       // - Already processed (processed=true): conflict, WHERE excludes it → no row → skip.
       // - Previously failed (processed=false): conflict, WHERE matches → updates data, returns row → retry.
       // This allows Stripe retriggers to reprocess webhooks that failed on previous attempts.
+      const persistedBody = unexpectedWhop
+        ? JSON.stringify(event.data.metadata)
+        : storedBody;
       const [webhookRow] = await db
         .insert(paymentWebhooks)
         .values({
           providerEventId: event.id,
           eventType: event.type,
           processed: false,
-          data: storedBody,
+          data: persistedBody,
         })
         .onConflictDoUpdate({
           target: paymentWebhooks.providerEventId,
-          set: { data: storedBody },
+          set: { data: persistedBody, eventType: event.type },
           where: eq(paymentWebhooks.processed, false),
         })
         .returning({ id: paymentWebhooks.id });
@@ -656,6 +677,19 @@ export class PaymentRepository {
       // Handle different event types
       // Provider already extracted the data object (e.g., Stripe's event.data.object)
       const eventData = event.data;
+
+      if (unexpectedWhop) {
+        logger.error("Unexpected Whop webhook", {
+          eventId: event.id,
+          ...eventData.metadata,
+        });
+        return fail({
+          message: t("errors.server.detail", {
+            error: eventData.metadata?.reason ?? event.type,
+          }),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
 
       switch (
         whopAttempt
@@ -957,6 +991,10 @@ export class PaymentRepository {
             {
               paymentId: eventData.id,
               checkoutSessionId: eventData.checkoutSessionId,
+              authorizedAt:
+                eventData.created === undefined
+                  ? undefined
+                  : new Date(eventData.created * 1000),
               body,
             },
             logger,

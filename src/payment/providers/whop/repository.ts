@@ -68,6 +68,7 @@ import {
   whopEnvelopeSchema,
   type WhopRelated,
   whopRelatedLookups,
+  WHOP_UNEXPECTED_EVENT,
 } from "./events";
 import { scopedTranslation } from "./i18n";
 import {
@@ -456,26 +457,23 @@ export class WhopProvider implements PaymentProvider {
       },
       related,
     );
-    if (mapped.kind === "ignored") {
-      const manualPayment =
-        envelope.data.type === "payment.succeeded" &&
-        mapped.reason.includes("metadata");
-      // A paid order we cannot attribute needs a human: grant it by hand.
-      if (manualPayment) {
-        logger.warn("Whop payment without checkout metadata", {
-          webhookId: envelope.data.id,
-          paymentId: envelope.data.data.id ?? null,
-        });
-      } else {
-        logger.debug("Whop webhook needs no action", {
-          type: envelope.data.type,
-          reason: mapped.reason,
-        });
-      }
+    if (mapped.kind !== "event") {
+      const { status, substatus } = envelope.data.data;
       return success({
         id: `whop_${envelope.data.id}`,
-        type: WHOP_IGNORED_EVENT,
-        data: { id: envelope.data.id },
+        type:
+          mapped.kind === "ignored"
+            ? WHOP_IGNORED_EVENT
+            : WHOP_UNEXPECTED_EVENT,
+        data: {
+          id: envelope.data.id,
+          metadata: {
+            type: envelope.data.type,
+            reason: mapped.reason,
+            status: typeof status === "string" ? status : "",
+            substatus: typeof substatus === "string" ? substatus : "",
+          },
+        },
       });
     }
     logger.debug("Whop webhook verified", {

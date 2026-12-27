@@ -3,6 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Zahlungsrisiko",
   description: "Risikobewertungen, Kartenreklamationen und Einsprüche prüfen.",
+  holdTiming: "Zeit von der Autorisierung bis zur Entscheidung",
+  holdMedian: "Median",
+  holdSlowest: "Längste Dauer",
   listing: "Ansicht",
   page: "Seite",
   limit: "Einträge pro Seite",

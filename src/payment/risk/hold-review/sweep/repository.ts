@@ -21,6 +21,7 @@ import {
   getWhopAccountId,
   getWhopPayment,
   isWhopPaymentHeld,
+  isWhopReviewHold,
   listWhopPayments,
 } from "../../../providers/whop/api";
 import { checkoutRiskOfferMetadata } from "../../checkout-prevention";
@@ -44,6 +45,7 @@ export async function sweepWhopHolds(
   t: WhopHoldSweepT,
   now = new Date(),
   signal?: AbortSignal,
+  overdueOnly = false,
 ): Promise<ResponseType<WhopHoldSweepResponse>> {
   const account = await getWhopAccountId();
   if (!account.ok) {
@@ -145,20 +147,21 @@ export async function sweepWhopHolds(
       }
       continue;
     }
+    if (!isWhopReviewHold(payment)) {
+      continue;
+    }
     const autoCapture = paymentEvidenceDate(payment.auto_capture_at);
-    if (
-      !payment.payment_rule_matches?.some(
-        ({ action }) => action === "review",
-      ) ||
-      !autoCapture
-    ) {
+    const authorizedAt =
+      paymentEvidenceDate(payment.last_payment_attempt_at)?.getTime() ??
+      (autoCapture
+        ? autoCapture.getTime() - REVIEW_AUTO_CAPTURE_MS
+        : undefined);
+    const overdue =
+      authorizedAt !== undefined && now.getTime() - authorizedAt >= OVERDUE_MS;
+    if (overdueOnly && !overdue) {
       continue;
     }
     totals.matched += 1;
-    const authorizedAt =
-      paymentEvidenceDate(payment.last_payment_attempt_at)?.getTime() ??
-      autoCapture.getTime() - REVIEW_AUTO_CAPTURE_MS;
-    const overdue = now.getTime() - authorizedAt > OVERDUE_MS;
     if (overdue) {
       totals.overdue += 1;
     }
@@ -170,6 +173,8 @@ export async function sweepWhopHolds(
         paymentId,
         checkoutSessionId: payment.checkout_configuration_id ?? undefined,
         payment,
+        authorizedAt:
+          authorizedAt === undefined ? undefined : new Date(authorizedAt),
       },
       logger,
       now,

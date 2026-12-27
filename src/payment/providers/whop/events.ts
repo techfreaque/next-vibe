@@ -31,7 +31,6 @@ import { whopCancellationDetails } from "@/subscription/cancellation-details";
 
 import type { WebhookData, WebhookEvent } from "../types";
 import {
-  isWhopPaymentHeld,
   WHOP_DISPUTE_ALERT_REASON,
   whopDisputeAlertSchema,
   whopDisputeSchema,
@@ -55,6 +54,7 @@ export const WHOP_PAYMENT_HELD_EVENT = "whop.payment.held";
 export const WHOP_HELD_EVENT_PREFIX = "whop_hold_";
 export const WHOP_PAYMENT_CANCELED_EVENT = "whop.payment.canceled";
 export const WHOP_PAYMENT_PENDING_EVENT = "whop.payment.pending";
+export const WHOP_UNEXPECTED_EVENT = "whop.unexpected";
 
 /**
  * A claim on a payment that is no dispute yet: a card issuer's alert, an early
@@ -120,7 +120,8 @@ export function whopRefundIsIssuerAlert(
 
 export type WhopMapResult =
   | { kind: "event"; event: WebhookEvent }
-  | { kind: "ignored"; reason: string };
+  | { kind: "ignored"; reason: string }
+  | { kind: "unexpected"; reason: string };
 
 function isoToSeconds(value: string | null | undefined): number | undefined {
   if (!value) {
@@ -293,7 +294,7 @@ function mapPayment(
 ): WhopMapResult {
   const parsed = whopPaymentSchema.safeParse(envelope.data);
   if (!parsed.success) {
-    return { kind: "ignored", reason: "payment payload unreadable" };
+    return { kind: "unexpected", reason: "payment payload unreadable" };
   }
   const payment = parsed.data;
   const metadata = stringMetadata(payment.metadata);
@@ -301,7 +302,7 @@ function mapPayment(
   const accountId = envelope.account_id ?? envelope.company_id;
   if (accountId && payment.account_id && accountId !== payment.account_id) {
     return {
-      kind: "ignored",
+      kind: "unexpected",
       reason: "payment account differs from webhook account",
     };
   }
@@ -318,9 +319,6 @@ function mapPayment(
   }
 
   if (envelope.type === "payment.authorized") {
-    if (!isWhopPaymentHeld(payment)) {
-      return { kind: "ignored", reason: "authorized payment is not held" };
-    }
     return {
       kind: "event",
       event: {
@@ -334,9 +332,26 @@ function mapPayment(
           amount_total: paymentSubtotalMinor(payment),
           currency: payment.currency ?? undefined,
           metadata,
-          created: isoToSeconds(payment.created_at),
+          created: isoToSeconds(envelope.timestamp),
         },
       },
+    };
+  }
+
+  if (
+    envelope.type === "payment.created" ||
+    envelope.type === "payment.requires_action"
+  ) {
+    return { kind: "ignored", reason: `${envelope.type} needs no action` };
+  }
+  if (
+    envelope.type !== "payment.succeeded" &&
+    envelope.type !== "payment.failed" &&
+    envelope.type !== "payment.canceled"
+  ) {
+    return {
+      kind: "unexpected",
+      reason: `Unhandled payment event: ${envelope.type}`,
     };
   }
 
@@ -383,14 +398,17 @@ function mapPayment(
   }
 
   if (envelope.type !== "payment.succeeded") {
-    return { kind: "ignored", reason: `${envelope.type} needs no action` };
+    return {
+      kind: "unexpected",
+      reason: `${envelope.type} has no actionable payment state`,
+    };
   }
 
   // Keep the merchant-currency subtotal. Whop remits buyer tax separately.
   const amountMinor = paymentSubtotalMinor(payment);
   if (isRenewal(payment)) {
     if (!membershipId) {
-      return { kind: "ignored", reason: "renewal without membership" };
+      return { kind: "unexpected", reason: "renewal without membership" };
     }
     const period = renewalPeriod(payment, related.membership, metadata);
     const data: WebhookData = {
@@ -419,7 +437,7 @@ function mapPayment(
   // userId + type in the checkout metadata; Whop copies it to the payment.
   if (!metadata.userId || !metadata.type) {
     return {
-      kind: "ignored",
+      kind: "unexpected",
       reason: "payment without our checkout metadata (manual link?)",
     };
   }
@@ -472,7 +490,7 @@ export function whopMembershipStateEvent(
 function mapMembership(envelope: WhopEnvelope): WhopMapResult {
   const parsed = whopMembershipSchema.safeParse(envelope.data);
   if (!parsed.success) {
-    return { kind: "ignored", reason: "membership payload unreadable" };
+    return { kind: "unexpected", reason: "membership payload unreadable" };
   }
   return {
     kind: "event",
@@ -499,7 +517,7 @@ function mapRefund(
 ): WhopMapResult {
   const parsed = whopRefundSchema.safeParse(envelope.data);
   if (!parsed.success) {
-    return { kind: "ignored", reason: "refund payload unreadable" };
+    return { kind: "unexpected", reason: "refund payload unreadable" };
   }
   const refund = parsed.data;
   if (refund.status && refund.status !== "succeeded") {
@@ -507,7 +525,7 @@ function mapRefund(
   }
   const paymentId = refund.payment_id ?? refund.payment?.id;
   if (!paymentId) {
-    return { kind: "ignored", reason: "refund without payment" };
+    return { kind: "unexpected", reason: "refund without payment" };
   }
   // The payment carries the cumulative refunded amount (what the clawback
   // expects); the refund's own amount is only the fallback.
@@ -547,12 +565,12 @@ function mapRefund(
 function mapDispute(envelope: WhopEnvelope): WhopMapResult {
   const parsed = whopDisputeSchema.safeParse(envelope.data);
   if (!parsed.success) {
-    return { kind: "ignored", reason: "dispute payload unreadable" };
+    return { kind: "unexpected", reason: "dispute payload unreadable" };
   }
   const dispute = parsed.data;
   const paymentId = dispute.payment?.id;
   if (!paymentId) {
-    return { kind: "ignored", reason: "dispute without payment" };
+    return { kind: "unexpected", reason: "dispute without payment" };
   }
   const closed = dispute.status === "won" || dispute.status === "lost";
   if (envelope.type === "dispute.updated" && !closed) {
@@ -580,7 +598,7 @@ function mapDispute(envelope: WhopEnvelope): WhopMapResult {
 function mapIssuerAlert(envelope: WhopEnvelope): WhopMapResult {
   const parsed = whopDisputeAlertSchema.safeParse(envelope.data);
   if (!parsed.success) {
-    return { kind: "ignored", reason: "dispute alert payload unreadable" };
+    return { kind: "unexpected", reason: "dispute alert payload unreadable" };
   }
   const { id, payment_id: paymentId, reason, type, auto_refunded } = parsed.data;
   return {
@@ -608,7 +626,7 @@ function mapIssuerAlert(envelope: WhopEnvelope): WhopMapResult {
 function mapResolutionCase(envelope: WhopEnvelope): WhopMapResult {
   const parsed = whopResolutionCaseSchema.safeParse(envelope.data);
   if (!parsed.success) {
-    return { kind: "ignored", reason: "resolution case payload unreadable" };
+    return { kind: "unexpected", reason: "resolution case payload unreadable" };
   }
   const { id, payment, reason, outcome, refund } = parsed.data;
   const refunded = refund === "merchant" || refund === "platform";

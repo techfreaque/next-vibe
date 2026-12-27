@@ -292,6 +292,13 @@ export async function register(): Promise<void> {
     // Charges and cost rows an earlier process could not write settle now.
     const { startKeptWrites } = await import("@/vibe/database/kept-writes");
     startKeptWrites();
+    void import("@/payment/risk/hold-review/sweep/recover")
+      .then(({ recoverWhopHolds }) =>
+        recoverWhopHolds("startup", logger, defaultLocale),
+      )
+      .catch((error: Error) =>
+        logger.error("Whop startup hold recovery failed", error),
+      );
     // Next's console formatter may omit all frames. Persist the original error
     // through the monitor so the renderer's normal error handling still runs.
     process.on("uncaughtExceptionMonitor", (error, origin) => {

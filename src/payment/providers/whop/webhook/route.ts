@@ -82,7 +82,7 @@ export async function POST(
       });
       return NextResponse.json(
         { error: ERROR_WEBHOOK_PROCESSING_FAILED },
-        { status: 400 },
+        { status: result.errorType.errorCode },
       );
     }
 

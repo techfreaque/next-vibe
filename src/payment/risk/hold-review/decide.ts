@@ -35,6 +35,8 @@ import { decimalToMinor } from "../../money";
 import {
   captureWhopPayment,
   getWhopPayment,
+  isWhopPaymentHeld,
+  WHOP_HELD_SUBSTATUS,
   voidWhopPayment,
   type WhopMoney,
   whopMoneyToMinor,
@@ -43,6 +45,7 @@ import {
 } from "../../providers/whop/api";
 import {
   paymentSubtotalMinor,
+  type WhopEnvelope,
   whopEnvelopeSchema,
 } from "../../providers/whop/events";
 import { buildCardPaymentAppealLink } from "../appeal/constants";
@@ -87,6 +90,7 @@ import {
   type HoldReasonValue,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { withWhopHoldLock } from "./lock";
 import { holdDecisionForLevel } from "./policy";
 
 type Review = typeof paymentHoldReviews.$inferSelect;
@@ -96,6 +100,8 @@ type Payment = typeof paymentTransactions.$inferSelect;
 export type HeldPaymentEvent = {
   paymentId: string;
   checkoutSessionId?: string;
+  authorizedAt?: Date;
+  currentPayment?: WhopPayment;
 } & ({ body: string } | { payment: WhopPayment });
 
 const paymentEvidenceSchema = z.record(z.string(), z.json());
@@ -105,11 +111,14 @@ function readHeldPayment(event: HeldPaymentEvent): HeldPayment | null {
   if ("payment" in event) {
     return paymentEvidenceSchema.safeParse(event.payment).data ?? null;
   }
+  return readHeldWebhook(event.body)?.data ?? null;
+}
+
+function readHeldWebhook(body: string): WhopEnvelope | undefined {
   try {
-    const envelope = whopEnvelopeSchema.safeParse(JSON.parse(event.body));
-    return envelope.success ? envelope.data.data : null;
+    return whopEnvelopeSchema.safeParse(JSON.parse(body)).data;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -126,15 +135,19 @@ async function loadHeldEvidence(
   ) {
     return evidence;
   }
-  const payment = await getWhopPayment(event.paymentId);
-  if (!payment.ok) {
+  const authenticated =
+    event.currentPayment ?? ("payment" in event ? event.payment : undefined);
+  const payment = authenticated
+    ? undefined
+    : await getWhopPayment(event.paymentId);
+  if (payment && !payment.ok) {
     logger.error("Could not load card identity for held Whop payment", {
       paymentId: event.paymentId,
       status: payment.status,
     });
     return evidence;
   }
-  const card = payment.data.payment_instrument?.card;
+  const card = (authenticated ?? payment?.data)?.payment_instrument?.card;
   const cardIdentity = whopCardFingerprint(card);
   if (!cardIdentity) {
     return evidence;
@@ -171,7 +184,9 @@ function isReleased(
   );
 }
 
-export function whopHeldBuyerAmount(payment: WhopPayment | null): RefundMailAmount | null {
+export function whopHeldBuyerAmount(
+  payment: WhopPayment | null,
+): RefundMailAmount | null {
   if (!payment) {
     return null;
   }
@@ -599,6 +614,7 @@ async function claimReview(
     .insert(paymentHoldReviews)
     .values({
       providerPaymentId: event.paymentId,
+      authorizedAt: event.authorizedAt,
       paymentTransactionId: row?.id ?? null,
       userId: row?.userId ?? null,
       decision,
@@ -777,16 +793,39 @@ async function sendVoidNotice(
  * first delivery records the decision, retries only finish executing it.
  * A failed Whop call returns an error so Whop redelivers the event.
  */
-export function decideWhopHold(
+export async function decideWhopHold(
   event: HeldPaymentEvent,
   logger: EndpointLogger,
   observedAt = new Date(),
 ): Promise<ResponseType<{ outcome: typeof HoldOutcomeValue }>> {
-  return completeWhopHold(event, logger, observedAt);
+  try {
+    const result = await withWhopHoldLock(`whop-hold:${event.paymentId}`, () =>
+      completeWhopHold(event, logger, observedAt),
+    );
+    if (result) {
+      return result;
+    }
+    return fail({
+      message: scopedTranslation.scopedT(defaultLocale).t("errors.decision", {
+        error: "Another delivery is processing this authorization",
+      }),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+  } catch (error) {
+    logger.error("Could not lock Whop hold decision", {
+      paymentId: event.paymentId,
+      error: parseError(error),
+    });
+    return fail({
+      message: scopedTranslation.scopedT(defaultLocale).t("errors.decision", {
+        error: parseError(error).message,
+      }),
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+    });
+  }
 }
 
-/** Settle a pending local decision from a confirmed provider state, without
- * creating a decision or calling capture or void again. */
+/** Finalize a review whose provider action completed before the runner stopped. */
 export function reconcileSettledWhopHold(
   payment: WhopPayment,
   logger: EndpointLogger,
@@ -795,7 +834,7 @@ export function reconcileSettledWhopHold(
   if (!isPaid(payment) && !isReleased(payment)) {
     return Promise.resolve(success({ outcome: HoldOutcome.HELD }));
   }
-  return completeWhopHold(
+  return decideWhopHold(
     {
       paymentId: payment.id,
       checkoutSessionId: payment.checkout_configuration_id ?? undefined,
@@ -803,7 +842,6 @@ export function reconcileSettledWhopHold(
     },
     logger,
     observedAt,
-    payment,
   );
 }
 
@@ -811,56 +849,104 @@ async function completeWhopHold(
   event: HeldPaymentEvent,
   logger: EndpointLogger,
   observedAt: Date,
-  settledPayment?: WhopPayment,
 ): Promise<ResponseType<{ outcome: typeof HoldOutcomeValue }>> {
   try {
-    const signed = whopPaymentSchema.safeParse(readHeldPayment(event));
-    const knownSchedule = signed.data?.auto_capture_at;
-    const needsLookup =
-      knownSchedule === undefined ||
-      (knownSchedule !== null && !signed.data?.payment_rule_matches);
+    const existing = await loadReview(event.paymentId);
+    if (existing && existing.outcome !== HoldOutcome.PENDING) {
+      return success({ outcome: existing.outcome });
+    }
+
+    const delivery = "body" in event ? readHeldWebhook(event.body) : undefined;
+    const signed = whopPaymentSchema.safeParse(
+      delivery?.data ?? ("payment" in event ? event.payment : undefined),
+    ).data;
+    // A redelivery can lag a capture or void. Verify current state before
+    // issuing a new action. Recovery already supplies an authenticated read.
     const refreshed =
-      needsLookup && !settledPayment
-        ? await getWhopPayment(event.paymentId)
-        : null;
-    if (refreshed && !refreshed.ok) {
-      logger.error("Could not determine Whop capture schedule", {
+      "body" in event ? await getWhopPayment(event.paymentId) : null;
+    const payment = refreshed?.ok
+      ? refreshed.data
+      : "payment" in event
+        ? event.payment
+        : undefined;
+    if (
+      !payment ||
+      payment.id !== event.paymentId ||
+      (signed?.account_id &&
+        payment.account_id &&
+        signed.account_id !== payment.account_id)
+    ) {
+      logger.error("Could not confirm current Whop authorization", {
         paymentId: event.paymentId,
-        status: refreshed.status,
+        status: refreshed && !refreshed.ok ? refreshed.status : undefined,
       });
       return fail({
         message: scopedTranslation.scopedT(defaultLocale).t("errors.decision", {
-          error: refreshed.message,
+          error:
+            "Whop authorization lookup failed or returned a different payment",
         }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    const payment = settledPayment ?? refreshed?.data ?? signed.data;
-    const scheduled = typeof payment?.auto_capture_at === "string";
+    const settled = isPaid(payment) || isReleased(payment);
     if (
-      !settledPayment &&
-      scheduled &&
-      !payment?.payment_rule_matches?.some(({ action }) => action === "review")
+      !settled &&
+      (!isWhopPaymentHeld(payment) || payment.substatus !== WHOP_HELD_SUBSTATUS)
     ) {
-      // A separately scheduled manual capture belongs to the integration that made it.
-      return success({ outcome: HoldOutcome.HELD });
+      logger.error("Whop authorization is not ready for a decision", {
+        paymentId: event.paymentId,
+        status: payment.status,
+        substatus: payment.substatus,
+      });
+      return fail({
+        message: scopedTranslation.scopedT(defaultLocale).t("errors.decision", {
+          error: "Whop authorization is not ready for capture or void",
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
     }
-    const attemptedAt = paymentEvidenceDate(payment?.last_payment_attempt_at);
+    if (
+      settled &&
+      !existing &&
+      (!isPaid(payment) || !signed || !isWhopPaymentHeld(signed))
+    ) {
+      return success({
+        outcome: isPaid(payment)
+          ? HoldOutcome.CAPTURED
+          : HoldOutcome.RELEASED_BEFORE_CAPTURE,
+      });
+    }
+    // A review rule can authorize a hold before Whop assigns a capture
+    // deadline. The scoring policy still distinguishes a scheduled capture
+    // from an authorization that can stay open for manual review.
+    const schedule =
+      settled && signed?.auto_capture_at !== undefined
+        ? signed.auto_capture_at
+        : (payment.auto_capture_at ?? signed?.auto_capture_at);
+    const scheduled = Boolean(schedule);
+    const attemptedAt = paymentEvidenceDate(
+      signed?.last_payment_attempt_at ?? payment.last_payment_attempt_at,
+    );
+    const authorizedAt =
+      attemptedAt ??
+      paymentEvidenceDate(delivery?.timestamp) ??
+      event.authorizedAt;
     const cutoff =
       attemptedAt && attemptedAt < observedAt ? attemptedAt : observedAt;
-    const { review, row } = settledPayment
-      ? {
-          review: await loadReview(event.paymentId),
-          row: await findCheckoutRow(event),
-        }
-      : await claimReview(event, logger, cutoff, scheduled);
-    if (!review) {
-      return success({ outcome: HoldOutcome.HELD });
-    }
-    if (review.outcome !== HoldOutcome.PENDING) {
-      return success({ outcome: review.outcome });
-    }
-    const executed = await execute(review, scheduled, settledPayment);
+    const { review, row } =
+      settled && existing
+        ? { review: existing, row: await findCheckoutRow(event) }
+        : await claimReview(
+            { ...event, authorizedAt, currentPayment: payment },
+            logger,
+            cutoff,
+            scheduled,
+          );
+    const executed = await execute(
+      review,
+      scheduled,
+      settled ? payment : undefined,
+    );
     if (!executed.ok) {
       await db
         .update(paymentHoldReviews)
@@ -947,7 +1033,7 @@ async function completeWhopHold(
     if (voided) {
       await sendVoidNotice(
         review,
-        whopHeldBuyerAmount(signed.success ? signed.data : executed.payment),
+        whopHeldBuyerAmount(signed ?? executed.payment),
         logger,
       );
     }

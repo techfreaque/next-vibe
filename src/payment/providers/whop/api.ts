@@ -391,7 +391,6 @@ export function listWhopPayments(params: {
       ...(params.before && { created_before: params.before }),
       ...(params.heldOnly && {
         statuses: WHOP_HELD_STATUS,
-        substatuses: WHOP_HELD_SUBSTATUS,
       }),
       first: "100",
       ...(params.cursor && { after: params.cursor }),
@@ -447,11 +446,25 @@ export const WHOP_HELD_STATUS = "authorized";
 export const WHOP_HELD_SUBSTATUS = "requires_capture";
 
 export function isWhopPaymentHeld(
-  payment: Pick<WhopPayment, "status" | "substatus">,
+  payment: Pick<WhopPayment, "status" | "substatus" | "paid_at">,
 ): boolean {
   return (
     payment.status === WHOP_HELD_STATUS &&
-    payment.substatus === WHOP_HELD_SUBSTATUS
+    !payment.paid_at &&
+    payment.substatus !== "succeeded" &&
+    payment.substatus !== "canceled" &&
+    payment.substatus !== "voided"
+  );
+}
+
+export function isWhopReviewHold(
+  payment: Pick<WhopPayment, "auto_capture_at" | "payment_rule_matches">,
+): boolean {
+  return (
+    Boolean(payment.auto_capture_at) ||
+    Boolean(
+      payment.payment_rule_matches?.some(({ action }) => action === "review"),
+    )
   );
 }
 

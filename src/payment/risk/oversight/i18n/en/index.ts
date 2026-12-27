@@ -1,6 +1,9 @@
 export const translations = {
   title: "Payment risk",
   description: "Review payment risk scores, card disputes, and appeals.",
+  holdTiming: "Time from authorization to decision",
+  holdMedian: "Median",
+  holdSlowest: "Slowest",
   listing: "Listing",
   page: "Page",
   limit: "Results per page",
