@@ -33,6 +33,8 @@ export interface SharedExpiryKv {
   /** SET NX with a TTL: true when this call created the key. */
   setIfAbsent(key: string, value: string, ttlMs: number): Promise<boolean>;
   delete(key: string): Promise<void>;
+  /** Number of live keys that start with `prefix` (SCAN; never a hot path). */
+  countWithPrefix?(prefix: string): Promise<number>;
 }
 
 declare global {
@@ -97,6 +99,29 @@ export function realtimeRedisKv(): SharedExpiryKv | undefined {
       (await (await connection).set(key, value, "PX", ttlMs, "NX")) === "OK",
     delete: async (key) => {
       await (await connection).del(key);
+    },
+    countWithPrefix: async (prefix) => {
+      const client = await connection;
+      // Glob characters in the prefix would widen the match.
+      const pattern = `${prefix.replace(/[\\*?[\]]/g, "\\$&")}*`;
+      let cursor = "0";
+      let count = 0;
+      // A few hundred keys at most (one per node and provider).
+      for (let round = 0; round < 50; round += 1) {
+        const [next, keys] = await client.scan(
+          cursor,
+          "MATCH",
+          pattern,
+          "COUNT",
+          200,
+        );
+        count += keys.length;
+        cursor = next;
+        if (cursor === "0") {
+          break;
+        }
+      }
+      return count;
     },
   };
 }

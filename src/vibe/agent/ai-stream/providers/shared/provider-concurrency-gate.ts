@@ -23,6 +23,17 @@
  * seconds in the background; no request ever waits for a refresh. Without
  * Redis, or while it is unreachable, each process keeps its own copy.
  *
+ * The limit is the provider's total for all of our nodes, but each node
+ * counts only its own running requests, so every node may use its fair share:
+ * limit divided by the live nodes. A node marks itself live with a short-lived
+ * Redis key (refreshed whenever it syncs); a crashed node's key expires and
+ * its share returns to the others. A shared running count was rejected: it
+ * needs a heartbeat per running request and a poll so waiting requests learn
+ * that another node finished, and a stale count of a crashed node would hold
+ * requests back until it expired. The split only ever errs towards using less
+ * (a share is never larger than the limit). With a limit below the number of
+ * nodes every node still keeps one slot. Without Redis a node is alone.
+ *
  * The wait has no timer. It ends when a slot frees (a running request's
  * response body finished, failed or was cancelled) or when the caller aborts
  * (user stop, closed client). The queue is short: when it is full the
@@ -54,6 +65,8 @@ export interface ProviderConcurrencyGateOptions {
   maxQueued: number;
   /** Shared store of the learned limit; default: the app's Redis, if any. */
   sharedKv?: () => SharedExpiryKv | undefined;
+  /** This process's id among the nodes; default: one per process. */
+  nodeId?: string;
 }
 
 /** The shared limit is forgotten when no node confirms it for this long. */
@@ -61,6 +74,11 @@ const SHARED_LIMIT_TTL_MS = 60 * 60_000;
 /** Background refresh and write-back interval of the shared limit. */
 const SHARED_LIMIT_SYNC_MS = 5_000;
 const SHARED_LIMIT_KEY_PREFIX = "provider-gate:limit:";
+/** A node counts as live for this long after its last sync. */
+const NODE_LIVE_TTL_MS = 30_000;
+const NODE_KEY_PREFIX = "provider-gate:node:";
+/** This process, among the nodes sharing a provider's limit. */
+const NODE_ID = crypto.randomUUID();
 
 export interface GateTicket {
   /** Frees the slot. Idempotent. */
@@ -93,6 +111,7 @@ export class ProviderConcurrencyGate {
   private sharedLoaded: Promise<void> | undefined;
   private lastSharedSyncAt = 0;
   private sharedSyncing = false;
+  private liveNodes = 1;
 
   constructor(private readonly options: ProviderConcurrencyGateOptions) {
     this.limit = options.initialLimit ?? Number.POSITIVE_INFINITY;
@@ -100,6 +119,11 @@ export class ProviderConcurrencyGate {
 
   get provider(): string {
     return this.options.provider;
+  }
+
+  /** Nodes sharing the provider's limit, this one included. */
+  get liveNodeCount(): number {
+    return this.liveNodes;
   }
 
   state(): GateState {
@@ -128,10 +152,21 @@ export class ProviderConcurrencyGate {
       const stored = Number(await kv.get(this.sharedKey()));
       if (Number.isFinite(stored) && stored >= 1) {
         this.limit = stored;
-        this.drain();
       }
+      const nodePrefix = NODE_KEY_PREFIX + this.options.provider + ":";
+      await kv.setWithTtl(
+        nodePrefix + (this.options.nodeId ?? NODE_ID),
+        "1",
+        NODE_LIVE_TTL_MS,
+      );
+      const live = await kv.countWithPrefix?.(nodePrefix);
+      if (live !== undefined && live >= 1) {
+        this.liveNodes = live;
+      }
+      this.drain();
     } catch {
-      // Redis unreachable: this process keeps the limit it has learned.
+      // Redis unreachable: this process keeps the limit it has learned and
+      // the node count it last knew.
     }
   }
 
@@ -171,8 +206,9 @@ export class ProviderConcurrencyGate {
     return undefined;
   }
 
+  /** This node's share of the provider's limit. */
   private admitted(): number {
-    return Math.max(1, Math.floor(this.limit));
+    return Math.max(1, Math.floor(this.limit / this.liveNodes));
   }
 
   private ticket(
@@ -277,17 +313,19 @@ export class ProviderConcurrencyGate {
     if (this.inFlight <= 1) {
       return { previousLimit, limit: this.limit };
     }
-    this.limit = Math.max(1, Math.min(this.limit, this.inFlight - 1));
+    // The other nodes were at their share too: the provider served that many
+    // requests per live node.
+    this.limit = Math.max(
+      1,
+      Math.min(this.limit, (this.inFlight - 1) * this.liveNodes),
+    );
     this.writeShared();
     return { previousLimit, limit: this.limit };
   }
 
   /** The provider accepted a request: at the limit, raise it by one per window. */
   accepted(): void {
-    if (
-      Number.isFinite(this.limit) &&
-      this.inFlight >= Math.floor(this.limit)
-    ) {
+    if (Number.isFinite(this.limit) && this.inFlight >= this.admitted()) {
       this.limit += 1 / Math.floor(this.limit);
       this.drain();
       if (Date.now() - this.lastSharedSyncAt >= SHARED_LIMIT_SYNC_MS) {

@@ -261,9 +261,54 @@ describe("shared learned limit", () => {
       delete: async (key) => {
         store.delete(key);
       },
+      countWithPrefix: async (prefix) =>
+        [...store.keys()].filter((key) => key.startsWith(prefix)).length,
     };
     return () => kv;
   }
+
+  it("splits the limit between the live nodes and gives a crashed node's share back", async () => {
+    const store = new Map<string, string>();
+    store.set("provider-gate:limit:fixture", "4");
+    const a = new ProviderConcurrencyGate({
+      provider: "fixture",
+      maxQueued: 8,
+      sharedKv: kvOf(store),
+      nodeId: "a",
+    });
+    const b = new ProviderConcurrencyGate({
+      provider: "fixture",
+      maxQueued: 8,
+      sharedKv: kvOf(store),
+      nodeId: "b",
+    });
+    // Both register, then each reads the count of live nodes.
+    await a.acquire(undefined);
+    await b.acquire(undefined);
+    await b.acquire(undefined);
+    expect(b.liveNodeCount).toBe(2);
+    // Share = 4 / 2 = 2: b has two running and a third waits.
+    let granted = false;
+    void b.acquire(undefined).then(() => {
+      granted = true;
+    });
+    await Promise.resolve();
+    expect(granted).toBe(false);
+    expect(b.state().queued).toBe(1);
+    // Node a's key expires: the next sync gives b the whole limit.
+    store.delete("provider-gate:node:fixture:a");
+    // Force a sync by reading through the public path after the interval.
+    const realNow = Date.now;
+    Date.now = (): number => realNow() + 10_000;
+    try {
+      await b.acquire(undefined);
+    } finally {
+      Date.now = realNow;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(b.liveNodeCount).toBe(1);
+    expect(granted).toBe(true);
+  });
 
   it("hands the limit one node learned to a node that has not met a refusal", async () => {
     const store = new Map<string, string>();
