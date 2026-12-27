@@ -113,6 +113,7 @@ interface LeadCheckoutQueue {
   pending: number;
   pendingDriverCheckouts?: Set<{ startedAt: number }>;
   reservedSlots?: number;
+  takingIdleClient?: boolean;
   waiters: Set<LeadCheckout>;
   lastConnectFailure?: ConnectionFailure;
 }
@@ -176,11 +177,7 @@ function takeLiveCheckout(queue: LeadCheckoutQueue): LeadCheckout | undefined {
   return undefined;
 }
 
-function dispatchLeadCheckout(
-  pool: Pool,
-  queue: LeadCheckoutQueue,
-  preferReturnedClient = false,
-): void {
+function dispatchLeadCheckout(pool: Pool, queue: LeadCheckoutQueue): void {
   // Use idle connections and free connection slots. pg counts connecting
   // clients in totalCount and pending assignments in waitingCount.
   queue.reservedSlots ??= 0;
@@ -190,16 +187,16 @@ function dispatchLeadCheckout(
     pool.totalCount -
     pool.waitingCount -
     queue.reservedSlots;
-  // A socket returned while a detached/retrying driver checkout is pending
-  // can be taken immediately. The pending reservation may already account
-  // for a different socket, so it cannot hide this observed idle client.
-  const canTakeReturnedClient =
-    preferReturnedClient &&
+  // A socket can become idle before a waiter arrives, or while it is queued.
+  // A pending checkout may be opening another connection and cannot hide
+  // this socket. Allow one extra idle checkout until the driver settles it.
+  const canTakeIdleClient =
+    !queue.takingIdleClient &&
     queue.pending < pool.options.max &&
     pool.idleCount > pool.waitingCount;
   const availableSlots = Math.max(
     capacity,
-    queue.pending === 0 || canTakeReturnedClient ? 1 : 0,
+    queue.pending === 0 || canTakeIdleClient ? 1 : 0,
   );
   if (availableSlots <= 0 || queue.waiters.size === 0) {
     return;
@@ -219,11 +216,15 @@ function dispatchLeadCheckout(
   // An existing pool.connect may still be opening a different socket. Hand a
   // returned idle socket to the oldest live waiter even when every waiter
   // already has a connect in progress. Only one checkout hands it a client.
-  const useReturnedClient = canTakeReturnedClient && queue.waiters.size > 0;
+  const useIdleClient =
+    canTakeIdleClient && unscheduledWaiters === 0 && queue.waiters.size > 0;
   const checkoutsToStart = Math.min(
-    Math.max(unscheduledWaiters, useReturnedClient ? 1 : 0),
+    useIdleClient ? 1 : unscheduledWaiters,
     availableSlots,
   );
+  if (useIdleClient) {
+    queue.takingIdleClient = true;
+  }
   queue.pending += checkoutsToStart;
   for (let index = 0; index < checkoutsToStart; index++) {
     const registered = pool.totalCount + pool.waitingCount;
@@ -255,6 +256,9 @@ function dispatchLeadCheckout(
       )
       .finally(() => {
         queue.pending--;
+        if (useIdleClient) {
+          queue.takingIdleClient = false;
+        }
         pendingDriverCheckouts.delete(pending);
         queue.reservedSlots = (queue.reservedSlots ?? 0) - reservedSlot;
         dispatchLeadCheckout(pool, queue);
@@ -286,7 +290,7 @@ function checkoutLeadClient(
     pool.on("release", () => {
       if (newQueue.waiters.size > 0) {
         // pg marks the returned client idle after emitting release.
-        queueMicrotask(() => dispatchLeadCheckout(pool, newQueue, true));
+        queueMicrotask(() => dispatchLeadCheckout(pool, newQueue));
       }
     });
   }

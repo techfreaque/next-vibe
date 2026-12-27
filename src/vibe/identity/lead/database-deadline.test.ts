@@ -534,6 +534,45 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("uses a socket that became idle before the next guest started waiting", async () => {
+    const pool = new Pool({ connectionString, max: 2 });
+    const held = await pool.connect();
+    const resumeFirst = Promise.withResolvers<void>();
+    const connect = pool.connect.bind(pool);
+    const checkout = spyOn(pool, "connect").mockImplementationOnce(async () => {
+      await resumeFirst.promise;
+      return connect();
+    });
+    let heldReleased = false;
+    const expired = withLeadLookupDeadline(
+      pool,
+      performance.now() + 100,
+      async () => "expired",
+    );
+    try {
+      await expect(expired).rejects.toMatchObject({ phase: "checkout" });
+      held.release();
+      heldReleased = true;
+      expect(pool.idleCount).toBe(1);
+      await expect(
+        withLeadLookupDeadline(
+          pool,
+          performance.now() + 500,
+          async () => "served",
+        ),
+      ).resolves.toBe("served");
+      expect(checkout).toHaveBeenCalledTimes(2);
+      expect(pool.waitingCount).toBe(0);
+    } finally {
+      if (!heldReleased) {
+        held.release();
+      }
+      resumeFirst.resolve();
+      checkout.mockRestore();
+      await pool.end();
+    }
+  });
+
   it("fills cold connection slots for a burst without queueing extra pg checkouts", async () => {
     const pool = new Pool({ connectionString, max: 4 });
     const release = Promise.withResolvers<void>();

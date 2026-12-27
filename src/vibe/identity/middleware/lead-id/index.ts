@@ -333,11 +333,16 @@ function logLeadFailure(
       requestAborted: request.signal.aborted,
       occurrenceEvidence: {
         requestId: requestId ?? null,
+        operation,
         status: outcome.status,
         renderWithoutLead: outcome.renderWithoutLead,
         servedOnLastLane: outcome.servedOnLastLane === true,
         creationStage: creationStage ?? null,
         phase: phase ?? null,
+        phaseElapsedMs:
+          databaseDeadline?.phaseElapsedMs ??
+          databaseAttempt?.phaseElapsedMs ??
+          null,
         databaseCode: details.databaseCode ?? null,
         driverFailure: details.driverFailure ?? null,
         budgetOverrunMs: Math.max(0, budgetOverrunMs),
@@ -345,6 +350,10 @@ function logLeadFailure(
         leadWaiting: attemptEvidence?.poolAtFailure.leadWaiting ?? null,
         oldestDriverCheckoutMs:
           attemptEvidence?.checkoutAtFailure?.oldestDriverCheckoutMs ?? null,
+        idleLeadConnections: attemptEvidence?.poolAtFailure.idle ?? null,
+        pendingDriverCheckouts:
+          attemptEvidence?.checkoutAtFailure?.pending ?? null,
+        stallGraceMs: attemptEvidence?.stallGraceMs ?? null,
         maxRendererStallMs: overlappingStalls.reduce(
           (max, stall) => Math.max(max, stall.stallMs),
           0,
@@ -468,13 +477,10 @@ export function leadFailureResponse(
   const isTools = isToolsDocument(request, request.nextUrl.pathname);
   if (isTools || (status === 503 && isPageRequest(request))) {
     const html = isTools ? toolsDocumentHtml(locale) : pageRetryHtml(locale);
-    return new NextResponseClass(
-      request.method === "HEAD" ? null : html,
-      {
-        ...responseInit,
-        headers: { ...responseInit.headers, ...toolsDocumentHeaders },
-      },
-    );
+    return new NextResponseClass(request.method === "HEAD" ? null : html, {
+      ...responseInit,
+      headers: { ...responseInit.headers, ...toolsDocumentHeaders },
+    });
   }
   return new NextResponseClass(
     status === 503 ? "Service Unavailable" : "Internal Server Error",
