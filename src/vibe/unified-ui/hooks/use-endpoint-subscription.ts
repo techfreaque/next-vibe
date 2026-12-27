@@ -97,6 +97,10 @@ import { requireServerRefetch } from "./server-refetch";
 import { queryClient } from "./store";
 import { missingSubscriptionPathParams } from "./subscription-path-params";
 
+declare global {
+  var __vibeEventAppliers: Map<string, symbol[]> | undefined;
+}
+
 /**
  * Active handler registrations per cache key, in mount order. Multiple
  * subscription instances for the SAME endpoint + params (e.g. the messages
@@ -106,9 +110,13 @@ import { missingSubscriptionPathParams } from "./subscription-path-params";
  * onEvent side effects. Only the FIRST registrant (the owner) applies events;
  * when it unmounts the next one takes over seamlessly. The wire subscription
  * itself is ref-counted in realtime/client.ts, so overlapping instances never
- * drop the channel.
+ * drop the channel. HMR-stable like the query client it guards: two copies of
+ * this file would each apply every event.
  */
-const eventApplierRegistry = new Map<string, symbol[]>();
+const eventApplierRegistry = (globalThis.__vibeEventAppliers ??= new Map<
+  string,
+  symbol[]
+>());
 
 function registerEventApplier(cacheKey: string, token: symbol): void {
   const tokens = eventApplierRegistry.get(cacheKey) ?? [];

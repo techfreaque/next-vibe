@@ -1,7 +1,7 @@
 import { expect, it } from "bun:test";
 import { z } from "zod";
 
-import { deserializeQueryParams } from "./store";
+import { deserializeQueryParams, queryClient } from "./store";
 
 it("leaves JSON-shaped form text intact while restoring serialized filters", () => {
   const schema = z.object({
@@ -14,4 +14,11 @@ it("leaves JSON-shaped form text intact while restoring serialized filters", () 
     schema,
   );
   expect(schema.parse(request)).toEqual({ query, filter: { status: "open" } });
+});
+
+it("a hot-reloaded copy of the store shares the page's query client", async () => {
+  const reloaded: string = "./store.ts?t=1";
+  const copy: typeof import("./store") = await import(reloaded);
+  expect(copy.deserializeQueryParams).not.toBe(deserializeQueryParams);
+  expect(copy.queryClient).toBe(queryClient);
 });

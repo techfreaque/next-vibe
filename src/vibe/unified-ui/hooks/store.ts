@@ -20,15 +20,21 @@ import { buildKey, type CacheKeyRequestData } from "./query-key-builder";
 import { generateStorageKey } from "./storage-client";
 import type { ApiMutationOptions, ApiQueryOptions } from "./types";
 
-// Create a single QueryClient instance
-export const queryClient = new QueryClient({
+declare global {
+  var __vibeQueryClient: QueryClient | undefined;
+}
+
+// One QueryClient per page. HMR-stable (see logger-provider.tsx): after a hot
+// update of this file's imports, reloaded hooks got a second client while the
+// mounted page kept showing the first, so live events never became visible.
+export const queryClient = (globalThis.__vibeQueryClient ??= new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60_000,
       refetchOnWindowFocus: false,
     },
   },
-});
+}));
 
 type CustomStateValue = string | number | boolean | null | undefined;
 
