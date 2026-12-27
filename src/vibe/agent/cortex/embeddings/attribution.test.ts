@@ -14,6 +14,10 @@ import { creditHolds, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import {
+  CREDIT_VALUE_USD,
+  FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 
 import { absorbedCostUsd } from "../../ai-stream/provider-costs/absorbed";
 import { providerGenerationAttempts } from "../../ai-stream/provider-costs/db";
@@ -23,7 +27,7 @@ import {
 } from "../../ai-stream/provider-costs/repository";
 import * as fixtureFetch from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
-import { ApiProvider } from "../../models/models";
+import { ApiProvider, getProviderFundingFactor } from "../../models/models";
 import { cortexNodes } from "../db";
 import {
   CORTEX_CREDIT_FEATURE,
@@ -36,7 +40,6 @@ import { embedNodeNow } from "./auto-embed";
 import {
   EMBEDDING_DIMENSIONS,
   EMBEDDING_MODEL,
-  embeddingCreditsForCost,
 } from "./service";
 import { syncVirtualNodeToEmbedding } from "./sync-virtual";
 
@@ -44,6 +47,14 @@ const logger = createEndpointLogger(false, defaultLocale);
 const originalKey = agentEnv.OPENROUTER_API_KEY;
 const originalDeps = ProviderCostsRepository.deps;
 const receiptUsd = 0.000002;
+/**
+ * The test users pay from their free credits, which the price ramp leaves at
+ * the old markup.
+ */
+const freeCreditCharge =
+  (receiptUsd / CREDIT_VALUE_USD) *
+  getProviderFundingFactor(ApiProvider.OPENROUTER) *
+  (1 + FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE);
 const embedding = Array.from({ length: EMBEDDING_DIMENSIONS }, (_, i) =>
   i === 0 ? 1 : 0,
 );
@@ -250,7 +261,7 @@ describe("Cortex embedding attribution", () => {
         expect(
           ledger.find((row) => row.providerJobId === generationId),
         ).toEqual({
-          amount: -embeddingCreditsForCost(receiptUsd),
+          amount: expect.closeTo(-freeCreditCharge, 6),
           feature: CORTEX_CREDIT_FEATURE[feature],
           modelId: EMBEDDING_MODEL,
           providerJobId: generationId,

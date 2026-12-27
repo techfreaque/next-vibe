@@ -1,9 +1,9 @@
 /**
  * Embedding billing: real upstream cost x OpenRouter funding x
  * (1 + OPENROUTER_MARKUP_PERCENTAGE),
- * rounded UP to 0.01 credit, instead of a flat 0.01 credit per call.
+ * kept at ledger precision (6 decimals), instead of a flat 0.01 credit per call.
  *
- * - embeddingCreditsForCost: markup, round-up, zero/invalid cost
+ * - embeddingCreditsForCost: markup, ledger precision, zero/invalid cost
  * - embedTextWithCost: sums OpenRouter's `usage.cost` across chunk requests,
  *   falls back to the listed bge-m3 price when a response carries no cost
  *   (mocked fetch, no network)
@@ -30,6 +30,11 @@ import {
 const FUNDED_MARKUP =
   getProviderFundingFactor(ApiProvider.OPENROUTER) *
   (1 + OPENROUTER_MARKUP_PERCENTAGE);
+
+/** What the ledger books for an upstream cost: six decimals. */
+function ledgerCredits(costUsd: number): number {
+  return Number(((costUsd / CREDIT_VALUE_USD) * FUNDED_MARKUP).toFixed(6));
+}
 
 function mockFetch(
   usage: { prompt_tokens?: number; cost?: number } | undefined,
@@ -63,23 +68,20 @@ describe("embeddingCreditsForCost", () => {
     expect(embeddingCreditsForCost(Number.POSITIVE_INFINITY)).toBe(0);
   });
 
-  it("rounds a tiny real cost up to one 0.01-credit step", () => {
+  it("bills a tiny real cost as what it is, not as a 0.01-credit step", () => {
     // 161 tokens of bge-m3, as OpenRouter reported it.
-    expect(embeddingCreditsForCost(1.61e-6)).toBe(0.01);
+    const billed = embeddingCreditsForCost(1.61e-6);
+    expect(billed).toBe(ledgerCredits(1.61e-6));
+    expect(billed).toBeGreaterThan(0);
+    expect(billed).toBeLessThan(0.01);
   });
 
-  it("applies the OpenRouter markup on larger costs and rounds up", () => {
+  it("applies the OpenRouter markup on larger costs", () => {
     const costUsd = 0.0013; // ~130k tokens: a long multi-chunk document
-    const exact = (costUsd / CREDIT_VALUE_USD) * FUNDED_MARKUP;
-    const billed = embeddingCreditsForCost(costUsd);
-    expect(billed).toBe(Math.ceil(exact * 100 - 1e-9) / 100);
-    // Lands on the 0.01 grid.
-    expect(billed).toBeGreaterThanOrEqual(exact);
-    expect(billed - exact).toBeLessThan(0.01);
-    expect(Math.round(billed * 100) / 100).toBe(billed);
+    expect(embeddingCreditsForCost(costUsd)).toBe(ledgerCredits(costUsd));
   });
 
-  it("does not ceil float noise on an exact step", () => {
+  it("keeps an exact amount free of float noise", () => {
     // 0.03 credits after markup exactly
     const costUsd = (0.03 * CREDIT_VALUE_USD) / FUNDED_MARKUP;
     expect(embeddingCreditsForCost(costUsd)).toBe(0.03);
@@ -120,7 +122,9 @@ describe("embedTextWithCost", () => {
     expect(result?.costUsd).toBeCloseTo(expected, 12);
     expect(result?.reportedCostUsd).toBe(0);
     expect(result?.fallbackCostUsd).toBeCloseTo(expected, 12);
-    expect(embeddingCreditsForCost(result?.costUsd ?? 0)).toBe(0.01);
+    expect(embeddingCreditsForCost(result?.costUsd ?? 0)).toBe(
+      ledgerCredits(expected),
+    );
     expect(result ? embeddingUpstreamCost(result) : undefined).toEqual({
       upstreamCostUsd: 0,
       fallbackCostUsd: expected,
