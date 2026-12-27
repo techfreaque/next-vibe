@@ -36,6 +36,8 @@ import { scopedTranslation as creditBonusTranslation } from "@/newsletter/credit
 import { NewsletterCreditBonusRepository } from "@/newsletter/credit-bonus/repository";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
+import { paymentRefunds, paymentTransactions } from "@/payment/db";
+import { PaymentProvider, PaymentStatus, RefundStatus } from "@/payment/enum";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import { setMxResolverForTests } from "@/user/public/signup/disposable-mx";
 import * as models from "@/vibe/agent/models/models";
@@ -432,6 +434,67 @@ describe("related accounts", () => {
   afterAll(() => {
     vi.restoreAllMocks();
   });
+
+  it(
+    "shows and spends a clean payer's own free balance on an exhausted mail pool",
+    async () => {
+      const peer = await account(
+        "mail-peer",
+        `${homeNet()}.61`,
+        "peer-browser",
+      );
+      const payer = await account(
+        "mail-payer",
+        `${homeNet()}.62`,
+        "payer-browser",
+      );
+      const anchor = `mx-fwd:${crypto.randomUUID()}`;
+      const now = new Date();
+      const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      await db.insert(freePoolClaims).values(
+        [peer, payer].map<typeof freePoolClaims.$inferInsert>(({ id }) => ({
+          kind: "related",
+          subnet: anchor,
+          period,
+          poolKey: `user:${id}`,
+          granted: true,
+        })),
+      );
+      expect(await debit(peer, accountBase)).toBe(true);
+      expect(await freeBalance(payer)).toBe(0);
+
+      const paymentId = crypto.randomUUID();
+      try {
+        await db.insert(paymentTransactions).values({
+          id: paymentId,
+          userId: payer.id,
+          provider: PaymentProvider.STRIPE,
+          status: PaymentStatus.SUCCEEDED,
+          amount: "5",
+          currency: "USD",
+        });
+        expect(await freeBalance(payer)).toBe(accountBase);
+        expect(await debit(payer, 1)).toBe(true);
+        expect(await freeBalance(payer)).toBe(accountBase - 1);
+        expect(await freeBalance(peer)).toBe(0);
+        await db.insert(paymentRefunds).values({
+          transactionId: paymentId,
+          userId: payer.id,
+          providerRefundId: crypto.randomUUID(),
+          status: RefundStatus.SUCCEEDED,
+          amount: "1",
+          currency: "USD",
+        });
+        expect(await freeBalance(payer)).toBe(0);
+        expect(await debit(payer, 1)).toBe(false);
+      } finally {
+        await db
+          .delete(paymentTransactions)
+          .where(eq(paymentTransactions.id, paymentId));
+      }
+    },
+    TIMEOUT_MS,
+  );
 
   it(
     "shares the remaining free allowance and keeps purchased credits private",

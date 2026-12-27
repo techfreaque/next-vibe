@@ -4,6 +4,15 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import {
+  FREE_CREDIT_MAX_TOTAL,
+  FREE_CREDIT_SIGNED_IN_TOTAL,
+} from "@/products/constants";
+
+import { CreditTransactionType } from "../enum";
+import { PAYER_ALLOWANCE_MONTHLY_CREDIT_BUDGET } from "./config";
+
 const pg = new PGlite();
 const db = drizzle(pg);
 void mock.module("next-vibe/database", () => ({ db }));
@@ -69,6 +78,211 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pg.close();
+});
+
+it("protects only a clean payer's signed-in allowance on shared networks", async () => {
+  const { readRelatedMonthlyFreeCap, readRelatedFreeUsage } =
+    await import("./related-pool");
+  await pg.exec(`
+    ALTER TABLE lead_lead_links ADD COLUMN link_reason text DEFAULT 'manual';
+    ALTER TABLE credit_wallets ADD COLUMN lead_id uuid;
+    CREATE TABLE credit_transactions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), wallet_id uuid, amount numeric,
+      type text, free_period_id text, metadata jsonb, created_at timestamp DEFAULT now()
+    );
+    CREATE TABLE credit_guest_debit_reversals (
+      original_debit_id uuid, wallet_id uuid, free_period_id text, amount numeric
+    );
+    CREATE TABLE credit_holds (pool_key text, amount numeric, expires_at timestamp);
+    CREATE TABLE payment_transactions (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, status text,
+      amount numeric, provider text, provider_payment_intent_id text
+    );
+    CREATE TABLE payment_refunds (transaction_id uuid);
+    CREATE TABLE payment_disputes (transaction_id uuid);
+    CREATE TABLE payment_webhooks (event_type text, data jsonb);
+  `);
+  const payer = await addAccount(0, "192.0.2.1", "Firefox/129.0");
+  const peer = await addAccount(0, "192.0.2.2", "Chrome/143.0");
+  const ownWallet = crypto.randomUUID();
+  const peerWallet = crypto.randomUUID();
+  const oldPayment = crypto.randomUUID();
+  const period = "2026-12";
+  await pg.query(
+    `INSERT INTO credit_wallets (id, lead_id)
+     SELECT $1::uuid, lead_id FROM user_lead_links WHERE user_id = $2
+     UNION ALL SELECT $3::uuid, lead_id FROM user_lead_links WHERE user_id = $4`,
+    [ownWallet, payer.id, peerWallet, peer.id],
+  );
+  await pg.query(
+    `INSERT INTO credit_transactions (wallet_id, amount, type, free_period_id, metadata)
+     VALUES ($1, -60, $3, $4, '{"freeCreditsUsed":60}'),
+       ($2, -3, $3, $4, '{"freeCreditsUsed":3,"signupCarryover":true}')`,
+    [peerWallet, ownWallet, CreditTransactionType.USAGE, period],
+  );
+  await pg.query(
+    "INSERT INTO credit_holds VALUES ($1, 2, now() + interval '1 minute')",
+    [`USER_POOL:${peer.id}`],
+  );
+  await pg.query(
+    `INSERT INTO payment_transactions VALUES
+      ($1, $2, $3, 10, $4, 'pi_old'),
+      (gen_random_uuid(), $2, $3, 10, $5, 'pay_clean')`,
+    [
+      oldPayment,
+      payer.id,
+      PaymentStatus.SUCCEEDED,
+      PaymentProvider.STRIPE,
+      PaymentProvider.WHOP,
+    ],
+  );
+  const pool = { anchor: "asn:64500", member: payer.member, period };
+  await pg.query(
+    `INSERT INTO free_pool_claims (kind, period, subnet, pool_key, granted)
+     VALUES ('related', $1, $2, $3, true), ('related', $1, $2, $4, true)`,
+    [period, pool.anchor, payer.member, peer.member],
+  );
+  const read = (allowance: number = FREE_CREDIT_SIGNED_IN_TOTAL) =>
+    readRelatedMonthlyFreeCap(pool, [ownWallet], allowance, undefined, true);
+  for (const anchor of [
+    "asn:64500",
+    "mx:test",
+    "mx-fwd:test",
+    "mx-disposable:test",
+    payer.member,
+    "inbox:test",
+    "wave:test",
+  ]) {
+    pool.anchor = anchor;
+    await pg.query(
+      "UPDATE free_pool_claims SET subnet = $1 WHERE kind = 'related' AND pool_key IN ($2, $3)",
+      [anchor, payer.member, peer.member],
+    );
+    const sharedNetwork = ["asn:", "mx:", "mx-fwd:", "mx-disposable:"].some(
+      (prefix) => anchor.startsWith(prefix),
+    );
+    const carryover = anchor.startsWith("asn:") ? 3 : 0;
+    expect(await read()).toMatchObject({
+      cap: sharedNetwork ? FREE_CREDIT_SIGNED_IN_TOTAL + carryover : 0,
+    });
+    expect((await read(FREE_CREDIT_MAX_TOTAL)).cap).toBe(
+      (sharedNetwork
+        ? FREE_CREDIT_SIGNED_IN_TOTAL
+        : FREE_CREDIT_MAX_TOTAL - 62) + carryover,
+    );
+  }
+  pool.anchor = "mx:test";
+  await pg.query(
+    "UPDATE free_pool_claims SET subnet = $1 WHERE kind = 'related' AND pool_key IN ($2, $3)",
+    [pool.anchor, payer.member, peer.member],
+  );
+  expect(await read()).toEqual({
+    cap: FREE_CREDIT_SIGNED_IN_TOTAL,
+    showShared: false,
+  });
+  await pg.query(
+    "UPDATE credit_transactions SET metadata = '{}' WHERE wallet_id = $1",
+    [peerWallet],
+  );
+  expect(
+    await readRelatedMonthlyFreeCap(
+      pool,
+      [ownWallet],
+      FREE_CREDIT_SIGNED_IN_TOTAL,
+    ),
+  ).toEqual({ cap: FREE_CREDIT_SIGNED_IN_TOTAL, showShared: false });
+  await pg.query(
+    `UPDATE credit_transactions SET metadata = '{"freeCreditsUsed":60}'
+     WHERE wallet_id = $1`,
+    [peerWallet],
+  );
+  expect(
+    (
+      await readRelatedFreeUsage(
+        pool,
+        [ownWallet],
+        undefined,
+        false,
+        new Date("2026-12-01"),
+      )
+    ).spent,
+  ).toBe(60);
+
+  await pg.query("INSERT INTO payment_refunds VALUES ($1)", [oldPayment]);
+  expect(await read()).toEqual({ cap: 0, showShared: true });
+  await pg.exec("DELETE FROM payment_refunds");
+  await pg.query("INSERT INTO payment_disputes VALUES ($1)", [oldPayment]);
+  expect((await read()).cap).toBe(0);
+  await pg.exec("DELETE FROM payment_disputes");
+  await pg.exec(`
+    INSERT INTO payment_webhooks VALUES
+    ('charge.succeeded', '{"data":{"object":{"id":"ch_old","payment_intent":"pi_old"}}}'),
+    ('radar.early_fraud_warning.created', '{"data":{"object":{"charge":"ch_old"}}}');
+  `);
+  expect((await read()).cap).toBe(0);
+  await pg.exec(`
+    DELETE FROM payment_webhooks;
+    INSERT INTO payment_webhooks VALUES
+    ('whop.issuer.alert', to_jsonb('{"data":{"payment_id":"pay_clean"}}'::text));
+  `);
+  expect((await read()).cap).toBe(0);
+  await pg.exec("DELETE FROM payment_webhooks");
+  await pg.query("UPDATE payment_transactions SET status = $1 WHERE id = $2", [
+    PaymentStatus.REFUNDED,
+    oldPayment,
+  ]);
+  expect((await read()).cap).toBe(0);
+  await pg.query(
+    "UPDATE payment_transactions SET status = $1 WHERE user_id = $2",
+    [PaymentStatus.PENDING, payer.id],
+  );
+  expect((await read()).cap).toBe(0);
+
+  const first = await addAccount(0, "192.0.2.3", "Firefox/129.0");
+  const second = await addAccount(0, "192.0.2.4", "Chrome/143.0");
+  await pg.query(
+    `INSERT INTO payment_transactions (user_id, status, amount, provider)
+     VALUES ($1, $3, 10, $4), ($2, $3, 10, $4)`,
+    [first.id, second.id, PaymentStatus.SUCCEEDED, PaymentProvider.STRIPE],
+  );
+  await pg.query(
+    `INSERT INTO free_pool_claims (kind, period, subnet, pool_key, granted)
+     VALUES ('related', $1, $2, $3, true), ('related', $1, $2, $4, true)`,
+    [period, pool.anchor, first.member, second.member],
+  );
+  const slots = Math.floor(
+    PAYER_ALLOWANCE_MONTHLY_CREDIT_BUDGET / FREE_CREDIT_SIGNED_IN_TOTAL,
+  );
+  await pg.query(
+    `INSERT INTO free_pool_claims (kind, period, subnet, pool_key, granted)
+     SELECT 'payer_allowance', $1, 'payer_allowance', 'user:' || gen_random_uuid(), true
+     FROM generate_series(1, $2::int)`,
+    [period, slots - 2],
+  );
+  const challengers = [first, second];
+  const caps = await Promise.all(
+    challengers.map(({ member }) =>
+      readRelatedMonthlyFreeCap(
+        { ...pool, member },
+        [],
+        FREE_CREDIT_SIGNED_IN_TOTAL,
+      ),
+    ),
+  );
+  expect(caps.map(({ cap }) => cap).toSorted((a, b) => a - b)).toEqual([
+    0,
+    FREE_CREDIT_SIGNED_IN_TOTAL,
+  ]);
+  const retryCaps = await Promise.all(
+    challengers.map(({ member }) =>
+      readRelatedMonthlyFreeCap(
+        { ...pool, member },
+        [],
+        FREE_CREDIT_SIGNED_IN_TOTAL,
+      ),
+    ),
+  );
+  expect(retryCaps).toEqual(caps);
 });
 
 async function addLead(

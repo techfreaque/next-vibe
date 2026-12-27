@@ -163,7 +163,7 @@ import {
   isHostingFreePool,
   isSignupWavePool,
   lockCurrentRelatedFreePool,
-  readRelatedFreeUsage,
+  readRelatedMonthlyFreeCap,
   type RelatedFreePool,
   resolveRelatedFreePool,
 } from "./anti-farming/related-pool";
@@ -1963,17 +1963,13 @@ export class CreditRepository {
     if (!pool.relatedFreePool) {
       return { cap: allowance, showShared: false };
     }
-    const { spent, held, carryover, shared } = await readRelatedFreeUsage(
+    return await readRelatedMonthlyFreeCap(
       pool.relatedFreePool,
       pool.leadWallets.map((wallet) => wallet.id),
+      allowance,
       tx,
       tx !== undefined,
     );
-    return {
-      cap: Math.max(0, allowance - spent - held) + carryover,
-      // A signup wave is pooled quietly: its accounts see no notice.
-      showShared: shared && !isSignupWavePool(pool.relatedFreePool.anchor),
-    };
   }
 
   /**

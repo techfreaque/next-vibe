@@ -34,6 +34,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { SIGNUP_WAVE_PREFIX } from "@/leads/analytics/automated-signups-sql";
 import { uaFingerprintSql } from "@/leads/analytics/bot-sql";
 import { hostingIdentityLookup } from "@/leads/geo/asn/lookup";
+import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
 import {
   forwardingMailNetworkKey,
   mailNetworkKey,
@@ -52,6 +53,7 @@ import {
   userPoolLeadIdsSql,
 } from "../pool-members";
 import { notSignupCarryover } from "../usage-filter";
+import { PAYER_ALLOWANCE_MONTHLY_CREDIT_BUDGET } from "./config";
 import { crawlerUserAgent } from "./crawler";
 import { freePoolClaims } from "./db";
 import { protectionEnv } from "./env";
@@ -59,7 +61,9 @@ import { recordAntiFarmingEvent } from "./events";
 import {
   carryPersonalGroup,
   findPersonalGroup,
+  hasCleanSettledPayment,
   isPersonalAnchor,
+  isSharedNetworkAnchor,
   leaveWaveWhenUsed,
   linkPersonally,
   lockRelatedMembership,
@@ -1308,6 +1312,93 @@ export async function readRelatedFreeUsage(
     held: holds?.total ?? 0,
     carryover: query.rows[0]?.carryover ?? 0,
     shared: Boolean(peer),
+  };
+}
+
+/** Keep the budget reservation until refill, including after a reversal:
+ * the payer may already have spent from it. */
+async function reservePayerAllowance(
+  pool: RelatedFreePool,
+  tx?: Tx,
+): Promise<boolean> {
+  const budgetClaims = and(
+    eq(freePoolClaims.kind, "payer_allowance"),
+    eq(freePoolClaims.subnet, "payer_allowance"),
+    eq(freePoolClaims.period, pool.period),
+  );
+  const [existing] = await (tx ?? db)
+    .select({ id: freePoolClaims.id })
+    .from(freePoolClaims)
+    .where(and(budgetClaims, eq(freePoolClaims.poolKey, pool.member)))
+    .limit(1);
+  if (existing) {
+    return true;
+  }
+  const reserve = async (writer: Tx): Promise<boolean> => {
+    await writer.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`payer-allowance:${pool.period}`}, 0))`,
+    );
+    const [claims] = await writer
+      .select({
+        used: sql<number>`count(*)::int`,
+        alreadyReserved: sql<boolean>`coalesce(bool_or(${freePoolClaims.poolKey} = ${pool.member}), false)`,
+      })
+      .from(freePoolClaims)
+      .where(budgetClaims);
+    if (claims?.alreadyReserved) {
+      return true;
+    }
+    if (
+      ((claims?.used ?? 0) + 1) * FREE_CREDIT_SIGNED_IN_TOTAL >
+      PAYER_ALLOWANCE_MONTHLY_CREDIT_BUDGET
+    ) {
+      return false;
+    }
+    await writer.insert(freePoolClaims).values({
+      kind: "payer_allowance",
+      subnet: "payer_allowance",
+      period: pool.period,
+      poolKey: pool.member,
+      granted: true,
+    });
+    return true;
+  };
+  return tx ? await reserve(tx) : await db.transaction(reserve);
+}
+
+/** The network can reduce the newsletter tier, while a clean payer can keep
+ * the signed-in allowance within the monthly budget. */
+export async function readRelatedMonthlyFreeCap(
+  pool: RelatedFreePool,
+  walletIds: string[],
+  allowance: number,
+  tx?: Tx,
+  includeHolds = false,
+): Promise<{ cap: number; showShared: boolean }> {
+  const { spent, held, carryover, shared } = await readRelatedFreeUsage(
+    pool,
+    walletIds,
+    tx,
+    includeHolds,
+  );
+  const networkCap = Math.max(0, allowance - spent - held);
+  const signedInCap = Math.min(allowance, FREE_CREDIT_SIGNED_IN_TOTAL);
+  if (
+    shared &&
+    (networkCap < signedInCap || signedInCap === allowance) &&
+    isSharedNetworkAnchor(pool.anchor) &&
+    pool.member.startsWith("user:") &&
+    (await hasCleanSettledPayment(tx ?? db, pool.member.slice("user:".length))) &&
+    (networkCap >= signedInCap || (await reservePayerAllowance(pool, tx)))
+  ) {
+    return {
+      cap: Math.max(networkCap, signedInCap) + carryover,
+      showShared: signedInCap < allowance,
+    };
+  }
+  return {
+    cap: networkCap + carryover,
+    showShared: shared && !isSignupWavePool(pool.anchor),
   };
 }
 

@@ -6,6 +6,7 @@
  *   - account_asn: per hosting/VPN ASN ("asn:<n>") per day
  *   - guest: per subnet per day
  *   - newsletter: newsletter bonus per network (subnet, or "asn:<n>") per month
+ *   - payer_allowance: signed-in credits reserved from the global monthly budget
  *   - account_revoked: admin revoked the account's free pool (farm cleanup);
  *     the account gets no free tiers until it buys credits
  *   - related: the pool whose allowance an account or guest shares this month
@@ -31,6 +32,7 @@ export const FreePoolClaimKindDB = [
   "guest",
   "account_asn",
   "newsletter",
+  "payer_allowance",
   "account_revoked",
   "related",
   "personal",

@@ -1,10 +1,11 @@
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 
 import credits from "../definition";
 import { FreeCreditsStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 
-const locale = "en-US";
+const locale = defaultLocale;
 const { t } = scopedTranslation.scopedT(locale);
 const e2e = useE2E("credits/related-pool");
 

@@ -43,6 +43,9 @@ export const FREE_POOL_CLAIMS_START = new Date("2026-11-14T00:00:00Z");
  */
 export const ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY = 3;
 
+/** Global ceiling on signed-in free credits protected from shared networks per month. */
+export const PAYER_ALLOWANCE_MONTHLY_CREDIT_BUDGET = 1_080;
+
 /**
  * Newsletter bonus: NEW bonuses per network (subnet, or the ASN for
  * hosting/VPN networks) per calendar month. Bonuses already granted stay.

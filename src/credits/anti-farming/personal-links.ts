@@ -30,6 +30,17 @@ import {
   accountInRealUseSql,
   SIGNUP_WAVE_PREFIX,
 } from "@/leads/analytics/automated-signups-sql";
+import {
+  paymentDisputes,
+  paymentRefunds,
+  paymentTransactions,
+  paymentWebhooks,
+} from "@/payment/db";
+import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import {
+  stripeChargeIntent,
+  webhookPayload,
+} from "@/payment/risk/provider-payload";
 
 import { CreditPackType } from "../enum";
 import { freePoolClaims } from "./db";
@@ -69,11 +80,70 @@ export function monthPeriod(now: Date): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-export function isPersonalAnchor(anchor: string): boolean {
+function poolLink(anchor: string): "personal" | "sharedNetwork" | undefined {
   const prefix = anchor.slice(0, anchor.indexOf(":"));
-  return Object.entries(POOL_LINKS).some(
-    ([kind, link]) => kind === prefix && link === "personal",
-  );
+  return Object.entries(POOL_LINKS).find(([kind]) => kind === prefix)?.[1];
+}
+
+export function isPersonalAnchor(anchor: string): boolean {
+  return poolLink(anchor) === "personal";
+}
+
+export function isSharedNetworkAnchor(anchor: string): boolean {
+  return poolLink(anchor) === "sharedNetwork";
+}
+
+/** Payment evidence is account-wide. A later successful payment cannot clear
+ * a refund, dispute or issuer warning from an earlier payment. */
+export async function hasCleanSettledPayment(
+  reader: Reader,
+  userId: string,
+): Promise<boolean> {
+  const alert = sql`${webhookPayload(sql`alert.data`)}->'data'`;
+  const stripeIntent = sql`coalesce(${alert}->'object'->'payment_intent'->>'id',
+    ${alert}->'object'->>'payment_intent')`;
+  const stripeCharge = sql`coalesce(${alert}->'object'->'charge'->>'id',
+    ${alert}->'object'->>'charge')`;
+  const { rows } = await reader.execute<{ eligible: boolean }>(sql`
+    WITH payments AS MATERIALIZED (
+      SELECT id, status, amount, provider, provider_payment_intent_id
+      FROM ${paymentTransactions}
+      WHERE user_id = ${userId}
+    ), alerts AS MATERIALIZED (
+      SELECT event_type, data FROM ${paymentWebhooks}
+      WHERE event_type IN ('whop.issuer.alert', 'radar.early_fraud_warning.created')
+    )
+    SELECT EXISTS (
+      SELECT 1 FROM payments WHERE status = ${PaymentStatus.SUCCEEDED} AND amount > 0
+    ) AND NOT EXISTS (
+      SELECT 1 FROM payments p
+      WHERE p.status = ${PaymentStatus.REFUNDED}
+        OR EXISTS (SELECT 1 FROM ${paymentRefunds} WHERE transaction_id = p.id)
+        OR EXISTS (SELECT 1 FROM ${paymentDisputes} WHERE transaction_id = p.id)
+        OR EXISTS (
+          SELECT 1 FROM alerts alert
+          WHERE (
+            p.provider = ${PaymentProvider.WHOP}
+            AND alert.event_type = 'whop.issuer.alert'
+            AND coalesce(${alert}->>'payment_id', ${alert}->'payment'->>'id')
+              = p.provider_payment_intent_id
+          ) OR (
+            p.provider = ${PaymentProvider.STRIPE}
+            AND alert.event_type = 'radar.early_fraud_warning.created'
+            AND (
+              ${stripeIntent} = p.provider_payment_intent_id
+              OR EXISTS (
+                SELECT 1 FROM ${paymentWebhooks} charge
+                WHERE charge.event_type IN ('charge.succeeded', 'charge.updated')
+                  AND ${stripeChargeIntent(sql`charge.data`)} = p.provider_payment_intent_id
+                  AND ${webhookPayload(sql`charge.data`)}->'data'->'object'->>'id' = ${stripeCharge}
+              )
+            )
+          )
+        )
+    ) AS eligible
+  `);
+  return rows[0]?.eligible === true;
 }
 
 const isWave = (anchor: string): boolean =>
