@@ -1,9 +1,10 @@
-import { expect, spyOn, test } from "bun:test";
+import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import { type ModelMessage, streamText } from "ai";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { agentEnv } from "../../../env";
 import { ApiProvider, type ModelOptionBase } from "../../../models/models";
 import { chatModelOptionsPool } from "../../models";
 import { ProviderFactory } from "../../repository/core/infra";
@@ -12,6 +13,30 @@ import { RequestMedia, wireMediaChars } from "./request-media";
 import { withSdkImageFileParts } from "./sdk-image-parts";
 
 const logger = createEndpointLogger(false, defaultLocale);
+
+// Every request ends at the fetch below. A checkout without provider keys (CI)
+// would be refused before it gets there.
+const originalKeys = {
+  OPENROUTER_API_KEY: agentEnv.OPENROUTER_API_KEY,
+  NANO_GPT_API_KEY: agentEnv.NANO_GPT_API_KEY,
+  OPENUNCENSORED_API_KEY: agentEnv.OPENUNCENSORED_API_KEY,
+  VENICE_AI_API_KEY: agentEnv.VENICE_AI_API_KEY,
+  AIMLAPI_API_KEY: agentEnv.AIMLAPI_API_KEY,
+  COMPUTE_CHEAP_API_KEY: agentEnv.COMPUTE_CHEAP_API_KEY,
+};
+beforeAll(() => {
+  Object.assign(agentEnv, {
+    OPENROUTER_API_KEY: "fixture-only",
+    NANO_GPT_API_KEY: "fixture-only",
+    OPENUNCENSORED_API_KEY: "fixture-only",
+    VENICE_AI_API_KEY: "fixture-only",
+    AIMLAPI_API_KEY: "fixture-only",
+    COMPUTE_CHEAP_API_KEY: "fixture-only",
+  });
+});
+afterAll(() => {
+  Object.assign(agentEnv, originalKeys);
+});
 
 function mediaBytes(size: number, head: number[]): Uint8Array<ArrayBuffer> {
   const bytes = new Uint8Array(size);
