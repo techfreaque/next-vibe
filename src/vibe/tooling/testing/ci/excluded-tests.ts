@@ -60,7 +60,7 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   },
   {
     reason:
-      "Broken: a buyer with three cardholder names is no longer refused when only the hashed names are known (names.ts treats those as unproven). Decide which of the two is right.",
+      "Broken: one expectation and the current matching rule disagree. Decide which of the two is right.",
     owner: "Payment risk",
     files: [
       "src/payment/risk/checkout-prevention.test.ts",
