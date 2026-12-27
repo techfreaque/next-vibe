@@ -122,6 +122,35 @@ it("helps the caller discover registered tools after a local catalog miss", asyn
   }
 });
 
+it("names eligible registered alternatives for a guessed HTTP tool", async () => {
+  for (const role of [UserPermissionRole.ADMIN, UserPermissionRole.CUSTOMER]) {
+    const result = await RouteExecutionExecutor.executeGenericHandler({
+      toolName: "support-ticket-thread",
+      data: { ticketId: "T-1" },
+      user: { ...admin, roles: [role] },
+      locale: defaultLocale,
+      logger,
+      platform: Platform.NEXT_API,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+    });
+    if (!result.success) {
+      expect(result.message).toMatch(/\bsupport-ticket(?:,|\.)/);
+      if (role === UserPermissionRole.ADMIN) {
+        expect(result.message).toMatch(/\bsupport-thread(?:,|\.)/);
+        expect(result.message).toMatch(/\bsupport-ticket-admin(?:,|\.)/);
+      } else {
+        expect(result.message).not.toContain("support-thread");
+        expect(result.message).not.toContain("support-ticket-admin");
+      }
+    }
+  }
+});
+
 it("keeps safe catalog evidence when a malformed tool name contains brackets", async () => {
   const result = await RouteExecutionExecutor.executeGenericHandler({
     toolName: "cortex-read<private fixture text>",

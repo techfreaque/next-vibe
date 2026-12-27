@@ -283,8 +283,10 @@ export class ExecuteToolGuards {
     rootFolderId: DefaultFolderId;
     user: JwtPayloadType;
     locale: CountryLanguage;
+    platform?: Platform;
   }): Promise<string[]> {
     const { permissions, user } = params;
+    const platform = params.platform ?? Platform.AI;
     const [
       { getEndpoint },
       { permissionsRegistry },
@@ -297,14 +299,18 @@ export class ExecuteToolGuards {
       import("../../core/installation-modules/store.server"),
     ]);
     const { disabled } = await readInstallationModulePolicy();
-    const defaults = getDefaultToolIdsForFolder(user, params.rootFolderId).map(
-      (toolId) => getPreferredName(toolId),
-    );
+    const defaults =
+      platform === Platform.AI
+        ? getDefaultToolIdsForFolder(user, params.rootFolderId).map((toolId) =>
+            getPreferredName(toolId),
+          )
+        : [];
     const listed = permissions.availableTools?.map(({ toolId }) =>
       getPreferredName(toolId),
     );
     const known =
-      listed ?? (await ExecuteToolGuards.aiToolNames(params, disabled));
+      listed ??
+      (await ExecuteToolGuards.catalogToolNames(params, platform, disabled));
     const ordered = new Set([
       ...closestNames(params.requested, known),
       ...(listed ? defaults.filter((name) => listed.includes(name)) : defaults),
@@ -316,14 +322,9 @@ export class ExecuteToolGuards {
       if (
         !endpoint ||
         ExecuteToolGuards.checkToolPermission(name, permissions) !== null ||
-        !permissionsRegistry.validateEndpointAccess(
-          endpoint,
-          user,
-          Platform.AI,
-          {
-            disabledModules: disabled,
-          },
-        ).allowed
+        !permissionsRegistry.validateEndpointAccess(endpoint, user, platform, {
+          disabledModules: disabled,
+        }).allowed
       ) {
         continue;
       }
@@ -335,9 +336,10 @@ export class ExecuteToolGuards {
     return names;
   }
 
-  /** Every tool name the AI may use for this user, without loading the tools. */
-  private static async aiToolNames(
+  /** Enumerate eligible catalog names without loading the tools. */
+  private static async catalogToolNames(
     params: { user: JwtPayloadType; locale: CountryLanguage },
+    platform: Platform,
     disabled: ReadonlySet<InstallationModuleId>,
   ): Promise<string[]> {
     const [
@@ -354,11 +356,20 @@ export class ExecuteToolGuards {
     const { endpointsMeta } = await loadEndpointsMeta(
       getLanguageFromLocale(params.locale),
     );
-    return filterMetaForUser(
+    const accessible = filterMetaForUser(
       permissionsRegistry.filterByInstallationModules(endpointsMeta, disabled),
-      Platform.AI,
+      platform,
       params.user,
-    ).map(({ toolName }) => getPreferredName(toolName));
+    );
+    // When names are equally close, show read operations before mutations.
+    const ordered =
+      platform === Platform.AI
+        ? accessible
+        : accessible.toSorted(
+            (left, right) =>
+              Number(right.method === "GET") - Number(left.method === "GET"),
+          );
+    return ordered.map(({ toolName }) => getPreferredName(toolName));
   }
 
   /**
@@ -372,6 +383,7 @@ export class ExecuteToolGuards {
     rootFolderId: DefaultFolderId;
     user: JwtPayloadType;
     locale: CountryLanguage;
+    platform?: Platform;
   }): Promise<TranslatedKeyType> {
     const tools = await ExecuteToolGuards.callableToolNames({
       ...params,
@@ -795,6 +807,7 @@ export class ExecuteToolGuards {
             ? await ExecuteToolGuards.unknownToolMessage({
                 toolName,
                 permissions,
+                platform: ctx.platform,
                 rootFolderId: toolExecutionContext.rootFolderId,
                 user,
                 locale: ctx.locale,

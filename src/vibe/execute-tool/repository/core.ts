@@ -70,11 +70,12 @@ const paidCalls =
   createPaidCallDedupe<Awaited<ReturnType<GenericHandlerBase>>>();
 
 export class RouteExecutionExecutor {
-  /** What a model reads after calling a name no tool has: the tools it can use. */
-  private static async aiCatalogMiss(params: {
+  /** Show callers registered alternatives allowed in their execution context. */
+  private static async catalogMiss(params: {
     toolName: string;
     user: JwtPayloadType;
     locale: CountryLanguage;
+    platform: Platform;
     logger: EndpointLogger;
     toolExecutionContext: ToolExecutionContext;
   }): Promise<TranslatedKeyType> {
@@ -91,7 +92,7 @@ export class RouteExecutionExecutor {
         user: params.user,
         rootFolderId: context.rootFolderId,
         logger: params.logger,
-        applyAiPreferences: true,
+        applyAiPreferences: params.platform === Platform.AI,
       }),
     });
   }
@@ -252,7 +253,8 @@ export class RouteExecutionExecutor {
             ? /^[a-z][a-z0-9_-]*(?=\s+\{)/i.exec(trimmedToolName)?.[0]
             : undefined;
         const registeredNameBeforeArguments =
-          nameWithArguments && typeof getFullPath(nameWithArguments) === "string"
+          nameWithArguments &&
+          typeof getFullPath(nameWithArguments) === "string"
             ? nameWithArguments
             : undefined;
         // Retain catalog names only. A model may put its markup, a
@@ -286,12 +288,7 @@ export class RouteExecutionExecutor {
                   ? tCatalog("errors.toolCatalogMissWithArguments", {
                       toolHelp: TOOL_HELP_ALIAS,
                     })
-                  : params.platform === Platform.AI
-                    ? await RouteExecutionExecutor.aiCatalogMiss(params)
-                    : tCatalog("errors.toolCatalogMiss", {
-                        toolName: params.toolName,
-                        toolHelp: TOOL_HELP_ALIAS,
-                      }),
+                  : await RouteExecutionExecutor.catalogMiss(params),
             errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
           }),
           "handler-result",

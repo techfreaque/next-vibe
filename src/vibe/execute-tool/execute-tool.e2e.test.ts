@@ -81,16 +81,19 @@ describe("E2E: execute-tool", () => {
   );
 
   e2e.it(
-    "rejects an unknown tool name on the server",
+    "names a registered alternative after rejecting a guessed tool",
     async ({ open, capture, loginAs }) => {
       await loginAs(await resolveTestAdminUser());
       const form = await open(endpoint);
-      await pickTool(form, "e2e-no-such-tool");
+      await pickTool(form, "support-ticket-thread");
 
       const call = await capture(endpoint, async () => {
         await confirmButton(form).click();
       });
       expect(call.response.success).toBe(false);
+      if (!call.response.success) {
+        expect(call.response.message).toMatch(/\bsupport-thread(?:,|\.)/);
+      }
     },
   );
 
