@@ -459,11 +459,13 @@ describe("remoteRetentionScript", () => {
     const result = Bun.spawnSync([
       "bash",
       "-c",
-      `docker() { if [ "$2" = inspect ]; then printf '%s\\n' '${id(8)}'; else printf '%s\\n' 'unexpected removal'; fi; }\n${script}`,
+      `docker() { if [ "$1" = info ]; then printf '%s\\n' '/fixture/docker'; elif [ "$2" = inspect ]; then printf '%s\\n' '${id(8)}'; else printf '%s\\n' 'unexpected removal'; fi; }
+      df() { [ "$2" = '/fixture/docker' ] || return 1; printf '%s\\n' 'header' 'disk 100 80 20 80% /'; }
+      ${script}`,
     ]);
     expect(result.exitCode).toBe(0);
     expect(result.stdout.toString().trim()).toBe(
-      `VIBE_RMI_FAIL ${ref} image reference changed`,
+      `VIBE_RMI_FAIL ${ref} image reference changed\nVIBE_RMI_DISK 20 20`,
     );
   });
 });

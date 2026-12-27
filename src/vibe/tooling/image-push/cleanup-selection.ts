@@ -322,6 +322,8 @@ const INVENTORY_FREE = "VIBE_FREE_KB";
 const INVENTORY_IMAGE = "VIBE_IMG";
 const INVENTORY_CONTAINER = "VIBE_CTR";
 const INVENTORY_END = "VIBE_INVENTORY_END";
+const DOCKER_ROOT_SCRIPT = `root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null); [ -n "$root" ] || root=/var/lib/docker`;
+const DOCKER_FREE_KIB_SCRIPT = `df -Pk "$root" | awk 'NR==2{print $4}'`;
 
 /**
  * Shell script that prints, in one SSH round trip: free KB on the docker
@@ -335,8 +337,8 @@ export function remoteInventoryScript(repository: string): string {
     return "exit 2";
   }
   return [
-    `root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null); [ -n "$root" ] || root=/var/lib/docker`,
-    `echo "${INVENTORY_FREE} $(df -Pk "$root" | awk 'NR==2{print $4}')"`,
+    DOCKER_ROOT_SCRIPT,
+    `echo "${INVENTORY_FREE} $(${DOCKER_FREE_KIB_SCRIPT})"`,
     `images=$(docker images --no-trunc --format '${INVENTORY_IMAGE}|{{.Repository}}|{{.Tag}}|{{.ID}}|{{.CreatedAt}}' ${repository}) || exit 3`,
     `printf '%s\\n' "$images"`,
     `image_ids=$(printf '%s\\n' "$images" | cut -d '|' -f 4 | sort -u)`,
@@ -479,6 +481,7 @@ export function selectRemoteDeployedImageRefsToRemove(params: {
 /** Result line prefixes of remoteRetentionScript. */
 export const RETENTION_OK = "VIBE_RMI_OK";
 export const RETENTION_FAIL = "VIBE_RMI_FAIL";
+export const RETENTION_DISK = "VIBE_RMI_DISK";
 
 /**
  * Revalidate each ref against the inventory and remove only that tag. Docker
@@ -493,16 +496,23 @@ export function remoteRetentionScript(
       .filter(({ managed }) => managed)
       .map(({ repository, tag, id }) => [`${repository}:${tag}`, id]),
   );
-  return refs
-    .flatMap((ref) => {
-      const id = imageIds.get(ref) ?? "";
-      if (!SAFE_REF.test(ref) || !IMAGE_ID.test(id)) {
-        return [];
-      }
-      return [
-        `if [ "$(docker image inspect -f '{{.Id}}' '${ref}' 2>/dev/null)" != '${id}' ]; then echo '${RETENTION_FAIL} ${ref} image reference changed'; ` +
-          `elif err=$(docker image rm --no-prune '${ref}' 2>&1 >/dev/null); then echo '${RETENTION_OK} ${ref}'; else echo "${RETENTION_FAIL} ${ref} $(printf '%s' "$err" | head -1)"; fi`,
-      ];
-    })
-    .join("\n");
+  const removals = refs.flatMap((ref) => {
+    const id = imageIds.get(ref) ?? "";
+    if (!SAFE_REF.test(ref) || !IMAGE_ID.test(id)) {
+      return [];
+    }
+    return [
+      `if [ "$(docker image inspect -f '{{.Id}}' '${ref}' 2>/dev/null)" != '${id}' ]; then echo '${RETENTION_FAIL} ${ref} image reference changed'; ` +
+        `elif err=$(docker image rm --no-prune '${ref}' 2>&1 >/dev/null); then echo '${RETENTION_OK} ${ref}'; else echo "${RETENTION_FAIL} ${ref} $(printf '%s' "$err" | head -1)"; fi`,
+    ];
+  });
+  if (removals.length === 0) {
+    return "";
+  }
+  return [
+    DOCKER_ROOT_SCRIPT,
+    `free_before=$(${DOCKER_FREE_KIB_SCRIPT})`,
+    ...removals,
+    `printf '${RETENTION_DISK} %s %s\\n' "$free_before" "$(${DOCKER_FREE_KIB_SCRIPT})"`,
+  ].join("\n");
 }

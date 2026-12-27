@@ -21,6 +21,7 @@ import {
   type RemoteNode,
   remotePinnedTags,
   remoteRetentionScript,
+  RETENTION_DISK,
   RETENTION_FAIL,
   RETENTION_OK,
   selectImageRefsToRemove,
@@ -207,6 +208,8 @@ export class ImagePushRemoteRetention {
       return;
     }
     const removed: string[] = [];
+    let freeBeforeKiB: number | undefined;
+    let freeAfterKiB: number | undefined;
     for (const line of result.stdout.split("\n")) {
       if (line.startsWith(`${RETENTION_OK} `)) {
         removed.push(line.slice(RETENTION_OK.length + 1).trim());
@@ -221,6 +224,13 @@ export class ImagePushRemoteRetention {
             error: error.join(" "),
           }),
         );
+      } else if (line.startsWith(`${RETENTION_DISK} `)) {
+        const [before, after] = line
+          .slice(RETENTION_DISK.length + 1)
+          .split(" ");
+        freeBeforeKiB =
+          before && /^\d+$/.test(before) ? Number(before) : undefined;
+        freeAfterKiB = after && /^\d+$/.test(after) ? Number(after) : undefined;
       }
     }
     logger.info(
@@ -229,6 +239,13 @@ export class ImagePushRemoteRetention {
         count: removed.length,
         tags: removed.join(", "),
       }),
+      {
+        node: box.node,
+        attemptedTagCount: refs.length,
+        removedTagCount: removed.length,
+        freeBeforeKiB,
+        freeAfterKiB,
+      },
     );
   }
 }
