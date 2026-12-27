@@ -188,6 +188,8 @@ export interface StorageAdapter {
   /**
    * Strict, idempotent, permanent deletes for the guest media cleanup and the
    * storage purge: on a versioned bucket every version of the object goes.
+   * Never inside a database transaction: the owner index needs a connection of
+   * its own, and PGlite has only one (storage-purge/file-deletion.ts).
    */
   deleteFileContent(file: FileMetadata, signal?: AbortSignal): Promise<void>;
   deleteFileMetadata(file: FileMetadata): Promise<void>;

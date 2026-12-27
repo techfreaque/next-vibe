@@ -38,8 +38,9 @@ beforeAll(async () => {
   fixtureEnv.CHAT_STORAGE_PATH = await fs.mkdtemp(".tmp/owner-index-");
   store = await import("./index-store");
   ({ LocalStorageAdapter } = await import("../local-adapter"));
-  ({ run: backfill } = (await import("./repository"))
-    .OwnerIndexBackfillRepository);
+  ({ run: backfill } = (
+    await import("./repository")
+  ).OwnerIndexBackfillRepository);
   adapter = new LocalStorageAdapter(store.storedFileOwnerIndex);
   await pg.exec(`
     CREATE TABLE stored_file_owners (
@@ -89,11 +90,35 @@ test("owned uploads are indexed, unowned ones are not, deletes forget", async ()
   const guest = await upload(adapter, { leadId: lead });
   await upload(adapter, {});
   expect(await owned()).toEqual([mine.fileId, guest.fileId].toSorted());
-  expect((await pg.query("SELECT 1 FROM stored_file_owners")).rows).toHaveLength(2);
+  expect(
+    (await pg.query("SELECT 1 FROM stored_file_owners")).rows,
+  ).toHaveLength(2);
 
   await adapter.deleteFile(mine.fileId, mine.metadata.threadId);
   await adapter.deleteFileMetadata(guest.metadata);
   expect(await owned()).toEqual([]);
+});
+
+test("a stored-file write or delete inside an open transaction is refused", async () => {
+  const file = await upload(adapter, { userId: user });
+  await expect(
+    fixtureDb.transaction(() => adapter.deleteFileContent(file.metadata)),
+  ).rejects.toThrow("inside an open database transaction");
+  await expect(
+    fixtureDb.transaction(() => upload(adapter, { userId: user })),
+  ).rejects.toThrow("inside an open database transaction");
+
+  // Work started in a transaction may touch files once it has ended.
+  let afterwards: Promise<void> = Promise.resolve();
+  const committed = Promise.withResolvers<void>();
+  await fixtureDb.transaction(async () => {
+    afterwards = committed.promise.then(() =>
+      adapter.deleteFileContent(file.metadata),
+    );
+  });
+  committed.resolve();
+  await afterwards;
+  await adapter.deleteFileMetadata(file.metadata);
 });
 
 test("a failed index write fails the upload and removes its bytes", async () => {
@@ -127,7 +152,12 @@ test("backfill indexes files stored before the index existed", async () => {
   await upload(legacy, {});
   expect(await owned()).toEqual([]);
 
-  const dry = await backfill({ dryRun: true }, undefined, logger, defaultLocale);
+  const dry = await backfill(
+    { dryRun: true },
+    undefined,
+    logger,
+    defaultLocale,
+  );
   expect(dry.success && dry.data).toMatchObject({
     ownedFiles: 2,
     missingRows: 2,

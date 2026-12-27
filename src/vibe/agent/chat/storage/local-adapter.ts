@@ -10,6 +10,7 @@ import { Readable } from "node:stream";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { z } from "zod";
+import { assertOutsideTransaction } from "next-vibe/database/transaction-guard";
 
 import { agentEnv } from "../../env";
 import { storedFilenameFor } from "./download-name";
@@ -125,6 +126,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     parts: readonly MultipartUploadPart[],
     metadata: FileUploadMetadata,
   ): Promise<{ url: string; fileId: string; metadata: FileMetadata }> {
+    await assertOutsideTransaction("completeMultipartUpload");
     const stagingDir = partStagingDir(target.uploadId);
     if (
       agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
@@ -229,6 +231,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     fileId: string;
     metadata: FileMetadata;
   }> {
+    await assertOutsideTransaction("uploadFile");
     const fileId =
       metadata.fileId !== undefined && isSinglePathSegment(metadata.fileId)
         ? metadata.fileId
@@ -307,6 +310,7 @@ export class LocalStorageAdapter implements StorageAdapter {
     threadId?: string,
     listed?: ListedFileDeleteOptions,
   ): Promise<void> {
+    await assertOutsideTransaction("deleteFile");
     if (
       agentEnv.CHAT_STORAGE_TYPE !== "filesystem" ||
       !isSinglePathSegment(fileId) ||
@@ -418,6 +422,7 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   async deleteFileContent(file: FileMetadata): Promise<void> {
+    await assertOutsideTransaction("deleteFileContent");
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
       await this.unlinkIfPresent(
         path.join(agentEnv.CHAT_STORAGE_PATH, file.threadId, file.filename),
@@ -426,6 +431,7 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   async deleteFileMetadata(file: FileMetadata): Promise<void> {
+    await assertOutsideTransaction("deleteFileMetadata");
     if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
       return;
     }
@@ -460,6 +466,7 @@ export class LocalStorageAdapter implements StorageAdapter {
   }
 
   async writeFileMetadata(file: FileMetadata): Promise<void> {
+    await assertOutsideTransaction("writeFileMetadata");
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
       // Index first: an owned file never exists without its owner row.
       await this.ownerIndex?.record(file);

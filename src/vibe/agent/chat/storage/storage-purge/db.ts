@@ -3,7 +3,7 @@
  *
  * Stored files (S3/MinIO on prod, local disk in dev) are not rows, so a DB
  * cascade never reaches them. Every deletion that must also remove files
- * (account deletion, lead retention) enqueues one row here in the SAME
+ * (account, thread and single-file deletion, lead retention) enqueues one row here in the SAME
  * transaction as its DB deletes. The storage-purge cron task then deletes the
  * files, retrying until every listed owner is gone from storage.
  *
@@ -39,7 +39,10 @@ export const storagePurgeJobs = pgTable(
     userId: uuid("user_id"),
     /** Leads whose `leadId`-owned files go (incognito / guest media). */
     leadIds: jsonb("lead_ids").$type<string[]>().notNull().default([]),
-    /** Thread namespaces deleted with the account: every file in them goes. */
+    /**
+     * Thread namespaces deleted with the account: every file in them goes.
+     * `fileDeletion` jobs list single files instead, as `threadId/filename`.
+     */
     threadIds: jsonb("thread_ids").$type<string[]>().notNull().default([]),
     attempts: integer("attempts").notNull().default(0),
     filesDeleted: integer("files_deleted").notNull().default(0),

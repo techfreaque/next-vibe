@@ -20,6 +20,7 @@ import {
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { z } from "zod";
+import { assertOutsideTransaction } from "next-vibe/database/transaction-guard";
 
 import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
@@ -198,6 +199,7 @@ export class S3StorageAdapter implements StorageAdapter {
     parts: readonly MultipartUploadPart[],
     metadata: FileUploadMetadata,
   ): Promise<{ url: string; fileId: string; metadata: FileMetadata }> {
+    await assertOutsideTransaction("completeMultipartUpload");
     const fileKey = `chat-attachments/${target.threadId}/${target.storedFilename}`;
     await this.client.send(
       new CompleteMultipartUploadCommand({
@@ -309,6 +311,7 @@ export class S3StorageAdapter implements StorageAdapter {
     fileId: string;
     metadata: FileMetadata;
   }> {
+    await assertOutsideTransaction("uploadFile");
     const fileId =
       metadata.fileId !== undefined && isSinglePathSegment(metadata.fileId)
         ? metadata.fileId
@@ -394,6 +397,7 @@ export class S3StorageAdapter implements StorageAdapter {
     threadId?: string,
     listed?: ListedFileDeleteOptions,
   ): Promise<void> {
+    await assertOutsideTransaction("deleteFile");
     if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
       return;
     }
@@ -484,6 +488,7 @@ export class S3StorageAdapter implements StorageAdapter {
     file: FileMetadata,
     signal?: AbortSignal,
   ): Promise<void> {
+    await assertOutsideTransaction("deleteFileContent");
     await this.deleteAllVersions(
       `chat-attachments/${file.threadId}/${file.filename}`,
       signal,
@@ -491,6 +496,7 @@ export class S3StorageAdapter implements StorageAdapter {
   }
 
   async deleteFileMetadata(file: FileMetadata): Promise<void> {
+    await assertOutsideTransaction("deleteFileMetadata");
     await this.deleteAllVersions(
       `chat-attachments/${file.threadId}/.metadata/${file.id}.json`,
       AbortSignal.timeout(10_000),
@@ -583,6 +589,7 @@ export class S3StorageAdapter implements StorageAdapter {
   }
 
   async writeFileMetadata(file: FileMetadata): Promise<void> {
+    await assertOutsideTransaction("writeFileMetadata");
     // Index first: an owned file never exists without its owner row.
     await this.ownerIndex?.record(file);
     await this.client.send(

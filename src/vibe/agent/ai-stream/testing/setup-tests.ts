@@ -6,6 +6,7 @@
  *      (including NEXT_PUBLIC_AGENT_UNBOTTLED) before env-availability.ts
  *      evaluates its singleton.
  *   2. "server-only" guard is satisfied without crashing.
+ *   3. a stored-file write or delete inside an open transaction fails the test.
  *
  * Usage (bunfig.toml in project root):
  *   [test]
@@ -17,12 +18,14 @@ import "server-only";
 
 // Load env vars (.env) and derive NEXT_PUBLIC_AGENT_* flags BEFORE any
 // module that reads agentEnvAvailability is imported.
+import { installTransactionGuard } from "next-vibe/database/transaction-guard";
 import { loadEnvironment } from "next-vibe/platforms/cli/runtime/environment";
 import { installTestPreload } from "next-vibe/tooling/testing/production-guard.mjs";
 import { installTestFetchGuard } from "next-vibe/tooling/testing/test-fetch-guard";
 
 loadEnvironment();
 installTestPreload(installTestFetchGuard);
+installTransactionGuard();
 
 // No fixture-mode env flag exists anymore: fixture record/replay activates
 // solely when a `fixtures` table row exists for the stream's threadId (seeded

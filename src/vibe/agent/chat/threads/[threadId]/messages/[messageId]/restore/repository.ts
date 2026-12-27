@@ -24,6 +24,7 @@ import {
 import { ChatMessageRole } from "../../../../../enum";
 import { isAdmin } from "../../../../../permissions/permissions";
 import { getStorageAdapter } from "../../../../../storage";
+import { storagePurgeJobs } from "../../../../../storage/storage-purge/db";
 import { isSafeStoredFile } from "../../../../../storage/storage-purge/selection";
 import { buildStorageFileUrl } from "../../../../../storage/url-utils";
 import type { MessagesT } from "../../i18n";
@@ -151,6 +152,20 @@ export class RestoreMessageRepository {
               )
               .limit(1);
             if (removed) {
+              return refuseConflict("message-restore-file-removed");
+            }
+            // Queued for deletion with its message: it goes any moment.
+            const [queued] = await tx
+              .select({ id: storagePurgeJobs.id })
+              .from(storagePurgeJobs)
+              .where(
+                and(
+                  eq(storagePurgeJobs.status, "pendingFiles"),
+                  sql`${storagePurgeJobs.threadIds} @> ${JSON.stringify([`${threadId}/${file.filename}`])}::jsonb`,
+                ),
+              )
+              .limit(1);
+            if (queued) {
               return refuseConflict("message-restore-file-removed");
             }
             metadata.attachments = [

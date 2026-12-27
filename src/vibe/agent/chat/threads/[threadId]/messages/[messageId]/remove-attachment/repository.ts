@@ -18,6 +18,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { type ChatMessage, chatMessages, chatThreads } from "../../../../../db";
 import { getPublicMessageModerationRole } from "../../../../../permissions/permissions";
 import { type FileMetadata, getStorageAdapter } from "../../../../../storage";
+import {
+  purgeDeletedFiles,
+  recordFileDeletion,
+} from "../../../../../storage/storage-purge/file-deletion";
 import { isSafeStoredFile } from "../../../../../storage/storage-purge/selection";
 import {
   parseStorageFileRef,
@@ -87,9 +91,10 @@ export class RemoveAttachmentRepository {
       }
       const matchesId = (attachment: { id: string }): boolean =>
         data.attachmentId === undefined || attachment.id === data.attachmentId;
+      // Written with the messages, worked after the commit.
+      let purgeJobId: string | null = null;
       const result = await db.transaction(async (tx) => {
-        // Matches message deletion's lock order. A retry can finish an object
-        // removal after the storage call or the database commit was interrupted.
+        // Matches message deletion's lock order.
         const [locked] = await tx
           .select()
           .from(chatThreads)
@@ -249,14 +254,7 @@ export class RemoveAttachmentRepository {
           }
         }
 
-        // Permanent storage operations are idempotent and delete every S3 object
-        // version. Keep metadata until each object deletion has succeeded.
-        for (const file of files.values()) {
-          await storage.deleteFileContent(file);
-        }
-        for (const file of files.values()) {
-          await storage.deleteFileMetadata(file);
-        }
+        purgeJobId = await recordFileDeletion(tx, [...files.values()]);
         for (const update of updates) {
           await tx
             .update(chatMessages)
@@ -281,6 +279,7 @@ export class RemoveAttachmentRepository {
       if (!result.success) {
         return result;
       }
+      await purgeDeletedFiles(purgeJobId, logger);
 
       if (result.data.updates.length > 0) {
         const emit = createMessagesGetEmitter(logger, user, {

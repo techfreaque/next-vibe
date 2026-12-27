@@ -15,6 +15,7 @@ export interface StoragePurgeInput {
   /** Deleted account id (matches `uploadedBy`), null for lead-only purges. */
   userId: string | null;
   leadIds: string[];
+  /** Whole namespaces; `threadId/filename` of single files for fileDeletion. */
   threadIds: string[];
 }
 
@@ -31,6 +32,7 @@ export async function enqueueStoragePurge(
     .insert(storagePurgeJobs)
     .values({
       reason: input.reason,
+      status: input.reason === "fileDeletion" ? "pendingFiles" : "pending",
       userId: input.userId,
       leadIds,
       threadIds,

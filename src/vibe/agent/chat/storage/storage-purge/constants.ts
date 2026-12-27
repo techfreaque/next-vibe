@@ -5,12 +5,16 @@ export const StoragePurgeReasonDB = [
   "accountDeletion",
   "leadRetention",
   "threadDeletion",
+  "fileDeletion",
 ] as const;
 export type StoragePurgeReason = (typeof StoragePurgeReasonDB)[number];
 
 export const StoragePurgeStatusDB = [
   "pending",
   "pendingOwnerAudit",
+  // Single files. A status of its own: a node still on the previous build
+  // must not take such a job for a thread purge and complete it.
+  "pendingFiles",
   "completed",
 ] as const;
 export type StoragePurgeStatus = (typeof StoragePurgeStatusDB)[number];

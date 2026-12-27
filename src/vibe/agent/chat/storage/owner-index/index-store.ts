@@ -53,17 +53,19 @@ export async function forgetStoredFileOwner(
         eq(storedFileOwners.fileId, file.id),
       ),
     );
-  await db.delete(incognitoChatViewers).where(
-    and(
-      eq(incognitoChatViewers.threadId, file.threadId.toLowerCase()),
-      notExists(
-        db
-          .select({ fileId: storedFileOwners.fileId })
-          .from(storedFileOwners)
-          .where(eq(storedFileOwners.threadId, file.threadId)),
+  await db
+    .delete(incognitoChatViewers)
+    .where(
+      and(
+        eq(incognitoChatViewers.threadId, file.threadId.toLowerCase()),
+        notExists(
+          db
+            .select({ fileId: storedFileOwners.fileId })
+            .from(storedFileOwners)
+            .where(eq(storedFileOwners.threadId, file.threadId)),
+        ),
       ),
-    ),
-  );
+    );
 }
 
 /** Rows of every file owned by one of these users or leads. */

@@ -17,6 +17,11 @@ import { v1MediaJobs } from "@/v1/db";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { getStorageAdapter } from "../../chat/storage";
+import {
+  type DeletedFileRef,
+  purgeDeletedFiles,
+  recordFileDeletion,
+} from "../../chat/storage/storage-purge/file-deletion";
 import { parseStorageFileRef } from "../../chat/storage/storage-url";
 import { isStorageFileOwner } from "../../chat/storage/url-utils";
 import { studioGenerations } from "../db";
@@ -33,21 +38,23 @@ import type {
 import type { MediaHistoryT } from "./i18n";
 
 /**
+ * The stored file of a result, to delete with it; "none" when there is no file
+ * here, "foreign" when the caller may not delete it.
  * Read the metadata within the exact namespace from the stored result.
  * Thread ownership alone does not grant deletion of a referenced file.
  */
-async function deleteOwnedFile(
+async function findOwnedFile(
   url: string | null,
   user: JwtPayloadType,
-): Promise<boolean> {
+): Promise<DeletedFileRef | "none" | "foreign"> {
   const ref = url && parseStorageFileRef(url);
   if (!ref) {
     // Transcripts and results hosted by a provider have no file here.
-    return true;
+    return "none";
   }
   const fileId = ref.filename.split(".")[0];
   if (!fileId) {
-    return false;
+    return "foreign";
   }
   const storage = getStorageAdapter();
   const file = await storage.getFileMetadata(fileId, ref.threadId, {
@@ -55,7 +62,10 @@ async function deleteOwnedFile(
   });
   if (!file) {
     // An earlier attempt or storage cleanup may already have removed the file.
-    return (await storage.getFileSize(ref.threadId, ref.filename)) === null;
+    // Queue it all the same: that also drops a leftover owner row.
+    return (await storage.getFileSize(ref.threadId, ref.filename)) === null
+      ? ref
+      : "foreign";
   }
   if (
     file.threadId !== ref.threadId ||
@@ -63,13 +73,9 @@ async function deleteOwnedFile(
     file.filename !== ref.filename ||
     !isStorageFileOwner(file, user)
   ) {
-    return false;
+    return "foreign";
   }
-
-  // Keep the sidecar until the bytes are gone so a partial failure is retryable.
-  await storage.deleteFileContent(file);
-  await storage.deleteFileMetadata(file);
-  return true;
+  return ref;
 }
 
 export class MediaDeleteRepository {
@@ -87,8 +93,10 @@ export class MediaDeleteRepository {
     if (source !== "api" && !z.uuid().safeParse(id).success) {
       return notFound;
     }
+    // Written with the row, worked after the commit.
+    let purgeJobId: string | null = null;
     try {
-      return await db.transaction(async (tx) => {
+      const outcome = await db.transaction(async (tx) => {
         if (source === "studio") {
           const [row] = await tx
             .select({
@@ -109,8 +117,12 @@ export class MediaDeleteRepository {
               errorType: ErrorResponseTypes.CONFLICT,
             });
           }
-          if (!(await deleteOwnedFile(row.url, user))) {
+          const file = await findOwnedFile(row.url, user);
+          if (file === "foreign") {
             return notFound;
+          }
+          if (file !== "none") {
+            purgeJobId = await recordFileDeletion(tx, [file]);
           }
           await tx
             .delete(studioGenerations)
@@ -128,8 +140,12 @@ export class MediaDeleteRepository {
             .from(v1MediaJobs)
             .where(and(eq(v1MediaJobs.id, id), owner))
             .for("update");
-          if (!job || !(await deleteOwnedFile(job.url, user))) {
+          const file = job ? await findOwnedFile(job.url, user) : "foreign";
+          if (file === "foreign") {
             return notFound;
+          }
+          if (file !== "none") {
+            purgeJobId = await recordFileDeletion(tx, [file]);
           }
           // Keep the job and its billing record available to API clients.
           await tx
@@ -147,12 +163,15 @@ export class MediaDeleteRepository {
           .for("no key update");
         const toolCall = message?.metadata?.toolCall;
         const result = readStudioChatResult(toolCall);
-        if (
-          !toolCall ||
-          !result ||
-          !(await deleteOwnedFile(result.url, user))
-        ) {
+        if (!toolCall || !result) {
           return notFound;
+        }
+        const file = await findOwnedFile(result.url, user);
+        if (file === "foreign") {
+          return notFound;
+        }
+        if (file !== "none") {
+          purgeJobId = await recordFileDeletion(tx, [file]);
         }
         await tx
           .update(chatMessages)
@@ -165,6 +184,10 @@ export class MediaDeleteRepository {
           .where(eq(chatMessages.id, id));
         return deleted;
       });
+      if (outcome.success) {
+        await purgeDeletedFiles(purgeJobId, logger);
+      }
+      return outcome;
     } catch (error) {
       logger.error("Could not delete Studio media", {
         id,

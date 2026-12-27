@@ -1,7 +1,8 @@
 /**
  * Storage purge worker.
  *
- * Purge queued thread namespaces and files named by the owner index.
+ * Purge queued thread namespaces, single files and files named by the owner
+ * index.
  * Deletes are idempotent.
  */
 
@@ -111,7 +112,13 @@ export class StoragePurgeRepository {
     return await db
       .select()
       .from(storagePurgeJobs)
-      .where(inArray(storagePurgeJobs.status, ["pending", "pendingOwnerAudit"]))
+      .where(
+        inArray(storagePurgeJobs.status, [
+          "pending",
+          "pendingOwnerAudit",
+          "pendingFiles",
+        ]),
+      )
       .orderBy(asc(storagePurgeJobs.createdAt))
       .limit(STORAGE_PURGE_JOB_BATCH);
   }
@@ -134,7 +141,7 @@ export class StoragePurgeRepository {
         .from(storagePurgeJobs)
         .where(
           and(
-            eq(storagePurgeJobs.status, "pending"),
+            inArray(storagePurgeJobs.status, ["pending", "pendingFiles"]),
             inArray(storagePurgeJobs.id, [...jobIds]),
           ),
         );
@@ -195,8 +202,10 @@ export class StoragePurgeRepository {
       deletedSincePause: 0,
       handled: new Set(),
     };
+    const fileJobs = jobs.filter((job) => job.reason === "fileDeletion");
+    const ownerJobs = jobs.filter((job) => job.reason !== "fileDeletion");
     const index = buildPurgeIndex(
-      jobs.map((job) => ({
+      ownerJobs.map((job) => ({
         jobId: job.id,
         userId: job.userId,
         leadIds: job.leadIds,
@@ -205,6 +214,16 @@ export class StoragePurgeRepository {
     );
     const adapter = getStorageAdapter();
 
+    for (const job of fileJobs) {
+      await StoragePurgeRepository.purgeNamedFiles(
+        adapter,
+        job,
+        state,
+        dryRun,
+        abortSignal,
+        logger,
+      );
+    }
     if (index.byUser.size > 0 || index.byLead.size > 0) {
       await StoragePurgeRepository.purgeIndexedFiles(
         adapter,
@@ -266,6 +285,66 @@ export class StoragePurgeRepository {
     }
 
     return result;
+  }
+
+  /**
+   * Delete the single files of a fileDeletion job. The delete goes by key, so
+   * bytes without metadata, and the owner row of a file that is already gone,
+   * are removed too.
+   */
+  private static async purgeNamedFiles(
+    adapter: StorageAdapter,
+    job: StoragePurgeJob,
+    state: ScanState,
+    dryRun: boolean,
+    abortSignal: AbortSignal | undefined,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const progress = state.progress.get(job.id);
+    if (!progress) {
+      return;
+    }
+    for (const key of job.threadIds) {
+      if (abortSignal?.aborted) {
+        return;
+      }
+      const [threadId = "", filename = ""] = key.split("/");
+      const id = filename.split(".")[0] ?? "";
+      const stored = await adapter
+        .getFileMetadata(id, threadId, { strict: true })
+        .catch((error: Error) => {
+          logger.warn("[StoragePurge] Metadata unreadable, deleting by key", {
+            jobId: job.id,
+            error: error.message,
+          });
+          return null;
+        });
+      const file: FileMetadata = {
+        id,
+        threadId,
+        filename,
+        originalFilename: filename,
+        mimeType: "application/octet-stream",
+        size: stored?.size ?? 0,
+        uploadedAt: new Date(0),
+      };
+      if (!isSafeStoredFile(file, threadId)) {
+        progress.failed++;
+        progress.lastError = "Unsafe file key";
+        logger.error("[StoragePurge] Unsafe file key", { jobId: job.id });
+        continue;
+      }
+      await StoragePurgeRepository.purgeFile(
+        adapter,
+        file,
+        job.id,
+        progress,
+        state,
+        dryRun,
+        abortSignal,
+        logger,
+      );
+    }
   }
 
   private static async purgeNamespace(
@@ -366,39 +445,61 @@ export class StoragePurgeRepository {
       if (!jobId || !progress || !isSafeStoredFile(file, namespace)) {
         continue;
       }
-      state.matched++;
-      state.matchedBytes += Number.isSafeInteger(file.size) ? file.size : 0;
-      if (dryRun) {
-        continue;
-      }
-      if (state.deletedSincePause >= STORAGE_PURGE_DELETE_CHUNK) {
-        state.deletedSincePause = 0;
-        await new Promise<void>((resolve) => {
-          setTimeout(resolve, STORAGE_PURGE_PAUSE_MS);
-        });
-      }
-      state.deletedSincePause++;
-      const deleteError = await StoragePurgeRepository.deleteFile(
+      await StoragePurgeRepository.purgeFile(
         adapter,
         file,
+        jobId,
+        progress,
+        state,
+        dryRun,
         abortSignal,
+        logger,
       );
-      if (deleteError === null) {
-        progress.filesDeleted++;
-        progress.bytesDeleted += Number.isSafeInteger(file.size)
-          ? file.size
-          : 0;
-      } else {
-        progress.failed++;
-        progress.lastError = deleteError.message;
-        logger.error("[StoragePurge] Delete failed", {
-          jobId,
-          fileId: file.id,
-          threadId: file.threadId,
-          error: deleteError.message,
-          refusalDetail: deleteError.detail,
-        });
-      }
+    }
+  }
+
+  private static async purgeFile(
+    adapter: StorageAdapter,
+    file: FileMetadata,
+    jobId: string,
+    progress: JobProgress,
+    state: ScanState,
+    dryRun: boolean,
+    abortSignal: AbortSignal | undefined,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    state.matched++;
+    state.matchedBytes += Number.isSafeInteger(file.size) ? file.size : 0;
+    if (dryRun) {
+      return;
+    }
+    if (state.deletedSincePause >= STORAGE_PURGE_DELETE_CHUNK) {
+      state.deletedSincePause = 0;
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, STORAGE_PURGE_PAUSE_MS);
+      });
+    }
+    state.deletedSincePause++;
+    const deleteError = await StoragePurgeRepository.deleteFile(
+      adapter,
+      file,
+      abortSignal,
+    );
+    if (deleteError === null) {
+      progress.filesDeleted++;
+      progress.bytesDeleted += Number.isSafeInteger(file.size)
+        ? file.size
+        : 0;
+    } else {
+      progress.failed++;
+      progress.lastError = deleteError.message;
+      logger.error("[StoragePurge] Delete failed", {
+        jobId,
+        fileId: file.id,
+        threadId: file.threadId,
+        error: deleteError.message,
+        refusalDetail: deleteError.detail,
+      });
     }
   }
 

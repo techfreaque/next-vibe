@@ -49,6 +49,11 @@ import {
 } from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import { getStorageAdapter } from "../../../../storage";
+import {
+  type DeletedFileRef,
+  purgeDeletedFiles,
+  recordFileDeletion,
+} from "../../../../storage/storage-purge/file-deletion";
 import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
 import { parseStorageFileRef } from "../../../../storage/storage-url";
 import { withAttachmentRemovalText } from "../attachment-moderation";
@@ -651,6 +656,8 @@ export class MessageRepository {
         });
       }
 
+      // Written with the message, worked after the commit.
+      let purgeJobId: string | null = null;
       const deleted = await db.transaction(async (tx) => {
         // Serialize deletes in this thread. When two messages share an upload,
         // the last deletion must see that the previous reference is gone.
@@ -719,6 +726,7 @@ export class MessageRepository {
           }
 
           const storage = getStorageAdapter();
+          const files: DeletedFileRef[] = [];
           for (const filename of filenames) {
             const fileId = filename.slice(0, filename.lastIndexOf("."));
             const file = await storage.getFileMetadata(fileId, thread.id, {
@@ -741,11 +749,9 @@ export class MessageRepository {
             if (file.messageId !== message.id && !matchesAuthor) {
               continue;
             }
-            // Keep the message reference until both permanent deletes complete
-            // so that retrying DELETE can finish an interrupted cleanup.
-            await storage.deleteFileContent(file);
-            await storage.deleteFileMetadata(file);
+            files.push({ threadId: thread.id, filename });
           }
+          purgeJobId = await recordFileDeletion(tx, files);
         }
 
         // Re-parent children so they remain reachable in the conversation tree.
@@ -779,6 +785,7 @@ export class MessageRepository {
       const [deletedMessage] = deleted;
       if (deletedMessage) {
         rememberMessageDelete(deletedMessage.id, Date.now());
+        await purgeDeletedFiles(purgeJobId, logger);
       }
       if (!deletedMessage) {
         return fail({
