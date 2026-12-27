@@ -47,7 +47,11 @@ it("reconnects after a failed credentials read and links back to the dropped soc
     hostname: "127.0.0.1",
     port: 0,
     fetch(request, peer) {
-      const { searchParams } = new URL(request.url);
+      const { pathname, searchParams } = new URL(request.url);
+      if (pathname !== "/ws") {
+        // The session check between two attempts: this session is fine.
+        return Response.json({ success: true, data: { instanceId: "peer" } });
+      }
       handshakes.push(searchParams);
       if (handshakes.length === 2) {
         return new Response("Peer restarting", { status: 503 });

@@ -589,8 +589,69 @@ class WsConnection {
         return;
       }
       this.config = fresh;
+      if (await this.stopIfSessionEnded()) {
+        return;
+      }
     }
     this.connect();
+  }
+
+  /**
+   * A refused socket upgrade looks like an unreachable peer, so a link whose
+   * session was ended on the peer (sign-out, password change, ban) retried
+   * forever without saying why. Ask over HTTP, where the answer has a reason.
+   * No answer or any other failure keeps the reconnect loop going.
+   */
+  private async stopIfSessionEnded(): Promise<boolean> {
+    const { id, remoteUrl, token, leadId } = this.config;
+    const { default: selfInstanceId } =
+      await import("../../remote-connection/self/instanceId/definition");
+    const { response, status } = await RemoteTransport.callEndpointDirect({
+      connection: { remoteUrl, token, leadId },
+      definition: selfInstanceId.GET,
+      locale: defaultLocale,
+      timeoutMs: 15_000,
+    });
+    if (this.stopped) {
+      return true;
+    }
+    if (
+      response.success ||
+      !RemoteTransport.isSessionRejected(status, response.message)
+    ) {
+      return false;
+    }
+    return this.stopForRejectedSession(
+      { id, remoteUrl, token, leadId },
+      status,
+    );
+  }
+
+  /** Mark the link as needing a new sign-in and stop; false if it has one. */
+  private async stopForRejectedSession(
+    credentials: {
+      id: string;
+      remoteUrl: string;
+      token: string;
+      leadId: string;
+    },
+    httpStatus: number,
+  ): Promise<boolean> {
+    if (!(await RemoteConnectionRepository.markSessionRejected(credentials))) {
+      return false;
+    }
+    this.logger.error(
+      "[WsConnection] Remote session rejected. Reconnect via remote-connect.",
+      {
+        instanceId: this.instanceId,
+        peer: credentials.remoteUrl,
+        httpStatus,
+      },
+    );
+    if (_connections.get(this.instanceId) === this) {
+      closeConnection(this.instanceId);
+    }
+    return true;
   }
 
   /**
@@ -879,25 +940,10 @@ class WsConnection {
       });
       if (!syncResult.success) {
         if (RemoteTransport.isSessionRejected(syncStatus, syncResult.message)) {
-          const marked = await ConnRepo.markSessionRejected({
-            id: conn.id,
-            remoteUrl,
-            token,
-            leadId,
-          });
-          if (marked) {
-            this.logger.error(
-              "[WsConnection] Remote session rejected. Reconnect via remote-connect.",
-              {
-                instanceId: this.instanceId,
-                peer: remoteUrl,
-                httpStatus: syncStatus,
-              },
-            );
-            if (_connections.get(this.instanceId) === this) {
-              closeConnection(this.instanceId);
-            }
-          }
+          await this.stopForRejectedSession(
+            { id: conn.id, remoteUrl, token, leadId },
+            syncStatus,
+          );
           return;
         }
         // The translated message is generic ("An error occurred") on a
