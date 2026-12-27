@@ -40,24 +40,38 @@ const syncCursorSchema = z.union([
 ]);
 
 /**
- * One sync exchange per connection at a time. Connect-time pull and any
- * explicit pull share this registry — a second caller skips instead of
- * running a duplicate exchange concurrently.
+ * Connect-time and explicit pulls share a lease per connection so an
+ * exchange that starts later sees the preceding exchange's cursors.
  */
-const inFlightSyncs = new Map<string, symbol>();
+const inFlightSyncs = new Map<
+  string,
+  { owner: symbol; finished: Promise<void>; finish: () => void }
+>();
 
 export function claimSyncSlot(key: string): symbol | null {
   if (inFlightSyncs.has(key)) {
     return null;
   }
   const owner = Symbol(key);
-  inFlightSyncs.set(key, owner);
+  const { promise: finished, resolve: finish } = Promise.withResolvers<void>();
+  inFlightSyncs.set(key, { owner, finished, finish });
+  return owner;
+}
+
+export async function acquireSyncSlot(key: string): Promise<symbol> {
+  let owner = claimSyncSlot(key);
+  while (owner === null) {
+    await inFlightSyncs.get(key)?.finished;
+    owner = claimSyncSlot(key);
+  }
   return owner;
 }
 
 export function releaseSyncSlot(key: string, owner: symbol): void {
-  if (inFlightSyncs.get(key) === owner) {
+  const slot = inFlightSyncs.get(key);
+  if (slot?.owner === owner) {
     inFlightSyncs.delete(key);
+    slot.finish();
   }
 }
 

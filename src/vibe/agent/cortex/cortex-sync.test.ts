@@ -17,12 +17,8 @@
  *
  * PREREQUISITES
  * ─────────────
- * Hermes-dev must be running at localhost:3002:
- *   vibe --hermes dev
- * Or skip sync tests:
- *   bun test cortex-sync --skip-sync
- *
- * The tests are gracefully skipped if hermes is not reachable (no crash).
+ * Configure the same revision on two disposable servers through
+ * VIBE_TEST_ATLAS_URL, VIBE_TEST_HERMES_URL and the fixture database URLs.
  *
  * Cache bust: these tests do NOT use fetch-cache (they are live HTTP tests).
  */
@@ -55,10 +51,10 @@ import {
   closeProdDb,
   connectToHermes,
   disconnectFromHermes,
+  hasIsolatedSyncFixture,
   HERMES_DEV_PID_FILE_PATH,
   isServerRunning,
   LOCAL_DEV_URL,
-  resolveProdAdminToken,
   resolveProdUserId,
   triggerHermesPull,
   unregisterDevFromHermes,
@@ -70,7 +66,7 @@ import { documentsSyncProvider } from "./sync-provider";
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const SYNC_TIMEOUT = 60_000;
-const HERMES_SKIP_REASON = "hermes-dev not reachable at localhost:3002";
+const HERMES_SKIP_REASON = "the disposable sync peer is not reachable";
 
 // Note: test paths use "/documents/sync-test-" prefix for isolation and cleanup
 
@@ -101,7 +97,10 @@ async function pollUntil<T>(
 
 /** Check if hermes is reachable - used to conditionally skip live sync tests */
 async function isHermesReachable(): Promise<boolean> {
-  return isServerRunning(LOCAL_DEV_URL, HERMES_DEV_PID_FILE_PATH);
+  return (
+    hasIsolatedSyncFixture() &&
+    (await isServerRunning(LOCAL_DEV_URL, HERMES_DEV_PID_FILE_PATH))
+  );
 }
 
 /**
@@ -870,7 +869,6 @@ describe("Sync: skills provider serialize/deserialize (in-process)", () => {
 describe("Sync: cross-instance documents sync (live hermes)", () => {
   let devUser: JwtPrivatePayloadType;
   let hermesReachable = false;
-  let prodAdminToken = "";
   let prodUserId = "";
   const { db: prodDb, pool: prodPool } = getProdDb();
 
@@ -887,7 +885,7 @@ Unique marker: sync-live-test-${Date.now().toString(36)}`;
     if (!hermesReachable) {
       expect(
         false,
-        `[sync-test] ${HERMES_SKIP_REASON} — run: vibe --hermes dev`,
+        `[sync-test] ${HERMES_SKIP_REASON}`,
       ).toBe(true);
       return;
     }
@@ -895,11 +893,11 @@ Unique marker: sync-live-test-${Date.now().toString(36)}`;
     devUser = await resolveTestAdminUser();
 
     try {
-      prodAdminToken = await resolveProdAdminToken();
       prodUserId = await resolveProdUserId();
 
-      // Establish atlas → hermes connection
-      await connectToHermes(devUser);
+      await connectToHermes(devUser, LOCAL_DEV_URL, {
+        syncScope: { documents: true },
+      });
     } catch (err) {
       expect(false, `[sync-test] Setup failed: ${String(err)}`).toBe(true);
       return;
@@ -982,7 +980,7 @@ Unique marker: sync-live-test-${Date.now().toString(36)}`;
       // Step 2: Trigger hermes to pull from atlas (behind-NAT mode)
       // hermes-dev (port 3002) contacts atlas (port 3000), receives hash diff,
       // gets the new syncId in the documents payload.
-      await triggerHermesPull(prodAdminToken);
+      await triggerHermesPull();
 
       // Step 3: Poll hermes DB until the node appears (up to 15s)
       const hermesNode = await pollUntil(
@@ -1014,7 +1012,7 @@ Unique marker: sync-live-test-${Date.now().toString(36)}`;
       // The cursors should match → zero payload bytes transferred
       const cursorsBefore = await collectCursors(devUser.id);
 
-      await triggerHermesPull(prodAdminToken);
+      await triggerHermesPull();
 
       const cursorsAfter = await collectCursors(devUser.id);
 
@@ -1052,7 +1050,7 @@ Unique marker: sync-live-test-${Date.now().toString(36)}`;
         );
 
       // Trigger hermes pull
-      await triggerHermesPull(prodAdminToken);
+      await triggerHermesPull();
 
       // Poll hermes DB until the updated content appears
       const hermesContent = await pollUntil(
@@ -1095,16 +1093,17 @@ Unique marker: sync-live-test-${Date.now().toString(36)}`;
         );
 
       // Trigger hermes pull — tombstone now included in serialized payload
-      await triggerHermesPull(prodAdminToken);
+      await triggerHermesPull();
 
-      // Hermes must apply tombstone: no active (non-deleted) row for this syncId
+      // Confirm the same node is a tombstone on the receiver, even if an
+      // earlier case failed to deliver the live node.
       await pollUntil(
-        "SL4: tombstone must propagate to hermes (no active row)",
+        "SL4: tombstone must propagate to hermes",
         async () => {
-          const r = await prodDb.execute<{ path: string }>(
-            sql`SELECT path FROM cortex_nodes WHERE user_id = ${prodUserId} AND sync_id = ${TEST_SYNC_ID} AND (is_deleted IS NULL OR is_deleted = false) LIMIT 1`,
+          const r = await prodDb.execute<{ is_deleted: boolean; content: string | null }>(
+            sql`SELECT is_deleted, content FROM cortex_nodes WHERE user_id = ${prodUserId} AND sync_id = ${TEST_SYNC_ID} LIMIT 1`,
           );
-          return r.rows.length === 0;
+          return r.rows[0]?.is_deleted === true && r.rows[0].content === null;
         },
       );
 
@@ -1135,11 +1134,10 @@ describe("Sync: behind-NAT pull (dev pulls from hermes)", () => {
   let hermesReachable = false;
   let connectedToHermes = false;
   let prodUserId = "";
-  let prodAdminToken = "";
   const { db: prodDb, pool: prodPool } = getProdDb();
 
   const HERMES_SYNC_ID = randomUUID();
-  const HERMES_TEST_PATH = `/documents/sync-test-hermes-origin/hermes-doc.md`;
+  const HERMES_TEST_PATH = `/documents/sync-test-hermes-origin/${HERMES_SYNC_ID}.md`;
   const HERMES_CONTENT = `# Written on Hermes\n\nUnique marker: ${HERMES_SYNC_ID}`;
 
   beforeAll(async () => {
@@ -1147,7 +1145,7 @@ describe("Sync: behind-NAT pull (dev pulls from hermes)", () => {
     if (!hermesReachable) {
       expect(
         false,
-        `[sync-test/BN] ${HERMES_SKIP_REASON} — run: vibe --hermes dev`,
+        `[sync-test/BN] ${HERMES_SKIP_REASON}`,
       ).toBe(true);
       return;
     }
@@ -1156,9 +1154,10 @@ describe("Sync: behind-NAT pull (dev pulls from hermes)", () => {
 
     try {
       prodUserId = await resolveProdUserId();
-      await connectToHermes(devUser);
+      await connectToHermes(devUser, LOCAL_DEV_URL, {
+        syncScope: { documents: true },
+      });
       connectedToHermes = true;
-      prodAdminToken = await resolveProdAdminToken();
     } catch (err) {
       expect(
         false,
@@ -1244,7 +1243,7 @@ describe("Sync: behind-NAT pull (dev pulls from hermes)", () => {
       ).toBe(1);
 
       // Step 2: Trigger hermes to reconnect — fires pullOnConnect which syncs to atlas
-      await triggerHermesPull(prodAdminToken);
+      await triggerHermesPull();
 
       // Step 3: Poll dev DB until the node appears (up to 15s)
       const devNode = await pollUntil(
@@ -1282,43 +1281,16 @@ describe("Sync: behind-NAT pull (dev pulls from hermes)", () => {
         return;
       }
 
-      // Capture the lastSyncedAt of the hermes connection row before the second pull
-      const [connectionBefore] = await db
-        .select({
-          lastSyncedAt: remoteConnectionSchema.remoteConnections.lastSyncedAt,
-        })
-        .from(remoteConnectionSchema.remoteConnections)
-        .where(eq(remoteConnectionSchema.remoteConnections.userId, devUser.id))
-        .limit(1);
-
-      // Second pull - same content, hermes hash unchanged → no duplicate
-      await triggerHermesPull(prodAdminToken);
-
-      // Poll until lastSyncedAt advances (confirms the pull round-trip completed)
-      await pollUntil(
-        "BN2: lastSyncedAt must advance after second pull",
-        async () => {
-          const [conn] = await db
-            .select({
-              lastSyncedAt:
-                remoteConnectionSchema.remoteConnections.lastSyncedAt,
-            })
-            .from(remoteConnectionSchema.remoteConnections)
-            .where(
-              eq(remoteConnectionSchema.remoteConnections.userId, devUser.id),
-            )
-            .limit(1);
-          if (!conn?.lastSyncedAt) {
-            return false;
-          }
-          const beforeTs = connectionBefore?.lastSyncedAt?.getTime() ?? 0;
-          return conn.lastSyncedAt.getTime() > beforeTs;
-        },
-      );
+      // The helper waits for the initiating peer's completed exchange.
+      await triggerHermesPull();
 
       // Node should still exist exactly once on dev
       const devNodes = await db
-        .select({ path: cortexNodes.path })
+        .select({
+          content: cortexNodes.content,
+          isDeleted: cortexNodes.isDeleted,
+          syncId: cortexNodes.syncId,
+        })
         .from(cortexNodes)
         .where(
           and(
@@ -1327,9 +1299,11 @@ describe("Sync: behind-NAT pull (dev pulls from hermes)", () => {
           ),
         );
       expect(
-        devNodes.length,
-        "BN2: node must appear exactly once after double pull",
-      ).toBe(1);
+        devNodes,
+        "BN2: the second pull must keep one live node with the same content",
+      ).toEqual([
+        { content: HERMES_CONTENT, isDeleted: false, syncId: HERMES_SYNC_ID },
+      ]);
     },
     SYNC_TIMEOUT,
   );
@@ -1360,39 +1334,28 @@ describe("Sync: behind-NAT pull (dev pulls from hermes)", () => {
       ).toBe(true);
 
       // Trigger atlas to pull from hermes — tombstone must arrive and be applied
-      await triggerHermesPull(prodAdminToken);
+      await triggerHermesPull();
 
-      // Poll dev DB until the node is gone (deleted from atlas)
+      // The store keeps the deleted row as a tombstone with no content.
       await pollUntil(
-        "BN3: tombstone must propagate — node must be gone from atlas after pull",
+        "BN3: tombstone must propagate to atlas",
         async () => {
-          const devNodes = await db
-            .select({ path: cortexNodes.path })
+          const [node] = await db
+            .select({
+              isDeleted: cortexNodes.isDeleted,
+              content: cortexNodes.content,
+            })
             .from(cortexNodes)
             .where(
               and(
                 eq(cortexNodes.userId, devUser.id),
                 eq(cortexNodes.path, HERMES_TEST_PATH),
+                eq(cortexNodes.syncId, HERMES_SYNC_ID),
               ),
             );
-          return devNodes.length === 0;
+          return node?.isDeleted === true && node.content === null;
         },
       );
-
-      // Final assertion: dev has no matching row
-      const devNodes = await db
-        .select({ path: cortexNodes.path })
-        .from(cortexNodes)
-        .where(
-          and(
-            eq(cortexNodes.userId, devUser.id),
-            eq(cortexNodes.path, HERMES_TEST_PATH),
-          ),
-        );
-      expect(
-        devNodes.length,
-        "BN3: node deleted on hermes must be gone from atlas after pull",
-      ).toBe(0);
     },
     SYNC_TIMEOUT,
   );

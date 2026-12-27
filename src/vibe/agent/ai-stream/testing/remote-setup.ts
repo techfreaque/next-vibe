@@ -59,10 +59,38 @@ export const SELF_INSTANCE_ID = "atlas";
 export const ATLAS_INSTANCE_ID = "atlas";
 
 /** Dev server URL (vibe dev proxy) */
-export const ATLAS_URL = "http://localhost:3000";
+export const ATLAS_URL =
+  process.env["VIBE_TEST_ATLAS_URL"] ?? "http://localhost:3000";
 
 /** Hermes-dev server URL (vibe --hermes dev) */
-export const LOCAL_DEV_URL = "http://localhost:3002";
+export const LOCAL_DEV_URL =
+  process.env["VIBE_TEST_HERMES_URL"] ?? "http://localhost:3002";
+
+/** Some sync suites delete connections and records from both instances. */
+export function hasIsolatedSyncFixture(): boolean {
+  const atlasUrl = process.env["VIBE_TEST_ATLAS_URL"];
+  const hermesUrl = process.env["VIBE_TEST_HERMES_URL"];
+  if (!atlasUrl && !hermesUrl) {
+    return false;
+  }
+  assertTestTarget(atlasUrl ?? "", "VIBE_TEST_ATLAS_URL", true);
+  assertTestTarget(hermesUrl ?? "", "VIBE_TEST_HERMES_URL", true);
+  const atlasPort = new URL(ATLAS_URL).port;
+  const hermesPort = new URL(LOCAL_DEV_URL).port;
+  expect(
+    [atlasPort, hermesPort].every(
+      (port) => port !== "" && port !== "3000" && port !== "3002",
+    ),
+  ).toBe(true);
+  expect(atlasPort).not.toBe(hermesPort);
+  const database = process.env["DATABASE_URL"];
+  const peerDatabase = process.env["HERMES_DATABASE_URL"];
+  assertTestDatabase(database, "DATABASE_URL");
+  assertTestDatabase(peerDatabase, "HERMES_DATABASE_URL");
+  expect(URL.parse(database ?? "")?.pathname).toBe("/vibe_test");
+  expect(URL.parse(peerDatabase ?? "")?.pathname).toBe("/vibe_test_peer");
+  return true;
+}
 
 /** PID file for vibe --hermes dev (hermes local dev) */
 export const HERMES_DEV_PID_FILE_PATH = ".tmp/.hermes-dev.pid";

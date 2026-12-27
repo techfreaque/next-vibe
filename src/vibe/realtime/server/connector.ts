@@ -756,27 +756,21 @@ class WsConnection {
     token: string,
     leadId: string,
   ): Promise<void> {
-    // One exchange per connection at a time — a concurrent pull (e.g. an
-    // explicit trigger during connect) skips instead of duplicating the work.
-    const { claimSyncSlot, releaseSyncSlot } =
+    const { acquireSyncSlot, releaseSyncSlot } =
       await import("../../remote-connection/sync/repository");
     if (this.stopped || (await isAccountSuspended(this.config.userId))) {
       return;
     }
     const syncSlotKey = `${this.config.userId}:${this.instanceId}`;
-    const syncSlot = claimSyncSlot(syncSlotKey);
-    if (syncSlot === null) {
-      this.logger.warn(
-        "[WsConnection] pull-on-connect skipped - sync already in flight",
-        {
-          instanceId: this.instanceId,
-        },
-      );
-      return;
-    }
+    // The active exchange may have snapshotted its data before this pull
+    // was requested. Wait for its cursor update and read the new delta.
+    const syncSlot = await acquireSyncSlot(syncSlotKey);
     const releasePullSlot = (): void => releaseSyncSlot(syncSlotKey, syncSlot);
     this.releasePullSlot = releasePullSlot;
     try {
+      if (this.stopped) {
+        return;
+      }
       const { applySyncPayloads, buildSyncPayloads } =
         await import("../../remote-connection/sync/provider");
       const { endpoints: syncEndpoints } =
