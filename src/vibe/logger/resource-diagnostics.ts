@@ -911,6 +911,7 @@ export function chunkLoadDiagnostics(
   message: string | undefined,
   onUniqueEntry?: (entry: PerformanceResourceTiming) => void,
   failedAtMonotonic?: number,
+  onChunkDeployment?: (deploymentId: string) => void,
 ): Partial<ResourceTimingEvidence> & {
   chunkId?: string | null;
   chunkUrl?: string | null;
@@ -929,6 +930,16 @@ export function chunkLoadDiagnostics(
   }
   const rawUrl = match?.[3] ?? moduleUrl;
   const chunkUrl = describeUrl(rawUrl);
+  if (onChunkDeployment && rawUrl && isApplicationBundlePath(chunkUrl)) {
+    const parsedUrl = parseUrl(rawUrl, getCurrentUrl());
+    const deploymentId =
+      parsedUrl?.origin === getCurrentOrigin()
+        ? parsedUrl.searchParams.get("dpl")
+        : null;
+    if (deploymentId && /^[a-f0-9]{40}$/.test(deploymentId)) {
+      onChunkDeployment(deploymentId);
+    }
+  }
   const settledAt =
     failedAtMonotonic ??
     (typeof performance === "undefined" ? undefined : performance.now());

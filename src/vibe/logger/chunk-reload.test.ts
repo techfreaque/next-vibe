@@ -1625,11 +1625,12 @@ describe("handleChunkLoadFailure", () => {
   );
 
   it.each([
-    [2_048, "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-probed-chunk"],
-    [0, "error", "[chunk] Load failed, page started on a later navigation", "later-navigation"],
+    [2_048, "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-probed-chunk", null],
+    [0, "error", "[chunk] Load failed, page started on a later navigation", "later-navigation", null],
+    [2_048, "info", OperationalOutcome.CHUNK_LATER_NAVIGATION, "navigation-after-reload-probed-chunk", "a".repeat(40)],
   ] as const)(
     "probes a lazy chunk the recovered navigate document never asked for (prod lh2PROmsHqwLNwuQ, body %d bytes)",
-    async (bodyBytes, level, message, recoveryEvidence) => {
+    async (bodyBytes, level, message, recoveryEvidence, deploymentId) => {
       const calls: LoggedCall[] = [];
       const logger = createCapturingLogger(calls);
       const original = Object.getOwnPropertyDescriptor(
@@ -1637,8 +1638,11 @@ describe("handleChunkLoadFailure", () => {
         "PerformanceResourceTiming",
       );
       const chunkPath = "/_next/static/chunks/4521-abc.js";
+      const probePath = deploymentId
+        ? `${chunkPath}?dpl=${deploymentId}`
+        : chunkPath;
       class Sample extends StubResourceTiming {
-        override readonly name = `https://unbottled.ai${chunkPath}`;
+        override readonly name = `https://unbottled.ai${probePath}`;
         override readonly initiatorType = "link";
         override readonly responseStatus = 200;
         override readonly startTime = 200;
@@ -1700,8 +1704,15 @@ describe("handleChunkLoadFailure", () => {
       );
       const monotonic = spyOn(performance, "now").mockReturnValue(180_000);
       try {
+        const error = chunkError();
+        if (deploymentId) {
+          error.message = error.message.replace(
+            chunkPath,
+            `${probePath}&unrelated=omitted`,
+          );
+        }
         expect(
-          handleChunkLoadFailure(logger, { source: "mutation-executor", error: chunkError() }),
+          handleChunkLoadFailure(logger, { source: "mutation-executor", error }),
         ).toBe(true);
         await waitForReload();
         expect(reloads).toBe(1);
@@ -1710,7 +1721,7 @@ describe("handleChunkLoadFailure", () => {
         clock.mockReturnValue(Math.floor(performance.timeOrigin) + 3_000);
         observeChunkReloadOutcome(logger);
         await waitForReload();
-        expect(probes).toEqual([{ rel: "prefetch", href: chunkPath }]);
+        expect(probes).toEqual([{ rel: "prefetch", href: probePath }]);
         expect(calls).toMatchObject([
           {
             level,
@@ -1718,7 +1729,7 @@ describe("handleChunkLoadFailure", () => {
             context: {
               chunkId: "4521",
               observedNavigationType: "navigate",
-              retriedAssetMatch: "exact",
+              retriedAssetMatch: deploymentId ? "public-asset-path" : "exact",
               recoveryEvidence,
               lazyChunkProbe: "load",
               lazyChunkProbeMs: expect.any(Number),

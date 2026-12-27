@@ -352,6 +352,7 @@ interface ChunkReloadRecord {
   buildId: string | null;
   chunkId: string | null;
   chunkUrl: string | null;
+  chunkDeploymentId?: string;
   failKind: string | null;
   responseStatus: number | null;
   edgeRequestId: string | null;
@@ -498,6 +499,11 @@ function readRecord(logger: EndpointLogger): ChunkReloadRecord | null {
             buildId: z.string().nullable().optional(),
             chunkId: z.string().nullable().optional(),
             chunkUrl: z.string().nullable().optional(),
+            chunkDeploymentId: z
+              .string()
+              .regex(/^[a-f0-9]{40}$/)
+              .optional()
+              .catch(undefined),
             failKind: z.string().nullable().optional(),
             responseStatus: z.number().nullable().optional(),
             edgeRequestId: z.string().nullable().optional(),
@@ -524,6 +530,7 @@ function readRecord(logger: EndpointLogger): ChunkReloadRecord | null {
             buildId: undefined,
             chunkId: undefined,
             chunkUrl: undefined,
+            chunkDeploymentId: undefined,
             failKind: undefined,
             responseStatus: undefined,
             edgeRequestId: undefined,
@@ -550,6 +557,7 @@ function readRecord(logger: EndpointLogger): ChunkReloadRecord | null {
       buildId: typeof parsed.buildId === "string" ? parsed.buildId : null,
       chunkId: typeof parsed.chunkId === "string" ? parsed.chunkId : null,
       chunkUrl: typeof parsed.chunkUrl === "string" ? parsed.chunkUrl : null,
+      chunkDeploymentId: parsed.chunkDeploymentId,
       failKind: typeof parsed.failKind === "string" ? parsed.failKind : null,
       responseStatus:
         typeof parsed.responseStatus === "number"
@@ -993,8 +1001,13 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
     let lazyChunkProbeMs: number | null = null;
     if (probedLazyChunk && previous.chunkUrl !== null) {
       const probeStartedAt = Date.now();
+      // The logged path strips query parameters. The edge needs the original
+      // deployment ID to look up this chunk in that release's staged assets.
+      const probeUrl = previous.chunkDeploymentId
+        ? `${previous.chunkUrl}?dpl=${previous.chunkDeploymentId}`
+        : previous.chunkUrl;
       lazyChunkProbe = await prefetchAsset(
-        previous.chunkUrl,
+        probeUrl,
         "script",
         LAZY_CHUNK_PROBE_LIMIT_MS,
       );
@@ -1213,7 +1226,10 @@ export function handleChunkLoadFailure(
     context?: Record<string, LoggerMetadata>;
   },
 ): boolean {
-  const transfer: { failedEntry: PerformanceResourceTiming | null } = {
+  const transfer: {
+    failedEntry: PerformanceResourceTiming | null;
+    chunkDeploymentId?: string;
+  } = {
     failedEntry: null,
   };
   const failedAtMonotonic =
@@ -1224,6 +1240,9 @@ export function handleChunkLoadFailure(
       transfer.failedEntry = entry;
     },
     failedAtMonotonic,
+    (deploymentId) => {
+      transfer.chunkDeploymentId = deploymentId;
+    },
   );
   const failedBrowserEntry =
     isApplicationBundlePath(diagnostics.chunkUrl ?? null) &&
@@ -1594,6 +1613,7 @@ export function handleChunkLoadFailure(
     buildId,
     chunkId: diagnostics.chunkId ?? null,
     chunkUrl: diagnostics.chunkUrl ?? null,
+    chunkDeploymentId: transfer.chunkDeploymentId,
     failKind: diagnostics.chunkFailKind ?? null,
     responseStatus: diagnostics.responseStatus ?? null,
     edgeRequestId: diagnostics.edgeRequestId ?? null,
