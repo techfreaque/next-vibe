@@ -16,6 +16,7 @@ import ssl
 import sys
 from email.message import EmailMessage
 from email.utils import formatdate, make_msgid
+from html import escape
 
 SECRETS = "/etc/ha-failover/secrets.env"
 # Standalone host counterpart to the app CLI enum. The app guard checks parity.
@@ -460,6 +461,71 @@ EVENT_COPY = {
 }
 
 
+RECOVERY_EVENTS = {
+    "reachable", "replication-ok", "ssh-ok", "wg-ok", "app-ok",
+    "connections-ok", "edge-ok", "backup-ok", "test", "daily",
+}
+ACTION_COPY = (
+    (
+        "Review the diagnostics and check the affected service.",
+        "Prüfe die Diagnosedaten und den betroffenen Dienst.",
+        "Sprawdź dane diagnostyczne i działanie usługi.",
+        "Revisa el diagnóstico y comprueba el servicio afectado.",
+        "Consultez le diagnostic et vérifiez le service concerné.",
+        "Controlla la diagnostica e il servizio interessato.",
+        "Skontrolujte diagnostiku a dotknutú službu.",
+        "जाँच का ब्योरा देखें और प्रभावित सेवा की स्थिति जाँचें।",
+        "Baca hasil diagnosis dan periksa layanan yang terdampak.",
+        "Confira o diagnóstico e verifique o serviço afetado.",
+    ),
+    (
+        "No action needed.",
+        "Kein Handlungsbedarf.",
+        "Nie trzeba nic robić.",
+        "No hace falta intervenir.",
+        "Aucune intervention requise.",
+        "Non serve intervenire.",
+        "Netreba zasahovať.",
+        "कुछ करने की ज़रूरत नहीं है।",
+        "Tidak perlu tindakan.",
+        "Nenhuma ação necessária.",
+    ),
+)
+
+
+def render_operator_html(body, locale):
+    """Render a host notice without application services or third-party packages."""
+    language = escape(locale.partition("-")[0], quote=True)
+    paragraphs = [part.strip() for part in body.strip().split("\n\n") if part.strip()]
+    headline = escape(paragraphs[0]) if paragraphs else ""
+    rows = "".join(
+        '<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0">'
+        + escape(part)
+        + "</p>"
+        for part in paragraphs[1:]
+    )
+    return (
+        f'<!doctype html><html lang="{language}"><head><meta charset="utf-8">'
+        '<meta name="color-scheme" content="light dark">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<style>@media(prefers-color-scheme:dark){'
+        '.surface{background:#111827!important;color:#eef4fb!important}'
+        '.card{background:#1c283b!important}}</style></head>'
+        '<body class="surface" style="background:#f1f5f9;color:#16233a;'
+        'font:15px/1.5 system-ui,sans-serif;margin:0;padding:24px 12px">'
+        '<main class="card" style="max-width:600px;margin:auto;background:#fff;'
+        'border-radius:12px;padding:24px 18px">'
+        f'<h1 style="font-size:25px;line-height:1.25;margin:0">{headline}</h1>'
+        f'{rows}</main></body></html>'
+    )
+
+
+def set_operator_content(message, body, locale):
+    message.set_content(body, cte="quoted-printable")
+    message.add_alternative(render_operator_html(body, locale), subtype="html")
+    message["Content-Language"] = locale.partition("-")[0]
+
+
 def get_internal_mail_locale(env):
     locale = os.environ.get("VIBE_CLI_LOCALE", env.get("VIBE_CLI_LOCALE", "en-GLOBAL"))
     language, _, country = locale.partition("-")
@@ -472,7 +538,7 @@ def render_event(event, diagnostics, locale, drill=False, marker=None):
     index = LANGUAGES.index(locale.partition("-")[0])
     title = EVENT_COPY[event][index]
     marker = marker or ("[unbottled HA DRILL]" if drill else "[unbottled HA]")
-    body = title
+    body = f"{title}\n\n{ACTION_COPY[event in RECOVERY_EVENTS][index]}"
     if diagnostics.strip():
         body += f"\n\n{EVENT_COPY['details'][index]}:\n{diagnostics.rstrip()}"
     return f"{marker} {title}", body
@@ -511,8 +577,7 @@ def main():
     if mode == "--render":
         msg = EmailMessage()
         msg["Subject"] = subject
-        msg["Content-Language"] = locale.partition("-")[0]
-        msg.set_content(body, cte="quoted-printable")
+        set_operator_content(msg, body, locale)
         sys.stdout.buffer.write(msg.as_bytes())
         return 0
     host = env.get("HA_MAIL_HOST")
@@ -527,10 +592,9 @@ def main():
     msg["From"] = f"unbottled HA ({socket.gethostname()}) <{sender}>"
     msg["To"] = ", ".join(to)
     msg["Subject"] = subject
-    msg["Content-Language"] = locale.partition("-")[0]
     msg["Date"] = formatdate(localtime=False)
     msg["Message-ID"] = make_msgid(domain=sender.rsplit("@", 1)[-1])
-    msg.set_content(body)
+    set_operator_content(msg, body, locale)
     try:
         with smtplib.SMTP_SSL(host, 465, context=ssl.create_default_context(), timeout=30) as s:
             s.login(user, password)

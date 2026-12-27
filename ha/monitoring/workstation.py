@@ -52,6 +52,8 @@ def failure(cfg, unit):
             cfg["mailer"],
             f"{subject} · {unit}",
             temp.name,
+            "--content-language",
+            locale,
         ]
         for address in cfg["recipients"]:
             command.extend(["--to", address])
