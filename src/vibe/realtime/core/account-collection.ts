@@ -7,3 +7,18 @@ export function accountCollectionChannel(
 ): string {
   return `user/${accountId}/ws-account-collection/${encodeURIComponent(collection)}`;
 }
+
+/** Global snapshots must have an explicit audience at the hub. */
+export const SharedCollection = {
+  SKILLS: "skills",
+  SKILL_MODERATION: "skill-moderation",
+} as const;
+
+export type SharedCollectionValue =
+  (typeof SharedCollection)[keyof typeof SharedCollection];
+
+export function sharedCollectionChannel(
+  collection: SharedCollectionValue,
+): string {
+  return `ws-collection/${collection}`;
+}

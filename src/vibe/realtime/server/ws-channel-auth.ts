@@ -38,6 +38,10 @@ import {
   FRAME_SOCKET_PARAM,
   withFrameIdentity,
 } from "../../platforms/vibe-frame/frame-identity";
+import {
+  SharedCollection,
+  sharedCollectionChannel,
+} from "../core/account-collection";
 import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import type { WsChannelDescriptor } from "../core/types";
 import type { WsChannelEntry } from "./ws-channel-registry";
@@ -890,6 +894,15 @@ async function authorizeChannelAccess(
   requestId?: string,
 ): Promise<WsChannelAccess> {
   const userId = user.isPublic ? user.leadId : user.id;
+
+  if (channel === sharedCollectionChannel(SharedCollection.SKILLS)) {
+    return { allowed: true };
+  }
+  if (channel === sharedCollectionChannel(SharedCollection.SKILL_MODERATION)) {
+    return !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+      ? { allowed: true }
+      : { allowed: false, reason: "resource-denied" };
+  }
 
   const userChannel = channel.startsWith("user/");
   let legacyDescriptor: WsChannelDescriptor | undefined;

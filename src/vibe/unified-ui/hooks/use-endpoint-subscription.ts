@@ -73,6 +73,8 @@ import { createWsTicketProvider } from "../../realtime/client/ws-ticket-provider
 import {
   ACCOUNT_COLLECTION_CHANGED,
   accountCollectionChannel,
+  sharedCollectionChannel,
+  type SharedCollectionValue,
 } from "../../realtime/core/account-collection";
 import {
   buildUserWsChannel,
@@ -313,6 +315,7 @@ export function useEndpointSubscription(
   readEnabled = true,
   subscriptionSource: EndpointSubscriptionSource = "endpoint-hook",
   accountCollection?: string,
+  sharedCollection?: SharedCollectionValue,
 ): void {
   // Use a ref so onEvent always reads the latest requestData without causing
   // re-subscription on every render (requestData object identity may change).
@@ -385,11 +388,20 @@ export function useEndpointSubscription(
   useEffect((): (() => void) | undefined => {
     const parsedEvents = runtimeEventsMapSchema.safeParse(endpoint?.events);
     const streamEvents = enabled && parsedEvents.success;
-    const collectionChannel =
-      accountCollection && userId && !isGuest
-        ? accountCollectionChannel(userId, accountCollection)
-        : undefined;
-    if ((!streamEvents && !collectionChannel) || isLeadlessGuest || !endpoint) {
+    const collectionChannels: string[] = [];
+    if (accountCollection && userId && !isGuest) {
+      collectionChannels.push(
+        accountCollectionChannel(userId, accountCollection),
+      );
+    }
+    if (sharedCollection) {
+      collectionChannels.push(sharedCollectionChannel(sharedCollection));
+    }
+    if (
+      (!streamEvents && collectionChannels.length === 0) ||
+      isLeadlessGuest ||
+      !endpoint
+    ) {
       return undefined;
     }
     const endpointEvents = parsedEvents.data ?? {};
@@ -905,7 +917,10 @@ export function useEndpointSubscription(
               );
             }
           });
-    if (collectionChannel && canReadServerSnapshot()) {
+    for (const collectionChannel of collectionChannels) {
+      if (!canReadServerSnapshot()) {
+        break;
+      }
       // An already-open channel won't send another first acknowledgment for a
       // newly mounted filter/count. Its snapshot could predate the last signal.
       const channelAlreadyOpen = hasChannelListener(collectionChannel);
@@ -918,7 +933,7 @@ export function useEndpointSubscription(
           locale,
           logger,
           undefined,
-          false,
+          isGuest,
           resumeFrom.get(collectionChannel),
           canReadServerSnapshot,
           dataReadTime,
@@ -962,7 +977,7 @@ export function useEndpointSubscription(
           for (const channel of [
             pathChannelLive ? pathChannel : undefined,
             userChannel,
-            collectionChannel,
+            ...collectionChannels,
           ]) {
             const cursor = channel ? getChannelCursor(channel) : null;
             if (channel && cursor !== null) {
@@ -1004,5 +1019,6 @@ export function useEndpointSubscription(
     locale,
     subscriptionSource,
     accountCollection,
+    sharedCollection,
   ]);
 }

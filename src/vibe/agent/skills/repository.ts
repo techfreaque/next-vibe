@@ -88,8 +88,8 @@ import type {
   SkillUpdateRequestOutput,
   SkillUpdateResponseOutput,
 } from "./[id]/definition";
-import { scopedTranslation as skillDetailTranslation } from "./[id]/i18n";
 import skillIdDefinitions from "./[id]/definition";
+import { scopedTranslation as skillDetailTranslation } from "./[id]/i18n";
 import { DEFAULT_SKILLS, type Skill, type SkillVariant } from "./config";
 import {
   LEGACY_NO_SKILL_SLUG,
@@ -127,11 +127,12 @@ import { chatFavorites } from "./favorites/db";
 import { hasGuardrails, refuseLoosenedGuardrails } from "./guardrail-changes";
 import type { SkillsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
+import { publishSkillListChange } from "./list-invalidation";
 import { skillsListForPageBuild } from "./list-response-compat";
-import { storedTools } from "./stored-tools";
 import { getStoredSkillMediaDefaults } from "./media-defaults";
 import { pickSkillVariant } from "./pick-variant";
 import { SkillsRepositoryClient } from "./repository-client";
+import { storedTools } from "./stored-tools";
 
 function hasDuplicateSkillVariantIds(
   variants: readonly SkillVariantData[] | undefined,
@@ -141,6 +142,11 @@ function hasDuplicateSkillVariantIds(
     new Set(variants.map(({ id }) => id)).size !== variants.length
   );
 }
+
+const listedCommunitySkill = and(
+  eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
+  sql`${customSkills.status} IS DISTINCT FROM ${SkillStatus.UNLISTED}`,
+);
 
 /**
  * Skills Repository - Static class pattern
@@ -500,16 +506,10 @@ export class SkillsRepository {
             source === SkillSourceFilter.MY
               ? eq(customSkills.userId, userId)
               : source === SkillSourceFilter.COMMUNITY
-                ? and(
-                    eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-                    ne(customSkills.userId, userId),
-                  )
+                ? and(listedCommunitySkill, ne(customSkills.userId, userId))
                 : or(
                     eq(customSkills.userId, userId),
-                    and(
-                      eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-                      ne(customSkills.userId, userId),
-                    ),
+                    and(listedCommunitySkill, ne(customSkills.userId, userId)),
                   );
 
           const customSkillsList = await db
@@ -716,7 +716,7 @@ export class SkillsRepository {
             trustLevel: customSkills.trustLevel,
           })
           .from(customSkills)
-          .where(eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC));
+          .where(listedCommunitySkill);
 
         for (const char of publicSkills) {
           const externalId = char.slug || char.id;
@@ -1698,6 +1698,23 @@ export class SkillsRepository {
 
       // When relaying, upsert so a stale same-slug row is refreshed rather than
       // throwing a unique-constraint violation.
+      const [previous] = forcedSlug
+        ? await db
+            .select({
+              userId: customSkills.userId,
+              ownershipType: customSkills.ownershipType,
+              status: customSkills.status,
+              reportCount: customSkills.reportCount,
+            })
+            .from(customSkills)
+            .where(
+              and(
+                eq(customSkills.slug, forcedSlug),
+                eq(customSkills.userId, userId),
+              ),
+            )
+            .limit(1)
+        : [];
       const insert = db.insert(customSkills).values(insertValues);
       const [skill] = forcedSlug
         ? await insert
@@ -1758,6 +1775,8 @@ export class SkillsRepository {
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
+
+      publishSkillListChange(skill, logger, previous);
 
       // Search finds the skill by its text
       if (skill) {
@@ -1934,6 +1953,7 @@ export class SkillsRepository {
         // `skill-created` event (full create config + id) so all tabs/instances
         // add it and peers re-create it.
         if (derivedSkill) {
+          publishSkillListChange(derivedSkill, logger);
           createEndpointEmitter(
             createSkillDefinitions.POST,
             logger,
@@ -2072,6 +2092,8 @@ export class SkillsRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+
+      publishSkillListChange(updated, logger, existingSkill);
 
       // Search finds the skill by its text
       trackPendingDbWork(
@@ -2216,6 +2238,7 @@ export class SkillsRepository {
       }
 
       const deleted = result[0];
+      publishSkillListChange(deleted, logger);
 
       // This op owns its `skill-deleted` event (side-effect; the skill id rides on
       // urlPathParams). Locally its client onEvent removes the skill from the list;
@@ -2431,7 +2454,7 @@ export class SkillsRepository {
             ne(customSkills.ownershipType, SkillOwnershipType.SYSTEM),
           ),
         )
-        .returning({ id: customSkills.id });
+        .returning();
       if (deleted.length === 0) {
         logger.warn("Relayed skill delete ignored: not owned by user", {
           userId: user.id,
@@ -2439,6 +2462,7 @@ export class SkillsRepository {
         });
         return;
       }
+      publishSkillListChange(deleted[0], logger);
     } catch (err) {
       logger.error("applyRemoteSkillDeleteById failed", parseError(err), {
         skillId,
@@ -2486,7 +2510,7 @@ export class SkillsRepository {
             eq(customSkills.userId, user.id),
           ),
         )
-        .returning({ id: customSkills.id });
+        .returning();
       if (updated.length === 0) {
         logger.warn("Relayed skill update ignored: not owned by user", {
           userId: user.id,
@@ -2494,6 +2518,7 @@ export class SkillsRepository {
         });
         return;
       }
+      publishSkillListChange(updated[0], logger);
     } catch (err) {
       logger.error("applyRemoteSkillPartialUpdate failed", parseError(err), {
         skillId,

@@ -1,4 +1,5 @@
 export const SKILLS_LIST_ALIAS = "skills" as const;
+export const SKILLS_COLLECTION = "skills";
 export const SKILL_CREATE_ALIAS = "skill-create" as const;
 export const SKILL_DELETE_ALIAS = "skill-delete" as const;
 export const SKILL_UPDATE_ALIAS = "skill-update" as const;

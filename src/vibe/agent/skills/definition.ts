@@ -16,6 +16,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
+import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -32,7 +33,7 @@ import { z } from "zod";
 import { ChatModelId } from "../ai-stream/models";
 import { allModelDefinitions } from "../models/all-models";
 import { DEFAULT_TTS_VOICE_ID } from "../text-to-speech/constants";
-import { NO_SKILL_ID, SKILLS_LIST_ALIAS } from "./constants";
+import { NO_SKILL_ID, SKILLS_COLLECTION, SKILLS_LIST_ALIAS } from "./constants";
 import {
   ModelSelectionType,
   ModelSortDirection,
@@ -86,6 +87,8 @@ const { GET } = createEndpoint({
   tags: ["tags.skills" as const],
 
   options: {
+    accountCollection: SKILLS_COLLECTION,
+    sharedCollection: SharedCollection.SKILLS,
     formOptions: {
       autoSubmit: true,
       debounceMs: 250,

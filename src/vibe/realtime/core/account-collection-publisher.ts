@@ -4,6 +4,8 @@ import type { EndpointLogger } from "../../logger/types";
 import {
   ACCOUNT_COLLECTION_CHANGED,
   accountCollectionChannel,
+  sharedCollectionChannel,
+  type SharedCollectionValue,
 } from "./account-collection";
 import { publishWsEvent } from "./emitter";
 
@@ -13,9 +15,26 @@ export function publishAccountCollectionChange(
   collection: string,
   logger: EndpointLogger,
 ): void {
+  publishCollectionChange(
+    accountCollectionChannel(accountId, collection),
+    logger,
+  );
+}
+
+export function publishSharedCollectionChange(
+  collection: SharedCollectionValue,
+  logger: EndpointLogger,
+): void {
+  publishCollectionChange(sharedCollectionChannel(collection), logger);
+}
+
+function publishCollectionChange(
+  channel: string,
+  logger: EndpointLogger,
+): void {
   publishWsEvent(
     {
-      channel: accountCollectionChannel(accountId, collection),
+      channel,
       event: ACCOUNT_COLLECTION_CHANGED,
       data: {
         endpointPath: [],

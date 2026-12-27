@@ -13,6 +13,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { UserRole } from "next-vibe/identity/roles/enum";
+import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -38,6 +39,7 @@ const { GET } = createEndpoint({
   path: ["vibe", "agent", "skills", "moderation"],
   aliases: [SKILL_MODERATION_ALIAS],
   allowedRoles: [UserRole.ADMIN] as const,
+  options: { sharedCollection: SharedCollection.SKILL_MODERATION },
 
   title: "get.title" as const,
   titleShort: "get.titleShort" as const,

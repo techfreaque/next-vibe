@@ -23,6 +23,7 @@ import { customSkills, type NewCustomSkill } from "./db";
 import { SkillOwnershipType, SkillTrustLevel } from "./enum";
 import { type SyncedSkill, syncedSkillSchema } from "./full-event.schema";
 import { hasGuardrails } from "./guardrail-changes";
+import { publishSkillListChange } from "./list-invalidation";
 
 export type { SyncedSkill };
 
@@ -136,6 +137,10 @@ export const skillsSyncProvider: SyncProvider = {
         ? await db
             .select({
               id: customSkills.id,
+              userId: customSkills.userId,
+              ownershipType: customSkills.ownershipType,
+              status: customSkills.status,
+              reportCount: customSkills.reportCount,
               updatedAt: customSkills.updatedAt,
               toolGuardrails: customSkills.toolGuardrails,
             })
@@ -157,22 +162,24 @@ export const skillsSyncProvider: SyncProvider = {
         if (remoteSkill.isDeleted) {
           // Tombstone: delete local skill, unless its rules bind the assistant
           // here: the delta does not say who deleted it.
-          if (
-            hasGuardrails(existingById.get(remoteSkill.id)?.toolGuardrails)
-          ) {
+          if (hasGuardrails(existingById.get(remoteSkill.id)?.toolGuardrails)) {
             logger.info("Synced skill delete kept out by the skill's rules", {
               id: remoteSkill.id,
             });
             continue;
           }
-          await db
+          const [deleted] = await db
             .delete(customSkills)
             .where(
               and(
                 eq(customSkills.id, remoteSkill.id),
                 eq(customSkills.userId, userId),
               ),
-            );
+            )
+            .returning();
+          if (deleted) {
+            publishSkillListChange(deleted, logger);
+          }
           existingById.delete(remoteSkill.id);
           synced++;
           continue;
@@ -237,7 +244,7 @@ export const skillsSyncProvider: SyncProvider = {
         if (existing) {
           // Last-writer-wins; tie → remote wins (deterministic tiebreak per spec)
           if (remoteTime >= existing.updatedAt.getTime()) {
-            await db
+            const [updated] = await db
               .update(customSkills)
               .set(skillPayload)
               .where(
@@ -245,7 +252,11 @@ export const skillsSyncProvider: SyncProvider = {
                   eq(customSkills.id, remoteSkill.id),
                   eq(customSkills.userId, userId),
                 ),
-              );
+              )
+              .returning();
+            if (updated) {
+              publishSkillListChange(updated, logger, existing);
+            }
           }
         } else {
           // New skill — collected for batch insert below
@@ -272,7 +283,14 @@ export const skillsSyncProvider: SyncProvider = {
     for (let i = 0; i < insertRows.length; i += 1000) {
       const batch = insertRows.slice(i, i + 1000);
       try {
-        await db.insert(customSkills).values(batch).onConflictDoNothing();
+        const inserted = await db
+          .insert(customSkills)
+          .values(batch)
+          .onConflictDoNothing()
+          .returning();
+        for (const skill of inserted) {
+          publishSkillListChange(skill, logger);
+        }
       } catch (error) {
         logger.error("Failed to upsert shared skill", parseError(error));
       }

@@ -20,6 +20,7 @@ import { db, trackPendingDbWork } from "next-vibe/database";
 
 import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
 import { refuseLoosenedGuardrails } from "../../skills/guardrail-changes";
+import { publishSkillListChange } from "../../skills/list-invalidation";
 import type {
   LiveMountIndex,
   MountWriteContext,
@@ -428,7 +429,7 @@ export async function writeSkillPath(
     return { failure: "skill-not-found" };
   }
 
-  await db
+  const [updated] = await db
     .update(customSkills)
     .set({
       systemPrompt: parsed.body,
@@ -439,7 +440,11 @@ export async function writeSkillPath(
         : {}),
       ...(parsed.tagline !== undefined ? { tagline: parsed.tagline } : {}),
     })
-    .where(eq(customSkills.id, targetId));
+    .where(eq(customSkills.id, targetId))
+    .returning();
+  if (updated) {
+    publishSkillListChange(updated, ctx.logger);
+  }
 
   const { syncSkillRows } = await import("../embeddings/sync-listed");
   trackPendingDbWork(
@@ -512,7 +517,7 @@ export async function deleteSkillPath(
       ? [target.slug, target.id]
       : [target.id];
   const targetId = target.id;
-  await db.transaction(async (tx) => {
+  const [deleted] = await db.transaction(async (tx) => {
     await tx
       .delete(chatFavorites)
       .where(
@@ -521,8 +526,14 @@ export async function deleteSkillPath(
           inArray(chatFavorites.skillId, referenceIds),
         ),
       );
-    await tx.delete(customSkills).where(eq(customSkills.id, targetId));
+    return tx
+      .delete(customSkills)
+      .where(eq(customSkills.id, targetId))
+      .returning();
   });
+  if (deleted) {
+    publishSkillListChange(deleted, ctx.logger);
+  }
 
   return { path, deleted: true };
 }
@@ -607,10 +618,14 @@ export async function moveSkillPath(
     return null;
   }
 
-  await db
+  const [updated] = await db
     .update(customSkills)
     .set({ slug: baseNewSlug, updatedAt: new Date() })
-    .where(eq(customSkills.id, targetId));
+    .where(eq(customSkills.id, targetId))
+    .returning();
+  if (updated) {
+    publishSkillListChange(updated, ctx.logger);
+  }
 
   const [{ removeVirtualRows }, { syncSkillRows }] = await Promise.all([
     import("../embeddings/sync-virtual"),

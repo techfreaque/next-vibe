@@ -29,6 +29,7 @@ import {
   SkillTrustLevel,
   SkillVoteDirection,
 } from "../../enum";
+import { publishSkillListChange } from "../../list-invalidation";
 import { SkillsRepository } from "../../repository";
 import voteDefinitions, {
   type SkillVotePostRequestOutput,
@@ -162,14 +163,18 @@ export class SkillVoteRepository {
           ? SkillTrustLevel.VERIFIED
           : SkillTrustLevel.COMMUNITY;
 
-      await db
+      const [updated] = await db
         .update(customSkills)
         .set({
           voteCount: newVoteCount,
           trustLevel: newTrustLevel,
           updatedAt: new Date(),
         })
-        .where(eq(customSkills.id, resolvedId));
+        .where(eq(customSkills.id, resolvedId))
+        .returning();
+      if (updated) {
+        publishSkillListChange(updated, logger);
+      }
 
       createEndpointEmitter(voteDefinitions.POST, logger, user, {
         urlPathParams: { id: skill.slug ?? skill.id },

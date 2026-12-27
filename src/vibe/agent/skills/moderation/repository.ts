@@ -21,6 +21,7 @@ import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 
 import { customSkills } from "../db";
 import { SkillStatus } from "../enum";
+import { publishSkillListChange } from "../list-invalidation";
 import type {
   SkillModerationGetResponseOutput,
   SkillModerationPatchResponseOutput,
@@ -93,6 +94,8 @@ export class SkillModerationRepository {
         .select({
           id: customSkills.id,
           slug: customSkills.slug,
+          userId: customSkills.userId,
+          ownershipType: customSkills.ownershipType,
           status: customSkills.status,
           reportCount: customSkills.reportCount,
         })
@@ -111,10 +114,14 @@ export class SkillModerationRepository {
           ? { status: SkillStatus.UNLISTED, updatedAt: new Date() }
           : { reportCount: 0, updatedAt: new Date() };
 
-      await db
+      const [updated] = await db
         .update(customSkills)
         .set(updates)
-        .where(eq(customSkills.id, data.id));
+        .where(eq(customSkills.id, data.id))
+        .returning();
+      if (updated) {
+        publishSkillListChange(updated, logger, skill);
+      }
 
       if (data.action === "hide") {
         const publicSlug = skill.slug ?? skill.id;

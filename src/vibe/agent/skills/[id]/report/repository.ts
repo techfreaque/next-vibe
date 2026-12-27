@@ -21,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { SKILL_AUTO_HIDE_REPORT_THRESHOLD } from "../../constants";
 import { customSkills, skillReports } from "../../db";
 import { SkillOwnershipType, SkillStatus } from "../../enum";
+import { publishSkillListChange } from "../../list-invalidation";
 import { SkillsRepository } from "../../repository";
 import type { SkillReportPostResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
@@ -50,6 +51,7 @@ export class SkillReportRepository {
         .select({
           id: customSkills.id,
           ownershipType: customSkills.ownershipType,
+          userId: customSkills.userId,
           reportCount: customSkills.reportCount,
           status: customSkills.status,
         })
@@ -108,14 +110,18 @@ export class SkillReportRepository {
         );
       }
 
-      await db
+      const [updated] = await db
         .update(customSkills)
         .set({
           reportCount: newReportCount,
           ...(shouldAutoHide ? { status: SkillStatus.UNLISTED } : {}),
           updatedAt: new Date(),
         })
-        .where(eq(customSkills.id, resolvedId));
+        .where(eq(customSkills.id, resolvedId))
+        .returning();
+      if (updated) {
+        publishSkillListChange(updated, logger, skill);
+      }
 
       return success({
         reported: true,

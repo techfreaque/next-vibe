@@ -28,6 +28,7 @@ import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 import { customSkills } from "../../db";
 import type { SkillStatusValue } from "../../enum";
 import { SkillOwnershipType, SkillStatus } from "../../enum";
+import { publishSkillListChange } from "../../list-invalidation";
 import { SkillsRepository } from "../../repository";
 import publishDefinitions, {
   type SkillPublishPatchResponseOutput,
@@ -61,6 +62,7 @@ export class SkillPublishRepository {
           slug: customSkills.slug,
           userId: customSkills.userId,
           ownershipType: customSkills.ownershipType,
+          reportCount: customSkills.reportCount,
           status: customSkills.status,
           publishedAt: customSkills.publishedAt,
         })
@@ -100,7 +102,7 @@ export class SkillPublishRepository {
           ? null
           : skill.publishedAt;
 
-      await db
+      const [updated] = await db
         .update(customSkills)
         .set({
           status: newStatus,
@@ -114,6 +116,9 @@ export class SkillPublishRepository {
         })
         .where(eq(customSkills.id, skill.id))
         .returning();
+      if (updated) {
+        publishSkillListChange(updated, logger, skill);
+      }
 
       // Suppressed when applying a relayed publish (avoids re-relay ping-pong).
       if (!relayed) {
