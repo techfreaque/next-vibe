@@ -1149,7 +1149,9 @@ async function openEventStream(
       holdMs: LONG_POLL_HOLD_MS,
       idleMs: LONG_POLL_IDLE_MS,
       onClosed,
-      onReleased: ({ streamId: released }) => eventStreams.delete(released),
+      onReleased: ({ streamId: released }): void => {
+        eventStreams.delete(released);
+      },
     });
     eventStreams.set(streamId, pollPeer);
     wsClients.add(pollPeer);
