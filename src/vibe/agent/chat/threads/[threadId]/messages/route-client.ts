@@ -7,6 +7,7 @@
 import { Methods } from "next-vibe/core/definition/enums";
 import { clientEndpointsHandler } from "next-vibe/core/route/client-multi";
 
+import { initIncognitoAccount } from "../../../incognito/account";
 import definitions from "./definition";
 import { ChatMessagesRepositoryClient } from "./repository-client";
 
@@ -16,14 +17,16 @@ import { ChatMessagesRepositoryClient } from "./repository-client";
 export const { GET, POST } = clientEndpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ data, urlPathParams, logger, locale, user }) =>
-      ChatMessagesRepositoryClient.listMessages(
+    handler: ({ data, urlPathParams, logger, locale, user }) => {
+      initIncognitoAccount(user);
+      return ChatMessagesRepositoryClient.listMessages(
         urlPathParams.threadId,
         data,
         logger,
         locale,
         user,
-      ),
+      );
+    },
   },
   [Methods.POST]: {
     handler: ({ data, urlPathParams, logger, locale }) =>

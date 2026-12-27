@@ -1,0 +1,124 @@
+/**
+ * E2E: put one incognito chat with a stored image into a browser. Such chats
+ * live only in the browser, so the legacy localStorage store is seeded, which
+ * largeStorage migrates into IndexedDB on first read.
+ */
+
+import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { BrowserContext, Page } from "playwright";
+import { expect } from "vitest";
+
+import { getStorageAdapter } from "../storage/index";
+import { TINY_PNG } from "./e2e-seed";
+
+const TEXT = "Here is your picture";
+
+export interface SeededIncognitoChat {
+  path: string;
+  fileId: string;
+  fileUrl: string;
+  text: string;
+  /** `gotoReady` condition: the text is there and the image has loaded. */
+  showsWhole: (page: Page) => () => Promise<void>;
+  removeFile: () => Promise<void>;
+}
+
+export async function seedIncognitoChat(
+  { context, baseUrl }: { context: BrowserContext; baseUrl: string },
+  options: {
+    title: string;
+    /** Guest id the image is stored under. */
+    leadId: string;
+    /** Account that made the chat while signed in. */
+    accountId?: string;
+  },
+): Promise<SeededIncognitoChat> {
+  const threadId = crypto.randomUUID();
+  const storage = getStorageAdapter();
+  const stored = await storage.uploadFile(TINY_PNG, {
+    filename: "photo.png",
+    mimeType: "image/png",
+    threadId,
+    leadId: options.leadId,
+  });
+  const at = new Date().toISOString();
+  const thread = {
+    id: threadId,
+    userId: "incognito",
+    leadId: null,
+    title: options.title,
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    folderId: null,
+    status: "active",
+    pinned: false,
+    archived: false,
+    tags: [],
+    published: false,
+    streamingState: "idle",
+    canEdit: true,
+    canDelete: true,
+    canPost: true,
+    createdAt: at,
+    updatedAt: at,
+  };
+  const message = {
+    id: crypto.randomUUID(),
+    threadId,
+    role: "assistant",
+    content: `${TEXT}\n\n![photo](${stored.url})`,
+    parentId: null,
+    sequenceId: null,
+    authorId: "incognito",
+    authorName: null,
+    isAI: true,
+    model: null,
+    skill: null,
+    errorType: null,
+    errorMessage: null,
+    errorCode: null,
+    metadata: {},
+    upvotes: 0,
+    downvotes: 0,
+    createdAt: at,
+    updatedAt: at,
+  };
+  const items = {
+    incognito_threads: JSON.stringify({ [threadId]: thread }),
+    incognito_messages: JSON.stringify({ [message.id]: message }),
+    ...(options.accountId
+      ? { incognito_owners: JSON.stringify({ [threadId]: options.accountId }) }
+      : {}),
+  };
+  // A bare same-origin page: no app code runs before the chat is in place.
+  const blank = await context.newPage();
+  await blank.goto(`${baseUrl}/robots.txt`);
+  await blank.evaluate((entries) => {
+    for (const [key, value] of Object.entries(entries)) {
+      // eslint-disable-next-line restricted/no-browser-globals -- runs inside the page
+      localStorage.setItem(key, value);
+    }
+  }, items);
+  await blank.close();
+  return {
+    path: `/threads/${DefaultFolderId.INCOGNITO}/${threadId}`,
+    fileId: stored.fileId,
+    fileUrl: stored.url,
+    text: TEXT,
+    showsWhole: (page) => async (): Promise<void> => {
+      await page.getByText(TEXT).first().waitFor();
+      const image = page.locator(`img[src*="${stored.fileId}"]`).first();
+      await image.waitFor({ state: "attached" });
+      const deadline = Date.now() + 30_000;
+      while (
+        !(await image.evaluate(
+          (element) =>
+            element instanceof HTMLImageElement && element.naturalWidth > 0,
+        ))
+      ) {
+        expect(Date.now(), "the image did not load").toBeLessThan(deadline);
+        await Bun.sleep(250);
+      }
+    },
+    removeFile: () => storage.deleteFile(stored.fileId, threadId),
+  };
+}

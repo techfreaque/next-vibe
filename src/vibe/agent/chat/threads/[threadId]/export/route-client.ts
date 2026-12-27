@@ -6,17 +6,20 @@
 import { Methods } from "next-vibe/core/definition/enums";
 import { clientEndpointsHandler } from "next-vibe/core/route/client-multi";
 
+import { initIncognitoAccount } from "../../../incognito/account";
 import definitions from "./definition";
 import { ThreadExportRepositoryClient } from "./repository-client";
 
 export const { GET } = clientEndpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ urlPathParams, logger, locale }) =>
-      ThreadExportRepositoryClient.exportThread(
+    handler: ({ urlPathParams, logger, locale, user }) => {
+      initIncognitoAccount(user);
+      return ThreadExportRepositoryClient.exportThread(
         urlPathParams.threadId,
         logger,
         locale,
-      ),
+      );
+    },
   },
 });

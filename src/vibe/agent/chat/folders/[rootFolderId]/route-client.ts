@@ -7,6 +7,7 @@
 import { Methods } from "next-vibe/core/definition/enums";
 import { clientEndpointsHandler } from "next-vibe/core/route/client-multi";
 
+import { initIncognitoAccount } from "../../incognito/account";
 import definitions from "./definition";
 import { ChatFoldersRepositoryClient } from "./repository-client";
 
@@ -16,7 +17,9 @@ import { ChatFoldersRepositoryClient } from "./repository-client";
 export const { GET } = clientEndpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
-    handler: ({ logger, locale, urlPathParams }) =>
-      ChatFoldersRepositoryClient.getFolders(urlPathParams, logger, locale),
+    handler: ({ logger, locale, urlPathParams, user }) => {
+      initIncognitoAccount(user);
+      return ChatFoldersRepositoryClient.getFolders(urlPathParams, logger, locale);
+    },
   },
 });

@@ -24,6 +24,7 @@ import {
   ThreadStreamingState,
 } from "../enum";
 import { MAX_CHAT_PASSES } from "../storage/chat-pass/constants";
+import { incognitoAccount } from "./account";
 
 const threadsMapSchema = z.record(
   z.string(),
@@ -46,6 +47,8 @@ const chatPassesSchema = z.record(
   }),
 );
 type ChatPasses = z.infer<typeof chatPassesSchema>;
+const ownersSchema = z.record(z.string(), z.string());
+type Owners = z.infer<typeof ownersSchema>;
 const messageThreadSizesSchema = z.record(z.string(), z.number());
 const nullableStringSchema = z.string().nullable();
 const stringSchema = z.string();
@@ -61,6 +64,8 @@ const STORAGE_KEYS = {
   MESSAGE_THREADS: "incognito_message_threads",
   /** Per-thread proof that this browser holds the chat (storage/chat-pass). */
   CHAT_PASSES: "incognito_chat_passes",
+  /** Chat and folder ids made while signed in -> account id (./account). */
+  OWNERS: "incognito_owners",
   FOLDERS: "incognito_folders",
   ACTIVE_THREAD: "incognito_active_thread",
   CURRENT_ROOT_FOLDER: "incognito_current_root_folder",
@@ -169,7 +174,8 @@ async function setItem(
     | Record<string, ChatThread>
     | Record<string, ChatMessage>
     | Record<string, ChatFolder>
-    | ChatPasses,
+    | ChatPasses
+    | Owners,
   logger: EndpointLogger,
 ): Promise<void> {
   if (typeof window === "undefined") {
@@ -194,16 +200,109 @@ async function setItem(
   await largeStorage.setItem(key, serialized, logger);
 }
 
+function readOwners(logger: EndpointLogger): Promise<Owners> {
+  return getItem(STORAGE_KEYS.OWNERS, ownersSchema, {}, logger);
+}
+
+function updateOwners(
+  logger: EndpointLogger,
+  update: (owners: Owners) => boolean,
+): Promise<void> {
+  return inMessageQueue(logger, async () => {
+    const owners = await readOwners(logger);
+    if (update(owners)) {
+      await setItem(STORAGE_KEYS.OWNERS, owners, logger);
+    }
+  });
+}
+
+/** A new chat or folder belongs to the account that is signed in, if any. */
+async function recordOwner(id: string, logger: EndpointLogger): Promise<void> {
+  const account = incognitoAccount();
+  if (account) {
+    await updateOwners(logger, (owners) => {
+      owners[id] = account;
+      return true;
+    });
+  }
+}
+
+function forgetOwners(
+  ids: readonly string[],
+  logger: EndpointLogger,
+): Promise<void> {
+  return updateOwners(logger, (owners) => {
+    const known = ids.filter((id) => id in owners);
+    for (const id of known) {
+      delete owners[id];
+    }
+    return known.length > 0;
+  });
+}
+
+/** Made while another account, or nobody anymore, is signed in. */
+function isHidden(id: string, owners: Owners): boolean {
+  const owner = owners[id];
+  return owner !== undefined && owner !== incognitoAccount();
+}
+
+/** The chats this page may show. Writes read the whole map instead. */
+async function readVisibleThreads(
+  logger: EndpointLogger,
+): Promise<Record<string, ChatThread>> {
+  const [threads, owners] = await Promise.all([
+    getItem(STORAGE_KEYS.THREADS, threadsMapSchema, {}, logger),
+    readOwners(logger),
+  ]);
+  return Object.fromEntries(
+    Object.entries(threads)
+      .filter(([id]) => !isHidden(id, owners))
+      // A guest's chat inside a hidden folder moves up to the root.
+      .map(([id, thread]) => [
+        id,
+        thread.folderId && isHidden(thread.folderId, owners)
+          ? { ...thread, folderId: null }
+          : thread,
+      ]),
+  );
+}
+
+/** The folders this page may show. Writes read the whole map instead. */
+async function readVisibleFolders(
+  logger: EndpointLogger,
+): Promise<Record<string, ChatFolder>> {
+  const [folders, owners] = await Promise.all([
+    getItem(STORAGE_KEYS.FOLDERS, foldersMapSchema, {}, logger),
+    readOwners(logger),
+  ]);
+  return Object.fromEntries(
+    Object.entries(folders)
+      .filter(([id]) => !isHidden(id, owners))
+      .map(([id, folder]) => [
+        id,
+        folder.parentId && isHidden(folder.parentId, owners)
+          ? { ...folder, parentId: null }
+          : folder,
+      ]),
+  );
+}
+
 /**
  * Load all incognito state from storage
  */
 export async function loadIncognitoState(
   logger: EndpointLogger,
 ): Promise<IncognitoState> {
+  const messages = await inMessageQueue(logger, () => readAllMessages(logger));
+  const owners = await readOwners(logger);
   return {
-    threads: await getItem(STORAGE_KEYS.THREADS, threadsMapSchema, {}, logger),
-    messages: await inMessageQueue(logger, () => readAllMessages(logger)),
-    folders: await getItem(STORAGE_KEYS.FOLDERS, foldersMapSchema, {}, logger),
+    threads: await readVisibleThreads(logger),
+    messages: Object.fromEntries(
+      Object.entries(messages).filter(
+        ([, message]) => !isHidden(message.threadId, owners),
+      ),
+    ),
+    folders: await readVisibleFolders(logger),
     activeThreadId: await getItem(
       STORAGE_KEYS.ACTIVE_THREAD,
       nullableStringSchema,
@@ -238,6 +337,10 @@ export async function saveThread(
     {},
     logger,
   );
+  if (!(thread.id in threads)) {
+    // First, so an interrupted write never leaves the chat without its owner.
+    await recordOwner(thread.id, logger);
+  }
   threads[thread.id] = thread;
   await setItem(STORAGE_KEYS.THREADS, threads, logger);
 }
@@ -696,6 +799,7 @@ export async function createIncognitoFolder(
     createdAt: now,
     updatedAt: now,
   };
+  await recordOwner(folder.id, logger);
   folders[folder.id] = folder;
   await setItem(STORAGE_KEYS.FOLDERS, folders, logger);
   return folder;
@@ -708,13 +812,7 @@ export async function getIncognitoFolder(
   folderId: string,
   logger: EndpointLogger,
 ): Promise<ChatFolder | null> {
-  const folders = await getItem(
-    STORAGE_KEYS.FOLDERS,
-    foldersMapSchema,
-    {},
-    logger,
-  );
-  return folders[folderId] ?? null;
+  return (await readVisibleFolders(logger))[folderId] ?? null;
 }
 
 /**
@@ -766,6 +864,7 @@ export async function deleteThread(
 
   // Also delete all messages in this thread
   await removeThreadMessages(threadId, logger);
+  await forgetOwners([threadId], logger);
   await updateChatPasses(logger, (stored) => {
     if (!(threadId in stored)) {
       return false;
@@ -959,14 +1058,19 @@ export async function deleteFolder(
     return [];
   }
 
+  // What another account keeps inside is not the caller's to delete, nor
+  // visible to them: it moves up to the root.
+  const owners = await readOwners(logger);
   const deletedFolderIds = [folderId];
   for (let i = 0; i < deletedFolderIds.length; i++) {
     const parentId = deletedFolderIds[i];
     for (const folder of Object.values(folders)) {
-      if (
-        folder.parentId === parentId &&
-        !deletedFolderIds.includes(folder.id)
-      ) {
+      if (folder.parentId !== parentId) {
+        continue;
+      }
+      if (isHidden(folder.id, owners)) {
+        folders[folder.id] = { ...folder, parentId: null };
+      } else if (!deletedFolderIds.includes(folder.id)) {
         deletedFolderIds.push(folder.id);
       }
     }
@@ -983,17 +1087,26 @@ export async function deleteFolder(
     {},
     logger,
   );
-  const threadsToDelete = Object.entries(threads)
-    .filter(
-      ([, thread]) =>
-        thread.folderId !== null && deletedFolderIds.includes(thread.folderId),
-    )
-    .map(([threadId]) => threadId);
+  const inside = Object.values(threads).filter(
+    (thread) =>
+      thread.folderId !== null && deletedFolderIds.includes(thread.folderId),
+  );
+  const kept = inside.filter((thread) => isHidden(thread.id, owners));
+  if (kept.length > 0) {
+    for (const thread of kept) {
+      threads[thread.id] = { ...thread, folderId: null };
+    }
+    await setItem(STORAGE_KEYS.THREADS, threads, logger);
+  }
+  const threadsToDelete = inside
+    .filter((thread) => !isHidden(thread.id, owners))
+    .map((thread) => thread.id);
 
   // Delete each thread (which will also delete its messages)
   for (const threadId of threadsToDelete) {
     await deleteThread(threadId, logger);
   }
+  await forgetOwners(deletedFolderIds, logger);
   return deletedFolderIds;
 }
 
@@ -1013,12 +1126,7 @@ export async function getThreadsForRoot(
   rootFolderId: DefaultFolderId,
   logger: EndpointLogger,
 ): Promise<ChatThread[]> {
-  const threads = await getItem(
-    STORAGE_KEYS.THREADS,
-    threadsMapSchema,
-    {},
-    logger,
-  );
+  const threads = await readVisibleThreads(logger);
   return Object.values(threads).filter(
     (thread) => thread.rootFolderId === rootFolderId,
   );
@@ -1031,13 +1139,7 @@ export async function getFoldersForRoot(
   rootFolderId: DefaultFolderId,
   logger: EndpointLogger,
 ): Promise<ChatFolder[]> {
-  const folders = await getItem(
-    STORAGE_KEYS.FOLDERS,
-    foldersMapSchema,
-    {},
-    logger,
-  );
-
+  const folders = await readVisibleFolders(logger);
   return Object.values(folders).filter(
     (folder) => folder.rootFolderId === rootFolderId,
   );
@@ -1144,13 +1246,7 @@ export async function getIncognitoThread(
   threadId: string,
   logger: EndpointLogger,
 ): Promise<ChatThread | null> {
-  const threads = await getItem(
-    STORAGE_KEYS.THREADS,
-    threadsMapSchema,
-    {},
-    logger,
-  );
-  return threads[threadId] ?? null;
+  return (await readVisibleThreads(logger))[threadId] ?? null;
 }
 
 /**
@@ -1163,6 +1259,9 @@ export async function getMessagesForThread(
     messageIds: string[],
   ) => Promise<ReadonlyArray<{ messageId: string; videoUrl: string }>>,
 ): Promise<ChatMessage[]> {
+  if (isHidden(threadId, await readOwners(logger))) {
+    return [];
+  }
   const readMessages = async (): Promise<Record<string, ChatMessage>> =>
     inMessageQueue(logger, async () => {
       const store = await prepareMessageStore(logger);
