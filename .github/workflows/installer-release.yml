@@ -15,6 +15,12 @@ on:
 permissions:
   contents: write
 
+# A git transfer that goes silent for a minute ends itself, and the checkout tries
+# again, instead of using up the time of the job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   build:
     strategy:
@@ -30,7 +36,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        continue-on-error: true
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+
+      - name: Checkout again after a failed download
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false

@@ -14,6 +14,12 @@ permissions:
   contents: read
   packages: write
 
+# A git transfer that goes silent for a minute ends itself, and the checkout tries
+# again, instead of using up the time of the job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   image:
     runs-on: ${{ vars.POD_IMAGE_RUNNER || 'pod-image-builder' }}
@@ -26,7 +32,21 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 30
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 10
+        continue-on-error: true
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Checkout again after a failed download
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0

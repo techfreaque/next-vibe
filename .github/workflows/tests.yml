@@ -17,6 +17,12 @@ concurrency:
 permissions:
   contents: read
 
+# A git transfer that goes silent for a minute ends itself, and the checkout tries
+# again, instead of using up the time of the job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   tests:
     name: ${{ matrix.label || format('Tests {0}/4', matrix.shard) }}
@@ -34,7 +40,18 @@ jobs:
           - shard: app
             label: App browser and sync replays
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+
+      - name: Checkout again after a failed download
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 3
         with:
           persist-credentials: false
 

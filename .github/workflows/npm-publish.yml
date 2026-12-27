@@ -25,6 +25,12 @@ on:
 permissions:
   contents: read
 
+# A git transfer that goes silent for a minute ends itself, and the checkout tries
+# again, instead of using up the time of the job.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "60"
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -39,7 +45,15 @@ jobs:
 
     steps:
       - name: Checkout code
+        id: checkout
         uses: actions/checkout@v4
+        timeout-minutes: 3
+        continue-on-error: true
+
+      - name: Checkout code again after a failed download
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 3
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
