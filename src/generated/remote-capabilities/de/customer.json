@@ -14939,6 +14939,39 @@
           },
           "schemaType": "primitive"
         },
+        "setupCountry": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "AT": "AT",
+                    "DE": "DE",
+                    "SK": "SK",
+                    "XX": "XX"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "AT": "AT",
+                  "DE": "DE",
+                  "SK": "SK",
+                  "XX": "XX"
+                },
+                "options": ["AT", "DE", "SK", "XX"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "primaryActionAlias": {
           "type": "text",
           "hidden": true,
@@ -30342,9 +30375,10 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Dimension",
-          "description": "ID der Kostenstelle oder des Projekts. Leer: Zuordnung löschen.",
+          "fieldType": "entity_picker",
+          "label": "Kostenstelle oder Projekt",
+          "description": "Wählen Sie einen Namen aus. Lassen Sie das Feld leer, um die Zuordnung zu entfernen.",
+          "labelField": "name",
           "schema": {
             "def": {
               "type": "optional",
@@ -140883,6 +140917,51 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Suchen",
+          "placeholder": "Name, Buchungstext oder Referenz",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedSearch": {
+          "type": "text",
+          "label": "Suchen",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },

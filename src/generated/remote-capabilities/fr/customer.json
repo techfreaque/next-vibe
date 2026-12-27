@@ -14939,6 +14939,39 @@
           },
           "schemaType": "primitive"
         },
+        "setupCountry": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "AT": "AT",
+                    "DE": "DE",
+                    "SK": "SK",
+                    "XX": "XX"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "AT": "AT",
+                  "DE": "DE",
+                  "SK": "SK",
+                  "XX": "XX"
+                },
+                "options": ["AT", "DE", "SK", "XX"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "primaryActionAlias": {
           "type": "text",
           "hidden": true,
@@ -30342,9 +30375,10 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Axe",
-          "description": "ID du centre de coûts ou du projet. Vide : retirer l'affectation.",
+          "fieldType": "entity_picker",
+          "label": "Centre de coûts ou projet",
+          "description": "Sélectionnez un nom. Laissez le champ vide pour retirer l’affectation.",
+          "labelField": "name",
           "schema": {
             "def": {
               "type": "optional",
@@ -140891,6 +140925,51 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Rechercher",
+          "placeholder": "Nom, libellé ou référence",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedSearch": {
+          "type": "text",
+          "label": "Rechercher",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },

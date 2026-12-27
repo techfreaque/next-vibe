@@ -14939,6 +14939,39 @@
           },
           "schemaType": "primitive"
         },
+        "setupCountry": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "AT": "AT",
+                    "DE": "DE",
+                    "SK": "SK",
+                    "XX": "XX"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "AT": "AT",
+                  "DE": "DE",
+                  "SK": "SK",
+                  "XX": "XX"
+                },
+                "options": ["AT", "DE", "SK", "XX"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "primaryActionAlias": {
           "type": "text",
           "hidden": true,
@@ -30342,9 +30375,10 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "डायमेंशन",
-          "description": "कॉस्ट सेंटर या प्रोजेक्ट की ID। ख़ाली: क्षेत्र हटाएं।",
+          "fieldType": "entity_picker",
+          "label": "लागत केंद्र या प्रोजेक्ट",
+          "description": "नाम से चुनें। आवंटन हटाने के लिए इसे खाली छोड़ दें।",
+          "labelField": "name",
           "schema": {
             "def": {
               "type": "optional",
@@ -140878,6 +140912,51 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "खोजें",
+          "placeholder": "नाम, विवरण या संदर्भ",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedSearch": {
+          "type": "text",
+          "label": "खोजें",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },

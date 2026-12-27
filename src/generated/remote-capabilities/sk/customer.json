@@ -14939,6 +14939,39 @@
           },
           "schemaType": "primitive"
         },
+        "setupCountry": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "AT": "AT",
+                    "DE": "DE",
+                    "SK": "SK",
+                    "XX": "XX"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "AT": "AT",
+                  "DE": "DE",
+                  "SK": "SK",
+                  "XX": "XX"
+                },
+                "options": ["AT", "DE", "SK", "XX"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "primaryActionAlias": {
           "type": "text",
           "hidden": true,
@@ -30342,9 +30375,10 @@
         },
         "dimensionId": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Dimenzia",
-          "description": "ID nákladového strediska alebo projektu. Prázdne: zrušiť priradenie.",
+          "fieldType": "entity_picker",
+          "label": "Nákladové stredisko alebo projekt",
+          "description": "Vyberte podľa názvu. Ak chcete priradenie zrušiť, pole nechajte prázdne.",
+          "labelField": "name",
           "schema": {
             "def": {
               "type": "optional",
@@ -140883,6 +140917,51 @@
           },
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Hľadať",
+          "placeholder": "Názov, popis alebo referencia",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "appliedSearch": {
+          "type": "text",
+          "label": "Hľadať",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
