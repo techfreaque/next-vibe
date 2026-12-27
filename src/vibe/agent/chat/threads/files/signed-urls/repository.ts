@@ -119,6 +119,9 @@ export class SignedChatFileUrlsRepository {
         logger,
         locale,
         request,
+        // Names this code path in a refusal receipt: an in-process call has no
+        // request to tell it apart (prod PPAl9MJJ996SJ9j5, 116 rows, caller null).
+        "signed-urls",
       );
       if (!lookup.source) {
         if (

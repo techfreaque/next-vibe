@@ -29,7 +29,6 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { LoggerMetadata } from "next-vibe/logger/types";
-import { normalizeChatMediaLink } from "next-vibe/platforms/ai/chat-arguments";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   INVALID_CALLBACK_MODE_HINT,
@@ -48,8 +47,6 @@ import {
   inheritChatMediaNames,
 } from "../../../chat/storage/chat-media-names";
 import {
-  isStorageUrl,
-  mediaUrlSchema,
   withMediaMarkdownLink,
 } from "../../../chat/storage/storage-url";
 import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
@@ -102,6 +99,7 @@ import {
   truncatedCallTarget,
   truncatedToolCallNote,
 } from "./truncated-tool-calls";
+import { mediaReferenceFormat } from "./media-reference-format";
 
 function isPlainRecord(
   v: WidgetData | undefined,
@@ -223,55 +221,6 @@ function validationIssueKind(toolName: string, raw: WidgetData): string {
   return Object.keys(input).length === 0
     ? "wrapper-input-empty"
     : "target-input-rejected";
-}
-
-function mediaReferenceFormat(
-  input: WidgetData,
-  field: "fileUrl" | "inputMediaUrl" | "url",
-): string | undefined {
-  if (!isPlainRecord(input) || !Object.hasOwn(input, field)) {
-    return undefined;
-  }
-  const value = input[field];
-  if (typeof value !== "string") {
-    return describeToolArgShape(value);
-  }
-  const trimmed = value.trim();
-  if (trimmed.length === 0) {
-    return "empty";
-  }
-  if (/^!?\[[^\]\n]*\]\(/.test(trimmed)) {
-    return "markdown-link";
-  }
-  if (/^[`"'(<]/.test(trimmed)) {
-    return normalizeChatMediaLink(value) === value
-      ? "wrapped-text"
-      : "wrapped-media-reference";
-  }
-  if (isStorageUrl(value)) {
-    return "storage-file";
-  }
-  if (isStorageUrl(trimmed)) {
-    return "storage-file-with-surrounding-whitespace";
-  }
-  if (trimmed.startsWith("/uploads/")) {
-    if (!mediaUrlSchema.safeParse(trimmed).success) {
-      return "unrecognized-upload-path";
-    }
-    return value === trimmed
-      ? "cortex-upload-path"
-      : "cortex-upload-path-with-surrounding-whitespace";
-  }
-  if (trimmed.startsWith("data:")) {
-    return "inline-data-url";
-  }
-  if (trimmed.startsWith("/")) {
-    return "relative-path";
-  }
-  if (/^[^/\\\s]+\.[a-z0-9]{2,5}$/i.test(trimmed)) {
-    return "bare-filename";
-  }
-  return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }
 
 const mediaRefusalEvidence = z

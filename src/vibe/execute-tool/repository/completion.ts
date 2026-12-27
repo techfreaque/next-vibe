@@ -174,6 +174,7 @@ export class TaskCompletion {
       error: TaskCompletion.failedOutputError(output),
       model: message?.model ?? "",
       callbackMode: params.callbackMode ?? toolCall?.callbackMode,
+      args: toolCall?.args,
     });
   }
 

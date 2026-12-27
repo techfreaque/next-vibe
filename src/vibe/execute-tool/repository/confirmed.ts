@@ -268,6 +268,7 @@ export class ConfirmedExecution {
         error: execResult,
         model: toolMessage.model ?? "",
         callbackMode: CallbackMode.APPROVE,
+        args: toolCall.args,
       });
       toolError = execResult;
     }

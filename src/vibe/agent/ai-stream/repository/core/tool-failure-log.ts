@@ -44,6 +44,7 @@ import {
 } from "../../../../execute-tool/constants";
 import { isToolCancellation } from "../../../../execute-tool/tool-cancel";
 import { normalizeExecuteToolArgs } from "../loop/execute-tool-args";
+import { mediaReferenceFormat } from "../loop/media-reference-format";
 import { AbortReason, isStreamAbort } from "./constants";
 
 export { TOOL_CALL_FAILED };
@@ -279,6 +280,8 @@ export function logToolCallFailure(params: {
   model: string;
   /** How the call was dispatched; unset = the default inline wait. */
   callbackMode?: CallbackModeValue | null;
+  /** The call's arguments, to record the format of a media reference. */
+  args?: WidgetData;
 }): void {
   const { logger, error } = params;
   // A stop the user (or the watchdog) asked for, or a declined approval, is
@@ -309,6 +312,10 @@ export function logToolCallFailure(params: {
       : toolFailureClass(errorKey);
   const denialCode =
     source?.denialCode ?? error.cause?.errorType.errorKey ?? null;
+  // Only the format of a media reference (markdown link, bare name, Cortex
+  // path, ...), never its text: prod ppGRcW_HcEjOCyNW / Z9E2f4hgQ4pRn3rM
+  // showed "not found" with no sign of what the model had passed.
+  const referenceFormat = toolCallReferenceFormat(params.toolName, params.args);
   const evidence = {
     // Catalog names only: a name the model invented is "[unrecognized]".
     toolName: loggedToolName(params.toolName),
@@ -326,6 +333,7 @@ export function logToolCallFailure(params: {
     // The deciding layer's own evidence (e.g. why a reference file was not
     // readable), so the row explains itself. Not part of the fingerprint.
     denialEvidence: source?.evidence ?? null,
+    ...(referenceFormat && { referenceFormat }),
     ...(dispatchStage && { dispatchStage }),
     // Which refusal text the model read, without the text (it can carry
     // user values): a handler with several refusals under one error key is
@@ -366,6 +374,31 @@ export function logToolCallFailure(params: {
       },
     });
   }
+}
+
+function toolCallReferenceFormat(
+  toolName: string,
+  args: WidgetData | undefined,
+): string | undefined {
+  if (
+    typeof args !== "object" ||
+    args === null ||
+    Array.isArray(args) ||
+    args instanceof Date
+  ) {
+    return undefined;
+  }
+  const input =
+    toolName === EXECUTE_TOOL_ALIAS
+      ? normalizeExecuteToolArgs(args)["input"]
+      : args;
+  if (input === undefined) {
+    return undefined;
+  }
+  return (
+    mediaReferenceFormat(input, "fileUrl") ??
+    mediaReferenceFormat(input, "inputMediaUrl")
+  );
 }
 
 /** First 8 hex chars of the refusal text's SHA-256. */

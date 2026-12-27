@@ -410,6 +410,7 @@ export async function emitToolResult(
       error: failure,
       model,
       callbackMode: toolCall.callbackMode,
+      args: toolCall.args,
     });
   } else {
     countScriptException({
