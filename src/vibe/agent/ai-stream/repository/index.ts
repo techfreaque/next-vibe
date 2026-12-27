@@ -31,6 +31,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import {
   httpCallerForLogger,
   httpFailureSource,
+  withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { withLogContext } from "next-vibe/logger/with-log-context";
@@ -1977,7 +1978,14 @@ export class AiStreamRepository {
           requestHeaders: request?.headers,
         });
       }
-      return setupResult;
+      return isCreditRefusal && creditRefusal
+        ? withRouteFailureSource(
+            setupResult,
+            "handler-result",
+            `ai-stream-credit-${creditRefusal.gate}`,
+            { ...creditRefusal },
+          )
+        : setupResult;
     }
 
     if ("confirmationOnly" in setupResult.data) {

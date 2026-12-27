@@ -482,12 +482,17 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
   };
 
   try {
-    setupSpy.mockResolvedValueOnce(
-      fail({
+    setupSpy.mockImplementationOnce(async ({ onCreditRefusal }) => {
+      onCreditRefusal({
+        gate: "wallet-balance",
+        requiredCredits: 4,
+        spendableCredits: 1,
+      });
+      return fail({
         message: t("errors.insufficientCredits"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-      }),
-    );
+      });
+    });
     const creditRefused = await AiStreamRepository.createAiStream({
       data: { ...baseData, userMessageId: crypto.randomUUID() },
       locale: "en-US",
@@ -503,6 +508,15 @@ it("counts non-cron headless credit setup refusals (including revival) at info w
     expect(creditRefused).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+    });
+    expect(httpFailureSource(creditRefused)).toEqual({
+      stage: "handler-result",
+      denialCode: "ai-stream-credit-wallet-balance",
+      evidence: {
+        gate: "wallet-balance",
+        requiredCredits: 4,
+        spendableCredits: 1,
+      },
     });
     expect(info).toHaveBeenCalledWith(
       OperationalOutcome.AI_STREAM_HEADLESS_CREDIT_REFUSED,
