@@ -253,6 +253,7 @@ export class PaymentDisputeNoticeRepository {
             tracking: createTrackingContext(locale, undefined, userId),
           }),
           subject: t("email.subject", { appName }),
+          templateId: disputeNoticeEmailTemplate.meta.id,
           toEmail: user.email,
           toName: user.privateName,
           locale,

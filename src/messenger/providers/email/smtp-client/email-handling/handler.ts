@@ -32,6 +32,7 @@ export type { EmailRenderProps, EmailRenderSkip, EmailResolvedData };
 export interface EmailHandler<TEndpoint extends CreateApiEndpointAny> {
   readonly ignoreErrors?: boolean;
   readonly template: {
+    meta: { id: string };
     scopedTranslation: {
       scopedT: (locale: CountryLanguage) => ScopedTResult;
     };

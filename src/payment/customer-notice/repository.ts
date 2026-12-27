@@ -544,6 +544,7 @@ export class CustomerNoticeRepository {
             tracking: createTrackingContext(locale, undefined, userId),
           }),
           subject: customerNoticeSubject(props.kind, t, appName, props.date),
+          templateId: customerNoticeEmailTemplate.meta.id,
           toEmail: user.email,
           toName: user.privateName,
           locale,

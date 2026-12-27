@@ -65,6 +65,7 @@ export async function sendViaPlatformMailer(
       jsx,
       subject: input.subject,
       text: input.text,
+      writtenText: input.jsx === undefined,
       toEmail: input.to,
       toName: "",
       ccEmail: input.ccEmail,

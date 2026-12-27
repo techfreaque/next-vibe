@@ -68,7 +68,7 @@ export const generateMetadata = async ({
     path: "story/blog/model-refresh-uncensored-providers",
     title: t("meta.title", { appName }),
     category: t("meta.category"),
-    description: t("meta.description"),
+    description: t("meta.description", { appName }),
     imageAlt: t("meta.imageAlt", { appName }),
     keywords: [t("meta.keywords", { appName })],
   });

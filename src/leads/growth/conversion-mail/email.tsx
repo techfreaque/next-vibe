@@ -196,6 +196,7 @@ export const signupOpsEmailTemplate: EmailTemplateDefinition<
   ),
   schema: conversionMailPropsSchema,
   component: ConversionAdminMail,
+  subject: ({ props, t, locale }) => composeConversionSubject(props, t, locale),
   exampleProps: {
     ...conversionMailExample,
     kind: ConversionKind.SIGNUP,
@@ -269,6 +270,7 @@ export const subscriptionOpsEmailTemplate: EmailTemplateDefinition<
   ),
   schema: conversionMailPropsSchema,
   component: ConversionAdminMail,
+  subject: ({ props, t, locale }) => composeConversionSubject(props, t, locale),
   exampleProps: conversionMailExample,
   render: ({ requestData, logger, locale }) =>
     renderForUser(
@@ -296,6 +298,7 @@ export const creditPackOpsEmailTemplate: EmailTemplateDefinition<
   ),
   schema: conversionMailPropsSchema,
   component: ConversionAdminMail,
+  subject: ({ props, t, locale }) => composeConversionSubject(props, t, locale),
   exampleProps: {
     ...conversionMailExample,
     kind: ConversionKind.PACK,

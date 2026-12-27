@@ -305,6 +305,18 @@ function AttachedThreadSection({
   );
 }
 
+function contactConfirmationSubject(
+  ticketNumber: number | undefined,
+  t: ContactT,
+): string {
+  return t("email.user_confirmation.subject", {
+    tag:
+      ticketNumber === undefined
+        ? ""
+        : `${formatTicketSubjectTag(ticketNumber)} `,
+  });
+}
+
 export const contactFormEmailTemplate: EmailTemplateDefinition<
   ContactFormProps,
   typeof scopedTranslation,
@@ -356,6 +368,7 @@ export const contactFormEmailTemplate: EmailTemplateDefinition<
   },
   schema: contactFormPropsSchema,
   component: ContactConfirmationEmail,
+  subject: ({ t }) => contactConfirmationSubject(undefined, t),
   exampleProps: {
     name: "Max Mustermann",
     email: "max@example.com",
@@ -378,12 +391,7 @@ export const contactFormEmailTemplate: EmailTemplateDefinition<
     return success({
       toEmail: email,
       toName: name,
-      subject: t("email.user_confirmation.subject", {
-        tag:
-          requestData.ticketNumber === undefined
-            ? ""
-            : `${formatTicketSubjectTag(requestData.ticketNumber)} `,
-      }),
+      subject: contactConfirmationSubject(requestData.ticketNumber, t),
       replyToEmail: contactClientRepository.getSupportEmail(locale),
       leadId: user.leadId,
       jsx: ContactConfirmationEmail({

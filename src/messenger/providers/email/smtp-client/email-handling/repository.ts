@@ -118,6 +118,7 @@ export class EmailHandlingRepository {
                 {
                   jsx,
                   subject,
+                  templateId: emailData.template.meta.id,
                   toEmail,
                   toName,
                   locale: data.locale,

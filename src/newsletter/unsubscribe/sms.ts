@@ -16,6 +16,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { configScopedTranslation } from "@/env/i18n";
+
 import { CampaignType } from "../../messenger/accounts/enum";
 import { scopedTranslation as sendScopedTranslation } from "../../messenger/send/i18n";
 import { SmsServiceRepository } from "../../messenger/sms-service/repository";
@@ -83,7 +85,7 @@ export class NewsletterUnsubscribeSmsServiceImpl implements NewsletterUnsubscrib
       });
       const { t } = scopedTranslation.scopedT(locale);
       const message = t("unsubscribe.sms.confirmation.message", {
-        email: unsubscribeData.email,
+        appName: configScopedTranslation.scopedT(locale).t("appName"),
       });
 
       const { t: sendT } = sendScopedTranslation.scopedT(locale);

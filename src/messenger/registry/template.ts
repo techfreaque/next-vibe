@@ -191,6 +191,16 @@ export interface EmailTemplateDefinition<
   }): ReactElement;
   exampleProps: TProps;
   /**
+   * The sender's own subject builder, for templates whose subject takes values
+   * that are not plain props. Previews and test mails use it, so they show the
+   * subject a customer gets.
+   */
+  subject?(params: {
+    props: TProps;
+    t: ReturnType<TScopedTranslation["scopedT"]>["t"];
+    locale: CountryLanguage;
+  }): string;
+  /**
    * Render function - business logic that maps endpoint context to EmailResolvedData.
    * Lives here so email.tsx files only export EmailTemplateDefinition objects.
    * Routes reference it as: email: [{ template: xEmailTemplate, ignoreErrors: true }]
@@ -256,7 +266,7 @@ export type EmailTemplateDefinitionAny = EmailTemplateDefinition<
 export function renderTemplateComponent(
   template: EmailTemplateDefinitionAny,
   params: {
-    rawProps: Record<string, string | number | boolean>;
+    rawProps: Record<string, EmailTemplatePropValue>;
     locale: CountryLanguage;
     recipientEmail: string;
     tracking: TrackingContext;
@@ -272,20 +282,33 @@ export function renderTemplateComponent(
 }
 
 /**
- * Get the translated subject line for a template using its own t function.
+ * Get the subject line of a template: its own builder, else its default
+ * subject filled with the props.
  */
 export function getTemplateSubject(
   template: EmailTemplateDefinitionAny,
   locale: CountryLanguage,
-  props: Record<string, string | number | boolean> = {},
+  props: Record<string, EmailTemplatePropValue> = {},
 ): string {
   const scoped = template.scopedTranslation.scopedT(locale);
+  if (template.subject) {
+    return template.subject({
+      props: template.schema.parse(props),
+      t: (key, tParams) => scoped.t(key, tParams),
+      locale,
+    });
+  }
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const subject: string = scoped.t(template.meta.defaultSubject);
   return subject.replace(/\{\{([^{}]+)\}\}/gu, (token: string, key: string) => {
     if (key === "appName") {
       return configT("appName");
     }
-    return Object.hasOwn(props, key) ? String(props[key]) : token;
+    const value = Object.hasOwn(props, key) ? props[key] : undefined;
+    return typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+      ? String(value)
+      : token;
   });
 }

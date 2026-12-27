@@ -32,6 +32,7 @@ import { configScopedTranslation } from "@/env/i18n";
 
 import type { CampaignTypeValue } from "../../../../accounts/enum";
 import { CampaignType } from "../../../../accounts/enum";
+import { findUnfilledPlaceholders } from "../../../../registry/placeholders";
 import { scopedTranslation } from "../i18n";
 import type {
   SmtpAccountOverride,
@@ -50,7 +51,10 @@ type SendEmailContent =
 type SendEmailParams = SendEmailContent & {
   text?: string;
   subject: string;
+  /** The template's `meta.id`: names the mail in `emails` and in errors. */
   templateId?: string;
+  /** A person or a log wrote subject and text: "{{" is not a missing value. */
+  writtenText?: boolean;
   toEmail: string;
   toName: string;
   ccEmail?: string;
@@ -106,6 +110,38 @@ export class EmailSendingRepository {
     return { country: countryPart, language: languagePart };
   }
 
+  /**
+   * A text that needs a value its caller never passed reaches the customer as
+   * "{{credits}}". Reported by name, and still sent: a receipt must not be lost.
+   */
+  private static reportUnfilledPlaceholders(
+    params: SendEmailParams,
+    html: string,
+    logger: EndpointLogger,
+  ): void {
+    const inSubject = findUnfilledPlaceholders(params.subject);
+    // Raw HTML bodies are alerts that quote log text.
+    const inBody =
+      params.html === undefined
+        ? [
+            ...new Set([
+              ...findUnfilledPlaceholders(html),
+              ...findUnfilledPlaceholders(params.text ?? ""),
+            ]),
+          ]
+        : [];
+    if (inSubject.length === 0 && inBody.length === 0) {
+      return;
+    }
+    logger.error("Email sent with an unfilled placeholder", {
+      template: params.templateId ?? null,
+      campaignType: params.campaignType ?? CampaignType.SYSTEM,
+      locale: params.locale,
+      inSubject,
+      inBody,
+    });
+  }
+
   static async sendEmail(
     params: SendEmailParams,
     logger: EndpointLogger,
@@ -135,6 +171,14 @@ export class EmailSendingRepository {
         params.html !== undefined
           ? params.html
           : await (await import("@react-email/render")).render(params.jsx);
+
+      if (!params.writtenText) {
+        EmailSendingRepository.reportUnfilledPlaceholders(
+          params,
+          rawHtml,
+          logger,
+        );
+      }
 
       const localeMapping = EmailSendingRepository.mapLocaleToSelectionCriteria(
         params.locale,

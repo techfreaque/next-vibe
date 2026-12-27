@@ -182,6 +182,17 @@ function CreditPackUserEmail({
 // TEMPLATE DEFINITION
 // ============================================================================
 
+/** The only place that builds this subject; the amount reads as in the body. */
+export function creditPackSubject(
+  credits: number,
+  locale: CountryLanguage,
+): string {
+  return scopedTranslation.scopedT(locale).t("email.creditPack.user.subject", {
+    appName: configScopedTranslation.scopedT(locale).t("appName"),
+    credits: credits.toLocaleString(stableIntlLocale(locale)),
+  });
+}
+
 export const creditPackUserEmailTemplate: EmailTemplateDefinition<
   CreditPackEmailProps,
   typeof scopedTranslation,
@@ -234,6 +245,7 @@ export const creditPackUserEmailTemplate: EmailTemplateDefinition<
   },
   schema: creditPackEmailPropsSchema,
   component: CreditPackUserEmail,
+  subject: ({ props, locale }) => creditPackSubject(props.credits, locale),
   exampleProps: {
     privateName: "Max",
     userId: "example-user-id-123",
@@ -243,7 +255,6 @@ export const creditPackUserEmailTemplate: EmailTemplateDefinition<
   },
   render: async ({ requestData, locale, logger }) => {
     const { t } = scopedTranslation.scopedT(locale);
-    const { t: globalT } = configScopedTranslation.scopedT(locale);
     try {
       const [userRow] = await db
         .select({ email: users.email, privateName: users.privateName })
@@ -275,12 +286,7 @@ export const creditPackUserEmailTemplate: EmailTemplateDefinition<
       return success({
         toEmail: templateProps.userEmail,
         toName: templateProps.privateName,
-        subject: t("email.creditPack.user.subject", {
-          appName: globalT("appName"),
-          credits: templateProps.credits.toLocaleString(
-            stableIntlLocale(locale),
-          ),
-        }),
+        subject: creditPackSubject(templateProps.credits, locale),
         leadId,
         jsx: creditPackUserEmailTemplate.component({
           props: templateProps,

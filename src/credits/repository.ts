@@ -6699,7 +6699,7 @@ export class CreditRepository {
         cost,
       });
       return fail({
-        message: t("errors.deductionFailed"),
+        message: t("errors.deductionFailed", { cost }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
@@ -6802,7 +6802,7 @@ export class CreditRepository {
         cost,
       });
       return fail({
-        message: t("errors.deductionFailed"),
+        message: t("errors.deductionFailed", { cost }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
@@ -6901,7 +6901,7 @@ export class CreditRepository {
         cost,
       });
       return fail({
-        message: t("errors.deductionFailed"),
+        message: t("errors.deductionFailed", { cost }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
@@ -7082,7 +7082,7 @@ export class CreditRepository {
       });
       await CreditRepository.releaseCreditHolds(holdIds, logger);
       return fail({
-        message: t("errors.deductionFailed"),
+        message: t("errors.deductionFailed", { cost }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
@@ -7187,14 +7187,12 @@ export class CreditRepository {
               await import("./i18n");
             const { t: emailT } = creditsScopedTranslation.scopedT(userLocale);
 
-            const { creditPackUserEmailTemplate } = await import("./email");
+            const { creditPackSubject, creditPackUserEmailTemplate } =
+              await import("./email");
             const { EmailSendingRepository } =
               await import("../messenger/providers/email/smtp-client/email-sending/repository");
-            const { configScopedTranslation } = await import("@/env/i18n");
             const { createTrackingContext } =
               await import("../messenger/providers/email/smtp-client/components/tracking_context.email");
-            const { t: configT } = configScopedTranslation.scopedT(userLocale);
-            const appName = configT("appName");
             const leadId = leadLink?.leadId ?? userId;
 
             const userJsx = creditPackUserEmailTemplate.component({
@@ -7213,7 +7211,8 @@ export class CreditRepository {
             await EmailSendingRepository.sendEmail(
               {
                 jsx: userJsx,
-                subject: emailT("email.creditPack.user.subject", { appName }),
+                subject: creditPackSubject(totalCredits, userLocale),
+                templateId: creditPackUserEmailTemplate.meta.id,
                 toEmail: fullUser.email,
                 toName: fullUser.privateName,
                 locale: userLocale,

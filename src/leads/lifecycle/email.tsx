@@ -7,6 +7,7 @@
  * therefore always skips.
  */
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { success } from "next-vibe/core/route/response.schema";
 import { z } from "zod";
 
@@ -15,7 +16,7 @@ import type {
   TemplateMetadata,
 } from "@/messenger/registry/template";
 
-import { buildCopyContext, LifecycleEmail } from "./emails";
+import { buildCopyContext, getLifecycleCopy, LifecycleEmail } from "./emails";
 import type { LifecycleTemplateValue } from "./enum";
 import { LifecycleTemplate } from "./enum";
 import type { LifecycleTranslationKey } from "./i18n";
@@ -44,6 +45,20 @@ type LifecycleEmailTemplate = EmailTemplateDefinition<
   never,
   typeof runDefinition.POST.allowedRoles
 >;
+
+/** Stand-in for the engine's per-recipient context. */
+function previewContext(
+  locale: CountryLanguage,
+): ReturnType<typeof buildCopyContext> {
+  return buildCopyContext({
+    locale,
+    now: new Date(),
+    lastActiveAt: null,
+    currentIds: null,
+    marketingOk: true,
+    graceEndsAt: new Date(Date.now() + 7 * 86_400_000),
+  });
+}
 
 function lifecycleTemplate(
   template: typeof LifecycleTemplateValue,
@@ -76,23 +91,13 @@ function lifecycleTemplate(
         recipientEmail={recipientEmail}
         leadId={props.leadId ?? null}
         name={props.name ?? null}
-        counts={{
-          modelCount: props.modelCount,
-          mainstreamCount: props.mainstreamCount,
-          openCount: props.openCount,
-          uncensoredCount: props.uncensoredCount,
-        }}
-        context={buildCopyContext({
-          locale,
-          now: new Date(),
-          lastActiveAt: null,
-          currentIds: null,
-          marketingOk: true,
-          graceEndsAt: new Date(Date.now() + 7 * 86_400_000),
-        })}
+        counts={props}
+        context={previewContext(locale)}
         tracking={tracking}
       />
     ),
+    subject: ({ props, locale }) =>
+      getLifecycleCopy(template, locale, props, previewContext(locale)).subject,
     // Preview stand-ins; real sends use the live model catalog.
     exampleProps: {
       name: "Alex",

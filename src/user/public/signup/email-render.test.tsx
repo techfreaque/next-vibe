@@ -169,12 +169,13 @@ test("Slovak ops signup preview names flow, source and landing page", async () =
     return;
   }
   const subject = getTemplateSubject(template, "sk-SK", {
-    flow: "Chat",
-    source: "google.com",
-    landing: "/story",
+    ...template.exampleProps,
+    signupFlow: "Chat",
+    sourceShort: "google.com",
+    landingPath: "/story",
     country: "SK",
   });
-  expect(subject).toBe("Nová registrácia: Chat | google.com -> /story | SK");
+  expect(subject).toBe("Nová registrácia: Chat | google.com -> /story | Slovensko");
 });
 
 test.each([recipientEmail, "creator@gmail.com"])(

@@ -478,11 +478,8 @@ export async function generateWithOpenRouter(params: {
               }
             : {
                 kind: "contentPolicy",
-                message: metaPolicyRefusal
-                  ? t("post.errors.providerPromptRejected")
-                  : t("post.errors.contentRejected", {
-                      error: errorMsg.replace(/[.\s]+$/u, ""),
-                    }),
+                // The repository names the model and the less filtered ones.
+                message: t("post.errors.providerPromptRejected"),
               },
         });
       }

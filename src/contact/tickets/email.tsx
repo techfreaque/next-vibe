@@ -21,11 +21,7 @@ import type { EmailTemplateDefinition } from "@/messenger/registry/template";
 
 import { CONTACT_NOTIFICATION_RECIPIENTS } from "../constants";
 import { contactClientRepository } from "../repository-client";
-import {
-  formatTicketRef,
-  formatTicketSubjectTag,
-  ticketPagePath,
-} from "./constants";
+import { formatTicketRef, ticketPagePath } from "./constants";
 import type { ticketAdminRoles, ticketOwnerRoles } from "./fields";
 import { bodyOpensWithGreeting } from "./greeting";
 import { scopedTranslation, type SupportTicketsT } from "./i18n";
@@ -208,6 +204,24 @@ const exampleProps: TicketMailProps = {
   ticketUrl: "https://example.com/en-US/user/support/T-42",
 };
 
+function userMessageSubject(
+  props: TicketMailProps,
+  t: SupportTicketsT,
+): string {
+  return t("email.userMessage.subject", {
+    tag: `[#${props.ticketRef}]`,
+    name: props.name,
+    title: props.title,
+  });
+}
+
+function replySubject(props: TicketMailProps, t: SupportTicketsT): string {
+  return t("email.reply.subject", {
+    tag: `[#${props.ticketRef}]`,
+    title: props.title,
+  });
+}
+
 export const ticketReplyEmailTemplate: EmailTemplateDefinition<
   TicketMailProps,
   typeof scopedTranslation,
@@ -235,6 +249,7 @@ export const ticketReplyEmailTemplate: EmailTemplateDefinition<
   },
   schema: ticketMailPropsSchema,
   component: TicketReplyEmail,
+  subject: ({ props, t }) => replySubject(props, t),
   exampleProps,
   render: (params) => {
     const { requestData, locale, user, tracking } = params;
@@ -250,10 +265,7 @@ export const ticketReplyEmailTemplate: EmailTemplateDefinition<
     return success({
       toEmail: email,
       toName: requestData.name,
-      subject: t("email.reply.subject", {
-        tag: formatTicketSubjectTag(requestData.ticketNumber),
-        title: requestData.title,
-      }),
+      subject: replySubject(props, t),
       replyToEmail: contactClientRepository.getSupportEmail(locale),
       leadId: requestData.leadId ?? user.leadId,
       jsx: TicketReplyEmail({
@@ -294,24 +306,22 @@ export const ticketUserMessageEmailTemplate: EmailTemplateDefinition<
   },
   schema: ticketMailPropsSchema,
   component: TicketUserMessageEmail,
+  subject: ({ props, t }) => userMessageSubject(props, t),
   exampleProps,
   render: (params) => {
     const { requestData, locale, user, tracking } = params;
     const t: typeof params.t = (key, values) => params.t(key, values);
+    const props = toProps(requestData);
     const toEmail = CONTACT_NOTIFICATION_RECIPIENTS[0];
     const { t: configT } = configScopedTranslation.scopedT(locale);
     return success({
       toEmail,
       toName: configT("appName"),
-      subject: t("email.userMessage.subject", {
-        tag: formatTicketSubjectTag(requestData.ticketNumber),
-        name: requestData.name,
-        title: requestData.title,
-      }),
+      subject: userMessageSubject(props, t),
       replyToEmail: requestData.email ?? undefined,
       leadId: user.leadId,
       jsx: TicketUserMessageEmail({
-        props: toProps(requestData),
+        props,
         t,
         locale,
         recipientEmail: toEmail,

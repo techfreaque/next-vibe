@@ -63,6 +63,7 @@ export async function sendNewsletterWelcomeMail(
         subject: t("emailTemplate.welcome.subject", {
           appName: configT("appName"),
         }),
+        templateId: newsletterWelcomeEmailTemplate.meta.id,
         jsx: newsletterWelcomeEmailTemplate.component({
           props: { email, name, leadId, userId, confirmationToken },
           t,
