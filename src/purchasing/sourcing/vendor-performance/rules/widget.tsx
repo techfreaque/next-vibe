@@ -11,7 +11,6 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -40,7 +39,6 @@ export function ScoreRulesWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
       <AdminFormSection title={t("rules.supplierSection")} columns={2}>
         <NumberFieldWidget fieldName="onTimeWeight" field={c.onTimeWeight} />

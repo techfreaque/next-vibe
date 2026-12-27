@@ -21,7 +21,6 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -176,7 +175,6 @@ export function ClientOverviewWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("get.titleShort")} columns={2}>
         <TextFieldWidget fieldName="search" field={c.search} />
         <BooleanFieldWidget fieldName="onlyOpen" field={c.onlyOpen} />

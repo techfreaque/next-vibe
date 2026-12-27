@@ -9,7 +9,6 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -54,7 +53,6 @@ export function VendorCreditAllocationReverseWidget(_props: {
         )
       }
     >
-      <FormAlertWidget field={{}} />
       {note ? (
         <ResultBanner
           variant="success"

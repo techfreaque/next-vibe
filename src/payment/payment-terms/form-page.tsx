@@ -11,7 +11,6 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { useWidgetNavigation } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX, ReactNode } from "react";
 
 /**
@@ -84,7 +83,6 @@ export function TermsFormPage({
       }
       primaryAction={submit}
     >
-      <FormAlertWidget field={{}} />
       {consequence && (
         <Span className="text-sm text-muted-foreground">{consequence}</Span>
       )}

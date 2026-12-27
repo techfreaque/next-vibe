@@ -16,7 +16,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useMemo } from "react";
 
@@ -106,7 +105,6 @@ export function PartnerArchiveWidget(_props: {
         )
       }
     >
-      <FormAlertWidget field={{}} />
       {done ? (
         <ResultBanner
           variant="success"

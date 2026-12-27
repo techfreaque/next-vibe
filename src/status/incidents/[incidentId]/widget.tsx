@@ -12,7 +12,6 @@ import {
 import { MultiSelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/multiselect-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -51,7 +50,6 @@ export function StatusIncidentUpdateWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("incidentUpdate.titleShort")} columns={2}>
         <SelectFieldWidget fieldName="state" field={c.state} />
         <MultiSelectFieldWidget fieldName="components" field={c.components} />

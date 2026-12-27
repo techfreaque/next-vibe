@@ -552,7 +552,6 @@ export function TaxRecordForm({
       {classification === RecordClass.PAID_CONTRIBUTION && (
         <P>{t("entry.contributionHelp")}</P>
       )}
-      <FormAlertWidget field={{}} />
     </AdminForm>
   );
 }

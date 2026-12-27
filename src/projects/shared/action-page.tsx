@@ -6,7 +6,6 @@ import {
   type ResultBannerVariant,
 } from "next-vibe/ui/components/result-banner";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX, ReactNode } from "react";
 
 import { ProjectsBackButton } from "./widget-parts";
@@ -56,7 +55,6 @@ export function ProjectsActionPage({
       }
     >
       {done ? null : children}
-      <FormAlertWidget field={{}} />
       {done ? (
         <ResultBanner
           variant="success"

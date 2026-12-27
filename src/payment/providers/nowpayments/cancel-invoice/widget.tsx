@@ -8,7 +8,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -45,7 +44,6 @@ export default function CancelInvoiceWidget({
               field={field.children.transactionId}
             />
           )}
-          <FormAlertWidget field={{}} />
         </>
       )}
     </AdminForm>

@@ -15,7 +15,6 @@ import {
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -76,7 +75,6 @@ export function RequisitionConvertWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("requisitions.convert.titleShort")}>
         <SelectFieldWidget fieldName="target" field={c.target} />
         <EntityPickerFieldWidget

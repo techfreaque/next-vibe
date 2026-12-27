@@ -17,7 +17,6 @@ import {
   AdminFormSection,
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -113,7 +112,6 @@ export function IntercompanyTransactionsWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("list.titleShort")} columns={1}>
         <EntityPickerFieldWidget
           fieldName="companyId"

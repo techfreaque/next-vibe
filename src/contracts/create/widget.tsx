@@ -18,7 +18,6 @@ import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/numb
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -83,7 +82,6 @@ export function ContractCreateWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("create.who")} columns={2}>
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <SelectFieldWidget fieldName="kind" field={c.kind} />

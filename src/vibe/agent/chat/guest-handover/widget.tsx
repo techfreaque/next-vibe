@@ -13,7 +13,6 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -90,7 +89,6 @@ export function GuestHandoverWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("post.titleShort")} columns={1}>
         <BooleanFieldWidget fieldName="dryRun" field={field.children.dryRun} />
         <TagsFieldWidget fieldName="undoKeys" field={field.children.undoKeys} />

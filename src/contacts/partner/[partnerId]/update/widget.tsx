@@ -27,7 +27,6 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo, useRef } from "react";
 
@@ -175,7 +174,6 @@ export function PartnerUpdateWidget({
         />
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("widget.sectionIdentity")} columns={2}>
         <Div className="@lg:col-span-2">
           <TextFieldWidget

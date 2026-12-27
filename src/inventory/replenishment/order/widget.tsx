@@ -12,7 +12,6 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -117,7 +116,6 @@ export function ReplenishmentOrderWidget(_props: {
         />
       }
     >
-      <FormAlertWidget field={{}} />
       <Span className="text-sm text-muted-foreground">
         {t("order.consequence")}
       </Span>

@@ -21,7 +21,6 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect } from "react";
 
@@ -148,7 +147,6 @@ export function PayrollPostWidget({
         </Div>
       ) : (
         <Div className="flex flex-col gap-4">
-          <FormAlertWidget field={{}} />
           <ResultBanner
             variant="info"
             title={t("list.widget.disclaimerTitle")}

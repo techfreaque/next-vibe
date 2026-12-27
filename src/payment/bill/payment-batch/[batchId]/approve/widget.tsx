@@ -23,7 +23,6 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useEffect, useMemo } from "react";
 
@@ -155,8 +154,6 @@ export function PaymentBatchApproveWidget({
         </ResultBanner>
       ) : (
         <Div className="flex flex-col gap-4">
-          <FormAlertWidget field={{}} />
-
           {batch?.isMakerSelfApprovalBlocked && (
             <ResultBanner
               variant="warning"

@@ -22,7 +22,6 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, type ReactNode, useMemo } from "react";
 
 import type { ExpenseReportStatusDB } from "../enum";
@@ -204,7 +203,6 @@ export function ExpenseActionPage({
         </Div>
       ) : null}
       {report && isAllowed && !done && children ? children(report) : null}
-      <FormAlertWidget field={{}} />
       {done ? (
         <ResultBanner
           variant="success"

@@ -11,7 +11,6 @@ import {
 } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -43,7 +42,6 @@ export function RequisitionDecideWidget({
         ) : undefined
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("requisitions.decide.titleShort")}>
         <SelectFieldWidget fieldName="decision" field={c.decision} />
         <TextareaFieldWidget fieldName="note" field={c.note} />

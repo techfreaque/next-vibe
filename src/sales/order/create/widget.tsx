@@ -26,7 +26,6 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -131,7 +130,6 @@ export function SalesOrderCreateWidget({
         />
       }
     >
-      <FormAlertWidget field={{}} />
       <AdminFormSection title={t("orderGet.widget.customer")} columns={2}>
         <EntityPickerFieldWidget
           fieldName="companyId"
