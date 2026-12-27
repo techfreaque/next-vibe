@@ -172,7 +172,7 @@ export const OperationalOutcome = {
   MESSAGE_DELETE_DURING_REPLY:
     "[Chat] Delete of a message the running reply has not written yet refused",
   PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED:
-    "[Chat] Private thread read without its owner's session refused",
+    "[Chat] Private or shared thread read without its owner's session refused",
   AI_STREAM_UNKNOWN_SKILL_DEFAULTED:
     "[Setup] API caller named an unknown skill, ran with the default skill",
   CORTEX_MISSING_DOWNLOAD_NAVIGATED:

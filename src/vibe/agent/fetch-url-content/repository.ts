@@ -884,6 +884,15 @@ class FetchUrlService {
     upstreamStatus: number;
   } | null = null;
   private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
+  /**
+   * A site whose anti-bot challenge the supplier reported unsolved in request
+   * mode keeps that protection for hours, not minutes. prod 01WZYSiY_a6BbeGc
+   * 2026-12-20..27: 8-22 such recoveries a day, each paying the browser's
+   * 12 s quiet mark, a request call and a premium call (two error rows)
+   * before the browser answered at 23-32 s. The newest evidence still
+   * replaces this memory.
+   */
+  private readonly BROWSER_HOST_MEMORY_MS = 6 * 60 * 60 * 1000;
   private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
   /**
    * Lane memory (request-mode URLs, quiet-browser and browser hosts,
@@ -1222,11 +1231,7 @@ class FetchUrlService {
     // One lane decision per host: the newest evidence wins.
     await this.quietBrowserHosts.forget(host);
     const now = Date.now();
-    await this.browserHosts.record(
-      host,
-      now + this.REQUEST_MODE_PREFERENCE_MS,
-      now,
-    );
+    await this.browserHosts.record(host, now + this.BROWSER_HOST_MEMORY_MS, now);
   }
 
   private async rememberRequestMode(urlKey: string): Promise<void> {

@@ -858,8 +858,14 @@ export class ErrorLogsRepository {
     if (data.clearDetails || data.clearMessage) {
       return ErrorLogsRepository.clearDetails(data, userId, t, logger);
     }
-    const noteOnly = data.handoverNote !== undefined;
-    if (noteOnly ? data.resolved !== undefined : data.resolved === undefined) {
+    // A note beside a status is that status's note (prod jc9G1fCiH8glhObF
+    // 2026-12-27: two calls refused with "set a status or enter a note";
+    // the old rule refused a status with a handoverNote and any call that
+    // named its note resolutionNote without a status). A note without a status is saved on open groups; both note
+    // fields mean the same, whichever name the caller used.
+    const note = data.resolutionNote ?? data.handoverNote;
+    const noteOnly = data.resolved === undefined && note !== undefined;
+    if (data.resolved === undefined && !noteOnly) {
       return withRouteFailureSource(
         fail({
           message: t("errors.chooseUpdate"),
@@ -871,9 +877,9 @@ export class ErrorLogsRepository {
     }
     const resolved = data.resolved ?? false;
     const change = noteOnly
-      ? { resolutionNote: data.handoverNote }
+      ? { resolutionNote: note }
       : ErrorLogsRepository.statusChange(
-          { resolved, resolutionNote: data.resolutionNote },
+          { resolved, resolutionNote: note },
           userId,
           new Date(),
         );

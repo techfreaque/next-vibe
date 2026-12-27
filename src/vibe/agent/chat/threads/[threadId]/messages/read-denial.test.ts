@@ -21,6 +21,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { ChatMessageRole, ThreadModerationStatus } from "../../../enum";
+import { PublicBanRepository } from "../../../moderation/public-ban/repository";
 import { scopedTranslation } from "./i18n";
 
 // The creating browser's lead: none on the shared fixture row.
@@ -750,6 +751,68 @@ it("counts another account's read of a private thread created in another browser
     );
   } finally {
     hasRole.mockRestore();
+    warn.mockRestore();
+    info.mockRestore();
+  }
+});
+
+it("counts another account's read of a shared-root thread created in another browser", async () => {
+  const { MessagesRepository } = await import("./repository");
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const info = spyOn(logger, "info").mockImplementation(() => undefined);
+  const hasRole = spyOn(UserRolesRepository, "hasRole").mockResolvedValue(
+    success(false),
+  );
+  const ban = spyOn(PublicBanRepository, "activeReason").mockResolvedValue(
+    success(null),
+  );
+  limit.mockResolvedValueOnce([{
+      ...thread,
+      rootFolderId: DefaultFolderId.SHARED,
+      leadId: crypto.randomUUID(),
+    }]);
+  try {
+    const result = await MessagesRepository.listMessages(
+      { threadId: thread.id },
+      user,
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    const { hasReportedHttpRefusal } = await import(
+      "next-vibe/logger/security-event"
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(hasReportedHttpRefusal(result)).toBe(true);
+    }
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED,
+      expect.objectContaining({
+        gate: "owner-only",
+        refusalDetail: expect.objectContaining({
+          leadRelationship: "different-lead",
+        }),
+      }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[Chat] Thread message access denied",
+      expect.anything(),
+    );
+  } finally {
+    hasRole.mockRestore();
+    ban.mockRestore();
     warn.mockRestore();
     info.mockRestore();
   }

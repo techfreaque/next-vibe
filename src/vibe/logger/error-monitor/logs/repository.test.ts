@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
@@ -100,6 +101,31 @@ it("records which operation or target was missing from an error log update", asy
     stage: "handler-result",
     denialCode: "error-log-update-missing-target",
   });
+});
+
+it("keeps a handover note beside a status as that status's note", async () => {
+  const resolved = await ErrorLogsRepository.updateStatus(
+    {
+      fingerprint: "6f7c1b82d9e1",
+      resolved: true,
+      handoverNote: "fixed in abc",
+    },
+    firstId,
+    t,
+    logger,
+  );
+  const [row] = await db
+    .select({ resolved: errorLogs.resolved, note: errorLogs.resolutionNote })
+    .from(errorLogs)
+    .where(eq(errorLogs.fingerprint, "6f7c1b82d9e1"));
+  await ErrorLogsRepository.updateStatus(
+    { fingerprint: "6f7c1b82d9e1", resolved: false },
+    firstId,
+    t,
+    logger,
+  );
+  expect(resolved.success).toBe(true);
+  expect(row).toEqual({ resolved: true, note: "fixed in abc" });
 });
 
 it("looks up a fingerprint or partial log ID and matches case-insensitive message text", async () => {

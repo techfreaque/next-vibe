@@ -39,7 +39,10 @@ import {
   chatMessages,
   chatThreads,
 } from "../../../../db";
-import { canViewThread } from "../../../../permissions/permissions";
+import {
+  canViewThread,
+  isOtherAccountsPrivateThread,
+} from "../../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../../permissions/public-access";
 import {
   isOwnDeletedPrivateThread,
@@ -340,10 +343,19 @@ export class pathRepository {
       }
 
       if (!(await canViewThread(user, thread, folder, logger, locale))) {
-        return fail({
+        const failure = fail({
           message: t("get.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
+        if (isOtherAccountsPrivateThread(user, thread)) {
+          logger.info(OperationalOutcome.PRIVATE_THREAD_OTHER_ACCOUNT_REFUSED, {
+            operation: "get-path",
+            rootFolder: thread.rootFolderId,
+            actor: user.isPublic ? "guest" : "authenticated",
+          });
+          markHttpRefusalReported(failure);
+        }
+        return failure;
       }
 
       // Determine the start ID for upward traversal

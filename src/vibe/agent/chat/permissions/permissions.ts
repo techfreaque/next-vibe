@@ -109,8 +109,21 @@ export function isForeignOwnerOnlyResource(
 }
 
 /**
+ * Roots whose threads only their owner reads. The Shared root has no
+ * per-thread access of its own: its share links open `/shared/<token>`, so a
+ * thread URL typed or passed on is refused exactly like a private one (prod
+ * cXB2GTe5zoGYUyNa 2026-12-27: a signed-in account on another browser opened
+ * the address-bar URL of a Shared-root thread, four refusals in one second,
+ * logged as warnings because only the Private root was classified).
+ */
+const OWNER_ONLY_PERSONAL_ROOTS: ReadonlySet<string> = new Set([
+  DefaultFolderId.PRIVATE,
+  DefaultFolderId.SHARED,
+]);
+
+/**
  * True when a caller without the owning session asks to read a visible
- * private thread owned by another account (either a signed-out guest or a
+ * private or shared thread owned by another account (either a signed-out guest or a
  * signed-in account on a different browser lead). Owner-only is the policy
  * and the denial is its complete answer; same-lead signed-in mismatches,
  * moderation-hidden threads, and folder-permission denials return false so
@@ -125,7 +138,7 @@ export function isOtherAccountsPrivateThread(
 ): boolean {
   if (
     thread.moderationStatus !== ThreadModerationStatus.VISIBLE ||
-    thread.rootFolderId !== DefaultFolderId.PRIVATE ||
+    !OWNER_ONLY_PERSONAL_ROOTS.has(thread.rootFolderId) ||
     thread.userId === null
   ) {
     return false;
