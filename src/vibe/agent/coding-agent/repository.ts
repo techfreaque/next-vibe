@@ -1165,8 +1165,11 @@ export const CodingAgentRepository = {
           const nativeDir = nativeCodingState(dir, nativeContext);
           const native = readMeta(nativeDir, data.name);
           const model = nativeCodingModel(native?.provider, native?.model);
-          if (!native?.provider || !model) {
+          if (!native?.provider) {
             return error;
+          }
+          if (model instanceof AgentError) {
+            return model;
           }
           if (native.provider === CodingAgentProvider.CLAUDE_CODE) {
             queueClaudeMessage(nativeDir, data.name, message);
@@ -1331,19 +1334,20 @@ export async function dispatchCodingAgent(
           ? undefined
           : nativeSaved?.model),
     );
-    if (nativeSaved && !model) {
-      return agentFailure(
-        t,
-        new AgentError(
-          "invalid",
-          "This native conversation requires a supported headless model.",
-        ),
-      );
+    const offline = process.env.PCV_SUBAGENTS_OFFLINE === "1";
+    // Never start such a turn outside ai-stream instead: it would run without
+    // the usage policy and without a saved thread.
+    if (
+      model instanceof AgentError &&
+      (nativeSaved ||
+        (!offline && provider !== CodingAgentProvider.OPEN_CODE))
+    ) {
+      return agentFailure(t, model);
     }
     if (
-      model &&
+      !(model instanceof AgentError) &&
       (nativeSaved ||
-        (process.env.PCV_SUBAGENTS_OFFLINE !== "1" &&
+        (!offline &&
           nativeCodingWorkspace(
             nativeContext,
             resolve(data.cwd ?? process.cwd()),

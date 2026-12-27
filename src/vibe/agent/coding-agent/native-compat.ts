@@ -23,7 +23,10 @@ import { z } from "zod";
 
 import { chatModelDefinitions, ChatModelId } from "../ai-stream/models";
 import { evaluateNativeRunPolicy } from "../ai-stream/providers/native-agent/options/policy";
-import { nativeReasoningEffortSchema } from "../ai-stream/providers/native-agent/options/schema";
+import {
+  type NativeReasoningEffort,
+  nativeReasoningEffortSchema,
+} from "../ai-stream/providers/native-agent/options/schema";
 import {
   nativeWorkspaceRoot,
   type NativeWorkspaceValidationResult,
@@ -119,13 +122,33 @@ const modelIdSchema = z.enum(ChatModelId);
 interface NativeCodingModel {
   id: ChatModelId;
   cli: "codex" | "agy" | "claude";
+  /** Model name the CLI gets, with the requested effort if its names carry one. */
   baseModel: string;
+  /** Effort named in the requested model, such as "medium" in "…-medium". */
+  effort?: NativeReasoningEffort;
 }
 
+/** Splits "gemini-4-hydrogen-medium" into the model and its effort. */
+function splitEffort(model: string): {
+  family: string;
+  effort?: NativeReasoningEffort;
+} {
+  const end = model.lastIndexOf("-");
+  const effort = nativeReasoningEffortSchema.safeParse(model.slice(end + 1));
+  return end > 0 && effort.success
+    ? { family: model.slice(0, end), effort: effort.data }
+    : { family: model };
+}
+
+/**
+ * The catalog model behind a request. Effort is a setting, not part of the
+ * model: a name that differs from the catalog only in its effort finds the
+ * same model and keeps the requested effort.
+ */
 export function nativeCodingModel(
   provider: RunRequestOutput["provider"],
   requested: string | undefined,
-): NativeCodingModel | undefined {
+): NativeCodingModel | AgentError {
   const cli =
     provider === CodingAgentProvider.CODEX
       ? "codex"
@@ -135,7 +158,7 @@ export function nativeCodingModel(
           ? "claude"
           : undefined;
   if (!cli) {
-    return undefined;
+    return new AgentError("invalid", "This provider has no native models.");
   }
   const model =
     requested ||
@@ -144,23 +167,42 @@ export function nativeCodingModel(
       : cli === "agy"
         ? DEFAULT_ANTIGRAVITY_MODEL
         : process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5");
-  const catalogId = modelIdSchema.safeParse(model).data;
-  for (const id of modelIds) {
-    const endpoint = chatModelDefinitions[id].providers.find(
-      (route) =>
-        route.apiProvider === ApiProvider.NATIVE_AGENT &&
-        route.providerModel.startsWith(`${cli}:`) &&
-        (id === catalogId || route.providerModel === `${cli}:${model}`),
-    );
-    if (endpoint) {
-      return {
+  const routes = modelIds.flatMap((id) =>
+    chatModelDefinitions[id].providers
+      .filter(
+        (route) =>
+          route.apiProvider === ApiProvider.NATIVE_AGENT &&
+          route.providerModel.startsWith(`${cli}:`),
+      )
+      .map((route) => ({
         id,
-        cli,
-        baseModel: endpoint.providerModel.slice(cli.length + 1),
-      };
-    }
+        baseModel: route.providerModel.slice(cli.length + 1),
+      })),
+  );
+  const catalogId = modelIdSchema.safeParse(model).data;
+  const exact = routes.find(
+    ({ id, baseModel }) => id === catalogId || baseModel === model,
+  );
+  if (exact) {
+    return { ...exact, cli };
   }
-  return undefined;
+  const { family, effort } = splitEffort(model);
+  const route =
+    effort &&
+    routes.find(({ baseModel }) => splitEffort(baseModel).family === family);
+  if (route) {
+    const named = splitEffort(route.baseModel).effort !== undefined;
+    return {
+      id: route.id,
+      cli,
+      baseModel: named ? model : route.baseModel,
+      effort,
+    };
+  }
+  return new AgentError(
+    "invalid",
+    `The catalog has no ${cli} model "${model}". Available: ${routes.map(({ baseModel }) => baseModel).join(", ")}.`,
+  );
 }
 
 export async function nativeCodingThread(
@@ -470,7 +512,9 @@ export async function runNativeCodingAgent(params: {
     cwd = resolve(data.cwd ?? previous?.cwd ?? process.cwd());
     const effort =
       data.effort ||
+      (data.model ? model.effort : undefined) ||
       previous?.effort ||
+      model.effort ||
       (model.cli === "codex" ? process.env.CODEX_EFFORT || "high" : undefined);
     const parsedEffort = nativeReasoningEffortSchema
       .optional()
@@ -514,7 +558,8 @@ export async function runNativeCodingAgent(params: {
       nativeHistory,
       provider,
       cwd: policy.policy.repository ?? cwd,
-      model: model.id,
+      // The catalog id alone would resume under the catalog's own effort name.
+      model: model.effort ? model.baseModel : model.id,
       effort: policy.policy.effort,
       sandbox: policy.policy.sandbox,
       startedAt: new Date(started).toISOString(),

@@ -16,6 +16,8 @@
 // server-only guard: mark this as a server context
 import "server-only";
 
+import { delimiter, resolve } from "node:path";
+
 // Load env vars (.env) and derive NEXT_PUBLIC_AGENT_* flags BEFORE any
 // module that reads agentEnvAvailability is imported.
 import { installTransactionGuard } from "next-vibe/database/transaction-guard";
@@ -35,11 +37,16 @@ passPreloadToChildProcesses(
 );
 installTransactionGuard();
 
-// A test must never start the installed Codex or Antigravity client: it would
-// use the owner's account and quota. A test that needs one names its own fake.
+// A test must never start an installed coding agent: it would use the owner's
+// account and quota. A test that needs one names its own fake.
 for (const setting of ["PCV_AGY_BIN", "PCV_CODEX_BIN"]) {
   process.env[setting] = "/no-coding-agent-in-tests";
 }
+// Claude Code and OpenCode are started by name: stubs that refuse come first.
+process.env["PATH"] = [
+  resolve(import.meta.dir, "../../../tooling/testing/no-coding-agents"),
+  process.env["PATH"],
+].join(delimiter);
 
 // No fixture-mode env flag exists anymore: fixture record/replay activates
 // solely when a `fixtures` table row exists for the stream's threadId (seeded

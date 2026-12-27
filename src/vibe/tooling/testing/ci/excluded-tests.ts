@@ -78,14 +78,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   },
   {
     reason:
-      "Broken: the default Antigravity model has no catalog route, so its requests leave the ai-stream path.",
-    owner: "Coding agents",
-    files: [
-      "src/vibe/agent/coding-agent/tests/native-compat.test.ts",
-    ],
-  },
-  {
-    reason:
       "Runs the full type check of a test project many times, which needs several GB of memory.",
     owner: "Test infrastructure: run it when the checker changes",
     files: [

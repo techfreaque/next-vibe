@@ -1,0 +1,9 @@
+#!/bin/sh
+# First on the PATH of every test (see setup-tests.ts). The version answers the
+# app's check whether a client is installed; anything else is refused.
+if [ "$1" = "--version" ]; then
+  echo "0.0.0 (test stub)"
+  exit 0
+fi
+echo "A test may not start the installed $(basename "$0"): it would use the owner's account. Put a fake first on the PATH." >&2
+exit 1

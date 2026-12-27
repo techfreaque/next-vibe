@@ -60,7 +60,7 @@ describe("cli-bootstrap PROJECT_ROOT isolation", () => {
   });
 
   it("drops mismatched PROJECT_ROOT on non-MCP runs and preserves MCP or matching roots", () => {
-    const mismatchedEnv: NodeJS.ProcessEnv = { PROJECT_ROOT: "/foreign/repo" };
+    const mismatchedEnv: NodeJS.ProcessEnv = { NODE_ENV: "test", PROJECT_ROOT: "/foreign/repo" };
     expect(
       sanitizeCliProjectRoot(
         mismatchedEnv,
@@ -71,7 +71,7 @@ describe("cli-bootstrap PROJECT_ROOT isolation", () => {
     ).toBe(true);
     expect(mismatchedEnv.PROJECT_ROOT).toBeUndefined();
 
-    const matchingEnv: NodeJS.ProcessEnv = { PROJECT_ROOT: "/same/repo" };
+    const matchingEnv: NodeJS.ProcessEnv = { NODE_ENV: "test", PROJECT_ROOT: "/same/repo" };
     expect(
       sanitizeCliProjectRoot(matchingEnv, "/same/repo/src", "/same/repo", [
         "bun",
@@ -81,7 +81,7 @@ describe("cli-bootstrap PROJECT_ROOT isolation", () => {
     ).toBe(false);
     expect(matchingEnv.PROJECT_ROOT).toBe("/same/repo");
 
-    const mcpEnv: NodeJS.ProcessEnv = { PROJECT_ROOT: "/configured/mcp-root" };
+    const mcpEnv: NodeJS.ProcessEnv = { NODE_ENV: "test", PROJECT_ROOT: "/configured/mcp-root" };
     expect(
       sanitizeCliProjectRoot(mcpEnv, "/elsewhere", "/elsewhere", [
         "bun",
@@ -160,6 +160,8 @@ process.stdout.write(JSON.stringify({
     writeFileSync(join(second, ".env"), "ARCHIVE_MARKER=second-local\n");
 
     const probePath = join(second, "run-cli-import-probe.ts");
+    // The probe exits like the CLI does: without DATABASE_URL the import starts
+    // the embedded database, which keeps a process alive.
     writeFileSync(
       probePath,
       `import { projectRoot } from ${JSON.stringify(RUN_CLI_PATH)};
@@ -170,7 +172,7 @@ process.stdout.write(JSON.stringify({
   envProjectRoot: process.env.PROJECT_ROOT ?? null,
   coreProjectRoot: coreEnv.PROJECT_ROOT ?? null,
   archiveMarker: process.env.ARCHIVE_MARKER ?? null,
-}));`,
+}), () => process.exit(0));`,
     );
 
     const cleanEnv: Record<string, string> = {};

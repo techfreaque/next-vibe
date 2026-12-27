@@ -150,6 +150,7 @@ afterEach(async () => {
   named.clear();
   runAi.mockClear();
   readTail.mockClear();
+  serveControl.mockClear();
   for (const [key, value] of Object.entries(savedEnv)) {
     if (value === undefined) {
       delete process.env[key];
@@ -188,7 +189,7 @@ it("uses the standalone runtime for a new offline CLI session", async () => {
 
 for (const [provider, model] of [
   [CodingAgentProvider.CODEX, ChatModelId.NATIVE_CODEX_SOL],
-  [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_NEON],
+  [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_HYDROGEN],
   [CodingAgentProvider.CLAUDE_CODE, ChatModelId.NATIVE_CLAUDE_SONNET],
 ] as const) {
   it(`sends ordinary ${provider} requests to ai-stream and preserves name, reply, tail and fresh`, async () => {
@@ -505,6 +506,70 @@ it("rejects unsupported native provider modes before launching a turn", async ()
   expect(runAi).not.toHaveBeenCalled();
 });
 
+it("treats effort as a setting of the catalog model and keeps it over a resume", async () => {
+  const provider = CodingAgentProvider.ANTIGRAVITY;
+  const policy = (call: number) => runAi.mock.calls[call]?.[0].nativePolicy;
+  const hydrogen = { model: "gemini-4-hydrogen-medium", effort: "medium" };
+  await submit({ name: "effort", provider, prompt: "Start" });
+  expect(policy(0)).toMatchObject(hydrogen);
+  await submit({ name: "effort", prompt: "Continue" });
+  expect(policy(1)).toMatchObject(hydrogen);
+  expect(runAi.mock.calls[1]?.[0].data.model).toBe(
+    ChatModelId.NATIVE_AGY_HYDROGEN,
+  );
+  await submit({
+    name: "effort",
+    prompt: "Another model",
+    model: "claude-opus-5-5-high",
+    effort: "medium",
+  });
+  expect(policy(2)).toMatchObject({
+    model: "claude-opus-5-5-high",
+    effort: "medium",
+  });
+  expect(runAi.mock.calls[2]?.[0].data.model).toBe(
+    ChatModelId.NATIVE_AGY_CLAUDE_OPUS,
+  );
+  await submit({
+    provider: CodingAgentProvider.CODEX,
+    model: "gpt-6.2-sol-low",
+    prompt: "Start",
+  });
+  expect(policy(3)).toMatchObject({ model: "gpt-6.2-sol", effort: "low" });
+});
+
+it("finds every provider's default model in the catalog", () => {
+  for (const provider of [
+    CodingAgentProvider.CODEX,
+    CodingAgentProvider.ANTIGRAVITY,
+    CodingAgentProvider.CLAUDE_CODE,
+  ]) {
+    expect(
+      nativeCompat.nativeCodingModel(provider, undefined),
+    ).not.toBeInstanceOf(AgentError);
+  }
+});
+
+it("refuses a model the catalog does not have instead of leaving ai-stream", async () => {
+  for (const provider of [
+    CodingAgentProvider.CODEX,
+    CodingAgentProvider.ANTIGRAVITY,
+    CodingAgentProvider.CLAUDE_CODE,
+  ]) {
+    const refused = await submit({
+      name: "unknown-model",
+      provider,
+      model: "retired-model-medium",
+      prompt: "Start",
+    });
+    expect(refused.success ? "" : refused.message).toContain(
+      'model "retired-model-medium". Available: ',
+    );
+  }
+  expect(runAi).not.toHaveBeenCalled();
+  expect(serveControl).not.toHaveBeenCalled();
+});
+
 it("uses native Codex for a new name with no provider", async () => {
   const result = await submit({ name: "default-named", prompt: "Review this" });
   expect(result).toMatchObject({
@@ -519,7 +584,7 @@ it("uses native Codex for a new name with no provider", async () => {
 it("preserves unnamed response and list visibility for all three providers", async () => {
   for (const [provider, model] of [
     [CodingAgentProvider.CODEX, ChatModelId.NATIVE_CODEX_SOL],
-    [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_NEON],
+    [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_HYDROGEN],
   ] as const) {
     const result = await submit({ provider, prompt: "Review the example" });
     expect(result).toMatchObject({
