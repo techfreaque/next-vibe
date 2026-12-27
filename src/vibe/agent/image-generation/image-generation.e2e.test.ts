@@ -17,24 +17,29 @@ import { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
-import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
+import {
+  FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
+  STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 
 import { until } from "../ai-stream/testing/e2e-chat";
 import { createE2ECreditUser } from "../ai-stream/testing/e2e-credit-user";
 import { submitAndAwaitResponse } from "../ai-stream/testing/e2e-slow-submit";
 import { cacheDir } from "../ai-stream/testing/fetch-cache";
 import { STORAGE_FILES_ROUTE } from "../chat/storage/storage-url";
-import { roundMediaCost } from "../models/models";
+import { isModelOptionImageBased } from "../models/models";
 import { scopedTranslation as consentScopedTranslation } from "../models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "./constants";
 import imageGenerationEndpoints from "./definition";
+import { ImageQuality, ImageSize } from "./enum";
 import { scopedTranslation } from "./i18n";
 import {
   getImageGenModelById,
   ImageGenModelId,
   imageGenModelsAcceptingReference,
 } from "./models";
+import { priceImageGeneration } from "./pricing";
 
 const endpoint = imageGenerationEndpoints.POST;
 /**
@@ -256,11 +261,14 @@ describe("E2E: image generation", () => {
     });
     const chroma = getImageGenModelById(ImageGenModelId.CHROMA);
     expect(chroma).toBeDefined();
-    // Provider price + standard markup, rounded UP to 0.1 credit (as billed)
-    const billed = roundMediaCost(
-      (chroma?.creditCostPerImage ?? Number.NaN) *
-        (1 + STANDARD_MARKUP_PERCENTAGE),
-    );
+    // The listed price of the route. The allowance of a new account pays
+    // first, and free credits are exempt from the price ramp.
+    if (!chroma || !isModelOptionImageBased(chroma)) return;
+    const billed =
+      (priceImageGeneration(chroma, ImageSize.SQUARE_1024, ImageQuality.STANDARD)
+        .creditCost *
+        (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE)) /
+      (1 + STANDARD_MARKUP_PERCENTAGE);
     expect(before - (await balanceOf(buyer.user))).toBeCloseTo(billed, 5);
   }, 150_000);
 

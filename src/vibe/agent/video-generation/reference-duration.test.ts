@@ -8,6 +8,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { getRouteHandler } from "@/generated/routes/handlers";
 
 import { ApiProvider, chargeForRouteCredits } from "../models/models";
+import { retiredModelMessage } from "../models/retired-model-message";
 import * as media from "../shared/media-generation";
 import { VIDEO_GEN_ALIAS } from "./constants";
 import definition from "./definition";
@@ -123,8 +124,11 @@ it.each([models.VideoGenModelId.SORA_2, models.VideoGenModelId.SORA_2_PRO])(
     ).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.NOT_FOUND,
-      message: t("post.errors.modelDiscontinued", {
+      // It names the model to choose instead.
+      message: retiredModelMessage("en-US", {
         model: models.videoGenModelDefinitions[model].name,
+        successor:
+          models.getVideoModelRetirement(model)?.successor ?? "no successor",
       }),
     });
     expect(balance).not.toHaveBeenCalled();
