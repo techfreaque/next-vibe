@@ -266,7 +266,7 @@ export class PartnerListRepository {
       };
       const userWhere = (role: RoleFilter): SQL | undefined =>
         and(
-          userCompanyId ? undefined : sql`false`,
+          userCompanyId && !data.recordsOnly ? undefined : sql`false`,
           sql`not exists (
               select 1 from ${contactPartners}
               where ${contactPartners.companyId} = ${userCompanyId ?? null}::uuid

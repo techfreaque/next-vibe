@@ -123,7 +123,7 @@ export function ControlPanelBreadcrumbs({
             className={cn(
               "m-0 min-w-0 font-semibold text-foreground",
               page
-                ? "text-2xl leading-tight tracking-tight [overflow-wrap:anywhere] @3xl/cp:text-3xl"
+                ? "text-2xl leading-tight tracking-tight [overflow-wrap:anywhere] lg:text-2xl @3xl/cp:text-3xl"
                 : "truncate text-base leading-6 tracking-normal lg:text-base @max-lg/cp:text-sm",
             )}
           >

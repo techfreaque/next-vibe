@@ -134,6 +134,17 @@ const fields = customWidgetObject({
         .transform((value) => value === true || value === "true")
         .optional(),
     }),
+    // Pickers need a contact record; accounts without one cannot be chosen.
+    recordsOnly: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.BOOLEAN,
+      label: "list.title" as const,
+      hidden: true,
+      schema: z
+        .union([z.boolean(), z.enum(["true", "false"])])
+        .transform((value) => value === true || value === "true")
+        .optional(),
+    }),
     customFilters: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.TEXT_ARRAY,

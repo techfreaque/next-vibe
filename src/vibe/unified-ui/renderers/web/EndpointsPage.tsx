@@ -1122,19 +1122,21 @@ function EndpointsPageBody<
 
   // Check if top entry is a modal
   const topEntry = finalNavigation.stack[finalNavigation.stack.length - 1];
-  const topIsModal = topEntry?.renderInModal ?? false;
+  const onlyModals =
+    topEntry !== undefined &&
+    finalNavigation.stack.every((entry) => entry.renderInModal ?? false);
 
   // Base layer is visible when:
   // - Disabled (read-only display mode), OR
   // - Stack is disabled, OR
   // - Stack is empty, OR
-  // - Stack has ONLY a modal (base is the background for that modal), OR
+  // - Stack has ONLY modals (base is the background for them), OR
   // - A push/replace is pending (widget preloading — keep old view while loading)
   const isBaseVisible =
     disabled ||
     _disableNavigationStack ||
     finalNavigation.stack.length === 0 ||
-    (finalNavigation.stack.length === 1 && topIsModal) ||
+    onlyModals ||
     navigationIsPushPending;
 
   // The base layer mounts the first time it is visible and then stays mounted
@@ -1434,6 +1436,7 @@ function StackEntryRenderer({
   locale,
   platform,
   isModal,
+  isTopEntry,
   isVisible,
   className,
   children,
@@ -1445,6 +1448,7 @@ function StackEntryRenderer({
   locale: CountryLanguage;
   platform: Platform;
   isModal: boolean;
+  isTopEntry: boolean;
   isVisible: boolean;
   className?: string;
   children: React.ReactNode;
@@ -1476,7 +1480,7 @@ function StackEntryRenderer({
     <Dialog
       open={modalIsOpen}
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && isTopEntry) {
           setModalOpenState({
             ...modalOpenState,
             [entry.timestamp]: false,
@@ -1668,14 +1672,19 @@ function StackEntryLayer({
   logger: EndpointLogger;
 }): React.JSX.Element | null {
   const isTopEntry = index === finalNavigation.stack.length - 1;
-  const topEntry = finalNavigation.stack[finalNavigation.stack.length - 1];
   const isBackgroundOfModal =
-    index === finalNavigation.stack.length - 2 &&
-    (topEntry?.renderInModal ?? false);
+    !isTopEntry &&
+    finalNavigation.stack
+      .slice(index + 1)
+      .every((above) => above.renderInModal ?? false);
 
   // Show if: top entry OR background layer of a modal
   const isVisible = isTopEntry || isBackgroundOfModal;
-  const isModal = isTopEntry && (entry.renderInModal ?? false);
+  // A modal stays a modal while a picker opens above it. Turning it into a
+  // plain layer would remount its form and drop everything typed so far.
+  const isModal =
+    (entry.renderInModal ?? false) &&
+    (isTopEntry || (isBackgroundOfModal && !isCliPlatform(platform)));
   const method = entry.endpoint.method;
 
   // Hooks called at top level of this component (before any conditional returns)
@@ -1769,6 +1778,7 @@ function StackEntryLayer({
           locale={locale}
           platform={platform}
           isModal={isModal}
+          isTopEntry={isTopEntry}
           isVisible={isVisible}
           className={className}
           modalOpenState={modalOpenState}
@@ -1806,6 +1816,7 @@ function StackEntryLayer({
           locale={locale}
           platform={platform}
           isModal={isModal}
+          isTopEntry={isTopEntry}
           isVisible={isVisible}
           className={className}
           modalOpenState={modalOpenState}
@@ -1843,6 +1854,7 @@ function StackEntryLayer({
           locale={locale}
           platform={platform}
           isModal={isModal}
+          isTopEntry={isTopEntry}
           isVisible={isVisible}
           className={className}
           modalOpenState={modalOpenState}
@@ -1889,6 +1901,7 @@ function StackEntryLayer({
           locale={locale}
           platform={platform}
           isModal={isModal}
+          isTopEntry={isTopEntry}
           isVisible={isVisible}
           className={className}
           modalOpenState={modalOpenState}
@@ -1927,6 +1940,7 @@ function StackEntryLayer({
           locale={locale}
           platform={platform}
           isModal={isModal}
+          isTopEntry={isTopEntry}
           isVisible={isVisible}
           className={className}
           modalOpenState={modalOpenState}
@@ -1970,6 +1984,7 @@ function StackEntryLayer({
         locale={locale}
         platform={platform}
         isModal={isModal}
+        isTopEntry={isTopEntry}
         isVisible={isVisible}
         className={className}
         modalOpenState={modalOpenState}

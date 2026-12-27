@@ -26,7 +26,7 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { CollectionSlots } from "next-vibe/unified-ui/templates/collection/slots";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX, ReactNode } from "react";
+import { type JSX, type ReactNode, useEffect } from "react";
 
 import { CustomFieldEntity } from "@/companies/custom-fields/enum";
 
@@ -120,7 +120,11 @@ export function PartnerListWidget(
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
-  const onPick = usePickerCallback<{ id: string; name: string }>();
+  const onPick = usePickerCallback<{
+    id: string;
+    name: string;
+    email: string | null;
+  }>();
   const isPickerMode = !!onPick;
   // Read-only views (shared samples, response-only renders) show the list
   // without filters or row navigation.
@@ -131,6 +135,13 @@ export function PartnerListWidget(
   const page = data?.currentPage ?? 1;
   const pageCount = data?.pageCount ?? 1;
 
+  const recordsOnly = form?.watch("recordsOnly");
+  useEffect(() => {
+    if (isPickerMode && !recordsOnly) {
+      form?.setValue("recordsOnly", true, { shouldDirty: true });
+    }
+  }, [form, isPickerMode, recordsOnly]);
+
   const setPage = (next: number): void => {
     form?.setValue("page", next, { shouldDirty: true });
   };
@@ -138,7 +149,11 @@ export function PartnerListWidget(
     const partnerId = partner.partnerId;
     if (onPick) {
       if (partnerId) {
-        onPick({ id: partnerId, name: partner.name });
+        onPick({
+          id: partnerId,
+          name: partner.name,
+          email: partner.email,
+        });
       }
       return;
     }
@@ -174,6 +189,7 @@ export function PartnerListWidget(
       ]);
       navigation.push(createDef.default.POST, {
         data: { companyId: data?.selectedCompanyId ?? undefined },
+        ...(isPickerMode ? { popNavigationOnSuccess: 1 } : {}),
         replaceOnSuccess: {
           endpoint: getDef.default.GET,
           getUrlPathParams: (responseData) => ({

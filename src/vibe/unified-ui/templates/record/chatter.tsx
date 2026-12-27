@@ -19,6 +19,8 @@ export interface RecordChatterEvent {
   label: string;
   detail?: string;
   tone?: "default" | "success" | "warning" | "danger";
+  /** The event has a day but no known time of day. */
+  dateOnly?: boolean;
   /** Identical consecutive events folded into one line. */
   count?: number;
   /** Rich body below the line, e.g. a rendered comment. Never folded. */
@@ -187,7 +189,7 @@ export function RecordChatter({
                         </Span>
                         <Span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">
                           <Span className="sr-only">{label} </Span>
-                          {time.format(event.date)}
+                          {!event.dateOnly && time.format(event.date)}
                         </Span>
                       </Div>
                       {event.detail && (
