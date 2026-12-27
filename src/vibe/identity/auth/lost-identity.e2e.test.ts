@@ -135,4 +135,26 @@ describe("E2E: cookies lost while a page is open", () => {
       ),
     ).toBe(false);
   });
+
+  e2e.it("shows the Studio form after a document without a guest identity", async ({
+    page,
+    context,
+    goto,
+  }) => {
+    // What a too slow guest creation leaves behind: the page, but no cookie.
+    // A client hint we never ask for makes the server answer this way.
+    await page.setExtraHTTPHeaders({ "sec-ch-ua-arch": '"x86"' });
+    const answered = page.waitForResponse(
+      (response) => response.request().resourceType() === "document",
+    );
+    const opened = goto("/create/image");
+    const document = await answered;
+    await page.setExtraHTTPHeaders({});
+    await opened;
+    await page.locator("textarea").first().waitFor();
+    expect(await document.headerValue("set-cookie")).toBeNull();
+    expect(
+      (await context.cookies()).some(({ name }) => name === LEAD_ID_COOKIE_NAME),
+    ).toBe(true);
+  });
 });
