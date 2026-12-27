@@ -162,6 +162,15 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Bankzeile zur Zuordnung wählen",
     pickLineHint:
       "Öffnen Sie die Bankumsätze und wählen Sie einen offenen Umsatz aus.",
+    search: "Suchen",
+    searchPlaceholder: "Name, Buchungstext oder Referenz",
+    noSearchResults: "Keine Bankumsätze für diese Suche",
+    clearSearch: "Suche löschen",
+    noAccounts: "Noch kein Bankkonto in der Buchhaltung",
+    noAccountsHint:
+      "Richten Sie Ihre Buchhaltung ein oder fügen Sie dort ein Bankkonto hinzu. Danach können Sie einen Kontoauszug importieren.",
+    openAccounting: "Buchhaltung öffnen",
+    noTransactions: "Noch keine Bankumsätze",
     empty: "Keine offenen Bankzeilen",
     emptyHint: "Importieren Sie zum Abgleich einen Kontoauszug.",
     review: "Passende Buchungen prüfen",

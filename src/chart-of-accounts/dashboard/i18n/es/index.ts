@@ -77,8 +77,12 @@ export const translations: typeof enTranslations = {
       viewDrafts: "Ver",
       postedThisMonth: "Contabilizados este mes",
       configured: "Configurado",
-      notSetUp: "Sin configurar",
-      runSetup: "Iniciar configuración",
+      notSetUp: "Configura tu contabilidad",
+      runSetup: "Empezar",
+      setupHint:
+        "Prepara las cuentas y los ajustes fiscales de tu empresa antes de registrar operaciones.",
+      setupAskAdmin:
+        "Pide a un administrador de la empresa que configure la contabilidad.",
       setupStatus: "Configuración inicial",
       loading: "Cargando panel…",
       noData: "No hay datos contables disponibles.",

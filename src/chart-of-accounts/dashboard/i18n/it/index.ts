@@ -75,8 +75,12 @@ export const translations: typeof enTranslations = {
       viewDrafts: "Apri",
       postedThisMonth: "Registrate questo mese",
       configured: "Configurato",
-      notSetUp: "Non configurato",
-      runSetup: "Avvia configurazione",
+      notSetUp: "Configura la contabilità",
+      runSetup: "Inizia la configurazione",
+      setupHint:
+        "Prepara i conti e le impostazioni fiscali dell’attività prima di registrare le operazioni.",
+      setupAskAdmin:
+        "Chiedi a un amministratore dell’azienda di configurare la contabilità.",
       setupStatus: "Configurazione iniziale",
       loading: "Caricamento panoramica…",
       noData: "Nessun dato contabile disponibile.",

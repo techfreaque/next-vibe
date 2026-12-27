@@ -7,6 +7,7 @@ import {
   eq,
   gt,
   gte,
+  ilike,
   inArray,
   isNotNull,
   isNull,
@@ -56,7 +57,7 @@ import {
   canManageCompanyDocuments,
   getDocumentAccess,
 } from "@/finance/document-company-scope";
-import { documentPage } from "@/finance/document-list";
+import { documentPage, documentSearchPattern } from "@/finance/document-list";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -782,7 +783,7 @@ export class BankReconciliationRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<BankListResponse>> {
     const { t } = scopedTranslation.scopedT(locale);
-    const { companyId, bookedFrom, bookedThrough } = data;
+    const { companyId, bookedFrom, bookedThrough, search } = data;
     const bookingRange =
       bookedFrom || bookedThrough
         ? { from: bookedFrom, through: bookedThrough }
@@ -845,6 +846,17 @@ export class BankReconciliationRepository {
                 isNull(bankStatementLines.matchedAt),
               );
       const companyScope = eq(bankStatementLines.companyId, companyId);
+      const pattern = search ? documentSearchPattern(search) : undefined;
+      const searchCondition = pattern
+        ? or(
+            ilike(bankStatementLines.counterparty, pattern),
+            ilike(bankStatementLines.description, pattern),
+            ilike(
+              sql`coalesce(${bankStatementLines.sourceReference}, ${bankStatementLines.transactionId})`,
+              pattern,
+            ),
+          )
+        : undefined;
       if (bookingRange && !data.accountId) {
         const [company] = await db
           .select({ name: companies.name })
@@ -853,10 +865,11 @@ export class BankReconciliationRepository {
         return success({
           ...empty,
           ...(await BankReconciliationRepository.listLines(
-            and(companyScope, dateCondition, statusCondition),
+            and(companyScope, dateCondition, statusCondition, searchCondition),
             data.page,
           )),
           bookingRange,
+          appliedSearch: search,
           selectedCompanyName: company?.name ?? null,
           canManage: false,
         });
@@ -921,7 +934,7 @@ export class BankReconciliationRepository {
           : undefined,
       );
       const page = await BankReconciliationRepository.listLines(
-        and(accountScope, dateCondition, statusCondition),
+        and(accountScope, dateCondition, statusCondition, searchCondition),
         data.page,
       );
       const [settings] = canManage
@@ -973,6 +986,7 @@ export class BankReconciliationRepository {
       return success({
         ...page,
         bookingRange,
+        appliedSearch: search,
         selectedCompanyId: companyId,
         selectedAccountId: accountId,
         selectedAccountName: account.name,

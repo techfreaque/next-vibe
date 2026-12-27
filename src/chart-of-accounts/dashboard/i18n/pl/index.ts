@@ -77,8 +77,12 @@ export const translations: typeof enTranslations = {
       loading: "Ładowanie dashboardu…",
       noData: "Brak danych księgowych.",
       configured: "Skonfigurowane",
-      notSetUp: "Nie skonfigurowane",
-      runSetup: "Konfiguruj",
+      notSetUp: "Skonfiguruj księgowość",
+      runSetup: "Rozpocznij konfigurację",
+      setupHint:
+        "Przygotuj konta i ustawienia podatkowe firmy przed rejestrowaniem transakcji.",
+      setupAskAdmin:
+        "Poproś administratora firmy o skonfigurowanie księgowości.",
       navTitle: "Księgowość",
       chartOfAccounts: "Plan kont",
       journalEntries: "Dziennik księgowy",

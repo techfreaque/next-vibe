@@ -77,8 +77,11 @@ export const translations: typeof enTranslations = {
       viewDrafts: "Lihat",
       postedThisMonth: "Dibukukan bulan ini",
       configured: "Sudah diatur",
-      notSetUp: "Belum diatur",
-      runSetup: "Mulai pengaturan",
+      notSetUp: "Siapkan pembukuan",
+      runSetup: "Mulai penyiapan",
+      setupHint:
+        "Siapkan akun dan pengaturan pajak usaha Anda sebelum mencatat transaksi.",
+      setupAskAdmin: "Minta administrator perusahaan menyiapkan pembukuan.",
       setupStatus: "Pengaturan awal",
       loading: "Memuat dasbor…",
       noData: "Belum ada data akuntansi.",

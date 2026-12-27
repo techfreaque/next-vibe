@@ -159,6 +159,15 @@ export const translations = {
     pickLineTitle: "Choose a bank line to match",
     pickLineHint:
       "Open Bank transactions and choose an unmatched statement line.",
+    search: "Search",
+    searchPlaceholder: "Name, description or reference",
+    noSearchResults: "No transactions match your search",
+    clearSearch: "Clear search",
+    noAccounts: "No bank account in your books yet",
+    noAccountsHint:
+      "Set up your books or add a bank account in Accounting before importing a statement.",
+    openAccounting: "Open Accounting",
+    noTransactions: "No bank transactions yet",
     empty: "No unmatched lines",
     emptyHint: "Import a statement to start matching.",
     review: "Review matches",

@@ -8,6 +8,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Input } from "next-vibe/ui/components/input";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -37,6 +38,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { scopedTranslation as frameworkTranslation } from "next-vibe/unified-ui/hooks/i18n";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
@@ -70,6 +72,7 @@ export function BankListWidget(): JSX.Element {
     );
   const accountId = requestedAccountId ?? data?.selectedAccountId ?? undefined;
   const activeStatus = form.watch("status") ?? "open";
+  const search = form.watch("search") ?? "";
   const statusLabels = {
     open: t("ui.unmatched"),
     matched: t("ui.matched"),
@@ -95,6 +98,10 @@ export function BankListWidget(): JSX.Element {
     form.setValue("page", page, { shouldDirty: true });
     onSubmit?.();
   };
+  const clearSearch = (): void => {
+    form.setValue("search", undefined, { shouldDirty: true });
+    submitPage(1);
+  };
   const submitStatus = (status: "open" | "matched" | "all"): void => {
     form.setValue("status", status, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });
@@ -119,6 +126,12 @@ export function BankListWidget(): JSX.Element {
         push(routes.GET, {
           data: companyId ? { companyId } : undefined,
         }),
+    );
+  };
+  const openAccounting = (): void => {
+    void import("@/chart-of-accounts/dashboard/definition").then(
+      ({ default: accounting }) =>
+        push(accounting.GET, { data: { companyId } }),
     );
   };
   const openSettings = (): void => {
@@ -222,7 +235,7 @@ export function BankListWidget(): JSX.Element {
         transactionId:
           line.counterparty ||
           line.description ||
-          (/^[a-f0-9]{64}$/u.test(line.transactionId)
+          (/^(?:(?:hash|id):)?[a-f0-9]{64}$/u.test(line.transactionId)
             ? t("fields.line")
             : line.transactionId),
         date,
@@ -238,6 +251,12 @@ export function BankListWidget(): JSX.Element {
   const recon = data?.bookingRange ? undefined : data?.reconciliationStatus;
   const matches = data?.statementCounts?.matched ?? recon?.matchedLines ?? 0;
   const count = data?.statementCounts?.total ?? recon?.totalLines ?? 0;
+  const hasBankActivity = count > 0 || Boolean(data?.statementPeriods?.length);
+  const isEmptyAccount = Boolean(recon) && !hasBankActivity;
+  const noBankAccounts =
+    Boolean(companyId) &&
+    data?.selectedCompanyId === companyId &&
+    data?.accountStatuses?.length === 0;
   const openCount = count - matches;
   const firstOpen = companyWide
     ? undefined
@@ -278,7 +297,7 @@ export function BankListWidget(): JSX.Element {
             : data?.selectedAccountName) ?? t("list.description")
         }
         actions={
-          interactive && !companyWide ? (
+          interactive && !companyWide && !noBankAccounts ? (
             <Div className="flex flex-wrap gap-2">
               {canConnectBank && (
                 <Button
@@ -300,7 +319,7 @@ export function BankListWidget(): JSX.Element {
                   {t("adjustment.settings")}
                 </Button>
               )}
-              {data?.canManage && accountId && (
+              {data?.canManage && accountId && !isEmptyAccount && (
                 <Button
                   type="button"
                   variant="outline"
@@ -310,7 +329,7 @@ export function BankListWidget(): JSX.Element {
                   {t("autoMatch.action")}
                 </Button>
               )}
-              {data?.canManage && firstOpen && (
+              {data?.canManage && firstOpen && !data.appliedSearch && (
                 <Button
                   type="button"
                   size="sm"
@@ -319,7 +338,7 @@ export function BankListWidget(): JSX.Element {
                   {t("reconcile.start", { count: openCount })}
                 </Button>
               )}
-              {data?.canManage && (
+              {data?.canManage && !isEmptyAccount && (
                 <Button
                   type="button"
                   size="sm"
@@ -513,6 +532,7 @@ export function BankListWidget(): JSX.Element {
         </SectionGroup>
       ) : (
         recon &&
+        count > 0 &&
         !data?.statementPeriods?.length && (
           // One notice for the whole import (not a badge on every row).
           <Div className="flex flex-wrap items-center gap-2">
@@ -523,7 +543,7 @@ export function BankListWidget(): JSX.Element {
           </Div>
         )
       )}
-      {recon && (
+      {recon && hasBankActivity && (
         <Div className="grid gap-3 @sm:grid-cols-3">
           <MetricCard
             label={t("reconciliation.unmatchedLines")}
@@ -581,21 +601,47 @@ export function BankListWidget(): JSX.Element {
           />
         </SectionGroup>
       )}
-      {data?.selectedAccountId && interactive && !companyWide && (
-        <Div className="flex flex-wrap gap-2">
-          {(["open", "matched", "all"] as const).map((statusVal) => (
-            <Button
-              key={statusVal}
-              type="button"
-              size="sm"
-              variant={activeStatus === statusVal ? "default" : "outline"}
-              onClick={() => submitStatus(statusVal)}
-            >
-              {statusLabels[statusVal]}
-            </Button>
-          ))}
-        </Div>
-      )}
+      {data?.selectedAccountId &&
+        interactive &&
+        !companyWide &&
+        !isEmptyAccount && (
+          <Div className="flex flex-wrap items-center justify-between gap-2">
+            <Div className="flex flex-wrap gap-2">
+              {(["open", "matched", "all"] as const).map((statusVal) => (
+                <Button
+                  key={statusVal}
+                  type="button"
+                  size="sm"
+                  variant={activeStatus === statusVal ? "default" : "outline"}
+                  onClick={() => submitStatus(statusVal)}
+                >
+                  {statusLabels[statusVal]}
+                </Button>
+              ))}
+            </Div>
+            <Div className="flex w-full min-w-0 gap-2 @sm:w-auto">
+              <Input
+                type="text"
+                className="min-w-0"
+                aria-label={t("ui.search")}
+                placeholder={t("ui.searchPlaceholder")}
+                value={search}
+                onChangeText={(value) => {
+                  form.setValue("search", value, { shouldDirty: true });
+                  form.setValue("page", 1, { shouldDirty: true });
+                }}
+              />
+              <SubmitButtonWidget<typeof definition.GET>
+                field={{ text: "ui.search", variant: "outline" }}
+              />
+              {data.appliedSearch && rows.length > 0 && (
+                <Button type="button" variant="ghost" onClick={clearSearch}>
+                  {t("ui.clearSearch")}
+                </Button>
+              )}
+            </Div>
+          </Div>
+        )}
       {data?.selectedAccountId || (companyWide && data?.bookingRange) ? (
         rows.length > 0 ? (
           <RecordTable
@@ -640,6 +686,20 @@ export function BankListWidget(): JSX.Element {
                 : frameworkT("widgets.chart.noDataAvailable")
             }
           />
+        ) : data?.appliedSearch ? (
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border bg-card"
+            title={t("ui.noSearchResults")}
+            action={
+              interactive
+                ? {
+                    label: t("ui.clearSearch"),
+                    onClick: clearSearch,
+                  }
+                : undefined
+            }
+          />
         ) : activeStatus === "open" && count > 0 ? (
           <EmptyBlock
             size="compact"
@@ -660,7 +720,7 @@ export function BankListWidget(): JSX.Element {
           <EmptyBlock
             size="compact"
             className="rounded-lg border bg-card"
-            title={t("ui.empty")}
+            title={t(isEmptyAccount ? "ui.noTransactions" : "ui.empty")}
             message={t("ui.emptyHint")}
             action={
               interactive && data.canManage
@@ -671,7 +731,7 @@ export function BankListWidget(): JSX.Element {
                 : undefined
             }
             secondaryAction={
-              interactive && canConnectBank
+              interactive && canConnectBank && !isEmptyAccount
                 ? {
                     label: t("ui.connectionsAction"),
                     onClick: openConnections,
@@ -681,6 +741,18 @@ export function BankListWidget(): JSX.Element {
             }
           />
         )
+      ) : !companyWide && noBankAccounts ? (
+        <EmptyBlock
+          size="compact"
+          className="rounded-lg border bg-card"
+          title={t("ui.noAccounts")}
+          message={t("ui.noAccountsHint")}
+          action={
+            interactive
+              ? { label: t("ui.openAccounting"), onClick: openAccounting }
+              : undefined
+          }
+        />
       ) : (
         <EmptyBlock
           size="compact"

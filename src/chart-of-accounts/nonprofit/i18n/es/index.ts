@@ -92,9 +92,10 @@ export const translations: typeof enTranslations = {
     controls: "Comprobaciones",
     sphere: "Ámbito de actividad",
     sphereHelp: "Solo valen los ámbitos del país de la empresa.",
-    dimensionId: "Dimensión",
+    dimensionId: "Centro de coste o proyecto",
     dimensionHelp:
-      "ID del centro de coste o proyecto. Vacío: quitar la asignación.",
+      "Elige por nombre. Deja el campo vacío para quitar la asignación.",
+    dimensionClear: "Borrar selección",
     taxable: "Suele tributar",
     code: "Código",
     name: "Cuenta",

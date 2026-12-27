@@ -63,12 +63,20 @@ export async function getDocumentAccess(
 export async function getDocumentCompanies(
   userId: string,
   companyId?: string,
-): Promise<{ id: string; name: string; currency: string | null }[]> {
+): Promise<
+  {
+    id: string;
+    name: string;
+    currency: string | null;
+    country: string | null;
+  }[]
+> {
   return await db
     .select({
       id: companies.id,
       name: companies.name,
       currency: companies.currency,
+      country: companies.country,
     })
     .from(companyMembers)
     .innerJoin(companies, eq(companyMembers.companyId, companies.id))

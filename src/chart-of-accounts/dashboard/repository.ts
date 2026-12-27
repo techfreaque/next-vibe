@@ -28,6 +28,7 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getCompanySetupCountry } from "@/companies/[companyId]/onboard/setup-country";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
@@ -129,17 +130,18 @@ export class AccountingDashboardRepository {
 
       const openPeriod = openPeriods[0] ?? null;
 
-      // 2. Active account count
-      const accountCountRows = await db
-        .select({ cnt: count() })
+      // 2. Keep historical books accessible even if all accounts were archived.
+      const [accountCounts] = await db
+        .select({
+          all: count(),
+          active:
+            sql<number>`count(*) filter (where ${accountNodes.isActive})`.mapWith(
+              Number,
+            ),
+        })
         .from(accountNodes)
-        .where(
-          and(
-            eq(accountNodes.companyId, company.id),
-            eq(accountNodes.isActive, true),
-          ),
-        );
-      const accountCount = accountCountRows[0]?.cnt ?? 0;
+        .where(eq(accountNodes.companyId, company.id));
+      const accountCount = accountCounts?.active ?? 0;
 
       // 3. Draft journal entries count
       const draftCountRows = await db
@@ -186,7 +188,7 @@ export class AccountingDashboardRepository {
       const canConfigure =
         authResult.data.role === CompanyMemberRole.ADMIN ||
         authResult.data.role === CompanyMemberRole.OWNER;
-      const hasSetup = accountCount > 0;
+      const hasSetup = (accountCounts?.all ?? 0) > 0;
       const canPost =
         canConfigure || authResult.data.role === CompanyMemberRole.ACCOUNTANT;
       let primaryActionAlias: AccountingDashboardResponseOutput["primaryActionAlias"];
@@ -201,6 +203,9 @@ export class AccountingDashboardRepository {
       return success({
         selectedCompanyId: company.id,
         selectedCompanyName: company.name,
+        setupCountry: hasSetup
+          ? undefined
+          : getCompanySetupCountry(company.country),
         canConfigure,
         canPost,
         primaryActionAlias,

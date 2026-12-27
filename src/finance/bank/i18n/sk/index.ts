@@ -161,6 +161,15 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Vyberte bankovú položku na spárovanie",
     pickLineHint:
       "Otvorte bankové pohyby a vyberte položku výpisu na spárovanie.",
+    search: "Hľadať",
+    searchPlaceholder: "Názov, popis alebo referencia",
+    noSearchResults: "Vyhľadávaniu nezodpovedajú žiadne transakcie",
+    clearSearch: "Vymazať vyhľadávanie",
+    noAccounts: "V účtovníctve ešte nemáte bankový účet",
+    noAccountsHint:
+      "Pred importom výpisu nastavte účtovníctvo alebo doň pridajte bankový účet.",
+    openAccounting: "Otvoriť účtovníctvo",
+    noTransactions: "Zatiaľ žiadne bankové transakcie",
     empty: "Žiadne nespárované položky",
     emptyHint: "Importujte bankový výpis a začnite párovať.",
     review: "Skontrolovať párovanie",

@@ -1,9 +1,12 @@
 "use client";
 
+import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import { Div } from "next-vibe/ui/components/div";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import {
+  useWidgetForm,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -14,7 +17,6 @@ import {
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
@@ -26,8 +28,12 @@ export function NonprofitSettingsWidget({
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
+  const form = useWidgetForm<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const c = field.children;
+  const companyId = form.watch("companyId");
+  const sphere = form.watch("sphere");
+  const dimensionId = form.watch("dimensionId");
 
   return (
     <AdminForm
@@ -97,7 +103,28 @@ export function NonprofitSettingsWidget({
         <EntityPickerFieldWidget fieldName="companyId" field={c.companyId} />
         <BooleanFieldWidget fieldName="isNonprofit" field={c.isNonprofit} />
         <SelectFieldWidget fieldName="sphere" field={c.sphere} />
-        <TextFieldWidget fieldName="dimensionId" field={c.dimensionId} />
+        {companyId && sphere && (
+          <Div className="flex flex-col gap-2">
+            <EntityPickerFieldWidget
+              fieldName="dimensionId"
+              field={c.dimensionId}
+              listData={{ companyId }}
+            />
+            {dimensionId && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="self-start"
+                onClick={() =>
+                  form.setValue("dimensionId", undefined, { shouldDirty: true })
+                }
+              >
+                {t("fields.dimensionClear")}
+              </Button>
+            )}
+          </Div>
+        )}
       </AdminFormSection>
       <ResultBanner variant="info" title={t("settings.howItWorks")} />
     </AdminForm>

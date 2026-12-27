@@ -8,7 +8,6 @@ import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -29,6 +28,7 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
+import { proposeOpeningMonth } from "@/companies/[companyId]/onboard/first-period";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import { JournalEntryStatus } from "../enum";
@@ -252,7 +252,23 @@ export function AccountingDashboardWidget(
       }),
     );
   };
-  const handleNavSetup = handleNavPost(() => import("../setup/definition"));
+  const handleNavSetup = (): void => {
+    const country = data?.setupCountry;
+    if (!selectedCompanyId || !country) {
+      return;
+    }
+    void import("@/companies/[companyId]/onboard/definition").then(
+      ({ default: onboard }) =>
+        navigation.push(onboard.POST, {
+          urlPathParams: { companyId: selectedCompanyId },
+          data: {
+            country,
+            openFirstPeriod: true,
+            ...proposeOpeningMonth(locale),
+          },
+        }),
+    );
+  };
   const handleNavCreatePeriod = handleNavPost(
     () => import("../period/create/definition"),
   );
@@ -298,6 +314,7 @@ export function AccountingDashboardWidget(
           actions={
             isInteractive &&
             hasCompany &&
+            data?.hasSetup &&
             (data?.canPost ||
               data?.canConfigure ||
               data?.primaryActionAlias === "coa-journal-create") ? (
@@ -357,7 +374,25 @@ export function AccountingDashboardWidget(
           }
         />
       )}
-      {hasCompany && data && (
+      {hasCompany && data && !data.hasSetup && (
+        <EmptyBlock
+          title={t("dashboard.widget.notSetUp")}
+          message={t(
+            canConfigure
+              ? "dashboard.widget.setupHint"
+              : "dashboard.widget.setupAskAdmin",
+          )}
+          action={
+            canConfigure && data.setupCountry
+              ? {
+                  label: t("dashboard.widget.runSetup"),
+                  onClick: handleNavSetup,
+                }
+              : undefined
+          }
+        />
+      )}
+      {hasCompany && data?.hasSetup && (
         <Div className="flex min-w-0 flex-col gap-6">
           {data.openReceivables !== undefined &&
             data.approvedPayables !== undefined &&
@@ -485,9 +520,7 @@ export function AccountingDashboardWidget(
             </Div>
           )}
 
-          {(!data.currentPeriodName ||
-            !data.hasSetup ||
-            data.draftEntryCount > 0) && (
+          {(!data.currentPeriodName || data.draftEntryCount > 0) && (
             <SectionGroup title={t("dashboard.widget.needsAttention")}>
               <Div className="divide-y rounded-md border bg-card">
                 {!data.currentPeriodName && (
@@ -508,24 +541,6 @@ export function AccountingDashboardWidget(
                         onClick={handleNavCreatePeriod}
                       >
                         {t("dashboard.widget.createPeriod")}
-                      </Button>
-                    )}
-                  </Div>
-                )}
-                {!data.hasSetup && (
-                  <Div className="flex flex-wrap items-center justify-between gap-2 p-3">
-                    <StatusPill
-                      status={t("dashboard.widget.notSetUp")}
-                      variant="warning"
-                    />
-                    {canConfigure && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={handleNavSetup}
-                      >
-                        {t("dashboard.widget.runSetup")}
                       </Button>
                     )}
                   </Div>

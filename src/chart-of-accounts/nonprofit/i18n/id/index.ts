@@ -92,8 +92,10 @@ export const translations: typeof enTranslations = {
     controls: "Pemeriksaan",
     sphere: "Bidang kegiatan",
     sphereHelp: "Hanya bidang dari negara perusahaan yang berlaku.",
-    dimensionId: "Dimensi",
-    dimensionHelp: "ID pusat biaya atau proyek. Kosong: hapus penetapan.",
+    dimensionId: "Pusat biaya atau proyek",
+    dimensionHelp:
+      "Pilih berdasarkan nama. Kosongkan kolom untuk menghapus penetapan.",
+    dimensionClear: "Hapus pilihan",
     taxable: "Biasanya kena pajak",
     code: "Kode",
     name: "Akun",

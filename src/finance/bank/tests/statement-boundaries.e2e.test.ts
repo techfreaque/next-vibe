@@ -253,8 +253,17 @@ describe("Bank statement boundaries on Atlas", () => {
         visible: true,
       });
       const closingDifference = collection.getByText(t("balances.closingDifference"), { exact: true });
-      const startImport = collection.locator("header").getByRole("button", importAction);
+      const startImport = page
+        .getByRole("button", importAction)
+        .filter({ visible: true });
       await fixture.gotoReady(path, () => startImport.waitFor());
+      expect(await startImport.count()).toBe(1);
+      expect(
+        await page
+          .getByText(t("balances.unverified"), { exact: true })
+          .filter({ visible: true })
+          .count(),
+      ).toBe(0);
       await startImport.click();
       const importHeading = page.getByRole("heading", { name: t("import.title"), exact: true });
       const importForm = page.locator("form").filter({ has: importHeading, visible: true });
@@ -291,6 +300,30 @@ describe("Bank statement boundaries on Atlas", () => {
         openingDifference: "0.0000",
         closingDifference: "-15.3400",
       });
+      const search = page.getByRole("textbox", {
+        name: t("ui.search"),
+        exact: true,
+      });
+      await search.fill("FIXTURE-SPEND");
+      await search.press("Enter");
+      const clearSearch = page.getByRole("button", {
+        name: t("ui.clearSearch"),
+        exact: true,
+      });
+      await clearSearch.waitFor();
+      const searched = await getAtlasFixture(
+        listUrl,
+        { ...scope, search: "FIXTURE-SPEND" },
+        headers,
+      );
+      expect(listResponse.parse(await searched.json()).data).toMatchObject({
+        total: 1,
+        appliedSearch: "FIXTURE-SPEND",
+        statementCounts: { total: 2 },
+        lines: [{ amount: "-15.3400" }],
+      });
+      await clearSearch.click();
+      await clearSearch.waitFor({ state: "hidden" });
       expect(importResponse.parse(await (await requestImport(mt940)).json()).data).toMatchObject({
         imported: 0,
         skipped: 2,

@@ -163,6 +163,15 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Pilih transaksi bank untuk dicocokkan",
     pickLineHint:
       "Buka Transaksi bank, lalu pilih transaksi yang belum dicocokkan.",
+    search: "Cari",
+    searchPlaceholder: "Nama, keterangan, atau referensi",
+    noSearchResults: "Tidak ada transaksi yang cocok",
+    clearSearch: "Hapus pencarian",
+    noAccounts: "Belum ada rekening bank di pembukuan",
+    noAccountsHint:
+      "Siapkan pembukuan atau tambahkan rekening bank di sana sebelum mengimpor mutasi rekening.",
+    openAccounting: "Buka Pembukuan",
+    noTransactions: "Belum ada transaksi bank",
     empty: "Tidak ada transaksi yang belum dicocokkan",
     emptyHint: "Impor rekening koran untuk mulai mencocokkan transaksi.",
     review: "Tinjau pencocokan",

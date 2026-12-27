@@ -158,6 +158,15 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Wybierz pozycję bankową do dopasowania",
     pickLineHint:
       "Otwórz transakcje bankowe i wybierz pozycję z wyciągu do uzgodnienia.",
+    search: "Szukaj",
+    searchPlaceholder: "Nazwa, opis lub numer referencyjny",
+    noSearchResults: "Brak pasujących transakcji",
+    clearSearch: "Wyczyść wyszukiwanie",
+    noAccounts: "Brak konta bankowego w księgowości",
+    noAccountsHint:
+      "Skonfiguruj księgowość lub dodaj w niej konto bankowe przed zaimportowaniem wyciągu.",
+    openAccounting: "Otwórz księgowość",
+    noTransactions: "Brak transakcji bankowych",
     empty: "Brak niedopasowanych pozycji",
     emptyHint: "Zaimportuj wyciąg, aby rozpocząć uzgadnianie.",
     review: "Sprawdź dopasowania",

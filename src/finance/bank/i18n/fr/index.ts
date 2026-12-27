@@ -162,6 +162,15 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Choisir une ligne bancaire à rapprocher",
     pickLineHint:
       "Ouvrez les opérations bancaires et choisissez une ligne à rapprocher.",
+    search: "Rechercher",
+    searchPlaceholder: "Nom, libellé ou référence",
+    noSearchResults: "Aucune opération ne correspond à la recherche",
+    clearSearch: "Effacer la recherche",
+    noAccounts: "Aucun compte bancaire dans votre comptabilité",
+    noAccountsHint:
+      "Configurez votre comptabilité ou ajoutez-y un compte bancaire avant d’importer un relevé.",
+    openAccounting: "Ouvrir la comptabilité",
+    noTransactions: "Aucune opération bancaire pour le moment",
     empty: "Aucune ligne à rapprocher",
     emptyHint: "Importez un relevé pour commencer le rapprochement.",
     review: "Examiner les correspondances",

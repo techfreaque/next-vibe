@@ -93,9 +93,10 @@ export const translations: typeof enTranslations = {
     sphere: "Tätigkeitsbereich",
     sphereHelp:
       "Es gelten nur die Bereiche des Landes, in dem das Unternehmen sitzt.",
-    dimensionId: "Dimension",
+    dimensionId: "Kostenstelle oder Projekt",
     dimensionHelp:
-      "ID der Kostenstelle oder des Projekts. Leer: Zuordnung löschen.",
+      "Wählen Sie einen Namen aus. Lassen Sie das Feld leer, um die Zuordnung zu entfernen.",
+    dimensionClear: "Auswahl aufheben",
     taxable: "In der Regel steuerpflichtig",
     code: "Konto-Nr.",
     name: "Konto",

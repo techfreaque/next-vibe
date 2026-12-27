@@ -162,6 +162,15 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Elige un movimiento bancario para conciliar",
     pickLineHint:
       "Abre los movimientos bancarios y elige una línea pendiente de conciliar.",
+    search: "Buscar",
+    searchPlaceholder: "Nombre, descripción o referencia",
+    noSearchResults: "Ningún movimiento coincide con la búsqueda",
+    clearSearch: "Borrar búsqueda",
+    noAccounts: "Aún no hay una cuenta bancaria en tu contabilidad",
+    noAccountsHint:
+      "Configura tu contabilidad o añade allí una cuenta bancaria antes de importar un extracto.",
+    openAccounting: "Abrir Contabilidad",
+    noTransactions: "Todavía no hay movimientos bancarios",
     empty: "No hay movimientos por conciliar",
     emptyHint: "Importa un extracto para empezar.",
     review: "Revisar coincidencias",

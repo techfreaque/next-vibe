@@ -20,6 +20,7 @@ import {
 import { z } from "zod";
 
 import { accountingAllowedRoles } from "@/chart-of-accounts/shared/allowed-roles";
+import { PROFILE_COUNTRIES } from "@/tax/compliance/profiles";
 
 import { scopedTranslation } from "./i18n";
 
@@ -68,6 +69,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "dashboard.companyId.label",
         schema: z.string().nullable(),
+      }),
+      setupCountry: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.enum(PROFILE_COUNTRIES).optional(),
       }),
       primaryActionAlias: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

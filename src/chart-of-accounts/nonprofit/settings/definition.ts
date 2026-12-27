@@ -76,9 +76,12 @@ const { POST } = createEndpoint({
       }),
       dimensionId: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
-        fieldType: FieldDataType.TEXT,
+        fieldType: FieldDataType.ENTITY_PICKER,
         label: "fields.dimensionId" as const,
         description: "fields.dimensionHelp" as const,
+        listEndpoint: async () =>
+          (await import("../../dimensions/manage/definition")).default.GET,
+        labelField: "name",
         schema: z.uuid().optional(),
       }),
 

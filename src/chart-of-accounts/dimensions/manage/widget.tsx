@@ -5,6 +5,8 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Input } from "next-vibe/ui/components/input";
+import { ListItem } from "next-vibe/ui/components/list-item";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import {
   Select,
@@ -25,6 +27,7 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
@@ -74,13 +77,17 @@ export function DimensionsManageWidget(): JSX.Element {
   const logger = useWidgetLogger();
   const user = useWidgetUser();
   const toolCompanyId = useToolCompanyId();
+  const onPick =
+    usePickerCallback<
+      (typeof definitions.GET.types.ResponseOutput.dimensions)[number]
+    >();
   const showInputs = interactive && !responseOnly;
 
   const companyId = form.watch("companyId") ?? toolCompanyId;
   const dimensionTypeFilter = form.watch("dimensionType");
 
   useEffect(() => {
-    if (!showInputs || !toolCompanyId) {
+    if (onPick || !showInputs || !toolCompanyId) {
       return;
     }
     if (form.getValues("companyId") !== toolCompanyId) {
@@ -89,7 +96,7 @@ export function DimensionsManageWidget(): JSX.Element {
         shouldValidate: true,
       });
     }
-  }, [form, showInputs, toolCompanyId]);
+  }, [form, onPick, showInputs, toolCompanyId]);
 
   const activeCompanyId = companyId || data?.reportCompanyId;
   const hasCompany = Boolean(activeCompanyId);
@@ -207,6 +214,28 @@ export function DimensionsManageWidget(): JSX.Element {
     (item) => item.isActive,
   );
   const activeRules = (data?.rules ?? []).filter((item) => item.isActive);
+
+  if (onPick) {
+    return (
+      <WidgetShell layout="compact">
+        <FormAlertWidget field={{}} />
+        {ready && activeDimensions.length > 0 ? (
+          activeDimensions.map((dimension) => (
+            <ListItem
+              key={dimension.id}
+              title={dimension.name}
+              subtitle={t(`dimensionType.${dimension.dimensionType}`)}
+              onClick={() => onPick(dimension)}
+            />
+          ))
+        ) : ready ? (
+          <EmptyBlock title={t("widget.noDimensions")} />
+        ) : response?.success === false ? null : (
+          <LoadingBlock />
+        )}
+      </WidgetShell>
+    );
+  }
 
   return (
     <WidgetShell layout="page">

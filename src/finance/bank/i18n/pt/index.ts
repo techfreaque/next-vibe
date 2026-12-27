@@ -163,6 +163,15 @@ export const translations: typeof enTranslations = {
     pickLineTitle: "Escolha uma transação do extrato para conciliar",
     pickLineHint:
       "Abra Transações bancárias e selecione uma transação pendente do extrato.",
+    search: "Buscar",
+    searchPlaceholder: "Nome, descrição ou referência",
+    noSearchResults: "Nenhuma movimentação corresponde à busca",
+    clearSearch: "Limpar busca",
+    noAccounts: "Ainda não há conta bancária na sua contabilidade",
+    noAccountsHint:
+      "Configure a contabilidade ou adicione uma conta bancária antes de importar um extrato.",
+    openAccounting: "Abrir Contabilidade",
+    noTransactions: "Ainda não há movimentações bancárias",
     empty: "Nenhuma transação pendente",
     emptyHint: "Importe um extrato para começar a conciliação.",
     review: "Revisar conciliações",

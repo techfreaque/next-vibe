@@ -24,10 +24,7 @@ import {
 import { useReportTemplate } from "next-vibe/unified-ui/templates/report";
 import { ReportControls } from "next-vibe/unified-ui/templates/report/controls";
 import { scopedTranslation as reportTranslation } from "next-vibe/unified-ui/templates/report/i18n";
-import {
-  reportMoney,
-  type ReportScope,
-} from "next-vibe/unified-ui/templates/report/model";
+import type { ReportScope } from "next-vibe/unified-ui/templates/report/model";
 import { ReportStatement } from "next-vibe/unified-ui/templates/report/statement";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
@@ -378,20 +375,9 @@ export function ProfitLossWidget({
           answer={
             data.revenue.length === 0 && (data.expenses?.length ?? 0) === 0
               ? reportT("noPostingsAnswer", { company: scope.companyName })
-              : reportT(
-                  (data.netProfit ?? 0) > 0
-                    ? "profit"
-                    : (data.netProfit ?? 0) < 0
-                      ? "loss"
-                      : "breakEven",
-                  {
-                    amount: reportMoney(
-                      Math.abs(data.netProfit ?? 0),
-                      scope.currency,
-                      locale,
-                    ),
-                  },
-                )
+              : (data.netProfit ?? 0) === 0
+                ? reportT("breakEven")
+                : t("profitLoss.response.netProfit")
           }
           headline={data.netProfit}
           sections={[

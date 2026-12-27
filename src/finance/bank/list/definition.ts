@@ -105,6 +105,20 @@ const { GET } = createEndpoint({
         includeInCacheKey: true,
         schema: z.union([z.uuid(), z.literal("all")]).optional(),
       }),
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "ui.search",
+        placeholder: "ui.searchPlaceholder",
+        includeInCacheKey: true,
+        schema: z.string().trim().max(120).optional(),
+      }),
+      appliedSearch: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "ui.search",
+        hidden: true,
+        schema: z.string().optional(),
+      }),
       lines: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "fields.line",

@@ -81,8 +81,12 @@ export const translations: typeof enTranslations = {
       loading: "Dashboard wird geladen…",
       noData: "Keine Buchhaltungsdaten verfügbar.",
       configured: "Eingerichtet",
-      notSetUp: "Nicht eingerichtet",
-      runSetup: "Einrichten",
+      notSetUp: "Richten Sie Ihre Buchhaltung ein",
+      runSetup: "Einrichtung starten",
+      setupHint:
+        "Richten Sie die Konten und Steuereinstellungen für Ihr Unternehmen ein, bevor Sie Geschäftsvorfälle erfassen.",
+      setupAskAdmin:
+        "Bitten Sie eine Person mit Administratorrechten im Unternehmen, die Buchhaltung einzurichten.",
       navTitle: "Buchhaltung",
       chartOfAccounts: "Kontenplan",
       journalEntries: "Buchungsjournal",

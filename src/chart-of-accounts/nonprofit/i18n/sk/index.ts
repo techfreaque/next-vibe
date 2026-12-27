@@ -92,9 +92,10 @@ export const translations: typeof enTranslations = {
     controls: "Kontroly",
     sphere: "Oblasť činnosti",
     sphereHelp: "Platia len oblasti krajiny, v ktorej firma sídli.",
-    dimensionId: "Dimenzia",
+    dimensionId: "Nákladové stredisko alebo projekt",
     dimensionHelp:
-      "ID nákladového strediska alebo projektu. Prázdne: zrušiť priradenie.",
+      "Vyberte podľa názvu. Ak chcete priradenie zrušiť, pole nechajte prázdne.",
+    dimensionClear: "Zrušiť výber",
     taxable: "Zvyčajne zdaniteľné",
     code: "Číslo",
     name: "Účet",

@@ -2,7 +2,7 @@
  * A month of a service company on the generic (XX) profile, 20% VAT,
  * through the real endpoints on the Atlas database:
  *   - quote -> order -> invoice 1 (1,000 + 200), paid 800, then 398 with a
- *     2.00 write-off;
+ *     2.00 settlement discount (1.67 expense and 0.33 VAT reversal);
  *   - invoice 2 (500 + 100) paid 750: 150 kept as a customer advance;
  *   - invoice 3 (250 + 50): 100 of the advance applied, 50 stays;
  *   - invoice 4 (250 + 50);
@@ -16,11 +16,11 @@
  *   bank      1,000 opening + 380             =  1,380 = statement closing
  *   AR        2,400 - 1,200 - 600 - 300 - 180 =    120 (invoice 4 open)
  *   advance    -150 + 100                     =    -50
- *   VAT        -(200 + 100 + 50 + 50)         =   -400
+ *   VAT        -(200 + 100 + 50 + 50 - 0.33) =   -399.67
  *   revenue    -(1,000 + 500 + 250 + 250)     = -2,000
- *   write-off      2                          =      2
+ *   write-off      2 - 0.33                  =      1.67
  *   capital   -1,000
- *   check: 1,948 + 1,380 + 120 + 2 = 3,450 = 1,000 + 50 + 400 + 2,000
+ *   check: 1,948 + 1,380 + 120 + 1.67 = 3,449.67 = 1,000 + 50 + 399.67 + 2,000
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
@@ -86,7 +86,8 @@ const M = {
   inv1First: 800,
   /** 1,200 - 800 = 400 open; 398 paid, 2 written off */
   inv1Second: 398,
-  writeOff: 2,
+  /** The gross discount of 2.00 contains 0.33 output VAT. */
+  writeOff: 1.67,
   inv2: { net: 500, gross: 600 },
   /** 750 - 600 */
   inv2Paid: 750,
@@ -107,17 +108,18 @@ const M = {
   cash: 1_948,
   /** 1,000 + 380 */
   bankClosing: 1_380,
-  /** 200 + 100 + 50 + 50 */
-  vat: 400,
+  /** 200 + 100 + 50 + 50 - 0.33 */
+  vat: 399.67,
   /** 1,000 + 500 + 250 + 250 */
   revenue: 2_000,
-  /** 2,000 - 2 */
-  netProfit: 1_998,
+  /** 2,000 - 1.67 */
+  netProfit: 1_998.33,
 } as const;
 
 /** MT940 date (YYMMDD) and amount (comma decimals). */
 const mt940Date = (day: string): string => day.slice(2).replaceAll("-", "");
-const mt940Amount = (value: number): string => value.toFixed(2).replace(".", ",");
+const mt940Amount = (value: number): string =>
+  value.toFixed(2).replace(".", ",");
 
 describe("a month of a service company (XX)", () => {
   const cleanups: (() => Promise<void>)[] = [];
@@ -151,7 +153,9 @@ describe("a month of a service company (XX)", () => {
     );
   };
 
-  const invoiceStatus = async (invoiceId: string): Promise<string | undefined> =>
+  const invoiceStatus = async (
+    invoiceId: string,
+  ): Promise<string | undefined> =>
     (
       await db
         .select({ status: paymentInvoices.status })
@@ -177,7 +181,12 @@ describe("a month of a service company (XX)", () => {
           partnerId: customerId,
           currency: "EUR",
           lineItems: [
-            { description: "Consulting", quantity: 1, unitPrice: net, taxRate: 0.2 },
+            {
+              description: "Consulting",
+              quantity: 1,
+              unitPrice: net,
+              taxRate: 0.2,
+            },
           ],
         },
       }),
@@ -259,6 +268,8 @@ describe("a month of a service company (XX)", () => {
               basePrice: M.inv1.net,
               currency: "EUR",
               defaultTaxRate: 0.2,
+              imageUrl: undefined,
+              isSubscription: false,
             },
           },
         }),
@@ -304,7 +315,8 @@ describe("a month of a service company (XX)", () => {
           urlPathParams: { estimateId },
         }),
       );
-      const orderId = accepted.orderId ?? expect.unreachable("quote accept opened no order");
+      const orderId =
+        accepted.orderId ?? expect.unreachable("quote accept opened no order");
       const invoiced = await ok(
         "sales order invoice",
         sendTestRequest({
@@ -328,7 +340,9 @@ describe("a month of a service company (XX)", () => {
         }),
       );
 
-      await recordPayment("invoice 1 partial payment", inv1, { amount: M.inv1First });
+      await recordPayment("invoice 1 partial payment", inv1, {
+        amount: M.inv1First,
+      });
       expect(await invoiceStatus(inv1)).toBe(InvoiceStatus.OPEN);
       // AR = 1,200 - 800 = 400 = aging.
       expectAmount(
@@ -339,12 +353,20 @@ describe("a month of a service company (XX)", () => {
       await recordPayment("invoice 1 final payment with write-off", inv1, {
         amount: M.inv1Second,
         writeOffAccountId: company.accountId(XX.writeOff),
-        writeOffReason: "Bank charge deducted by the customer",
+        writeOffReason: "Settlement discount on the invoice",
       });
       expect(await invoiceStatus(inv1)).toBe(InvoiceStatus.PAID);
       const tb = await trialBalance(company);
-      expectAmount("trial balance AR after invoice 1", tb.balance(XX.receivable), 0);
-      expectAmount("trial balance write-off account", tb.balance(XX.writeOff), M.writeOff);
+      expectAmount(
+        "trial balance AR after invoice 1",
+        tb.balance(XX.receivable),
+        0,
+      );
+      expectAmount(
+        "trial balance write-off account",
+        tb.balance(XX.writeOff),
+        M.writeOff,
+      );
     },
     TIMEOUT,
   );
@@ -371,7 +393,11 @@ describe("a month of a service company (XX)", () => {
           urlPathParams: { invoiceId: inv3 },
         }),
       );
-      expectAmount("advance available before applying", available.availableAdvance, M.advance);
+      expectAmount(
+        "advance available before applying",
+        available.availableAdvance,
+        M.advance,
+      );
       const applied = await ok(
         "apply advance",
         sendTestRequest({
@@ -383,12 +409,24 @@ describe("a month of a service company (XX)", () => {
         }),
       );
       expectAmount("advance applied", applied.appliedAmount, M.advanceApplied);
-      expectAmount("invoice 3 open after the advance", applied.openAmount, M.splitInv3);
-      expectAmount("advance left per customer", applied.availableAdvance, M.advanceLeft);
+      expectAmount(
+        "invoice 3 open after the advance",
+        applied.openAmount,
+        M.splitInv3,
+      );
+      expectAmount(
+        "advance left per customer",
+        applied.availableAdvance,
+        M.advanceLeft,
+      );
 
       // The advance account holds exactly what the customer has left.
       const tb = await trialBalance(company);
-      expectAmount("trial balance customer advance", -tb.balance(XX.advance), M.advanceLeft);
+      expectAmount(
+        "trial balance customer advance",
+        -tb.balance(XX.advance),
+        M.advanceLeft,
+      );
     },
     TIMEOUT,
   );
@@ -434,11 +472,17 @@ describe("a month of a service company (XX)", () => {
           toolExecutionContext: undefined,
           endpoint: bankListDefinition.GET,
           user: company.admin,
-          data: { companyId: company.companyId, accountId: bank, status: "open" },
+          data: {
+            companyId: company.companyId,
+            accountId: bank,
+            status: "open",
+            page: 1,
+          },
         }),
       );
       expect(list.lines).toHaveLength(1);
-      const lineId = list.lines[0]?.id ?? expect.unreachable("statement line missing");
+      const lineId =
+        list.lines[0]?.id ?? expect.unreachable("statement line missing");
       await ok(
         "bank split",
         sendTestRequest({
@@ -449,8 +493,16 @@ describe("a month of a service company (XX)", () => {
             companyId: company.companyId,
             lineId,
             allocations: [
-              { targetType: "invoice", targetId: inv3, amount: M.splitInv3.toFixed(2) },
-              { targetType: "invoice", targetId: inv4, amount: M.splitInv4.toFixed(2) },
+              {
+                targetType: "invoice",
+                targetId: inv3,
+                amount: M.splitInv3.toFixed(2),
+              },
+              {
+                targetType: "invoice",
+                targetId: inv4,
+                amount: M.splitInv4.toFixed(2),
+              },
             ],
             confirm: true,
           },
@@ -466,14 +518,32 @@ describe("a month of a service company (XX)", () => {
           toolExecutionContext: undefined,
           endpoint: bankListDefinition.GET,
           user: company.admin,
-          data: { companyId: company.companyId, accountId: bank, status: "all" },
+          data: {
+            companyId: company.companyId,
+            accountId: bank,
+            status: "all",
+            page: 1,
+          },
         }),
       );
       const comparison =
-        after.statementComparison ?? expect.unreachable("bank list has no statement comparison");
-      expectAmount("statement closing balance", Number(comparison.closingBalance), M.bankClosing);
-      expectAmount("bank ledger closing (statement view)", Number(comparison.ledgerClosing), M.bankClosing);
-      expectAmount("statement closing difference", Number(comparison.closingDifference), 0);
+        after.statementComparison ??
+        expect.unreachable("bank list has no statement comparison");
+      expectAmount(
+        "statement closing balance",
+        Number(comparison.closingBalance),
+        M.bankClosing,
+      );
+      expectAmount(
+        "bank ledger closing (statement view)",
+        Number(comparison.ledgerClosing),
+        M.bankClosing,
+      );
+      expectAmount(
+        "statement closing difference",
+        Number(comparison.closingDifference),
+        0,
+      );
       expectAmount(
         "bank account ledger",
         (await ledgerMovement(company, bank)).movement,
@@ -492,18 +562,34 @@ describe("a month of a service company (XX)", () => {
       expectAmount("trial balance bank", tb.balance(XX.bank), M.bankClosing);
       expectAmount("trial balance AR", tb.balance(XX.receivable), M.inv4Open);
       expectAmount("trial balance VAT payable", -tb.balance(XX.vat), M.vat);
-      expectAmount("trial balance advance", -tb.balance(XX.advance), M.advanceLeft);
+      expectAmount(
+        "trial balance advance",
+        -tb.balance(XX.advance),
+        M.advanceLeft,
+      );
 
       const aging = await receivablesAging(company);
       expectAmount("receivables aging total", aging.total, M.inv4Open);
       expectAmount("receivables aging buckets", aging.bucketSum, M.inv4Open);
       expectAmount("receivables aging items", aging.itemSum, M.inv4Open);
-      expectAmount("receivables aging per customer", aging.perCustomer.get(CUSTOMER), M.inv4Open);
-      expectAmount("open invoices", await openInvoicesTotal(company), M.inv4Open);
+      expectAmount(
+        "receivables aging per customer",
+        aging.perCustomer.get(CUSTOMER),
+        M.inv4Open,
+      );
+      expectAmount(
+        "open invoices",
+        await openInvoicesTotal(company),
+        M.inv4Open,
+      );
 
       const pl = await profitLoss(company);
       expectAmount("P&L revenue", pl.totalRevenue, M.revenue);
-      expectAmount("P&L write-off expense", pl.expense(XX.writeOff), M.writeOff);
+      expectAmount(
+        "P&L write-off expense",
+        pl.expense(XX.writeOff),
+        M.writeOff,
+      );
       expectAmount("P&L net profit", pl.netProfit, M.netProfit);
     },
     TIMEOUT,

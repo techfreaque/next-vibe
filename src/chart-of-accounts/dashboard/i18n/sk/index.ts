@@ -74,8 +74,11 @@ export const translations: typeof enTranslations = {
       viewDrafts: "Zobraziť",
       postedThisMonth: "Zaúčtované tento mesiac",
       configured: "Nastavené",
-      notSetUp: "Účtovníctvo nie je nastavené",
-      runSetup: "Nastaviť účtovníctvo",
+      notSetUp: "Nastavte si účtovníctvo",
+      runSetup: "Začať nastavenie",
+      setupHint:
+        "Pred evidovaním transakcií pripravte účty a daňové nastavenia svojej firmy.",
+      setupAskAdmin: "Požiadajte správcu firmy, aby nastavil účtovníctvo.",
       setupStatus: "Nastavenie účtovníctva",
       loading: "Načítava sa prehľad…",
       noData: "Nie sú k dispozícii žiadne účtovné údaje.",

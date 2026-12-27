@@ -92,8 +92,10 @@ export const translations: typeof enTranslations = {
     controls: "Kontrole",
     sphere: "Rodzaj działalności",
     sphereHelp: "Obowiązują tylko rodzaje działalności z kraju firmy.",
-    dimensionId: "Wymiar",
-    dimensionHelp: "ID MPK lub projektu. Puste: usuń przypisanie.",
+    dimensionId: "Miejsce powstawania kosztów lub projekt",
+    dimensionHelp:
+      "Wybierz po nazwie. Pozostaw puste pole, aby usunąć przypisanie.",
+    dimensionClear: "Wyczyść wybór",
     taxable: "Zwykle opodatkowane",
     code: "Numer",
     name: "Konto",

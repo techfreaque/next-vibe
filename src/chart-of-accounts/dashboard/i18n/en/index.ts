@@ -69,8 +69,11 @@ export const translations = {
       viewDrafts: "View",
       postedThisMonth: "Posted This Month",
       configured: "Configured",
-      notSetUp: "Not Set Up",
-      runSetup: "Run Setup",
+      notSetUp: "Set up your books",
+      runSetup: "Start setup",
+      setupHint:
+        "Set up the accounts and tax settings for your business before recording transactions.",
+      setupAskAdmin: "Ask a company administrator to set up the books.",
       setupStatus: "Setup",
       loading: "Loading dashboard…",
       noData: "No accounting data available.",
