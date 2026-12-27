@@ -4,7 +4,7 @@ import {
   fail,
 } from "next-vibe/core/route/response.schema";
 
-import { TOOL_FORMAT_REMINDER } from "../../providers/shared/tool-calling-prompt-engineering";
+import { LEGACY_USER_TOOL_FORMAT_REMINDER } from "../../providers/shared/tool-calling-prompt-engineering";
 import { scopedTranslation } from "../../stream/i18n";
 import {
   toolValidationReceipt,
@@ -49,9 +49,7 @@ it("reads native tool results and the user text of prompt-engineered tools", () 
   ]);
 });
 
-it("reads a prompt-engineered result that carries the trailing format reminder", () => {
-  // appendToolFormatReminder adds the reminder to the request's last message,
-  // which is the tool result on the step right after a tool call.
+it("reads older prompt-engineered results with an appended format reminder", () => {
   expect(
     wireToolValidationReceipts({
       model: "uncensored-lm",
@@ -59,14 +57,14 @@ it("reads a prompt-engineered result that carries the trailing format reminder",
         { role: "user", content: "Draw a lighthouse." },
         {
           role: "user",
-          content: `[Tool Result for call-string]\n${JSON.stringify(refusal)}\n\n${TOOL_FORMAT_REMINDER}`,
+          content: `[Tool Result for call-string]\n${JSON.stringify(refusal)}\n\n${LEGACY_USER_TOOL_FORMAT_REMINDER}`,
         },
         {
           role: "user",
           content: [
             { type: "text", text: "[Tool Result for call-parts]\n" },
             { type: "text", text: sdkError },
-            { type: "text", text: `\n\n${TOOL_FORMAT_REMINDER}` },
+            { type: "text", text: `\n\n${LEGACY_USER_TOOL_FORMAT_REMINDER}` },
           ],
         },
       ],
@@ -106,7 +104,7 @@ it("reads OpenAI-wrapped error-text validation receipts on native and prompt-eng
         { role: "tool", tool_call_id: "call-openai", content: wrapped },
         {
           role: "user",
-          content: `[Tool Result for call-venice]\n${wrapped}\n\n${TOOL_FORMAT_REMINDER}`,
+          content: `[Tool Result for call-venice]\n${wrapped}\n\n${LEGACY_USER_TOOL_FORMAT_REMINDER}`,
         },
       ],
     }),

@@ -85,7 +85,7 @@ const wireShape = z.looseObject({
   model: z.string(),
   max_tokens: z.number().optional(),
   max_completion_tokens: z.number().optional(),
-  messages: z.array(z.looseObject({ content: z.json() })),
+  messages: z.array(z.looseObject({ role: z.string(), content: z.json() })),
   tools: z.array(z.json()).optional(),
 });
 
@@ -149,7 +149,8 @@ it("accounts for Arya's injected instructions after SDK admission", async () => 
     );
     expect(sent.tools).toBeUndefined();
     expect(sent.messages[0]?.content).toContain("TOOL CALLING FORMAT");
-    expect(sent.messages.at(-1)?.content).toContain("[Tool format:");
+    expect(sent.messages[0]?.content).toContain("Answer the latest user request.");
+    expect(sent.messages.at(-1)).toMatchObject({ role: "user", content: prompt });
     const wirePrompt = sent.messages.map(({ content }): ModelMessage => ({
       role: "user",
       content: String(content),

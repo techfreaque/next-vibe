@@ -205,19 +205,12 @@ RULES:
 After a result: answer if you have enough, otherwise call again with different arguments (never repeat the exact same call). Use only the listed tool names and their declared parameters. When the selected tool accepts callbackMode, use "endLoop" for a call that needs no follow-up response.${dispatcherGuidance}${nativeImageGuidance}${imageEditGuidance}${examples}`;
 }
 
-/**
- * Short reminder appended to the LAST message: prompt-engineered models drift
- * into training-data formats ("[Tool Calls]", fenced json) late in a turn, and
- * the end of the context is where they attend most.
- *
- * It stands inside the user's message, so it says whose note it is and what to
- * do without a tool. The earlier text only described the call format. Four
- * replies (UncensoredLM and Venice Uncensored, prod 2026-12-11..27) were that
- * sentence word for word: the parser took its literal opening tag for an
- * unfinished call and the user read the 47 characters in front of it.
- */
-export const TOOL_FORMAT_REMINDER =
+/** Kept for reading tool validation receipts from older provider requests. */
+export const LEGACY_USER_TOOL_FORMAT_REMINDER =
   "[Tool format: this note is from the app, not from the user. Reply to the message above it. If the reply needs no tool, write it as normal text. If it needs a tool, enclose a complete JSON array in <tool_calls> tags, give each call the exact tool name and an arguments object with actual values, copy the structure of the tool examples, and stop after the closing tag.]";
+
+export const TOOL_FORMAT_REMINDER =
+  "Answer the latest user request. If a tool is needed, follow the tool calling format and examples above. If no tool is needed, write a normal reply.";
 
 function withReminder(message: OpenAIMessage): OpenAIMessage {
   const content = message.content;
@@ -241,8 +234,7 @@ function withReminder(message: OpenAIMessage): OpenAIMessage {
  *
  * The turn setup ends every prompt with system notes. Prompt-engineered models
  * then stopped after announcing a call or echoed the tool result, and the
- * format reminder below found no user turn at the end to attach to (T-203:
- * four turns in a row ended without the announced call).
+ * user or tool turn had to remain last (T-203).
  */
 export function keepLastUserTurnLast(
   messages: OpenAIMessage[],
@@ -266,14 +258,18 @@ export function keepLastUserTurnLast(
   ];
 }
 
-/** Append the format reminder to the last message when it is a user turn. */
-function appendToolFormatReminder(input: OpenAIMessage[]): OpenAIMessage[] {
+/** Keep app instructions in the nearest system message before the user turn. */
+function placeSystemToolFormatReminder(
+  input: OpenAIMessage[],
+): OpenAIMessage[] {
   const messages = keepLastUserTurnLast(input);
-  const last = messages.at(-1);
-  if (!last || last.role !== "user") {
+  if (messages.at(-1)?.role !== "user") {
     return messages;
   }
-  return [...messages.slice(0, -1), withReminder(last)];
+  const index = messages.findLastIndex(({ role }) => role === "system");
+  return messages.map((message, position) =>
+    position === index ? withReminder(message) : message,
+  );
 }
 
 /**
@@ -436,11 +432,11 @@ export function injectToolInstructions(
             ]
           : `${contentStr}\n\n${toolSystemPrompt}`,
     };
-    return appendToolFormatReminder(updatedMessages);
+    return placeSystemToolFormatReminder(updatedMessages);
   }
 
   // No system message found, add one at the beginning
-  return appendToolFormatReminder([
+  return placeSystemToolFormatReminder([
     {
       role: "system",
       content: marked.length ? toolParts : toolSystemPrompt,

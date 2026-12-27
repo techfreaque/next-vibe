@@ -458,7 +458,12 @@ it.each([
     if (toolIndex >= 0) {
       expect(wire.messages[toolIndex - 1]?.tool_calls).toHaveLength(1);
     }
-    expect(sent.includes(TOOL_FORMAT_REMINDER)).toBe(model !== modelName);
+    const messagesWithReminder = wire.messages.filter(({ content }) =>
+      JSON.stringify(content).includes(TOOL_FORMAT_REMINDER),
+    );
+    expect(messagesWithReminder.map(({ role }) => role)).toEqual(
+      model === modelName ? [] : ["system"],
+    );
   }
   if (hasTrailingSystem) {
     expect(sent).toContain("Fixture context.");

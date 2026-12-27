@@ -551,24 +551,29 @@ describe("streaming prompt tool calls", () => {
 });
 
 describe("tool instructions", () => {
-  it("appends the format reminder to the last user turn only", () => {
+  it("keeps the reminder in the system role and leaves user messages intact", () => {
     const messages = injectToolInstructions(
       [
         { role: "system", content: "You are helpful." },
         { role: "user", content: "Hi" },
         { role: "assistant", content: "Hello" },
-        { role: "user", content: "Rank them" },
+        { role: "user", content: [{ type: "text", text: "Rank them" }] },
       ],
       TOOLS,
     );
     expect(messages[1].content).toBe("Hi");
-    expect(messages[3].content).toBe(`Rank them\n\n${TOOL_FORMAT_REMINDER}`);
+    expect(messages[3]).toEqual({
+      role: "user",
+      content: [{ type: "text", text: "Rank them" }],
+    });
+    expect(messages[0].role).toBe("system");
+    expect(messages[0].content).toContain(TOOL_FORMAT_REMINDER);
     expect(String(messages[0].content)).toContain("the only format that runs");
   });
 });
 
 describe("system notes behind the last turn (T-203)", () => {
-  it("puts them ahead of it so the tool format ends the prompt", () => {
+  it("puts the system notes and reminder ahead of the unmodified final turn", () => {
     const messages = injectToolInstructions(
       [
         { role: "system", content: "Rules" },
@@ -578,8 +583,14 @@ describe("system notes behind the last turn (T-203)", () => {
       ],
       [{ type: "function", function: { name: "run-code", parameters: {} } }],
     );
-    expect(messages.map(({ role }) => role)).toEqual(["system", "system", "system", "user"]);
-    expect(messages.at(-1)?.content).toBe(`Tool result\n\n${TOOL_FORMAT_REMINDER}`);
+    expect(messages.map(({ role }) => role)).toEqual([
+      "system",
+      "system",
+      "system",
+      "user",
+    ]);
+    expect(messages.at(-2)?.content).toContain(TOOL_FORMAT_REMINDER);
+    expect(messages.at(-1)).toEqual({ role: "user", content: "Tool result" });
   });
 });
 
