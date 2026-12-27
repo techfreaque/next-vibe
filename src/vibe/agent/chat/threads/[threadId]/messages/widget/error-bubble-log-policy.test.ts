@@ -28,8 +28,9 @@ describe("classifyErrorBubbleLog", () => {
     const counted: ReturnType<typeof classifyErrorBubbleLog> = {
       level: "info",
       message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
+      reported: true,
     };
-    expect(classifyErrorBubbleLog({ ...common, errorType: "400" })).toEqual(
+    expect(classifyErrorBubbleLog({ ...common, errorType: "400" })).toMatchObject(
       counted,
     );
     expect(
@@ -38,7 +39,7 @@ describe("classifyErrorBubbleLog", () => {
         errorType: "HTTP_ERROR",
         clientFailureRequestId: serverSetupReport.requestId,
       }),
-    ).toEqual(counted);
+    ).toMatchObject(counted);
     // A later failure can replace the content of this same server card.
     expect(
       classifyErrorBubbleLog({
@@ -61,7 +62,7 @@ describe("classifyErrorBubbleLog", () => {
         isCreditRefusal: false,
         isLocalOnly: false,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
     });
@@ -79,7 +80,7 @@ describe("classifyErrorBubbleLog", () => {
         isCreditRefusal: false,
         isLocalOnly: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "warn",
       message: "Chat: Error message bubble shown to user",
     });
@@ -89,7 +90,7 @@ describe("classifyErrorBubbleLog", () => {
         isCreditRefusal: false,
         isLocalOnly: false,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
@@ -99,7 +100,7 @@ describe("classifyErrorBubbleLog", () => {
         isCreditRefusal: false,
         isLocalOnly: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
@@ -112,7 +113,7 @@ describe("classifyErrorBubbleLog", () => {
         isCreditRefusal: true,
         isLocalOnly: false,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: "Chat: Error message bubble shown to user",
     });
@@ -126,7 +127,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: true,
         isExpectedClientFailure: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: "Chat: Error message bubble shown to user",
     });
@@ -137,7 +138,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: true,
         isExpectedClientFailure: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
@@ -151,7 +152,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: true,
         isReportedByTransport: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: "Chat: Error message bubble shown to user",
     });
@@ -162,7 +163,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: false,
         isReportedByTransport: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
@@ -173,7 +174,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: true,
         isReportedByTransport: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
@@ -187,7 +188,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: true,
         hasClientRequestId: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: "Chat: Error message bubble shown to user",
     });
@@ -198,7 +199,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: false,
         hasClientRequestId: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
@@ -210,7 +211,7 @@ describe("classifyErrorBubbleLog", () => {
         isCreditRefusal: false,
         isLocalOnly: false,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
     });
@@ -220,7 +221,7 @@ describe("classifyErrorBubbleLog", () => {
         isCreditRefusal: false,
         isLocalOnly: true,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "error",
       message: "Chat: Error message bubble shown to user",
     });
@@ -234,7 +235,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: false,
         streamErrorCause: CONTEXT_REFUSAL_CAUSES.switchModel,
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,
     });
@@ -256,7 +257,7 @@ describe("classifyErrorBubbleLog", () => {
         isLocalOnly: false,
         streamErrorCause: "errors.contextTooLong",
       }),
-    ).toEqual({
+    ).toMatchObject({
       level: "info",
       message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
     });
@@ -276,7 +277,7 @@ describe("classifyErrorBubbleLog", () => {
           isLocalOnly: false,
           streamErrorCause,
         }),
-      ).toEqual({
+      ).toMatchObject({
         level: "info",
         message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
       });
@@ -360,6 +361,7 @@ describe("resolveErrorBubblePresentation", () => {
       resolveErrorBubblePresentation({
         errorType: StreamErrorType.CONTENT_FILTERED,
         structuredErrorCode: 500,
+        reported: true,
       }),
     ).toEqual({
       isContentFiltered: true,
@@ -373,11 +375,28 @@ describe("resolveErrorBubblePresentation", () => {
       resolveErrorBubblePresentation({
         errorType: StreamErrorType.STREAM_ERROR,
         structuredErrorCode: 500,
+        reported: true,
       }),
     ).toEqual({
       isContentFiltered: false,
       displayErrorCode: 500,
       showAutoReported: true,
     });
+  });
+
+  it("does not claim a report when nothing was reported", () => {
+    const classification = classifyErrorBubbleLog({
+      errorType: StreamErrorType.STREAM_ERROR,
+      isCreditRefusal: false,
+      isLocalOnly: false,
+      streamErrorCause: "contextRefusal.removeAttachment",
+    });
+    expect(
+      resolveErrorBubblePresentation({
+        errorType: StreamErrorType.STREAM_ERROR,
+        structuredErrorCode: 400,
+        reported: classification.reported,
+      }).showAutoReported,
+    ).toBe(false);
   });
 });

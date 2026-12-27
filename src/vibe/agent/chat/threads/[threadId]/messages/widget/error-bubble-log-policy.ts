@@ -39,6 +39,12 @@ export function findFailedTurnUserMessage(
 export interface ErrorBubbleLogClassification {
   level: "info" | "warn" | "error";
   message: string;
+  /**
+   * A report of this failure really exists (an error row from the bubble, the
+   * server or the transport). False for refusals that are only counted: the
+   * bubble must then not say "reported automatically".
+   */
+  reported: boolean;
 }
 
 export function hasSavedOutputBeforeError(
@@ -134,6 +140,7 @@ export function classifyErrorBubbleLog({
     return {
       level: "info",
       message: "Chat: Error message bubble shown to user",
+      reported: false,
     };
   }
   if (
@@ -144,6 +151,7 @@ export function classifyErrorBubbleLog({
     return {
       level: "info",
       message: "Chat: Error message bubble shown to user",
+      reported: isReportedByTransport,
     };
   }
   if (
@@ -156,6 +164,7 @@ export function classifyErrorBubbleLog({
     return {
       level: "info",
       message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
+      reported: true,
     };
   }
   // The server counted it (PROVIDER_ACCOUNT_HOLD_REFUSAL) only while its
@@ -165,12 +174,14 @@ export function classifyErrorBubbleLog({
     return {
       level: "info",
       message: OperationalOutcome.PROVIDER_HOLD_BUBBLE_SHOWN,
+      reported: true,
     };
   }
   if (isContextRefusalCause(streamErrorCause) && !isLocalOnly) {
     return {
       level: "info",
       message: OperationalOutcome.CONTEXT_REFUSAL_BUBBLE_SHOWN,
+      reported: false,
     };
   }
   if (errorType === StreamErrorType.CONTENT_FILTERED) {
@@ -178,11 +189,13 @@ export function classifyErrorBubbleLog({
       return {
         level: "info",
         message: OperationalOutcome.CONTENT_FILTER_BUBBLE_SHOWN,
+        reported: false,
       };
     }
     return {
       level: "warn",
       message: "Chat: Error message bubble shown to user",
+      reported: true,
     };
   }
   if (
@@ -194,11 +207,13 @@ export function classifyErrorBubbleLog({
     return {
       level: "info",
       message: OperationalOutcome.SERVER_LOGGED_STREAM_ERROR_BUBBLE_SHOWN,
+      reported: true,
     };
   }
   return {
     level: "error",
     message: "Chat: Error message bubble shown to user",
+    reported: true,
   };
 }
 
@@ -210,6 +225,8 @@ export function classifyErrorBubbleLog({
 export function resolveErrorBubblePresentation(params: {
   errorType: string | null | undefined;
   structuredErrorCode: number | undefined;
+  /** From classifyErrorBubbleLog: a report of this failure really exists. */
+  reported: boolean;
 }): {
   isContentFiltered: boolean;
   displayErrorCode: string | number | undefined;
@@ -222,6 +239,6 @@ export function resolveErrorBubblePresentation(params: {
     displayErrorCode: isContentFiltered
       ? StreamErrorType.CONTENT_FILTERED
       : params.structuredErrorCode,
-    showAutoReported: !isContentFiltered,
+    showAutoReported: params.reported && !isContentFiltered,
   };
 }

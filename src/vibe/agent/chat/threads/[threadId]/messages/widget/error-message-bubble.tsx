@@ -264,6 +264,42 @@ function VisibleErrorMessageBubble({
     errorData?.inferenceAccess,
   );
 
+  const structuredErrorCode = errorData?.errorType?.errorCode;
+  // Credit refusal (402) is an expected outcome rendered as a top-up card
+  const isCreditRefusal =
+    structuredErrorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
+    isBalanceCutStreamError(message);
+  const clientFailure = message.metadata?.clientStreamFailure;
+  const streamError = message.metadata?.streamError;
+  const serverSetupReport = useMemo(
+    () =>
+      streamError?.reportedSetupRequestId
+        ? {
+            requestId: streamError.reportedSetupRequestId,
+            status: streamError.status,
+          }
+        : undefined,
+    [streamError],
+  );
+  // Credit refusals render as OutOfCreditsCard; server-persisted provider
+  // content-filter refusals are already logged server-side and unbilled;
+  // verified third-party network-portal intercepts are counted once by callApi.
+  const logClassification = useMemo(
+    () =>
+      classifyErrorBubbleLog({
+        errorType: message.errorType,
+        isCreditRefusal,
+        isLocalOnly: message.metadata?.isLocalOnly === true,
+        isExpectedClientFailure: clientFailure?.expected === true,
+        isReportedByTransport: clientFailure?.reportedByTransport === true,
+        hasClientRequestId: typeof clientFailure?.requestId === "string",
+        clientFailureRequestId: clientFailure?.requestId,
+        serverSetupReport,
+        streamErrorCause: message.metadata?.streamError?.cause,
+      }),
+    [message, isCreditRefusal, clientFailure, serverSetupReport],
+  );
+
   // Report a freshly-rendered error bubble once - the user is looking at it.
   useEffect(() => {
     // STREAM_INTERRUPTED = user pressed stop - a user-initiated cancel, not a fault
@@ -282,17 +318,12 @@ function VisibleErrorMessageBubble({
       return;
     }
     reportedErrorMessageIds.add(message.id);
-    const structuredErrorCode = errorData?.errorType?.errorCode;
     const structuredErrorKey = errorData?.errorType?.errorKey;
     // What the user actually reads - without it the report is undiagnosable
     const errorText =
       typeof errorData?.message === "string"
         ? errorData.message
         : (message.content ?? "");
-    // Credit refusal (402) is an expected outcome rendered as a top-up card
-    const isCreditRefusal =
-      structuredErrorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
-      isBalanceCutStreamError(message);
     // A provider content-filter refusal: the server already logged it once
     // with provider, model, finish reasons and request ids. The bubble row
     // keeps what the user saw, under refusalDetail, linked by threadId.
@@ -307,28 +338,6 @@ function VisibleErrorMessageBubble({
       skill: message.skill,
       errorText: errorText.slice(0, 300),
     };
-    const clientFailure = message.metadata?.clientStreamFailure;
-    const streamError = message.metadata?.streamError;
-    const serverSetupReport = streamError?.reportedSetupRequestId
-      ? {
-          requestId: streamError.reportedSetupRequestId,
-          status: streamError.status,
-        }
-      : undefined;
-    // Credit refusals render as OutOfCreditsCard; server-persisted provider
-    // content-filter refusals are already logged server-side and unbilled;
-    // verified third-party network-portal intercepts are counted once by callApi.
-    const logClassification = classifyErrorBubbleLog({
-      errorType: message.errorType,
-      isCreditRefusal,
-      isLocalOnly: message.metadata?.isLocalOnly === true,
-      isExpectedClientFailure: clientFailure?.expected === true,
-      isReportedByTransport: clientFailure?.reportedByTransport === true,
-      hasClientRequestId: typeof clientFailure?.requestId === "string",
-      clientFailureRequestId: clientFailure?.requestId,
-      serverSetupReport,
-      streamErrorCause: message.metadata?.streamError?.cause,
-    });
     const logPayload = {
       component: "ErrorMessageBubble",
       errorType: message.errorType,
@@ -392,14 +401,19 @@ function VisibleErrorMessageBubble({
   }, [
     canContinue,
     canRetry,
+    clientFailure,
     errorData,
     failedUserMessageId,
     followsPartial,
     inferenceAccess.success,
+    isCreditRefusal,
     isStepLimit,
+    logClassification,
     logger,
     message,
     rootFolderId,
+    serverSetupReport,
+    structuredErrorCode,
     user.isPublic,
   ]);
 
@@ -553,6 +567,13 @@ function VisibleErrorMessageBubble({
     resolveErrorBubblePresentation({
       errorType: message.errorType,
       structuredErrorCode: errorData?.errorType?.errorCode,
+      // The effect above reports nothing for a stop, a step limit or an
+      // outdated message: the sentence would be untrue there too.
+      reported:
+        logClassification.reported &&
+        !isStepLimit &&
+        message.errorType !== StreamErrorType.STREAM_INTERRUPTED &&
+        message.errorType !== StreamErrorType.REPETITION_LOOP,
     });
   let errorTypeDisplay: string | null = null;
   if (isContentFiltered) {
