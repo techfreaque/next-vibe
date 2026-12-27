@@ -12,6 +12,7 @@ import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { cliEnv } from "next-vibe/platforms/cli/env";
 import { Platform } from "next-vibe/platforms/platforms";
 import {
   createTestUser,
@@ -46,6 +47,8 @@ it("stores the grant reason on pack, grant row and pack-funded usage", async () 
     return;
   }
   const { user } = created.data;
+  const previousOperatorLocale = cliEnv.VIBE_CLI_LOCALE;
+  cliEnv.VIBE_CLI_LOCALE = defaultLocale;
   try {
     const sent: Array<{ to: string; subject: string; text: string }> = [];
     const granted = await AdminAddCreditsRepository.addCredits(
@@ -108,7 +111,7 @@ it("stores the grant reason on pack, grant row and pack-funded usage", async () 
       "thea@unbottled.ai",
     ]);
     expect(sent[0]?.text).toContain(user.id);
-    expect(sent[0]?.text).toContain("Surface: CLI (platform cli)");
+    expect(sent[0]?.text).toContain("Source: CLI (cli)");
     expect(sent[0]?.text).not.toContain(created.data.email);
 
     const [pack] = await db
@@ -194,6 +197,7 @@ it("stores the grant reason on pack, grant row and pack-funded usage", async () 
         .every((row) => row.grantReason === null),
     ).toBe(true);
   } finally {
+    cliEnv.VIBE_CLI_LOCALE = previousOperatorLocale;
     await deleteTestUser(user.id);
   }
 }, 60_000);
