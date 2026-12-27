@@ -54,7 +54,10 @@ type VisionLogMetadata = { [key: string]: LoggerMetadata };
  */
 type PendingPrimaryFailure = {
   message: string;
-  metadata: VisionLogMetadata;
+  metadata: VisionLogMetadata & {
+    visionAttempt: Omit<VisionFailureAttempt, "outcome"> &
+      VisionLogMetadata & { elapsedMs: number };
+  };
   outcome: VisionFailureAttempt["outcome"];
 };
 
@@ -79,6 +82,25 @@ type VisionFailureAttempt = {
   errorName?: string;
   failureStage?: "generation" | "description-result";
 };
+
+function visionFailureEvidence(
+  row: PendingPrimaryFailure,
+): Record<string, string | number | undefined> {
+  const { visionAttempt } = row.metadata;
+  return {
+    apiProvider: visionAttempt.apiProvider,
+    providerModel: visionAttempt.providerModel,
+    requestId: visionAttempt.requestId,
+    edgeRequestId: visionAttempt.edgeRequestId,
+    upstreamStatus: visionAttempt.upstreamStatus,
+    outcome: row.outcome,
+    failureStage: visionAttempt.failureStage,
+    finishReason: visionAttempt.finishReason,
+    rawFinishReason: visionAttempt.rawFinishReason,
+    outputTokens: visionAttempt.outputTokens,
+    elapsedMs: visionAttempt.elapsedMs,
+  };
+}
 
 export type VisionDescribeOutcome<TOption extends ModelOptionTokenBased> =
   | {
@@ -208,6 +230,11 @@ export async function describeWithVisionFallback<
       logger.warn(held.message, {
         ...held.metadata,
         ...(continuesWith && { continuesWith }),
+        occurrenceEvidence: {
+          ...visionFailureEvidence(held),
+          continuesWith,
+          recovered: false,
+        },
       });
       return;
     }
@@ -221,6 +248,13 @@ export async function describeWithVisionFallback<
         failedOutcome: held.outcome,
         fallbackElapsedMs: replacement.elapsedMs,
         fallbackRequestId: replacement.requestId,
+      },
+      occurrenceEvidence: {
+        ...visionFailureEvidence(held),
+        recovered: true,
+        replacementProvider: fallbackModel.apiProvider,
+        replacementProviderModel: fallbackModel.providerModel,
+        replacementRequestId: replacement.requestId,
       },
     };
     if (held.outcome === "provider-error") {
@@ -376,7 +410,10 @@ export async function describeWithVisionFallback<
       };
       flushPrimary(current);
       if (isFallback) {
-        logger.warn(refusedRow.message, refusedRow.metadata);
+        logger.warn(refusedRow.message, {
+          ...refusedRow.metadata,
+          occurrenceEvidence: visionFailureEvidence(refusedRow),
+        });
       } else {
         pendingPrimary = refusedRow;
       }
@@ -464,7 +501,10 @@ export async function describeWithVisionFallback<
       };
       flushPrimary(current);
       if (cancelled || isFallback) {
-        logger.warn(failedRow.message, failedRow.metadata);
+        logger.warn(failedRow.message, {
+          ...failedRow.metadata,
+          occurrenceEvidence: visionFailureEvidence(failedRow),
+        });
       } else {
         pendingPrimary = failedRow;
       }
@@ -498,6 +538,10 @@ export async function describeWithVisionFallback<
     logger.error(pendingPrimary.message, {
       ...pendingPrimary.metadata,
       terminal: true,
+      occurrenceEvidence: {
+        ...visionFailureEvidence(pendingPrimary),
+        terminal: true,
+      },
     });
     return {
       ok: false,

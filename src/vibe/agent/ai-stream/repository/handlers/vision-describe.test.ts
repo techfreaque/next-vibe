@@ -227,6 +227,12 @@ describe("describeWithVisionFallback", () => {
       "[DescribeVideo] Frames Vision model failed",
       expect.objectContaining({
         terminal: true,
+        occurrenceEvidence: expect.objectContaining({
+          requestId: "gen-frames-length-fixture",
+          finishReason: "length",
+          outcome: "provider-error",
+          terminal: true,
+        }),
         visionAttempt: expect.objectContaining({
           requestId: "gen-frames-length-fixture",
           outputEmpty: true,
