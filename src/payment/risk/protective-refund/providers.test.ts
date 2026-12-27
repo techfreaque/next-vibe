@@ -572,6 +572,20 @@ test("Whop active dispute is detected in both inspection and refund refusal", ()
     total: 20,
     dispute_alerted_at: "2026-12-23T17:00:00.000Z",
   };
+  // Refunding also closes an open Resolution Center case at Whop.
+  for (const substatus of [
+    "open_resolution",
+    "resolution_needs_response",
+    "resolution_under_review",
+  ]) {
+    expect(
+      inspectWhopRefunds(
+        { ...warned, dispute_alerted_at: null, substatus },
+        [],
+        true,
+      ).state,
+    ).toBe("ready");
+  }
   for (const substatus of ["succeeded", "dispute_warning_needs_response"]) {
     const payment = { ...warned, substatus };
     expect(inspectWhopRefunds(payment, []).state).toBe("unsupported");

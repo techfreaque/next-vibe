@@ -43,6 +43,7 @@ import {
   whopPaymentSchema,
   type WhopRefund,
   whopRefundSchema,
+  whopResolutionCaseSchema,
 } from "./api";
 import { whopAttemptEvidence } from "./attempt-evidence";
 
@@ -55,7 +56,10 @@ export const WHOP_HELD_EVENT_PREFIX = "whop_hold_";
 export const WHOP_PAYMENT_CANCELED_EVENT = "whop.payment.canceled";
 export const WHOP_PAYMENT_PENDING_EVENT = "whop.payment.pending";
 
-/** Whop reports a card issuer's alert or early fraud warning on a payment. */
+/**
+ * A claim on a payment that is no dispute yet: a card issuer's alert, an early
+ * fraud warning or a Resolution Center case.
+ */
 export const WHOP_ISSUER_ALERT_EVENT = "whop.issuer.alert";
 
 /** Internal event for a provider-side subscription state change. */
@@ -597,6 +601,35 @@ function mapIssuerAlert(envelope: WhopEnvelope): WhopMapResult {
   };
 }
 
+/**
+ * The step before a chargeback: like an inquiry, nobody returns the money
+ * until we refund (which also closes the case) or Whop decides after 7 days.
+ */
+function mapResolutionCase(envelope: WhopEnvelope): WhopMapResult {
+  const parsed = whopResolutionCaseSchema.safeParse(envelope.data);
+  if (!parsed.success) {
+    return { kind: "ignored", reason: "resolution case payload unreadable" };
+  }
+  const { id, payment, reason, outcome, refund } = parsed.data;
+  const refunded = refund === "merchant" || refund === "platform";
+  if (outcome && !refunded) {
+    return { kind: "ignored", reason: `resolution case already ${outcome}` };
+  }
+  return {
+    kind: "event",
+    event: {
+      id: `whop_case_${id}`,
+      type: WHOP_ISSUER_ALERT_EVENT,
+      data: {
+        id,
+        payment_intent: payment.id,
+        reason: reason ?? undefined,
+        issuerAlert: { type: "resolution_center_case", autoRefunded: refunded },
+      },
+    },
+  };
+}
+
 export function mapWhopWebhook(
   envelope: WhopEnvelope,
   related: WhopRelated,
@@ -621,6 +654,9 @@ export function mapWhopWebhook(
   }
   if (envelope.type === "dispute_alert.created") {
     return mapIssuerAlert(envelope);
+  }
+  if (envelope.type === "resolution_center_case.created") {
+    return mapResolutionCase(envelope);
   }
   return { kind: "ignored", reason: `${envelope.type} not handled` };
 }

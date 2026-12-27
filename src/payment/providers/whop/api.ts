@@ -198,6 +198,16 @@ export const whopDisputeAlertSchema = z.object({
   auto_refunded: z.boolean().nullable().optional(),
 });
 
+/** `resolution_center_case.created`: the customer claims money back at Whop. */
+export const whopResolutionCaseSchema = z.object({
+  id: z.string(),
+  payment: z.object({ id: z.string() }),
+  reason: z.string().nullable().optional(),
+  // Both null while the case is open.
+  outcome: z.string().nullable().optional(),
+  refund: z.string().nullable().optional(),
+});
+
 export const whopCheckoutConfigurationSchema = z.object({
   id: z.string(),
   purchase_url: z.string(),

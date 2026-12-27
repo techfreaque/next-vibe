@@ -164,6 +164,11 @@ describe("flaggedPaymentAction", () => {
     expect(alert("rapid_dispute_resolution", false)).toBe("settled");
   });
 
+  it("Resolution Center case: ours to refund while it is open", () => {
+    expect(alert("resolution_center_case", false)).toBe("refund");
+    expect(alert("resolution_center_case", true)).toBe("settled");
+  });
+
   it("an alert that does not say goes to a person", () => {
     expect(alert("dispute_alert", null)).toBe("unknown");
     expect(alert("new_type", false)).toBe("unknown");
@@ -220,6 +225,55 @@ it("maps a Whop early fraud warning to the issuer alert event", () => {
         issuerAlert: { type: "early_fraud_warning", autoRefunded: false },
       },
     },
+  });
+});
+
+describe("Whop Resolution Center case", () => {
+  const map = (
+    outcome: string | null,
+    refund: string | null,
+  ): ReturnType<typeof mapWhopWebhook> =>
+    mapWhopWebhook(
+      {
+        id: "msg_fixture",
+        type: "resolution_center_case.created",
+        data: {
+          id: "reso_fixture",
+          status: outcome ? "closed" : "awaiting_merchant",
+          reason: "product_not_received",
+          outcome,
+          refund,
+          payment: { id: "pay_fixture", payment_method_type: "card" },
+        },
+      },
+      { membership: null, payment: null },
+    );
+  const event = (autoRefunded: boolean): ReturnType<typeof mapWhopWebhook> => ({
+    kind: "event",
+    event: {
+      id: "whop_case_reso_fixture",
+      type: WHOP_ISSUER_ALERT_EVENT,
+      data: {
+        id: "reso_fixture",
+        payment_intent: "pay_fixture",
+        reason: "product_not_received",
+        issuerAlert: { type: "resolution_center_case", autoRefunded },
+      },
+    },
+  });
+
+  it("is handled like an inquiry while it is open", () => {
+    expect(map(null, null)).toEqual(event(false));
+  });
+
+  it("is settled once somebody refunded it", () => {
+    expect(map("customer_won", "merchant")).toEqual(event(true));
+    expect(map("merchant_won", "platform")).toEqual(event(true));
+  });
+
+  it("triggers nothing when it was withdrawn or decided for us", () => {
+    expect(map("withdrawn", "none").kind).toBe("ignored");
+    expect(map("merchant_won", "none").kind).toBe("ignored");
   });
 });
 
@@ -453,7 +507,7 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       expect(mail?.ccEmail).toBe(ccEmail);
       expect(mail?.text).toContain("Amount: 20.00 USD");
       expect(mail?.text).toContain(
-        `the card issuer flagged payment ${flaggedId} of the same buyer (product_not_received)`,
+        `the card issuer or the customer (Resolution Center) flagged payment ${flaggedId} of the same buyer (product_not_received)`,
       );
       expect(mail?.text).toContain(`Dossier: ${dossierUrl(userId)}`);
     } finally {

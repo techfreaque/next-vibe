@@ -25,7 +25,7 @@ import {
 } from "./provider-evidence";
 import { sendRiskReviewAlert } from "./review-alert";
 
-/** What the card issuer or the provider reported about a payment. */
+/** What the card issuer, the customer or the provider reported about a payment. */
 export type IssuerEvent =
   | { kind: "alert"; type: string | null; autoRefunded: boolean | null }
   | { kind: "dispute"; status: typeof DisputeStatusValue };
@@ -35,7 +35,7 @@ export type IssuerEvent =
  * our own deliveries). `null`: not a claim of the customer, nothing happens.
  * - `refund`: nobody acts until we do, and a refund still prevents the
  *   chargeback: an early fraud warning, an alert the provider did not refund,
- *   and an inquiry (`warning_*`).
+ *   an inquiry (`warning_*`) and an open Whop Resolution Center case.
  * - `settled`: the money is back or being pulled by the bank: an alert the
  *   provider refunded, a Visa RDR case, a chargeback in any open state, lost
  *   or prevented.
@@ -60,7 +60,9 @@ export function flaggedPaymentAction(
     return "settled";
   }
   return event.autoRefunded === false &&
-    (event.type === "early_fraud_warning" || event.type === "dispute_alert")
+    (event.type === "early_fraud_warning" ||
+      event.type === "dispute_alert" ||
+      event.type === "resolution_center_case")
     ? "refund"
     : "unknown";
 }
@@ -347,6 +349,11 @@ export async function reviewIssuerFlag(
       await markIssuerFlag(refundIds, flagged.id, input.reason);
       started = await deps.refund({ userId, paymentIds: refundIds }, logger);
     }
+    const source =
+      input.event.kind === "alert" &&
+      input.event.type === "resolution_center_case"
+        ? "Resolution Center case"
+        : "Card issuer";
     const describe = (row: IssuerFlagCandidate): string =>
       `- ${row.id}: ${row.amount} ${row.currency} (account ${row.userId})`;
     await deps.alert(
@@ -354,9 +361,9 @@ export async function reviewIssuerFlag(
         paymentId: flagged.id,
         userId,
         reason: "issuerFlag",
-        subject: `[risk review] Issuer flagged ${flagged.id}: ${open.length} open payment(s)`,
+        subject: `[risk review] ${source} flagged ${flagged.id}: ${open.length} open payment(s)`,
         lines: [
-          `The card issuer flagged payment ${flagged.id} (${input.reason ?? "no reason given"}).`,
+          `${source} flagged payment ${flagged.id} (${input.reason ?? "no reason given"}).`,
           ...(decision.refund.length
             ? [
                 started
