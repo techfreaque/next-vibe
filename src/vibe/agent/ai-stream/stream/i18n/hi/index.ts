@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
       requireFavOrSkill:
         "इनमें से कम से कम एक दें: favoriteId, skill या model (सिर्फ़ CLI)। तय हो सकने वाले मॉडल और स्किल के बिना नहीं चल सकता।",
       skillNotFound:
-        "स्किल '{{skill}}' नहीं मिला। यह पसंदीदा slug है (जैसे 'thea-cheap') तो --skill की जगह --favoriteId इस्तेमाल करें।",
+        "'{{skill}}' नाम का कोई स्किल नहीं है। ये इस्तेमाल कर सकते हैं: {{skills}}। पूरी सूची {{skillsTool}} टूल दिखाता है। सेव किया हुआ पसंदीदा favoriteId में दें, skill में नहीं।",
       success: {
         title: "AI रन पूरा हुआ",
         description: "AI एजेंट सफलतापूर्वक पूरा हुआ",

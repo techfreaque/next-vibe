@@ -24,7 +24,8 @@ import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { Platform } from "../../platforms/platforms";
 import { CallbackMode } from "../constants";
 import { scopedTranslation } from "../i18n";
-import { closestToolNames, ExecuteToolGuards } from "./guards";
+import { closestNames } from "./closest-names";
+import { ExecuteToolGuards } from "./guards";
 import { RouteExecuteRepository } from "./index";
 
 const user: JwtPrivatePayloadType = {
@@ -499,7 +500,7 @@ it("names the closest tools first and stops at a readable number", async () => {
   expect(names[0]).toStartWith("generate");
   expect(names).toContain("run_code");
   expect(names.length).toBeLessThanOrEqual(21);
-  expect(closestToolNames("fetch_page", ["web-search", "fetch-url"])).toEqual([
+  expect(closestNames("fetch_page", ["web-search", "fetch-url"])).toEqual([
     "fetch-url",
   ]);
 });

@@ -203,7 +203,7 @@ export const translations: typeof enTranslations = {
       requireFavOrSkill:
         "Podaj co najmniej jedno z: favoriteId, skill lub model (tylko CLI). Nie można uruchomić bez rozwiązywalnego modelu i skilla.",
       skillNotFound:
-        "Skill '{{skill}}' nie znaleziony. Jeśli to slug ulubionego (np. 'thea-cheap'), użyj --favoriteId zamiast --skill.",
+        "Nie ma skilla '{{skill}}'. Możesz użyć na przykład: {{skills}}. Wszystkie pokazuje narzędzie {{skillsTool}}. Zapisany ulubiony podaj w favoriteId, nie w skill.",
       success: {
         title: "Wykonanie AI zakończone",
         description: "Zakończono pomyślnie",

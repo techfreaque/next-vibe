@@ -41,6 +41,7 @@ import type {
   RouteExecuteResponseOutput,
 } from "../definition";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
+import { closestNames, UNKNOWN_NAME_LIMIT } from "./closest-names";
 import { needsPaidSubstituteApproval } from "./paid-substitute";
 import type { RouteExecuteContext } from "./types";
 
@@ -69,34 +70,6 @@ export type AvailableToolsSource = "run" | "favorite" | "skill";
 const REFUSAL_ALLOWED_IDS_LIMIT = 20;
 /** Most tools one refusal names; the closest names come first. */
 const REFUSAL_NAMED_TOOLS_LIMIT = 20;
-const CLOSEST_NAMES_LIMIT = 5;
-/** Models put whole calls into the name: repeat only its start. */
-const UNKNOWN_NAME_LIMIT = 80;
-
-const nameWords = (name: string): string[] =>
-  name
-    .slice(0, UNKNOWN_NAME_LIMIT)
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word.length > 2 && word !== "tool");
-
-/** Tool names that share the most words with the requested one. */
-export function closestToolNames(
-  requested: string,
-  names: readonly string[],
-): string[] {
-  const wanted = new Set(nameWords(requested));
-  return names
-    .map((name) => {
-      const words = nameWords(name);
-      const shared = words.filter((word) => wanted.has(word)).length;
-      return { name, shared, extra: words.length - shared };
-    })
-    .filter(({ shared }) => shared > 0)
-    .toSorted((a, b) => b.shared - a.shared || a.extra - b.extra)
-    .slice(0, CLOSEST_NAMES_LIMIT)
-    .map(({ name }) => name);
-}
 
 export class ExecuteToolGuards {
   static async requirePaidSubstituteApproval(
@@ -328,7 +301,7 @@ export class ExecuteToolGuards {
     );
     const known = listed ?? (await ExecuteToolGuards.aiToolNames(params));
     const ordered = new Set([
-      ...closestToolNames(params.requested, known),
+      ...closestNames(params.requested, known),
       ...(listed ? defaults.filter((name) => listed.includes(name)) : defaults),
       ...(listed ?? []),
     ]);

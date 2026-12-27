@@ -214,7 +214,7 @@ export const translations = {
       requireFavOrSkill:
         "Provide at least one of: favoriteId, skill, or model (CLI only). Cannot run without a resolvable model and skill.",
       skillNotFound:
-        "Skill '{{skill}}' not found. If this is a favorite slug (e.g. 'thea-cheap'), use --favoriteId instead of --skill.",
+        "There is no skill '{{skill}}'. Skills you can use: {{skills}}. The {{skillsTool}} tool lists all of them. Pass a saved favorite as favoriteId, not as skill.",
       success: {
         title: "AI Run Complete",
         description: "The AI agent completed successfully",

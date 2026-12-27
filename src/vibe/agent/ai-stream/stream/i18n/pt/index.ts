@@ -219,7 +219,7 @@ export const translations: typeof enTranslations = {
       requireFavOrSkill:
         "Informe pelo menos um destes campos: favoriteId, skill ou model (só na CLI). A execução depende de identificar o modelo e a habilidade.",
       skillNotFound:
-        "Habilidade '{{skill}}' não encontrada. Se for o identificador de um favorito (por exemplo, 'thea-cheap'), use --favoriteId no lugar de --skill.",
+        "Não existe o skill '{{skill}}'. Você pode usar, por exemplo: {{skills}}. A ferramenta {{skillsTool}} mostra todos. Um favorito salvo vai em favoriteId, não em skill.",
       success: {
         title: "Execução da IA concluída",
         description: "O agente de IA concluiu a execução",

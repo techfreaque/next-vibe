@@ -218,7 +218,7 @@ export const translations: typeof enTranslations = {
       requireFavOrSkill:
         "Proveer por lo menos uno de: favoriteId, habilidad o modelo (CLI solamente). No puede funcionar sin un modelo y habilidad resolvable.",
       skillNotFound:
-        "Habilidad ' {{skill}}' no se encuentra. Si esto es un slug favorito (por ejemplo, 'thea-cheap'), use -- favoriteId en lugar de --skill.",
+        "No existe el skill '{{skill}}'. Puedes usar, por ejemplo: {{skills}}. La herramienta {{skillsTool}} los muestra todos. Un favorito guardado va en favoriteId, no en skill.",
       success: {
         title: "AI Run Complete",
         description: "El agente AI completó con éxito",

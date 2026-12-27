@@ -11,6 +11,7 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { UNKNOWN_NAME_LIMIT } from "next-vibe/execute-tool/repository/closest-names";
 import { isAgentAccessSuspended } from "next-vibe/identity/auth/account-access";
 import { scopedTranslation as authTranslation } from "next-vibe/identity/auth/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -41,7 +42,7 @@ import {
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../../music-generation/constants";
 import type { MusicGenModelSelection } from "../../../music-generation/models";
 import { DEFAULT_SKILLS, type SkillVariant } from "../../../skills/config";
-import { NO_SKILL_ID } from "../../../skills/constants";
+import { NO_SKILL_ID, SKILLS_LIST_ALIAS } from "../../../skills/constants";
 import { ModelSelectionType } from "../../../skills/enum";
 import type {
   ChatFavorite,
@@ -52,6 +53,7 @@ import {
   resolveFavoriteConfig,
 } from "../../../skills/favorites/repository";
 import { resolveFavorite, resolveSkillVariant } from "../../../skills/resolver";
+import { skillIdForName, skillNamesFor } from "../../../skills/skill-names";
 import { DEFAULT_STT_MODEL_SELECTION } from "../../../speech-to-text/constants";
 import {
   getBestSttModel,
@@ -446,6 +448,26 @@ export async function resolveModelSkill(params: {
       );
       return resolveModelSkill({ ...params, model: skill, skill: undefined });
     }
+    if (!skillVariant && params.modelCaller) {
+      // A model often passes the shown name ("Contract Reviewer") or a
+      // favorite's slug. Both name exactly one thing the caller can run.
+      const namedSkill = await skillIdForName(skill, user);
+      if (namedSkill) {
+        return resolveModelSkill({ ...params, skill: namedSkill });
+      }
+      if (
+        !favoriteId &&
+        !user.isPublic &&
+        user.id &&
+        (await resolveFavoriteConfig(skill, user.id))
+      ) {
+        return resolveModelSkill({
+          ...params,
+          favoriteId: skill,
+          skill: undefined,
+        });
+      }
+    }
     if (!skillVariant) {
       // Unknown skill id (AI callers invent ones like "chatgpt"): say so, so
       // the caller can pick a real one instead of reading "model or skill
@@ -472,7 +494,11 @@ export async function resolveModelSkill(params: {
       });
       return withRouteFailureSource(
         fail({
-          message: t("run.post.skillNotFound", { skill }),
+          message: t("run.post.skillNotFound", {
+            skill: skill.slice(0, UNKNOWN_NAME_LIMIT),
+            skills: (await skillNamesFor(skill, user)).join(", "),
+            skillsTool: SKILLS_LIST_ALIAS,
+          }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         }),
         "handler-result",

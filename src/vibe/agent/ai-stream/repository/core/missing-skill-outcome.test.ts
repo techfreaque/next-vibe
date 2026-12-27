@@ -71,6 +71,76 @@ it("counts a model's invented skill as a model outcome and keeps other callers a
   }
 });
 
+// Prod 2-sPL7igmwHUOJoE: the refusal spoke of --skill and --favoriteId and
+// named no skill; the shown name of a skill or a favorite's slug was refused.
+it("runs the skill a shown name stands for and names real skills otherwise", async () => {
+  const base = {
+    model: undefined,
+    favoriteId: undefined,
+    favoriteConfig: null,
+    user: guest,
+    locale: defaultLocale,
+    logger: createEndpointLogger(false, defaultLocale),
+    t,
+    modelCaller: true,
+  };
+  const named = await resolveModelSkill({ ...base, skill: "Skill Creator" });
+  expect(named.success && named.data.skill).toBe("skill-creator");
+
+  const missing = await resolveModelSkill({ ...base, skill: "code-wizard" });
+  expect(missing.success).toBe(false);
+  if (!missing.success) {
+    expect(missing.message).toContain(
+      "There is no skill 'code-wizard'. Skills you can use: coder",
+    );
+    expect(missing.message).toContain("The skills tool");
+    expect(missing.message).not.toContain("--");
+  }
+});
+
+it("takes a favorite's slug passed as skill as that favorite", async () => {
+  const suspension = spyOn(
+    accountAccess,
+    "isAgentAccessSuspended",
+  ).mockResolvedValue(false);
+  const lookup = spyOn(
+    favoritesRepo,
+    "resolveFavoriteConfig",
+  ).mockImplementation((id) =>
+    Promise.resolve(
+      id === "my-cheap-one"
+        ? favoritesRepo.buildFavoriteConfig({ id: "my-cheap-one", skillId: "skill-creator" })
+        : null,
+    ),
+  );
+  const favorite = spyOn(skillResolver, "resolveFavorite").mockResolvedValue(
+    null,
+  );
+  try {
+    await resolveModelSkill({
+      model: undefined,
+      skill: "my-cheap-one",
+      favoriteId: undefined,
+      favoriteConfig: null,
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.CUSTOMER],
+      },
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      t,
+      modelCaller: true,
+    });
+    expect(favorite.mock.calls[0]?.[0]).toBe("my-cheap-one");
+  } finally {
+    lookup.mockRestore();
+    favorite.mockRestore();
+    suspension.mockRestore();
+  }
+});
+
 it("identifies a missing favorite without adding its identifier to the receipt", async () => {
   const suspension = spyOn(accountAccess, "isAgentAccessSuspended")
     .mockResolvedValue(false);

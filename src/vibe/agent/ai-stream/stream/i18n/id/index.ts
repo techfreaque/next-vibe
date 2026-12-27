@@ -219,7 +219,7 @@ export const translations: typeof enTranslations = {
       requireFavOrSkill:
         "Isi minimal salah satu dari favoriteId, skill, atau model (khusus CLI). Eksekusi memerlukan model dan skill yang bisa ditemukan.",
       skillNotFound:
-        "Skill '{{skill}}' tidak ditemukan. Jika ini slug favorit, misalnya 'thea-cheap', gunakan --favoriteId alih-alih --skill.",
+        "Tidak ada skill '{{skill}}'. Yang bisa dipakai antara lain: {{skills}}. Alat {{skillsTool}} menampilkan semuanya. Favorit tersimpan diisi di favoriteId, bukan di skill.",
       success: {
         title: "Eksekusi AI selesai",
         description: "Agen AI berhasil menyelesaikan tugas",

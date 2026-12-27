@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
       requireFavOrSkill:
         "Mindestens eines angeben: favoriteId, skill oder model (nur CLI). Ohne auflösbares Modell und Skill nicht ausführbar.",
       skillNotFound:
-        "Skill '{{skill}}' nicht gefunden. Falls es ein Favoriten-Slug ist (z.B. 'thea-cheap'), --favoriteId statt --skill verwenden.",
+        "Es gibt keinen Skill '{{skill}}'. Nutzbar sind zum Beispiel: {{skills}}. Alle zeigt das Tool {{skillsTool}}. Ein gespeicherter Favorit gehört in favoriteId, nicht in skill.",
       success: {
         title: "KI-Ausführung abgeschlossen",
         description: "Erfolgreich abgeschlossen",

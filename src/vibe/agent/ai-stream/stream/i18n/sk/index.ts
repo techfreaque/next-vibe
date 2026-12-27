@@ -219,7 +219,7 @@ export const translations: typeof enTranslations = {
       requireFavOrSkill:
         "Zadajte favoriteId, skill alebo model (model iba v CLI). Na spustenie je potrebné určiť model aj zručnosť.",
       skillNotFound:
-        "Zručnosť „{{skill}}“ sa nenašla. Ak ide o identifikátor obľúbenej položky, napríklad thea-cheap, zadaj --favoriteId namiesto --skill.",
+        "Skill '{{skill}}' neexistuje. Použiť môžeš napríklad: {{skills}}. Všetky vypíše nástroj {{skillsTool}}. Uložená obľúbená položka patrí do favoriteId, nie do skill.",
       success: {
         title: "Agent AI dokončil úlohu",
         description: "Agent AI úspešne dokončil úlohu",
