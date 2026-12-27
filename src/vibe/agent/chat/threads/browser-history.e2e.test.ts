@@ -107,6 +107,7 @@ describe("E2E: chat browser history", () => {
       .where(eq(chatMessages.id, betaAnswer));
     emit("content-delta", {
       responseData: { messages: [{ id: betaAnswer, content: more }] },
+      payload: { offset: "Answer in progress".length },
     });
     await page.goForward();
     await beta.waitFor();

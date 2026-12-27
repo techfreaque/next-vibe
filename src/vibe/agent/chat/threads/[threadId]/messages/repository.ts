@@ -2962,6 +2962,7 @@ export class MessagesRemoteRepository {
   static async applyRemoteContentDelta({
     responseData,
     urlPathParams,
+    payload,
     user,
     logger,
   }: RemoteEventHandlerProps<
@@ -3015,6 +3016,7 @@ export class MessagesRemoteRepository {
       "content-delta",
       {
         responseData,
+        payload: payload ?? {},
       },
     );
   }

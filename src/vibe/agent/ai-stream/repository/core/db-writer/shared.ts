@@ -8,6 +8,7 @@ import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { LIVE_TEXT_WRITE_INTERVAL_MS } from "next-vibe/unified-ui/hooks/live-text";
 
 import type { CreditsT } from "@/credits/i18n";
 
@@ -93,6 +94,11 @@ export interface DbWriterState {
    * parentWriteEvidence reads it when a later write cannot find its parent.
    */
   runMessages: Map<string, RunMessageWrite>;
+  /**
+   * Length of the text sent to pages so far, per message still being written.
+   * The next delta starts there.
+   */
+  readonly sentLengths: Map<string, number>;
   /** 0-based step of the run, advanced at every finish-step. */
   stepIndex: number;
   /** 1-based provider attempt of the current step (a retry adds one). */
@@ -284,10 +290,12 @@ export function noteThreadGoneWrite(
 /**
  * Throttle window in ms - coalesces content updates to same message so rapid
  * token deltas don't hammer the DB in prod. Collapses to 0 under `test` (fixture
- * replay): there is no DB-hammering concern in a test run, and the 300ms trailing
- * timer on every intermediate delta added dead wall-clock to every replayed turn.
+ * replay): there is no DB-hammering concern in a test run, and the timer added
+ * dead wall-clock to every replayed turn. The browser waits this long between
+ * two reads for text its page lacks (unified-ui/hooks/live-text.ts).
  */
-export const THROTTLE_MS = coreEnv.NODE_ENV === Environment.TEST ? 0 : 300;
+export const THROTTLE_MS =
+  coreEnv.NODE_ENV === Environment.TEST ? 0 : LIVE_TEXT_WRITE_INTERVAL_MS;
 
 /**
  * Build thin thread content for cortex embedding.

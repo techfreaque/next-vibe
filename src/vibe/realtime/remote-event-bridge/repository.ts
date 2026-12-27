@@ -133,6 +133,8 @@ const relayMessageResponseSchema = z.looseObject({
   messages: z.tuple([z.looseObject({})], z.unknown()),
 });
 
+const relayDeltaPayloadSchema = z.looseObject({}).optional();
+
 /** Concat a follow-up delta's increment onto a pending merged wire. */
 function mergeDeltaWire(
   base: RemoteEventWirePayload,
@@ -156,6 +158,8 @@ function mergeDeltaWire(
     ...next,
     envelope: {
       ...next.envelope,
+      // The merged text starts where the first delta did (its `offset`).
+      payload: relayDeltaPayloadSchema.safeParse(base.envelope?.payload).data,
       responseData: {
         ...nextResponse,
         messages: [

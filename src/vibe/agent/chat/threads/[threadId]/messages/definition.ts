@@ -40,7 +40,7 @@ import {
   onEventPersistMessage,
   persistMessageIfIncognito,
 } from "../../../incognito/event-persist";
-import { THREAD_MESSAGES_ALIAS } from "./constants";
+import { contentDeltaPayloadSchema, THREAD_MESSAGES_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 import { MAX_MESSAGE_PAGE_SIZE } from "./pagination";
 
@@ -205,6 +205,9 @@ const { GET } = createEndpoint({
       urlPathParamsFields: ["threadId"] as const,
       responseFields: { messages: ["id", "content"] } as const,
       operation: "append" as const,
+      // Where the delta starts in the message's text, so a page can join it
+      // with a stored row that is older or newer (unified-ui/hooks/live-text).
+      payloadType: contentDeltaPayloadSchema,
       // Stop applying deltas the instant the user clicks stop - don't wait
       // for the server's abort teardown to finish.
       shouldApplyOperation: shouldApplyDeltaWhileNotAborting,

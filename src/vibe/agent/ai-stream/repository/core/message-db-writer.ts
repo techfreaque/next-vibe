@@ -106,6 +106,8 @@ export class MessageDbWriter {
 
   readonly deps: WriterDeps;
   readonly engine: ThrottleEngine;
+  /** Text sent per message (see DbWriterState). */
+  readonly sentLengths = new Map<string, number>();
 
   constructor(
     isIncognito: boolean,

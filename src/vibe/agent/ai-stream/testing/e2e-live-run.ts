@@ -8,8 +8,8 @@
  * steps). Replay fixtures finish in under a second, so they can never leave a
  * run open across a background trip. This drives the run from the test
  * process instead, through the same pieces the server's stream writer uses:
- * rows in the dev DB (content written on the writer's 300 ms throttle, so the
- * DB lags the wire like in prod) and events through the real messages emitter
+ * rows in the dev DB (content written on the writer's interval, so the DB
+ * lags the wire like in prod) and events through the real messages emitter
  * into the dev server's WebSocket hub. No model call, no fixture.
  */
 
@@ -19,6 +19,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { LIVE_TEXT_WRITE_INTERVAL_MS } from "next-vibe/unified-ui/hooks/live-text";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
@@ -28,8 +29,6 @@ import { buildSseMessageRow } from "../repository/core/db-writer/sse-row";
 import { clearStreamingState } from "../repository/core/stream";
 
 const logger = createEndpointLogger(false, defaultLocale);
-/** The stream writer's DB throttle in dev/prod (db-writer/shared.ts). */
-const DB_WRITE_THROTTLE_MS = 300;
 const MODEL = ChatModelId.QWEN_3_8_FLASH;
 
 export interface LiveRun {
@@ -211,7 +210,7 @@ export async function startLiveRun(
       setTimeout(() => {
         dbWrites.delete(messageId);
         void writeContent(messageId);
-      }, DB_WRITE_THROTTLE_MS),
+      }, LIVE_TEXT_WRITE_INTERVAL_MS),
     );
   };
   const flushWrite = async (messageId: string): Promise<void> => {
@@ -254,6 +253,7 @@ export async function startLiveRun(
       emit("content-delta", {
         urlPathParams: { threadId },
         responseData: { messages: [{ id: messageId, content: firstWords }] },
+        payload: { offset: 0 },
       });
       await db.insert(chatMessages).values({
         id: messageId,
@@ -272,10 +272,12 @@ export async function startLiveRun(
     stream: async (messageId, words, intervalMs) => {
       for (const word of words) {
         const delta = ` ${word}`;
+        const offset = (wire.get(messageId) ?? "").length;
         wire.set(messageId, `${wire.get(messageId) ?? ""}${delta}`);
         emit("content-delta", {
           urlPathParams: { threadId },
           responseData: { messages: [{ id: messageId, content: delta }] },
+          payload: { offset },
         });
         scheduleWrite(messageId);
         await new Promise<void>((resolve) => {

@@ -69,3 +69,48 @@ it("sends the opening <think> inside message-created, never as a separate delta"
   expect(events).toEqual([{ name: "message-created", content: "<think>" }]);
   expect(onEmitted).toHaveBeenCalledTimes(1);
 });
+
+it("tells pages where each delta starts, also after a replaced attempt", async () => {
+  const stream = await import("../stream");
+  const offsets: (number | undefined)[] = [];
+  const ctx = new stream.ToolExecutionContextImpl({
+    sequenceId: crypto.randomUUID(),
+    initialParentId: null,
+    initialAssistantMessageId: crypto.randomUUID(),
+    isIncognito: true,
+    logger,
+    creditsT: creditsScopedTranslation.scopedT("en-US").t,
+    locale: "en-US",
+    wsEmit: (name, payload): EmitResult => {
+      if (name === "content-delta") {
+        const position = payload?.payload;
+        offsets.push(
+          position && "offset" in position && typeof position.offset === "number"
+            ? position.offset
+            : undefined,
+        );
+      }
+      return { delivered: true, relayed: false, dropped: false };
+    },
+    emitTitle: (): void => undefined,
+    streamRunId: undefined,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  const messageId = crypto.randomUUID();
+  await ctx.dbWriter.emitMessageCreated({
+    messageId,
+    threadId: crypto.randomUUID(),
+    content: "<think>",
+    parentId: null,
+    userId: undefined,
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    skill: "default",
+    sequenceId: null,
+  });
+  ctx.dbWriter.emitDeltaAndSchedule(messageId, "plan", "<think>plan");
+  ctx.dbWriter.emitClosingDelta(messageId, "</think>");
+  ctx.dbWriter.emitContentReplaced(messageId, "New");
+  ctx.dbWriter.emitDelta(messageId, " text");
+  ctx.dbWriter.emitDelta(messageId, "!");
+  expect(offsets).toEqual([7, 11, 3, 8]);
+});

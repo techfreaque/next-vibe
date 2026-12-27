@@ -161,7 +161,11 @@ function deliver(eventName: string, responseData: WidgetData): void {
 
 /** One delivery, as the wire sends it: deliver() reaches every subscribed
  *  channel, which repeats appended deltas. */
-function deliverOnce(eventName: string, responseData: WidgetData): void {
+function deliverOnce(
+  eventName: string,
+  responseData: WidgetData,
+  payload?: WidgetData,
+): void {
   eventHandlers[0]?.handler({
     endpointPath: ["vibe", "agent", "chat", "threads", "[threadId]", "messages"],
     endpointMethod: "GET",
@@ -169,7 +173,7 @@ function deliverOnce(eventName: string, responseData: WidgetData): void {
     responseData,
     requestData: { rootFolderId: "private" },
     urlPathParams: { threadId: THREAD_ID },
-    payload: undefined,
+    payload,
   });
 }
 
@@ -486,5 +490,103 @@ describe("useEndpointSubscription keeps events that arrive during a read", () =>
       await unmount();
       queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
     }
+  });
+
+  /** The stored row lags the deltas; reads answer with it as it is then. */
+  async function readsOfRunningAnswer(
+    stored: string[],
+    cached: string,
+    act: () => Promise<void>,
+  ): Promise<{ shown: () => WidgetData; reads: () => number }> {
+    const { queryClient } = await import("./store");
+    const unmount = await mountSubscription();
+    const answer = (content: string): ReturnType<typeof response> =>
+      response("streaming", [
+        row(PROMPT_ID, "user", "plan it", null),
+        row(STEP_ONE_ID, "assistant", content, PROMPT_ID),
+      ]);
+    let reads = 0;
+    const observer = new QueryObserver(queryClient, {
+      queryKey: [CACHE_KEY],
+      queryFn: () =>
+        Promise.resolve(answer(stored[reads++] ?? stored.at(-1) ?? "")),
+      retry: false,
+      staleTime: Infinity,
+    });
+    queryClient.setQueryData([CACHE_KEY], answer(cached));
+    const stopObserving = observer.subscribe(() => undefined);
+    const shown = (): WidgetData =>
+      cachedMessages(
+        queryClient.getQueryData<{
+          success: boolean;
+          data?: { [key: string]: WidgetData };
+        }>([CACHE_KEY]),
+      ).find(({ id }) => id === STEP_ONE_ID)?.content;
+    try {
+      await act();
+      return { shown: ((value) => () => value)(shown()), reads: () => reads };
+    } finally {
+      stopObserving();
+      await unmount();
+      queryClient.removeQueries({ queryKey: [CACHE_KEY], exact: true });
+    }
+  }
+  const token = (content: string, offset: number): void =>
+    deliverOnce(
+      "content-delta",
+      { messages: [{ id: STEP_ONE_ID, content }] },
+      { offset },
+    );
+
+  it("reads until the text sent while the page slept is whole, then goes on", async () => {
+    // Asleep while " two three four" was sent. The first read still lacks the
+    // last second of it.
+    const { shown, reads } = await readsOfRunningAnswer(
+      ["one two three", "one two three four"],
+      "one",
+      async () => {
+        token(" five", 18);
+        await settle();
+        token(" six", 23);
+        await new Promise((resolve) => setTimeout(resolve, 1_300));
+      },
+    );
+    expect(shown()).toBe("one two three four five six");
+    expect(reads()).toBe(2);
+  });
+
+  it("shows the last words before a pause that neither the replay nor the first read had", async () => {
+    // The hub could not replay, the row was one write behind, and the answer
+    // now waits for a slow tool: no further delta shows that text is missing.
+    const { shown, reads } = await readsOfRunningAnswer(
+      ["one two", "one two three"],
+      "one",
+      async () => {
+        for (const handler of resyncHandlers) {
+          handler({ freshReadRequired: true });
+        }
+        await settle();
+        await new Promise((resolve) => setTimeout(resolve, 2_500));
+      },
+    );
+    expect(shown()).toBe("one two three");
+    // One more read, not a poll.
+    expect(reads()).toBe(2);
+  });
+
+  it("keeps the newer text when a read answers with an older row", async () => {
+    const { shown } = await readsOfRunningAnswer(["one"], "one", async () => {
+      token(" two", 3);
+      token(" three", 7);
+      await settle();
+      for (const handler of resyncHandlers) {
+        handler({ freshReadRequired: true });
+      }
+      token(" four", 13);
+      await settle();
+      token(" five", 18);
+      await settle();
+    });
+    expect(shown()).toBe("one two three four five");
   });
 });

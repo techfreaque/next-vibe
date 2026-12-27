@@ -251,6 +251,7 @@ describe("E2E: live thread list", () => {
           .where(eq(chatMessages.id, id));
         emit("content-delta", {
           responseData: { messages: [{ id, content }] },
+          payload: {},
         });
       };
       await addText(answerId, " Bravo");

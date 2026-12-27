@@ -22,17 +22,25 @@ import {
 } from "./shared";
 import { buildSseMessageRow } from "./sse-row";
 
-/** Emit a single CONTENT_DELTA SSE event. */
+/**
+ * Emit a single CONTENT_DELTA SSE event with the position it starts at in the
+ * message's text, counted from what this writer sent for the message so far.
+ */
 export function emitDelta(
   w: DbWriterState,
   messageId: string,
   delta: string,
 ): void {
+  const offset = w.sentLengths.get(messageId);
+  if (offset !== undefined) {
+    w.sentLengths.set(messageId, offset + delta.length);
+  }
   w.deps.wsEmit("content-delta", {
     urlPathParams: { threadId: w.lastThreadId ?? "" },
     responseData: {
       messages: [{ id: messageId, content: delta }],
     },
+    payload: { offset },
   });
 }
 
@@ -47,6 +55,7 @@ export function emitContentReplaced(
   messageId: string,
   content: string,
 ): void {
+  w.sentLengths.set(messageId, content.length);
   w.deps.wsEmit("content-done", {
     urlPathParams: { threadId: w.lastThreadId ?? "" },
     responseData: {
@@ -84,6 +93,8 @@ export async function emitMessageCreated(
   // see createToolMessage.createdAt: wire and DB must agree so a mirror healing
   // from the wire reproduces the origin's message order.
   const createdAt = new Date();
+
+  w.sentLengths.set(messageId, content.length);
 
   // Emit MESSAGE_CREATED (always - even incognito needs this for the UI)
   w.deps.wsEmit("message-created", {
@@ -224,6 +235,8 @@ export async function emitContentDone(
     },
   });
 
+  w.sentLengths.delete(messageId);
+
   // Always track final content in memory (incognito mode needs this since DB is skipped)
   w.lastAssistantContent = content;
 
@@ -357,6 +370,8 @@ export async function emitPlaceholderAssistantMessage(
 
   w.lastAssistantMessageId = messageId;
   w.lastThreadId = threadId;
+
+  w.sentLengths.set(messageId, 0);
 
   // SSE: MESSAGE_CREATED with empty content
   w.deps.wsEmit("message-created", {

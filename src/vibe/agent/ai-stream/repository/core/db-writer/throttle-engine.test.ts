@@ -181,4 +181,54 @@ describe("ThrottleEngine.advanceQueuedMessages", () => {
     // Replied under on its own branch: stays where the user left it.
     expect(parents.get(ids.queuedOtherBranch)).toBe(ids.root);
   });
+
+  it("stores a running answer while it streams, however fast its deltas come", async () => {
+    const intervalMs = 200;
+    const engine = new ThrottleEngine(
+      {
+        isIncognito: false,
+        logger,
+        creditsT: creditsScopedTranslation.scopedT(defaultLocale).t,
+        locale: defaultLocale,
+        wsEmit: createMessagesEmitter(logger, admin, {
+          threadId,
+          rootFolderId: DefaultFolderId.PRIVATE,
+        }),
+        emitTitle: () => undefined,
+      },
+      intervalMs,
+    );
+    const stored = async (): Promise<string> => {
+      const [row] = await db
+        .select({ content: chatMessages.content })
+        .from(chatMessages)
+        .where(eq(chatMessages.id, ids.frontier));
+      return row?.content ?? "";
+    };
+    // A delta every 20 ms, never a pause as long as the write interval.
+    let content = " ";
+    const sent: { at: number; length: number }[] = [];
+    const startedAt = Date.now();
+    let checked = 0;
+    while (Date.now() - startedAt < 3_000) {
+      content += `w${sent.length} `;
+      engine.scheduleUpdate(ids.frontier, content);
+      sent.push({ at: Date.now(), length: content.length });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      if (sent.length % 25 === 0) {
+        const askedAt = Date.now();
+        const text = await stored();
+        // Positions of content-delta count from the start: nothing trimmed.
+        expect(content.startsWith(text)).toBe(true);
+        const due = sent.findLast(({ at }) => at < askedAt - 5 * intervalMs);
+        if (due) {
+          expect(text.length).toBeGreaterThanOrEqual(due.length);
+          checked++;
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    await engine.flush(ids.frontier);
+    expect(await stored()).toBe(content.trim());
+  });
 });

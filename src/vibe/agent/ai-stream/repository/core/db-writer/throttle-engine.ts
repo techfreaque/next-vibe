@@ -1,10 +1,12 @@
 /**
- * Throttle engine - the debounced DB write mechanism behind MessageDbWriter.
+ * Throttle engine - the throttled DB write mechanism behind MessageDbWriter.
  *
- * Owns the `pending` debounce map and the low-level DB content writes. Content
- * updates within THROTTLE_MS are coalesced so rapid deltas don't hammer the DB;
- * flush() / flushAll() cancel the timer and write immediately - always called
- * before stream ends or on error.
+ * Owns the `pending` map and the low-level DB content writes. Content updates
+ * within THROTTLE_MS are coalesced so rapid deltas don't hammer the DB, and a
+ * running answer is written at least once per THROTTLE_MS: a page that reads
+ * the thread mid-answer (reload, wake after a long sleep) gets its text from
+ * the row. flush() / flushAll() cancel the timer and write immediately -
+ * always called before stream ends or on error.
  */
 
 import "server-only";
@@ -22,7 +24,10 @@ import { buildSseMessageRow } from "./sse-row";
 export class ThrottleEngine {
   private readonly pending = new Map<string, PendingWrite>();
 
-  constructor(private readonly deps: WriterDeps) {}
+  constructor(
+    private readonly deps: WriterDeps,
+    private readonly writeIntervalMs = THROTTLE_MS,
+  ) {}
 
   /**
    * After each new message is committed to DB, advance any queued messages in
@@ -125,37 +130,28 @@ export class ThrottleEngine {
       return;
     }
 
-    const existing = this.pending.get(messageId);
-    if (existing) {
-      if (existing.timer !== null) {
-        clearTimeout(existing.timer);
-        existing.timer = null;
-      }
-      existing.content = content;
-    } else {
-      this.pending.set(messageId, {
-        messageId,
-        content,
-        timer: null,
-        inflightPromise: null,
-      });
+    const state = this.pending.get(messageId) ?? {
+      messageId,
+      content,
+      timer: null,
+      inflightPromise: null,
+    };
+    state.content = content;
+    this.pending.set(messageId, state);
+    // A running timer keeps its time. Restarting it with every delta (until
+    // 2026-12-27) wrote nothing while a model streamed without a 300 ms pause:
+    // a page that read the thread mid-answer showed text with a hole.
+    if (state.timer !== null) {
+      return;
     }
-
-    const state = this.pending.get(messageId)!;
     state.timer = setTimeout(() => {
       state.timer = null;
-      state.inflightPromise = this.writeNow(messageId, state.content).catch(
-        (err: Error) => {
-          this.deps.logger.error(
-            "[MessageDbWriter] Throttled update failed",
-            err,
-            {
-              messageId,
-            },
-          );
-        },
+      const previous = state.inflightPromise ?? Promise.resolve();
+      state.inflightPromise = previous.then(() =>
+        // Untrimmed: content-delta offsets count from this text's start.
+        this.writeContent(messageId, state.content || null),
       );
-    }, THROTTLE_MS);
+    }, this.writeIntervalMs);
   }
 
   /** Cancel timer and write immediately. Removes from pending map. */
@@ -203,10 +199,17 @@ export class ThrottleEngine {
     if (this.deps.isIncognito) {
       return;
     }
+    await this.writeContent(messageId, content.trim() || null);
+  }
+
+  private async writeContent(
+    messageId: string,
+    content: string | null,
+  ): Promise<void> {
     try {
       await db
         .update(chatMessages)
-        .set({ content: content.trim() || null, updatedAt: new Date() })
+        .set({ content, updatedAt: new Date() })
         .where(eq(chatMessages.id, messageId));
     } catch (err) {
       this.deps.logger.error(

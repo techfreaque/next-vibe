@@ -102,6 +102,13 @@ import {
   flushCacheWrites,
 } from "./coalesced-cache-writes";
 import type { EndpointSubscriptionSource } from "./endpoint-types";
+import {
+  deltaOffset,
+  LIVE_TEXT_WRITE_INTERVAL_MS,
+  LiveTextRuns,
+  snapshotIsRunning,
+  snapshotIsSettled,
+} from "./live-text";
 import { PageReadTimeContext, readTimeOf } from "./page-read-time";
 import { toCacheKeyParams } from "./query-key-builder";
 import { requireServerRefetch } from "./server-refetch";
@@ -156,6 +163,8 @@ function isEventApplierOwner(cacheKey: string, token: symbol): boolean {
 /** An event's cache write, kept while a read of its cache key is in flight. */
 interface InFlightEventWrite {
   operation: "merge" | "upsert" | "append" | "remove";
+  /** The delta names its position: applying it again repeats nothing. */
+  positioned?: boolean;
   responseData: WidgetData;
   write: CacheWriteUpdater;
 }
@@ -170,8 +179,9 @@ function isReadInFlight(cacheKey: string): boolean {
 
 /**
  * Apply the events that arrived during a read on top of its snapshot, in
- * arrival order. Creations and deltas of items the snapshot already holds are
- * older than it and skipped (they would reset the item or repeat its text);
+ * arrival order. Creations of items the snapshot already holds are older than
+ * it and skipped (they would reset the item), and so are deltas from servers
+ * that give no position (they would repeat text). Deltas with a position,
  * merges, removals and state changes are idempotent and applied again.
  */
 export function replayInFlightEventWrites(
@@ -180,9 +190,9 @@ export function replayInFlightEventWrites(
   writes: readonly InFlightEventWrite[],
 ): CachedEndpointResponse | undefined {
   let next = current;
-  for (const { operation, responseData, write } of writes) {
+  for (const { operation, positioned, responseData, write } of writes) {
     if (
-      (operation === "append" || operation === "upsert") &&
+      ((operation === "append" && !positioned) || operation === "upsert") &&
       snapshotHoldsEventItems(snapshotData, responseData)
     ) {
       continue;
@@ -204,6 +214,13 @@ const resumeCursors = new Map<
   { cursors: Map<string, number>; canReadServerSnapshot: boolean }
 >();
 const MAX_RESUME_CURSORS = 200;
+
+/**
+ * Reads in a row that may leave the same text missing before the page shows
+ * what it has. The row is written every LIVE_TEXT_WRITE_INTERVAL_MS, so one
+ * or two reads close a gap; only a writer that stopped storing gets here.
+ */
+const MAX_GAP_READS = 5;
 let resumeCacheWatch: (() => void) | null = null;
 
 type RuntimeEventEnvelope = EndpointEventEnvelope<
@@ -462,6 +479,14 @@ export function useEndpointSubscription(
       writes: [],
       readAgain: false,
     };
+    // Text of messages still being written, joined with reads by position.
+    const liveText = new LiveTextRuns();
+    const reread: {
+      gapReads: number;
+      gapTimer?: ReturnType<typeof setTimeout>;
+      tailUnread: boolean;
+      tailTimer?: ReturnType<typeof setTimeout>;
+    } = { gapReads: 0, tailUnread: false };
     const clientRoles = filterUserPermissionRoles(
       endpoint.allowedClientRoles ?? [],
     );
@@ -630,6 +655,8 @@ export function useEndpointSubscription(
 
       if (shouldApply && hasResponseFields && cacheKey !== undefined) {
         const appliedData = responseData;
+        const offset =
+          operation === "append" ? deltaOffset(envelope.payload) : undefined;
         const cacheOperation: "append" | "merge" | "remove" | "upsert" =
           operation === "append" ||
           operation === "remove" ||
@@ -646,6 +673,18 @@ export function useEndpointSubscription(
             if (missingId) {
               readAgainForUnknownDelta(missingId, eventName);
             }
+            if (offset !== undefined) {
+              liveText.receive(appliedData, offset);
+              const joined = liveText.applyTo(existing.data);
+              if (!missingId && liveText.gaps(joined).length > 0) {
+                closeTextGap();
+              }
+              return joined === existing.data
+                ? existing
+                : { ...existing, data: joined };
+            }
+          } else {
+            liveText.settle(appliedData);
           }
           const newData =
             cacheOperation === "append"
@@ -672,6 +711,7 @@ export function useEndpointSubscription(
           if (isReadInFlight(key)) {
             inFlight.writes.push({
               operation: cacheOperation,
+              positioned: offset !== undefined,
               responseData: appliedData,
               write,
             });
@@ -764,9 +804,11 @@ export function useEndpointSubscription(
     // Replay gap too old (events missed for good): refetch this cache key.
     // Only the applier owner does it, and both channels' resyncs of one
     // reconnect coalesce into a single invalidation.
-    let resyncQueued = false;
-    let queuedFreshRead = false;
-    let stopWatchingResync: (() => void) | undefined;
+    const catchUpRead: {
+      queued: boolean;
+      freshRead: boolean;
+      stopWatching?: () => void;
+    } = { queued: false, freshRead: false };
     const resync = (request?: ChannelResyncRequest): void => {
       if (
         cacheKey === undefined ||
@@ -775,15 +817,15 @@ export function useEndpointSubscription(
       ) {
         return;
       }
-      queuedFreshRead ||= request?.freshReadRequired === true;
-      if (resyncQueued) {
+      catchUpRead.freshRead ||= request?.freshReadRequired === true;
+      if (catchUpRead.queued) {
         return;
       }
-      resyncQueued = true;
+      catchUpRead.queued = true;
       queueMicrotask(() => {
-        resyncQueued = false;
-        const freshReadRequired = queuedFreshRead;
-        queuedFreshRead = false;
+        catchUpRead.queued = false;
+        const freshReadRequired = catchUpRead.freshRead;
+        catchUpRead.freshRead = false;
         if (
           !isEventApplierOwner(cacheKey, applierToken) ||
           !canReadServerSnapshot()
@@ -801,14 +843,14 @@ export function useEndpointSubscription(
         }
         // Invalidation can settle with a paused, failed or skipped refetch.
         // Watch for actual query data before replaying a terminal side effect.
-        stopWatchingResync?.();
-        stopWatchingResync = cache.subscribe((event) => {
+        catchUpRead.stopWatching?.();
+        catchUpRead.stopWatching = cache.subscribe((event) => {
           if (event.query !== query || event.type !== "updated") {
             return;
           }
           if (event.action.type === "success" && !event.action.manual) {
-            stopWatchingResync?.();
-            stopWatchingResync = undefined;
+            catchUpRead.stopWatching?.();
+            catchUpRead.stopWatching = undefined;
             const fresh = query.state.data;
             if (fresh) {
               queueMicrotask(() => replayMissedSideEffects(cacheKey, fresh));
@@ -817,8 +859,8 @@ export function useEndpointSubscription(
             event.action.type === "error" &&
             !isCancelledError(event.action.error)
           ) {
-            stopWatchingResync?.();
-            stopWatchingResync = undefined;
+            catchUpRead.stopWatching?.();
+            catchUpRead.stopWatching = undefined;
             logger.error("WebSocket replay gap refetch failed", {
               endpoint: endpoint?.path.join("/"),
               method: endpoint?.method,
@@ -847,6 +889,103 @@ export function useEndpointSubscription(
         );
       });
     };
+    /**
+     * The channel could not replay what the page missed. The stored row lags
+     * by up to one write interval, so the read that follows can still lack the
+     * last words sent before the page listened again. A later delta would show
+     * that gap, but an answer that pauses there (a slow tool) sends none: read
+     * once more when that text must be stored.
+     */
+    const catchUp = (request?: ChannelResyncRequest): void => {
+      reread.tailUnread ||= request?.freshReadRequired !== false;
+      resync(request);
+    };
+    function readTail(snapshot: CachedEndpointResponse): void {
+      if (!reread.tailUnread) {
+        return;
+      }
+      reread.tailUnread = false;
+      clearTimeout(reread.tailTimer);
+      if (snapshot.success && snapshotIsRunning(snapshot.data ?? undefined)) {
+        reread.tailTimer = setTimeout(
+          () => resync({ freshReadRequired: true }),
+          LIVE_TEXT_WRITE_INTERVAL_MS,
+        );
+      }
+    }
+    /**
+     * Deltas arrived whose text does not connect to what the page holds: the
+     * part between was sent while this page could not listen. It is in the
+     * stored row at the latest one write interval after it was sent. Reads one
+     * at a time until the text is whole.
+     */
+    function closeTextGap(): void {
+      if (cacheKey === undefined || reread.gapTimer !== undefined) {
+        return;
+      }
+      if (!canReadServerSnapshot()) {
+        // Nowhere to read it (incognito): show what there is; the message's
+        // end carries its whole text.
+        queueMicrotask(acceptTextGap);
+        return;
+      }
+      if (isReadInFlight(cacheKey)) {
+        return; // Judged again when that read lands.
+      }
+      reread.gapTimer = setTimeout(
+        () => {
+          reread.gapTimer = undefined;
+          resync({ freshReadRequired: true });
+        },
+        reread.gapReads === 0 ? 0 : LIVE_TEXT_WRITE_INTERVAL_MS,
+      );
+    }
+    function acceptTextGap(): void {
+      if (cacheKey === undefined) {
+        return;
+      }
+      queryClient.setQueryData<CachedEndpointResponse>([cacheKey], (current) =>
+        current?.success && current.data
+          ? { ...current, data: liveText.applyTo(current.data, true) }
+          : current,
+      );
+    }
+    /** A read landed: put the deltas received for its messages on top. */
+    function joinLiveText(
+      key: string,
+      snapshot: CachedEndpointResponse,
+      nextReadFollows: boolean,
+    ): void {
+      if (!snapshot.success || !snapshot.data) {
+        return;
+      }
+      const joined = liveText.applyTo(snapshot.data);
+      if (joined !== snapshot.data) {
+        queryClient.setQueryData<CachedEndpointResponse>([key], (current) =>
+          current?.success ? { ...current, data: joined } : current,
+        );
+      }
+      if (nextReadFollows) {
+        return;
+      }
+      const missing = liveText.gaps(joined);
+      if (missing.length === 0) {
+        reread.gapReads = 0;
+        return;
+      }
+      reread.gapReads++;
+      if (reread.gapReads < MAX_GAP_READS) {
+        closeTextGap();
+        return;
+      }
+      logger.error("Stored text of a running answer stays behind its deltas", {
+        endpoint: endpoint?.path.join("/"),
+        messageIds: missing,
+        reads: reread.gapReads,
+      });
+      reread.gapReads = 0;
+      acceptTextGap();
+    }
     // The refetch restores the cache, not what the missed events' onEvent
     // did outside it (a finished stream's spinners and pending flags).
     function replayMissedSideEffects(
@@ -920,12 +1059,31 @@ export function useEndpointSubscription(
             const snapshot = queryClient.getQueryData<CachedEndpointResponse>([
               cacheKey,
             ]);
+            if (
+              snapshot?.success &&
+              snapshotIsSettled(snapshot.data ?? undefined)
+            ) {
+              liveText.settleAll();
+            }
             if (writes.length > 0 && snapshot?.success) {
               queryClient.setQueryData<CachedEndpointResponse>(
                 [cacheKey],
                 (current) =>
                   replayInFlightEventWrites(current, snapshot.data, writes),
               );
+            }
+            const current = queryClient.getQueryData<CachedEndpointResponse>([
+              cacheKey,
+            ]);
+            if (current) {
+              joinLiveText(
+                cacheKey,
+                current,
+                readAgain && canReadServerSnapshot(),
+              );
+              if (!readAgain) {
+                readTail(current);
+              }
             }
             if (readAgain && canReadServerSnapshot()) {
               requireServerRefetch(cacheKey);
@@ -965,12 +1123,12 @@ export function useEndpointSubscription(
     }
     if (pathChannelLive) {
       unsubscribers.push(
-        onChannelResync(pathChannel, resync, canReadServerSnapshot),
+        onChannelResync(pathChannel, catchUp, canReadServerSnapshot),
       );
     }
     if (userChannel) {
       unsubscribers.push(
-        onChannelResync(userChannel, resync, canReadServerSnapshot),
+        onChannelResync(userChannel, catchUp, canReadServerSnapshot),
       );
     }
     // BFCache restore (pageshow with persisted=true): refetch server snapshot
@@ -978,13 +1136,15 @@ export function useEndpointSubscription(
     unsubscribers.push(
       addWindowListener("pageshow", (event) => {
         if ("persisted" in event && event.persisted) {
-          resync({ freshReadRequired: true });
+          catchUp({ freshReadRequired: true });
         }
       }),
     );
 
     return (): void => {
-      stopWatchingResync?.();
+      clearTimeout(reread.gapTimer);
+      clearTimeout(reread.tailTimer);
+      catchUpRead.stopWatching?.();
       stopWatchingReads?.();
       if (cacheKey !== undefined) {
         // Never drop queued stream writes when the subscriber goes away.
