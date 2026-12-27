@@ -115,15 +115,21 @@ describe("ERP workspace controls", () => {
           if (alias === "revenue-report") {
             const expected = rollingRevenueDays(7);
             const [reply] = await Promise.all([
-              page.waitForResponse((response) =>
-                new URL(response.url()).pathname.endsWith("/payment/analytics/revenue") &&
-                readFields(response.request()).get("from") === expected.from &&
-                readFields(response.request()).get("to") === expected.to,
+              page.waitForResponse(
+                (response) =>
+                  new URL(response.url()).pathname.endsWith(
+                    "/payment/analytics/revenue",
+                  ) &&
+                  readFields(response.request()).get("from") ===
+                    expected.from &&
+                  readFields(response.request()).get("to") === expected.to,
               ),
-              view.getByRole("button", {
-                name: revenueTranslation.scopedT(locale).t("widget.preset7d"),
-                exact: true,
-              }).click(),
+              view
+                .getByRole("button", {
+                  name: revenueTranslation.scopedT(locale).t("widget.preset7d"),
+                  exact: true,
+                })
+                .click(),
             ]);
             expect(reply.ok()).toBe(true);
             continue;
@@ -217,11 +223,11 @@ describe("ERP workspace controls", () => {
     ["coa-journal-list", /Studio workshop sales/u],
     ["coa-period-list", /20[0-9]{2}-[0-9]{2}/u],
     ["products-catalog-list", /Studio Monthly Membership/u],
-    ["products-category-list", /Physical Goods/u],
+    ["products-category-list", /Merchandise/u],
     ["payment-invoice-list", /DEMO-INV/u],
     ["payment-bill-list", /DEMO-AP/u],
     ["payment-estimate-list", /DEMO-Q/u],
-    ["bank-statement-lines", /demo-[a-f0-9-]{36}/u],
+    ["bank-statement-lines", /Birch Street Design GmbH/u],
     ["inventory-warehouses", /Main Warehouse/u],
     ["inventory-stock", /Laptop Stand/u],
     ["inventory-transfers", /DEMO-TR-001/u],
