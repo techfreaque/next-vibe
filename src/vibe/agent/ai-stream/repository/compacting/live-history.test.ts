@@ -209,6 +209,19 @@ const READERS = {
       selectIncognitoBranchHistory(thread.rows, thread.tip),
     );
   },
+  // The same send, as the server's compaction decision reads it.
+  incognitoDecision: async (thread: Thread): Promise<ChatMessage[]> => {
+    const { fetchBranchMessages } = await import("../context/history");
+    const { sentParentId } = await import("../../../chat/live-history");
+    const messageHistory = await READERS.incognito(thread);
+    return await fetchBranchMessages({
+      threadId: thread.id,
+      parentMessageId: sentParentId(messageHistory, thread.tip),
+      isIncognito: true,
+      messageHistory,
+      logger,
+    });
+  },
   // An inference relay sends the thread's rows by time.
   relay: async (thread: Thread): Promise<ChatMessage[]> => {
     const { selectLiveHistory } = await import("../../../chat/live-history");
@@ -565,4 +578,82 @@ it("a native agent gets a stored summary once, in the conversation", async () =>
   expect(system).not.toContain("summary-0");
   expect(blocks.map((block) => block.role)).toEqual(["assistant", "user"]);
   expect(blocks[0]?.text).toContain("summary-0");
+});
+
+/** What the pre-stream decision of the next attempt sees. */
+async function nextAttempt(
+  thread: Thread,
+  incognito: boolean,
+): Promise<{ summaryId: string | undefined; paysAgain: boolean }> {
+  const { shouldTriggerCompacting } = await import("../context/token-budget");
+  const { sentParentId } = await import("../../../chat/live-history");
+  const history = incognito ? await READERS.incognito(thread) : undefined;
+  const check = await shouldTriggerCompacting({
+    threadId: thread.id,
+    currentUserMessageId: crypto.randomUUID(),
+    currentUserContent: "try again",
+    parentMessageId: history ? sentParentId(history, thread.tip) : thread.tip,
+    isIncognito: incognito,
+    messageHistory: history,
+    systemPrompt: "",
+    tools: undefined,
+    modelConfig,
+    timezone,
+    rootFolderId: DefaultFolderId.PRIVATE,
+    locale,
+    logger,
+    compactTrigger: TRIGGER,
+    toolExecutionContext: rootlessToolExecutionContext(),
+  });
+  return {
+    summaryId: check.lastCompactingMessage?.id,
+    paysAgain: check.shouldCompact,
+  };
+}
+
+it("the attempt after a failed answer uses the paid summary of a confirmation", async () => {
+  const { walkToLeafMessage } = await import("../core/tree-walk");
+  const { walkToLeaf } = await import("../../../chat/live-history");
+  const thread = await longTurn();
+  // The first call waited for the user, the rest of its batch had already run.
+  const [confirmed] = await thread.step("confirmed", 3);
+  const lastOfBatch = thread.tip;
+  if (!confirmed) {
+    expect.unreachable("the batch has no first call");
+  }
+  // Both modes continue below the whole batch, not beside it.
+  expect(await walkToLeafMessage(thread.id, confirmed, confirmed)).toBe(
+    lastOfBatch ?? "",
+  );
+  expect(walkToLeaf(thread.rows, confirmed)).toBe(lastOfBatch ?? "");
+  expect((await nextAttempt(thread, false)).paysAgain).toBe(true);
+
+  await compact(thread, await toPrompt(thread.rows));
+  const summaryId = thread.tip ?? undefined;
+  await thread.add(ChatMessageRole.ERROR, "the answer failed");
+  for (const incognito of [false, true]) {
+    expect(await nextAttempt(thread, incognito)).toEqual({
+      summaryId,
+      paysAgain: false,
+    });
+  }
+});
+
+it("retry and edit of a failed turn start below the summary made for it", async () => {
+  const thread = await longTurn();
+  // Pre-stream: history, summary, the user's message, the failed answer.
+  const summaryId = await thread.add(ChatMessageRole.ASSISTANT, "summary-0", {
+    isCompacting: true,
+  });
+  await thread.add(ChatMessageRole.USER, "the next question");
+  const request = thread.rows.at(-1);
+  await thread.add(ChatMessageRole.ERROR, "the answer failed");
+  // Both send a new message under the parent of the failed one.
+  thread.tip = request?.parentId ?? null;
+  for (const incognito of [false, true]) {
+    expect(await nextAttempt(thread, incognito)).toEqual({
+      summaryId,
+      paysAgain: false,
+    });
+  }
 });

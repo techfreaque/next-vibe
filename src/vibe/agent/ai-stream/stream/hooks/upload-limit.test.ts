@@ -315,6 +315,49 @@ describe("stream upload size guard", () => {
     ]);
   });
 
+  it("sends the calls that ran below a pending confirmation, once", () => {
+    const row = (
+      id: string,
+      parentId: string | null,
+      role: ChatMessageRole,
+      waitingForConfirmation?: boolean,
+    ): ChatMessage => ({
+      ...historyMessage,
+      id,
+      parentId,
+      role,
+      metadata:
+        waitingForConfirmation === undefined
+          ? null
+          : {
+              toolCall: {
+                toolCallId: id,
+                toolName: "generate_image",
+                args: {},
+                waitingForConfirmation,
+              },
+            },
+    });
+    const rows = [
+      row("u1", null, ChatMessageRole.USER),
+      row("a1", "u1", ChatMessageRole.ASSISTANT),
+      row("t-pending", "a1", ChatMessageRole.TOOL, true),
+      row("t-ran", "t-pending", ChatMessageRole.TOOL, false),
+      row("a-other", "t-ran", ChatMessageRole.ASSISTANT),
+    ];
+    const selected = selectIncognitoBranchHistory(rows, "a1");
+    expect(selected.map(({ id }) => id)).toEqual([
+      "u1",
+      "a1",
+      "t-pending",
+      "t-ran",
+    ]);
+    // A send below the batch reads the same rows from the branch itself.
+    expect(
+      selectIncognitoBranchHistory(rows, "t-ran").map(({ id }) => id),
+    ).toEqual(["u1", "a1", "t-pending", "t-ran"]);
+  });
+
   it("strips older inline incognito attachment data to fit the body limit without mutating stored messages", () => {
     const cachedDescMsg: ChatMessage = {
       ...historyMessage,

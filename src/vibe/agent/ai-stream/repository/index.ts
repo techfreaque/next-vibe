@@ -58,6 +58,7 @@ import { type ChatMessage, chatThreads, type ToolCall } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
+import { sentParentId, walkToLeaf } from "../../chat/live-history";
 import { requirePublicFolderConsent } from "../../chat/permissions/public-access";
 import {
   DEFAULT_TURN_CREDIT_LIMIT,
@@ -2098,13 +2099,15 @@ export class AiStreamRepository {
         const lastConfirmed =
           toolConfirmationResults[toolConfirmationResults.length - 1];
         const confirmationParentLeafId =
-          lastConfirmed && !isIncognito
-            ? await walkToLeafMessage(
-                threadResultThreadId,
-                lastConfirmed.messageId,
-                lastConfirmed.messageId,
-              )
-            : undefined;
+          lastConfirmed === undefined
+            ? undefined
+            : isIncognito
+              ? walkToLeaf(data.messageHistory ?? [], lastConfirmed.messageId)
+              : await walkToLeafMessage(
+                  threadResultThreadId,
+                  lastConfirmed.messageId,
+                  lastConfirmed.messageId,
+                );
 
         // Initialize stream context, TTS handler, and emit tool confirmations.
         // User MESSAGE_CREATED is emitted below, after the compacting check.
@@ -2135,9 +2138,16 @@ export class AiStreamRepository {
         ctx.turnTiming = timing;
         if (incognitoRun) {
           const sent = data.messageHistory ?? [];
+          const sentParent = sentParentId(sent, effectiveParentMessageId);
           ctx.readIncognitoRows = (): ChatMessage[] => [
             ...sent,
-            ...incognitoRun.rows(),
+            ...incognitoRun
+              .rows()
+              .map((row) =>
+                sentParent && row.parentId === effectiveParentMessageId
+                  ? { ...row, parentId: sentParent }
+                  : row,
+              ),
           ];
         }
         ctx.reportRunProgress = (): void => reportRunProgress();
@@ -2325,7 +2335,13 @@ export class AiStreamRepository {
             currentUserMetadata: userMessageMetadata,
             userId,
             parentMessageId:
-              lastConfirmed?.messageId ?? effectiveParentMessageId,
+              lastConfirmed?.messageId ??
+              (isIncognito
+                ? sentParentId(
+                    data.messageHistory ?? [],
+                    effectiveParentMessageId,
+                  )
+                : effectiveParentMessageId),
             isIncognito,
             messageHistory: data.messageHistory ?? undefined,
             systemPrompt,

@@ -110,7 +110,24 @@ export function selectIncognitoBranchHistory(
     }
   }
 
-  return pendingTools.length > 0 ? [...selected, ...pendingTools] : selected;
+  // Calls of the batch that ran without a confirmation hang below the pending
+  // one. The reply, and a summary before it, go below the last of them.
+  const batch = [...pendingTools];
+  for (let index = 0; index < batch.length; index++) {
+    for (const msg of threadMessages) {
+      if (
+        msg.parentId === batch[index]?.id &&
+        msg.role === ChatMessageRole.TOOL &&
+        !selectedIds.has(msg.id) &&
+        isIncludedInIncognitoHistory(msg)
+      ) {
+        selectedIds.add(msg.id);
+        batch.push(msg);
+      }
+    }
+  }
+
+  return batch.length > 0 ? [...selected, ...batch] : selected;
 }
 
 /**

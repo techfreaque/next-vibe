@@ -15,6 +15,7 @@
 import type { ChatMessage } from "./db";
 import { ChatMessageRole } from "./enum";
 
+type LeafRow = Pick<ChatMessage, "id" | "parentId" | "createdAt">;
 type HistoryRow = Pick<ChatMessage, "id" | "role" | "metadata">;
 
 /** A finished compaction. A failed one summarized nothing. */
@@ -50,8 +51,14 @@ export function selectLiveHistory<Row extends HistoryRow>(
   ];
 }
 
-/** Walk the parents from `tipId` through rows held in memory, oldest first. */
-export function walkBranch<Row extends Pick<ChatMessage, "id" | "parentId">>(
+/**
+ * Walk the parents from `tipId` through rows held in memory, oldest first.
+ * A sent history lacks the summarized rows, so the walk ends at the first gap:
+ * what the summary kept beyond it is added by id, as the database read does.
+ */
+export function walkBranch<
+  Row extends Pick<ChatMessage, "id" | "parentId" | "metadata">,
+>(
   rows: readonly Row[],
   tipId: string | null | undefined,
 ): Row[] {
@@ -65,5 +72,56 @@ export function walkBranch<Row extends Pick<ChatMessage, "id" | "parentId">>(
     branch.push(current);
     current = current.parentId ? byId.get(current.parentId) : undefined;
   }
-  return branch.toReversed();
+  const keptIds = new Set(
+    branch.find(isSummaryRow)?.metadata?.keptMessageIds ?? [],
+  );
+  return [
+    ...rows.filter((row) => keptIds.has(row.id) && !visited.has(row.id)),
+    ...branch.toReversed(),
+  ];
+}
+
+/**
+ * The row of a sent incognito history that `parentId` continues. The browser
+ * leaves error rows out, so a message sent below an error names a parent the
+ * history lacks. It continues the newest row that was sent: the last one after
+ * the summary, or the summary itself, because kept rows are older than it.
+ */
+export function sentParentId(
+  history: readonly Pick<ChatMessage, "id" | "metadata">[],
+  parentId: string | null | undefined,
+): string | null | undefined {
+  if (!parentId || history.some((row) => row.id === parentId)) {
+    return parentId;
+  }
+  const summary = history.findLast(isSummaryRow);
+  const keptIds = new Set(summary?.metadata?.keptMessageIds ?? []);
+  return history.findLast((row) => !keptIds.has(row.id))?.id ?? parentId;
+}
+
+/** The end of the branch below `startId`: the newest child at each level. */
+export function walkToLeaf(
+  rows: readonly LeafRow[],
+  startId: string,
+): string {
+  const newestChild = new Map<string, LeafRow>();
+  for (const row of rows) {
+    const known = row.parentId ? newestChild.get(row.parentId) : undefined;
+    if (
+      row.parentId &&
+      (!known ||
+        new Date(row.createdAt).getTime() >= new Date(known.createdAt).getTime())
+    ) {
+      newestChild.set(row.parentId, row);
+    }
+  }
+  const visited = new Set<string>();
+  let leaf = startId;
+  let child = newestChild.get(leaf);
+  while (child && !visited.has(child.id)) {
+    visited.add(child.id);
+    leaf = child.id;
+    child = newestChild.get(leaf);
+  }
+  return leaf;
 }
