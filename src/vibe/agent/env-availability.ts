@@ -1,6 +1,10 @@
 import "server-only";
 
+import { coreEnv } from "next-vibe/core/env";
+import { Environment } from "next-vibe/env/env-util";
+
 import { isDegradedPublicDocument } from "../platforms/web/middleware/public-document.server";
+import { refreshNanoGptCatalogModelHolds } from "./ai-stream/providers/nano-gpt-model-availability";
 import {
   activeProviderAccountRouteHolds,
   activeProviderFamilyRouteHolds,
@@ -314,6 +318,9 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
   };
   if (await isDegradedPublicDocument()) {
     return withHeldRoutes(envAvailability);
+  }
+  if (envAvailability.nanoGPT && coreEnv.NODE_ENV !== Environment.TEST) {
+    void refreshNanoGptCatalogModelHolds();
   }
   try {
     // Lean module on purpose — see inference-state.ts. Never route this

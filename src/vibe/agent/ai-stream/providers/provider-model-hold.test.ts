@@ -24,6 +24,7 @@ import {
 } from "../repository/core/route-refusal-failover";
 import { scopedTranslation as aiStreamScopedTranslation } from "../stream/i18n";
 import { createNanoGPT } from "./nano-gpt";
+import { updateNanoGptCatalogModelHolds } from "./nano-gpt-model-availability";
 import {
   activeProviderModelHold,
   activeProviderModelHolds,
@@ -32,6 +33,7 @@ import {
   MIN_PROVIDER_MODEL_HOLD_MS,
   PROVIDER_MODEL_REPROBE_MS,
   providerModelHoldMs,
+  recordProviderModelHold,
   ROUTE_STALL_HOLD_MS,
 } from "./route-stall-breaker";
 
@@ -86,6 +88,56 @@ afterEach(() => {
 });
 
 describe("provider model hold", () => {
+  it("holds the paused catalog route before dispatch and clears it when listed as available", async () => {
+    const now = Date.now();
+    const otherModel = "qwen/qwen3.8-27b-uncensored";
+    updateNanoGptCatalogModelHolds({
+      data: [
+        { id: TEE_MODEL, status: "paused", available: false, unavailable_reason: "tee_verification" },
+        { id: otherModel, status: "active", available: true },
+      ],
+    }, now);
+    expect(activeProviderModelHolds(now)).toMatchObject([
+      { providerModel: TEE_MODEL, code: "tee_verification_unavailable" },
+    ]);
+
+    const logger = createEndpointLogger(false, "en-US");
+    const request = scripted([() => completion("Back.")]);
+    const nano = createNanoGPT(logger, request);
+    await expect(
+      generateText({ model: nano.chat(TEE_MODEL), prompt: "Offline fixture" }),
+    ).rejects.toMatchObject({ statusCode: 503, isRetryable: false });
+    expect(request).not.toHaveBeenCalled();
+
+    updateNanoGptCatalogModelHolds({
+      data: [{ id: TEE_MODEL, status: "active", available: true }],
+    }, now + 1);
+    expect(activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, now + 1)).toBeUndefined();
+    const answer = await generateText({
+      model: nano.chat(TEE_MODEL),
+      prompt: "Offline fixture",
+    });
+    expect(answer.text).toBe("Back.");
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a completion hold when the catalog and the completion service disagree", () => {
+    const now = Date.now();
+    const { hold } = recordProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, {
+      code: "tee_verification_unavailable",
+      holdMs: MIN_PROVIDER_MODEL_HOLD_MS,
+      refusal: { status: 503, statusText: "Service Unavailable", body: teeDownBody, contentType: "application/json" },
+    }, now);
+    updateNanoGptCatalogModelHolds({
+      data: [{ id: TEE_MODEL, status: "paused", available: false, unavailable_reason: "tee_verification" }],
+    }, now + 1);
+    expect(activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, now + 1)).toBe(hold);
+    updateNanoGptCatalogModelHolds({
+      data: [{ id: TEE_MODEL, status: "active", available: true }],
+    }, now + 2);
+    expect(activeProviderModelHold(ApiProvider.NANO_GPT, TEE_MODEL, now + 2)).toBe(hold);
+  });
+
   it("hold length follows the provider's Retry-After within a floor and a cap", () => {
     expect(providerModelHoldMs(30_000)).toBe(MIN_PROVIDER_MODEL_HOLD_MS);
     expect(providerModelHoldMs(240_000)).toBe(240_000);
