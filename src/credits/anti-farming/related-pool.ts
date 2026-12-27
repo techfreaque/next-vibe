@@ -588,7 +588,7 @@ async function joinEmailAliasPool(
     }
     const gmail = GMAIL_DOMAINS.includes(emailDomain(user.email) ?? "");
     const memberships = await tx
-      .select({ anchor: freePoolClaims.subnet })
+      .select({ anchor: freePoolClaims.subnet, kind: freePoolClaims.kind })
       .from(freePoolClaims)
       .where(
         and(
@@ -622,6 +622,31 @@ async function joinEmailAliasPool(
       : [];
     for (const key of [...networkAnchors, anchor]) {
       await lockRelatedFreePool(tx, key, period);
+    }
+    // Keep an alias's direct account peers with it when its pool moves.
+    // Hosting and mail network pools can also contain unrelated accounts.
+    const directAnchors = networkAnchors.filter(
+      (key) =>
+        key.startsWith("user:") &&
+        memberships.some(
+          (entry) => entry.kind === "related" && entry.anchor === key,
+        ),
+    );
+    const moved = directAnchors.length
+      ? await tx
+          .update(freePoolClaims)
+          .set({ subnet: anchor })
+          .where(
+            and(
+              eq(freePoolClaims.kind, "related"),
+              eq(freePoolClaims.period, period),
+              inArray(freePoolClaims.subnet, directAnchors),
+            ),
+          )
+          .returning({ member: freePoolClaims.poolKey })
+      : [];
+    for (const key of directAnchors) {
+      await mergePersonalGroups(tx, period, key, anchor);
     }
     await tx
       .insert(freePoolClaims)
@@ -659,7 +684,7 @@ async function joinEmailAliasPool(
         tx,
         period,
         isPersonalAnchor(anchor) ? anchor : (group[0] ?? member),
-        joined.map((row) => row.member),
+        [...joined, ...moved].map((row) => row.member),
       );
     }
     return (await findLink(tx, period, member)) ?? anchor;
@@ -876,8 +901,12 @@ export async function resolveRelatedFreePool(
     now.getTime() >= identity.createdAt.getTime() &&
     now.getTime() - identity.createdAt.getTime() <= DEVICE_WINDOW_MS;
   const gmail = GMAIL_DOMAINS.includes(domain ?? "");
+  // An account can open its ordinary pool before the inbox alias exists.
+  // Recheck it before returning that pool, even after the device window.
   const inbox =
-    gmail && (!known || isHostingFreePool(known)) ? await aliasPool() : null;
+    gmail && (!known || known.startsWith("user:") || isHostingFreePool(known))
+      ? await aliasPool()
+      : null;
   if (inbox) {
     return inbox;
   }

@@ -826,6 +826,48 @@ describe("related accounts", () => {
   );
 
   it(
+    "reconciles free spend when Gmail aliases already have separate account pools",
+    async () => {
+      const local = `guardsalias${String(Date.now())}${String(rand(1e6))}`;
+      const net = homeNet();
+      const first = await account("gmail-first", `${net}.24`, "gmail-ua-1");
+      const second = await account("gmail-second", `${homeNet()}.25`, "gmail-ua-2");
+      for (const user of [first, second]) {
+        expect(
+          (await resolveRelatedFreePool(`user:${user.id}`, logger))?.anchor,
+        ).toBe(`user:${user.id}`);
+        expect(await debit(user, 12)).toBe(true);
+      }
+
+      const peer = await account("gmail-peer", `${net}.26`, "gmail-ua-1");
+      expect(await freeBalance(peer)).toBe(accountBase - 12);
+      expect(await debit(peer, 4)).toBe(true);
+
+      await db
+        .update(users)
+        .set({ email: `${local}@gmail.com` })
+        .where(eq(users.id, first.id));
+      await db
+        .update(users)
+        .set({ email: `${local}+promo@googlemail.com` })
+        .where(eq(users.id, second.id));
+
+      const linked = await resolveRelatedFreePool(`user:${first.id}`, logger);
+      expect(linked?.anchor).toMatch(/^inbox:/u);
+      expect(
+        (await resolveRelatedFreePool(`user:${second.id}`, logger))?.anchor,
+      ).toBe(linked?.anchor);
+      expect(await freeBalance(first)).toBe(accountBase - 28);
+      expect(await freeBalance(second)).toBe(accountBase - 28);
+      expect(await freeBalance(peer)).toBe(accountBase - 28);
+      expect(await debit(second, accountBase - 28)).toBe(true);
+      expect(await freeBalance(first)).toBe(0);
+      expect(await freeBalance(peer)).toBe(0);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     "shares one free pool across aliases of one inbox, keeps paid credits private",
     async () => {
       const local = `guardsalias${String(Date.now())}${String(rand(1e6))}`;
