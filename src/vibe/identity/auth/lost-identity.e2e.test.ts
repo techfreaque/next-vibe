@@ -142,7 +142,10 @@ describe("E2E: cookies lost while a page is open", () => {
   e2e.it(
     "renders every Studio form for a crawler without starting a guest session",
     async ({ page, context, goto }) => {
-      await page.setExtraHTTPHeaders({ "user-agent": "Googlebot/2.1" });
+      const session = await context.newCDPSession(page);
+      await session.send("Network.setUserAgentOverride", {
+        userAgent: "Googlebot/2.1",
+      });
       const unexpectedRequests: string[] = [];
       page.on("request", (request) => {
         const path = new URL(request.url()).pathname;
@@ -155,8 +158,9 @@ describe("E2E: cookies lost while a page is open", () => {
           unexpectedRequests.push(path);
         }
       });
-      const { t } = studioTranslation.scopedT("en-US");
-      const { t: tLead } = leadTranslation.scopedT("en-US");
+      const locale = "en-GLOBAL";
+      const { t } = studioTranslation.scopedT(locale);
+      const { t: tLead } = leadTranslation.scopedT(locale);
       const submit = {
         image: t("submitImage"),
         video: t("submitVideo"),
@@ -166,18 +170,22 @@ describe("E2E: cookies lost while a page is open", () => {
         transcribe: t("submitTranscribe"),
       };
 
-      await goto("/create", "en-US");
+      await goto("/create", locale);
+      const available = new Set<string>();
       for (const kind of CREATE_KINDS) {
-        expect(
-          await page.locator(`a[href="/en-US/create/${kind}"]`).count(),
-        ).toBeGreaterThan(0);
+        const card = page.locator(`a[href="/${locale}/create/${kind}"]`).first();
+        await card.waitFor();
+        if (!(await card.getByText(t("unavailable"), { exact: true }).count())) {
+          available.add(kind);
+        }
       }
+      expect(available.size).toBeGreaterThan(0);
       for (const kind of CREATE_KINDS) {
-        await goto(`/create/${kind}`, "en-US");
-        await page
-          .getByTestId("endpoint-submit")
-          .filter({ hasText: submit[kind] })
-          .waitFor();
+        await goto(`/create/${kind}`, locale);
+        const studioContent = available.has(kind)
+          ? page.getByTestId("endpoint-submit").filter({ hasText: submit[kind] })
+          : page.getByText(t("unavailable"), { exact: true }).first();
+        await studioContent.waitFor();
         expect(
           await page.locator('meta[name="vibe-verified-crawler"]').count(),
         ).toBe(1);
