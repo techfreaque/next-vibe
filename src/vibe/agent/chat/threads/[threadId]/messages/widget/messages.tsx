@@ -263,8 +263,18 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     answerAsAI,
     sendMessage,
     deleteMessage,
-    voteMessage,
+    voteMessage: voteOnMessage,
   } = messageOps;
+
+  const voteMessage = useCallback(
+    async (messageId: string, vote: 1 | -1 | 0): Promise<void> => {
+      const message = activeThreadMessages.find((row) => row.id === messageId);
+      if (message) {
+        await voteOnMessage(message, vote);
+      }
+    },
+    [activeThreadMessages, voteOnMessage],
+  );
 
   /** Error bubble "Continue": a short user message under the error row picks
    *  up a reply that broke off (what users typed by hand before). */

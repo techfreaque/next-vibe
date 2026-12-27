@@ -54,6 +54,7 @@ import {
 } from "../../../../../models/constants";
 import { calculateCreditCost } from "../../../../../models/models";
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
+import type { ChatMessage } from "../../../../db";
 import { NEW_MESSAGE_ID } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
 import { useChatNavigationStore } from "../../../../hooks/use-chat-navigation-store";
@@ -63,7 +64,11 @@ import messageIdDefinitions from "../[messageId]/definition";
 import voteDefinitions from "../[messageId]/vote/definition";
 import { canSendMessageVote } from "../[messageId]/vote/utils";
 import messagesDefinition from "../definition";
-import { patchMessage, removeMessage } from "./update-messages";
+import {
+  getCachedMessages,
+  patchMessage,
+  removeMessage,
+} from "./update-messages";
 
 type CancelStreamFn = UseAIStreamReturn["cancelStream"];
 
@@ -115,7 +120,7 @@ export interface MessageOperations {
     attachments: File[] | undefined,
   ) => Promise<void>;
   deleteMessage: (messageId: string) => Promise<void>;
-  voteMessage: (messageId: string, vote: 1 | -1 | 0) => Promise<void>;
+  voteMessage: (message: ChatMessage, vote: 1 | -1 | 0) => Promise<void>;
   stopGeneration: () => void;
   /** Infinity while the balance is unknown (load failed) - never a fake 0 */
   creditsTotal: number;
@@ -508,7 +513,7 @@ export function useMessageOperations(
       // The cached row only tells whether the message ever reached the server.
       // A message on screen can be missing from the cache (evicted or replaced
       // while its dialog was open); the delete then still goes out by id
-      // instead of doing nothing (prod vk3lhr2fZ5oiMnnO).
+      // instead of doing nothing.
       const cached = apiClient.getEndpointData(messagesDefinition.GET, logger, {
         urlPathParams: { threadId: activeThreadId },
         requestData: { rootFolderId: currentRootFolderId },
@@ -627,7 +632,8 @@ export function useMessageOperations(
   );
 
   const voteMessage = useCallback(
-    async (messageId: string, vote: 1 | -1 | 0): Promise<void> => {
+    async (visibleMessage: ChatMessage, vote: 1 | -1 | 0): Promise<void> => {
+      const { id: messageId } = visibleMessage;
       logger.debug("Message operations: Voting on message", {
         messageId,
         vote,
@@ -638,21 +644,12 @@ export function useMessageOperations(
         return;
       }
 
-      // Look up message from apiClient cache
-      const cached = apiClient.getEndpointData(messagesDefinition.GET, logger, {
-        urlPathParams: { threadId: activeThreadId },
-        requestData: { rootFolderId: currentRootFolderId },
-      });
-      const message = cached?.success
-        ? cached.data.messages.find((m) => m.id === messageId)
-        : undefined;
-
-      if (!message) {
-        logger.error("Message operations: Message not found in cache", {
-          messageId,
-        });
-        return;
-      }
+      // An active view can still render the row while a different page of the
+      // thread replaces the cache. Vote on the message the person clicked.
+      const message =
+        getCachedMessages(activeThreadId, currentRootFolderId, logger).find(
+          (cached) => cached.id === messageId,
+        ) ?? visibleMessage;
 
       const voteString = vote === 1 ? "up" : vote === -1 ? "down" : "remove";
       const voteContext = {
