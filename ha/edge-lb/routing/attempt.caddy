@@ -2,6 +2,36 @@
 # successful round trip to Caddy, so lb_retries alone cannot replay it.
 @non_replayable not method GET HEAD
 vars @non_replayable edge_last_lane 1
+# A write leaves for one origin only, so ask that origin first whether it will
+# dispatch it, and ask the other one when it will not (dispatch-check.caddy).
+route @non_replayable {
+	# No answer at all: fresh-admission.caddy selects again.
+	vars edge_selection_pending 1
+	import /data/ha-routing/dispatch-check.caddy {args[0]}
+	vars edge_selection_pending 0
+	@dispatch_open vars edge_dispatch_state open
+	request_header @dispatch_open X-HA-Dispatch-Checked 1
+	@dispatch_refused vars edge_dispatch_state refused
+	route @dispatch_refused {
+		vars edge_dispatch_refused_by {args[0]}
+		log_append edge_dispatch_refused_by {http.vars.edge_dispatch_refused_by}
+		vars edge_dispatch_first_readiness {http.vars.edge_dispatch_readiness}
+		vars edge_dispatch_first_detail {http.vars.edge_dispatch_detail}
+		log_append edge_dispatch_readiness {http.vars.edge_dispatch_first_readiness}
+		log_append edge_dispatch_readiness_detail {http.vars.edge_dispatch_first_detail}
+		vars edge_dispatch_pending 1
+		import /data/ha-routing/dispatch-check.caddy {args[1]}
+		vars edge_dispatch_pending 0
+		@other_open vars edge_dispatch_state open
+		request_header @other_open X-HA-Dispatch-Checked 1
+		# Refused twice: the first origin answers below, with its reason.
+		@other_takes not vars edge_dispatch_state refused
+		reverse_proxy @other_takes {args[1]} {
+			header_up X-Vibe-Edge-Last-Lane 1
+			stream_close_delay 10m
+		}
+	}
+}
 reverse_proxy {args[0]} {
 	header_up X-HA-First 1
 	# A write is final once dispatched. A read can also be final when the

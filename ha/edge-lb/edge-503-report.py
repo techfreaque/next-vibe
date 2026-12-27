@@ -46,10 +46,16 @@ from pathlib import Path
 
 MESSAGE = "Edge answered 503 to user requests"
 ADMISSION_MESSAGE = "Edge admission check failed"
+# The other origin served these writes, so no user saw a 503. The refusal is
+# still a fault of the origin that was asked first (attempt.caddy).
+MOVED_WRITE_MESSAGE = "Origin refused writes, the other origin served them"
 STEAL_READINESS = "v1-renderer-cpu-steal"
 # Shared with host-evidence.py: every probe that met a steal-paused renderer.
 STEAL_READINESS_MESSAGE = "HA app readiness: renderer paused by host CPU steal"
 FAILURE_LOGGER = "http.log.access.unbottled_failures"
+API_WRITE_LOGGER = "http.log.access.unbottled_api_write"
+# A planned drain refuses on purpose (ingress.caddy).
+DRAINED_READINESS = "v1-drained"
 # Readiness probes (DNS health, canaries, monitors) and the peer's scheduled
 # admission checks are not user requests. `drained-peer-admission` is this
 # drained edge refusing a request the peer edge relayed: the user's answer is
@@ -113,7 +119,7 @@ READINESS_DETAIL = re.compile(
     r"(?:db-(?:not-writable-primary|payload-mismatch|(?:connect|query)-(?:[A-Z0-9_]{2,32}|failed|timeout))"
     r"|renderer-(?:(?:http-[1-5][0-9]{2}|deadline|closed-before-response|connection-refused|socket-error)"
     r"(?:-cpu-steal-(?:[3-9][0-9]|100)pct-[1-9][0-9]{0,8}ms)?|capacity-(?:network-hosting|network|total))"
-    r"|sample-stale)"
+    r"|sample-stale|(?:origin|foreign-listener)-status-[1-5][0-9]{2})"
 )
 LEAD_FAILURE = re.compile(
     r"(?:lookup|create|crawler-policy|geo|provision):"
@@ -129,7 +135,7 @@ WARMUP_ROUTES = {
 
 
 def readiness_detail(event):
-    value = event.get("upstream_readiness_detail")
+    value = event.get("edge_dispatch_readiness_detail" if is_moved_write(event) else "upstream_readiness_detail")
     return value if isinstance(value, str) and READINESS_DETAIL.fullmatch(value) else None
 
 
@@ -201,6 +207,16 @@ def is_reportable_failure(event: dict) -> bool:
     )
 
 
+def is_moved_write(event: dict) -> bool:
+    """A write whose first origin refused it before dispatch and the other took."""
+    return (
+        event.get("logger") == API_WRITE_LOGGER
+        and bool(event.get("edge_dispatch_refused_by"))
+        and event.get("edge_dispatch_readiness") != DRAINED_READINESS
+        and event.get("edge_request_outcome") != "pre-dispatch"
+    )
+
+
 def request_dispatch_fields(event: dict) -> dict[str, str]:
     fields = {}
     method = event.get("edge_method")
@@ -241,13 +257,16 @@ def group_key(event: dict) -> tuple[str, ...]:
     # A peer's selection GET has no scheduled-health header. It can fail
     # before the original request is dispatched to either edge.
     surface = event.get("surface")
-    if event.get("edge_phase") == "peer-relay" and event.get("edge_path") == "/_ha/admit":
+    if event.get("edge_phase") == "peer-relay" and event.get("edge_path") in ("/_ha/admit", "/_ha/dispatch"):
         surface = "peer-admission"
+    moved = is_moved_write(event)
+    if moved:
+        surface = "moved-write"
     return (
         text(event.get("edge")),
         text(event.get("edge_phase")),
-        text(event.get("status")),
-        text(event.get("upstream_readiness")),
+        "" if moved else text(event.get("status")),
+        text(event.get("edge_dispatch_readiness" if moved else "upstream_readiness")),
         text(event.get("edge_first_failure_status")),
         text(event.get("edge_replayed")),
         text(event.get("edge_replay_closed")),
@@ -348,7 +367,7 @@ def collect(
         newest = ts if newest is None else max(newest, ts)
         if event.get("logger") == FAILURE_LOGGER:
             failure_lines.append((ts, line[start:]))
-        if not is_reportable_failure(event):
+        if not is_reportable_failure(event) and not is_moved_write(event):
             continue
         if is_app_counted(event) or is_app_handled_outcome(event):
             app_counted += 1
@@ -394,7 +413,10 @@ def collect(
             receipt["handoffRoutes"] = sorted(handoff_routes[key])
         if receipt:
             record["hostRuntimeReceipt"] = receipt
-        message = ADMISSION_MESSAGE if record.get("surface") == "peer-admission" else MESSAGE
+        message = {
+            "peer-admission": ADMISSION_MESSAGE,
+            "moved-write": MOVED_WRITE_MESSAGE,
+        }.get(str(record.get("surface")), MESSAGE)
         level = "error"
         if (
             record.get("surface") == "peer-admission"

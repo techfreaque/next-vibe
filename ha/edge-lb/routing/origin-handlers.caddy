@@ -116,8 +116,12 @@ handle /_ha/admit {
 	}
 }
 import /data/ha-routing/pause.caddy
-# Admission happens before Caddy sends a body to the application.
-reverse_proxy 127.0.0.1:19381 {
+# Admission happens before Caddy sends a body to the application. An edge that
+# already asked for this request (dispatch-check.caddy, /_ha/dispatch below)
+# marks it: asking again here could only refuse a body that cannot move to the
+# other origin any more.
+@unchecked not header X-HA-Dispatch-Checked 1
+reverse_proxy @unchecked 127.0.0.1:19381 {
 	method GET
 	rewrite /_ha/admit?
 	header_up -*
@@ -131,7 +135,8 @@ reverse_proxy 127.0.0.1:19381 {
 	handle_response @admitted {
 		request_header X-HA-DB-Path {rp.header.X-HA-DB-Path}
 	}
-	handle_response {
+	@named_refusal header X-HA-Readiness *
+	handle_response @named_refusal {
 		route {
 			# This probe did not dispatch the original request to the app.
 			header X-HA-Request-Outcome pre-dispatch
@@ -141,6 +146,32 @@ reverse_proxy 127.0.0.1:19381 {
 			import /data/ha-routing/unavailable.caddy
 		}
 	}
+	# /_ha/admit names every refusal it makes. An answer without a name came
+	# from something else: keep its status, and whether this origin signed it
+	# (prod 2026-12-26 23:28: 84 writes refused in 20 s, no cause on record).
+	@unnamed_refusal header X-HA-Upstream *
+	handle_response @unnamed_refusal {
+		route {
+			header X-HA-Request-Outcome pre-dispatch
+			header X-HA-Readiness v1-admission-unnamed
+			header X-HA-Readiness-Detail origin-status-{rp.status_code}
+			import /data/ha-routing/unavailable.caddy
+		}
+	}
+	handle_response {
+		route {
+			header X-HA-Request-Outcome pre-dispatch
+			header X-HA-Readiness v1-admission-unnamed
+			header X-HA-Readiness-Detail foreign-listener-status-{rp.status_code}
+			import /data/ha-routing/unavailable.caddy
+		}
+	}
+}
+# The bodyless twin of a data request: it passed the pause and the admission
+# above, so the request itself will be dispatched.
+handle /_ha/dispatch {
+	header X-HA-Dispatch open
+	respond 200
 }
 # The HTTP event stream (the fallback when a visitor's path blocks the
 # WebSocket upgrade) and its frame POSTs. Caddy already flushes

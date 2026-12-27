@@ -523,7 +523,7 @@ def sanitize_edge_path(value):
     if not isinstance(value, str):
         return None
     path = value.split("?", 1)[0]
-    if path in ("/_ha/admit", "/_ha/ready") or AI_DIAGNOSTIC_PATH.fullmatch(path):
+    if path in ("/_ha/admit", "/_ha/dispatch", "/_ha/ready") or AI_DIAGNOSTIC_PATH.fullmatch(path):
         return path
     return None
 
@@ -595,7 +595,7 @@ def incomplete_response_details(event, error_lower):
         (v.lower() for v in (hdrs.get("sec-fetch-dest") or []) if isinstance(v, str)),
         "",
     )
-    if path in ("/_ha/admit", "/_ha/ready"):
+    if path in ("/_ha/admit", "/_ha/dispatch", "/_ha/ready"):
         req_class = "admission-probe"
     elif hdrs.get("range") and (
         dest in ("audio", "video") or path.lower().endswith(MEDIA_EXTENSIONS)

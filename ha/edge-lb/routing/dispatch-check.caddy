@@ -1,0 +1,38 @@
+# Ask {args[0]} the exact question a data request meets there (pause and
+# admission), without a body. A write is final once its body left this edge:
+# Caddy cannot read it a second time. A refusal must arrive before that, while
+# the other origin can still take the request. /_ha/admit during selection is a
+# different path: on 2026-12-26 23:28 it answered 200 while the dispatch path
+# of S1 refused writes for 20 s, and S2's ready app was never asked.
+# Sets edge_dispatch_state: open, refused or unsupported (an origin without
+# this route, or no answer in time: its own admission decides, as before).
+reverse_proxy {args[0]} {
+	method GET
+	rewrite /_ha/dispatch?
+	header_up -*
+	header_up X-HA-Relayed-Data {http.request.header.X-HA-Relayed-Data}
+	header_up X-Vibe-Edge-Last-Lane 1
+	transport http {
+		dial_timeout 500ms
+		response_header_timeout 15s
+	}
+	@open {
+		status 200
+		header X-HA-Dispatch open
+	}
+	handle_response @open {
+		vars edge_dispatch_state open
+	}
+	@refused {
+		status 503
+		header X-HA-Request-Outcome pre-dispatch
+	}
+	handle_response @refused {
+		vars edge_dispatch_state refused
+		vars edge_dispatch_readiness {rp.header.X-Ha-Readiness}
+		vars edge_dispatch_detail {rp.header.X-Ha-Readiness-Detail}
+	}
+	handle_response {
+		vars edge_dispatch_state unsupported
+	}
+}

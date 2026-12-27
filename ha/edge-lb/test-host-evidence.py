@@ -229,6 +229,35 @@ class Evidence(unittest.TestCase):
                 self.assertEqual(host.export_public_disconnect_ids(path, f"{known}\ninvalid"), 2)
                 self.assertEqual(host.export_public_disconnect_ids(path, (known + "\n") * 201), 2)
 
+    def test_a_write_the_other_origin_took_still_reports_the_refusing_origin(self):
+        write = {
+            "logger": edge.API_WRITE_LOGGER, "ts": 1765639800, "edge": "s1", "status": 200,
+            "edge_phase": "local-first-selection", "edge_method": "POST",
+            "edge_path": "/api/en-US/leads/events", "edge_request_outcome": "",
+        }
+        refused = {
+            "edge_dispatch_refused_by": "127.0.0.1:19381",
+            "edge_dispatch_readiness": "v1-admission-unnamed",
+            "edge_dispatch_readiness_detail": "foreign-listener-status-503",
+        }
+        events = [
+            write,
+            {**write, **refused},
+            {**write, **refused, "edge_dispatch_readiness": "v1-drained", "edge_dispatch_readiness_detail": ""},
+            # Both origins refused: the failure log owns this request.
+            {**write, **refused, "status": 503, "edge_request_outcome": "pre-dispatch"},
+        ]
+        proc = MagicMock(returncode=0, stdout="\n".join(map(json.dumps, events)), stderr="")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(edge.subprocess, "run", return_value=proc):
+            reports, _, _, _ = edge.collect(
+                {"node": "s1", "caddy": "fixture", "zone_dir": tmp, "drain_dir": tmp},
+                "2026-01-03T08:00:00Z",
+            )
+        self.assertEqual([(r["level"], r["message"]) for r in reports], [("error", edge.MOVED_WRITE_MESSAGE)])
+        metadata = reports[0]["metadata"][0]
+        self.assertEqual((metadata["occurrences"], metadata["upstreamReadiness"]), (1, "v1-admission-unnamed"))
+        self.assertEqual(metadata["hostRuntimeReceipt"]["upstreamReadinessDetail"], "foreign-listener-status-503")
+
     def test_rollout_503_reports_capture_bounded_lead_failures_without_new_groups(self):
         response = {
             "logger": edge.FAILURE_LOGGER,

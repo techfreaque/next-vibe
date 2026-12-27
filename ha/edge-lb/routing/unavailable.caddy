@@ -44,6 +44,9 @@ route {
 	# errors ambiguous because the upstream may already have admitted it.
 	@dial_before_dispatch expression `{http.error.status_code} == 502 && {http.error.message}.startsWith("dial tcp ")`
 	header @dial_before_dispatch X-HA-Request-Outcome pre-dispatch
+	# The bodyless dispatch check itself failed (attempt.caddy).
+	@dispatch_check_failed vars edge_dispatch_pending 1
+	header @dispatch_check_failed X-HA-Request-Outcome pre-dispatch
 	handle @client_body_aborted {
 		respond 499
 	}

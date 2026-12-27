@@ -75,6 +75,20 @@ class App(BaseHTTPRequestHandler):
             self.end_headers()
             self.close_connection = True
             return
+        if self.path == "/_ha/dispatch":
+            # Only the peer lane ends at this fixture directly: answer like the
+            # peer's edge and origin (dispatch-check.caddy).
+            server.dispatch_checks += 1
+            refused = server.dispatch_refused or not (server.ready or server.reason == "v1-renderer-cpu-steal")
+            self.send_response(503 if refused else 200)
+            if refused:
+                self.send_header("X-HA-Request-Outcome", "pre-dispatch")
+                self.send_header("X-HA-Readiness", server.reason)
+            else:
+                self.send_header("X-HA-Dispatch", "open")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         probe = self.path in ("/_ha/ready", "/_ha/admit")
         if probe:
             server.probes.append((
@@ -84,6 +98,9 @@ class App(BaseHTTPRequestHandler):
             ready = server.ready or (
                 server.steal_check_ready and self.headers.get("X-HA-Steal-Check") == "1"
             )
+            if ready and server.admit_budget is not None:
+                server.admit_budget -= 1
+                ready = server.admit_budget >= 0
             if server.probe_delay:
                 time.sleep(server.probe_delay)
             if server.probe_disconnect:
@@ -161,6 +178,9 @@ def backend(name):
     server.page_status = 200
     server.page_failures = 0
     server.pre_dispatch = False
+    server.dispatch_refused = False
+    server.dispatch_checks = 0
+    server.admit_budget = None
     server.capacity_retry_after = None
     server.calls = []
     server.last_lane = []
@@ -275,6 +295,14 @@ def run(caddy, work):
             source.read_text().replace(str(work), str(lost)).replace(address(peer_lane), address(hang_port))
         )
     lost_ingress = free_port()
+    # An origin whose own admission address is answered by something else.
+    foreign = work / "foreign"
+    foreign.mkdir()
+    foreign_origin, stub_port = free_port(), free_port()
+    for source in work.glob("*.caddy"):
+        (foreign / source.name).write_text(
+            source.read_text().replace(str(work), str(foreign)).replace(address(origin), address(stub_port))
+        )
     config = work / "Caddyfile"
     config.write_text(f"""{{ 
     admin off
@@ -282,6 +310,13 @@ def run(caddy, work):
 }}
 http://:{origin} {{
     import {work}/origin.caddy {local_app} {local_app} {local_app} fixture-warm
+}}
+http://:{foreign_origin} {{
+    import {foreign}/origin.caddy {local_app} {local_app} {local_app} fixture-warm
+}}
+http://:{stub_port} {{
+    bind 127.0.0.1
+    respond 503
 }}
 http://:{ingress} {{
     bind 127.0.0.1
@@ -738,6 +773,11 @@ https://:{h2_ingress} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer", (
                 response.status, response.getheaders(), own.calls, peer.calls,
             )
+            # The active check may have seen the ready peer since the GET. Let
+            # it exclude both origins again right before the write.
+            peer.ready = False
+            time.sleep(2.2)
+            peer.ready = True
             response, body = request("/api/en-US/cooldown", "POST", "signed-once", headers={
                 "Authorization": "Bearer fixture-user",
             })
@@ -774,6 +814,52 @@ https://:{h2_ingress} {{
                 for line in (work / "caddy.log").read_text().splitlines()
             ), "write must pass fresh admission while both cached upstreams are unavailable"
             print("PASS: after simultaneous CPU-steal refusals, both preferences recheck readiness before dispatching a write once.")
+            # Prod 2026-12-26 23:28: selection admitted S1, its dispatch
+            # admission refused, and 84 writes got a 503 while S2 was ready.
+            for refusing, taking, port in ((own, peer, s1_ingress), (peer, own, ingress)):
+                for payload in ("", "once", "x" * 3_000_000):
+                    own.ready = peer.ready = True
+                    time.sleep(2.2)
+                    own.calls.clear()
+                    peer.calls.clear()
+                    # The selector's probe is admitted, every later one is not.
+                    refusing.admit_budget = 1
+                    refusing.dispatch_refused = True
+                    response, body = request("/api/en-US/moved-write", "POST", payload, port=port)
+                    refusing.admit_budget = None
+                    refusing.dispatch_refused = False
+                    assert response.status == 200 and json.loads(body)[2] == payload, (response.status, body[:200])
+                    assert not refusing.calls and taking.calls == [("POST", "/api/en-US/moved-write")]
+            moved = [json.loads(line) for line in (work / "caddy.log").read_text().splitlines()
+                     if '"/api/en-US/moved-write"' in line and '"edge_dispatch_refused_by"' in line]
+            assert moved and all(
+                event["status"] == 200 and event["edge_dispatch_readiness"] == "v1-db-unavailable" for event in moved
+            ), moved
+            # Both refuse: nobody runs it, the browser may retry, the reason is named.
+            time.sleep(2.2)
+            own.calls.clear()
+            peer.calls.clear()
+            own.admit_budget = 1
+            peer.dispatch_refused = True
+            response, _ = request("/api/en-US/moved-write", "POST", "never-sent", port=s1_ingress)
+            own.admit_budget = None
+            peer.dispatch_refused = False
+            assert response.status == 503 and response.getheader("X-HA-Request-Outcome") == "pre-dispatch"
+            assert response.getheader("X-HA-Readiness") == "v1-db-unavailable", response.getheaders()
+            assert not own.calls and not peer.calls
+            response, _ = request("/api/en-US/foreign", "POST", "never-sent", port=foreign_origin)
+            assert response.status == 503 and not own.calls
+            assert [response.getheader(name) for name in (
+                "X-HA-Request-Outcome", "X-HA-Readiness", "X-HA-Readiness-Detail",
+            )] == ["pre-dispatch", "v1-admission-unnamed", "foreign-listener-status-503"], response.getheaders()
+            # The check and its proof belong to the edges, not to visitors.
+            checks = peer.dispatch_checks
+            response, _ = request("/_ha/dispatch")
+            assert response.status == 404 and peer.dispatch_checks == checks
+            time.sleep(2.2)
+            own.calls.clear()
+            peer.calls.clear()
+            print("PASS: a write its first origin refuses before dispatch reaches the other origin once; every refusal is named.")
             own.ready = False
             own.calls.clear()
             peer.calls.clear()
