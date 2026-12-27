@@ -2684,6 +2684,20 @@ class Evidence(unittest.TestCase):
         self.assertFalse(host.clean_restart(None, after, []))
         self.assertFalse(host.clean_restart(before, before, []))
 
+    def test_operator_recreate_of_a_helper_needs_a_stop_event_and_clean_states(self):
+        before = {"status": "running", "id": "a", "restarts": 0, "oom": False, "exit": 0, "started": "t1"}
+        after = {**before, "id": "b", "started": "t2"}
+        stop = [{"Action": "stop", "Actor": {"Attributes": {}}}]
+        self.assertTrue(host.clean_helper_replacement(before, after, stop, []))
+        self.assertFalse(host.clean_helper_replacement(before, after, [], []))
+        self.assertFalse(host.clean_helper_replacement(before, after, stop, [("die", "137")]))
+        self.assertFalse(host.clean_helper_replacement(before, {**after, "restarts": 1}, stop, []))
+        self.assertFalse(host.clean_helper_replacement(before, {**after, "oom": True}, stop, []))
+        self.assertFalse(host.clean_helper_replacement(before, {**after, "health": "unhealthy"}, stop, []))
+        self.assertFalse(host.clean_helper_replacement(before, {**after, "status": "exited"}, stop, []))
+        self.assertFalse(host.clean_helper_replacement(before, {**before, "started": "t2"}, stop, []))
+        self.assertFalse(host.clean_helper_replacement(None, after, stop, []))
+
     def test_a_killed_exit_after_a_docker_stop_is_the_operators_restart(self):
         def event(action, code=None):
             attributes = {} if code is None else {"exitCode": code}

@@ -155,6 +155,31 @@ def clean_restart(old, new, failures):
     )
 
 
+def clean_helper_replacement(old, new, events, failures):
+    """An operator recreate of a helper (compose up, host install): a new
+    container id under the same name, Docker was asked to stop the old one
+    (`stop` event in this window), nothing exited non-zero, no OOM, no restart
+    counted, nothing unhealthy. A crash or the Docker restart policy keeps the
+    id, so a changed id is always an operator action. What users saw during
+    the swap stays visible through the edge and relay groups (prod 2026-12-27
+    18:45 to 18:58: the DNS health watcher was replaced three times by the HA
+    host install and reported each as a state change)."""
+    return (
+        old is not None
+        and not failures
+        and old.get("id") != new.get("id")
+        and any(e["Action"] == "stop" for e in events)
+        and all(
+            state["status"] == "running"
+            and state["restarts"] == 0
+            and not state["oom"]
+            and state["exit"] == 0
+            and state.get("health") != "unhealthy"
+            for state in (old, new)
+        )
+    )
+
+
 ROUTING_INSTALL_LOCK = "/run/unbottled-ha-routing.lock"
 
 
@@ -2677,7 +2702,10 @@ def monitor(env, cfg, db, private, start, end, replacement):
                     ),
                 ),
             )
-        elif name != env["HA_APP_CONTAINER"] and clean_restart(old, new, failures):
+        elif name != env["HA_APP_CONTAINER"] and (
+            clean_restart(old, new, failures)
+            or clean_helper_replacement(old, new, events[name], failures)
+        ):
             # Kept as archive evidence, not an incident: nothing failed.
             private.execute(
                 "INSERT INTO lines(day,source,line) VALUES (?,?,?)",
