@@ -5,7 +5,9 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { inlineRecursiveRefs } from "next-vibe/platforms/ai/tool-json-schema";
 
+import { ApiProvider } from "../../models/models";
 import { readStepUpstreamCost } from "../repository/loop/token-accumulator";
+import { clearProviderModelHold, isRouteStalled } from "./route-stall-breaker";
 import { RESPONSE_SHAPE_METADATA_KEY } from "./shared/streaming-tool-call-processor";
 import {
   openAiRequestBodySchema,
@@ -297,11 +299,16 @@ it("honors Venice's model Retry-After across provider instances", async () => {
     model: createVeniceAI(reporter, mockedFetch).chat(model),
     prompt: "Offline fixture",
   });
+  const route = {
+    apiProvider: ApiProvider.VENICE_AI,
+    providerModel: "venice-overload-fixture",
+  };
   try {
     await expect(request("venice-overload-fixture")).rejects.toMatchObject({
       statusCode: 429,
       responseHeaders: { "retry-after": "30" },
     });
+    expect(isRouteStalled(route)).toBe(true);
     clock.mockReturnValue(now + 12_000);
     await expect(request("venice-overload-fixture")).rejects.toMatchObject({
       statusCode: 429,
@@ -314,6 +321,7 @@ it("honors Venice's model Retry-After across provider instances", async () => {
       statusCode: 429,
     });
     clock.mockReturnValue(now + 30_000);
+    expect(isRouteStalled(route)).toBe(false);
     await expect(request("venice-overload-fixture")).rejects.toMatchObject({
       statusCode: 429,
       responseHeaders: { "retry-after": "30" },
@@ -322,6 +330,8 @@ it("honors Venice's model Retry-After across provider instances", async () => {
     expect(error).toHaveBeenCalledTimes(3);
   } finally {
     clock.mockRestore();
+    clearProviderModelHold(route.apiProvider, route.providerModel);
+    clearProviderModelHold(route.apiProvider, "venice-other-route-fixture");
   }
 });
 

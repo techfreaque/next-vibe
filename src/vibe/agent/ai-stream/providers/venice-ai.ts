@@ -23,6 +23,11 @@ import type { UnreportedChatAttemptRecorder } from "../provider-costs/estimated-
 import { parseJsonValue } from "./openrouter/routing";
 import type { RouteChatRequest } from "./route-failover";
 import {
+  activeProviderModelHold,
+  providerAccountHoldRetryAfterSeconds,
+  recordProviderModelHold,
+} from "./route-stall-breaker";
+import {
   claude55ReasoningFields,
   isVeniceClaude55,
 } from "./shared/claude-55-reasoning";
@@ -31,6 +36,7 @@ import {
   type JSONValue,
 } from "./shared/openai-compatible-provider";
 import type { ClientPromptCache } from "./shared/prompt-cache";
+import { markResponseFailureLogged } from "./shared/provider-failure-receipt";
 import { veniceCostExtractor } from "./shared/upstream-cost";
 
 /**
@@ -78,8 +84,6 @@ const veniceErrorStructure: ProviderErrorStructure<OpenAICompatibleErrorData> =
           response.status >= 500,
   };
 
-const modelOverloadHolds = new Map<string, { until: number; body: string }>();
-
 function holdOverloadedModel(
   model: string,
   response: Response,
@@ -96,29 +100,42 @@ function holdOverloadedModel(
   const refusal = veniceModelOverloadSchema.safeParse(
     parseJsonValue(body),
   ).data;
-  const until = now + delay;
-  if (refusal && until > (modelOverloadHolds.get(model)?.until ?? 0)) {
-    modelOverloadHolds.set(model, { until, body: JSON.stringify(refusal) });
+  const active = activeProviderModelHold(ApiProvider.VENICE_AI, model, now);
+  if (refusal && now + delay > (active?.until ?? 0)) {
+    recordProviderModelHold(
+      ApiProvider.VENICE_AI,
+      model,
+      {
+        code: "model_overloaded",
+        holdMs: delay,
+        refusal: {
+          status: response.status,
+          statusText: response.statusText,
+          body: JSON.stringify(refusal),
+          contentType: "application/json",
+        },
+      },
+      now,
+    );
   }
 }
 
 function heldModelResponse(model: string): Response | undefined {
-  const hold = modelOverloadHolds.get(model);
+  const now = Date.now();
+  const hold = activeProviderModelHold(ApiProvider.VENICE_AI, model, now);
   if (!hold) {
     return undefined;
   }
-  const remainingMs = hold.until - Date.now();
-  if (remainingMs <= 0) {
-    modelOverloadHolds.delete(model);
-    return undefined;
-  }
-  return new Response(hold.body, {
-    status: 429,
-    headers: {
-      "content-type": "application/json",
-      "retry-after": String(Math.ceil(remainingMs / 1000)),
-    },
-  });
+  return markResponseFailureLogged(
+    new Response(hold.refusal.body, {
+      status: hold.refusal.status,
+      statusText: hold.refusal.statusText,
+      headers: {
+        "content-type": "application/json",
+        "retry-after": String(providerAccountHoldRetryAfterSeconds(hold, now)),
+      },
+    }),
+  );
 }
 
 /**
