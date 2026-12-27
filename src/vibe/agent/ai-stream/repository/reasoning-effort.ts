@@ -121,9 +121,9 @@ export function chatReasoningEffort(
     switch (route.id) {
       case ChatModelId.GLM_5_3_UNCENSORED:
         // GLM defaults to max effort. Production length finishes contained
-        // reasoning but no answer: use its balanced mode, and low when a tight
-        // credit/context cap would otherwise be spent entirely on hidden
-        // reasoning (prod 2026-12-22 5kXJAHw0mNyK7L9i).
+        // reasoning but no answer: use its balanced mode, and low when a small
+        // context room or requested limit would otherwise be spent entirely on
+        // hidden reasoning. Credits never make the output limit small.
         return tight ? "low" : "high";
       case ChatModelId.GLM_5_3_FLASH_UNCENSORED:
         // Flash defaults to max effort too. High in interactive chat reduces
@@ -131,9 +131,8 @@ export function chatReasoningEffort(
         return interactive ? (tight ? "low" : "high") : null;
       case ChatModelId.GEMINI_4_NEON:
       case ChatModelId.KIMI_K3:
-        // Tight free-tier output caps were consumed entirely by hidden
-        // reasoning: finishReason "length" and 0 answer chars (prod
-        // 2026-12-22 yOGZU_Vz2yql6HBV, HKT1MFg07Ek0EjzT).
+        // A small output room is consumed entirely by hidden reasoning:
+        // finishReason "length" and 0 answer chars.
         return tight ? "low" : null;
       case ChatModelId.CLAUDE_OPUS_5_5:
       case ChatModelId.CLAUDE_SONNET_5_5:

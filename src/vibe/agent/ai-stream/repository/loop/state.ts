@@ -73,9 +73,9 @@ export interface StreamLoopParams {
   t: AiStreamT;
   toolExecutionContext: ToolExecutionContext;
   /**
-   * Spendable credits (free + paid) when the turn started. Each step's
-   * maxOutputTokens and the stop-before-next-step check are bounded by this
-   * minus what the turn already spent (core/output-cost-cap.ts).
+   * Spendable credits (free + paid) when the turn started. The
+   * stop-before-next-step check is bounded by this minus what the turn
+   * already spent (core/output-cost-cap.ts); a step's output is not.
    */
   creditBalance: number;
   freeTierReservationId?: string;

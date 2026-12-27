@@ -729,11 +729,16 @@ export class StreamLoop implements StreamLoopState {
     return estimateStepInputTokens(messages, systemPrompt, tools, modelConfig);
   }
 
-  /** Apply the reserved affordable output to free-tier requests. */
-  private stepOutputBudget(
-    inputTokens: number,
-    cap: OutputCap,
-  ): number | undefined {
+  /**
+   * Every step carries the route's full output limit. Balances (paid and
+   * free) only gate admission: a free reply runs to completion, and what its
+   * allowance did not cover is absorbed at settlement as free-tier-overshoot
+   * (owner decision 2026-12-11 and 2026-12-18). A cap derived from the
+   * allowance ends reasoning models before their answer: 5056d7f6bd brought
+   * it back on 2026-12-22 and free replies stopped at 2,360 to 13,366 tokens
+   * with no text. Spend limits belong in the admission gate, not here.
+   */
+  private stepOutputBudget(inputTokens: number): number | undefined {
     this.p.ctx.outputBudgetSource = {
       inputTokensEstimate: inputTokens,
       routeLimit: this.p.modelConfig.maxOutputTokens ?? null,
@@ -742,11 +747,7 @@ export class StreamLoop implements StreamLoopState {
         inputTokens,
       ),
     };
-    const routeLimit = stepOutputTokenLimit(this.p.modelConfig, inputTokens);
-    if (this.p.freeTierReservationId && cap.kind === "capped") {
-      return Math.min(routeLimit ?? cap.maxOutputTokens, cap.maxOutputTokens);
-    }
-    return routeLimit;
+    return stepOutputTokenLimit(this.p.modelConfig, inputTokens);
   }
 
   private buildLanguageModel(): ReturnType<
@@ -1117,7 +1118,7 @@ export class StreamLoop implements StreamLoopState {
     if (!(await this.canDispatchFollowup(true))) {
       return null;
     }
-    const maxOutputTokens = this.stepOutputBudget(inputTokens, held.cap);
+    const maxOutputTokens = this.stepOutputBudget(inputTokens);
     this.lastPromptStep = stepNumber;
     this.lastPromptMessages = messages;
     this.lastPromptSystem = systemPrompt;
@@ -1556,7 +1557,7 @@ export class StreamLoop implements StreamLoopState {
     await this.runInner(
       languageModel,
       messages,
-      this.stepOutputBudget(inputTokens, cap),
+      this.stepOutputBudget(inputTokens),
       setPhase,
     );
     return this.inferenceRefusal;
@@ -2452,7 +2453,7 @@ export class StreamLoop implements StreamLoopState {
       return null;
     }
     return {
-      maxOutputTokens: this.stepOutputBudget(inputTokens, held.cap),
+      maxOutputTokens: this.stepOutputBudget(inputTokens),
       inputTokens,
     };
   }

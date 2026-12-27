@@ -4060,7 +4060,7 @@ it("keeps the first UncensoredLM request inside Parasail's CJK context budget", 
   expect(request.max_tokens + 49_158).toBeLessThan(65_536);
 });
 
-it("limits free-tier requests to the reserved allowance", async () => {
+it("sends the route's full output limit on free requests even when the allowance covers less", async () => {
   const modelConfig = chatModelOptionsPool.find(
     (route) =>
       route.id === ChatModelId.GEMINI_4_ARGON &&
@@ -4094,10 +4094,11 @@ it("limits free-tier requests to the reserved allowance", async () => {
     const request = z
       .object({ max_tokens: z.number().positive() })
       .parse(JSON.parse(body));
-    expect(request.max_tokens).toBeLessThan(modelConfig.maxOutputTokens);
+    expect(request.max_tokens).toBe(modelConfig.maxOutputTokens);
+    // The allowance alone would not have paid for this budget.
     expect(
       worstCaseOutputCredits(modelConfig, request.max_tokens),
-    ).toBeLessThan(10);
+    ).toBeGreaterThan(10);
   }
 });
 
@@ -4814,28 +4815,25 @@ it("sends high reasoning effort on OpenUncensored's flagship GLM route", async (
   expect(notice).not.toHaveBeenCalled();
 });
 
-it("lowers reasoning effort under tight free-tier output caps on GLM 5.3, Gemini 4 Neon, and Kimi K3 (5kXJAHw0mNyK7L9i, yOGZU_Vz2yql6HBV, HKT1MFg07Ek0EjzT)", async () => {
+it("gives a free reply with few credits the full output limit and its usual effort (5kXJAHw0mNyK7L9i, yOGZU_Vz2yql6HBV)", async () => {
   const cases = [
     {
       modelId: ChatModelId.GLM_5_3_UNCENSORED,
       provider: ApiProvider.OPENUNCENSORED,
       creditBalance: 2,
-      expected: { model: "glm-5.3-uncensored", reasoning_effort: "low" },
+      expected: { model: "glm-5.3-uncensored", reasoning_effort: "high" },
     },
     {
       modelId: ChatModelId.GEMINI_4_NEON,
       provider: ApiProvider.NANO_GPT,
       creditBalance: 10,
-      expected: { model: "google/gemini-4-neon", reasoning_effort: "low" },
+      expected: { model: "google/gemini-4-neon" },
     },
     {
       modelId: ChatModelId.KIMI_K3,
       provider: ApiProvider.OPENROUTER,
       creditBalance: 10,
-      expected: {
-        model: "moonshotai/kimi-k3",
-        reasoning: { effort: "low" },
-      },
+      expected: { model: "moonshotai/kimi-k3" },
     },
   ] as const;
 
@@ -4878,7 +4876,7 @@ it("lowers reasoning effort under tight free-tier output caps on GLM 5.3, Gemini
     expect(requestBodies).toHaveLength(1);
     const body = JSON.parse(requestBodies[0] ?? "{}");
     expect(body).toMatchObject(entry.expected);
-    expect(body.max_tokens).toBeLessThanOrEqual(16_384);
+    expect(body.max_tokens).toBe(modelConfig.maxOutputTokens);
     expect(notice).not.toHaveBeenCalled();
   }
 });

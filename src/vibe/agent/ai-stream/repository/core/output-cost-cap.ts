@@ -5,9 +5,12 @@
  * converted to tokens at the model's output price (reasoning tokens bill as
  * output). For flat-priced models, the wallet must cover the full request.
  *
- * Paid chat uses this as an admission gate. Free-tier chat also applies the
- * affordable output to the provider request, and the wallet holds that
- * budget while it runs. The API can use the cap for its explicit limits.
+ * Chat uses this as an admission GATE only, paid and free alike: a step whose
+ * wallet cannot pay the input plus a minimal answer is refused (402) or ends
+ * the tool loop. It never caps the output sent to the model (owner decision
+ * 2026-12-11 and 2026-12-18): a reply that costs more than the balance takes
+ * the wallet to 0, and settlement absorbs what a free allowance did not cover
+ * (free-tier-overshoot). The API can use the cap for its explicit limits.
  */
 
 import { ceilLedgerCredits } from "@/credits/precision";
