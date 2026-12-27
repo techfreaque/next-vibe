@@ -628,6 +628,45 @@ it("keeps uncertain summary details and repairs a verified replacement across ob
     expect(swappedElement.parentNode).toBeNull();
     expect(swappedParent.childNodes).toHaveLength(1);
 
+    // A script moves the text into its own element and then changes the
+    // wording there, so the last removal is not from the parent React knows
+    // (prod RjaFmP1lp2iRyfQV). The element leaves with the text.
+    const heldParent = document.createElement("button");
+    const heldText = document.createTextNode("Send");
+    const heldIcon = document.createElement("i");
+    heldParent.append(heldText, heldIcon);
+    document.body.append(heldParent);
+    await Promise.resolve();
+    const holder = document.createElement("span");
+    heldParent.insertBefore(holder, heldText);
+    holder.append(heldText);
+    await Promise.resolve();
+    holder.textContent = "Senden";
+    await Promise.resolve();
+    const besideHolder = document.createElement("b");
+    heldParent.insertBefore(besideHolder, heldText);
+    expect(besideHolder.nextSibling).toBe(holder);
+    heldParent.removeChild(heldText);
+    expect([...heldParent.childNodes]).toEqual([besideHolder, heldIcon]);
+
+    // It stays while it still holds another text of ours.
+    const sharedParent = document.createElement("button");
+    const goneText = document.createTextNode("One");
+    const keptText = Object.assign(document.createTextNode("Two"), {
+      __reactFiber$fixture: true,
+    });
+    sharedParent.append(goneText, keptText);
+    document.body.append(sharedParent);
+    await Promise.resolve();
+    const sharedHolder = document.createElement("span");
+    sharedParent.append(sharedHolder);
+    sharedHolder.append(goneText, keptText);
+    await Promise.resolve();
+    goneText.remove();
+    await Promise.resolve();
+    sharedParent.removeChild(goneText);
+    expect(keptText.isConnected).toBe(true);
+
     const batch = document.createElement("li");
     const originalFirst = document.createTextNode("First");
     const originalSecond = document.createTextNode("Second");

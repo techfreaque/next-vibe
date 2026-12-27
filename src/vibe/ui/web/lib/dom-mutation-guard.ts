@@ -122,6 +122,27 @@ function observeTextReplacements(): TextReplacementObserver {
       ? after
       : null;
   }
+
+  /**
+   * The element another script moved this text into before taking it out
+   * again. It sits where React left the text and shows the changed wording, so
+   * it stands for the text (prod RjaFmP1lp2iRyfQV: the last removal was not
+   * from the button React knows, and the button held one foreign child).
+   */
+  function foreignHolderOf(parent: Node, text: Node): Node | null {
+    let holder = removals.get(text)?.parent ?? null;
+    while (holder && holder !== parent) {
+      if (isReactOwned(holder)) {
+        return null;
+      }
+      if (holder.parentNode === parent) {
+        // It may still hold other texts of ours: then it stands for them too.
+        return holdsReactNode(holder) ? null : holder;
+      }
+      holder = holder.parentNode;
+    }
+    return null;
+  }
   const observedRoots = new WeakSet<Node>();
 
   function observeSubtreeShadowRoots(root: ParentNode): void {
@@ -284,7 +305,12 @@ function observeTextReplacements(): TextReplacementObserver {
         return null;
       }
       const removal = removals.get(text);
-      return removal?.parent === parent ? removal.shape : "observer-no-removal";
+      if (!removal) {
+        return "observer-no-removal";
+      }
+      return removal.parent === parent
+        ? removal.shape
+        : `${removal.shape}-from-other-parent`;
     },
     findRemovalSuccessor: (parent, text) => {
       // An unrelated child update can follow the removal before React uses
@@ -303,6 +329,10 @@ function observeTextReplacements(): TextReplacementObserver {
         return null;
       }
       recordReplacements(observer.takeRecords());
+      const holder = foreignHolderOf(parent, text);
+      if (holder) {
+        return holder;
+      }
       let current: Node = text;
       for (let hop = 0; hop < MAX_TEXT_REPLACEMENT_HOPS; hop += 1) {
         const entry = replacements.get(current);
@@ -503,6 +533,15 @@ export function describeAppendAnchor(
  */
 function isReactOwned(node: Node): boolean {
   return Object.keys(node).some((key) => key.startsWith("__reactFiber$"));
+}
+
+function holdsReactNode(node: Node): boolean {
+  for (const child of node.childNodes) {
+    if (isReactOwned(child) || holdsReactNode(child)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Direct children of `parent` that React did not render. */
