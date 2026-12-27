@@ -360,6 +360,9 @@ describe("signing requests", () => {
         { user, logger, locale: defaultLocale },
         chatFileLinkKey(user, path),
         path,
+        path === missingPath
+          ? { surface: "chat", source: "markdown", trigger: "resume" }
+          : { surface: "studio", source: "studio-reference", trigger: "renewal" },
       );
     }
     await waitForSigningResponse();
@@ -374,6 +377,7 @@ describe("signing requests", () => {
             requested: 2,
             missing: 1,
             renewal: 0,
+            unsignedOrigins: { "chat/markdown/resume": 1 },
             missingReasons: { "missing-in-thread": 1 },
           },
         },

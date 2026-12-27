@@ -42,6 +42,7 @@ import {
   readPageForModel,
   recordCortexRead,
 } from "../_shared/read-ledger";
+import { cortexViewerPath, cortexViewerRoots } from "../_shared/viewer-link";
 import {
   loadWorkspaceFileBytes,
   readWorkspaceMediaPreview,
@@ -88,6 +89,7 @@ export class CortexReadRepository {
       | "directory",
     candidateCount?: number,
     listToolCallable?: boolean,
+    workspaceLink?: "matches" | "differs" | "absent",
   ): ErrorResponseType {
     return withRouteFailureSource(
       fail({ message, errorType: ErrorResponseTypes.NOT_FOUND }),
@@ -97,6 +99,7 @@ export class CortexReadRepository {
         reason,
         ...(candidateCount !== undefined && { candidateCount }),
         ...(listToolCallable !== undefined && { listToolCallable }),
+        ...(workspaceLink && { workspaceLink }),
       },
     );
   }
@@ -174,6 +177,13 @@ export class CortexReadRepository {
     const maxLines =
       maxLinesInput ??
       (endLine === undefined ? undefined : endLine - firstLine + 1);
+    const referrer = URL.parse(request?.headers.get("referer") ?? "");
+    const workspaceReferrer =
+      referrer?.origin === URL.parse(request?.url ?? "")?.origin &&
+      referrer?.pathname.replace(/\/$/u, "") === `/${locale}/cortex`
+        ? referrer
+        : undefined;
+    const linkedPath = workspaceReferrer?.searchParams.get("path");
     const result = await CortexReadRepository.readFile({
       ...params,
       locale,
@@ -183,6 +193,14 @@ export class CortexReadRepository {
       maxLines: download ? undefined : maxLines,
       maxBytes: download ? Number.POSITIVE_INFINITY : undefined,
       includeMediaPreview: !download,
+      workspaceLink: workspaceReferrer
+        ? !linkedPath
+          ? "absent"
+          : cortexViewerPath(linkedPath, cortexViewerRoots(locale)) ===
+              params.path
+            ? "matches"
+            : "differs"
+        : undefined,
     });
     if (!result.success) {
       if (
@@ -356,6 +374,7 @@ export class CortexReadRepository {
     fileProbe = false,
     includeMediaPreview = false,
     toolExecutionContext,
+    workspaceLink,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -370,6 +389,7 @@ export class CortexReadRepository {
     /** Resolve a file without rendering a directory listing or line preview. */
     fileProbe?: boolean;
     includeMediaPreview?: boolean;
+    workspaceLink?: "matches" | "differs" | "absent";
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     const path = CortexReadRepository.normalizeReadPath(rawPath, locale);
     const range = { startLine, startByte, maxLines, maxBytes };
@@ -465,6 +485,7 @@ export class CortexReadRepository {
           toolExecutionContext,
           logger,
           t,
+          workspaceLink,
         });
       }
       return CortexReadRepository.notFound(
@@ -558,6 +579,7 @@ export class CortexReadRepository {
     toolExecutionContext,
     logger,
     t,
+    workspaceLink,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -569,6 +591,7 @@ export class CortexReadRepository {
     toolExecutionContext?: ToolExecutionContext;
     logger: EndpointLogger;
     t: CortexReadT;
+    workspaceLink?: "matches" | "differs" | "absent";
   } & ReadLineRange): Promise<ResponseType<CortexReadResponseOutput>> {
     const roots =
       mountPrefix === null
@@ -664,6 +687,7 @@ export class CortexReadRepository {
         "no-filename-match",
         0,
         canList,
+        workspaceLink,
       );
     }
     return CortexReadRepository.notFound(

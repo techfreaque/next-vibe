@@ -3,6 +3,7 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import textToSpeechDefinitions from "next-vibe/agent/text-to-speech/definition";
 import taskExecuteDefinitions from "next-vibe/tasks/execute/definition";
 import { coreEnv } from "next-vibe/core/env";
+import executeToolDefinitions from "next-vibe/execute-tool/definition";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
@@ -285,10 +286,58 @@ it("reports one schema refusal with the authenticated caller and preserves the 4
       receivedKeys: "page",
       occurrenceEvidence: expect.objectContaining({
         stage: "request-validation",
+        endpointPath: "users/summary",
+        method: "GET",
         clientHints: true,
       }),
     }),
   );
+});
+
+it("retains a catalog miss's decision and target tag in each refusal sample", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = {
+    ...serverLogger.createEndpointLogger(false, locale),
+    warn,
+  };
+  const request = new NextRequest(
+    "https://example.test/api/en-US/vibe/execute-tool",
+    { method: "POST", headers: { authorization: "Bearer fixture" } },
+  );
+  const denialCode = "tool-route-not-in-local-catalog";
+  for (const requestedToolTag of ["0123456789abcdef", "fedcba9876543210"]) {
+    const failure = withRouteFailureSource(
+      fail({
+        message: t("errorTypes.validation_error"),
+        errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
+      }),
+      "handler-result",
+      denialCode,
+      { requestedToolTag, privateInput: "fixture-private-value" },
+    );
+    expect(
+      wrapErrorResponse(failure, logger, locale, executeToolDefinitions.POST, request)
+        .status,
+    ).toBe(400);
+    expect(warn).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        occurrenceEvidence: expect.objectContaining({
+          stage: "handler-result",
+          endpointPath: "vibe/execute-tool",
+          method: "POST",
+          denialCode,
+          requestedToolTag,
+        }),
+      }),
+    );
+    expect(warn.mock.calls.at(-1)?.[1]).toMatchObject({
+      occurrenceEvidence: expect.not.objectContaining({ privateInput: expect.anything() }),
+    });
+  }
 });
 
 it("groups a typed validation refusal across callers and keeps other reasons distinct", () => {

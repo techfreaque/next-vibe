@@ -1,7 +1,7 @@
 import type { LoggerMetadata } from "../logger/types";
 
 /**
- * Pool state at a pg checkout timeout, keyed by the rejected error. The pool
+ * Pool state at a pg checkout timeout or startup disconnect, keyed by the rejected error. The pool
  * (pool.ts) records it; the error log (logger/db-persist.ts) reads it for
  * every caller, so no call site has to add its own pool fields. On
  * globalThis: the build inlines the database modules into several bundle

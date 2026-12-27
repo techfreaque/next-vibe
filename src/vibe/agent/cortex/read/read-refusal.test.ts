@@ -324,6 +324,7 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
   const lookup = spyOn(cortexRepository, "findFilesByName")
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([])
     .mockRejectedValueOnce(new Error("private diagnostic"));
   const logged = spyOn(logger, "error").mockImplementation(() => undefined);
   try {
@@ -360,6 +361,28 @@ it("distinguishes an absent file from an unavailable lookup in the HTTP log", as
         reason: "no-filename-match",
         candidateCount: 0,
         listToolCallable: false,
+      });
+    }
+    const workspaceRead = await CortexReadRepository.readOrDownload({
+      userId: user.id,
+      user,
+      locale: defaultLocale,
+      path: "/documents/absent.md",
+      request: new Request("https://example.test/api/cortex-read", {
+        headers: {
+          referer: `https://example.test/${defaultLocale}/cortex?path=%2Fdocuments%2Fabsent.md`,
+        },
+      }),
+      logger,
+      t,
+    });
+    expect(workspaceRead).toMatchObject({ success: false });
+    if ("success" in workspaceRead && !workspaceRead.success) {
+      expect(httpFailureSource(workspaceRead)?.evidence).toEqual({
+        reason: "no-filename-match",
+        candidateCount: 0,
+        listToolCallable: true,
+        workspaceLink: "matches",
       });
     }
     const failed = await read();

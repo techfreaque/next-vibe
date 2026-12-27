@@ -19,6 +19,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { pageLifecycle } from "next-vibe/logger/page-lifecycle";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { usePathname } from "next-vibe/ui/hooks/use-pathname";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -57,6 +58,12 @@ interface SignContext {
   locale: CountryLanguage;
 }
 
+type SigningOrigin = {
+  surface: "chat" | "studio" | "cortex" | "other";
+  source: "attachment" | "markdown" | "studio-reference";
+  trigger: "render" | "resume" | "renewal";
+};
+
 /** Signed links by viewer + path; renewal keeps the old link until the new one arrives. */
 const cache = new Map<string, CachedLink>();
 const FILE_UNAVAILABLE = Symbol("file-unavailable");
@@ -68,7 +75,7 @@ interface SigningSession {
   viewer: string;
   context: SignContext;
   inFlight: Set<string>;
-  queued: Map<string, string>;
+  queued: Map<string, { path: string; origin?: SigningOrigin }>;
 }
 
 let signingSession: SigningSession | null = null;
@@ -124,7 +131,7 @@ async function flush(): Promise<void> {
       endpoint: definitions.POST,
       logger: context.logger,
       user: context.user,
-      requestData: { paths: chunk.map(([, path]) => path) },
+      requestData: { paths: chunk.map(([, { path }]) => path) },
       pathParams: undefined,
       locale: context.locale,
       onRequestId: (id) => {
@@ -146,8 +153,16 @@ async function flush(): Promise<void> {
       }
     }
     const refused = new Set(response.success ? response.data.refusedPaths : []);
-    const missing = chunk.filter(([, path]) => !signed.has(path)).length;
+    const unsignedPaths = chunk.filter(([, { path }]) => !signed.has(path));
+    const missing = unsignedPaths.length;
     if (!response.success || missing > 0) {
+      const unsignedOrigins: Record<string, number> = {};
+      for (const [, { origin }] of unsignedPaths) {
+        if (origin) {
+          const label = `${origin.surface}/${origin.source}/${origin.trigger}`;
+          unsignedOrigins[label] = (unsignedOrigins[label] ?? 0) + 1;
+        }
+      }
       context.logger.warn("Chat file links could not be signed", {
         requestId,
         signingFailure: response.success ? "not-signed" : "request-failed",
@@ -156,6 +171,7 @@ async function flush(): Promise<void> {
           requested: chunk.length,
           missing,
           renewal: chunk.filter(([key]) => cache.has(key)).length,
+          ...(Object.keys(unsignedOrigins).length > 0 && { unsignedOrigins }),
           ...(response.success && response.data.missingReasons
             ? { missingReasons: response.data.missingReasons }
             : {}),
@@ -168,7 +184,7 @@ async function flush(): Promise<void> {
           : {}),
       });
     }
-    for (const [key, path] of chunk) {
+    for (const [key, { path }] of chunk) {
       inFlight.delete(key);
       const link = signed.get(path);
       if (link) {
@@ -190,6 +206,7 @@ export function requestSignedLink(
   context: SignContext,
   key: string,
   path: string,
+  origin?: SigningOrigin,
 ): void {
   const viewer = viewerKey(context.user);
   if (signingSession?.viewer !== viewer) {
@@ -205,7 +222,7 @@ export function requestSignedLink(
   }
   signingSession.context = context;
   signingSession.inFlight.add(key);
-  signingSession.queued.set(key, path);
+  signingSession.queued.set(key, { path, origin });
   flushTimer ??= setTimeout(() => {
     void flush();
   }, BATCH_DELAY_MS);
@@ -219,10 +236,21 @@ export function requestSignedLink(
  */
 export function useSignedChatFileUrl(
   src: string | null | undefined,
+  source: "attachment" | "markdown" = "attachment",
 ): string | null | undefined {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
+  const page = usePathname().split("/")[2];
+  const surface =
+    page === "threads"
+      ? "chat"
+      : page === "media-studio" || page === "create"
+        ? "studio"
+        : page === "cortex"
+          ? "cortex"
+          : "other";
+  const signingSource = surface === "studio" ? "studio-reference" : source;
   const path = signableChatFilePath(src);
   const key = path ? cacheKey(user, path) : null;
 
@@ -248,7 +276,11 @@ export function useSignedChatFileUrl(
         ? !isFresh(key, Date.now())
         : afterResume || !unsigned.has(key);
       if (needsLink) {
-        requestSignedLink({ user, logger, locale }, key, path);
+        requestSignedLink({ user, logger, locale }, key, path, {
+          surface,
+          source: signingSource,
+          trigger: afterResume ? "resume" : "render",
+        });
       }
       notify(key);
     };
@@ -272,7 +304,7 @@ export function useSignedChatFileUrl(
       stopRestore();
       stopWake();
     };
-  }, [key, path, user, logger, locale]);
+  }, [key, path, user, logger, locale, surface, signingSource]);
 
   // Renew ahead of expiry and remove the old link at its expiry even if
   // the renewal is still pending or has failed.
@@ -287,7 +319,11 @@ export function useSignedChatFileUrl(
     const renew = setTimeout(
       () => {
         if (!isFresh(key, Date.now())) {
-          requestSignedLink({ user, logger, locale }, key, path);
+          requestSignedLink({ user, logger, locale }, key, path, {
+            surface,
+            source: signingSource,
+            trigger: "renewal",
+          });
         }
       },
       Math.max(0, link.expiresAtMs - RENEW_BEFORE_MS - Date.now()),
@@ -300,7 +336,7 @@ export function useSignedChatFileUrl(
       clearTimeout(renew);
       clearTimeout(expire);
     };
-  }, [key, path, snapshot, user, logger, locale]);
+  }, [key, path, snapshot, user, logger, locale, surface, signingSource]);
 
   return resolveChatFileLink(src, path, snapshot);
 }
@@ -374,5 +410,5 @@ export function SignedChatFileLink({
   src: string | null | undefined;
   children: (link: string | null | undefined) => ReactNode;
 }): ReactNode {
-  return children(useSignedChatFileUrl(src));
+  return children(useSignedChatFileUrl(src, "markdown"));
 }

@@ -337,7 +337,13 @@ export class ResilientPool extends Pool {
     }
     const caller = context?.caller;
     const requestedAt = performance.now();
+    let attempts = 0;
+    let lastAttemptAt = requestedAt;
+    let lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
     const connected = retryTransientConnect(async () => {
+      attempts++;
+      lastAttemptAt = performance.now();
+      lastAttemptPool = { total: this.totalCount, idle: this.idleCount };
       const client = await (globalThis.__vibeRootAsyncSnapshot ||
       this.idleCount === 0
         ? runDetachedFromAsyncContext(() => super.connect())
@@ -370,9 +376,23 @@ export class ResilientPool extends Pool {
         });
       client.release(error);
       return Promise.reject(error);
-    }, this.connectRetry).catch((caught: Error) =>
-      Promise.reject(annotateCheckoutTimeout(caught, this, requestedAt)),
-    );
+    }, this.connectRetry).catch((caught: Error) => {
+      if (PG_CHECKOUT_FAILURE_MESSAGES.has(caught.message)) {
+        const now = performance.now();
+        recordCheckoutTimeoutEvidence(caught, {
+          waitedMs: Math.round(now - requestedAt),
+          attempts,
+          lastAttemptMs: Math.round(now - lastAttemptAt),
+          lastAttemptPool,
+          poolMax: this.options.max ?? null,
+          poolTotal: this.totalCount,
+          poolIdle: this.idleCount,
+          poolWaiting: this.waitingCount,
+          oldestCheckouts: describePgPoolCheckouts(this),
+        });
+      }
+      return Promise.reject(caught);
+    });
     if (!callback) {
       return connected;
     }
@@ -396,41 +416,12 @@ export class ResilientPool extends Pool {
   }
 }
 
-/**
- * pg-pool's two connectionTimeoutMillis failures: the first when the caller
- * waited in the queue because every slot was checked out, the second when a
- * new connection's TCP/startup did not finish.
- */
-const PG_CHECKOUT_TIMEOUT_MESSAGES: ReadonlySet<string> = new Set([
+/** pg reports queue expiry, startup expiry and a peer closing during startup separately. */
+const PG_CHECKOUT_FAILURE_MESSAGES: ReadonlySet<string> = new Set([
   "timeout exceeded when trying to connect",
   PG_STARTUP_TIMEOUT,
+  "Connection terminated unexpectedly",
 ]);
-
-/**
- * A checkout timeout says nothing about who held the slots or for how long.
- * Callers each added their own pool fields (credits, leads, device auth) and
- * most added none (prod 2026-12-19 SuZQcy5E: the credit hold refused two
- * fetch-url calls with only the bare message). Attach the pool state once
- * here; the error log reads it from the error.
- */
-function annotateCheckoutTimeout(
-  error: Error,
-  pool: Pool,
-  requestedAt: number,
-): Error {
-  if (!PG_CHECKOUT_TIMEOUT_MESSAGES.has(error.message)) {
-    return error;
-  }
-  recordCheckoutTimeoutEvidence(error, {
-    waitedMs: Math.round(performance.now() - requestedAt),
-    poolMax: pool.options.max ?? null,
-    poolTotal: pool.totalCount,
-    poolIdle: pool.idleCount,
-    poolWaiting: pool.waitingCount,
-    oldestCheckouts: describePgPoolCheckouts(pool),
-  });
-  return error;
-}
 
 function clientQueryTimeout(
   configured: number,

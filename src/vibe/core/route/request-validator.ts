@@ -214,7 +214,11 @@ export function validateHandlerRequestData<
           occurrenceEvidence: httpRefusalOccurrenceForLogger(
             logger,
             httpCaller,
-            stage,
+            {
+              stage,
+              endpointPath: endpointDefinition.path.join("/"),
+              method: context.method,
+            },
           ),
         }),
       };

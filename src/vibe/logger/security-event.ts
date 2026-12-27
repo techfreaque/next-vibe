@@ -14,7 +14,10 @@ import {
   refusalOccurrenceEvidence,
   verifyHttpCallerSession,
 } from "./http-refusal";
-import { refusedDimension, setRefusedDimensionSource } from "./outcome-dimension";
+import {
+  refusedDimension,
+  setRefusedDimensionSource,
+} from "./outcome-dimension";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 export const SECURITY_REJECTION_DETAIL_KEY = "securityRejectionDetail";
@@ -239,14 +242,52 @@ export function httpCallerForLogger(
 export function httpRefusalOccurrenceForLogger(
   logger: EndpointLogger,
   caller: HttpCaller,
-  stage: string | null,
+  failure: {
+    stage: string | null;
+    endpointPath?: string;
+    method?: string;
+    source?: HttpFailureSource;
+  },
   headers?: Headers,
 ): Record<string, string | number | boolean | null> {
   const context = httpRejectionContext.get(logger);
   const body = context?.bodyEvidence;
+  const rawEvidence = failure.source?.evidence;
+  const evidence =
+    rawEvidence !== null && typeof rawEvidence === "object"
+      ? rawEvidence
+      : undefined;
+  const reason =
+    failure.source?.denialCode === "cortex-read-target-not-found" &&
+    evidence &&
+    "reason" in evidence
+      ? evidence.reason
+      : undefined;
+  const workspaceLink =
+    failure.source?.denialCode === "cortex-read-target-not-found" &&
+    evidence &&
+    "workspaceLink" in evidence
+      ? evidence.workspaceLink
+      : undefined;
+  const requestedToolTag =
+    failure.source?.denialCode === "tool-route-not-in-local-catalog" &&
+    evidence &&
+    "requestedToolTag" in evidence
+      ? evidence["requestedToolTag"]
+      : undefined;
   return {
     ...refusalOccurrenceEvidence(caller, headers ?? context?.headers),
-    stage,
+    stage: failure.stage,
+    endpointPath: failure.endpointPath ?? null,
+    method: context?.request?.method ?? failure.method ?? null,
+    denialCode: failure.source?.denialCode ?? null,
+    queryParamCount: context?.request?.nextUrl.searchParams.size ?? null,
+    ...(typeof reason === "string" && { decisionReason: reason }),
+    ...((workspaceLink === "matches" ||
+      workspaceLink === "differs" ||
+      workspaceLink === "absent") && { workspaceLink }),
+    ...(typeof requestedToolTag === "string" &&
+      /^[0-9a-f]{16}$/u.test(requestedToolTag) && { requestedToolTag }),
     ...(body && {
       bodyType: body.contentTypeFamily,
       bodyShape: body.parsedShape,

@@ -381,7 +381,12 @@ export function wrapErrorResponse(
         occurrenceEvidence: httpRefusalOccurrenceForLogger(
           logger,
           refusedCaller,
-          source?.stage ?? null,
+          {
+            stage: source?.stage ?? null,
+            endpointPath: classMeta.endpointPath,
+            method: requestMeta?.method,
+            source,
+          },
           request.headers,
         ),
       }),

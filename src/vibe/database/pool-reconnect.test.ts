@@ -24,6 +24,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { databaseFailureDiagnostics } from "./error-diagnostics";
 import {
   type ConnectRetryOptions,
   createStandardPool,
@@ -51,6 +52,42 @@ function retryOpts(
     ...overrides,
   };
 }
+
+it("reports attempt history when a peer closes the PostgreSQL startup socket", async () => {
+  const peer = createServer((socket) => {
+    socket.once("data", () => socket.end());
+  });
+  await new Promise<void>((resolve) => peer.listen(0, "127.0.0.1", resolve));
+  const address = peer.address();
+  if (!address || typeof address === "string") {
+    peer.close();
+    expect(address).toMatchObject({ port: expect.any(Number) });
+    return;
+  }
+  const pool = createStandardPool({
+    connectionString: `postgres://fixture@127.0.0.1:${String(address.port)}/fixture`,
+    max: 1,
+    statementTimeoutMs: 0,
+    connectRetry: { retries: 1, sleep: async () => undefined },
+  });
+  try {
+    const result = await pool
+      .connect()
+      .then((client) => client.release())
+      .catch((error: Error) => databaseFailureDiagnostics(error));
+    expect(result).toMatchObject({
+      driverFailure: "Connection terminated unexpectedly",
+      checkoutFailure: {
+        attempts: 2,
+        lastAttemptMs: expect.any(Number),
+        lastAttemptPool: { total: 0, idle: 0 },
+      },
+    });
+  } finally {
+    await pool.end();
+    await new Promise<void>((resolve) => peer.close(() => resolve()));
+  }
+});
 
 describe("retryTransientConnect", () => {
   it("retries ECONNREFUSED with growing backoff, then returns the connection", async () => {

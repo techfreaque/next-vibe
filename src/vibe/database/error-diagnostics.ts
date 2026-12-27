@@ -1,6 +1,7 @@
 import { DrizzleQueryError } from "drizzle-orm";
 import { DatabaseError } from "pg";
 
+import { checkoutTimeoutEvidence } from "./checkout-evidence";
 import { pgliteQueryFailureContext } from "./pglite-pool-client";
 import { isTransientConnectError } from "./pool";
 
@@ -32,6 +33,7 @@ export function databaseFailureDiagnostics(error: Error): {
   driverFailure?: string;
   waitingForAdvisoryLock?: boolean;
   pglite?: ReturnType<typeof pgliteQueryFailureContext>;
+  checkoutFailure?: ReturnType<typeof checkoutTimeoutEvidence>;
 } {
   const driver = error.cause instanceof Error ? error.cause : error;
   const databaseCode =
@@ -58,6 +60,7 @@ export function databaseFailureDiagnostics(error: Error): {
   ].find((message) => message === driver.message);
   const transient = isTransientConnectError(driver);
   const pglite = transient ? pgliteQueryFailureContext(driver) : undefined;
+  const checkoutFailure = checkoutTimeoutEvidence(error);
   const missingColumn =
     databaseCode === "42703"
       ? /^column "([a-z_][a-z_0-9]{0,62})"(?: of relation "[a-z_][a-z_0-9]{0,62}")? does not exist$/.exec(
@@ -80,5 +83,6 @@ export function databaseFailureDiagnostics(error: Error): {
         ? /^\s*select\s+pg_advisory_xact_lock\s*\(/i.test(error.query)
         : undefined,
     ...(pglite && { pglite }),
+    ...(checkoutFailure && { checkoutFailure }),
   };
 }
