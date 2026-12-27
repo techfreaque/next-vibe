@@ -119,6 +119,21 @@ describe("LongPollPeer", () => {
     expect(released()).toBe(1);
   });
 
+  it("keeps a page that polls while text never pauses", async () => {
+    const { peer, closes } = createPeer(100, 120);
+    let ack = 0;
+    for (let round = 0; round < 12; round++) {
+      peer.send("token");
+      const answer = await peer.poll(ack, never);
+      ack = answer.frames.at(-1)?.seq ?? ack;
+      await new Promise((resolve) => {
+        setTimeout(resolve, 25);
+      });
+    }
+    expect(closes).toEqual([]);
+    peer.close();
+  });
+
   it("ends a stream whose page stopped polling", async () => {
     const { peer, closes, released } = createPeer(100, 120);
     expect((await peer.poll(0, never)).frames).toEqual([]);

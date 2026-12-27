@@ -122,6 +122,11 @@ export class LongPollPeer implements RealtimePeer {
   poll(ack: number, signal: AbortSignal): Promise<LongPollResult> {
     this.acknowledge(ack);
     this.answer({ frames: [], close: null });
+    if (this.state === OPEN && this.queue.length > 0) {
+      // Answered at once, but still a page that polls. Without this, a page
+      // receiving steady text counted as gone after one idle window.
+      this.armIdle();
+    }
     if (this.state !== OPEN || this.queue.length > 0) {
       return Promise.resolve(this.pending());
     }
