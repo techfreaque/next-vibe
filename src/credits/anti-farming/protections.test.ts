@@ -71,10 +71,14 @@ afterEach(async () => {
       .where(inArray(freePoolClaims.poolKey, keys));
   }
   Object.assign(protectionEnv, baseline);
+  // Wallets outlive their owner, and their debits would keep counting against
+  // the shared allowance of the network in the next run.
   if (leadIds.length) {
+    await db.delete(creditWallets).where(inArray(creditWallets.leadId, leadIds));
     await db.delete(leads).where(inArray(leads.id, leadIds.splice(0)));
   }
   if (userIds.length) {
+    await db.delete(creditWallets).where(inArray(creditWallets.userId, userIds));
     await db.delete(users).where(inArray(users.id, userIds.splice(0)));
   }
 });
@@ -85,6 +89,12 @@ afterEach(async () => {
  */
 function listed(free: number): number {
   return free / getFreeTierCreditRatio();
+}
+
+/** An IPv6 /48 of this test alone: the dev database is shared by all runs. */
+function ownNetwork(): string {
+  const group = crypto.getRandomValues(new Uint16Array(1))[0].toString(16);
+  return `2001:db8:${group}`;
 }
 
 async function guest(ip: string, ua: string) {
@@ -187,11 +197,11 @@ it("keeps creating guest identities in every crawler signal mode", async () => {
 
 it("shares a single allowance by IPv6 /48 or fingerprint across wallets and charges only covered free credits", async () => {
   const before = await report();
-  const prefix = `2001:db8:${Math.floor(Math.random() * 65535).toString(16)}`;
+  const prefix = ownNetwork();
   const ua = crypto.randomUUID();
   const a = await guest(prefix + ":a::1", ua);
   const b = await guest(prefix + ":b::2", crypto.randomUUID());
-  const c = await guest("192.0.2.150", ua);
+  const c = await guest(`${ownNetwork()}::1`, ua);
   async function spend(session: typeof a, free: number) {
     return CreditRepository.deductCreditsForModelUsage(
       { ...session, roles: [...session.roles] },
@@ -233,7 +243,7 @@ it("shares a single allowance by IPv6 /48 or fingerprint across wallets and char
 
 it("clamps expensive models to purchased packs in preflight and in the ledger, and exempts purchasers from cluster limits", async () => {
   const before = await report();
-  const g = await guest("198.51.100.64", crypto.randomUUID());
+  const g = await guest(`${ownNetwork()}::1`, crypto.randomUUID());
   const [owner] = await db
     .insert(users)
     .values({

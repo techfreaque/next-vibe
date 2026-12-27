@@ -12,6 +12,7 @@ import {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 const pg = new PGlite();
@@ -69,53 +70,7 @@ function makeWebRequest(headers: Record<string, string>): NextRequest {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      email text UNIQUE,
-      business_name text NOT NULL DEFAULT '',
-      contact_name text,
-      phone text,
-      website text,
-      country text NOT NULL DEFAULT 'US',
-      language text NOT NULL DEFAULT 'en',
-      ip_address text,
-      geo_country text,
-      accept_language text,
-      accept_languages text,
-      user_agent text,
-      device_type text,
-      browser text,
-      os text,
-      is_bot boolean NOT NULL DEFAULT false,
-      referral_code text,
-      skill_id text,
-      status text NOT NULL DEFAULT '${LeadStatus.WEBSITE_USER}',
-      source text NOT NULL DEFAULT '${LeadSource.WEBSITE}',
-      notes text,
-      uncensored_consent_at timestamp,
-      uncensored_consent_version integer,
-      public_rules_accepted_at timestamp,
-      public_rules_version integer,
-      uncensored_underage_at timestamp,
-      converted_user_id uuid,
-      converted_at timestamp,
-      signed_up_at timestamp,
-      subscription_confirmed_at timestamp,
-      bounced_at timestamp,
-      invalid_at timestamp,
-      current_campaign_stage text DEFAULT 'enums.emailCampaignStage.notStarted',
-      email_journey_variant text,
-      campaign_started_at timestamp,
-      emails_sent integer NOT NULL DEFAULT 0,
-      last_email_sent_at timestamp,
-      unsubscribed_at timestamp,
-      emails_opened integer NOT NULL DEFAULT 0,
-      emails_clicked integer NOT NULL DEFAULT 0,
-      last_engagement_at timestamp,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      created_at timestamp NOT NULL DEFAULT now(),
-      updated_at timestamp NOT NULL DEFAULT now()
-    );
+    ${looseTable(leads)}
     CREATE TABLE lead_engagements (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       lead_id uuid NOT NULL,

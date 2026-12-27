@@ -4,8 +4,10 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { success } from "next-vibe/core/route/response.schema";
+import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource } from "next-vibe/identity/lead/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 
@@ -38,16 +40,7 @@ const logger = createEndpointLogger(false, defaultLocale);
 beforeAll(async () => {
   ({ LeadDetailRepository } = await import("./repository"));
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY, source text NOT NULL,
-      converted_user_id uuid, converted_at timestamp,
-      uncensored_consent_at timestamp, uncensored_consent_version integer,
-      created_at timestamp, signed_up_at timestamp, geo_country text, accept_language text, accept_languages text, country text,
-      email text, business_name text, is_bot boolean NOT NULL DEFAULT false,
-      device_type text, browser text, os text,
-      ip_address text, user_agent text, referral_code text,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb
-    );
+    ${looseTable(leads)}
     CREATE TABLE growth_journeys (
       lead_id uuid PRIMARY KEY, user_id uuid,
       first_touch_at timestamp NOT NULL, first_channel text NOT NULL,

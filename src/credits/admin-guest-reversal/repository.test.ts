@@ -7,7 +7,9 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
+import { creditTransactions } from "../db";
 import { CreditFundingType, CreditTransactionType } from "../enum";
 import { CreditUsageChannel } from "../usage-channel";
 import definition from "./definition";
@@ -55,12 +57,8 @@ beforeAll(async () => {
       free_period_start timestamp DEFAULT now(), free_period_id text,
       created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
-    CREATE TABLE credit_transactions (
-      id uuid PRIMARY KEY, wallet_id uuid REFERENCES credit_wallets ON DELETE CASCADE,
-      amount numeric(16, 6), balance_after numeric(16, 6), type text, model_id text,
-      feature text, message_id uuid, provider_job_id text, pack_id uuid, free_period_id text,
-      funding_type text, grant_reason text, journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now()
-    );
+    ${looseTable(creditTransactions)}
+    ALTER TABLE credit_transactions ADD FOREIGN KEY (wallet_id) REFERENCES credit_wallets ON DELETE CASCADE;
     CREATE TABLE free_pool_claims (kind text, pool_key text, period text);
   `);
   for (const migration of [
