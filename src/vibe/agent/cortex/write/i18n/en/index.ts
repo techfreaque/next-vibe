@@ -4,6 +4,7 @@ export const translations = {
     titleShort: "Write File",
     description: "Save a file. Give it a path and content - done.",
     dynamicTitle: "Saved: {{path}}",
+    plannedTitle: "Save {{path}}",
     status: {
       loading: "Writing...",
       done: "Saved",

@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Hapus file",
     description: "Hapus file atau folder secara permanen.",
     dynamicTitle: "{{path}} dihapus",
+    plannedTitle: "Hapus {{path}}",
     status: {
       loading: "Menghapus…",
       done: "Dihapus",

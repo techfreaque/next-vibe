@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
   // update-role endpoint translations
   updateRole: {
     patch: {
-      title: "Función actualizada de los Miembros",
+      title: "Cambiar el rol del miembro",
       titleShort: "Función de actualización",
       description: "Cambiar el papel de un miembro. Propietario sólo.",
       companyId: { label: "Company ID", description: "Company" },

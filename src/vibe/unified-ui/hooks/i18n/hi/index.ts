@@ -90,6 +90,7 @@ export const translations: typeof enTranslations = {
       min: "न्यूनतम",
     },
     toolCall: {
+      deniedTitle: "कुछ नहीं बदला: {{title}}",
       creditsUsed_one: "{{count}} क्रेडिट इस्तेमाल हुआ",
       creditsUsed_other: "{{count}} क्रेडिट इस्तेमाल हुए",
       actions: {
@@ -203,8 +204,7 @@ export const translations: typeof enTranslations = {
       recordTimeout: "यह रिकॉर्ड लोड होने में बहुत समय लगा। दोबारा कोशिश करें।",
       creditRefusalUnread: "इसे भेजने के लिए आपको और क्रेडिट चाहिए।",
       appUpdated: "पेज खुला रहते हुए साइट अपडेट हो गई। आगे बढ़ने के लिए पेज रीलोड करें।",
-      signedOut:
-        "आप यहाँ से साइन आउट हो चुके हैं। पेज रीलोड करें और फिर से साइन इन करें।",
+      signedOut: "आप यहाँ से साइन आउट हो चुके हैं। पेज रीलोड करें और फिर से साइन इन करें।",
       cookiesBlocked:
         "आपका ब्राउज़र इस साइट की कुकीज़ सेव नहीं कर रहा। उन्हें चालू करें, पेज रीलोड करें और फिर से कोशिश करें।",
       connectionLost: "आपका कनेक्शन टूट गया। उसे जाँचें और दोबारा कोशिश करें।",

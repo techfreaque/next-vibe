@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       label: "Editar Favorito",
     },
     deleteButton: {
-      label: "Suprímase Favorito",
+      label: "Eliminar favorito",
     },
     viewSkillButton: {
       label: "Ver habilidad",
@@ -149,8 +149,8 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
-    title: "Actualización Favorito",
-    titleShort: "Actualización Favorito",
+    title: "Actualizar favorito",
+    titleShort: "Actualizar favorito",
     description: "Actualizar una configuración favorita existente",
     container: {
       title: "Editar la configuración de habilidades",
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
       label: "Volver a Favorito",
     },
     deleteButton: {
-      label: "Suprímase Favorito",
+      label: "Eliminar favorito",
     },
     viewSkillButton: {
       label: "Ver habilidad",
@@ -430,18 +430,18 @@ export const translations: typeof enTranslations = {
     },
   },
   delete: {
-    title: "Suprímase Favorito",
-    titleShort: "Suprímase Favorito",
+    title: "Eliminar favorito",
+    titleShort: "Eliminar favorito",
     description: "Eliminar una configuración favorita",
     container: {
-      title: "Suprímase Favorito",
+      title: "Eliminar favorito",
       description: "Eliminar permanentemente esta configuración favorita",
     },
     backButton: {
       label: "Cancelar",
     },
     actions: {
-      delete: "Suprímase Favorito",
+      delete: "Eliminar favorito",
       deleting: "Eliminar a Favorito",
     },
     id: {

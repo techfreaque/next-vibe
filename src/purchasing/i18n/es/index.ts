@@ -1015,7 +1015,7 @@ export const translations: typeof enTranslations = {
   // PO update
   orderUpdate: {
     patch: {
-      title: "Orden de compra actualizada",
+      title: "Editar pedido de compra",
       titleShort: "Orden de actualización",
       description: "Editar un Borrador de pedido de compra. campos y líneas.",
       widget: {

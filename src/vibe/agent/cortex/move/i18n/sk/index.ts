@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Presunúť súbor",
     description: "Presunie alebo premenuje súbor či priečinok.",
     dynamicTitle: "{{from}} → {{to}}",
+    plannedTitle: "Presunúť {{from}} → {{to}}",
     status: {
       loading: "Presúva sa…",
       done: "Presunuté",

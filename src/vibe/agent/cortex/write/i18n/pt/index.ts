@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Gravar arquivo",
     description: "Informe o caminho e o conteúdo para salvar o arquivo.",
     dynamicTitle: "Arquivo salvo em {{path}}",
+    plannedTitle: "Salvar {{path}}",
     status: {
       loading: "Gravando…",
       done: "Salvo",

@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nuova cartella",
     description: "Crea una cartella.",
     dynamicTitle: "Creato {{path}}",
+    plannedTitle: "Crea {{path}}",
     status: {
       loading: "Creare...",
       done: "Creato",

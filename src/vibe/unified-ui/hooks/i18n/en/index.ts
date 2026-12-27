@@ -89,6 +89,7 @@ export const translations = {
       min: "Min",
     },
     toolCall: {
+      deniedTitle: "Nothing changed: {{title}}",
       creditsUsed_one: "{{count}} credit used",
       creditsUsed_other: "{{count}} credits used",
       actions: {

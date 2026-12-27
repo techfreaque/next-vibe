@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
       loading: "La società di carico...",
       edit: "Modifica",
       members: "Membri",
-      invite: "Invitare gli Stati membri",
+      invite: "Invita un membro",
       chartOfAccounts: "Grafico dei conti",
       viewInvoices: "Visualizza le fatture",
       viewTerminals: "Visualizza i terminali POS",

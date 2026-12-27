@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Déplacer le fichier",
     description: "Déplace ou renomme un fichier ou un dossier.",
     dynamicTitle: "{{from}} → {{to}}",
+    plannedTitle: "Déplacer {{from}} → {{to}}",
     status: {
       loading: "Déplacement...",
       done: "Déplacé",

@@ -40,10 +40,12 @@ const { PATCH } = createEndpoint({
   title: "patch.title" as const,
   titleShort: "patch.titleShort" as const,
   description: "patch.description" as const,
-  dynamicTitle: ({ request }) => {
+  dynamicTitle: ({ request, done }) => {
     if (request?.path) {
       return {
-        message: "patch.dynamicTitle" as const,
+        message: done
+          ? ("patch.dynamicTitle" as const)
+          : ("patch.plannedTitle" as const),
         messageParams: { path: request.path },
       };
     }

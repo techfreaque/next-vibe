@@ -48,10 +48,12 @@ const { DELETE } = createEndpoint({
     },
   },
   icon: "trash",
-  dynamicTitle: ({ request }) => {
+  dynamicTitle: ({ request, done }) => {
     if (request?.path) {
       return {
-        message: "delete.dynamicTitle" as const,
+        message: done
+          ? ("delete.dynamicTitle" as const)
+          : ("delete.plannedTitle" as const),
         messageParams: { path: request.path },
       };
     }

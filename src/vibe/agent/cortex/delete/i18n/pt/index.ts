@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Excluir arquivo",
     description: "Exclui um arquivo ou uma pasta de forma definitiva.",
     dynamicTitle: "Excluído: {{path}}",
+    plannedTitle: "Excluir {{path}}",
     status: {
       loading: "Excluindo...",
       done: "Excluído",

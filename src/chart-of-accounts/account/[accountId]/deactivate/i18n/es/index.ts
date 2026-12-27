@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Cuenta desactivada",
+    title: "Desactivar cuenta",
     titleShort: "Desactivar",
     description:
       "Desactivar una cuenta. No puede desactivar cuentas del sistema o cuentas con las líneas de entrada de la revista publicadas.",

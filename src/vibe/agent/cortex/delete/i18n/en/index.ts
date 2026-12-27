@@ -4,6 +4,7 @@ export const translations = {
     titleShort: "Delete File",
     description: "Remove a file or folder. Gone forever.",
     dynamicTitle: "Deleted {{path}}",
+    plannedTitle: "Delete {{path}}",
     status: {
       loading: "Deleting...",
       done: "Deleted",

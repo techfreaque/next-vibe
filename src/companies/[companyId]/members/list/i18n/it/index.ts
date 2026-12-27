@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       title: "Membri del gruppo",
       memberSingular: "membro",
       memberPlural: "membri",
-      invite: "Invitare gli Stati membri",
+      invite: "Invita un membro",
       updateRole: "Cambiare il ruolo",
       remove: "Rimuovi",
       active: "Attivo",

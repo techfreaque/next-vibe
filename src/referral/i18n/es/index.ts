@@ -386,8 +386,8 @@ export const translations: typeof enTranslations = {
         description: "Administrar las solicitudes de pago de remisión",
       },
       post: {
-        title: "Pagado del proceso",
-        titleShort: "Pagado del proceso",
+        title: "Procesar pago",
+        titleShort: "Procesar pago",
         description: "Aprobar, rechazar o completar una solicitud de pago",
       },
       fields: {

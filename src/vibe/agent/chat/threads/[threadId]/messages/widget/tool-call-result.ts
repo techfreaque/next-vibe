@@ -56,3 +56,29 @@ export function unwrapDirectToolResult(
   }
   return record;
 }
+
+/** The parts of a stored tool call that say whether it has succeeded. */
+export interface ToolCallProgress {
+  isPartial: boolean;
+  hasResult: boolean;
+  hasError: boolean;
+  isWaitingForConfirmation: boolean;
+  /** Sent to the background: the stored result only acknowledges the dispatch. */
+  isParkedBackground: boolean;
+  status: string | undefined;
+}
+
+/**
+ * True only once the call has succeeded. Titles may say "Deleted x" then and
+ * not before: a call that waits for approval, runs, was refused or failed has
+ * not done what it names (T-44).
+ */
+export function isToolCallDone(call: ToolCallProgress): boolean {
+  return (
+    (call.hasResult || call.status === "completed") &&
+    !call.hasError &&
+    !call.isPartial &&
+    !call.isWaitingForConfirmation &&
+    !call.isParkedBackground
+  );
+}

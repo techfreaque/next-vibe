@@ -86,8 +86,8 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
-    title: "Abilità moderata",
-    titleShort: "Abilità moderata",
+    title: "Modera skill",
+    titleShort: "Modera skill",
     description: "Nascondere un'abilità segnalata o chiarirne i rapporti",
     fields: {
       id: {

@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     description:
       "Datei anlegen oder überschreiben. Pfad und Inhalt angeben - fertig.",
     dynamicTitle: "Gespeichert: {{path}}",
+    plannedTitle: "{{path}} speichern",
     status: {
       loading: "Schreiben...",
       done: "Gespeichert",

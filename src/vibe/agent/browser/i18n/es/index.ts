@@ -336,8 +336,8 @@ export const translations: typeof enTranslations = {
       browserAutomation: "Automatización del navegador",
       inputAutomation: "Automatización de entrada",
     },
-    title: "Formulario de llenado",
-    titleShort: "Formulario de llenado",
+    title: "Rellenar formulario",
+    titleShort: "Rellenar formulario",
     description:
       "Llene varios campos de forma a la vez por UID array. Más eficiente que las llamadas individuales.",
 
@@ -2313,7 +2313,7 @@ export const translations: typeof enTranslations = {
     click: "Haga clic en Element",
     drag: "Arrastre Element",
     fill: "Fill Input Field",
-    fillForm: "Formulario de llenado",
+    fillForm: "Rellenar formulario",
     handleDialog: "Diagrama de manija",
     hover: "Hover Element",
     pressKey: "Clave de prensa",

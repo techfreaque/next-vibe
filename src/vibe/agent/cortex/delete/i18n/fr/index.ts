@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Supprimer le fichier",
     description: "Supprime un fichier ou un dossier. Définitivement.",
     dynamicTitle: "{{path}} supprimé",
+    plannedTitle: "Supprimer {{path}}",
     status: {
       loading: "Suppression...",
       done: "Supprimé",

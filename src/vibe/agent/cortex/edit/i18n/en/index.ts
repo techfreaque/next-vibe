@@ -5,6 +5,7 @@ export const translations = {
     description:
       "Edit part of an existing file. Always give its path. Send find and replace together for a text change, or startLine, endLine, and newContent together for a line range. Use cortex-write to create a file or replace the whole file.",
     dynamicTitle: "Edited {{path}}",
+    plannedTitle: "Edit {{path}}",
     status: {
       loading: "Editing...",
       done: "Edited",

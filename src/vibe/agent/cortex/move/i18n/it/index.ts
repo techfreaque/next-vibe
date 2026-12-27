@@ -2,10 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Muovetevi!",
+    title: "Sposta",
     titleShort: "Spostare il file",
     description: "Spostare o rinominare un file o una cartella.",
     dynamicTitle: "{{from}} → {{to}}",
+    plannedTitle: "Sposta {{from}} → {{to}}",
     status: {
       loading: "Muoversi...",
       done: "Spostato",
@@ -24,7 +25,7 @@ export const translations: typeof enTranslations = {
       },
     },
     submitButton: {
-      label: "Muovetevi!",
+      label: "Sposta",
       loadingText: "Muoversi...",
     },
     response: {

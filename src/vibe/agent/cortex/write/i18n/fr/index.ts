@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
     description:
       "Enregistre un fichier. Donnez un chemin et un contenu, c'est tout.",
     dynamicTitle: "Enregistré : {{path}}",
+    plannedTitle: "Enregistrer {{path}}",
     status: {
       loading: "Écriture...",
       done: "Enregistré",

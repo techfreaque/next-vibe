@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
     ar: "A.",
   },
   post: {
-    title: "Fatturato",
-    titleShort: "Fatturato",
+    title: "Annulla fattura",
+    titleShort: "Annulla fattura",
     description:
       "Cancellare una bozza o una fattura aperta. Le fatture pagate non possono essere annullate. Se esiste una voce del diario, è invertita.",
     form: {

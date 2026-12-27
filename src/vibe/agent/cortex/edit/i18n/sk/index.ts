@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
     description:
       "Uprav časť existujúceho súboru. Vždy zadaj path. Pri výmene textu zadaj find a replace spolu. Ak nahrádzaš rozsah riadkov, zadaj startLine, endLine a newContent. Na vytvorenie alebo úplné prepísanie súboru použi cortex-write.",
     dynamicTitle: "Upravené: {{path}}",
+    plannedTitle: "Upraviť {{path}}",
     status: {
       loading: "Upravuje sa…",
       done: "Upravené",

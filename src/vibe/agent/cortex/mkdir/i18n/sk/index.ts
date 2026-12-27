@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nový priečinok",
     description: "Vytvorí priečinok.",
     dynamicTitle: "Vytvorené: {{path}}",
+    plannedTitle: "Vytvoriť {{path}}",
     status: {
       loading: "Vytvára sa…",
       done: "Vytvorené",

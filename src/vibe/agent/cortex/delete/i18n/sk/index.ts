@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
     description:
       "Natrvalo odstráni súbor alebo priečinok. Odstránenie sa nedá vrátiť.",
     dynamicTitle: "Odstránené: {{path}}",
+    plannedTitle: "Odstrániť {{path}}",
     status: {
       loading: "Odstraňuje sa…",
       done: "Odstránené",

@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "फ़ाइल मूव करें",
     description: "फ़ाइल या फ़ोल्डर को मूव या रीनेम करें।",
     dynamicTitle: "{{from}} → {{to}}",
+    plannedTitle: "मूव करें: {{from}} → {{to}}",
     status: {
       loading: "मूव हो रहा है...",
       done: "मूव हो गया",

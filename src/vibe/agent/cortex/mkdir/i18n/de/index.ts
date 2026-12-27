@@ -14,6 +14,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Neuer Ordner",
     description: "Ordner anlegen.",
     dynamicTitle: "Erstellt: {{path}}",
+    plannedTitle: "{{path}} erstellen",
     status: {
       loading: "Erstellen...",
       done: "Erstellt",

@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Datei löschen",
     description: "Datei oder Ordner entfernen. Unwiderruflich.",
     dynamicTitle: "Gelöscht: {{path}}",
+    plannedTitle: "{{path}} löschen",
     status: {
       loading: "Löschen...",
       done: "Gelöscht",

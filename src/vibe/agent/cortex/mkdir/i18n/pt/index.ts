@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Nova pasta",
     description: "Crie uma pasta.",
     dynamicTitle: "Pasta criada em {{path}}",
+    plannedTitle: "Criar {{path}}",
     status: {
       loading: "Criando...",
       done: "Pasta criada",

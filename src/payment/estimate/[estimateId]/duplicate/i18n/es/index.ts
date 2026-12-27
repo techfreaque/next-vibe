@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   category: "Estimación",
   tags: { payment: "pago", estimate: "Estimaciones" },
   post: {
-    title: "Estimación duplicada",
-    titleShort: "Estimación duplicada",
+    title: "Duplicar presupuesto",
+    titleShort: "Duplicar presupuesto",
     description: "Cierre esta estimación a un nuevo proyecto",
     form: {
       title: "Estimación duplicada",
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     total: "Total",
     created: "Borrador {{number}} creado con las mismas líneas.",
     back: "Atrás",
-    submit: "Estimación duplicada",
+    submit: "Duplicar presupuesto",
     viewDuplicate: "Ver Duplicar",
     duplicateNote:
       "Se creará un nuevo proyecto de estimación con las mismas líneas y detalles.",

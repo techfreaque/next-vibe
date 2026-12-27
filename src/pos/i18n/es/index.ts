@@ -467,8 +467,8 @@ export const translations: typeof enTranslations = {
         "No se pudo contabilizar el descuadre de caja. Revisa el periodo contable abierto, la cuenta de caja del cajón y una cuenta de gastos y otra de ingresos para descuadres.",
       mixedCash:
         "Concilia los cobros en efectivo en otras divisas antes de cerrar la caja.",
-      title: "Período de sesiones cerrado",
-      titleShort: "Período de sesiones cerrado",
+      title: "Cerrar caja",
+      titleShort: "Cerrar caja",
       description:
         "Cierre una sesión de cajeros y registre el carro de cierre.",
       widget: {
@@ -547,8 +547,8 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Período de sesiones cerrado",
-        description: "Período de sesiones cerrado con éxito",
+        title: "Caja cerrada",
+        description: "La caja se ha cerrado",
       },
       response: {
         cashDifferenceEntry: "Asiento del descuadre de caja",
@@ -694,7 +694,7 @@ export const translations: typeof enTranslations = {
           description: "No hay acceso a este período de sesiones",
         },
         conflict: {
-          title: "Período de sesiones cerrado",
+          title: "Caja cerrada",
           description: "No se pueden crear órdenes en una sesión cerrada",
         },
         server: {
@@ -911,8 +911,8 @@ export const translations: typeof enTranslations = {
   // Order complete
   orderComplete: {
     post: {
-      title: "Pedido completo",
-      titleShort: "Pedido completo",
+      title: "Completar pedido",
+      titleShort: "Completar pedido",
       description:
         "Completa un pedido. Valida el pago completo y la entrada de diario de publicaciones.",
       widget: {
@@ -1047,7 +1047,7 @@ export const translations: typeof enTranslations = {
         refund: "Reembolsar",
         addItem: "Añádase el tema",
         addPayment: "Agregar pago",
-        complete: "Pedido completo",
+        complete: "Completar pedido",
         void: "Orden de voto",
         back: "Atrás",
         outstanding: "Destacados",

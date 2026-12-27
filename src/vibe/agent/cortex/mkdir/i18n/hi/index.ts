@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
     titleShort: "नया फ़ोल्डर",
     description: "फ़ोल्डर बनाएँ।",
     dynamicTitle: "{{path}} बनाया गया",
+    plannedTitle: "{{path}} बनाएँ",
     status: {
       loading: "बन रहा है...",
       done: "बन गया",

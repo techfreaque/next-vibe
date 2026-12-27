@@ -90,7 +90,7 @@ import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-place
 import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
-import { unwrapDirectToolResult } from "./tool-call-result";
+import { isToolCallDone, unwrapDirectToolResult } from "./tool-call-result";
 import { toolNeedsUncensoredConsent } from "./tool-consent";
 import { getDefinitionOpenState } from "./tool-open-state";
 
@@ -859,7 +859,17 @@ export function ToolCallRenderer({
     { isExecuteTool, isAwaitTaskOuter },
   );
 
+  const isDone = isToolCallDone({
+    isPartial,
+    hasResult,
+    hasError,
+    isWaitingForConfirmation,
+    isParkedBackground,
+    status: toolCall.status ?? undefined,
+  });
+
   const innerDisplayData = {
+    done: isDone,
     request: innerToolRequest ?? undefined,
     response: innerToolResponse ?? undefined,
   };
@@ -902,6 +912,7 @@ export function ToolCallRenderer({
       : toolCall.toolName;
 
     const displayData = {
+      done: isDone,
       request:
         toolCall.args && typeof toolCall.args === "object"
           ? toolCall.args
@@ -926,7 +937,11 @@ export function ToolCallRenderer({
     };
   };
 
-  const { displayName, icon } = resolveDisplay();
+  const { displayName: actionName, icon } = resolveDisplay();
+  // Refused: the action never ran, whatever tool it was.
+  const displayName = isDeniedByUser
+    ? t("widgets.toolCall.deniedTitle", { title: actionName })
+    : actionName;
 
   const dynamicCost =
     innerToolDefinition?.dynamicCredits?.(innerDisplayData) ??

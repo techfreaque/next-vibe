@@ -191,7 +191,7 @@ export const translations: typeof enTranslations = {
   },
   journalEntryGet: {
     title: "Ottenere l'ingresso di giornale",
-    titleShort: "Entrata del giornale",
+    titleShort: "Registra scrittura contabile",
     description:
       "Recuperare un singolo articolo di giornale con tutte le sue linee.",
     entryId: {
@@ -415,7 +415,7 @@ export const translations: typeof enTranslations = {
       backButton: "Torna a Giornale",
       back: "Indietro",
     },
-    title: "Entrata del giornale",
+    title: "Registra scrittura contabile",
     titleShort: "Posta di ingresso",
     description:
       "Modificare un ingresso DRAFT allo stato POSTED. Non può essere annullato. utilizzare Reverse invece.",

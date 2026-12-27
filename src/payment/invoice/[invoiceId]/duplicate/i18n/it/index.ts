@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
     ar: "A.",
   },
   post: {
-    title: "Fattura duplicata",
-    titleShort: "Fattura duplicata",
+    title: "Duplica fattura",
+    titleShort: "Duplica fattura",
     description:
       "Sostituire una fattura esistente in un nuovo DRAFT. Copie tutti gli articoli di linea, cliente, azienda e valuta. Ottiene un nuovo numero di fattura e la data di oggi.",
     form: {
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     duplicateNote:
       "Viene creata una nuova bozza con lo stesso cliente, valuta e righe. Riceve il numero quando la emetti.",
     back: "Indietro",
-    submit: "Fattura duplicata",
+    submit: "Duplica fattura",
     duplicated: "Fattura duplicata",
     invoiceNumber: "Fatturato",
     viewDuplicate: "Visualizza Duplicato",

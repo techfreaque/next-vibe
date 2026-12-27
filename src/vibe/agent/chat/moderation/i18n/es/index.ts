@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
-    title: "Contenido moderado",
+    title: "Moderar contenido",
     titleShort: "Moderado",
     description:
       "Desestimar los informes y restaurar un hilo, eliminarlo o retirarlo y prohibir a su autor",

@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Przenieś plik",
     description: "Przenieś lub zmień nazwę pliku albo folderu.",
     dynamicTitle: "{{from}} → {{to}}",
+    plannedTitle: "Przenieś {{from}} → {{to}}",
     status: {
       loading: "Przenoszenie...",
       done: "Przeniesiono",

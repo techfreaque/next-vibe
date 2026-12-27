@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "फ़ाइल लिखें",
     description: "फ़ाइल सेव करें। पाथ और कंटेंट दें, बस।",
     dynamicTitle: "सेव हुआ: {{path}}",
+    plannedTitle: "{{path}} सेव करें",
     status: {
       loading: "लिख रहे हैं...",
       done: "सेव हो गया",

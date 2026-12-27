@@ -13,6 +13,7 @@ export const translations = {
     titleShort: "New Folder",
     description: "Create a folder.",
     dynamicTitle: "Created {{path}}",
+    plannedTitle: "Create {{path}}",
     status: {
       loading: "Creating...",
       done: "Created",

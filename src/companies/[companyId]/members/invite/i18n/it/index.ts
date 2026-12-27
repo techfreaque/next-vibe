@@ -21,8 +21,8 @@ export const translations: typeof enTranslations = {
     invite: "Invito",
   },
   post: {
-    title: "Invitare gli Stati membri",
-    titleShort: "Invitare gli Stati membri",
+    title: "Invita un membro",
+    titleShort: "Invita un membro",
     description: "Invita un utente registrato alla società via email",
     companyId: {
       label: "Società ID",

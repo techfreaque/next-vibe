@@ -93,6 +93,7 @@ export const translations: typeof enTranslations = {
       min: "Min",
     },
     toolCall: {
+      deniedTitle: "Rien n'a changé : {{title}}",
       creditsUsed_one: "{{count}} crédit utilisé",
       creditsUsed_other: "{{count}} crédits utilisés",
       actions: {

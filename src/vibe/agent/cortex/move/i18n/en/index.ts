@@ -4,6 +4,7 @@ export const translations = {
     titleShort: "Move File",
     description: "Move or rename a file or folder.",
     dynamicTitle: "{{from}} → {{to}}",
+    plannedTitle: "Move {{from}} → {{to}}",
     status: {
       loading: "Moving...",
       done: "Moved",

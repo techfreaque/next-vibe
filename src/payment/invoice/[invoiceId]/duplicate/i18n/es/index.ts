@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
     ar: "ar",
   },
   post: {
-    title: "Invocación duplicada",
-    titleShort: "Invocación duplicada",
+    title: "Duplicar factura",
+    titleShort: "Duplicar factura",
     description:
       "Cerrar una factura existente en un nuevo DRAFT. Copia todos los artículos de línea, cliente, empresa y moneda. Consigue un nuevo número de factura y la fecha de hoy.",
     form: {
@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     duplicateNote:
       "Se crea un borrador nuevo con el mismo cliente, moneda y líneas. Recibe su número al emitirlo.",
     back: "Atrás",
-    submit: "Invocación duplicada",
+    submit: "Duplicar factura",
     duplicated: "Factura duplicada",
     invoiceNumber: "Invocación",
     viewDuplicate: "Ver Duplicar",

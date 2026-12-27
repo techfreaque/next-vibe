@@ -7,6 +7,7 @@ export const translations: typeof enTranslations = {
     description:
       "मौजूदा फ़ाइल का एक हिस्सा बदलें। हमेशा path दें। टेक्स्ट बदलने के लिए find और replace साथ दें। कुछ लाइनें बदलने के लिए startLine, endLine और newContent साथ दें। नई फ़ाइल बनाने या पूरी फ़ाइल बदलने के लिए cortex-write इस्तेमाल करें।",
     dynamicTitle: "{{path}} एडिट किया गया",
+    plannedTitle: "{{path}} एडिट करें",
     status: {
       loading: "एडिट हो रहा है...",
       done: "एडिट हो गया",

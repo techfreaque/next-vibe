@@ -289,8 +289,13 @@ export interface ApiEndpoint<
    * Optional function that returns a context-specific display title based on request/response data.
    * Called on every render - as state transitions (loading → complete), the title updates reactively.
    * Return undefined to fall back to the static translated `title`.
+   *
+   * `done` is true only after the call succeeded. A title that says something
+   * was changed ("Deleted x") may only be returned then; before that, and after
+   * a refusal or an error, the title names the action ("Delete x").
    */
   readonly dynamicTitle?: (data: {
+    done: boolean;
     request?: Partial<InferRequestInput<TFields>>;
     response?: Partial<InferResponseInput<TFields>>;
   }) =>

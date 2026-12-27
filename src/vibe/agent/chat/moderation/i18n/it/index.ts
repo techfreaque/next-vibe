@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     },
   },
   patch: {
-    title: "Contenuto moderato",
+    title: "Modera contenuto",
     titleShort: "Moderatore",
     description:
       "respingere i rapporti e ripristinare un thread, rimuoverlo o rimuoverlo e vietare il suo autore",

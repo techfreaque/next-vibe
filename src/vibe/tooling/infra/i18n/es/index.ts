@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
   cluster: {
     init: {
       post: {
-        title: "Grupo inicializado",
+        title: "Inicializar clúster",
         titleShort: "Init Cluster",
         description:
           "Suministro de k3s en servidores SSH etiquetados. Instala k3s, bases de datos, Redis, MinIO e ingress.",

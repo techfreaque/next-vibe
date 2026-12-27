@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Usuń plik",
     description: "Usuń plik lub folder. Bez odwrotu.",
     dynamicTitle: "Usunięto: {{path}}",
+    plannedTitle: "Usuń {{path}}",
     status: {
       loading: "Usuwanie...",
       done: "Usunięto",

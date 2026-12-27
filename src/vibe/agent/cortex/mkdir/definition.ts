@@ -39,10 +39,12 @@ const { POST } = createEndpoint({
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,
   icon: "folder-plus",
-  dynamicTitle: ({ request }) => {
+  dynamicTitle: ({ request, done }) => {
     if (request?.path) {
       return {
-        message: "post.dynamicTitle" as const,
+        message: done
+          ? ("post.dynamicTitle" as const)
+          : ("post.plannedTitle" as const),
         messageParams: { path: request.path },
       };
     }

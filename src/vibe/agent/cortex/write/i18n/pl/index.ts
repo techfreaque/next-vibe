@@ -5,6 +5,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Zapisz plik",
     description: "Zapisz plik. Podaj ścieżkę i treść - gotowe.",
     dynamicTitle: "Zapisano: {{path}}",
+    plannedTitle: "Zapisz {{path}}",
     status: {
       loading: "Zapisywanie...",
       done: "Zapisano",

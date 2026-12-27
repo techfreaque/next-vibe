@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Zapísať súbor",
     description: "Uloží súbor na zadanú cestu a zapíše jeho obsah.",
     dynamicTitle: "Uložené: {{path}}",
+    plannedTitle: "Uložiť {{path}}",
     status: {
       loading: "Zapisuje sa…",
       done: "Uložené",

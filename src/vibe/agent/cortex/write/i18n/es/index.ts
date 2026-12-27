@@ -6,6 +6,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Escriba el archivo",
     description: "Guarda un archivo. Dale un camino y contenido - hecho.",
     dynamicTitle: "Guardado: {{path}}",
+    plannedTitle: "Guardar {{path}}",
     status: {
       loading: "Escribir...",
       done: "Guardado",
