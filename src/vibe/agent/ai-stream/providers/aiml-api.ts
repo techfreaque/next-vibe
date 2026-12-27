@@ -359,6 +359,33 @@ export function createAimlApi(
     ) {
       await aimlapiGuard.recordPolicyRefusal(safetyIdentifier, model);
     }
+    const kind = aimlApiUnavailableKind(response.status);
+    if (kind !== "insufficient-balance" && recordAbsorbedCharge) {
+      // The rejected request (re-sent by the SDK on 5xx, or failed over)
+      // charged no wallet. AI/ML API bills reported usage
+      // (meta.usage.usd_spent): its receipt when the error body carries one,
+      // else 0 by that price rule (a rejection reports no usage). The row is
+      // kept either way so the absorbed count shows the request.
+      const errorJson = parseJsonValue(upstreamError.body);
+      const reportedUsd =
+        errorJson === undefined ? null : readAimlApiCostUsd(errorJson);
+      const requestId = response.headers.get("x-request-id");
+      void recordAbsorbedCharge({
+        apiProvider: ApiProvider.AIMLAPI,
+        modelId: catalogModelId ?? model ?? AIML_API_LABEL,
+        providerModel: model ?? AIML_API_LABEL,
+        providerJobId:
+          requestId && /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
+            ? requestId
+            : null,
+        httpStatus: response.status,
+        costUsd: reportedUsd ?? 0,
+        startedAt,
+        costSource:
+          reportedUsd === null ? "catalog-price" : "provider-reported",
+        keepZeroCost: true,
+      });
+    }
     const familyRestriction =
       model === null
         ? null
@@ -431,33 +458,6 @@ export function createAimlApi(
       }),
       ...(firstOccurrence ? { errorShape: shape } : {}),
     });
-    const kind = aimlApiUnavailableKind(response.status);
-    if (kind !== "insufficient-balance" && recordAbsorbedCharge) {
-      // The rejected request (re-sent by the SDK on 5xx, or failed over)
-      // charged no wallet. AI/ML API bills reported usage
-      // (meta.usage.usd_spent): its receipt when the error body carries one,
-      // else 0 by that price rule (a rejection reports no usage). The row is
-      // kept either way so the absorbed count shows the request.
-      const errorJson = parseJsonValue(upstreamError.body);
-      const reportedUsd =
-        errorJson === undefined ? null : readAimlApiCostUsd(errorJson);
-      const requestId = response.headers.get("x-request-id");
-      void recordAbsorbedCharge({
-        apiProvider: ApiProvider.AIMLAPI,
-        modelId: catalogModelId ?? model ?? AIML_API_LABEL,
-        providerModel: model ?? AIML_API_LABEL,
-        providerJobId:
-          requestId && /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
-            ? requestId
-            : null,
-        httpStatus: response.status,
-        costUsd: reportedUsd ?? 0,
-        startedAt,
-        costSource:
-          reportedUsd === null ? "catalog-price" : "provider-reported",
-        keepZeroCost: true,
-      });
-    }
     if (kind === "insufficient-balance") {
       // Our wallet cannot cover requests: every AI/ML API route is skipped
       // until the re-probe (auto top-up refills it).

@@ -543,6 +543,7 @@ describe("AI/ML API unavailability by status", () => {
   it("a 403 err_trust_provider_closed holds the refused model and replays without hitting upstream again", async () => {
     clearRouteStalls();
     const reporter = createEndpointLogger(false, defaultLocale);
+    const absorbed = mock(() => Promise.resolve());
     const errorSpy = spyOn(reporter, "error").mockImplementation(
       () => undefined,
     );
@@ -563,13 +564,18 @@ describe("AI/ML API unavailability by status", () => {
         new Response(body, {
           status: 403,
           statusText: "Forbidden",
-          headers: { "content-type": "application/problem+json" },
+          headers: {
+            "content-type": "application/problem+json",
+            "x-request-id": "aiml-restricted",
+          },
         }),
       ),
     );
     const provider = createAimlApi(
       reporter,
       Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+      absorbed,
+      ChatModelId.GPT_6_1_TERRA,
     );
     await expect(
       generateText({
@@ -618,6 +624,19 @@ describe("AI/ML API unavailability by status", () => {
     ).rejects.toMatchObject({ statusCode: 403 });
     expect(fetchFixture).toHaveBeenCalledTimes(1);
     expect(errorSpy).toHaveBeenCalledTimes(1);
+    expect(absorbed).toHaveBeenCalledTimes(1);
+    expect(absorbed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apiProvider: ApiProvider.AIMLAPI,
+        modelId: ChatModelId.GPT_6_1_TERRA,
+        providerModel: "openai/gpt-6.1-terra",
+        providerJobId: "aiml-restricted",
+        httpStatus: 403,
+        costUsd: 0,
+        costSource: "catalog-price",
+        keepZeroCost: true,
+      }),
+    );
     clearRouteStalls();
   });
 
