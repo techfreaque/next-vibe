@@ -758461,7 +758461,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Úplná adresa URL, ktorá sa začína na http:// alebo https://. Odkaz na súbor z tohto chatu sa začína na /api/: skopíruj ho presne tak a nepridávaj doménu. Súkromné a lokálne adresy (napr. localhost alebo IP v sieti LAN) nie sú dostupné.",
+          "description": "Úplná adresa URL, ktorá sa začína na http:// alebo https://. Odkaz na súbor z tohto chatu sa začína na /api/: skopíruj ho presne tak a nepridávaj doménu. Súkromné a lokálne adresy (napr. localhost alebo IP v sieti LAN) nie sú dostupné. Ak chcete v tejto aplikácii vykonať akciu, vyhľadajte príslušný nástroj pomocou tool-help.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

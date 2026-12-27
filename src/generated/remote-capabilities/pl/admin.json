@@ -758502,7 +758502,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Pełny adres URL zaczynający się od http:// lub https://. Link do pliku z tego czatu zaczyna się od /api/: skopiuj go dokładnie tak i nie dopisuj domeny. Adresy prywatne i lokalne (np. localhost albo IP w sieci LAN) są niedostępne.",
+          "description": "Pełny adres URL zaczynający się od http:// lub https://. Link do pliku z tego czatu zaczyna się od /api/: skopiuj go dokładnie tak i nie dopisuj domeny. Adresy prywatne i lokalne (np. localhost albo IP w sieci LAN) są niedostępne. Aby wykonać czynność w tej aplikacji, znajdź odpowiednie narzędzie za pomocą tool-help.",
           "placeholder": "https://przyklad.pl",
           "columns": 12,
           "schema": {

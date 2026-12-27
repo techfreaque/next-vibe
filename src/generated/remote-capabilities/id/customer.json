@@ -390030,7 +390030,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "URL lengkap yang diawali http:// atau https://. Tautan file di chat ini diawali /api/: salin persis seperti yang tampil dan jangan tambahkan domain. Alamat privat dan lokal (seperti localhost atau IP LAN) tidak bisa diakses.",
+          "description": "URL lengkap yang diawali http:// atau https://. Tautan file di chat ini diawali /api/: salin persis seperti yang tampil dan jangan tambahkan domain. Alamat privat dan lokal (seperti localhost atau IP LAN) tidak bisa diakses. Untuk melakukan tindakan di aplikasi ini, cari alat yang sesuai dengan tool-help.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

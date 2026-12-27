@@ -44305,7 +44305,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "L'URL complète, qui commence par http:// ou https://. Le lien d'un fichier de ce chat commence par /api/ : copie-le tel quel, sans ajouter de domaine. Les adresses privées et locales (comme localhost ou une IP locale) ne sont pas accessibles.",
+          "description": "L'URL complète, qui commence par http:// ou https://. Le lien d'un fichier de ce chat commence par /api/ : copie-le tel quel, sans ajouter de domaine. Les adresses privées et locales (comme localhost ou une IP locale) ne sont pas accessibles. Pour effectuer une action dans cette application, cherchez l’outil adapté avec tool-help.",
           "placeholder": "https://example.com",
           "columns": 12,
           "schema": {

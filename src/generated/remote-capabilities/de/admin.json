@@ -758479,7 +758479,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL",
-          "description": "Die vollständige URL, beginnend mit http:// oder https://. Der Link einer Datei aus diesem Chat beginnt mit /api/: übernimm ihn genau so und setze keine Domain davor. Private und lokale Adressen (etwa localhost oder LAN-IPs) sind nicht erreichbar.",
+          "description": "Die vollständige URL, beginnend mit http:// oder https://. Der Link einer Datei aus diesem Chat beginnt mit /api/: übernimm ihn genau so und setze keine Domain davor. Private und lokale Adressen (etwa localhost oder LAN-IPs) sind nicht erreichbar. Wenn du eine Aktion in dieser App ausführen möchtest, suche das passende Werkzeug mit tool-help.",
           "placeholder": "https://beispiel.de",
           "columns": 12,
           "schema": {
