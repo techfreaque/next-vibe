@@ -1,6 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Controlla saldi e soglie in Finanze.",
+    evidence: "Dati diagnostici",
+    balance: "Saldo",
+    threshold: "Soglia",
+    elapsed: "Ore trascorse",
+    runway: "Ore residue stimate",
+    spend: "Spesa",
+    cost: "Costo del fornitore",
+    charged: "Incassato dai clienti",
+    billed: "Crediti addebitati",
+    count: "Checkout non pagati",
+    rate: "Tasso",
+    average: "Media giornaliera recente",
+    disputes: "Contestazioni",
+    refunds: "Rimborsi",
+    cancellations: "Disdette",
+    cap: "Limite di spesa",
+    margin: "Margine netto",
+    marginSubject:
+      "{{count}} voci sotto il margine netto obiettivo del {{target}}",
+    window: "Periodo (UTC)",
+    provider: "Fornitore",
+    model: "Modello",
+    absorbed: "Costo assorbito",
+    verify:
+      "Prima di cambiare i prezzi, controlla rimborsi, ricariche ed errori addebitati dal fornitore.",
+    reconciliation: "Riconciliazione del saldo",
+    atCost: "Addebitato al costo",
+    ledger: "Costo contabilizzato",
+    wallet: "Addebiti sul saldo",
+    unexplained: "Differenza senza spiegazione",
+    attempts: "Tentativi",
+    unavailable: "Impossibile leggere il saldo del fornitore.",
+    exhausted:
+      "Il fornitore rifiuta le richieste perché la sua quota è esaurita.",
+    topUp:
+      "Controlla il saldo e il limite della chiave API. Se serve, ricarica il saldo o alza il limite.",
+  },
   dailyDigest: {
     unverified: "Ricavi del mese non confermati (in attesa di {{sources}}).",
     net: "Ricavi netti del mese: {{amount}}",

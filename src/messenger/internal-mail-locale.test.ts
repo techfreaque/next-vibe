@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { parseSync, traverse, types } from "@babel/core";
 import { render } from "@react-email/render";
+import { CountryLanguageValues, defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { cliEnv, cliEnvSchema } from "next-vibe/platforms/cli/env";
@@ -80,28 +81,45 @@ describe("internal mail locale", () => {
   });
 });
 
-/** Template recipients that resolve to an operator inbox by construction. */
+/** Recipients that resolve to an operator inbox by construction. */
 const internalRecipient =
-  /\b(?:conversionMailRecipients|CONTACT_NOTIFICATION_RECIPIENTS|VIBE_ADMIN_USER_EMAIL|THEA_MAIL_REPORT_TO|getSupportEmail)\b|["'](?:hi|thea)@unbottled\.ai["']/;
+  /\b(?:conversionMailRecipients|CONTACT_NOTIFICATION_RECIPIENTS|VIBE_ADMIN_USER_EMAIL|THEA_MAIL_REPORT_TO|getSupportEmail|API_UNLOCK_(?:PERSON_)?REVIEW_RECIPIENT|CREDIT_GRANT_ALERT_RECIPIENTS|CANCELLATION_ALERT_RECIPIENTS)\b|["'](?:hi|thea)@unbottled\.ai["']/;
 
 test("templates with an operator recipient use the shared locale selector", () => {
   const violations: string[] = [];
-  for (const file of new Bun.Glob("src/**/{email,emails}.tsx").scanSync()) {
+  for (const file of new Bun.Glob("src/**/*.{ts,tsx}").scanSync()) {
+    if (file.startsWith("src/generated/") || /\.test\.tsx?$/.test(file)) {
+      continue;
+    }
     const source = readFileSync(file, "utf8");
     // Parse only candidates. Other templates can still mail customers who
     // happen to have an operator address on their personal account.
-    if (!internalRecipient.test(source)) {
+    if (!source.includes("EmailTemplateDefinition") || !internalRecipient.test(source)) {
       continue;
     }
     const ast = parseSync(source, {
       filename: file,
       configFile: false,
       babelrc: false,
-      parserOpts: { plugins: ["typescript", "jsx"] },
+      parserOpts: { plugins: file.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"] },
     });
     if (!ast) {
       continue;
     }
+    const selectorCalls: number[] = [];
+    traverse(ast, {
+      CallExpression(path) {
+        const { callee, start } = path.node;
+        if (!types.isIdentifier(callee, { name: "getInternalMailLocale" }) || start == null) {
+          return;
+        }
+        const declaration = path.scope.getBinding(callee.name)?.path.parentPath;
+        if (declaration?.isImportDeclaration() &&
+            declaration.node.source.value.endsWith("/internal-mail-locale")) {
+          selectorCalls.push(start);
+        }
+      },
+    });
     traverse(ast, {
       ObjectProperty(path) {
         const { key, value } = path.node;
@@ -111,23 +129,62 @@ test("templates with an operator recipient use the shared locale selector", () =
         const recipient = types.isIdentifier(value)
           ? (path.scope.getBinding(value.name)?.path.node ?? value)
           : value;
-        const expression = source.slice(
-          recipient.start ?? 0,
-          recipient.end ?? 0,
-        );
+        const expression = source.slice(recipient.start ?? 0, recipient.end ?? 0);
         const render = path.getFunctionParent();
         if (!render || !internalRecipient.test(expression)) {
           return;
         }
-        const implementation = source.slice(
-          render.node.start ?? 0,
-          render.node.end ?? 0,
-        );
-        if (!/\bgetInternalMailLocale\s*\(/.test(implementation)) {
+        // A registered render owns locale selection. A transport helper can
+        // take a locale already selected by its caller in the same file.
+        const ownsRendering = /\/(?:email|emails)\.tsx$/.test(file) ||
+          (render.isObjectMethod() && types.isIdentifier(render.node.key, { name: "render" }));
+        const usesSelector = ownsRendering
+          ? selectorCalls.some((start) => start >= (render.node.start ?? 0) && start < (render.node.end ?? 0))
+          : selectorCalls.length > 0;
+        if (!usesSelector) {
           violations.push(`${file}:${path.node.loc?.start.line}`);
         }
       },
     });
   }
   expect(violations).toEqual([]);
+});
+
+test("standalone operator senders select the shared locale before delivery", () => {
+  const senders = [
+    "api-keys/unlock/review-mail.ts",
+    "credits/admin-add/grant-audit.ts",
+    "credits/public-cap/alert/repository.ts",
+    "finance/margin-guard/repository.ts",
+    "finance/repository.ts",
+    "payment/repository.ts",
+    "payment/risk/facts.ts",
+    "payment/risk/issuer-flag.ts",
+    "payment/risk/review-alert.ts",
+    "subscription/cancellation.ts",
+    "subscription/duplicate-membership.ts",
+  ];
+  for (const sender of senders) {
+    expect(readFileSync(`src/${sender}`, "utf8")).toMatch(
+      /\bgetInternalMailLocale\s*\(/,
+    );
+  }
+});
+
+test("host mail accepts exactly the same locales and default as the app", () => {
+  const { stdout, exitCode } = Bun.spawnSync([
+    "python3",
+    "-B",
+    "-c",
+    [
+      "import json, os, runpy",
+      "mail = runpy.run_path('ha/failover/ha-mail.py')",
+      "os.environ.pop('VIBE_CLI_LOCALE', None)",
+      "print(json.dumps([mail['get_internal_mail_locale']({}), sorted(f'{lang}-{country}' for lang in mail['LANGUAGES'] for country in mail['COUNTRIES'])], separators=(',', ':')))",
+    ].join("\n"),
+  ]);
+  expect(exitCode).toBe(0);
+  expect(stdout.toString().trim()).toBe(
+    JSON.stringify([defaultLocale, Object.values(CountryLanguageValues).toSorted()]),
+  );
 });

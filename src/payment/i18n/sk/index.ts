@@ -1,6 +1,56 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Druhé členstvo Whop na rovnakom účte ({{amount}})",
+    checkoutTwice: "Rovnaká objednávka Whop bola uhradená dvakrát ({{amount}})",
+    sameCheckout:
+      "Opätovná úhrada rovnakej objednávky Whop vytvorila druhé členstvo.",
+    activePlan: "Na účte s aktívnym plánom bolo uhradené druhé členstvo Whop.",
+    untrackedRenewal:
+      "Whop znova zaúčtoval platbu za členstvo, ktoré aktuálny plán neeviduje.",
+    packIntro:
+      "Whop dostal dve platby za rovnakú objednávku. Za druhú platbu sa pripísali samostatné kredity.",
+    account: "Účet",
+    primary: "Aktuálne členstvo",
+    extra: "Ďalšie členstvo",
+    payment: "Platba",
+    checkout: "Objednávka",
+    credits: "Kredity za ďalšie členstvo",
+    renewal: "Automatické obnovenie",
+    untracked: "Rozhodni vo Whop",
+    stopped: "Vypnuté ku koncu obdobia",
+    stopFailed: "Vypnutie zlyhalo. Zruš ho vo Whop.",
+    failed: "Neúspešné objednávky za {{hours}} hod.",
+    risk: "Pred ponechaním platby over, či niekto neskúšal platobné karty.",
+    action:
+      "Vo Whop rozhodni, či ďalšiu platbu ponecháš alebo vrátiš. Po potvrdení vrátenia sa príslušné kredity odoberú.",
+    first: "Prvá platba",
+    second: "Druhá platba",
+    unknown: "Neznáme",
+  },
+  reviewMail: {
+    account: "Účet",
+    dossier: "Prehľad účtu",
+    payment: "Platba",
+    risk: "Riziko",
+    signals: "Signály",
+    refund: "Vrátenie platby",
+    clearSubject: "O vrátení platby {{id}} treba rozhodnúť",
+    clearIntro:
+      "Pravidlo proti podvodom označilo túto zaúčtovanú platbu kartou na manuálnu kontrolu. Platba zatiaľ nebola vrátená.",
+    issuer: "Vydavateľ karty",
+    case: "Prípad v centre riešenia sporov",
+    flaggedSubject: "{{source}} označil {{id}}. Otvorené platby: {{count}}",
+    flaggedIntro: "{{source}} označil platbu {{id}} ({{reason}}).",
+    noReason: "Dôvod neuvedený",
+    started:
+      "Pri týchto platbách z rovnakého účtu sa začalo preventívne vrátenie. O každej potvrdenej platbe príde samostatný e-mail.",
+    failed:
+      "Preventívne vrátenie týchto platieb z rovnakého účtu sa nepodarilo začať. Vráť ich manuálne.",
+    pending: "Tieto platby čakajú na rozhodnutie o vrátení.",
+    manual: "Pri manuálnom vrátení spusti jeden príkaz pre každý účet:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions

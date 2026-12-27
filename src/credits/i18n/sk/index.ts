@@ -5,6 +5,31 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  grantMail: {
+    subject: "Pridelených {{amount}} pre {{target}} cez {{surface}}",
+    intro: "Správca pridelil kredity.",
+    action:
+      "Ak kredity nepridelil nikto z tímu, odober ich a rieš to ako bezpečnostný incident.",
+    target: "Príjemca",
+    amount: "Množstvo",
+    reason: "Dôvod",
+    pack: "Balík",
+    actor: "Pridelil",
+    roles: "Roly",
+    surface: "Zdroj",
+    instance: "Vzdialená inštancia",
+    account: "Vzdialený účet",
+    thread: "Konverzácia",
+    toolCall: "Volanie nástroja",
+    aiMessage: "Správa AI",
+    cron: "Naplánovaná úloha",
+    request: "ID požiadavky",
+    ip: "IP",
+    time: "Čas (UTC)",
+    unknown: "Neznámy účet",
+    lead: "Neprihlásený návštevník ({{id}})",
+    none: "Žiadne",
+  },
   burstOpsMail: {
     subject: "Signály bezplatných kreditov za {{minutes}} min: {{count}}",
     summary:

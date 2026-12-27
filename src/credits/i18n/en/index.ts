@@ -3,6 +3,31 @@
  */
 
 export const translations = {
+  grantMail: {
+    subject: "Credit grant to {{target}} via {{surface}}: {{amount}}",
+    intro: "An administrator granted credits.",
+    action:
+      "If nobody on the team issued this grant, revoke it and treat it as a security incident.",
+    target: "Recipient",
+    amount: "Amount",
+    reason: "Reason",
+    pack: "Pack",
+    actor: "Granted by",
+    roles: "Roles",
+    surface: "Source",
+    instance: "Remote instance",
+    account: "Remote account",
+    thread: "Thread",
+    toolCall: "Tool call",
+    aiMessage: "AI message",
+    cron: "Scheduled task",
+    request: "Request ID",
+    ip: "IP",
+    time: "Time (UTC)",
+    unknown: "Unknown account",
+    lead: "Signed-out visitor ({{id}})",
+    none: "None",
+  },
   burstOpsMail: {
     subject: "{{count}} free-credit signals in {{minutes}} min",
     summary:

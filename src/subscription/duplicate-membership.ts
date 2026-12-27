@@ -21,13 +21,20 @@
 import "server-only";
 
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+
 import { paymentTransactions } from "../payment/db";
 import { PaymentProvider, PaymentStatus } from "../payment/enum";
+import { scopedTranslation } from "../payment/i18n";
 import { minorToDecimal } from "../payment/money";
 import {
   CANCELLATION_ALERT_RECIPIENTS,
@@ -49,6 +56,21 @@ export type DuplicateMembershipReasonValue =
 export interface PaymentAnomalyAlert {
   subject: string;
   body: string;
+  locale: CountryLanguage;
+}
+
+export function formatAnomalyAmount(
+  amount: string,
+  currency: string | null,
+  locale: CountryLanguage,
+): string {
+  const intl = toIntlLocale(locale);
+  const number = Number(amount);
+  return currency && /^[a-z]{3}$/i.test(currency)
+    ? new Intl.NumberFormat(intl, { style: "currency", currency }).format(
+        number,
+      )
+    : new Intl.NumberFormat(intl).format(number);
 }
 
 /** Ops mail (production only, like churn alerts); always logged. */
@@ -73,12 +95,12 @@ export async function sendPaymentAnomalyAlert(
           text: alert.body,
           toEmail: to,
           toName: to,
-          locale: defaultLocale,
+          locale: alert.locale,
           campaignType: CampaignType.SYSTEM,
           skipRateLimitCheck: true,
         },
         logger,
-        defaultLocale,
+        alert.locale,
       );
       if (!result.success) {
         logger.error("Payment anomaly alert mail failed", {
@@ -96,7 +118,9 @@ export async function sendPaymentAnomalyAlert(
   }
 }
 
-/** Checkouts of this account that failed in the last 72 h (fraud signal). */
+const FAILED_CHECKOUT_WINDOW_HOURS = 72;
+
+/** Recent failed checkouts on this account, used as a fraud signal. */
 async function recentFailedCheckouts(userId: string): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
@@ -107,7 +131,7 @@ async function recentFailedCheckouts(userId: string): Promise<number> {
         eq(paymentTransactions.status, PaymentStatus.FAILED),
         gte(
           paymentTransactions.createdAt,
-          new Date(Date.now() - 72 * 60 * 60 * 1000),
+          new Date(Date.now() - FAILED_CHECKOUT_WINDOW_HOURS * 60 * 60 * 1000),
         ),
       ),
     );
@@ -157,44 +181,42 @@ export async function handleDuplicateWhopMembership(
         ? false
         : await stopDuplicateRenewal(input.duplicateSubscriptionId, logger);
     const failedCheckouts = await recentFailedCheckouts(input.userId);
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const intl = toIntlLocale(locale);
+    const number = new Intl.NumberFormat(intl);
     const amount =
-      input.amountMinor !== null
-        ? `${minorToDecimal(input.amountMinor)} ${(input.currency ?? "").toUpperCase()}`
-        : "unknown";
-    const headline =
-      input.reason === DuplicateMembershipReason.SAME_CHECKOUT
-        ? "One Whop checkout link was paid again and started a second membership."
-        : input.reason === DuplicateMembershipReason.ACTIVE_PLAN
-          ? "A second Whop membership was paid while the account already had a live plan."
-          : "A Whop membership that no plan row tracks was charged again.";
+      input.amountMinor === null
+        ? t("anomalyMail.unknown")
+        : formatAnomalyAmount(
+            minorToDecimal(input.amountMinor),
+            input.currency,
+            locale,
+          );
+    const renewal =
+      input.reason === DuplicateMembershipReason.UNTRACKED_RENEWAL
+        ? t("anomalyMail.untracked")
+        : t(renewalStopped ? "anomalyMail.stopped" : "anomalyMail.stopFailed");
     const body = [
-      headline,
+      t(`anomalyMail.${input.reason}`),
       "",
-      `User id:              ${input.userId}`,
-      `Plan row membership:  ${input.primarySubscriptionId ?? "-"}`,
-      `Extra membership:     ${input.duplicateSubscriptionId}`,
-      `Payment:              ${input.paymentId ?? "-"} (${amount})`,
-      `Checkout:             ${input.checkoutSessionId ?? "-"}`,
-      `Credits granted:      ${String(input.creditsGranted)} (money arrived, keyed by the extra membership)`,
-      `Renewal switched off: ${
-        input.reason === DuplicateMembershipReason.UNTRACKED_RENEWAL
-          ? "no (decide in Whop)"
-          : renewalStopped
-            ? "yes (cancel at period end)"
-            : "FAILED, cancel it in Whop"
-      }`,
-      `Failed checkouts 72h: ${String(failedCheckouts)}${
-        failedCheckouts >= 2
-          ? " (card testing risk: check before keeping the money)"
-          : ""
-      }`,
+      `${t("anomalyMail.account")}: ${input.userId}`,
+      `${t("anomalyMail.primary")}: ${input.primarySubscriptionId ?? "-"}`,
+      `${t("anomalyMail.extra")}: ${input.duplicateSubscriptionId}`,
+      `${t("anomalyMail.payment")}: ${input.paymentId ?? "-"} (${amount})`,
+      `${t("anomalyMail.checkout")}: ${input.checkoutSessionId ?? "-"}`,
+      `${t("anomalyMail.credits")}: ${number.format(input.creditsGranted)}`,
+      `${t("anomalyMail.renewal")}: ${renewal}`,
+      `${t("anomalyMail.failed", { hours: number.format(FAILED_CHECKOUT_WINDOW_HOURS) })}: ${number.format(failedCheckouts)}`,
+      ...(failedCheckouts >= 2 ? [t("anomalyMail.risk")] : []),
       "",
-      "Decide in Whop: refund the extra payment (the refund webhook revokes its credits) or keep it.",
+      t("anomalyMail.action"),
     ].join("\n");
     await sendPaymentAnomalyAlert(
       {
-        subject: `[unbottled payments] Second Whop membership for one account (${amount})`,
+        subject: `[unbottled payments] ${t("anomalyMail.member", { amount })}`,
         body,
+        locale,
       },
       logger,
     );

@@ -1,6 +1,58 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Segunda assinatura Whop na mesma conta ({{amount}})",
+    checkoutTwice: "Mesmo checkout da Whop pago duas vezes ({{amount}})",
+    sameCheckout:
+      "O mesmo checkout da Whop foi pago novamente e iniciou uma segunda assinatura.",
+    activePlan:
+      "Uma segunda assinatura Whop foi paga em uma conta que já tinha um plano ativo.",
+    untrackedRenewal:
+      "A Whop voltou a cobrar uma assinatura que não consta no plano atual.",
+    packIntro:
+      "A Whop recebeu dois pagamentos pelo mesmo checkout. O segundo gerou créditos próprios.",
+    account: "Conta",
+    primary: "Assinatura atual",
+    extra: "Assinatura adicional",
+    payment: "Pagamento",
+    checkout: "Checkout",
+    credits: "Créditos pela assinatura adicional",
+    renewal: "Renovação automática",
+    untracked: "Decida na Whop",
+    stopped: "Desativada ao fim do período",
+    stopFailed: "Falha ao desativar. Cancele na Whop.",
+    failed: "Checkouts com falha em {{hours}} h",
+    risk: "Antes de manter o pagamento, verifique se houve testes de cartões.",
+    action:
+      "Decida na Whop se mantém ou reembolsa o pagamento adicional. A confirmação do reembolso estorna os créditos correspondentes.",
+    first: "Primeiro pagamento",
+    second: "Segundo pagamento",
+    unknown: "Sem informação",
+  },
+  reviewMail: {
+    account: "Conta",
+    dossier: "Histórico da conta",
+    payment: "Pagamento",
+    risk: "Risco",
+    signals: "Sinais",
+    refund: "Reembolso",
+    clearSubject: "Pagamento {{id}} aguarda decisão de reembolso",
+    clearIntro:
+      "Uma regra antifraude sinalizou este pagamento com cartão já capturado para análise manual. Nenhum reembolso foi emitido.",
+    issuer: "Emissor do cartão",
+    case: "Caso na Central de Resolução",
+    flaggedSubject:
+      "{{source}} sinalizou {{id}}. Pagamentos abertos: {{count}}",
+    flaggedIntro: "{{source}} sinalizou o pagamento {{id}} ({{reason}}).",
+    noReason: "Motivo não informado",
+    started:
+      "Foi iniciado um reembolso preventivo para estes pagamentos da mesma conta. Cada confirmação será enviada por e-mail separadamente.",
+    failed:
+      "Não foi possível iniciar o reembolso preventivo destes pagamentos da mesma conta. Faça o reembolso manualmente.",
+    pending: "Estes pagamentos aguardam uma decisão de reembolso.",
+    manual: "Para reembolsar manualmente, execute um comando por conta:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions

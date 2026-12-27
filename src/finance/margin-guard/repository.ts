@@ -22,7 +22,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -37,6 +37,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { creditTransactions } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
@@ -52,6 +53,10 @@ import {
   ApiProvider,
   getProviderFundingFactor,
 } from "@/vibe/agent/models/models";
+import {
+  PAID_NET_CASH_PER_CREDIT_USD,
+  TARGET_NET_MARGIN,
+} from "@/vibe/agent/models/provider-margin";
 import { musicGenModelDefinitions } from "@/vibe/agent/music-generation/models";
 import { agentUsageLedger } from "@/vibe/agent/usage-meter/db";
 import { videoGenModelDefinitions } from "@/vibe/agent/video-generation/models";
@@ -61,6 +66,7 @@ import { listedCreditsToProviderCostUsd } from "../cost-providers";
 import { financeProviderSnapshots } from "../db";
 import type { FinanceSourceValue } from "../enum";
 import type { FinanceT } from "../i18n";
+import { scopedTranslation as mailTranslation } from "../i18n";
 import { startOfUtcDay } from "../logic";
 import { defaultFinanceDeps } from "../repository";
 import { type FinanceHttp, liveHttp } from "../sources/http";
@@ -84,8 +90,14 @@ import {
   walletSpendPeriods,
 } from "./logic";
 
+function formatMarginMailRow(
+  title: string,
+  values: readonly [string, string][],
+): string {
+  return `${title} · ${values.map(([label, value]) => `${label}: ${value}`).join(" · ")}`;
+}
+
 const OPS_CC = "thea@unbottled.ai";
-const OPS_LOCALE: CountryLanguage = "en-GLOBAL";
 const WINDOW_HOURS = 24;
 
 const MEDIA_MODEL_IDS: ReadonlySet<string> = new Set([
@@ -653,27 +665,150 @@ export class FinanceMarginGuardRepository {
         );
       let alertsSent = 0;
       if (lines.length > 0 && !data.dryRun) {
+        const locale = getInternalMailLocale();
+        const { t: mailT } = mailTranslation.scopedT(locale);
+        const intl = toIntlLocale(locale);
+        const usd = new Intl.NumberFormat(intl, {
+          style: "currency",
+          currency: "USD",
+          maximumFractionDigits: 4,
+        });
+        const number = new Intl.NumberFormat(intl);
+        const percent = new Intl.NumberFormat(intl, {
+          style: "percent",
+          maximumFractionDigits: 1,
+        });
+        const date = new Intl.DateTimeFormat(intl, {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        });
+        const subject = mailT("alertMail.marginSubject", {
+          count: number.format(below.length),
+          target: percent.format(TARGET_NET_MARGIN),
+        });
         const sent = await sendViaPlatformMailer(
           {
             to: PLATFORM_SENDER,
             ccEmail: OPS_CC,
-            subject: `[unbottled] ${below.length} below 30% net margin (24 h to ${to.toISOString().slice(0, 13)}:00 UTC)`,
+            subject: `[unbottled] ${subject}`,
             text: [
-              `Window ${from.toISOString()} .. ${to.toISOString()} (UTC). Target: 30% net on paid usage.`,
+              `${mailT("alertMail.window")}: ${date.formatRange(from, to)}`,
               "",
-              ...lines,
+              ...below.map((finding) =>
+                formatMarginMailRow(
+                  `${mailT(finding.scope === "provider" ? "alertMail.provider" : "alertMail.model")} ${finding.key}`,
+                  [
+                    [
+                      mailT("alertMail.margin"),
+                      percent.format(finding.netMargin),
+                    ],
+                    [mailT("alertMail.cost"), usd.format(finding.cashUsd)],
+                    [
+                      mailT("alertMail.absorbed"),
+                      usd.format(finding.absorbedCashUsd),
+                    ],
+                    [
+                      mailT("alertMail.charged"),
+                      usd.format(finding.revenueUsd),
+                    ],
+                    ...(finding.jobs === null
+                      ? []
+                      : [
+                          [
+                            mailT("alertMail.attempts"),
+                            number.format(finding.jobs),
+                          ] satisfies [string, string],
+                        ]),
+                  ],
+                ),
+              ),
               "",
-              ...reconcile,
-              ...absorbedLines,
-              ...atCostLines,
-              ...cutOffLines,
+              mailT("alertMail.reconciliation"),
+              ...providers
+                .filter(
+                  ({ walletUsd, absorbedCostUsd }) =>
+                    walletUsd > 0 || absorbedCostUsd > 0,
+                )
+                .map(reconcileProvider)
+                .map((item) =>
+                  formatMarginMailRow(item.label, [
+                    [mailT("alertMail.wallet"), usd.format(item.walletUsd)],
+                    [mailT("alertMail.ledger"), usd.format(item.ledgerCostUsd)],
+                    [
+                      mailT("alertMail.absorbed"),
+                      usd.format(item.absorbedCostUsd),
+                    ],
+                    [
+                      mailT("alertMail.attempts"),
+                      usd.format(item.additionalAttemptCostUsd),
+                    ],
+                    [
+                      mailT("alertMail.unexplained"),
+                      usd.format(item.unexplainedUsd),
+                    ],
+                  ]),
+                ),
+              ...models
+                .filter((model) => (model.atCostUsd ?? 0) > 0)
+                .map((model) =>
+                  formatMarginMailRow(
+                    `${mailT("alertMail.atCost")} · ${model.modelId} (${model.apiProvider})`,
+                    [
+                      [
+                        mailT("alertMail.cost"),
+                        usd.format(
+                          (model.atCostUsd ?? 0) * model.costCashFactor,
+                        ),
+                      ],
+                      [
+                        mailT("alertMail.charged"),
+                        usd.format(
+                          (model.atCostCredits ?? 0) *
+                            PAID_NET_CASH_PER_CREDIT_USD,
+                        ),
+                      ],
+                      [
+                        mailT("alertMail.attempts"),
+                        number.format(model.atCostJobs ?? 0),
+                      ],
+                    ],
+                  ),
+                ),
+              ...(absorbedLines.length ? [mailT("alertMail.absorbed")] : []),
+              ...models
+                .filter((model) => model.absorbedCostUsd > 0)
+                .map((model) =>
+                  formatMarginMailRow(
+                    `${model.modelId} (${model.apiProvider})`,
+                    [
+                      [
+                        mailT("alertMail.absorbed"),
+                        usd.format(model.absorbedCostUsd),
+                      ],
+                      [
+                        mailT("alertMail.attempts"),
+                        number.format(model.absorbedAttempts),
+                      ],
+                    ],
+                  ),
+                ),
+              ...cutOffCarried.map((item) =>
+                formatMarginMailRow(item.apiProvider, [
+                  [mailT("alertMail.absorbed"), usd.format(item.carriedUsd)],
+                  [mailT("alertMail.attempts"), number.format(item.answers)],
+                  [
+                    mailT("alertMail.evidence"),
+                    `${usd.format(item.receiptCarriedUsd)} · ${number.format(item.receiptAnswers)}`,
+                  ],
+                ]),
+              ),
               "",
-              "Provider lines compare wallet debits with ledger credits attributed to the same balance intervals. Top-up intervals without measured debits are excluded from both sides. Model lines compare costs and credits per model for the UTC day. Absorbed cost is provider spend that customer debits did not cover. At-cost rows (provider-billed refusals, charged at cost by decision) stay out of both margin sides.",
-              "Before repricing, rule out a provider refund or top-up inside the window and failed jobs the provider billed (error log). Price fixes go into the provider's factor in src/vibe/agent/models/models.ts, evidence into provider-margin.ts.",
+              mailT("alertMail.verify"),
             ].join("\n"),
           },
           logger,
-          OPS_LOCALE,
+          locale,
         );
         if (!sent.ok) {
           logger.error("Margin guard alert mail failed", {

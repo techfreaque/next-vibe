@@ -160,13 +160,13 @@ it("audits the grant in its transaction and alerts both inboxes", async () => {
   expect(mail?.locale).toBe("en-GLOBAL");
   expect(mail?.subject).toContain("3,000 credits");
   expect(mail?.subject).toContain("via Remote instance");
-  expect(mail?.text).toContain(`Target: ta***@example.com (${TARGET_ID})`);
+  expect(mail?.text).toContain(`Recipient: ta***@example.com (${TARGET_ID})`);
   expect(mail?.text).toContain(`Granted by: ad***@example.com (${ADMIN_ID})`);
   expect(mail?.text).toContain("Remote instance: hermes");
   expect(mail?.text).toContain(`Remote account: ${REMOTE_USER_ID}`);
   expect(mail?.text).toContain("Reason: Tester credits");
-  expect(mail?.text).toContain("Actor roles: Admin");
-  expect(mail?.text).toContain("Surface: Remote instance (platform cli)");
+  expect(mail?.text).toContain("Roles: Admin");
+  expect(mail?.text).toContain("Source: Remote instance (cli)");
   expect(mail?.text).toContain("IP: 203.0.113.7");
   expect(mail?.text).not.toContain("enums.");
   expect(mail?.text).not.toContain("target.person@");

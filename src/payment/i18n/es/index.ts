@@ -1,6 +1,57 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Segunda membresía de Whop en la misma cuenta ({{amount}})",
+    checkoutTwice: "El mismo checkout de Whop se pagó dos veces ({{amount}})",
+    sameCheckout:
+      "Se volvió a pagar el mismo checkout de Whop y se abrió una segunda membresía.",
+    activePlan:
+      "Se pagó una segunda membresía de Whop en una cuenta que ya tenía un plan activo.",
+    untrackedRenewal:
+      "Whop volvió a cobrar una membresía que el plan actual no registra.",
+    packIntro:
+      "Whop recibió dos pagos en el mismo checkout. El segundo pago generó sus propios créditos.",
+    account: "Cuenta",
+    primary: "Membresía actual",
+    extra: "Membresía adicional",
+    payment: "Pago",
+    checkout: "Checkout",
+    credits: "Créditos por la membresía adicional",
+    renewal: "Renovación automática",
+    untracked: "Decide en Whop",
+    stopped: "Desactivada al final del periodo",
+    stopFailed: "No se pudo desactivar. Cancélala en Whop.",
+    failed: "Checkouts fallidos en {{hours}} h",
+    risk: "Antes de conservar el pago, comprueba si se estaban probando tarjetas.",
+    action:
+      "Decide en Whop si conservas o reembolsas el pago adicional. Al confirmarse el reembolso, se retiran sus créditos.",
+    first: "Primer pago",
+    second: "Segundo pago",
+    unknown: "Sin datos",
+  },
+  reviewMail: {
+    account: "Cuenta",
+    dossier: "Expediente",
+    payment: "Pago",
+    risk: "Riesgo",
+    signals: "Señales",
+    refund: "Reembolso",
+    clearSubject: "Hay que decidir si se reembolsa el pago {{id}}",
+    clearIntro:
+      "Una regla antifraude marcó este cargo con tarjeta para revisión manual. No se ha emitido ningún reembolso.",
+    issuer: "Emisor de la tarjeta",
+    case: "Caso del Centro de resoluciones",
+    flaggedSubject: "{{source}} ha marcado {{id}}. Pagos abiertos: {{count}}",
+    flaggedIntro: "{{source}} ha marcado el pago {{id}} ({{reason}}).",
+    noReason: "Sin motivo indicado",
+    started:
+      "Se ha iniciado un reembolso preventivo para estos pagos de la misma cuenta. Cada reembolso confirmado se notificará por separado.",
+    failed:
+      "No se ha podido iniciar el reembolso preventivo de estos pagos de la misma cuenta. Reembólsalos manualmente.",
+    pending: "Estos pagos están pendientes de una decisión de reembolso.",
+    manual: "Para reembolsar manualmente, ejecuta un comando por cuenta:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions

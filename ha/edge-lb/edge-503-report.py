@@ -591,8 +591,8 @@ def drain(db, cfg):
     count, = db.execute("SELECT count(*) FROM reports").fetchone()
     warned = load_setting(db, "overflow_alerted", False)
     if count > MAX_PENDING and not warned:
-        message = f"{count} pending host reports on {cfg['node']}. Both delivery paths need inspection. All reports remain queued."
-        result = subprocess.run([cfg["mailer"], "HA reporting backlog", message], check=False)
+        message = f"{cfg['node']} · {count} / {MAX_PENDING}"
+        result = subprocess.run([cfg["mailer"], "--event", "backlog", message], check=False)
         warned = result.returncode == 0
         if not warned:
             print("Spool overflow alert delivery failed", file=sys.stderr)

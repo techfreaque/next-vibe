@@ -19,18 +19,27 @@ import { coreClientEnv } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { paymentTransactions } from "@/payment/db";
-import { PaymentProvider, PaymentStatus } from "@/payment/enum";
+import {
+  PaymentProvider,
+  PaymentProviderDB,
+  PaymentStatus,
+  PaymentStatusDB,
+} from "@/payment/enum";
+import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { getWhopPayment } from "@/payment/providers/whop/api";
 import { loadWhopEvidence } from "@/payment/risk/provider-evidence";
 
 import {
+  API_UNLOCK_APPEAL_COOLDOWN_DAYS,
   API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
   API_UNLOCK_PERSON_REVIEW_RECIPIENT,
   API_UNLOCK_REVIEW_ALIAS,
@@ -40,12 +49,13 @@ import { ApiDecisionEmail } from "./decision-email";
 import {
   ApiVerificationKind,
   type ApiVerificationKindValue,
+  ApiVerificationRejectReasonDB,
   ApiVerificationReviewer,
   type ApiVerificationReviewerValue,
   ApiVerificationStatus,
   type IdDocumentTypeValue,
 } from "./enum";
-import type { ApiUnlockT } from "./i18n";
+import { type ApiUnlockT, scopedTranslation } from "./i18n";
 
 /** Card payments we look up for the holder name (newest first). */
 const MAX_PAYMENTS_LOOKED_UP = 5;
@@ -76,6 +86,7 @@ export async function loadCardPaymentDetails(
   userId: string,
   logger: EndpointLogger,
 ): Promise<CardPaymentDetail[]> {
+  const locale = getInternalMailLocale();
   const rows = await db
     .select({
       provider: paymentTransactions.provider,
@@ -132,23 +143,23 @@ export async function loadCardPaymentDetails(
       }
       const card = payment.data.payment_instrument?.card;
       const issuingCountry =
-        formatCountryDisplayName(card?.issuing_country, defaultLocale) || "?";
+        formatCountryDisplayName(card?.issuing_country, locale) || "?";
       const billingCountry =
         formatCountryDisplayName(
           payment.data.billing_address?.country,
-          defaultLocale,
+          locale,
         ) || "?";
       return {
         ...base,
         holderName: payment.data.billing_address?.name ?? null,
         card: card
-          ? `${card.brand ?? "card"} ****${card.last4 ?? "?"} (issued in ${issuingCountry}, billing country ${billingCountry})`
+          ? `${card.brand ?? ""} ****${card.last4 ?? "?"} · ${issuingCountry} → ${billingCountry}`
           : null,
         checks: [
-          `3-D Secure ${payment.data.three_ds_verified ? "passed" : "not done"}`,
-          `holder name check ${payment.data.verification_checks?.card_holder_name ?? "n/a"}`,
+          `3-D Secure: ${payment.data.three_ds_verified ? "✓" : "-"}`,
+          `card_holder_name: ${payment.data.verification_checks?.card_holder_name ?? "-"}`,
           payment.data.dispute_alerted_at
-            ? `DISPUTE ALERT ${payment.data.dispute_alerted_at}`
+            ? `dispute_alerted_at: ${payment.data.dispute_alerted_at}`
             : null,
         ]
           .filter((part): part is string => part !== null)
@@ -230,53 +241,105 @@ export interface ReviewMailParams {
   selfieCode: string | null;
 }
 
-/** Text of the review mail (pure, so the code line is testable). */
-export function buildReviewMailLines(params: ReviewMailParams): string[] {
-  const short = params.verificationId;
-  const appeal = params.kind === ApiVerificationKind.APPEAL;
+function buildReviewDetails(
+  params: ReviewMailParams,
+  locale: CountryLanguage,
+): string[] {
+  const { t } = scopedTranslation.scopedT(locale);
+  const { t: payT } = paymentTranslation.scopedT(locale);
+  const intl = toIntlLocale(locale);
+  const date = new Intl.DateTimeFormat(intl, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const timestamp = new Intl.DateTimeFormat(intl, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
+  const number = new Intl.NumberFormat(intl);
+  const rejection = ApiVerificationRejectReasonDB.find(
+    (key) => key === params.lastRejectReason,
+  );
   return [
-    appeal
-      ? `Appeal ${short} of an API ID check used to stop credit purchases with stolen cards. The human reviewer reads the message, checks any new photos against the payment details and code, and decides.`
-      : `ID check ${short} to stop credit purchases with stolen cards. Thea compares the name on the document with the card holder names below, matches the face in the selfie and checks the code before deciding.`,
-    `Account: ${params.email} (name on account: ${params.accountName}), created ${params.accountCreatedAt.toISOString().slice(0, 10)}, user ${params.userId}`,
-    ...(appeal
+    `${payT("reviewMail.account")}: ${params.email} (${params.accountName}) · ${date.format(params.accountCreatedAt)} · ${params.userId}`,
+    ...(params.kind === ApiVerificationKind.APPEAL
       ? [
-          `Last rejection reason: ${params.lastRejectReason?.split(".").pop() ?? "unknown"}`,
-          `Message from the user: ${params.appealMessage ?? ""}`,
+          `${t("reviewMail.rejectReason")}: ${rejection ? t(rejection) : (params.lastRejectReason ?? "-")}`,
+          `${t("reviewMail.message")}: ${params.appealMessage ?? ""}`,
         ]
       : []),
-    params.document
-      ? `Document: ${params.documentType?.split(".").pop() ?? "unknown"}${params.selfie ? ", selfie with document and code slip attached" : ", no selfie"}`
-      : "Document: none attached",
+    `${t("reviewMail.document")}: ${
+      params.document
+        ? [
+            params.documentType ? t(params.documentType) : "-",
+            t(params.selfie ? "reviewMail.selfie" : "reviewMail.noSelfie"),
+          ].join(" · ")
+        : t("reviewMail.absent")
+    }`,
     ...(params.selfieCode
-      ? [
-          `Expected code on the handwritten slip: ${params.selfieCode}. The selfie must show the user's face, the document and this exact code; reject (other) if any is missing or the code differs.`,
-        ]
+      ? [t("reviewMail.code", { code: params.selfieCode })]
       : []),
     ...(params.document
       ? [
           params.sameDocumentAccounts > 0
-            ? `WARNING: the same document file was already submitted by ${params.sameDocumentAccounts} other account(s).`
-            : "This document file was not submitted by any other account.",
+            ? t("reviewMail.duplicates", {
+                count: number.format(params.sameDocumentAccounts),
+              })
+            : t("reviewMail.unique"),
         ]
       : []),
-    "Card payments (newest first):",
+    t("reviewMail.cards"),
     ...(params.payments.length === 0
-      ? ["  none found"]
-      : params.payments.map(
-          (p) =>
-            `  ${p.createdAt.toISOString().slice(0, 16)} ${p.provider} ${p.status} ${p.amount} ${p.currency}: holder ${p.holderName ?? "unknown"}${p.card ? `, ${p.card}` : ""}${p.checks ? `, ${p.checks}` : ""}`,
-        )),
-    `Approve: vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.approve`,
-    appeal
-      ? `Reject (account stays limited, next appeal possible in 7 days): vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.reject [--rejectReason=enums.rejectReason.other]`
-      : `Reject: vibe --hermes --thea api-unlock-decide --verificationId=${short} --decision=enums.decision.reject --rejectReason=enums.rejectReason.nameMismatch (or unreadable, notAnId, expired, other)`,
-    ...(params.document
+      ? [t("reviewMail.noCards")]
+      : params.payments.map((payment) => {
+          const amount = new Intl.NumberFormat(intl, {
+            style: "currency",
+            currency: payment.currency,
+          }).format(Number(payment.amount));
+          const provider = PaymentProviderDB.find(
+            (key) => key === payment.provider,
+          );
+          const status = PaymentStatusDB.find((key) => key === payment.status);
+          return [
+            `${timestamp.format(payment.createdAt)} UTC`,
+            provider ? payT(provider) : payment.provider,
+            status ? payT(status) : payment.status,
+            amount,
+            `${t("reviewMail.holder")}: ${payment.holderName ?? "-"}`,
+            payment.card,
+            payment.checks,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+        })),
+  ];
+}
+
+/** Text of the review mail (pure, so the code line is testable). */
+export function buildReviewMailLines(
+  params: ReviewMailParams,
+  locale: CountryLanguage = defaultLocale,
+): string[] {
+  const { t } = scopedTranslation.scopedT(locale);
+  const appeal = params.kind === ApiVerificationKind.APPEAL;
+  const command = `vibe --hermes --thea api-unlock-decide --verificationId=${params.verificationId}`;
+  return [
+    t("reviewMail.instructions"),
+    ...buildReviewDetails(params, locale),
+    `${t("reviewMail.approve")}: ${command} --decision=enums.decision.approve`,
+    `${t("reviewMail.reject")}: ${command} --decision=enums.decision.reject --rejectReason=enums.rejectReason.${appeal ? "other" : "nameMismatch"}`,
+    ...(appeal
       ? [
-          "Keep the attachments in the review mailbox for this check.",
-          "The decision attempts to remove this mail and its attachments from the review mailbox. If cleanup fails, delete the message there yourself.",
+          t("reviewMail.appealCooldown", {
+            days: new Intl.NumberFormat(toIntlLocale(locale)).format(
+              API_UNLOCK_APPEAL_COOLDOWN_DAYS,
+            ),
+          }),
         ]
-      : ["The decision triggers cleanup of this mailbox."]),
+      : []),
+    ...(params.document ? [t("reviewMail.keep")] : []),
+    t("reviewMail.cleanup"),
   ];
 }
 
@@ -286,7 +349,9 @@ export async function sendReviewMail(
 ): Promise<{ ok: true; messageId: string } | { ok: false; message: string }> {
   const short = params.verificationId;
   const appeal = params.kind === ApiVerificationKind.APPEAL;
-  const lines = buildReviewMailLines(params);
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
+  const lines = buildReviewMailLines(params, locale);
   const { EmailSendingRepository } =
     await import("@/messenger/providers/email/smtp-client/email-sending/repository");
   const { CampaignType } = await import("@/messenger/accounts/enum");
@@ -314,24 +379,25 @@ export async function sendReviewMail(
     {
       jsx: createElement(
         "div",
-        { style: { fontFamily: "sans-serif", lineHeight: "1.6" } },
+        {
+          lang: locale.split("-")[0],
+          style: { fontFamily: "sans-serif", lineHeight: "1.6" },
+        },
         ...lines.map((line, index) =>
           createElement("p", { key: String(index) }, line),
         ),
       ),
       text: lines.join("\n\n"),
-      subject: appeal
-        ? `API unlock appeal ${short}`
-        : `API unlock ID check ${short}`,
+      subject: `[unbottled] ${t(appeal ? "reviewMail.appeal" : "reviewMail.check", { id: short })}`,
       toEmail: API_UNLOCK_REVIEW_RECIPIENT,
       toName: API_UNLOCK_REVIEW_RECIPIENT,
-      locale: defaultLocale,
+      locale,
       campaignType: CampaignType.SYSTEM,
       skipRateLimitCheck: true,
       attachments,
     },
     logger,
-    defaultLocale,
+    locale,
   );
   if (!sent.success) {
     return { ok: false, message: sent.message };
@@ -340,8 +406,10 @@ export async function sendReviewMail(
 }
 
 /** Admin review page of pending ID checks (web only; images open there). */
-export function personReviewUrl(): string {
-  return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${defaultLocale}/tools/${API_UNLOCK_REVIEW_ALIAS}`;
+export function personReviewUrl(
+  locale: CountryLanguage = defaultLocale,
+): string {
+  return `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/tools/${API_UNLOCK_REVIEW_ALIAS}`;
 }
 
 /** Lines after the account and payment details in the person notice. */
@@ -350,21 +418,19 @@ export const PERSON_NOTICE_CLOSING_LINES = 3;
 /** Text of the person-review notice (pure, testable): no images, a link. */
 export function buildPersonReviewNoticeLines(
   params: ReviewMailParams,
+  locale: CountryLanguage = defaultLocale,
 ): string[] {
-  const review = buildReviewMailLines(params);
-  // Keep the account, code, duplicate-file and payment lines; drop the AI
-  // intro and the CLI/mailbox instructions that belong to Thea's review.
-  const firstCommand = review.findIndex((line) => line.startsWith("Approve:"));
-  const details = review.slice(
-    1,
-    firstCommand === -1 ? undefined : firstCommand,
-  );
+  const { t } = scopedTranslation.scopedT(locale);
   return [
-    `ID check ${params.verificationId} to stop credit purchases with stolen cards. The user asked for a person instead of AI: compare the name on the document with the card holder names below, the face in the selfie with the document photo, and check the code. Thea and no other AI may review or decide it.`,
-    ...details,
-    `Answer within ${API_UNLOCK_PERSON_REVIEW_MAX_HOURS} h of the submission: the user was told it can take up to ${API_UNLOCK_PERSON_REVIEW_MAX_HOURS} hours.`,
-    `Open the photos and decide in the web admin: ${personReviewUrl()}`,
-    "The photos are in our database, not attached to this mail. The decision deletes them.",
+    t("reviewMail.personInstructions"),
+    ...buildReviewDetails(params, locale),
+    t("reviewMail.personTime", {
+      hours: new Intl.NumberFormat(toIntlLocale(locale)).format(
+        API_UNLOCK_PERSON_REVIEW_MAX_HOURS,
+      ),
+    }),
+    `${t("reviewMail.open")}: ${personReviewUrl(locale)}`,
+    t("reviewMail.database"),
   ];
 }
 
@@ -373,10 +439,13 @@ export async function sendPersonReviewNotice(
   params: ReviewMailParams,
   logger: EndpointLogger,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   return await sendPersonNotice(
-    `API unlock ID check for a person ${params.verificationId}`,
-    buildPersonReviewNoticeLines(params),
+    `[unbottled] ${t("reviewMail.person", { id: params.verificationId })}`,
+    buildPersonReviewNoticeLines(params, locale),
     logger,
+    locale,
   );
 }
 
@@ -385,14 +454,14 @@ export async function sendRefundAppealReviewNotice(
   appealId: string,
   logger: EndpointLogger,
 ): Promise<void> {
-  const subject = `Protective refund appeal ${appealId}`;
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   try {
     const result = await sendPersonNotice(
-      subject,
-      [
-        `Review appeal ${appealId} in Payment Risk Appeals. The ID and selfie are available in the admin view and will be deleted when you decide.`,
-      ],
+      `[unbottled] ${t("reviewMail.refund", { id: appealId })}`,
+      [t("reviewMail.refundDetails", { id: appealId })],
       logger,
+      locale,
     );
     if (!result.ok) {
       logger.error("Protective refund review notice failed", { appealId });
@@ -409,6 +478,7 @@ async function sendPersonNotice(
   subject: string,
   lines: string[],
   logger: EndpointLogger,
+  locale: CountryLanguage,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
   const { EmailSendingRepository } =
     await import("@/messenger/providers/email/smtp-client/email-sending/repository");
@@ -417,7 +487,10 @@ async function sendPersonNotice(
     {
       jsx: createElement(
         "div",
-        { style: { fontFamily: "sans-serif", lineHeight: "1.6" } },
+        {
+          lang: locale.split("-")[0],
+          style: { fontFamily: "sans-serif", lineHeight: "1.6" },
+        },
         ...lines.map((line, index) =>
           createElement("p", { key: String(index) }, line),
         ),
@@ -426,12 +499,12 @@ async function sendPersonNotice(
       subject,
       toEmail: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
       toName: API_UNLOCK_PERSON_REVIEW_RECIPIENT,
-      locale: defaultLocale,
+      locale,
       campaignType: CampaignType.SYSTEM,
       skipRateLimitCheck: true,
     },
     logger,
-    defaultLocale,
+    locale,
   );
   if (!sent.success) {
     return { ok: false, message: sent.message };

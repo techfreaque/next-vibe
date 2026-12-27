@@ -2,17 +2,19 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   isProductionMailer,
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
 
 import { paymentTransactions } from "../db";
+import { scopedTranslation } from "../i18n";
 import { PAYMENT_ATTEMPT_DOSSIER_ALIAS } from "./attempt-dossier/definition";
 
 /** Why a person has to decide on a payment. One alert per payment and reason. */
@@ -24,9 +26,12 @@ const claimKeys: Record<RiskReviewReason, string> = {
 };
 
 /** The account's card attempts, scores, blocks and linked accounts. */
-export function dossierUrl(userId: string): string {
+export function dossierUrl(
+  userId: string,
+  locale: CountryLanguage = getInternalMailLocale(),
+): string {
   const base = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  return `${base}/${getInternalMailLocale()}/tools/${PAYMENT_ATTEMPT_DOSSIER_ALIAS}?arg.userId=${userId}`;
+  return `${base}/${locale}/tools/${PAYMENT_ATTEMPT_DOSSIER_ALIAS}?arg.userId=${userId}`;
 }
 
 /**
@@ -67,6 +72,8 @@ export async function sendRiskReviewAlert(
   if (!claimed) {
     return false;
   }
+  const locale = getInternalMailLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   const sent = await sendViaPlatformMailer(
     {
       to,
@@ -74,12 +81,12 @@ export async function sendRiskReviewAlert(
       subject: input.subject,
       text: [
         ...input.lines,
-        `Account: ${input.userId}`,
-        `Dossier: ${dossierUrl(input.userId)}`,
+        `${t("reviewMail.account")}: ${input.userId}`,
+        `${t("reviewMail.dossier")}: ${dossierUrl(input.userId, locale)}`,
       ].join("\n"),
     },
     logger,
-    getInternalMailLocale(),
+    locale,
   );
   if (sent.deferred) {
     await db

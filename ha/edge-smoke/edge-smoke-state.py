@@ -125,86 +125,26 @@ def summarize_failures(summary_json: dict[str, Any] | None, rc: int) -> str:
     return f"smoke tool error (rc={rc})"
 
 
-def format_mail(
-    action: str,
-    *,
-    node: str,
-    target_edge: str,
-    target_ip: str,
-    now: str,
-    rc: int,
-    count: int,
-    alerted_at: str | None,
-    summary_line: str,
-    log_text: str,
-    hostname: str,
-) -> tuple[str, str]:
-    target_label = f"{target_edge} ({target_ip})" if target_ip else target_edge
-    tail = (log_text or "").strip()
-    if len(tail) > 6000:
-        tail = tail[-6000:]
-
-    if action == "recover":
-        subject = (
-            f"[unbottled HA] RECOVERED: {target_edge} edge browser smoke passing "
-            f"(from {node})"
-        )
-        body_lines = [
-            f"Real-browser edge smoke for {target_label} is passing again.",
-            f"Checked from: {node} ({hostname})",
-            f"Recovered at: {now}",
-            f"Alert raised: {alerted_at or 'unknown'}",
-            f"Result: {summary_line}",
-            "",
-            tail,
-        ]
-        return subject, "\n".join(body_lines).rstrip() + "\n"
-
-    prefix = "ALERT" if action == "alert" else "STILL FAILING"
-    subject = (
-        f"[unbottled HA] {prefix}: {target_edge} edge browser smoke failed "
-        f"({count}x, from {node}): {summary_line}"
-    )
-    body_lines = [
-        f"Real-browser edge smoke for {target_label} failed {count} times in a row (15 min interval).",
-        f"Checked from: {node} ({hostname})",
-        f"Last run: {now} (exit {rc})",
-        f"Summary: {summary_line}",
-        f"Rerun manually on {node}: ha-edge-smoke test-run",
-        "",
-        tail,
-    ]
-    return subject, "\n".join(body_lines).rstrip() + "\n"
-
-
 def evaluate_run(
     state: dict[str, Any],
     *,
     outcome: str,
     rc: int,
     now: str,
-    node: str,
-    target_edge: str,
-    target_ip: str,
     summary_json: dict[str, Any] | None = None,
-    log_text: str = "",
     threshold: int = DEFAULT_THRESHOLD,
     remind_every: int = DEFAULT_REMIND_EVERY,
     held: bool = False,
-    hostname: str = "",
 ) -> dict[str, Any]:
     """Pure transition function for one smoke run.
 
     Returns a dict with:
       action: "none" | "alert" | "remind" | "recover" | "suppressed_hold"
-      subject: str | None
-      body: str | None
       state_on_ok: next state if mail succeeds (or no mail needed)
       state_on_mail_fail: next state if mail fails (retains pending alert/recovery)
     """
     base = default_state()
     base.update(state)
-    host = hostname or socket.gethostname()
 
     if outcome == "skipped_offline":
         nxt = dict(base)
@@ -213,8 +153,6 @@ def evaluate_run(
         nxt["last_summary"] = "checker offline, skipped"
         return {
             "action": "none",
-            "subject": None,
-            "body": None,
             "state_on_ok": nxt,
             "state_on_mail_fail": nxt,
         }
@@ -237,8 +175,6 @@ def evaluate_run(
         if not was_alerted:
             return {
                 "action": "none",
-                "subject": None,
-                "body": None,
                 "state_on_ok": nxt_ok,
                 "state_on_mail_fail": nxt_ok,
             }
@@ -246,25 +182,10 @@ def evaluate_run(
         if held:
             return {
                 "action": "suppressed_hold",
-                "subject": None,
-                "body": None,
                 "state_on_ok": nxt_ok,
                 "state_on_mail_fail": nxt_ok,
             }
 
-        subject, body = format_mail(
-            "recover",
-            node=node,
-            target_edge=target_edge,
-            target_ip=target_ip,
-            now=now,
-            rc=0,
-            count=0,
-            alerted_at=base.get("alerted_at"),
-            summary_line=summary_line,
-            log_text=log_text,
-            hostname=host,
-        )
         # If recovery mail fails to send, keep alerted_at so the next green run retries it.
         nxt_fail = dict(nxt_ok)
         nxt_fail["alerted_at"] = base.get("alerted_at")
@@ -272,8 +193,6 @@ def evaluate_run(
         nxt_fail["last_alert_fail_count"] = base.get("last_alert_fail_count", 0)
         return {
             "action": "recover",
-            "subject": subject,
-            "body": body,
             "state_on_ok": nxt_ok,
             "state_on_mail_fail": nxt_fail,
         }
@@ -291,8 +210,6 @@ def evaluate_run(
     if count < threshold:
         return {
             "action": "none",
-            "subject": None,
-            "body": None,
             "state_on_ok": nxt_base,
             "state_on_mail_fail": nxt_base,
         }
@@ -300,34 +217,17 @@ def evaluate_run(
     if held:
         return {
             "action": "suppressed_hold",
-            "subject": None,
-            "body": None,
             "state_on_ok": nxt_base,
             "state_on_mail_fail": nxt_base,
         }
 
     if not base.get("alerted_at"):
-        subject, body = format_mail(
-            "alert",
-            node=node,
-            target_edge=target_edge,
-            target_ip=target_ip,
-            now=now,
-            rc=rc,
-            count=count,
-            alerted_at=None,
-            summary_line=summary_line,
-            log_text=log_text,
-            hostname=host,
-        )
         nxt_ok = dict(nxt_base)
         nxt_ok["alerted_at"] = now
         nxt_ok["last_alert_at"] = now
         nxt_ok["last_alert_fail_count"] = count
         return {
             "action": "alert",
-            "subject": subject,
-            "body": body,
             "state_on_ok": nxt_ok,
             "state_on_mail_fail": nxt_base,
         }
@@ -335,34 +235,17 @@ def evaluate_run(
     # Already alerted: deduplicate until remind_every additional failures have elapsed.
     last_alert_count = int(base.get("last_alert_fail_count") or threshold)
     if remind_every > 0 and (count - last_alert_count) >= remind_every:
-        subject, body = format_mail(
-            "remind",
-            node=node,
-            target_edge=target_edge,
-            target_ip=target_ip,
-            now=now,
-            rc=rc,
-            count=count,
-            alerted_at=base.get("alerted_at"),
-            summary_line=summary_line,
-            log_text=log_text,
-            hostname=host,
-        )
         nxt_ok = dict(nxt_base)
         nxt_ok["last_alert_at"] = now
         nxt_ok["last_alert_fail_count"] = count
         return {
             "action": "remind",
-            "subject": subject,
-            "body": body,
             "state_on_ok": nxt_ok,
             "state_on_mail_fail": nxt_base,
         }
 
     return {
         "action": "none",
-        "subject": None,
-        "body": None,
         "state_on_ok": nxt_base,
         "state_on_mail_fail": nxt_base,
     }
@@ -371,7 +254,7 @@ def evaluate_run(
 def send_alert_mail(
     mail_bin: str,
     secrets_path: str,
-    subject: str,
+    event: str,
     body: str,
     *,
     timeout_sec: int = 60,
@@ -383,7 +266,7 @@ def send_alert_mail(
 
     try:
         proc = subprocess.run(
-            [mail_bin, subject, "-"],
+            [mail_bin, "--event", event, "-"],
             input=body,
             text=True,
             capture_output=True,
@@ -424,11 +307,7 @@ def cmd_record(args: argparse.Namespace) -> int:
         outcome=args.outcome,
         rc=args.rc,
         now=now,
-        node=args.node,
-        target_edge=args.target_edge,
-        target_ip=args.target_ip,
         summary_json=summary_json,
-        log_text=log_text,
         threshold=args.threshold,
         remind_every=args.remind_every,
         held=args.held,
@@ -445,8 +324,14 @@ def cmd_record(args: argparse.Namespace) -> int:
             ok, msg = send_alert_mail(
                 args.mail_bin,
                 args.secrets_file,
-                decision["subject"],
-                decision["body"],
+                {"alert": "edge-failed", "remind": "edge-remind", "recover": "edge-ok"}[action],
+                "\n".join([
+                    f"{args.node} ({socket.gethostname()}) → {args.target_edge} ({args.target_ip})",
+                    f"{state.get('alerted_at') or now} → {now} · rc={args.rc} · n={final_state['consecutive_failures']}",
+                    final_state["last_summary"],
+                    "ha-edge-smoke test-run",
+                    log_text.strip()[-6000:],
+                ]),
             )
             if ok:
                 mail_status = f"sent ({action})"

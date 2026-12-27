@@ -72,15 +72,10 @@ class TestStateMachine(unittest.TestCase):
             outcome="fail",
             rc=1,
             now="2026-12-06T10:11:00Z",
-            node="s2",
-            target_edge="s1",
-            target_ip="203.0.113.10",
             summary_json=make_fail_summary(),
-            log_text="FAIL s1 /en-US/story",
             threshold=2,
             remind_every=16,
             held=False,
-            hostname="node2",
         )
         defaults.update(kwargs)
         return MOD.evaluate_run(state, **defaults)
@@ -88,7 +83,6 @@ class TestStateMachine(unittest.TestCase):
     def test_single_failure_does_not_alert(self):
         d = self._eval(MOD.default_state())
         self.assertEqual(d["action"], "none")
-        self.assertIsNone(d["subject"])
         self.assertEqual(d["state_on_ok"]["consecutive_failures"], 1)
         self.assertIsNone(d["state_on_ok"]["alerted_at"])
 
@@ -99,7 +93,6 @@ class TestStateMachine(unittest.TestCase):
             outcome="pass",
             rc=0,
             summary_json=make_pass_summary(),
-            log_text="PASS 6/6",
         )
         self.assertEqual(d2["action"], "none")
         self.assertEqual(d2["state_on_ok"]["consecutive_failures"], 0)
@@ -115,9 +108,6 @@ class TestStateMachine(unittest.TestCase):
         # Fail #2: initial alert
         d2 = self._eval(st, now="2026-12-06T10:26:00Z")
         self.assertEqual(d2["action"], "alert")
-        self.assertIn("ALERT: s1 edge browser smoke failed (2x, from s2)", d2["subject"])
-        self.assertIn("/en-US/story, /fr-FR/story", d2["subject"])
-        self.assertIn("203.0.113.10", d2["body"])
         st = d2["state_on_ok"]
         self.assertEqual(st["alerted_at"], "2026-12-06T10:26:00Z")
         self.assertEqual(st["last_alert_fail_count"], 2)
@@ -132,7 +122,6 @@ class TestStateMachine(unittest.TestCase):
         # Fail #18 (2 + 16): reminder fires
         d18 = self._eval(st, now="2026-12-06T14:26:00Z")
         self.assertEqual(d18["action"], "remind")
-        self.assertIn("STILL FAILING: s1 edge browser smoke failed (18x, from s2)", d18["subject"])
         st = d18["state_on_ok"]
         self.assertEqual(st["last_alert_fail_count"], 18)
         self.assertEqual(st["alerted_at"], "2026-12-06T10:26:00Z")
@@ -154,11 +143,8 @@ class TestStateMachine(unittest.TestCase):
             rc=0,
             now="2026-12-06T10:41:00Z",
             summary_json=make_pass_summary(),
-            log_text="PASS 6/6",
         )
         self.assertEqual(rec["action"], "recover")
-        self.assertIn("RECOVERED: s1 edge browser smoke passing (from s2)", rec["subject"])
-        self.assertIn("Alert raised: 2026-12-06T10:26:00Z", rec["body"])
         st = rec["state_on_ok"]
         self.assertEqual(st["consecutive_failures"], 0)
         self.assertIsNone(st["alerted_at"])
@@ -201,12 +187,10 @@ class TestStateMachine(unittest.TestCase):
         st = self._eval(MOD.default_state(), rc=124, summary_json=None)["state_on_ok"]
         d2 = self._eval(st, rc=124, summary_json=None)
         self.assertEqual(d2["action"], "alert")
-        self.assertIn("timed out (rc=124)", d2["subject"])
 
         st2 = self._eval(MOD.default_state(), rc=125, summary_json=None)["state_on_ok"]
         d2b = self._eval(st2, rc=125, summary_json=None)
         self.assertEqual(d2b["action"], "alert")
-        self.assertIn("smoke tool error (rc=125)", d2b["subject"])
 
     def test_smtp_failure_preserves_pending_alert_and_recovery(self):
         st = self._eval(MOD.default_state())["state_on_ok"]
@@ -302,9 +286,10 @@ class TestRunnerAndInstaller(unittest.TestCase):
                 stub_mail,
                 f"""#!/usr/bin/env python3
 import json, sys
-body = sys.stdin.read() if sys.argv[2] == "-" else sys.argv[2]
+assert sys.argv[1] == "--event"
+body = sys.stdin.read() if sys.argv[3] == "-" else sys.argv[3]
 with open({str(mail_log)!r}, "a", encoding="utf-8") as fh:
-    fh.write(json.dumps({{"subject": sys.argv[1], "body": body}}) + "\\n")
+    fh.write(json.dumps({{"event": sys.argv[2], "body": body}}) + "\\n")
 print("ha-mail: sent")
 """,
             )
@@ -410,7 +395,7 @@ sys.exit(2)
             self.assertEqual(r2.returncode, 1)
             mails = read_mails()
             self.assertEqual(len(mails), 1)
-            self.assertIn("ALERT: s1 edge browser smoke failed (2x, from s2)", mails[0]["subject"])
+            self.assertEqual(mails[0]["event"], "edge-failed")
 
             # 3. Fail #3 -> deduplicated (still 1 mail)
             r3 = run_smoke()
@@ -456,7 +441,7 @@ sys.exit(2)
             self.assertEqual(r_ok1.returncode, 0)
             mails = read_mails()
             self.assertEqual(len(mails), 2)
-            self.assertIn("RECOVERED: s1 edge browser smoke passing (from s2)", mails[1]["subject"])
+            self.assertEqual(mails[1]["event"], "edge-ok")
 
             # 7. Second green pass -> NO duplicate recovery mail
             r_ok2 = run_smoke()

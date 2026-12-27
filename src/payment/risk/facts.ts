@@ -13,6 +13,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
@@ -20,6 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 import { z } from "zod";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   getTierCredits,
   getTierProductForPlan,
@@ -37,6 +39,7 @@ import {
   PaymentStatus,
   RefundStatus,
 } from "../enum";
+import { scopedTranslation as mailTranslation } from "../i18n";
 import { decimalToMinor } from "../money";
 import type { WebhookEvent } from "../providers/types";
 import { attemptActivityDate, loadPaymentAttemptActivity } from "./activity";
@@ -663,20 +666,23 @@ export async function dispatchClearProtectiveRefund(
       await deps.alertReview(paymentId);
     } else {
       const { sendRiskReviewAlert } = await import("./review-alert");
+      const locale = getInternalMailLocale();
+      const { t } = mailTranslation.scopedT(locale);
+      const number = new Intl.NumberFormat(toIntlLocale(locale));
       await sendRiskReviewAlert(
         {
           paymentId,
           userId,
           reason: "clearScore",
-          subject: `[risk review] Payment ${paymentId} needs a refund decision`,
+          subject: `[risk review] ${t("reviewMail.clearSubject", { id: paymentId })}`,
           lines: [
-            "This captured card payment matches a fraud rule that does not refund on its own. Nothing was refunded.",
-            `Payment: ${paymentId}`,
-            `Risk: v${PAYMENT_RISK_RULES_VERSION} score ${assessment.score}`,
-            `Signals: ${assessment.signals
-              .map(({ code, points }) => `${code} (${points})`)
+            t("reviewMail.clearIntro"),
+            `${t("reviewMail.payment")}: ${paymentId}`,
+            `${t("reviewMail.risk")} (v${PAYMENT_RISK_RULES_VERSION}): ${number.format(assessment.score)}`,
+            `${t("reviewMail.signals")}: ${assessment.signals
+              .map(({ code, points }) => `${code} (${number.format(points)})`)
               .join(", ")}`,
-            `Refund: vibe --hermes --thea protective-refund --paymentIds="${paymentId}"`,
+            `${t("reviewMail.refund")}: vibe --hermes --thea protective-refund --paymentIds="${paymentId}"`,
           ],
         },
         logger,

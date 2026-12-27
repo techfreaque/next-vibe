@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Prüfe Guthaben und Grenzwerte im Finanzbereich.",
+    evidence: "Diagnosedaten",
+    balance: "Guthaben",
+    threshold: "Grenzwert",
+    elapsed: "Vergangene Stunden",
+    runway: "Geschätzte verbleibende Stunden",
+    spend: "Ausgaben",
+    cost: "Anbieterkosten",
+    charged: "Kundenumsatz",
+    billed: "Abgerechnete Credits",
+    count: "Checkouts ohne Zahlung",
+    rate: "Quote",
+    average: "Letzter Tagesdurchschnitt",
+    disputes: "Zahlungsanfechtungen",
+    refunds: "Rückerstattungen",
+    cancellations: "Kündigungen",
+    cap: "Ausgabenlimit",
+    margin: "Nettomarge",
+    marginSubject: "{{count}} Einträge unter der Zielmarge von {{target}}",
+    window: "Zeitraum (UTC)",
+    provider: "Anbieter",
+    model: "Modell",
+    absorbed: "Übernommene Kosten",
+    verify:
+      "Prüfe Anbieterrückerstattungen, Aufladungen und berechnete Fehlschläge, bevor du Preise änderst.",
+    reconciliation: "Guthabenabgleich",
+    atCost: "Zum Selbstkostenpreis abgerechnet",
+    ledger: "Kosten laut Buchung",
+    wallet: "Guthabenabbuchungen",
+    unexplained: "Ungeklärte Differenz",
+    attempts: "Versuche",
+    unavailable: "Das Anbieterguthaben konnte nicht abgerufen werden.",
+    exhausted:
+      "Der Anbieter lehnt Aufrufe ab, weil das Kontingent aufgebraucht ist.",
+    topUp:
+      "Prüfe Guthaben und API-Schlüssellimit. Lade bei Bedarf auf oder erhöhe das Schlüssellimit.",
+  },
   dailyDigest: {
     unverified: "Monatsumsatz noch nicht bestätigt (ausstehend: {{sources}}).",
     net: "Nettoerlös im laufenden Monat: {{amount}}",

@@ -54,6 +54,7 @@ export async function sendViaPlatformMailer(
     (await import("@/credits/anti-farming/burst-alert-mail")).BurstAlertMail({
       subject: input.subject,
       body: input.text,
+      locale,
     });
   // The SMTP stack (nodemailer, React email rendering, html-to-text) loads on
   // the first send: alert-capable repositories reach this module from page

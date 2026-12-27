@@ -464,7 +464,10 @@ class Evidence(unittest.TestCase):
                 alert.return_value.returncode = 0
                 self.assertEqual(edge.drain(db, cfg), (0, 203))
                 self.assertEqual(edge.drain(db, cfg), (0, 203))
-                self.assertEqual(alert.call_count, 1)
+                alert.assert_called_once_with(
+                    [cfg["mailer"], "--event", "backlog", f"s1 · 203 / {edge.MAX_PENDING}"],
+                    check=False,
+                )
             sent = []
             with closing(sqlite3.connect(path)) as db, db, patch.object(
                 edge,

@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "La cuenta seguirá limitada. Se podrá presentar otra apelación después de {{days}} días.",
+    appeal: "Apelación para desbloquear la API {{id}}",
+    check: "Verificación de identidad para desbloquear la API {{id}}",
+    person: "Verificación humana de identidad para desbloquear la API {{id}}",
+    refund: "Apelación de reembolso preventivo {{id}}",
+    instructions:
+      "Para evitar compras con tarjetas robadas, compara el nombre del documento con el del titular, comprueba el rostro y el código manuscrito y lee cualquier apelación antes de decidir.",
+    personInstructions:
+      "Una persona debe comprobar el nombre, los datos de la tarjeta, el rostro de la autofoto y el código antes de decidir. La revisión no se puede delegar a una IA.",
+    rejectReason: "Motivo del rechazo anterior",
+    message: "Mensaje del usuario",
+    document: "Documento de identidad",
+    absent: "Sin adjunto",
+    selfie: "Se adjuntó una autofoto con el documento y el código",
+    noSelfie: "Falta la autofoto",
+    code: "Código manuscrito esperado: {{code}}. Rechaza si falta el rostro, el documento o el código exacto.",
+    duplicates:
+      "Otras cuentas que enviaron el mismo archivo: {{count}}. Comprueba si se reutilizó.",
+    unique: "Ninguna otra cuenta ha enviado el mismo archivo.",
+    cards: "Pagos con tarjeta, del más reciente al más antiguo",
+    noCards: "No se encontraron pagos",
+    holder: "Titular de la tarjeta",
+    approve: "Aprobar",
+    reject: "Rechazar",
+    keep: "Mantén los adjuntos en el buzón de revisión hasta terminar.",
+    cleanup:
+      "La decisión inicia la limpieza del buzón. Si falla, borra manualmente el mensaje y los adjuntos.",
+    personTime: "Responde en el plazo prometido de {{hours}} h desde el envío.",
+    open: "Abrir la revisión en la web",
+    database:
+      "Las fotos se guardan en la base de datos y se eliminan al tomar la decisión.",
+    refundDetails:
+      "Revisa la apelación {{id}} en la sección de riesgo de pagos. El documento y la autofoto estarán disponibles hasta que decidas.",
+  },
   lockedOpsMail: {
     refundSubject: "API bloqueada tras un reembolso o una disputa",
     capSubject: "Una cuenta bloqueada alcanzó el límite de la API",

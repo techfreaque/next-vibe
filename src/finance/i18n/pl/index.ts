@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Sprawdź salda i progi w sekcji Finanse.",
+    evidence: "Dane diagnostyczne",
+    balance: "Saldo",
+    threshold: "Próg",
+    elapsed: "Minione godziny",
+    runway: "Szacowane pozostałe godziny",
+    spend: "Wydatki",
+    cost: "Koszt dostawcy",
+    charged: "Pobrano od klientów",
+    billed: "Rozliczone kredyty",
+    count: "Transakcje bez płatności",
+    rate: "Odsetek",
+    average: "Ostatnia średnia dzienna",
+    disputes: "Spory",
+    refunds: "Zwroty",
+    cancellations: "Anulowania",
+    cap: "Limit wydatków",
+    margin: "Marża netto",
+    marginSubject:
+      "Liczba pozycji poniżej docelowej marży netto {{target}}: {{count}}",
+    window: "Okres (UTC)",
+    provider: "Dostawca",
+    model: "Model",
+    absorbed: "Koszt pokryty przez platformę",
+    verify:
+      "Przed zmianą cen sprawdź zwroty, doładowania i naliczone koszty nieudanych operacji.",
+    reconciliation: "Uzgodnienie salda",
+    atCost: "Rozliczenie po koszcie",
+    ledger: "Koszt w rejestrze",
+    wallet: "Obciążenia salda",
+    unexplained: "Niewyjaśniona różnica",
+    attempts: "Próby",
+    unavailable: "Nie udało się odczytać salda u dostawcy.",
+    exhausted: "Dostawca odrzuca wywołania, bo jego limit został wyczerpany.",
+    topUp:
+      "Sprawdź saldo i limit klucza API, a w razie potrzeby doładuj konto lub podnieś limit.",
+  },
   dailyDigest: {
     unverified:
       "Przychód od początku miesiąca niepotwierdzony (oczekuje na: {{sources}}).",

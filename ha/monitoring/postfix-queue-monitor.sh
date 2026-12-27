@@ -58,14 +58,18 @@ case "$previous" in
   notified) exit 0 ;;
   pending)
     if [[ -n "${MAILCOW_DIR:-}" ]]; then
-      printf 'From: %s\nTo: %s, %s\nSubject: Postfix deferred queue alert\n\n%s\n' \
-        "${ALERT_FROM:?}" "${ALERT_TO_FIRST:?}" "${ALERT_TO_SECOND:?}" "$summary" |
+      message="$(printf '%s\n' "$summary" | "${ALERT_MAILER:-/usr/local/sbin/ha-mail}" --render postfix -)"
+      {
+        printf 'From: %s\nTo: %s, %s\n' \
+          "${ALERT_FROM:?}" "${ALERT_TO_FIRST:?}" "${ALERT_TO_SECOND:?}"
+        printf '%s\n' "$message"
+      } | \
         docker compose exec -T postfix-mailcow sendmail -i -f "$ALERT_FROM" -- \
           "$ALERT_TO_FIRST" "$ALERT_TO_SECOND"
       printf 'Postfix accepted the deferred queue alert for delivery\n'
     else
-      printf '%s\n' "$summary" |
-        "${ALERT_MAILER:?}" "Postfix relay queue alert (${ALERT_LABEL:-$(hostname)})" -
+      printf '%s\n%s\n' "${ALERT_LABEL:-$(hostname)}" "$summary" |
+        "${ALERT_MAILER:?}" --event postfix -
       printf 'The HA mailer sent the relay queue alert\n'
     fi
     save_status notified

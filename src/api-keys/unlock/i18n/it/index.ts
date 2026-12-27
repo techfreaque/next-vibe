@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "L’account resta limitato. È possibile presentare un altro ricorso dopo {{days}} giorni.",
+    appeal: "Ricorso per lo sblocco dell’API {{id}}",
+    check: "Verifica dell’identità per sbloccare l’API {{id}}",
+    person: "Verifica manuale dell’identità per sbloccare l’API {{id}}",
+    refund: "Ricorso per rimborso preventivo {{id}}",
+    instructions:
+      "Per prevenire gli acquisti con carte rubate, confronta il nome sul documento con quello sulla carta, verifica il volto e il codice scritto a mano e leggi eventuali ricorsi prima di decidere.",
+    personInstructions:
+      "Una persona deve verificare nome, dati della carta, volto nel selfie e codice prima di decidere. La verifica non può essere delegata a un’IA.",
+    rejectReason: "Motivo del precedente rifiuto",
+    message: "Messaggio dell’utente",
+    document: "Documento di identità",
+    absent: "Nessun allegato",
+    selfie: "Selfie con documento e codice allegato",
+    noSelfie: "Selfie mancante",
+    code: "Codice scritto a mano atteso: {{code}}. Rifiuta se manca il volto, il documento o il codice esatto.",
+    duplicates:
+      "Altri account che hanno inviato lo stesso file: {{count}}. Verifica eventuali riutilizzi.",
+    unique: "Nessun altro account ha inviato lo stesso file.",
+    cards: "Pagamenti con carta, dal più recente",
+    noCards: "Nessun pagamento trovato",
+    holder: "Titolare della carta",
+    approve: "Approva",
+    reject: "Rifiuta",
+    keep: "Conserva gli allegati nella casella di verifica fino al termine del controllo.",
+    cleanup:
+      "La decisione avvia la pulizia della casella. Se fallisce, elimina il messaggio e gli allegati a mano.",
+    personTime: "Rispondi entro {{hours}} ore dall’invio, come promesso.",
+    open: "Apri la verifica sul web",
+    database:
+      "Le foto sono nel database e verranno eliminate dopo la decisione.",
+    refundDetails:
+      "Esamina il ricorso {{id}} nella sezione dei ricorsi sul rischio di pagamento. Il documento e il selfie sono disponibili fino alla decisione.",
+  },
   lockedOpsMail: {
     refundSubject: "API bloccata dopo un rimborso o una contestazione",
     capSubject: "Un conto bloccato ha raggiunto il limite API",

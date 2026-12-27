@@ -1,6 +1,41 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "Účet ostane obmedzený. Ďalšie odvolanie je možné po {{days}} dňoch.",
+    appeal: "Odvolanie pri odomknutí API {{id}}",
+    check: "Overenie totožnosti na odomknutie API {{id}}",
+    person: "Manuálne overenie totožnosti na odomknutie API {{id}}",
+    refund: "Odvolanie proti preventívnemu vráteniu platby {{id}}",
+    instructions:
+      "Na ochranu pred nákupmi odcudzenými kartami porovnaj meno na doklade s menom držiteľa karty, over tvár a ručne napísaný kód a pred rozhodnutím si prečítaj prípadné odvolanie.",
+    personInstructions:
+      "Meno, údaje karty, tvár na selfie a kód musí pred rozhodnutím overiť človek. Kontrolu nesmie urobiť AI.",
+    rejectReason: "Predchádzajúci dôvod zamietnutia",
+    message: "Správa od používateľa",
+    document: "Doklad totožnosti",
+    absent: "Bez prílohy",
+    selfie: "Priložená selfie s dokladom a kódom",
+    noSelfie: "Selfie chýba",
+    code: "Očakávaný ručne napísaný kód: {{code}}. Zamietni, ak chýba tvár, doklad alebo presný kód.",
+    duplicates:
+      "Ďalšie účty, ktoré odoslali rovnaký súbor: {{count}}. Over opakované použitie.",
+    unique: "Žiadny iný účet neodoslal rovnaký súbor.",
+    cards: "Platby kartou od najnovšej",
+    noCards: "Nenašli sa žiadne platby",
+    holder: "Držiteľ karty",
+    approve: "Schváliť",
+    reject: "Zamietnuť",
+    keep: "Prílohy nechaj v kontrolnej schránke až do ukončenia overenia.",
+    cleanup:
+      "Po rozhodnutí sa schránka vyčistí. Ak sa to nepodarí, správu a prílohy vymaž manuálne.",
+    personTime: "Odpovedz do {{hours}} hodín od podania, ako bolo prisľúbené.",
+    open: "Otvoriť kontrolu na webe",
+    database: "Fotky sú v databáze a po rozhodnutí sa vymažú.",
+    refundDetails:
+      "Preskúmaj odvolanie {{id}} v sekcii rizikových platieb. Doklad aj selfie sú tam dostupné do rozhodnutia.",
+  },
   lockedOpsMail: {
     refundSubject: "API zablokované po vrátení platby alebo spore",
     capSubject: "Zablokovaný účet dosiahol limit API",

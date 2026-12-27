@@ -1,6 +1,58 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Zweite Whop-Mitgliedschaft für dasselbe Konto ({{amount}})",
+    checkoutTwice: "Whop-Checkout doppelt bezahlt ({{amount}})",
+    sameCheckout:
+      "Derselbe Whop-Checkout wurde erneut bezahlt und hat eine zweite Mitgliedschaft gestartet.",
+    activePlan:
+      "Für ein Konto mit aktivem Tarif wurde eine zweite Whop-Mitgliedschaft bezahlt.",
+    untrackedRenewal:
+      "Whop hat erneut für eine Mitgliedschaft abgebucht, die keinem aktuellen Tarif zugeordnet ist.",
+    packIntro:
+      "Whop hat zwei Zahlungen für denselben Checkout erhalten. Für die zweite Zahlung wurde eigenes Guthaben gutgeschrieben.",
+    account: "Konto",
+    primary: "Aktuelle Mitgliedschaft",
+    extra: "Zusätzliche Mitgliedschaft",
+    payment: "Zahlung",
+    checkout: "Checkout",
+    credits: "Credits für die zusätzliche Mitgliedschaft",
+    renewal: "Automatische Verlängerung",
+    untracked: "In Whop entscheiden",
+    stopped: "Zum Periodenende deaktiviert",
+    stopFailed: "Deaktivierung fehlgeschlagen. Bitte in Whop kündigen.",
+    failed: "Fehlgeschlagene Checkouts in {{hours}} Std.",
+    risk: "Prüfe vor dem Behalten der Zahlung, ob Karten getestet wurden.",
+    action:
+      "Entscheide in Whop, ob du die zusätzliche Zahlung behältst oder erstattest. Eine bestätigte Erstattung zieht die zugehörigen Credits ab.",
+    first: "Erste Zahlung",
+    second: "Zweite Zahlung",
+    unknown: "Unbekannt",
+  },
+  reviewMail: {
+    account: "Konto",
+    dossier: "Dossier",
+    payment: "Zahlung",
+    risk: "Risiko",
+    signals: "Signale",
+    refund: "Rückerstattung",
+    clearSubject: "Über die Rückerstattung für Zahlung {{id}} entscheiden",
+    clearIntro:
+      "Eine Betrugsregel hat diese eingezogene Kartenzahlung zur manuellen Prüfung markiert. Es wurde nichts erstattet.",
+    issuer: "Kartenaussteller",
+    case: "Fall im Konfliktlösungscenter",
+    flaggedSubject: "{{source}} meldet {{id}}. Offene Zahlungen: {{count}}",
+    flaggedIntro: "{{source}} hat die Zahlung {{id}} gemeldet ({{reason}}).",
+    noReason: "Kein Grund angegeben",
+    started:
+      "Für diese Zahlungen desselben Kontos wurde eine vorsorgliche Rückerstattung eingeleitet. Jede bestätigte Rückerstattung wird separat per E-Mail gemeldet.",
+    failed:
+      "Für diese Zahlungen desselben Kontos konnte die vorsorgliche Rückerstattung nicht eingeleitet werden. Bitte manuell erstatten.",
+    pending:
+      "Für diese Zahlungen steht die Entscheidung über die Rückerstattung aus.",
+    manual: "Für die manuelle Rückerstattung einen Befehl pro Konto ausführen:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions

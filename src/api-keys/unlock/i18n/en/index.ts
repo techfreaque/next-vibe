@@ -1,4 +1,41 @@
 export const translations = {
+  reviewMail: {
+    appealCooldown:
+      "The account stays limited. Another appeal is possible after {{days}} days.",
+    appeal: "API unlock appeal {{id}}",
+    check: "API unlock ID check {{id}}",
+    person: "API unlock ID check for a person {{id}}",
+    refund: "Protective refund appeal {{id}}",
+    instructions:
+      "To prevent purchases with stolen cards, compare the ID name with the cardholder name, check the face and the handwritten code, and read any appeal before deciding.",
+    personInstructions:
+      "A person must compare the ID name and face with the cardholder details and selfie, check the code, and decide. This review cannot be delegated to AI.",
+    rejectReason: "Previous rejection reason",
+    message: "User message",
+    document: "Identity document",
+    absent: "No attachment",
+    selfie: "Selfie with document and code attached",
+    noSelfie: "Selfie missing",
+    code: "Expected handwritten code: {{code}}. Reject if the face, document or exact code is missing.",
+    duplicates:
+      "Other accounts that submitted the same file: {{count}}. Check for reuse.",
+    unique: "No other account submitted the same file.",
+    cards: "Card payments, newest first",
+    noCards: "No payments found",
+    holder: "Cardholder",
+    approve: "Approve",
+    reject: "Reject",
+    keep: "Keep the attachments in the review mailbox until the check is complete.",
+    cleanup:
+      "The decision triggers mailbox cleanup. If cleanup fails, delete the message and attachments manually.",
+    personTime:
+      "Answer within {{hours}} h of submission, as promised to the user.",
+    open: "Open the web review",
+    database:
+      "The photos are stored in the database and deleted after the decision.",
+    refundDetails:
+      "Review appeal {{id}} in Payment Risk Appeals. The ID and selfie are available there and will be deleted after your decision.",
+  },
   lockedOpsMail: {
     refundSubject: "API locked after a refund or dispute",
     capSubject: "API cap reached by a locked account",

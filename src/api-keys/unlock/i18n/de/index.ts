@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "Das Konto bleibt eingeschränkt. Ein erneuter Einspruch ist nach {{days}} Tagen möglich.",
+    appeal: "Einspruch zur API-Freischaltung {{id}}",
+    check: "Ausweisprüfung zur API-Freischaltung {{id}}",
+    person: "Manuelle Ausweisprüfung zur API-Freischaltung {{id}}",
+    refund: "Einspruch gegen vorsorgliche Erstattung {{id}}",
+    instructions:
+      "Zum Schutz vor Käufen mit gestohlenen Karten: Vergleiche den Namen im Ausweis mit dem Kartennamen, prüfe Gesicht und handschriftlichen Code und lies einen etwaigen Einspruch vor der Entscheidung.",
+    personInstructions:
+      "Nur ein Mensch darf entscheiden. Gleiche Name, Kartendaten und Gesicht ab und prüfe den handschriftlichen Code. Diese Prüfung darf keine KI übernehmen.",
+    rejectReason: "Bisheriger Ablehnungsgrund",
+    message: "Nachricht des Nutzers",
+    document: "Ausweis",
+    absent: "Kein Anhang",
+    selfie: "Selfie mit Ausweis und Code im Anhang",
+    noSelfie: "Selfie fehlt",
+    code: "Erwarteter handschriftlicher Code: {{code}}. Lehne ab, wenn Gesicht, Ausweis oder exakter Code fehlen.",
+    duplicates:
+      "Andere Konten mit derselben Datei: {{count}}. Prüfe, ob die Datei mehrfach verwendet wurde.",
+    unique: "Kein anderes Konto hat dieselbe Datei eingereicht.",
+    cards: "Kartenzahlungen, neueste zuerst",
+    noCards: "Keine Zahlungen gefunden",
+    holder: "Karteninhaber",
+    approve: "Genehmigen",
+    reject: "Ablehnen",
+    keep: "Lass die Anhänge bis zum Abschluss der Prüfung im Prüfpostfach.",
+    cleanup:
+      "Die Entscheidung startet die Postfachbereinigung. Lösche Nachricht und Anhänge selbst, wenn die Bereinigung fehlschlägt.",
+    personTime:
+      "Antworte wie zugesagt innerhalb von {{hours}} Std. nach Eingang.",
+    open: "Prüfung im Web öffnen",
+    database:
+      "Die Fotos liegen in der Datenbank und werden nach der Entscheidung gelöscht.",
+    refundDetails:
+      "Prüfe Einspruch {{id}} im Bereich Zahlungsrisiko. Ausweis und Selfie sind dort verfügbar und werden nach deiner Entscheidung gelöscht.",
+  },
   lockedOpsMail: {
     refundSubject: "API nach Erstattung oder Zahlungsanfechtung gesperrt",
     capSubject: "Gesperrtes Konto hat das API-Limit erreicht",

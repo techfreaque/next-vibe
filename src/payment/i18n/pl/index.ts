@@ -1,6 +1,56 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Drugie członkostwo Whop na tym samym koncie ({{amount}})",
+    checkoutTwice: "Dwukrotnie opłacono tę samą transakcję Whop ({{amount}})",
+    sameCheckout:
+      "Ponowne opłacenie tej samej transakcji Whop utworzyło drugie członkostwo.",
+    activePlan: "Opłacono drugie członkostwo Whop na koncie z aktywnym planem.",
+    untrackedRenewal:
+      "Whop ponownie obciążył konto za członkostwo spoza aktualnego planu.",
+    packIntro:
+      "Whop otrzymał dwie płatności za tę samą transakcję. Druga płatność zasiliła konto osobnymi kredytami.",
+    account: "Konto",
+    primary: "Aktualne członkostwo",
+    extra: "Dodatkowe członkostwo",
+    payment: "Płatność",
+    checkout: "Transakcja",
+    credits: "Kredyty za dodatkowe członkostwo",
+    renewal: "Automatyczne odnowienie",
+    untracked: "Podejmij decyzję w Whop",
+    stopped: "Wyłączono na koniec okresu",
+    stopFailed: "Nie udało się wyłączyć. Anuluj w Whop.",
+    failed: "Nieudane transakcje w ciągu {{hours}} godz.",
+    risk: "Przed zatrzymaniem płatności sprawdź, czy ktoś testował karty.",
+    action:
+      "W Whop zdecyduj, czy zatrzymać dodatkową płatność, czy ją zwrócić. Potwierdzony zwrot cofnie przyznane za nią kredyty.",
+    first: "Pierwsza płatność",
+    second: "Druga płatność",
+    unknown: "Brak danych",
+  },
+  reviewMail: {
+    account: "Konto",
+    dossier: "Historia konta",
+    payment: "Płatność",
+    risk: "Ryzyko",
+    signals: "Sygnały",
+    refund: "Zwrot",
+    clearSubject: "Płatność {{id}} wymaga decyzji o zwrocie",
+    clearIntro:
+      "Reguła wykrywania oszustw skierowała pobraną płatność kartą do ręcznej weryfikacji. Nie dokonano zwrotu.",
+    issuer: "Wydawca karty",
+    case: "Sprawa w centrum rozstrzygania sporów",
+    flaggedSubject: "{{source}} zgłasza {{id}}. Otwarte płatności: {{count}}",
+    flaggedIntro: "{{source}} zgłasza płatność {{id}} ({{reason}}).",
+    noReason: "Nie podano powodu",
+    started:
+      "Rozpoczęto zwrot zapobiegawczy tych płatności z tego samego konta. Każdy potwierdzony zwrot zostanie zgłoszony osobno.",
+    failed:
+      "Nie udało się rozpocząć zwrotu zapobiegawczego tych płatności z tego samego konta. Zwróć je ręcznie.",
+    pending: "Te płatności czekają na decyzję o zwrocie.",
+    manual: "Aby wykonać zwrot ręcznie, uruchom jedno polecenie na konto:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions

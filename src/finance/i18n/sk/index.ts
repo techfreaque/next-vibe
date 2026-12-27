@@ -1,6 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Skontroluj zostatky a limity v sekcii Financie.",
+    evidence: "Diagnostické údaje",
+    balance: "Zostatok",
+    threshold: "Limit",
+    elapsed: "Uplynulé hodiny",
+    runway: "Odhad zostávajúcich hodín",
+    spend: "Výdavky",
+    cost: "Náklady poskytovateľa",
+    charged: "Prijaté od zákazníkov",
+    billed: "Účtované kredity",
+    count: "Objednávky bez platby",
+    rate: "Podiel",
+    average: "Nedávny denný priemer",
+    disputes: "Spory",
+    refunds: "Vrátené platby",
+    cancellations: "Zrušenia",
+    cap: "Strop výdavkov",
+    margin: "Čistá marža",
+    marginSubject:
+      "Počet položiek pod cieľovou čistou maržou {{target}}: {{count}}",
+    window: "Obdobie (UTC)",
+    provider: "Poskytovateľ",
+    model: "Model",
+    absorbed: "Pokryté náklady",
+    verify:
+      "Pred zmenou cien skontroluj vrátené platby, dobitia a zaúčtované neúspešné volania u poskytovateľa.",
+    reconciliation: "Zosúladenie zostatku",
+    atCost: "Účtované za nákladovú cenu",
+    ledger: "Evidované náklady",
+    wallet: "Odpísané zo zostatku",
+    unexplained: "Nevysvetlený rozdiel",
+    attempts: "Pokusy",
+    unavailable: "Zostatok u poskytovateľa sa nepodarilo načítať.",
+    exhausted:
+      "Poskytovateľ odmieta požiadavky, pretože jeho limit je vyčerpaný.",
+    topUp:
+      "Over zostatok a limit API kľúča. Podľa potreby dobi zostatok alebo zvýš limit.",
+  },
   dailyDigest: {
     unverified: "Príjmy za mesiac nie sú potvrdené (čaká sa na {{sources}}).",
     net: "Čisté príjmy za mesiac: {{amount}}",

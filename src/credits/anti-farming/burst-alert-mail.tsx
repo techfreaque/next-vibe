@@ -1,5 +1,5 @@
 /**
- * Anti-farming burst alert: internal ops mail (English, plain text block).
+ * Plain-text platform alert rendered as HTML.
  */
 
 import { Body } from "@react-email/body";
@@ -8,17 +8,20 @@ import { Head } from "@react-email/head";
 import { Html } from "@react-email/html";
 import { Preview } from "@react-email/preview";
 import { Text } from "@react-email/text";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { CSSProperties, JSX } from "react";
 
 export function BurstAlertMail({
   subject,
   body,
+  locale,
 }: {
   subject: string;
   body: string;
+  locale?: CountryLanguage;
 }): JSX.Element {
   return (
-    <Html>
+    <Html lang={locale?.split("-")[0]}>
       <Head />
       <Preview>{subject}</Preview>
       <Body style={bodyStyle}>

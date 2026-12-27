@@ -1,6 +1,57 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Deuxième abonnement Whop sur le même compte ({{amount}})",
+    checkoutTwice: "Même commande Whop payée deux fois ({{amount}})",
+    sameCheckout:
+      "La même commande Whop a été payée une seconde fois, ce qui a ouvert un deuxième abonnement.",
+    activePlan:
+      "Un deuxième abonnement Whop a été payé sur un compte qui avait déjà une offre active.",
+    untrackedRenewal:
+      "Whop a débité un abonnement qui ne correspond pas à l’offre actuelle.",
+    packIntro:
+      "Whop a reçu deux paiements pour la même commande. Le deuxième a généré ses propres crédits.",
+    account: "Compte",
+    primary: "Abonnement actuel",
+    extra: "Abonnement supplémentaire",
+    payment: "Paiement",
+    checkout: "Commande",
+    credits: "Crédits de l’abonnement supplémentaire",
+    renewal: "Renouvellement automatique",
+    untracked: "Décidez dans Whop",
+    stopped: "Désactivé en fin de période",
+    stopFailed: "Échec de la désactivation. Annulez dans Whop.",
+    failed: "Commandes en échec sur {{hours}} h",
+    risk: "Vérifiez si des cartes ont été testées avant de conserver le paiement.",
+    action:
+      "Dans Whop, décidez de conserver ou de rembourser le paiement supplémentaire. La confirmation du remboursement retire les crédits associés.",
+    first: "Premier paiement",
+    second: "Deuxième paiement",
+    unknown: "Inconnu",
+  },
+  reviewMail: {
+    account: "Compte",
+    dossier: "Dossier",
+    payment: "Paiement",
+    risk: "Risque",
+    signals: "Signaux",
+    refund: "Remboursement",
+    clearSubject: "Décision de remboursement requise pour le paiement {{id}}",
+    clearIntro:
+      "Une règle antifraude a signalé ce paiement par carte encaissé pour examen manuel. Aucun remboursement n’a eu lieu.",
+    issuer: "Émetteur de la carte",
+    case: "Dossier du Gestionnaire de litiges",
+    flaggedSubject: "{{source}} signale {{id}}. Paiements ouverts : {{count}}",
+    flaggedIntro: "{{source}} a signalé le paiement {{id}} ({{reason}}).",
+    noReason: "Aucun motif indiqué",
+    started:
+      "Un remboursement préventif a été lancé pour ces paiements du même compte. Chaque confirmation fera l’objet d’un e-mail distinct.",
+    failed:
+      "Le remboursement préventif de ces paiements du même compte n’a pas pu démarrer. Remboursez-les manuellement.",
+    pending: "Ces paiements attendent une décision de remboursement.",
+    manual: "Pour un remboursement manuel, exécutez une commande par compte :",
+  },
   checkout: {
     title: "Créer un paiement d'abonnement",
     description: "Crée une session de paiement Stripe pour un abonnement",

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -31,13 +32,25 @@ def failure(cfg, unit):
     ).splitlines()
     line = f"Local timer service {unit} failed ({', '.join(result)}). Inspect journalctl --user -u {unit}."
     daily_line(cfg, line)
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt") as temp:
-        temp.write(line + "\n")
+    installed = Path(__file__).with_name("ha-mail.py")
+    renderer = Path(cfg.get("locale_renderer") or (
+        installed if installed.is_file() else Path(__file__).parents[1] / "failover/ha-mail.py"
+    ))
+    mail = runpy.run_path(str(renderer))
+    env = mail["load"](cfg["locale_env"]) if cfg.get("locale_env") else {}
+    locale = mail["get_internal_mail_locale"](env)
+    subject, body = mail["render_event"](
+        "local-service",
+        "\n".join([unit, *result, f"journalctl --user -u {unit}"]),
+        locale,
+    )
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", encoding="utf-8") as temp:
+        temp.write(body + "\n")
         temp.flush()
         command = [
             sys.executable,
             cfg["mailer"],
-            f"Local timer failure: {unit}",
+            f"{subject} · {unit}",
             temp.name,
         ]
         for address in cfg["recipients"]:

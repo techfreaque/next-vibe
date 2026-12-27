@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Revisa los saldos y umbrales en Finanzas.",
+    evidence: "Datos de diagnóstico",
+    balance: "Saldo",
+    threshold: "Umbral",
+    elapsed: "Horas transcurridas",
+    runway: "Horas restantes estimadas",
+    spend: "Gasto",
+    cost: "Coste del proveedor",
+    charged: "Cobrado a clientes",
+    billed: "Créditos facturados",
+    count: "Checkouts sin pago",
+    rate: "Tasa",
+    average: "Promedio diario reciente",
+    disputes: "Disputas",
+    refunds: "Reembolsos",
+    cancellations: "Cancelaciones",
+    cap: "Límite de gasto",
+    margin: "Margen neto",
+    marginSubject:
+      "{{count}} registros por debajo del margen neto objetivo del {{target}}",
+    window: "Periodo (UTC)",
+    provider: "Proveedor",
+    model: "Modelo",
+    absorbed: "Coste absorbido",
+    verify:
+      "Antes de cambiar precios, comprueba los reembolsos, recargas y fallos facturados por el proveedor.",
+    reconciliation: "Conciliación de saldo",
+    atCost: "Cobrado a precio de coste",
+    ledger: "Coste contabilizado",
+    wallet: "Cargos al saldo",
+    unexplained: "Diferencia sin explicar",
+    attempts: "Intentos",
+    unavailable: "No se pudo consultar el saldo del proveedor.",
+    exhausted: "El proveedor rechaza las solicitudes porque se agotó su cuota.",
+    topUp:
+      "Comprueba el saldo y el límite de la clave de API. Recarga el saldo o aumenta el límite si hace falta.",
+  },
   dailyDigest: {
     unverified: "Ingresos del mes sin confirmar (pendiente de {{sources}}).",
     net: "Ingresos netos del mes: {{amount}}",

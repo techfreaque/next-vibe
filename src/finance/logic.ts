@@ -869,6 +869,11 @@ export function formatProviderSpendAlert(
   type: AlertCandidate["type"],
   metadata: AlertCandidate["metadata"],
   t: FinanceT,
+  display?: {
+    money: Intl.NumberFormat;
+    number: Intl.NumberFormat;
+    date: Intl.DateTimeFormat;
+  },
 ): string | null {
   if (
     type !== FinanceAlertType.SPEND_SPIKE &&
@@ -878,7 +883,7 @@ export function formatProviderSpendAlert(
   }
   const parsed = providerSpendAlertMetadata.safeParse(metadata);
   return parsed.success
-    ? providerSpendAlertMessage(type, parsed.data, t)
+    ? providerSpendAlertMessage(type, parsed.data, t, display)
     : null;
 }
 
@@ -886,7 +891,16 @@ function providerSpendAlertMessage(
   type: ProviderSpendAlertType,
   facts: z.output<typeof providerSpendAlertMetadata>,
   t: FinanceT,
+  display?: {
+    money: Intl.NumberFormat;
+    number: Intl.NumberFormat;
+    date: Intl.DateTimeFormat;
+  },
 ): string {
+  const amount = (value: number): string =>
+    display?.money.format(value) ?? money(value);
+  const number = (value: number): string =>
+    display?.number.format(value) ?? value.toFixed(1);
   const lead = facts.ledgerExplained
     ? t("spendAlert.explained", { provider: facts.providerLabel })
     : facts.providerReceiptsMatch
@@ -894,7 +908,7 @@ function providerSpendAlertMessage(
       : facts.ledgerAboveProvider
         ? t("spendAlert.ledgerAboveProvider", {
             provider: facts.providerLabel,
-            spend: money(facts.spendUsd),
+            spend: amount(facts.spendUsd),
           })
         : facts.ledgerUnderRecorded
           ? t("spendAlert.underRecorded", { provider: facts.providerLabel })
@@ -902,17 +916,19 @@ function providerSpendAlertMessage(
   const hourlyDetail = (): string =>
     type === FinanceAlertType.SPEND_SPIKE
       ? t("spendAlert.cap", {
-          spend: money(facts.spendUsd),
-          hours: facts.elapsedHours.toFixed(1),
-          rate: money(facts.perHourUsd),
-          cap: money(facts.hourlySpendCapUsd),
+          spend: amount(facts.spendUsd),
+          hours: number(facts.elapsedHours),
+          rate: amount(facts.perHourUsd),
+          cap: amount(facts.hourlySpendCapUsd),
         })
       : t("spendAlert.drain", {
-          rate: money(facts.perHourUsd),
-          ratio: (facts.drainRatio ?? 0).toFixed(1),
-          baseline: money(facts.trailingAvgHourlyUsd ?? 0),
-          coveredHours: facts.trailingCoveredHours.toFixed(1),
-          limit: facts.drainMultiplier,
+          rate: amount(facts.perHourUsd),
+          ratio: number(facts.drainRatio ?? 0),
+          baseline: amount(facts.trailingAvgHourlyUsd ?? 0),
+          coveredHours: number(facts.trailingCoveredHours),
+          limit:
+            display?.number.format(facts.drainMultiplier) ??
+            facts.drainMultiplier,
         });
   const hoursPerDay = FINANCE_CONFIG.dayMs / FINANCE_CONFIG.hourMs;
   const detail =
@@ -920,37 +936,44 @@ function providerSpendAlertMessage(
       ? hourlyDetail()
       : type === FinanceAlertType.SPEND_SPIKE
         ? t("spendAlert.dailyCap", {
-            day: facts.spendDay,
-            spend: money(facts.spendUsd),
-            cap: money(facts.hourlySpendCapUsd * hoursPerDay),
+            day:
+              display?.date.format(new Date(facts.spendDay)) ?? facts.spendDay,
+            spend: amount(facts.spendUsd),
+            cap: amount(facts.hourlySpendCapUsd * hoursPerDay),
           })
         : t("spendAlert.dailyDrain", {
-            day: facts.spendDay,
-            spend: money(facts.spendUsd),
-            ratio: (facts.drainRatio ?? 0).toFixed(1),
-            baseline: money(facts.trailingAvgDailyUsd ?? 0),
-            days: facts.trailingCoveredHours / hoursPerDay,
-            limit: facts.drainMultiplier,
+            day:
+              display?.date.format(new Date(facts.spendDay)) ?? facts.spendDay,
+            spend: amount(facts.spendUsd),
+            ratio: number(facts.drainRatio ?? 0),
+            baseline: amount(facts.trailingAvgDailyUsd ?? 0),
+            days:
+              display?.number.format(
+                facts.trailingCoveredHours / hoursPerDay,
+              ) ?? facts.trailingCoveredHours / hoursPerDay,
+            limit:
+              display?.number.format(facts.drainMultiplier) ??
+              facts.drainMultiplier,
           });
   const ledger =
     facts.ledgerUpstreamCostUsd === null
       ? ""
-      : ` ${t("spendAlert.ledgerCost", { cost: money(facts.ledgerUpstreamCostUsd) })}`;
+      : ` ${t("spendAlert.ledgerCost", { cost: amount(facts.ledgerUpstreamCostUsd) })}`;
   const absorbed =
     facts.ledgerAbsorbedCostUsd !== undefined && facts.ledgerAbsorbedCostUsd > 0
-      ? ` ${t("spendAlert.absorbedCost", { cost: money(facts.ledgerAbsorbedCostUsd) })}`
+      ? ` ${t("spendAlert.absorbedCost", { cost: amount(facts.ledgerAbsorbedCostUsd) })}`
       : "";
   const receipts =
     facts.providerReceiptCostUsd === undefined
       ? ""
-      : ` ${t("spendAlert.receiptCost", { cost: money(facts.providerReceiptCostUsd) })}`;
+      : ` ${t("spendAlert.receiptCost", { cost: amount(facts.providerReceiptCostUsd) })}`;
   const estimate =
     facts.ledgerUnderRecorded &&
     facts.ledgerShortfallUsd !== undefined &&
     facts.ledgerEstimatedUpstreamCostUsd !== undefined
       ? ` ${t("spendAlert.estimateGap", {
-          gap: money(facts.ledgerShortfallUsd),
-          estimated: money(facts.ledgerEstimatedUpstreamCostUsd),
+          gap: amount(facts.ledgerShortfallUsd),
+          estimated: amount(facts.ledgerEstimatedUpstreamCostUsd),
         })}`
       : "";
   const wallets =

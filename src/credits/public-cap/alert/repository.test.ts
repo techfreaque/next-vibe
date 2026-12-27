@@ -16,6 +16,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { cliEnv } from "next-vibe/platforms/cli/env";
 
 import type { PlatformMailInput } from "@/messenger/system-mailbox/platform-send";
 import {
@@ -398,9 +399,9 @@ it("reports provider prices and ranks cap spenders without including IP or paid 
   `);
   await PublicCapAlertRepository.check(logger, t, now);
   const body = send.mock.calls[0]?.[0].text;
-  expect(body).toContain("2026-12-02T18:25:00.000Z");
+  expect(body).toContain("Dec 2, 2026, 6:25 PM");
   expect(body).toContain("4,000 of 5,000 shared daily credits used (80%).");
-  expect(body).toContain("Time left until 00:00 UTC reset: 5h 35m (2026-12-03T00:00:00.000Z).");
+  expect(body).toContain("Daily allowance resets at Dec 3, 2026, 12:00 AM UTC. (5 hr 35 min)");
   expect(body).toContain("credits_public-cap_POST");
   expect(body).toContain("--capAmount=7500");
   const usdPerCredit =
@@ -412,14 +413,14 @@ it("reports provider prices and ranks cap spenders without including IP or paid 
     }).format(value);
   const expectedUsedUsd = formatUsd(3 + 3500 * usdPerCredit);
   const expectedCapUsd = formatUsd(5000 * usdPerCredit);
-  expect(body).toContain(`${expectedUsedUsd} used / ${expectedCapUsd} at the cap`);
-  expect(body).toContain("Pools with recorded spend (2)");
-  expect(body).toContain("user:pool-1: 450 credits");
-  expect(body).toContain("Signed-in accounts with recorded spend (2)");
-  expect(body).toContain("user-1: 400 credits");
-  expect(body).toContain("Leads with recorded spend (2)");
-  expect(body).toContain("lead-1: 400 credits");
-  expect(body).toContain("Free limit for today reached");
+  expect(body).toContain(`${expectedUsedUsd} used, ${expectedCapUsd} at the cap`);
+  expect(body).toContain("Pools with recorded spend: 2");
+  expect(body).toContain("user:pool-1: 450");
+  expect(body).toContain("Signed-in accounts with recorded spend: 2");
+  expect(body).toContain("user-1: 400");
+  expect(body).toContain("Visitors with recorded spend: 2");
+  expect(body).toContain("lead-1: 400");
+  expect(body).toContain("Paid credits still work.");
   expect(body).not.toMatch(/prior-pool|private-ip-hash/);
 });
 
@@ -439,14 +440,14 @@ it("claims one hourly alert under concurrent checks, digests new hours after the
   expect(send).toHaveBeenCalledTimes(1);
   const first = send.mock.calls[0]?.[0];
   expect(first?.subject).toBe("[unbottled] Free tier: Hourly allowance exhausted");
-  expect(first?.text).toContain("18:00 — full after 7 min, 5 refusals");
+  expect(first?.text).toContain("18:00 · First recorded crossing or refusal after 7 min · Refusals: 5");
   expect(first?.text).toContain("800 of 5,000 shared daily credits used");
   expect(first?.text).not.toContain("19:00");
   if (!first?.text) {
     return expect.unreachable("Expected an hourly alert body");
   }
   const html = await render(BurstAlertMail({ subject: first.subject, body: first.text }));
-  expect(html).toContain("5 refusals");
+  expect(html).toContain("Refusals: 5");
   expect(html).toContain("800 of 5,000 shared daily credits used");
 
   await check(new Date("2026-12-02T21:24:59.000Z"));
@@ -454,7 +455,7 @@ it("claims one hourly alert under concurrent checks, digests new hours after the
   const digestAt = new Date("2026-12-02T21:25:00.000Z");
   await Promise.all([check(digestAt), check(digestAt)]);
   expect(send).toHaveBeenCalledTimes(2);
-  expect(send.mock.calls[1]?.[0].text).toContain("19:00 — full after 11 min, 9 refusals");
+  expect(send.mock.calls[1]?.[0].text).toContain("19:00 · First recorded crossing or refusal after 11 min · Refusals: 9");
   expect(send.mock.calls[1]?.[0].text).toContain("18:00");
   await check(new Date("2026-12-02T23:59:00.000Z"));
   expect(send).toHaveBeenCalledTimes(2);
@@ -462,7 +463,7 @@ it("claims one hourly alert under concurrent checks, digests new hours after the
   await spend(20, "2026-12-03 00:01");
   await Promise.all([check(nextDay), check(nextDay)]);
   expect(send).toHaveBeenCalledTimes(3);
-  expect(send.mock.calls[2]?.[0].text).toContain("00:00 — first refusal after 1 min, 1 refusal");
+  expect(send.mock.calls[2]?.[0].text).toContain("00:00 · First recorded crossing or refusal after 1 min · Refusals: 1");
   expect(send.mock.calls[2]?.[0].text).not.toContain("18:00");
 });
 
@@ -481,17 +482,17 @@ it("lists release-step waits and reopen waits apart from refusals of a full hour
   await PublicCapAlertRepository.check(logger, t, now);
   const alert = send.mock.calls[0]?.[0];
   expect(alert?.subject).toBe(
-    "[unbottled] Free tier: Requests waited for the hourly reopen",
+    "[unbottled] Free tier: Requests waited for the next hour",
   );
   expect(alert?.text).toContain(
-    "Requests waited for the hourly reopen during the 18:00 UTC hour",
+    "Requests waited for the next hour · Dec 2, 2026, 6:00 PM UTC",
   );
   const text = alert?.text;
   expect(text).toContain(
-    "17:00 — full after 57 min, 6 refusals; steps used up at :08 :19 (10 waits for the next step); 4 waits for a reopen minute",
+    "17:00 · First recorded crossing or refusal after 57 min · Refusals: 6 · Waits for the next step: 10 (:08 :19) · Waits for the next hour: 4",
   );
   // The hour never filled: its waits are not refusals (prod 2026-12-19 13:00).
-  expect(text).toContain("18:00 — not full; 14 waits for a reopen minute");
+  expect(text).toContain("18:00 · Waits for the next hour: 14");
 });
 
 it("sends a release-step alert when no hourly allowance was exhausted", async () => {
@@ -506,12 +507,12 @@ it("sends a release-step alert when no hourly allowance was exhausted", async ()
   expect(send).toHaveBeenCalledTimes(1);
   const alert = send.mock.calls[0]?.[0];
   expect(alert?.subject).toBe(
-    "[unbottled] Free tier: Release-step allowance exhausted",
+    "[unbottled] Free tier: Current release step exhausted",
   );
   expect(alert?.text).toContain(
-    "Release-step allowance exhausted during the 18:00 UTC hour",
+    "Current release step exhausted · Dec 2, 2026, 6:00 PM UTC",
   );
-  expect(alert?.text).toContain("5 waits for the next step");
+  expect(alert?.text).toContain("Waits for the next step: 5");
 });
 
 it("uses configured daily alerts independently of the hourly switch", async () => {
@@ -546,4 +547,19 @@ it("preserves settings on a cap-only update and rejects invalid stage patches at
     cap_amount: "6000.000000",
     pacing: { hourlyWeights, promptPercent: 15, guestDailyLimit: 7, taperStartPercent: 60 },
   });
+});
+
+it("mails the cap crossing in the operator locale with a different caller locale", async () => {
+  const priorLocale = cliEnv.VIBE_CLI_LOCALE;
+  cliEnv.VIBE_CLI_LOCALE = "de-DE";
+  try {
+    await spend(4000);
+    await PublicCapAlertRepository.check(logger, t, now);
+    const mail = send.mock.calls[0]?.[0];
+    const threshold = new Intl.NumberFormat("de-DE", { style: "percent" }).format(0.8);
+    expect(mail?.subject).toBe(`[unbottled] Tageslimit der kostenlosen Nutzung zu ${threshold} erreicht (5.000 Credits)`);
+    expect(mail?.text).toContain("4.000 von 5.000 gemeinsamen Tagescredits");
+  } finally {
+    cliEnv.VIBE_CLI_LOCALE = priorLocale;
+  }
 });

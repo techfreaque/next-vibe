@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, lt, lte, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   ErrorResponseTypes,
   fail,
@@ -13,6 +14,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
@@ -24,6 +26,7 @@ import {
 
 import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
+import { scopedTranslation as creditsTranslation } from "../../i18n";
 import { notSignupCarryover } from "../../usage-filter";
 import { SLOT_RELEASE_STEPS } from "../constants";
 import {
@@ -35,18 +38,9 @@ import { poolExhausted } from "../pacing";
 import { publicCapAlertState, publicCapHourlyAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";
-import type { PublicCapAlertT } from "./i18n";
+import { type PublicCapAlertT, scopedTranslation } from "./i18n";
 
 export class PublicCapAlertRepository {
-  private static readonly opsLocale: CountryLanguage = "en-GLOBAL";
-  private static readonly creditFormat = new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 6,
-  });
-  private static readonly usdFormat = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  });
-
   private static readonly detailSchema = z.array(
     z.object({
       kind: z.enum(["total", "pool", "user", "lead"]),
@@ -120,27 +114,13 @@ export class PublicCapAlertRepository {
     return BigInt(Math.max(0, value).toFixed(6).replace(".", ""));
   }
 
-  private static formatTimeUntilReset(
-    start: Date,
-    now: Date,
-  ): { label: string; resetAtIso: string } {
-    const nextReset = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-    const remainingMinutes = Math.max(
-      0,
-      Math.ceil((nextReset.getTime() - now.getTime()) / 60_000),
-    );
-    const hours = Math.floor(remainingMinutes / 60);
-    const minutes = remainingMinutes % 60;
-    const label = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-    return { label, resetAtIso: nextReset.toISOString() };
-  }
-
   private static buildBody(
     spend: number,
     cap: number,
     start: Date,
     now: Date,
     details: z.infer<typeof PublicCapAlertRepository.detailSchema>,
+    locale: CountryLanguage,
   ): string {
     const total = details.find((row) => row.kind === "total");
     // The cap counter follows the ledger commit. Keep recorded provider costs
@@ -152,41 +132,83 @@ export class PublicCapAlertRepository {
       CREDIT_VALUE_USD / (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE);
     const usedUsd =
       (total?.provider_usd ?? 0) + (creditsToPrice - priced) * usdPerCredit;
-    const percent = cap > 0 ? Math.round((spend / cap) * 1000) / 10 : 0;
-    const { label: timeLeft, resetAtIso } = this.formatTimeUntilReset(
-      start,
-      now,
+    const { t } = scopedTranslation.scopedT(locale);
+    const intl = toIntlLocale(locale);
+    const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 6 });
+    const usd = new Intl.NumberFormat(intl, {
+      style: "currency",
+      currency: "USD",
+    });
+    const percent = new Intl.NumberFormat(intl, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    });
+    const date = new Intl.DateTimeFormat(intl, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    });
+    const reset = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    const remaining = Math.max(
+      0,
+      Math.ceil((reset.getTime() - now.getTime()) / 60_000),
     );
+    const remainingHours = new Intl.NumberFormat(intl, {
+      style: "unit",
+      unit: "hour",
+      unitDisplay: "short",
+    });
+    const remainingMinutes = new Intl.NumberFormat(intl, {
+      style: "unit",
+      unit: "minute",
+      unitDisplay: "short",
+    });
+    const untilReset = [
+      ...(remaining >= 60
+        ? [remainingHours.format(Math.floor(remaining / 60))]
+        : []),
+      remainingMinutes.format(remaining % 60),
+    ].join(" ");
     const suggestedCap = Math.ceil(cap * 1.5);
-    const format = (credits: number): string =>
-      this.creditFormat.format(credits);
-    const usd = (amount: number): string => this.usdFormat.format(amount);
     const lines = [
-      `Checked at ${now.toISOString()} (UTC).`,
-      `${format(spend)} of ${format(cap)} shared daily credits used (${percent}%).`,
-      `Time left until 00:00 UTC reset: ${timeLeft} (${resetAtIso}).`,
-      `Estimated provider cost ${usd(usedUsd)} used / ${usd(cap * usdPerCredit)} at the cap.`,
-      `The ledger has provider prices for ${format(priced)} of the ${format(creditsToPrice)} credits in the cost estimate. Other credits and the cap use the standard rate before markup.`,
-      `To raise the daily cap, call tool credits_public-cap_POST with capAmount (CLI: vibe credits_public-cap_POST --capAmount=${suggestedCap}).`,
+      t("mail.checked", { time: date.format(now) }),
+      t("mail.usage", {
+        used: number.format(spend),
+        cap: number.format(cap),
+        percent: percent.format(cap > 0 ? spend / cap : 0),
+      }),
+      `${t("mail.reset", { time: date.format(reset) })} (${untilReset})`,
+      t("mail.cost", {
+        used: usd.format(usedUsd),
+        cap: usd.format(cap * usdPerCredit),
+      }),
+      t("mail.coverage", {
+        priced: number.format(priced),
+        total: number.format(creditsToPrice),
+      }),
+      t("mail.raise", {
+        command: `vibe credits_public-cap_POST --capAmount=${suggestedCap}`,
+      }),
       "",
-      "Top consumers by credits, up to five per group.",
+      t("mail.top"),
     ];
     for (const [kind, label] of [
-      ["pool", "Pools"],
-      ["user", "Signed-in accounts"],
-      ["lead", "Leads"],
+      ["pool", t("mail.pools")],
+      ["user", t("mail.users")],
+      ["lead", t("mail.leads")],
     ]) {
       const top = details.filter((row) => row.kind === kind);
-      lines.push(`${label} with recorded spend (${top[0]?.consumers ?? 0})`);
       lines.push(
-        ...top.map((row) => `  ${row.id}: ${format(row.credits)} credits`),
+        t("mail.consumers", {
+          group: label,
+          count: number.format(top[0]?.consumers ?? 0),
+        }),
+      );
+      lines.push(
+        ...top.map((row) => `  ${row.id}: ${number.format(row.credits)}`),
       );
     }
-    lines.push(
-      "",
-      "At 100%, guests and accounts without paid credits see “Free limit for today reached” in chat. They keep their free balance and can use it again after 00:00 UTC. Paid credits still work.",
-      "The app can refuse a request earlier if its estimated cost exceeds the remaining allowance.",
-    );
+    lines.push("", t("mail.effect"), t("mail.early"));
     return lines.join("\n");
   }
 
@@ -261,14 +283,28 @@ export class PublicCapAlertRepository {
       return "skipped";
     }
 
-    const trigger = latest.recorded_crossing
-      ? "Hourly allowance exhausted"
-      : latest.refusals > 0
-        ? "Hourly allowance refused requests"
-        : latest.step_waits > 0
-          ? "Release-step allowance exhausted"
-          : "Requests waited for the hourly reopen";
-    const triggerHour = String(latest.utc_hour).padStart(2, "0");
+    const locale = getInternalMailLocale();
+    const { t } = scopedTranslation.scopedT(locale);
+    const intl = toIntlLocale(locale);
+    const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 6 });
+    const percent = new Intl.NumberFormat(intl, {
+      style: "percent",
+      maximumFractionDigits: 1,
+    });
+    const time = new Intl.DateTimeFormat(intl, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "UTC",
+    });
+    const trigger = t(
+      latest.recorded_crossing
+        ? "mail.full"
+        : latest.refusals > 0
+          ? "mail.refused"
+          : latest.step_waits > 0
+            ? "mail.step"
+            : "mail.reopen",
+    );
     const cutoff = new Date(now.getTime() - digestHours * 3_600_000);
     // Claim before mail delivery, as with daily alerts. The conflict predicate
     // uses the winning row, so concurrent cron and spend checks share one claim.
@@ -288,12 +324,15 @@ export class PublicCapAlertRepository {
       return "skipped";
     }
 
-    const format = (amount: number): string => this.creditFormat.format(amount);
     const text = [
-      `${trigger} during the ${triggerHour}:00 UTC hour on ${utcDay}.`,
-      `${format(cap.spend)} of ${format(cap.amount)} shared daily credits used.`,
+      `${trigger} · ${time.format(new Date(start.getTime() + latest.utc_hour * 3_600_000))} UTC`,
+      t("mail.usage", {
+        used: number.format(cap.spend),
+        cap: number.format(cap.amount),
+        percent: percent.format(cap.amount > 0 ? cap.spend / cap.amount : 0),
+      }),
       "",
-      `Slots so far (UTC). Each hour is released in ${SLOT_RELEASE_STEPS} steps; "full" means the whole hour was used up.`,
+      t("mail.slots", { steps: number.format(SLOT_RELEASE_STEPS) }),
       ...hours.map(
         ({
           utc_hour: hour,
@@ -301,34 +340,33 @@ export class PublicCapAlertRepository {
           refusals,
           step_waits: stepWaits,
           reopen_waits: reopenWaits,
-          recorded_crossing: recordedCrossing,
-        }) => {
-          const timing =
+        }) =>
+          [
+            `${String(hour).padStart(2, "0")}:00`,
             minute === null
-              ? "not full"
-              : `${recordedCrossing ? "full" : "first refusal"} after ${minute} min, ${format(refusals)} ${refusals === 1 ? "refusal" : "refusals"}`;
-          const steps = stepFullMinutes.get(hour) ?? [];
-          const stepPart =
-            stepWaits > 0
-              ? `; steps used up at ${steps.map((m) => `:${String(m).padStart(2, "0")}`).join(" ")} (${format(stepWaits)} ${stepWaits === 1 ? "wait" : "waits"} for the next step)`
-              : "";
-          const reopenPart =
-            reopenWaits > 0
-              ? `; ${format(reopenWaits)} ${reopenWaits === 1 ? "wait" : "waits"} for a reopen minute`
-              : "";
-          return `${String(hour).padStart(2, "0")}:00 — ${timing}${stepPart}${reopenPart}`;
-        },
+              ? ""
+              : t("mail.elapsed", { minutes: number.format(minute) }),
+            refusals ? `${t("mail.refusals")}: ${number.format(refusals)}` : "",
+            stepWaits
+              ? `${t("mail.stepWait")}: ${number.format(stepWaits)} (${(stepFullMinutes.get(hour) ?? []).map((m) => `:${String(m).padStart(2, "0")}`).join(" ")})`
+              : "",
+            reopenWaits
+              ? `${t("mail.reopenWait")}: ${number.format(reopenWaits)}`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
       ),
     ].join("\n");
     const sent = await sendViaPlatformMailer(
       {
         to: PLATFORM_SENDER,
         ccEmail: "thea@unbottled.ai",
-        subject: `[unbottled] Free tier: ${trigger}`,
+        subject: `[unbottled] ${t("mail.hourly", { trigger })}`,
         text,
       },
       logger,
-      this.opsLocale,
+      locale,
     );
     if (!sent.ok) {
       logger.error("Free-tier hourly alert mail failed", {
@@ -412,6 +450,17 @@ export class PublicCapAlertRepository {
               this.toMicrocredits(claim.capAmount) === limit,
           ),
       );
+      const locale = getInternalMailLocale();
+      const { t: mailT } = scopedTranslation.scopedT(locale);
+      const intl = toIntlLocale(locale);
+      const percent = new Intl.NumberFormat(intl, { style: "percent" });
+      const capLabel = creditsTranslation
+        .scopedT(locale)
+        .t("get.balance.credits", {
+          count: new Intl.NumberFormat(intl, {
+            maximumFractionDigits: 6,
+          }).format(cap.amount),
+        });
       const body =
         unclaimed.length === 0
           ? ""
@@ -421,8 +470,8 @@ export class PublicCapAlertRepository {
               start,
               now,
               await this.loadDetails(utcDay, start, now),
+              locale,
             );
-      const capLabel = this.creditFormat.format(cap.amount);
       let alertsSent = hourly === "sent" ? 1 : 0;
       let failed = hourly === "failed";
       for (const threshold of unclaimed) {
@@ -441,11 +490,11 @@ export class PublicCapAlertRepository {
           {
             to: PLATFORM_SENDER,
             ccEmail: "thea@unbottled.ai",
-            subject: `[unbottled] Daily free-tier cap reached ${threshold}% (${capLabel} credits)`,
+            subject: `[unbottled] ${mailT("mail.subject", { percent: percent.format(threshold / 100) })} (${capLabel})`,
             text: body,
           },
           logger,
-          this.opsLocale,
+          locale,
         );
         if (sent.ok) {
           alertsSent++;

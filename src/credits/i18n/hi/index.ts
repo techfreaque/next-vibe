@@ -5,6 +5,31 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  grantMail: {
+    subject: "{{surface}} से {{target}} को {{amount}} दिए गए",
+    intro: "एक व्यवस्थापक ने क्रेडिट दिए हैं।",
+    action:
+      "अगर टीम में किसी ने ये क्रेडिट नहीं दिए हैं, तो उन्हें वापस लें और इसे सुरक्षा घटना मानें।",
+    target: "प्राप्तकर्ता",
+    amount: "राशि",
+    reason: "कारण",
+    pack: "पैक",
+    actor: "देने वाला",
+    roles: "भूमिकाएँ",
+    surface: "स्रोत",
+    instance: "दूरस्थ इंस्टेंस",
+    account: "दूरस्थ खाता",
+    thread: "बातचीत",
+    toolCall: "टूल कॉल",
+    aiMessage: "एआई संदेश",
+    cron: "निर्धारित कार्य",
+    request: "अनुरोध आईडी",
+    ip: "आईपी",
+    time: "समय (UTC)",
+    unknown: "अज्ञात खाता",
+    lead: "बिना लॉगिन वाला आगंतुक ({{id}})",
+    none: "कोई नहीं",
+  },
   burstOpsMail: {
     subject: "{{minutes}} मिनट में मुफ़्त क्रेडिट के {{count}} संकेत",
     summary: "{{date}} से मुफ़्त क्रेडिट के {{count}} संकेत (सीमा {{threshold}})।",

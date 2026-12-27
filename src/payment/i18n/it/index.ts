@@ -1,6 +1,57 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Secondo abbonamento Whop per lo stesso account ({{amount}})",
+    checkoutTwice: "Stesso checkout Whop pagato due volte ({{amount}})",
+    sameCheckout:
+      "Lo stesso checkout Whop è stato pagato di nuovo e ha attivato un secondo abbonamento.",
+    activePlan:
+      "È stato pagato un secondo abbonamento Whop su un account con un piano già attivo.",
+    untrackedRenewal:
+      "Whop ha addebitato nuovamente un abbonamento che il piano attuale non registra.",
+    packIntro:
+      "Whop ha ricevuto due pagamenti sullo stesso checkout. Il secondo ha generato i suoi crediti.",
+    account: "Account",
+    primary: "Abbonamento attuale",
+    extra: "Abbonamento aggiuntivo",
+    payment: "Pagamento",
+    checkout: "Checkout",
+    credits: "Crediti per l’abbonamento aggiuntivo",
+    renewal: "Rinnovo automatico",
+    untracked: "Decidi in Whop",
+    stopped: "Disattivato a fine periodo",
+    stopFailed: "Disattivazione non riuscita. Annulla in Whop.",
+    failed: "Checkout non riusciti in {{hours}} ore",
+    risk: "Verifica se qualcuno stava provando delle carte prima di trattenere il pagamento.",
+    action:
+      "In Whop, decidi se tenere o rimborsare il pagamento aggiuntivo. Quando il rimborso è confermato, i relativi crediti vengono stornati.",
+    first: "Primo pagamento",
+    second: "Secondo pagamento",
+    unknown: "Dato non disponibile",
+  },
+  reviewMail: {
+    account: "Account",
+    dossier: "Fascicolo",
+    payment: "Pagamento",
+    risk: "Rischio",
+    signals: "Segnali",
+    refund: "Rimborso",
+    clearSubject: "Decisione sul rimborso del pagamento {{id}}",
+    clearIntro:
+      "Una regola antifrode ha segnalato per verifica manuale questo pagamento con carta già incassato. Non è stato emesso alcun rimborso.",
+    issuer: "Emittente della carta",
+    case: "Caso del Centro risoluzioni",
+    flaggedSubject: "{{source}} segnala {{id}}. Pagamenti aperti: {{count}}",
+    flaggedIntro: "{{source}} ha segnalato il pagamento {{id}} ({{reason}}).",
+    noReason: "Nessun motivo indicato",
+    started:
+      "È stato avviato un rimborso preventivo per questi pagamenti dello stesso account. Ogni rimborso confermato avrà una notifica separata.",
+    failed:
+      "Non è stato possibile avviare il rimborso preventivo di questi pagamenti dello stesso account. Rimborsali manualmente.",
+    pending: "Questi pagamenti sono in attesa di una decisione sul rimborso.",
+    manual: "Per rimborsare manualmente, esegui un comando per account:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions

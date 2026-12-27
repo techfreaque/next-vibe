@@ -15,6 +15,8 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import Stripe from "stripe";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
+
 /** Extracted from Stripe.Checkout.SessionCreateParams - TS6 can't resolve merged class/namespace */
 type StripeCheckoutSessionCreateParams = NonNullable<
   Parameters<Stripe["checkout"]["sessions"]["create"]>[0]
@@ -2219,21 +2221,29 @@ export class PaymentRepository {
         );
         // Plans alert from the subscription flow; a pack paid twice here.
         if (secondCheckoutPayment?.recordedNow && type !== "subscription") {
-          const { sendPaymentAnomalyAlert } =
+          const { formatAnomalyAmount, sendPaymentAnomalyAlert } =
             await import("../subscription/duplicate-membership");
+          const mailLocale = getInternalMailLocale();
+          const { t: mailT } = scopedTranslation.scopedT(mailLocale);
+          const amount = formatAnomalyAmount(
+            transaction.amount,
+            transaction.currency,
+            mailLocale,
+          );
           await sendPaymentAnomalyAlert(
             {
-              subject: `[unbottled payments] One Whop checkout paid twice (${transaction.amount} ${transaction.currency})`,
+              subject: `[unbottled payments] ${mailT("anomalyMail.checkoutTwice", { amount })}`,
               body: [
-                "A Whop checkout link was paid again. The second payment got its own credits (money arrived twice).",
+                mailT("anomalyMail.packIntro"),
                 "",
-                `User id:        ${transactionUserId}`,
-                `Checkout:       ${sessionId}`,
-                `First payment:  ${secondCheckoutPayment.firstPaymentId ?? "-"}`,
-                `Second payment: ${data.payment_intent ?? "-"} (${transaction.amount} ${transaction.currency})`,
+                `${mailT("anomalyMail.account")}: ${transactionUserId}`,
+                `${mailT("anomalyMail.checkout")}: ${sessionId}`,
+                `${mailT("anomalyMail.first")}: ${secondCheckoutPayment.firstPaymentId ?? "-"}`,
+                `${mailT("anomalyMail.second")}: ${data.payment_intent ?? "-"} (${amount})`,
                 "",
-                "Decide in Whop: refund the second payment (the refund webhook revokes its credits) or keep it.",
+                mailT("anomalyMail.action"),
               ].join("\n"),
+              locale: mailLocale,
             },
             logger,
           );

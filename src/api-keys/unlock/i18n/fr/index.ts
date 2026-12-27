@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "Le compte reste limité. Un nouveau recours sera possible après {{days}} jours.",
+    appeal: "Recours pour déverrouiller l’API {{id}}",
+    check: "Contrôle d’identité pour déverrouiller l’API {{id}}",
+    person:
+      "Contrôle d’identité par une personne pour déverrouiller l’API {{id}}",
+    refund: "Recours contre un remboursement préventif {{id}}",
+    instructions:
+      "Pour prévenir les achats par carte volée, comparez le nom sur la pièce à celui du titulaire, vérifiez le visage et le code manuscrit, puis lisez tout recours avant de décider.",
+    personInstructions:
+      "Une personne doit vérifier le nom, les données de la carte, le visage sur le selfie et le code avant de décider. Ce contrôle ne peut pas être confié à une IA.",
+    rejectReason: "Motif du refus précédent",
+    message: "Message de l’utilisateur",
+    document: "Pièce d’identité",
+    absent: "Aucune pièce jointe",
+    selfie: "Selfie avec pièce d’identité et code en pièce jointe",
+    noSelfie: "Selfie manquant",
+    code: "Code manuscrit attendu : {{code}}. Refusez si le visage, la pièce ou le code exact manque.",
+    duplicates:
+      "Autres comptes ayant transmis le même fichier : {{count}}. Vérifiez s’il a été réutilisé.",
+    unique: "Aucun autre compte n’a transmis le même fichier.",
+    cards: "Paiements par carte, les plus récents d’abord",
+    noCards: "Aucun paiement trouvé",
+    holder: "Titulaire de la carte",
+    approve: "Approuver",
+    reject: "Refuser",
+    keep: "Conservez les pièces jointes dans la boîte de contrôle jusqu’à la fin du contrôle.",
+    cleanup:
+      "La décision déclenche le nettoyage de la boîte. En cas d’échec, supprimez le message et les pièces jointes manuellement.",
+    personTime:
+      "Répondez dans les {{hours}} h suivant la demande, comme promis.",
+    open: "Ouvrir le contrôle sur le web",
+    database:
+      "Les photos sont conservées en base et supprimées après la décision.",
+    refundDetails:
+      "Examinez le recours {{id}} dans les recours pour risque de paiement. La pièce d’identité et le selfie y sont disponibles jusqu’à la décision.",
+  },
   lockedOpsMail: {
     refundSubject: "API bloquée après un remboursement ou une contestation",
     capSubject: "Un compte bloqué a atteint le plafond API",

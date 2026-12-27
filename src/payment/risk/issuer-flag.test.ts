@@ -370,8 +370,8 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
       review: [],
     });
     expect(refunds).toEqual([{ userId, paymentIds: [open] }]);
-    expect(alerts[0]).toContain("Protective refund started");
-    expect(alerts[0]).toContain(`${open}: 20.00 USD`);
+    expect(alerts[0]).toContain("A protective refund was started");
+    expect(alerts[0]).toContain(`${open}: $20.00`);
     expect(alerts[0]).not.toContain(disputed);
     const [marked] = await db
       .select({ metadata: paymentTransactions.metadata })

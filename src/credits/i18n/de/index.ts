@@ -1,6 +1,31 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  grantMail: {
+    subject: "Gutschrift an {{target}} über {{surface}}: {{amount}}",
+    intro: "Ein Administrator hat Guthaben vergeben.",
+    action:
+      "Wenn niemand im Team diese Gutschrift veranlasst hat, mach sie rückgängig und behandle den Fall als Sicherheitsvorfall.",
+    target: "Empfänger",
+    amount: "Betrag",
+    reason: "Grund",
+    pack: "Paket",
+    actor: "Vergeben von",
+    roles: "Rollen",
+    surface: "Quelle",
+    instance: "Entfernte Instanz",
+    account: "Entferntes Konto",
+    thread: "Unterhaltung",
+    toolCall: "Toolaufruf",
+    aiMessage: "KI-Nachricht",
+    cron: "Geplante Aufgabe",
+    request: "Anfrage-ID",
+    ip: "IP",
+    time: "Zeit (UTC)",
+    unknown: "Unbekanntes Konto",
+    lead: "Nicht angemeldeter Besucher ({{id}})",
+    none: "Keine",
+  },
   burstOpsMail: {
     subject: "{{count}} Gratis-Credit-Signale in {{minutes}} Min.",
     summary:

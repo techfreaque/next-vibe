@@ -14,7 +14,7 @@ cat "$T/queue.jsonl"
 EOF
 cat > "$T/bin/ha-mail" <<EOF
 #!/usr/bin/env bash
-{ echo "SUBJECT \$1"; cat; } >> "$T/mail"
+{ echo "EVENT \$1 \$2"; cat; } >> "$T/mail"
 EOF
 chmod +x "$T/bin/postqueue" "$T/bin/ha-mail"
 
@@ -39,10 +39,10 @@ sample > /dev/null || true
 [ ! -e "$T/mail" ] || { echo "FAIL: mail after one sample" >&2; exit 1; }
 sample > /dev/null
 [ "$(cat "$T/state/status")" = notified ] || { echo "FAIL: second critical not notified" >&2; exit 1; }
-grep -q "SUBJECT Postfix relay queue alert (relay-test)" "$T/mail"
+grep -q "EVENT --event postfix" "$T/mail"
 grep -q "oldest deferred 66 min" "$T/mail"
 sample > /dev/null
-[ "$(grep -c SUBJECT "$T/mail")" = 1 ] || { echo "FAIL: repeated alert" >&2; exit 1; }
+[ "$(grep -c EVENT "$T/mail")" = 1 ] || { echo "FAIL: repeated alert" >&2; exit 1; }
 
 # 3. Recovery clears the incident.
 : > "$T/queue.jsonl"

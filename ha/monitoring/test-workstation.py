@@ -96,13 +96,15 @@ class Workstation(unittest.TestCase):
             file = root / "archives/edge" / (yesterday.isoformat() + ".jsonl.gz")
             with gzip.open(file, "rt") as f:
                 self.assertEqual(len(f.readlines()), 1)
-            with patch.object(
+            with patch.dict(os.environ, VIBE_CLI_LOCALE="de-DE"), patch.object(
                 subprocess,
                 "check_output",
                 return_value="Result=exit-code\nExecMainStatus=1\n",
             ), patch.object(subprocess, "run") as send:
                 workstation.failure(config, "nightly.service")
                 cmd = send.call_args.args[0]
+                self.assertIn("Timer auf dem Arbeitsplatzrechner fehlgeschlagen", cmd[2])
+                self.assertIn("nightly.service", cmd[2])
                 self.assertEqual(
                     cmd[-4:],
                     ["--to", "ops@example.test", "--to", "backup@example.test"],

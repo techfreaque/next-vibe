@@ -45,6 +45,7 @@ import { loadOwnerSelfPurchaseExternalIds } from "@/chart-of-accounts/shared/own
 import { creditHolds, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 import { paymentAccountingEnv } from "@/payment/accounting/env";
 import { PaymentProvider } from "@/payment/enum";
@@ -58,6 +59,7 @@ import {
 } from "@/vibe/agent/env";
 import { ApiProvider } from "@/vibe/agent/models/models";
 
+import { composeFinanceAlertMail } from "./alert-mail";
 import { FINANCE_CONFIG } from "./config";
 import { ConsumptionRepository } from "./consumption-repository";
 import {
@@ -325,7 +327,8 @@ export const defaultFinanceDeps: FinanceDeps = {
         nullif((${creditTransactions.metadata}->>'cost')::numeric, 0), 0)`;
       const fromBilledCredits = sql`-${creditTransactions.amount} * ${listedCreditsToProviderCostUsd(1)}::numeric`;
       const byWalletDebit =
-        basis === "wallet-debit" && apiProviders.includes(ApiProvider.VENICE_AI);
+        basis === "wallet-debit" &&
+        apiProviders.includes(ApiProvider.VENICE_AI);
       const debitAt = walletLedgerDebitAt(stampedProvider);
       const where = and(
         eq(creditTransactions.type, CreditTransactionType.USAGE),
@@ -819,7 +822,6 @@ export class FinanceRepository {
           now,
           userId,
           logger,
-          locale,
         );
         if (alert) {
           raised.push(alert);
@@ -2789,7 +2791,6 @@ export class FinanceRepository {
     now: Date,
     userId: string | undefined,
     logger: EndpointLogger,
-    locale: CountryLanguage,
   ): Promise<AlertReport | null> {
     const observation = await FinanceRepository.recheckLowBalance(
       runObservation,
@@ -2891,7 +2892,6 @@ export class FinanceRepository {
       candidate,
       userId,
       logger,
-      locale,
       "low-balance",
     );
     await db
@@ -2915,7 +2915,6 @@ export class FinanceRepository {
     c: AlertCandidate,
     userId: string | undefined,
     logger: EndpointLogger,
-    locale: CountryLanguage,
     scope?: "low-balance",
   ): Promise<string> {
     const deps = FinanceRepository.deps;
@@ -2937,8 +2936,8 @@ export class FinanceRepository {
         ? "skipped: no recipient (alertRecipients is empty)"
         : "skipped: no recipient (non-production instance)";
     } else {
-      const subject = `[finance] ${c.severity === AlertSeverity.CRITICAL ? "CRITICAL" : "WARNING"}: ${c.message.slice(0, 120)}`;
-      const text = `${c.message}\n\n${JSON.stringify(c.metadata, null, 2)}\n\nOpen Finance in the admin to review balances and thresholds.`;
+      const mailLocale = getInternalMailLocale();
+      const { subject, text } = composeFinanceAlertMail(c, mailLocale);
       const failures: string[] = [];
       for (const [index, to] of recipients.entries()) {
         const label =
@@ -2948,7 +2947,7 @@ export class FinanceRepository {
             { to, subject, text },
             userId,
             logger,
-            locale,
+            mailLocale,
           );
           if (!mail.ok) {
             failures.push(`${label}: ${mail.detail.replaceAll(to, label)}`);
@@ -3075,8 +3074,10 @@ export class FinanceRepository {
     now: Date,
     userId: string | undefined,
     logger: EndpointLogger,
-    locale: CountryLanguage,
+    _locale: CountryLanguage,
   ): Promise<AlertReport[]> {
+    // Preserve the request locale parameter for existing callers. Operator mail has its own locale.
+    _locale;
     const out: AlertReport[] = [];
     for (const c of candidates) {
       if (
@@ -3091,7 +3092,6 @@ export class FinanceRepository {
             now,
             userId,
             logger,
-            locale,
           ),
         );
         continue;
@@ -3136,7 +3136,6 @@ export class FinanceRepository {
         c,
         userId,
         logger,
-        locale,
         c.type === FinanceAlertType.LOW_BALANCE &&
           c.dedupKey.startsWith("low-balance:")
           ? "low-balance"
@@ -3164,8 +3163,10 @@ export class FinanceRepository {
     source: typeof FinanceSourceValue,
     now: Date,
     logger: EndpointLogger,
-    locale: CountryLanguage,
+    _locale: CountryLanguage,
   ): Promise<AlertReport | null> {
+    // Preserve the request locale parameter for existing callers. Operator mail has its own locale.
+    _locale;
     const keyPrefix = `low-balance:${source}:credits-exhausted:`;
     const [last] = await db
       .select({
@@ -3222,7 +3223,6 @@ export class FinanceRepository {
       now,
       undefined,
       logger,
-      locale,
       "low-balance",
     );
   }
@@ -3234,7 +3234,6 @@ export class FinanceRepository {
     now: Date,
     userId: string | undefined,
     logger: EndpointLogger,
-    locale: CountryLanguage,
     scope?: "low-balance",
   ): Promise<AlertReport> {
     const claim = await db.transaction(async (tx) => {
@@ -3264,7 +3263,6 @@ export class FinanceRepository {
       candidate,
       userId,
       logger,
-      locale,
       scope,
     );
     await db

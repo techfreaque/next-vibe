@@ -75,15 +75,15 @@ log() { printf '%s [ha-failover %s] %s\n' "$(date -u +%FT%TZ)" "$NODE" "$*"; }
 role() { cat "$STATE_DIR/role" 2>/dev/null || echo "${HA_DEFAULT_ROLE:-standby}"; }
 set_role() { echo "$1" > "$STATE_DIR/role.tmp" && mv "$STATE_DIR/role.tmp" "$STATE_DIR/role"; }
 
-alert() { # alert <subject> <body>
-  local tag="[unbottled HA]"
-  [ -f "$STATE_DIR/drill-dry" ] && tag="[unbottled HA DRILL]"
+alert() { # alert <event> <diagnostics>
+  local drill=()
+  [ -f "$STATE_DIR/drill-dry" ] && drill=(--drill)
   log "ALERT: $1"
-  printf '%s\n\n-- %s, %s UTC, role=%s\n' "$2" "$(hostname)" "$(date -u '+%F %T')" "$(role)" \
-    | timeout 60 python3 "$MAIL" "$tag $1" - >/dev/null 2>&1 \
+  printf '%s\n\n%s · %s UTC · role=%s\n' "$2" "$(hostname)" "$(date -u '+%F %T')" "$(role)" \
+    | timeout 60 python3 "$MAIL" --event "$1" - "${drill[@]}" \
     || log "alert mail FAILED (check $SECRETS)"
 }
-# alert_once <key> <subject> <body>: one mail per key until clear_once <key>
+# alert_once <key> <event> <diagnostics>: one mail per key until clear_once <key>
 alert_once() { [ -f "$STATE_DIR/alerted.$1" ] && return 0; alert "$2" "$3"; : > "$STATE_DIR/alerted.$1"; }
 clear_once() { rm -f "$STATE_DIR/alerted.$1"; }
 was_alerted() { [ -f "$STATE_DIR/alerted.$1" ]; }
@@ -394,7 +394,7 @@ cmd_promote() (
       f) set_role primary ;;
       *) log "cannot verify PG role; retain promoting state and keep S1 fenced" ;;
     esac
-    alert "FAILOVER INCOMPLETE: verify PG role" "Replication: $(replication_line). Verify both roles before allowing writes."
+    alert pg-role "$(replication_line)"
     return 1
   fi
   set_role primary || { log "writable database but role persistence failed; keep S1 fenced"; return 1; }
@@ -419,7 +419,7 @@ cmd_promote() (
     if [ "$app_rc" -eq 0 ]; then
       log "app probe failing after promotion: $APP_PROBE_RECEIPT"
     fi
-    alert "FAILOVER INCOMPLETE: S2 database is PRIMARY" "Application recreation or the DB-backed HTTP check failed (recreate rc=$app_rc). Keep S1 fenced; recover the app on S2."
+    alert app-primary "rc=$app_rc"
     return 1
   fi
   # On the supervised path the operator verifies the canonical instance and
@@ -429,19 +429,15 @@ cmd_promote() (
   fi
   local dns
   if ! dns="$(dns_failover 2>&1)"; then
-    alert "FAILOVER INCOMPLETE: check authoritative DNS" "S2 database and app are primary. Keep S1 fenced and verify both nameservers."
+    alert dns "ha/README.md"
     return 1
   fi
-  alert "FAILOVER DONE: Server 2 is primary ($( [ $auto = 1 ] && echo automatic || echo manual))" \
-"Server 2 promoted itself to primary in $(( $(date +%s) - t0 ))s.
-Trigger: $( [ $auto = 1 ] && echo "automatic (S1 unreachable on all paths + external witness agreed)" || echo "manual ha-failover promote")
-Fence S1: $fence
-Postgres: $(replication_line)
-App recreate rc=$app_rc; DB-backed HTTP probe passed.
+  alert promoted "auto=$auto · $(( $(date +%s) - t0 )) s
+S1: $fence
+PostgreSQL: $(replication_line)
+HTTP: rc=$app_rc
 DNS: $dns
-
-S1 will fence itself (app + Postgres stopped, restart=no) as soon as it is back
-and sees S2 primary. Rejoin is manual: ha/README.md 'Rejoin after failover'."
+ha/README.md"
   return 0
 )
 
@@ -454,8 +450,8 @@ watch_s2() {
     if [ -n "$paths" ]; then
       local st; st="$(peer_ssh state)"
       case "$st" in
-      *role=fenced*) alert_once s1-fenced "Server 1 is back and FENCED" "S1 is reachable again ($paths) and reports: $st
-It serves nothing from its own data. Run the rejoin runbook when convenient (ha/README.md)." ;;
+      *role=fenced*) alert_once s1-fenced fenced "$paths · $st
+ha/README.md" ;;
       *) st="$(peer_ssh fence)"; log "pushed fence to $PEER: ${st:-no answer}" ;;
       esac
     fi
@@ -467,7 +463,7 @@ It serves nothing from its own data. Run the rejoin runbook when convenient (ha/
   if [ -n "$paths" ]; then
     if [ -f "$STATE_DIR/peer-down-since" ]; then
       since=$(cat "$STATE_DIR/peer-down-since"); rm -f "$STATE_DIR/peer-down-since"
-      was_alerted s1-down && alert "Server 1 reachable again" "S1 answers again on [$paths] after $((now - since))s. No failover happened."
+      was_alerted s1-down && alert reachable "[$paths] · $((now - since)) s"
       clear_once s1-down; clear_once witness-blocked
     fi
     # Replication health (S1 alive): alert if the standby stopped streaming.
@@ -475,11 +471,10 @@ It serves nothing from its own data. Run the rejoin runbook when convenient (ha/
       # Healthy = streaming AND heard from the primary within 60 s (wal
       # receiver keepalives arrive every ~10 s even when nothing is written).
       if [ "$(pg_q "select coalesce((select status||':'||(extract(epoch from now()-last_msg_receipt_time) < ${HA_REPL_MAX_SILENCE:-60}) from pg_stat_wal_receiver),'none')")" = "streaming:true" ]; then
-        rm -f "$STATE_DIR/repl-bad-since"; was_alerted repl && alert "Replication streaming again" "$(replication_line)"; clear_once repl
+        rm -f "$STATE_DIR/repl-bad-since"; was_alerted repl && alert replication-ok "$(replication_line)"; clear_once repl
       else
         [ -f "$STATE_DIR/repl-bad-since" ] || echo "$now" > "$STATE_DIR/repl-bad-since"
-        [ $((now - $(cat "$STATE_DIR/repl-bad-since"))) -ge 300 ] && alert_once repl "Postgres standby NOT streaming / silent for 5+ min" "S1 is up but the S2 standby is not streaming (or heard nothing from S1 for >60 s): $(replication_line)
-Without streaming, a failover would lose everything since the last replayed WAL."
+        [ $((now - $(cat "$STATE_DIR/repl-bad-since"))) -ge 300 ] && alert_once repl replication-down "$(replication_line)"
       fi
     fi
     return
@@ -497,9 +492,9 @@ Without streaming, a failover would lose everything since the last replayed WAL.
   since=$(cat "$STATE_DIR/peer-down-since")
   local down=$((now - since))
   path_trace_followup "$down" "S1 still unreachable on all paths after ${down}s"
-  [ "$down" -ge "$ALERT_AFTER" ] && alert_once s1-down "Server 1 UNREACHABLE (${down}s)" "S2 cannot reach S1 on any path (WG icmp/ssh, public 443/22) for ${down}s; S2 has internet.
-Auto failover: $( [ "$AUTO" = 1 ] && echo "ON, after ${FAILOVER_AFTER}s if check-host.net agrees" || echo OFF)$( [ -f "$STATE_DIR/hold" ] && echo " (HOLD set: $(cat "$STATE_DIR/hold"))")
-Manual: ssh S2, run: ha-failover promote"
+  [ "$down" -ge "$ALERT_AFTER" ] && alert_once s1-down unreachable "${down} s · auto=$AUTO · ${FAILOVER_AFTER} s
+$( [ ! -f "$STATE_DIR/hold" ] || cat "$STATE_DIR/hold" )
+ssh S2 · ha-failover promote"
   [ "$down" -ge "$FAILOVER_AFTER" ] || return
   [ "$AUTO" = 1 ] || return
   if [ -f "$STATE_DIR/hold" ]; then log "hold set, not promoting"; return; fi
@@ -508,13 +503,13 @@ Manual: ssh S2, run: ha-failover promote"
   [ -f "$STATE_DIR/drill-dry" ] && [ -f "$STATE_DIR/drill-witness-down" ] && w="down (drill override, real: $w)"
   log "witness says S1 is: $w"
   if [ "${w%% *}" != "down" ]; then
-    alert_once witness-blocked "Auto failover BLOCKED (witness: $w)" "S1 has been unreachable from S2 for ${down}s, but the external witness says '$w', so S2 will not promote on its own (split-brain guard).
-If S1 is really dead: ssh S2 and run: ha-failover promote"
+    alert_once witness-blocked witness "${down} s · $w
+ssh S2 · ha-failover promote"
     return
   fi
   if [ -f "$STATE_DIR/drill-dry" ]; then
     log "DRILL: all failover conditions met, WOULD PROMOTE now (dry run, nothing changed)"
-    alert_once drill-would-promote "DRILL: auto failover WOULD promote now" "Dry run: S1 hidden from S2 for ${down}s, witness=$w. Nothing was changed."
+    alert_once drill-would-promote drill "${down} s · $w"
     return
   fi
   cmd_promote --auto
@@ -560,7 +555,8 @@ watch_s1() {
       if [ "$(docker inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = "true" ]; then
         log "fenced but $c is running: stopping it"
         "$PEER_CMD" fence-local >/dev/null
-        alert "Fenced Server 1: stopped $c again" "S1 is fenced (S2 is primary) but $c was running (reboot or manual start). Stopped it. Rejoin: ha/README.md."
+        alert fence-again "$c
+ha/README.md"
       fi
     done
     return
@@ -569,9 +565,9 @@ watch_s1() {
   case "$st" in
   *role=primary*)
     "$PEER_CMD" fence-local >/dev/null
-    alert "Server 1 FENCED itself: Server 2 is primary" "S2 reports: $st
-S1 stopped and disabled: ${HA_FENCE_CONTAINERS:-}. Its Caddy now serves unbottled.ai from S2's app over WG.
-Rejoin S1 as a standby: ha/README.md 'Rejoin after failover'."
+    alert self-fenced "$st
+${HA_FENCE_CONTAINERS:-}
+ha/README.md"
     ;;
   "")
     local now down; now=$(date +%s)
@@ -584,15 +580,14 @@ Rejoin S1 as a standby: ha/README.md 'Rejoin after failover'."
     down=$((now - $(cat "$STATE_DIR/peer-down-since")))
     path_trace_followup "$down" "S2 role SSH probe still failing after ${down}s"
     if [ "$down" -ge "${HA_PEER_ALERT_AFTER:-300}" ] && ! was_alerted s2-down; then
-      alert_once s2-down "Server 1: S2 role SSH probe failed" "S1 received no role response from S2 over WireGuard SSH for ${down}s.
-Independent observations from S1 at $(date -u +%FT%TZ):
+      alert_once s2-down ssh-down "${down} s · $(date -u +%FT%TZ)
 $(s2_role_ssh_alert_context)"
     fi
     ;;
   *)
     if [ -f "$STATE_DIR/peer-down-since" ]; then
       rm -f "$STATE_DIR/peer-down-since"
-      was_alerted s2-down && alert "Server 1: S2 role SSH probe recovered" "S2 reports: $st"
+      was_alerted s2-down && alert ssh-ok "$st"
       clear_once s2-down
     fi
     ;;
@@ -641,7 +636,7 @@ wg_path_check() {
     reason="data plane down ${down_s}s (100% ping loss to $PEER_WG, handshake ${age}s old)"
   else
     if [ "$ping_ok" = 1 ]; then
-      was_alerted wg-stale && alert "WireGuard link up again" "WG ping OK and handshake ${age}s ago via $cur."
+      was_alerted wg-stale && alert wg-ok "${age} s · $cur"
       clear_once wg-stale
     fi
     return 0
@@ -661,8 +656,9 @@ wg_path_check() {
   # endpoint immediately instead of waiting up to 25 s for PersistentKeepalive.
   [ -n "${PEER_WG:-}" ] && ping -q -n -c 1 -W 1 "$PEER_WG" >/dev/null 2>&1 || true
   log "WG path failed ($reason) via $cur: switched peer endpoint to $next"
-  alert_once wg-stale "WireGuard link stale, switching path" "WG path failed ($reason) via $cur. Switched the peer endpoint to $next (will keep alternating every ${flip_every}s until the link recovers).
-While the link is down: S2 app has no DB (DNS probe pulls S2), the standby does not stream, MinIO replication queues."
+  alert_once wg-stale wg-switch "$cur → $next · ${flip_every} s
+wg: handshake=${age}s · ping=$ping_ok · endpoint=$PEER_WG
+ha/README.md"
 }
 
 # ---------------------------------------------------------------------------
@@ -827,7 +823,7 @@ app_heal_check() {
       since=$(cat "$STATE_DIR/app-bad-since"); rm -f "$STATE_DIR/app-bad-since"
       log "app probe ok again after $((now - since))s"
     fi
-    was_alerted app-healed && alert "$NODE app healthy again after self-heal" "$HEAL_APP answers the DB-backed probe ($HEAL_PROBE_URL) again."
+    was_alerted app-healed && alert app-ok "$NODE · $HEAL_APP · $HEAL_PROBE_URL"
     clear_once app-healed; clear_once app-heal-blocked
     return 0
   fi
@@ -870,8 +866,9 @@ app_heal_check() {
   recent=$(wc -l < "$STATE_DIR/app-heal-log")
   last=$(tail -1 "$STATE_DIR/app-heal-log" 2>/dev/null || echo 0); last=${last:-0}
   if [ "$recent" -ge "${HA_APP_HEAL_MAX:-3}" ]; then
-    alert_once app-heal-blocked "$NODE app unhealthy, self-heal EXHAUSTED" "$HEAL_APP has failed the DB-backed probe for $((now - since))s while its database answers. Already restarted $recent time(s) in 6 h, so the watchdog stops restarting it.
-Look at: docker logs --tail 200 $HEAL_APP (on $NODE). Restart by hand: docker restart $HEAL_APP"
+    alert_once app-heal-blocked app-blocked "$NODE · $HEAL_APP · $((now - since)) s · $recent / ${HA_APP_HEAL_MAX:-3}
+docker logs --tail 200 $HEAL_APP
+docker restart $HEAL_APP"
     return 0
   fi
   [ $((now - last)) -ge "${HA_APP_HEAL_GAP:-900}" ] || return 0
@@ -889,9 +886,10 @@ Look at: docker logs --tail 200 $HEAL_APP (on $NODE). Restart by hand: docker re
   # the watchdog loop (failover, fencing) must keep running meanwhile.
   nohup docker restart -t "${HA_APP_HEAL_STOP_TIMEOUT:-120}" "$HEAL_APP" >> "$STATE_DIR/app-heal.out" 2>&1 &
   : > "$STATE_DIR/alerted.app-healed"
-  alert "$NODE app self-heal: restarted $HEAL_APP" "$HEAL_APP failed the DB-backed probe ($HEAL_PROBE_URL) for $((now - since))s while its database answered (role=$r, container up ${up_s}s). The watchdog ran: docker restart $HEAL_APP.
-Heals in the last 6 h: $((recent + 1)) of ${HA_APP_HEAL_MAX:-3}. A follow-up mail says when the probe passes again.
-Disable: touch $STATE_DIR/app-heal-hold (rm to re-enable)."
+  alert app-restarted "$NODE · $HEAL_APP · $HEAL_PROBE_URL · $((now - since)) s · role=$r · up=${up_s}s
+docker restart $HEAL_APP
+$((recent + 1)) / ${HA_APP_HEAL_MAX:-3}
+touch $STATE_DIR/app-heal-hold"
 }
 
 # ---------------------------------------------------------------------------
@@ -924,16 +922,13 @@ pg_conn_check() {
   alert_pct="${HA_PG_CONN_ALERT_PCT:-70}"; clear_pct="${HA_PG_CONN_CLEAR_PCT:-50}"
   pct=$((total * 100 / max))
   if [ "$pct" -ge "$alert_pct" ] || [ $((worst * 100 / max)) -ge "$alert_pct" ]; then
-    alert_once pg-conn "Postgres connections at ${pct}% (${total}/${max}, top role ${worst_role}=${worst})" "Postgres on $NODE ($LOCAL_PG) uses ${total} of max_connections=${max} client slots (alert at ${alert_pct}%). Per role:
+    alert_once pg-conn connections "$NODE · $LOCAL_PG · ${pct}% (${total}/${max}) · ${worst_role}=${worst} · ${alert_pct}%
 $(printf '%s\n' "$rows" | sed 's/^/  /')
 
-By role/state/client (oldest backend):
-$(pg_q "select '  '||coalesce(usename,'?')||' '||coalesce(state,'-')||' '||coalesce(host(client_addr),'local')||': '||count(*)||' (oldest '||date_trunc('second',now()-min(backend_start))||')' from pg_stat_activity where backend_type='client backend' group by usename,state,client_addr order by count(*) desc limit 15")
-
-Runbook (ha/README.md 'Postgres connection leak'): s2app sessions come
-through pg-wg-forward (S2 app). Free slots: docker exec $LOCAL_PG psql -U postgres -c \"select pg_terminate_backend(pid) from pg_stat_activity where usename='s2app' and state='idle' and state_change < now()-interval '2 min'\""
+$(pg_q "select '  '||coalesce(usename,'?')||' '||coalesce(state,'-')||' '||coalesce(host(client_addr),'local')||': '||count(*)||' ('||date_trunc('second',now()-min(backend_start))||')' from pg_stat_activity where backend_type='client backend' group by usename,state,client_addr order by count(*) desc limit 15")
+ha/README.md"
   elif [ "$pct" -lt "$clear_pct" ] && [ $((worst * 100 / max)) -lt "$clear_pct" ]; then
-    was_alerted pg-conn && alert "Postgres connections back to normal (${total}/${max})" "Per role:
+    was_alerted pg-conn && alert connections-ok "${total}/${max}
 $(printf '%s\n' "$rows" | sed 's/^/  /')"
     clear_once pg-conn
   fi
@@ -1113,6 +1108,6 @@ drill-partition) shift; cmd_drill_partition "$@" ;;
 drill-partition-undo) cmd_drill_partition_undo ;;
 pg-conn-check) HA_PG_CONN_CHECK_EVERY=0 pg_conn_check ;;
 path-trace) shift; path_trace "manual: ${*:-test}"; sleep 1 ;;
-test-alert) alert "test alert from $NODE" "If you read this, HA alert mail works. $(cmd_status 2>&1)" ;;
+test-alert) alert test "$NODE · $(cmd_status 2>&1)" ;;
 *) sed -n '2,20p' "$0"; exit 2 ;;
 esac

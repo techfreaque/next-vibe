@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Confira os saldos e limites em Finanças.",
+    evidence: "Dados de diagnóstico",
+    balance: "Saldo",
+    threshold: "Limite",
+    elapsed: "Horas decorridas",
+    runway: "Horas restantes estimadas",
+    spend: "Gasto",
+    cost: "Custo do provedor",
+    charged: "Cobrado dos clientes",
+    billed: "Créditos faturados",
+    count: "Checkouts sem pagamento",
+    rate: "Taxa",
+    average: "Média diária recente",
+    disputes: "Contestações",
+    refunds: "Reembolsos",
+    cancellations: "Cancelamentos",
+    cap: "Teto de gastos",
+    margin: "Margem líquida",
+    marginSubject:
+      "{{count}} registros abaixo da meta de margem líquida de {{target}}",
+    window: "Período (UTC)",
+    provider: "Provedor",
+    model: "Modelo",
+    absorbed: "Custo absorvido",
+    verify:
+      "Antes de mudar os preços, confira reembolsos, recargas e falhas cobradas pelo provedor.",
+    reconciliation: "Conciliação do saldo",
+    atCost: "Cobrado a preço de custo",
+    ledger: "Custo contabilizado",
+    wallet: "Débitos do saldo",
+    unexplained: "Diferença sem explicação",
+    attempts: "Tentativas",
+    unavailable: "Não foi possível consultar o saldo do provedor.",
+    exhausted: "O provedor está recusando chamadas porque sua cota acabou.",
+    topUp:
+      "Confira o saldo e o limite da chave da API. Recarregue ou aumente o limite se necessário.",
+  },
   dailyDigest: {
     unverified: "Receita mensal por confirmar (a aguardar {{sources}}).",
     net: "Receita líquida do mês: {{amount}}",

@@ -10,7 +10,7 @@ The deploy scripts and collector share `LOG_ARCHIVE_DIR` (defaults to the app di
 
 The collector samples Docker state and events for the configured containers and retains failure lines by UTC day for 30 days. The report includes the container, prior state, restart and exit evidence and the day of its private stderr archive. Raw stderr stays in the archive. A first installation can only collect Docker history still on the host.
 
-On the workstation, install `workstation.py` at `~/.local/lib/ha-monitoring/workstation.py`, the three workstation units in the systemd user unit directory, and protected settings at `~/.config/ha-monitoring/settings.json`. Set `nodes` to a map of node names to SSH aliases, `directory` to a private backup directory, `ops_log` to the daily report's input log, `mailer` to the local send-mail script, and `recipients` to the operations inboxes. List monitored service names including their `.service` suffix in `units`. Add the following to each monitored backup or maintenance service.
+On the workstation, install `workstation.py` and `ha/failover/ha-mail.py` together in `~/.local/lib/ha-monitoring/`, the three workstation units in the systemd user unit directory, and protected settings at `~/.config/ha-monitoring/settings.json`. Set `nodes` to a map of node names to SSH aliases, `directory` to a private backup directory, `ops_log` to the daily report's input log, `mailer` to the local send-mail script, and `recipients` to the operations inboxes. Use `locale_env` to point to a protected application environment file that supplies `VIBE_CLI_LOCALE`. A service environment value still takes precedence. List monitored service names including their `.service` suffix in `units`. Add the following to each monitored backup or maintenance service.
 
 ```ini
 [Unit]
@@ -49,6 +49,7 @@ ALERT_LABEL=<node> relay
    ```sh
    install -d -m 755 /usr/local/lib/ha-monitoring
    install -m 644 postfix-queue.py postfix-over-quota.py postfix-queue-monitor.sh /usr/local/lib/ha-monitoring/
+   install -m 755 ha-mail.py /usr/local/sbin/ha-mail
    install -m 644 postfix-queue-monitor.service postfix-queue-monitor.timer /etc/systemd/system/
    install -m 600 /dev/null /etc/postfix-queue-monitor.conf
    ```

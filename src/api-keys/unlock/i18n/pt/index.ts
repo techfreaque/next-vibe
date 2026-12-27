@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "A conta continua limitada. Outro recurso pode ser apresentado após {{days}} dias.",
+    appeal: "Recurso para desbloqueio da API {{id}}",
+    check: "Verificação de identidade para desbloqueio da API {{id}}",
+    person: "Verificação humana de identidade para desbloqueio da API {{id}}",
+    refund: "Recurso contra reembolso preventivo {{id}}",
+    instructions:
+      "Para evitar compras com cartões roubados, compare o nome no documento com o do titular, confira o rosto e o código manuscrito e leia eventuais recursos antes de decidir.",
+    personInstructions:
+      "Uma pessoa deve verificar o nome, os dados do cartão, o rosto na selfie e o código antes de decidir. Essa análise não pode ser delegada à IA.",
+    rejectReason: "Motivo da rejeição anterior",
+    message: "Mensagem do usuário",
+    document: "Documento de identidade",
+    absent: "Sem anexo",
+    selfie: "Selfie com documento e código em anexo",
+    noSelfie: "Selfie ausente",
+    code: "Código manuscrito esperado: {{code}}. Rejeite se o rosto, o documento ou o código exato não aparecer.",
+    duplicates:
+      "Outras contas que enviaram o mesmo arquivo: {{count}}. Confira se ele foi reutilizado.",
+    unique: "Nenhuma outra conta enviou o mesmo arquivo.",
+    cards: "Pagamentos com cartão, do mais recente ao mais antigo",
+    noCards: "Nenhum pagamento encontrado",
+    holder: "Titular do cartão",
+    approve: "Aprovar",
+    reject: "Rejeitar",
+    keep: "Mantenha os anexos na caixa de análise até terminar a verificação.",
+    cleanup:
+      "A decisão inicia a limpeza da caixa de análise. Se falhar, exclua manualmente a mensagem e os anexos.",
+    personTime: "Responda em até {{hours}} h após o envio, conforme prometido.",
+    open: "Abrir análise na web",
+    database:
+      "As fotos ficam no banco de dados e são excluídas após a decisão.",
+    refundDetails:
+      "Analise o recurso {{id}} na área de recursos de risco de pagamento. O documento e a selfie ficam disponíveis até a decisão.",
+  },
   lockedOpsMail: {
     refundSubject: "API bloqueada após reembolso ou contestação",
     capSubject: "Uma conta bloqueada atingiu o limite da API",

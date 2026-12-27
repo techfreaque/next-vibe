@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "Akun tetap dibatasi. Banding berikutnya dapat diajukan setelah {{days}} hari.",
+    appeal: "Banding pembukaan akses API {{id}}",
+    check: "Verifikasi identitas untuk membuka akses API {{id}}",
+    person: "Verifikasi identitas oleh petugas untuk membuka akses API {{id}}",
+    refund: "Banding pengembalian dana preventif {{id}}",
+    instructions:
+      "Untuk mencegah pembelian dengan kartu curian, cocokkan nama pada dokumen dengan pemegang kartu, periksa wajah dan kode tulisan tangan, lalu baca banding sebelum memutuskan.",
+    personInstructions:
+      "Petugas harus memeriksa nama, data kartu, wajah pada swafoto, dan kode sebelum memutuskan. Peninjauan ini tidak boleh diserahkan kepada AI.",
+    rejectReason: "Alasan penolakan sebelumnya",
+    message: "Pesan pengguna",
+    document: "Dokumen identitas",
+    absent: "Tidak ada lampiran",
+    selfie: "Swafoto dengan dokumen dan kode terlampir",
+    noSelfie: "Swafoto tidak ada",
+    code: "Kode tulisan tangan yang diharapkan: {{code}}. Tolak jika wajah, dokumen, atau kode persisnya tidak terlihat.",
+    duplicates:
+      "Akun lain yang mengirimkan berkas yang sama: {{count}}. Periksa pemakaian ulang.",
+    unique: "Tidak ada akun lain yang mengirimkan berkas yang sama.",
+    cards: "Pembayaran kartu, terbaru dahulu",
+    noCards: "Pembayaran tidak ditemukan",
+    holder: "Pemegang kartu",
+    approve: "Setujui",
+    reject: "Tolak",
+    keep: "Simpan lampiran di kotak masuk peninjauan sampai pemeriksaan selesai.",
+    cleanup:
+      "Keputusan memicu pembersihan kotak masuk. Jika gagal, hapus pesan dan lampiran secara manual.",
+    personTime:
+      "Tanggapi dalam {{hours}} jam sejak pengajuan, sesuai janji kepada pengguna.",
+    open: "Buka peninjauan di web",
+    database: "Foto disimpan di basis data dan akan dihapus setelah keputusan.",
+    refundDetails:
+      "Tinjau banding {{id}} di bagian banding risiko pembayaran. Dokumen dan swafoto tersedia di sana hingga keputusan dibuat.",
+  },
   lockedOpsMail: {
     refundSubject: "API dikunci setelah pengembalian dana atau sengketa",
     capSubject: "Akun yang dikunci mencapai batas API",

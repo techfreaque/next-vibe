@@ -1943,7 +1943,7 @@ describe("finance ingest (mocked externals)", () => {
       const first = await ingest(IngestScope.ALL);
       expect(findGap(first)).toMatchObject({ severity: AlertSeverity.WARNING, delivery: "sent" });
       expect(findGap(await ingest(IngestScope.ALL))?.delivery).toBe("suppressed");
-      const reconciliationMail = mails.filter(({ text }) => text.includes(`for ${model} on ${day}`));
+      const reconciliationMail = mails.filter(({ subject }) => subject.includes(`OpenRouter ${model}`));
       expect(reconciliationMail).toHaveLength(1);
       expect(reconciliationMail[0]?.text).toContain("-0.0850");
     } finally {
@@ -2097,9 +2097,9 @@ describe("finance ingest (mocked externals)", () => {
     expect(mails.map((mail) => mail.to)).toEqual(expectedRecipients);
     for (const mail of mails) {
       expect(mail.subject).toStartWith("[finance] WARNING:");
-      expect(mail.text).toContain(
-        "199 credits ($9.95) remaining on active API keys, below $10.00",
-      );
+      expect(mail.text).toContain("Balance: $9.95");
+      expect(mail.text).toContain("Balance: 199");
+      expect(mail.text).toContain("Threshold: $10.00");
     }
 
     remaining = 60;
@@ -2120,9 +2120,9 @@ describe("finance ingest (mocked externals)", () => {
     expect(criticalMails.map((mail) => mail.to)).toEqual(expectedRecipients);
     for (const mail of criticalMails) {
       expect(mail.subject).toStartWith("[finance] CRITICAL:");
-      expect(mail.text).toContain(
-        "59 credits ($2.95) remaining on active API keys, below $3.00",
-      );
+      expect(mail.text).toContain("Balance: $2.95");
+      expect(mail.text).toContain("Balance: 59");
+      expect(mail.text).toContain("Threshold: $3.00");
     }
     expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
       expect.objectContaining({ delivery: "suppressed" }),
@@ -3919,7 +3919,8 @@ describe("finance ingest (mocked externals)", () => {
       );
       expect(
         mails.filter(({ text }) =>
-          text.includes("OpenUncensored for 2031-03-04"),
+          text.includes("OpenUncensored for Mar 4, 2031 UTC") &&
+          text.includes("Wallet spend was $7.0000 and recorded attempts cost $6.0000"),
         ),
       ).toHaveLength(1);
       const stored = await db

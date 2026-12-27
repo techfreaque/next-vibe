@@ -1,6 +1,43 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Periksa saldo dan ambang batas di Keuangan.",
+    evidence: "Data diagnostik",
+    balance: "Saldo",
+    threshold: "Ambang batas",
+    elapsed: "Waktu berlalu (jam)",
+    runway: "Perkiraan sisa waktu (jam)",
+    spend: "Pengeluaran",
+    cost: "Biaya penyedia",
+    charged: "Ditagihkan kepada pelanggan",
+    billed: "Kredit yang ditagihkan",
+    count: "Checkout tanpa pembayaran",
+    rate: "Persentase",
+    average: "Rata-rata harian terkini",
+    disputes: "Sengketa",
+    refunds: "Pengembalian dana",
+    cancellations: "Pembatalan",
+    cap: "Batas pengeluaran",
+    margin: "Margin bersih",
+    marginSubject: "{{count}} entri di bawah target margin bersih {{target}}",
+    window: "Periode (UTC)",
+    provider: "Penyedia",
+    model: "Model",
+    absorbed: "Biaya yang ditanggung",
+    verify:
+      "Sebelum mengubah harga, periksa pengembalian dana, isi ulang saldo, dan kegagalan yang ditagih penyedia.",
+    reconciliation: "Rekonsiliasi saldo",
+    atCost: "Ditagih sebesar biaya pokok",
+    ledger: "Biaya di buku besar",
+    wallet: "Debit saldo",
+    unexplained: "Selisih tak terjelaskan",
+    attempts: "Percobaan",
+    unavailable: "Saldo penyedia tidak dapat dibaca.",
+    exhausted: "Penyedia menolak permintaan karena kuotanya habis.",
+    topUp:
+      "Periksa saldo dan batas kunci API. Isi ulang saldo atau naikkan batas jika diperlukan.",
+  },
   dailyDigest: {
     unverified:
       "Pendapatan bulan berjalan belum terverifikasi (menunggu {{sources}}).",

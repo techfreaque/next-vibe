@@ -12,9 +12,12 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 
 import { paymentDisputes, paymentTransactions } from "../db";
 import {
@@ -24,6 +27,7 @@ import {
   type PaymentProviderValue,
   PaymentStatus,
 } from "../enum";
+import { scopedTranslation as mailTranslation } from "../i18n";
 import {
   hydrateAccountCardIdentities,
   resolveRelatedCardPaymentAnchors,
@@ -241,8 +245,12 @@ export async function reviewIssuerFlag(
       return { refund: [], review: [] };
     }
     const { userId } = flagged;
-    await resumeAlertedPayment(flagged.id, userId, action, input.reason, (owner) =>
-      deps.resume(owner, logger),
+    await resumeAlertedPayment(
+      flagged.id,
+      userId,
+      action,
+      input.reason,
+      (owner) => deps.resume(owner, logger),
     );
     await hydrateAccountCardIdentities(userId);
     const linked = await resolveRelatedCardPaymentAnchors(userId, logger);
@@ -321,33 +329,38 @@ export async function reviewIssuerFlag(
       await markIssuerFlag(refundIds, flagged.id, input.reason);
       started = await deps.refund({ userId, paymentIds: refundIds }, logger);
     }
+    const locale = getInternalMailLocale();
+    const { t } = mailTranslation.scopedT(locale);
+    const intl = toIntlLocale(locale);
     const source =
       input.event.kind === "alert" &&
       input.event.type === "resolution_center_case"
-        ? "Resolution Center case"
-        : "Card issuer";
+        ? t("reviewMail.case")
+        : t("reviewMail.issuer");
     const describe = (row: IssuerFlagCandidate): string =>
-      `- ${row.id}: ${row.amount} ${row.currency} (account ${row.userId})`;
+      `- ${row.id}: ${new Intl.NumberFormat(intl, { style: "currency", currency: row.currency }).format(Number(row.amount))} (${t("reviewMail.account")}: ${row.userId})`;
     await deps.alert(
       {
         paymentId: flagged.id,
         userId,
         reason: "issuerFlag",
-        subject: `[risk review] ${source} flagged ${flagged.id}: ${open.length} open payment(s)`,
+        subject: `[risk review] ${t("reviewMail.flaggedSubject", { source, id: flagged.id, count: new Intl.NumberFormat(intl).format(open.length) })}`,
         lines: [
-          `${source} flagged payment ${flagged.id} (${input.reason ?? "no reason given"}).`,
+          t("reviewMail.flaggedIntro", {
+            source,
+            id: flagged.id,
+            reason: input.reason ?? t("reviewMail.noReason"),
+          }),
           ...(decision.refund.length
             ? [
-                started
-                  ? "Same account. Protective refund started, each confirmed refund sends its own mail:"
-                  : "Same account, but the protective refund could not start. Refund by hand:",
+                started ? t("reviewMail.started") : t("reviewMail.failed"),
                 ...decision.refund.map(describe),
               ]
             : []),
           ...(decision.review.length
-            ? ["Not refunded, please decide:", ...decision.review.map(describe)]
+            ? [t("reviewMail.pending"), ...decision.review.map(describe)]
             : []),
-          "To refund by hand, one command per account: vibe --hermes --thea protective-refund --paymentIds=<ids>",
+          `${t("reviewMail.manual")} vibe --hermes --thea protective-refund --paymentIds=<ids>`,
         ],
       },
       logger,

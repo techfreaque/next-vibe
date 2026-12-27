@@ -1,4 +1,42 @@
 export const translations = {
+  alertMail: {
+    review: "Review the balances and thresholds in Finance.",
+    evidence: "Diagnostic data",
+    balance: "Balance",
+    threshold: "Threshold",
+    elapsed: "Elapsed hours",
+    runway: "Estimated hours remaining",
+    spend: "Spend",
+    cost: "Provider cost",
+    charged: "Charged to customers",
+    billed: "Billed credits",
+    count: "Checkouts without payment",
+    rate: "Rate",
+    average: "Recent daily average",
+    disputes: "Disputes",
+    refunds: "Refunds",
+    cancellations: "Cancellations",
+    cap: "Spend cap",
+    margin: "Net margin",
+    marginSubject: "{{count}} entries below the {{target}} net margin target",
+    window: "Period (UTC)",
+    provider: "Provider",
+    model: "Model",
+    absorbed: "Cost absorbed",
+    verify:
+      "Before changing prices, check provider refunds, top-ups and billed failures.",
+    reconciliation: "Wallet reconciliation",
+    atCost: "Charged at cost",
+    ledger: "Ledger cost",
+    wallet: "Wallet debits",
+    unexplained: "Unexplained difference",
+    attempts: "Attempts",
+    unavailable: "The provider balance could not be read.",
+    exhausted:
+      "The provider is refusing calls because its allowance is exhausted.",
+    topUp:
+      "Check the wallet and API key limit, then top up or raise the key limit as needed.",
+  },
   dailyDigest: {
     unverified:
       "Revenue MTD: UNVERIFIED (awaiting {{sources}}). Any figure shown would be fake.",

@@ -1,6 +1,44 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  alertMail: {
+    review: "Vérifiez les soldes et les seuils dans Finances.",
+    evidence: "Données de diagnostic",
+    balance: "Solde",
+    threshold: "Seuil",
+    elapsed: "Heures écoulées",
+    runway: "Heures restantes estimées",
+    spend: "Dépenses",
+    cost: "Coût fournisseur",
+    charged: "Montant encaissé",
+    billed: "Crédits facturés",
+    count: "Commandes sans paiement",
+    rate: "Taux",
+    average: "Moyenne quotidienne récente",
+    disputes: "Litiges",
+    refunds: "Remboursements",
+    cancellations: "Résiliations",
+    cap: "Plafond de dépenses",
+    margin: "Marge nette",
+    marginSubject:
+      "{{count}} éléments sous l’objectif de marge nette de {{target}}",
+    window: "Période (UTC)",
+    provider: "Fournisseur",
+    model: "Modèle",
+    absorbed: "Coût absorbé",
+    verify:
+      "Avant de changer les prix, vérifiez les remboursements, recharges et échecs facturés par le fournisseur.",
+    reconciliation: "Rapprochement du solde",
+    atCost: "Facturé au coût réel",
+    ledger: "Coût comptabilisé",
+    wallet: "Débits du solde",
+    unexplained: "Écart inexpliqué",
+    attempts: "Tentatives",
+    unavailable: "Impossible de lire le solde du fournisseur.",
+    exhausted: "Le fournisseur refuse les appels, car son quota est épuisé.",
+    topUp:
+      "Vérifiez le solde et la limite de la clé API. Rechargez le solde ou relevez la limite au besoin.",
+  },
   dailyDigest: {
     unverified: "Revenus du mois non confirmés (en attente de {{sources}}).",
     net: "Revenus nets du mois : {{amount}}",

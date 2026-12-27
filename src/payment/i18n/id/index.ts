@@ -1,6 +1,58 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  anomalyMail: {
+    member: "Keanggotaan Whop kedua pada akun yang sama ({{amount}})",
+    checkoutTwice: "Checkout Whop yang sama dibayar dua kali ({{amount}})",
+    sameCheckout:
+      "Checkout Whop yang sama dibayar lagi dan membuat keanggotaan kedua.",
+    activePlan:
+      "Keanggotaan Whop kedua dibayar pada akun yang sudah memiliki paket aktif.",
+    untrackedRenewal:
+      "Whop kembali menagih keanggotaan yang tidak tercatat di paket saat ini.",
+    packIntro:
+      "Whop menerima dua pembayaran pada checkout yang sama. Pembayaran kedua mendapat kredit tersendiri.",
+    account: "Akun",
+    primary: "Keanggotaan saat ini",
+    extra: "Keanggotaan tambahan",
+    payment: "Pembayaran",
+    checkout: "Checkout",
+    credits: "Kredit untuk keanggotaan tambahan",
+    renewal: "Perpanjangan otomatis",
+    untracked: "Putuskan di Whop",
+    stopped: "Dinonaktifkan pada akhir periode",
+    stopFailed: "Gagal dinonaktifkan. Batalkan di Whop.",
+    failed: "Checkout gagal dalam {{hours}} jam",
+    risk: "Periksa kemungkinan uji coba kartu sebelum mempertahankan pembayaran.",
+    action:
+      "Putuskan di Whop apakah pembayaran tambahan akan dipertahankan atau dikembalikan. Setelah pengembalian dikonfirmasi, kredit terkait akan ditarik.",
+    first: "Pembayaran pertama",
+    second: "Pembayaran kedua",
+    unknown: "Tidak diketahui",
+  },
+  reviewMail: {
+    account: "Akun",
+    dossier: "Riwayat akun",
+    payment: "Pembayaran",
+    risk: "Risiko",
+    signals: "Sinyal",
+    refund: "Pengembalian dana",
+    clearSubject: "Pembayaran {{id}} perlu keputusan pengembalian dana",
+    clearIntro:
+      "Aturan pencegahan penipuan menandai pembayaran kartu yang telah ditagih ini untuk ditinjau manual. Belum ada pengembalian dana.",
+    issuer: "Penerbit kartu",
+    case: "Kasus Pusat Resolusi",
+    flaggedSubject: "{{source}} menandai {{id}}. Pembayaran terbuka: {{count}}",
+    flaggedIntro: "{{source}} menandai pembayaran {{id}} ({{reason}}).",
+    noReason: "Alasan tidak diberikan",
+    started:
+      "Pengembalian dana preventif telah dimulai untuk pembayaran dari akun yang sama ini. Setiap konfirmasi akan dikirim melalui email terpisah.",
+    failed:
+      "Pengembalian dana preventif untuk pembayaran dari akun yang sama ini gagal dimulai. Kembalikan dananya secara manual.",
+    pending: "Pembayaran ini masih menunggu keputusan pengembalian dana.",
+    manual:
+      "Untuk mengembalikan dana secara manual, jalankan satu perintah per akun:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions

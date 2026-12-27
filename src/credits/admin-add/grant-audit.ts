@@ -18,6 +18,7 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { scopedTranslation as rolesTranslation } from "next-vibe/identity/roles/i18n";
@@ -28,6 +29,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { remoteConnections } from "next-vibe/remote-connection/db";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   isProductionMailer,
   sendViaPlatformMailer,
@@ -46,7 +48,6 @@ export const CREDIT_GRANT_ALERT_RECIPIENTS: readonly string[] = [
   "hi@unbottled.ai",
   "thea@unbottled.ai",
 ];
-const CREDIT_GRANT_ALERT_LOCALE: CountryLanguage = "en-GLOBAL";
 
 /** Build the actor of a grant from the handler's own call context. */
 export async function buildCreditGrantActor(params: {
@@ -131,45 +132,57 @@ export async function buildCreditGrantAlert(
           .where(eq(users.id, actor.actorUserId))
           .limit(1)
       : [];
-  const amount = new Intl.NumberFormat("en-US").format(input.amount);
+  const intl = toIntlLocale(locale);
+  const amount = t(
+    input.amount === 1 ? "get.balance.credit" : "get.balance.credits",
+    { count: new Intl.NumberFormat(intl).format(input.amount) },
+  );
   const target = `${maskGrantEmail(input.targetEmail)} (${input.targetUserId})`;
   const surface = t(actor.surface);
   const actorLabel =
     actor.actorUserId !== null
-      ? `${actorRow ? maskGrantEmail(actorRow.email) : "unknown account"} (${actor.actorUserId})`
-      : `signed-out lead ${actor.actorLeadId ?? "unknown"}`;
+      ? `${actorRow ? maskGrantEmail(actorRow.email) : t("grantMail.unknown")} (${actor.actorUserId})`
+      : t("grantMail.lead", { id: actor.actorLeadId ?? "-" });
   const lines: Array<[string, string | null]> = [
-    ["Target", target],
-    ["Amount", `${amount} credits`],
-    ["Reason", t(input.reason)],
-    ["Pack", input.packId],
-    ["Granted by", actorLabel],
+    [t("grantMail.target"), target],
+    [t("grantMail.amount"), amount],
+    [t("grantMail.reason"), t(input.reason)],
+    [t("grantMail.pack"), input.packId],
+    [t("grantMail.actor"), actorLabel],
     [
-      "Actor roles",
-      actor.actorRoles.map((role) => tRole(role)).join(", ") || "none",
+      t("grantMail.roles"),
+      actor.actorRoles.map((role) => tRole(role)).join(", ") ||
+        t("grantMail.none"),
     ],
-    ["Surface", `${surface} (platform ${actor.platform})`],
-    ["Remote instance", actor.remoteInstanceId],
-    ["Remote account", actor.remoteUserId],
-    ["Thread", actor.threadId],
-    ["Tool call", actor.toolCallId],
-    ["AI message", actor.aiMessageId],
-    ["Cron task", actor.cronTaskId],
-    ["Request id", actor.requestId],
-    ["IP", actor.ip],
-    ["Time (UTC)", input.grantedAt.toISOString()],
+    [t("grantMail.surface"), `${surface} (${actor.platform})`],
+    [t("grantMail.instance"), actor.remoteInstanceId],
+    [t("grantMail.account"), actor.remoteUserId],
+    [t("grantMail.thread"), actor.threadId],
+    [t("grantMail.toolCall"), actor.toolCallId],
+    [t("grantMail.aiMessage"), actor.aiMessageId],
+    [t("grantMail.cron"), actor.cronTaskId],
+    [t("grantMail.request"), actor.requestId],
+    [t("grantMail.ip"), actor.ip],
+    [
+      t("grantMail.time"),
+      new Intl.DateTimeFormat(intl, {
+        dateStyle: "medium",
+        timeStyle: "medium",
+        timeZone: "UTC",
+      }).format(input.grantedAt),
+    ],
   ];
   const text = [
-    "An admin credit grant was just committed.",
+    t("grantMail.intro"),
     "",
     ...lines
       .filter((line): line is [string, string] => line[1] !== null)
       .map(([label, value]) => `${label}: ${value}`),
     "",
-    "If nobody on the team issued this grant, revoke it and treat it as a security incident.",
+    t("grantMail.action"),
   ].join("\n");
   return {
-    subject: `[unbottled] Credit grant: ${amount} credits to ${maskGrantEmail(input.targetEmail)} via ${surface}`,
+    subject: `[unbottled] ${t("grantMail.subject", { amount, target: maskGrantEmail(input.targetEmail), surface })}`,
     text,
   };
 }
@@ -199,7 +212,8 @@ export async function sendCreditGrantAlert(
   deps: CreditGrantAlertDeps = defaultCreditGrantAlertDeps,
 ): Promise<void> {
   try {
-    const mail = await buildCreditGrantAlert(input, CREDIT_GRANT_ALERT_LOCALE);
+    const locale = getInternalMailLocale();
+    const mail = await buildCreditGrantAlert(input, locale);
     if (!deps.enabled()) {
       logger.info("Credit grant alert (not mailed outside production)", {
         subject: mail.subject,
@@ -207,11 +221,7 @@ export async function sendCreditGrantAlert(
       return;
     }
     for (const to of CREDIT_GRANT_ALERT_RECIPIENTS) {
-      const result = await deps.send(
-        { to, ...mail },
-        logger,
-        CREDIT_GRANT_ALERT_LOCALE,
-      );
+      const result = await deps.send({ to, ...mail }, logger, locale);
       if (!result.ok) {
         logger.error("Credit grant alert mail failed", {
           to,

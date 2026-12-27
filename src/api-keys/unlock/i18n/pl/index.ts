@@ -1,6 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  reviewMail: {
+    appealCooldown:
+      "Konto pozostanie ograniczone. Kolejne odwołanie jest możliwe po {{days}} dniach.",
+    appeal: "Odwołanie dotyczące dostępu do API {{id}}",
+    check: "Weryfikacja dokumentu do odblokowania API {{id}}",
+    person: "Ręczna weryfikacja dokumentu do odblokowania API {{id}}",
+    refund: "Odwołanie od zwrotu zapobiegawczego {{id}}",
+    instructions:
+      "Aby zapobiec zakupom skradzioną kartą, porównaj nazwisko w dokumencie z danymi posiadacza karty, sprawdź twarz i odręczny kod oraz przeczytaj odwołanie przed decyzją.",
+    personInstructions:
+      "Decyzję musi podjąć człowiek po sprawdzeniu nazwiska, danych karty, twarzy na selfie i kodu. Nie wolno przekazać tej weryfikacji sztucznej inteligencji.",
+    rejectReason: "Powód wcześniejszej odmowy",
+    message: "Wiadomość użytkownika",
+    document: "Dokument tożsamości",
+    absent: "Brak załącznika",
+    selfie: "Załączono selfie z dokumentem i kodem",
+    noSelfie: "Brak selfie",
+    code: "Oczekiwany odręczny kod: {{code}}. Odrzuć, jeśli brakuje twarzy, dokumentu lub dokładnego kodu.",
+    duplicates:
+      "Inne konta, które przesłały ten sam plik: {{count}}. Sprawdź, czy plik został użyty ponownie.",
+    unique: "Żadne inne konto nie przesłało tego samego pliku.",
+    cards: "Płatności kartą, od najnowszej",
+    noCards: "Nie znaleziono płatności",
+    holder: "Posiadacz karty",
+    approve: "Zatwierdź",
+    reject: "Odrzuć",
+    keep: "Zachowaj załączniki w skrzynce weryfikacyjnej do końca sprawdzania.",
+    cleanup:
+      "Decyzja uruchamia czyszczenie skrzynki. Jeśli się nie powiedzie, usuń wiadomość i załączniki ręcznie.",
+    personTime:
+      "Odpowiedz w ciągu {{hours}} godz. od zgłoszenia, zgodnie z obietnicą.",
+    open: "Otwórz weryfikację w przeglądarce",
+    database: "Zdjęcia są w bazie i zostaną usunięte po decyzji.",
+    refundDetails:
+      "Sprawdź odwołanie {{id}} w sekcji odwołań dotyczących ryzyka płatności. Dokument i selfie są tam dostępne do chwili decyzji.",
+  },
   lockedOpsMail: {
     refundSubject: "Dostęp do API zablokowany po zwrocie lub sporze",
     capSubject: "Zablokowane konto osiągnęło limit API",

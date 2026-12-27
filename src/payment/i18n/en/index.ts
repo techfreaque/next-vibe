@@ -1,4 +1,55 @@
 export const translations = {
+  anomalyMail: {
+    member: "Second Whop membership for one account ({{amount}})",
+    checkoutTwice: "Whop checkout paid twice ({{amount}})",
+    sameCheckout:
+      "The same Whop checkout was paid again and started a second membership.",
+    activePlan:
+      "A second Whop membership was paid while the account already had an active plan.",
+    untrackedRenewal:
+      "Whop charged again for a membership the current plan does not track.",
+    packIntro:
+      "Whop received two payments on one checkout. The second payment received its own credits.",
+    account: "Account",
+    primary: "Current membership",
+    extra: "Extra membership",
+    payment: "Payment",
+    checkout: "Checkout",
+    credits: "Credits added for the extra membership",
+    renewal: "Automatic renewal",
+    untracked: "Decide in Whop",
+    stopped: "Disabled at period end",
+    stopFailed: "Could not disable. Cancel it in Whop.",
+    failed: "Failed checkouts over {{hours}} h",
+    risk: "Check for card testing before keeping the payment.",
+    action:
+      "In Whop, decide whether to keep or refund the extra payment. A confirmed refund reverses its credits.",
+    first: "First payment",
+    second: "Second payment",
+    unknown: "Unknown",
+  },
+  reviewMail: {
+    account: "Account",
+    dossier: "Dossier",
+    payment: "Payment",
+    risk: "Risk",
+    signals: "Signals",
+    refund: "Refund",
+    clearSubject: "Payment {{id}} needs a refund decision",
+    clearIntro:
+      "A fraud rule flagged this captured card payment for manual review. No refund was issued.",
+    issuer: "Card issuer",
+    case: "Resolution Center case",
+    flaggedSubject: "{{source}} flagged {{id}}. Open payments: {{count}}",
+    flaggedIntro: "{{source}} flagged payment {{id}} ({{reason}}).",
+    noReason: "No reason given",
+    started:
+      "A protective refund was started for these payments on the same account. Each confirmed refund generates its own email.",
+    failed:
+      "The protective refund could not start for these payments on the same account. Refund them manually.",
+    pending: "These payments are awaiting a refund decision.",
+    manual: "To refund manually, run one command per account:",
+  },
   // Import sub-domain translations
   checkout: {
     // Main checkout titles and descriptions
