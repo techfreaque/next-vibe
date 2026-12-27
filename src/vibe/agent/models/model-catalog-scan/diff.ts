@@ -371,14 +371,14 @@ export function findPriceChanges(
   refs: readonly CatalogProviderRef[],
 ): CatalogPriceChange[] {
   const byProviderModel = new Map<string, CatalogProviderRef>();
-  const byModelId = new Map<string, CatalogProviderRef>();
+  const byRouteId = new Map<string, CatalogProviderRef>();
   for (const ref of refs) {
     byProviderModel.set(
       `${ref.apiProvider}|${ref.providerModel}|${ref.modelId}`,
       ref,
     );
-    if (!byModelId.has(ref.modelId)) {
-      byModelId.set(ref.modelId, ref);
+    if (!byRouteId.has(ref.modelId)) {
+      byRouteId.set(ref.modelId, ref);
     }
   }
 
@@ -388,7 +388,7 @@ export function findPriceChanges(
     let oldValue: number | undefined;
     let providerModel = update.providerModel ?? "";
     if (update.field === "contextWindow") {
-      const ref = byModelId.get(update.modelId);
+      const ref = byRouteId.get(update.modelId);
       oldValue = ref?.contextWindow;
       providerModel = ref?.providerModel ?? providerModel;
     } else {
@@ -431,6 +431,8 @@ export function findPriceChanges(
 /** One finished assistant turn as stored (message metadata). */
 export interface ObservedCostSample {
   modelId: string;
+  apiProvider: ApiProvider;
+  providerModel: string;
   promptTokens: number;
   completionTokens: number;
   cachedInputTokens: number;
@@ -454,13 +456,16 @@ function round4(value: number): number {
 /** The token-priced config a model's fallback and estimates bill with. */
 function listedTokenConfig(
   refs: readonly CatalogProviderRef[],
-  modelId: string,
+  sample: ObservedCostSample,
 ): (CatalogProviderRef & { config: ModelProviderConfigTokenBased }) | null {
   for (const ref of refs) {
     const { config } = ref;
     if (
       ref.role === "chat" &&
-      ref.modelId === modelId &&
+      ref.enabled &&
+      ref.modelId === sample.modelId &&
+      ref.apiProvider === sample.apiProvider &&
+      ref.providerModel === sample.providerModel &&
       // The relay provider resells our own price: never the upstream truth.
       ref.apiProvider !== ApiProvider.UNBOTTLED &&
       typeof config.creditCost === "function" &&
@@ -475,9 +480,8 @@ function listedTokenConfig(
 
 /**
  * Chat models whose turns cost more than their listed token price says.
- * Only turns that look single-step are used: message metadata keeps the LAST
- * step's prompt tokens but the whole turn's charge, so multi-step turns
- * (cached tokens above the prompt) would overstate the gap. The charge is
+ * The caller supplies only turns with a single recorded step and attempt,
+ * whose route identifies the applicable tariff. The charge is
  * taken back to USD without markup and minus the 0.1-credit round-up, so a
  * model priced exactly right reads as <= 1.
  */
@@ -485,7 +489,7 @@ export function findObservedCostGaps(
   samples: readonly ObservedCostSample[],
   refs: readonly CatalogProviderRef[],
 ): CatalogObservedCostGap[] {
-  const byModel = new Map<
+  const byRoute = new Map<
     string,
     { ratios: number[]; listedUsd: number; observedUsd: number }
   >();
@@ -498,10 +502,15 @@ export function findObservedCostGaps(
     ) {
       continue;
     }
-    if (!configs.has(sample.modelId)) {
-      configs.set(sample.modelId, listedTokenConfig(refs, sample.modelId));
+    const routeKey = JSON.stringify([
+      sample.modelId,
+      sample.apiProvider,
+      sample.providerModel,
+    ]);
+    if (!configs.has(routeKey)) {
+      configs.set(routeKey, listedTokenConfig(refs, sample));
     }
-    const ref = configs.get(sample.modelId);
+    const ref = configs.get(routeKey);
     if (!ref) {
       continue;
     }
@@ -520,7 +529,7 @@ export function findObservedCostGaps(
         CREDIT_VALUE_USD) /
       (getProviderMarkupFactor(ref.config.apiProvider) *
         getProviderFundingFactor(ref.config.apiProvider));
-    const entry = byModel.get(sample.modelId) ?? {
+    const entry = byRoute.get(routeKey) ?? {
       ratios: [],
       listedUsd: 0,
       observedUsd: 0,
@@ -528,12 +537,12 @@ export function findObservedCostGaps(
     entry.ratios.push(observedUsd / listedUsd);
     entry.listedUsd += listedUsd;
     entry.observedUsd += observedUsd;
-    byModel.set(sample.modelId, entry);
+    byRoute.set(routeKey, entry);
   }
 
   const result: CatalogObservedCostGap[] = [];
-  for (const [modelId, entry] of byModel) {
-    const ref = configs.get(modelId);
+  for (const [routeKey, entry] of byRoute) {
+    const ref = configs.get(routeKey);
     const medianRatio = median(entry.ratios);
     if (
       !ref ||
@@ -543,7 +552,7 @@ export function findObservedCostGaps(
       continue;
     }
     result.push({
-      modelId,
+      modelId: ref.modelId,
       apiProvider: ref.apiProvider,
       providerModel: ref.providerModel,
       samples: entry.ratios.length,
@@ -557,7 +566,7 @@ export function findObservedCostGaps(
 
 // ── Report text (email body + CLI/AI readable output) ──────────────────────
 
-/** A live price above our listed one: we bill below cost until it is fixed. */
+/** A live tariff above the catalog tariff. Receipt-based billing can already charge the live cost. */
 export function isUnderPriced(change: CatalogPriceChange): boolean {
   return change.field !== "contextWindow" && change.newValue > change.oldValue;
 }

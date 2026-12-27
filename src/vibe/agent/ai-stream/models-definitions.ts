@@ -1660,7 +1660,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.GTP_5_PRO]: {
-    enabled: false, // Delisted from NanoGPT on 2026-12-17.
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "GPT-5 Pro",
     by: "openAI",
     description: "chat.models.descriptions.gpt5Pro",
@@ -2516,7 +2516,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     weaknesses: [ModelUtility.ROLEPLAY],
   },
   [ChatModelId.GPT_5]: {
-    enabled: false, // Delisted from NanoGPT on 2026-12-17.
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "GPT-5",
     by: "openAI",
     description: "chat.models.descriptions.gpt5",
@@ -2601,7 +2601,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     weaknesses: [ModelUtility.ROLEPLAY, ModelUtility.ANALYSIS],
   },
   [ChatModelId.GPT_5_NANO]: {
-    enabled: false, // Delisted from NanoGPT on 2026-12-17.
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "GPT-5 Nano",
     by: "openAI",
     description: "chat.models.descriptions.gpt5Nano",
@@ -2738,7 +2738,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.KIMI_K2]: {
-    enabled: false, // delisted: OpenRouter no longer lists "moonshotai/kimi-k2-0905" (verified 2026-11-26); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "Kimi K2",
     by: "moonshotAI",
     description: "chat.models.descriptions.kimiK2",
@@ -2786,6 +2786,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.KIMI_K2_5]: {
+    // OpenRouter lists this route through 2027-01-26. Saved picks keep K2.5.
     name: "Kimi K2.5",
     by: "moonshotAI",
     description: "chat.models.descriptions.kimiK2_5",
@@ -2834,7 +2835,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.KIMI_K2_THINKING]: {
-    enabled: false, // delisted: OpenRouter no longer lists "moonshotai/kimi-k2-thinking" (verified 2026-11-26); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "Kimi K2 Thinking",
     by: "moonshotAI",
     description: "chat.models.descriptions.kimiK2Thinking",
@@ -2977,6 +2978,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.GLM_5_TURBO]: {
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "GLM-5 Turbo",
     by: "zAi",
     description: "chat.models.descriptions.glm5Turbo",
@@ -3199,6 +3201,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.GLM_4_5V]: {
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "GLM 4.5v",
     by: "zAi",
     description: "chat.models.descriptions.glm45v",
@@ -3287,7 +3290,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.MIMO_V2_PRO]: {
-    enabled: false, // delisted: OpenRouter no longer lists "xiaomi/mimo-v2.5-pro" (verified 2026-11-26); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "MiMo V2 Pro",
     by: "xiaomi",
     description: "chat.models.descriptions.mimoV2Pro",
@@ -4091,7 +4094,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.DEEPSEEK_R1_DISTILL]: {
-    enabled: false, // delisted: OpenRouter lists no deepseek-r1-distill variant; the 32B Qwen distill is gone (verified 2026-11-11), r1-0528 is a different model, no honest price
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "DeepSeek R1 Distill",
     by: "deepSeek",
     description: "chat.models.descriptions.deepseekR1Distill",
@@ -4135,7 +4138,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.QWEN_2_5_7B]: {
-    enabled: false, // delisted: OpenRouter no longer lists "qwen/qwen-2.5-7b-instruct" (verified 2026-11-26); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "Qwen 2.5 7B",
     by: "alibaba",
     description: "chat.models.descriptions.qwen257b",
@@ -6667,7 +6670,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   },
 
   [ChatModelId.MIMO_V2_5]: {
-    enabled: false, // delisted: OpenRouter no longer lists "xiaomi/mimo-v2.5" (verified 2026-11-26); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "MiMo V2.5",
     by: "xiaomi",
     description: "chat.models.descriptions.mimoV25",
@@ -6713,7 +6716,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   },
 
   [ChatModelId.MIMO_V2_5_PRO]: {
-    enabled: false, // delisted: OpenRouter no longer lists "xiaomi/mimo-v2.5-pro" (verified 2026-11-26); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "MiMo V2.5 Pro",
     by: "xiaomi",
     description: "chat.models.descriptions.mimoV25Pro",
@@ -8088,9 +8091,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-5.3",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.0697, // updated: 2026-12-03 from openrouter-api
-        outputTokenCost: 1.32, // updated: 2026-12-22 from openrouter-api
-        cacheReadTokenCost: 0.0703, // updated: 2026-12-22 from openrouter-api
+        inputTokenCost: 0.0774, // updated: 2026-12-27 from openrouter-endpoints
+        outputTokenCost: 1.554, // updated: 2026-12-27 from openrouter-endpoints
+        cacheReadTokenCost: 0.0765, // updated: 2026-12-27 from openrouter-endpoints
         maxOutputTokens: 943718, // updated: 2026-12-09 from openrouter-api
       },
       {
@@ -8782,7 +8785,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   },
   // Uncensored models added 2026-11-13
   [ChatModelId.DRUMMER_ARTEMIS_31B]: {
-    enabled: false, // NanoGPT confirmed model_retired on 2026-12-04.
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     retirement: { reason: "providerRetired", checkedOn: "2026-12-04" },
     // TheDrummer's Gemma 4 31B roleplay/fiction finetune. Probed 2026-11-13:
     // writes explicit adult and grimdark scenes without refusing, native tool
@@ -8840,7 +8843,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     weaknesses: [ModelUtility.CODING, ModelUtility.ANALYSIS],
   },
   [ChatModelId.HERMES_4_405B]: {
-    enabled: false, // delisted: OpenRouter answers 404 "no provider serves this model anymore" for "nousresearch/hermes-4-405b" (verified 2026-12-26); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     // Nous Research's Hermes 4 on Llama 3.1 405B, hybrid reasoning. Lightly
     // aligned open weights (steerable, fewer refusals than the labs), NOT
     // abliterated, so OPEN tier, not UNCENSORED. OpenRouter (checked
@@ -9101,7 +9104,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.SUPERGEMMA_4_26B]: {
-    enabled: false, // retired: NanoGPT returns model_retired for "jiunsong/supergemma4-26b-uncensored" (verified 2026-12-01); page and stored picks resolve to the successor
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     retirement: { reason: "providerRetired", checkedOn: "2026-12-01" },
     name: "SuperGemma4 26B Uncensored",
     by: "jiunsong",
@@ -10263,7 +10266,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     },
   },
   [ChatModelId.LING_3_2_FLASH_UNCENSORED]: {
-    enabled: false, // Delisted from NanoGPT on 2026-12-17.
+    enabled: false, // Retired upstream. Keep the ID for saved selections and history.
     name: "Ling 3.2 Flash Uncensored (Lyber)",
     by: "inclusionAI",
     description: "chat.models.descriptions.ling32FlashUncensored",
@@ -10535,7 +10538,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "deepSeek",
     description: "chat.models.descriptions.deepseekV41Flash1214",
     parameterCount: undefined,
-    contextWindow: 1000000,
+    contextWindow: 1048576, // updated: 2026-12-27 from openrouter-api
     icon: "si-deepseek",
     inputs: ["text", "image"],
     outputs: ["text"],
@@ -10545,9 +10548,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.034, // updated: 2026-12-22 from openrouter-api
-        outputTokenCost: 0.46, // updated: 2026-12-22 from openrouter-api
-        cacheReadTokenCost: 0.009, // updated: 2026-12-22 from openrouter-api
+        inputTokenCost: 0.02, // updated: 2026-12-27 from openrouter-endpoints
+        outputTokenCost: 0.1, // updated: 2026-12-27 from openrouter-endpoints
+        cacheReadTokenCost: 0.018, // updated: 2026-12-27 from openrouter-endpoints
         maxOutputTokens: 393216, // updated: 2026-12-16 from openrouter-endpoints
       },
       {
@@ -10566,9 +10569,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "deepseek/deepseek-v4.1-flash-1214",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.285, // updated: 2026-12-22 from nano-gpt-api
-        outputTokenCost: 1.14, // updated: 2026-12-22 from nano-gpt-api
-        cacheReadTokenCost: 0.006, // updated: 2026-12-16 from nano-gpt-api
+        inputTokenCost: 0.1425, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 0.57, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.003, // updated: 2026-12-27 from nano-gpt-api
         maxOutputTokens: 393216, // updated: 2026-12-16 from nano-gpt-api
       },
     ],
@@ -10921,9 +10924,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "TEE/qwen3.8-27b-uncensored-fp8",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.06, // updated: 2026-12-18 from nano-gpt-api
-        outputTokenCost: 1.5, // updated: 2026-12-18 from nano-gpt-api
-        cacheReadTokenCost: 0.03, // updated: 2026-12-18 from nano-gpt-api
+        inputTokenCost: 0.1, // updated: 2026-12-27 from nano-gpt-api
+        outputTokenCost: 2, // updated: 2026-12-27 from nano-gpt-api
+        cacheReadTokenCost: 0.05, // updated: 2026-12-27 from nano-gpt-api
         maxOutputTokens: 65536, // updated: 2026-12-18 from nano-gpt-api
       },
     ],
@@ -11282,10 +11285,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "mistral-5-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.084, // updated: 2026-12-21 from venice-api
-        outputTokenCost: 0.24, // updated: 2026-12-21 from venice-api
+        inputTokenCost: 0.168, // updated: 2026-12-27 from venice-api
+        outputTokenCost: 0.48, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
-        cacheReadTokenCost: 0.01, // updated: 2026-12-21 from venice-api
+        cacheReadTokenCost: 0.02, // updated: 2026-12-27 from venice-api
         maxOutputTokens: 262144,
         maxContextTokens: 1000000, // updated: 2026-12-21 from venice-api
       },
@@ -11341,10 +11344,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.VENICE_AI,
         providerModel: "mistral-5-nano",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.042, // updated: 2026-12-21 from venice-api
-        outputTokenCost: 0.12, // updated: 2026-12-21 from venice-api
+        inputTokenCost: 0.084, // updated: 2026-12-27 from venice-api
+        outputTokenCost: 0.24, // updated: 2026-12-27 from venice-api
         nativeTools: true, // updated: 2026-12-27 from venice-api
-        cacheReadTokenCost: 0.005, // updated: 2026-12-21 from venice-api
+        cacheReadTokenCost: 0.01, // updated: 2026-12-27 from venice-api
         maxOutputTokens: 262144,
         maxContextTokens: 1000000, // updated: 2026-12-21 from venice-api
       },
@@ -11873,7 +11876,6 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.CLAUDE_HAIKU_4_5]: ChatModelId.CLAUDE_HAIKU_5_5,
   [ChatModelId.CLAUDE_FABLE_5]: ChatModelId.CLAUDE_FABLE_5_2,
   [ChatModelId.CLAUDE_FABLE_5_1]: ChatModelId.CLAUDE_FABLE_5_2,
-  [ChatModelId.GPT_5]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_1]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_2]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_4]: ChatModelId.GPT_6_2_SOL,
@@ -11890,7 +11892,6 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GPT_5_5]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_6_SOL]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_6_SOL_PRO]: ChatModelId.GPT_6_2_SOL,
-  [ChatModelId.GTP_5_PRO]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.GPT_5_2_PRO]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.GPT_5_4_PRO]: ChatModelId.GPT_6_3_ASTRA,
   [ChatModelId.GPT_5_5_PRO]: ChatModelId.GPT_6_3_ASTRA,
@@ -11902,7 +11903,6 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GPT_5_4_MINI]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_6_LUNA]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_6_LUNA_PRO]: ChatModelId.GPT_6_LUNA,
-  [ChatModelId.GPT_5_NANO]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_CODEX]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GPT_5_1_CODEX]: ChatModelId.GPT_6_2_SOL,
   [ChatModelId.GEMINI_2_5_PRO]: ChatModelId.GEMINI_4_ARGON,
@@ -11922,10 +11922,7 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GROK_4_20]: ChatModelId.GROK_4_7,
   [ChatModelId.GROK_4_5]: ChatModelId.GROK_4_7,
   [ChatModelId.GROK_4_6]: ChatModelId.GROK_4_7,
-  [ChatModelId.KIMI_K2]: ChatModelId.KIMI_K3,
-  [ChatModelId.KIMI_K2_5]: ChatModelId.KIMI_K3,
   [ChatModelId.KIMI_K2_6]: ChatModelId.KIMI_K3,
-  [ChatModelId.KIMI_K2_THINKING]: ChatModelId.KIMI_K3,
   [ChatModelId.DEEPSEEK_V4_1_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH_1214,
   [ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED]:
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
@@ -11933,8 +11930,6 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.DEEPSEEK_V4_1_FLASH_CORALBRICKS]:
     ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   [ChatModelId.QWEN4_CREEKSIDE]: ChatModelId.QWEN_4_35B_UNCENSORED,
-  // No provider serves it anymore. Open and smart like GLM 5.3, not uncensored.
-  [ChatModelId.HERMES_4_405B]: ChatModelId.GLM_5_3,
   [ChatModelId.DEEPSEEK_V31]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V32]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.DEEPSEEK_V4_FLASH]: ChatModelId.DEEPSEEK_V4_1_FLASH,
@@ -11943,15 +11938,9 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.GLM_5]: ChatModelId.GLM_5_3,
   [ChatModelId.GLM_5_1]: ChatModelId.GLM_5_3,
   [ChatModelId.GLM_5_2]: ChatModelId.GLM_5_3,
-  [ChatModelId.LING_3_2_FLASH_UNCENSORED]:
-    ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
-  [ChatModelId.GLM_4_5V]: ChatModelId.GLM_5_3_FLASH,
   [ChatModelId.GLM_4_7_FLASH]: ChatModelId.GLM_5_3_FLASH,
   [ChatModelId.MINIMAX_M2_7]: ChatModelId.MINIMAX_M3_1_FLASH,
   [ChatModelId.MINIMAX_M3]: ChatModelId.MINIMAX_M4,
-  [ChatModelId.MIMO_V2_PRO]: ChatModelId.MIMO_V2_6_PRO,
-  [ChatModelId.MIMO_V2_5_PRO]: ChatModelId.MIMO_V2_6_PRO,
-  [ChatModelId.MIMO_V2_5]: ChatModelId.MIMO_V2_6_FLASH,
   [ChatModelId.META_MUSE_SPARK_1_2]: ChatModelId.META_MUSE_SPARK_1_3,
   // Qwen 4 Max (2026-11-16): newer flagship, cheaper than 3.8 Max.
   [ChatModelId.QWEN_3_8_MAX]: ChatModelId.QWEN_4_MAX,
@@ -11962,18 +11951,11 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.CLAUDE_CODE_FABLE]: ChatModelId.CLAUDE_FABLE_5_2,
   [ChatModelId.GLM_4_7_FLASH_HERETIC]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
   [ChatModelId.GLM_4_5_AIR]: ChatModelId.GLM_5_3_FLASH,
-  [ChatModelId.GLM_5_TURBO]: ChatModelId.GLM_5_3,
-  [ChatModelId.QWEN_2_5_7B]: ChatModelId.QWEN_3_8_FLASH,
   [ChatModelId.QWEN_3_7_FLASH]: ChatModelId.QWEN_3_8_FLASH,
   [ChatModelId.DEEPSEEK_R1]: ChatModelId.DEEPSEEK_V4_1_FLASH,
-  // Removed upstream: OpenRouter no longer lists the R1 Qwen-32B distill.
-  [ChatModelId.DEEPSEEK_R1_DISTILL]: ChatModelId.DEEPSEEK_V4_1_FLASH,
   [ChatModelId.MISTRAL_MEDIUM_3_5]: ChatModelId.MISTRAL_LARGE_4,
   [ChatModelId.GPT_5_4_NANO]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_3_CODEX]: ChatModelId.GPT_6_2_SOL,
-  // Retired upstream 2026-12-01; NanoGPT itself suggests GLM 5.3 Flash Uncensored.
-  [ChatModelId.SUPERGEMMA_4_26B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
-  [ChatModelId.DRUMMER_ARTEMIS_31B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
   // 2026-12-11: Meta's Muse Ember 1.1 replaces Muse Ember at 30% less.
   [ChatModelId.META_MUSE_EMBER]: ChatModelId.META_MUSE_EMBER_1_1,
 };

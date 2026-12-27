@@ -18,6 +18,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -45,6 +46,7 @@ import { UncensoredAiPriceFetcher } from "../model-prices/providers/uncensored-a
 import { VenicePriceFetcher } from "../model-prices/providers/venice-ai";
 import { WebSearchToolPriceFetcher } from "../model-prices/providers/web-search-tools";
 import { toolPriceCatalogChanges } from "../model-prices/tool-prices";
+import { ApiProvider } from "../models";
 import {
   FIRST_SCAN_LOOKBACK_DAYS,
   HISTORY_LIMIT,
@@ -85,6 +87,7 @@ import { fetchUpstreamListings } from "./sources";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+const observedCostProviderSchema = z.enum(ApiProvider);
 
 /**
  * Price fetchers that are plain HTTP and safe on prod. The Playwright-based
@@ -170,20 +173,36 @@ async function loadObservedCostSamples(
       )
       .orderBy(desc(chatMessages.createdAt))
       .limit(OBSERVED_COST_MAX_ROWS);
-    return rows.flatMap((row): ObservedCostSample[] =>
-      row.model && row.metadata
-        ? [
-            {
-              modelId: row.model,
-              promptTokens: finiteOrZero(row.metadata.promptTokens),
-              completionTokens: finiteOrZero(row.metadata.completionTokens),
-              cachedInputTokens: finiteOrZero(row.metadata.cachedInputTokens),
-              cacheWriteTokens: finiteOrZero(row.metadata.cacheWriteTokens),
-              creditCost: finiteOrZero(row.metadata.creditCost),
-            },
-          ]
-        : [],
-    );
+    return rows.flatMap(({ model, metadata }): ObservedCostSample[] => {
+      const steps = metadata?.turnTiming?.steps;
+      const attempts = steps?.[0]?.attempts;
+      const route = attempts?.[0];
+      const apiProvider = observedCostProviderSchema.safeParse(
+        route?.apiProvider,
+      ).data;
+      if (
+        !model ||
+        !metadata ||
+        steps?.length !== 1 ||
+        attempts?.length !== 1 ||
+        !apiProvider ||
+        !route?.providerModel
+      ) {
+        return [];
+      }
+      return [
+        {
+          modelId: model,
+          apiProvider,
+          providerModel: route.providerModel,
+          promptTokens: finiteOrZero(metadata.promptTokens),
+          completionTokens: finiteOrZero(metadata.completionTokens),
+          cachedInputTokens: finiteOrZero(metadata.cachedInputTokens),
+          cacheWriteTokens: finiteOrZero(metadata.cacheWriteTokens),
+          creditCost: finiteOrZero(metadata.creditCost),
+        },
+      ];
+    });
   } catch (error) {
     logger.error(
       "Model catalog scan: observed-cost samples failed",

@@ -401,6 +401,8 @@ describe("findObservedCostGaps", () => {
     const listedUsd = 0.2;
     return {
       modelId,
+      apiProvider: ApiProvider.OPENROUTER,
+      providerModel: modelId.replace(/^ours-/, ""),
       promptTokens: 100_000,
       completionTokens: 50_000,
       cachedInputTokens: 0,
@@ -421,6 +423,13 @@ describe("findObservedCostGaps", () => {
     expect(result[0]?.modelId).toBe("ours-a/model");
     expect(result[0]?.medianRatio).toBe(2.4);
     expect(result[0]?.samples).toBe(12);
+  });
+
+  it("does not compare a turn with another route's tariff", () => {
+    const samples = Array.from({ length: 12 }, () =>
+      turn("ours-a/model", 3, { providerModel: "other/route" }),
+    );
+    expect(findObservedCostGaps(samples, refs)).toEqual([]);
   });
 
   it("needs enough samples and ignores multi-step and tiny turns", () => {
@@ -458,7 +467,7 @@ describe("findObservedCostGaps", () => {
       },
     });
     const samples = [
-      ...Array.from({ length: 12 }, () => turn("ours-relay/model", 3)),
+      ...Array.from({ length: 12 }, () => turn("ours-relay/model", 3, { apiProvider: ApiProvider.UNBOTTLED })),
       ...Array.from({ length: 12 }, () => turn("ours-flat/model", 3)),
     ];
     expect(findObservedCostGaps(samples, [relay, flat])).toEqual([]);
