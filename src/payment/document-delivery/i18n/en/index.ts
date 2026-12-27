@@ -26,9 +26,8 @@ export const translations = {
     logDescription:
       "Review sent invoice emails and resend the PDF attachment through the platform mailer.",
     logSuccess: "Delivery log loaded",
-    sendTitle: "Send document by email",
-    sendDescription:
-      "Email the PDF document to the customer from the platform hi@ account.",
+    sendTitle: "Send invoice by email",
+    sendDescription: "The customer gets the invoice as a PDF attachment.",
     sendSuccess: "Email sent with PDF attachment",
     recipientEmail: "Recipient email",
     recipientName: "Recipient name",

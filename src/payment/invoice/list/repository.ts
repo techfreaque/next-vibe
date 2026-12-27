@@ -116,6 +116,7 @@ export class InvoiceListRepository {
         data.status === OVERDUE_INVOICE_FILTER
           ? InvoiceStatus.OPEN
           : data.status;
+      const openList = selectedStatus === InvoiceStatus.OPEN;
       const where = and(
         inArray(paymentInvoices.companyId, [...companyNames.keys()]),
         data.selection === "credit"
@@ -128,9 +129,8 @@ export class InvoiceListRepository {
             )
           : undefined,
         selectedStatus ? eq(paymentInvoices.status, selectedStatus) : undefined,
-        overdueOnly
-          ? and(lt(paymentInvoices.dueDate, today), sql`${openAmount} > 0`)
-          : undefined,
+        openList ? sql`${openAmount} > 0` : undefined,
+        overdueOnly ? lt(paymentInvoices.dueDate, today) : undefined,
         data.customerId ? sql`${customerId} = ${data.customerId}` : undefined,
         data.partnerId
           ? eq(paymentInvoices.partnerId, data.partnerId)
@@ -198,6 +198,7 @@ export class InvoiceListRepository {
         .select({
           currency: filteredInvoices.currency,
           amount: sql<string>`sum(${filteredInvoices.amount})::text`,
+          open: sql<string>`coalesce(sum(${filteredInvoices.openAmount}) filter (where ${filteredInvoices.status} = ${InvoiceStatus.OPEN}), 0)::text`,
           count: count(),
         })
         .from(filteredInvoices)
@@ -211,6 +212,9 @@ export class InvoiceListRepository {
         .select()
         .from(filteredInvoices)
         .orderBy(
+          ...(openList
+            ? [sql`${filteredInvoices.dueDate} asc nulls last`]
+            : []),
           desc(filteredInvoices.invoiceDate),
           desc(filteredInvoices.invoiceSequenceNumber),
           desc(filteredInvoices.createdAt),
@@ -229,6 +233,19 @@ export class InvoiceListRepository {
               .where(inArray(paymentInvoiceLines.invoiceId, invoiceIds))
               .groupBy(paymentInvoiceLines.invoiceId);
       const lineCounts = new Map(counts.map(({ id, value }) => [id, value]));
+      const selectedCompanyId =
+        data.companyId ??
+        (selectedCompanies.length === 1 ? selectedCompanies[0]?.id : undefined);
+      const selectedCompany = selectedCompanies.find(
+        (company) => company.id === selectedCompanyId,
+      );
+      const selectedCompanyCurrency = z
+        .enum(CurrenciesArr)
+        .safeParse(selectedCompany?.currency);
+      const canCreateInvoice = await canManageDocumentsInCompanySelection(
+        userId,
+        selectedCompanyId,
+      );
       const invoiceList = rows.map(
         ({ recordedPayments, openAmount: balance, ...row }) => {
           const totalAmount = Number(row.amount);
@@ -249,6 +266,7 @@ export class InvoiceListRepository {
             amountPaid,
             amountDue,
             isOverdue,
+            canRemind: Boolean(canCreateInvoice && row.companyId && isOverdue),
             displayStatus: deriveInvoiceDisplayStatus({
               status: row.status,
               amount: row.amount,
@@ -260,24 +278,15 @@ export class InvoiceListRepository {
         },
       );
 
-      const selectedCompanyId =
-        data.companyId ??
-        (selectedCompanies.length === 1 ? selectedCompanies[0]?.id : undefined);
-      const selectedCompany = selectedCompanies.find(
-        (company) => company.id === selectedCompanyId,
-      );
-      const selectedCompanyCurrency = z
-        .enum(CurrenciesArr)
-        .safeParse(selectedCompany?.currency);
-      const canCreateInvoice = await canManageDocumentsInCompanySelection(
-        userId,
-        selectedCompanyId,
-      );
       return success({
         total,
         collectionTotals: currencyRows.map(({ currency, amount }) => ({
           currency,
           amount,
+        })),
+        collectionOpenTotals: currencyRows.map(({ currency, open }) => ({
+          currency,
+          amount: open,
         })),
         ...pagination,
         hasFilters,

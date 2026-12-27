@@ -134,6 +134,7 @@ export const translations: typeof enTranslations = {
     orManual: "Alebo zadajte údaje ručne",
     multiplier: "×",
     taxLabel: "daň",
+    manualTaxRate: "Iná sadzba",
     linePreview: "Suma položky",
     lineAdded: "Položka bola pridaná",
     addAnotherLine: "Pridať ďalšiu položku",

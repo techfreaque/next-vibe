@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Émettre la facture",
     titleShort: "Émettre la facture",
-    description: "Émettez le brouillon et comptabilisez la créance.",
+    description:
+      "La facture reçoit son numéro définitif et entre dans vos comptes. Ensuite, vous ne pourrez que l'annuler ou la corriger par un avoir. Aucun e-mail n'est envoyé.",
     form: {
       title: "Émettre la facture",
       description: "Un lien client sera disponible après émission.",
@@ -102,7 +103,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Retour",
     submit: "Émettre la facture",
-    sent: "Partagez le lien avec votre client pour lui transmettre la facture.",
+    sent: "Envoyez-la maintenant au client.",
     copy: "Copier le lien client",
     copied: "Lien copié",
     copyError:

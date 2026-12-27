@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
     logDescription:
       "Skontrolujte odoslané faktúry a znova odošlite prílohu PDF cez systémový mailer.",
     logSuccess: "Denník načítaný",
-    sendTitle: "Odoslať doklad e-mailom",
-    sendDescription: "Odošlite PDF zákazníkovi zo systémového účtu hi@.",
+    sendTitle: "Odoslať faktúru e-mailom",
+    sendDescription: "Zákazník dostane faktúru ako PDF v prílohe.",
     sendSuccess: "E-mail s PDF prílohou bol odoslaný",
     recipientEmail: "E-mail príjemcu",
     recipientName: "Meno príjemcu",

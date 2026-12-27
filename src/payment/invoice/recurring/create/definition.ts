@@ -193,7 +193,7 @@ const { POST } = createEndpoint({
       isEnabled: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.BOOLEAN,
-        label: "fields.isEnabled" as const,
+        label: "fields.startNow" as const,
         schema: z.boolean().default(false),
       }),
       autoIssue: requestField(scopedTranslation, {

@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Emitir factura",
     titleShort: "Emitir factura",
-    description: "Emite el borrador y contabiliza la cuenta por cobrar.",
+    description:
+      "La factura recibe su número definitivo y pasa a tu contabilidad. Después solo podrás anularla o corregirla con una nota de crédito. No se envía ningún correo.",
     form: {
       title: "Emitir factura",
       description: "Tras emitirla se generará un enlace para el cliente.",
@@ -102,7 +103,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Atrás",
     submit: "Emitir factura",
-    sent: "Comparte el enlace con el cliente para entregarle la factura.",
+    sent: "Ahora envíasela al cliente.",
     copy: "Copiar enlace para el cliente",
     copied: "Enlace copiado",
     copyError:

@@ -46,6 +46,7 @@ import {
 } from "../../../db";
 import { EstimateStatus, InvoiceStatus } from "../../../enum";
 import { listInvoiceReminders } from "../send-reminder/history";
+import { listSentReminders } from "../../reminders/history";
 import type {
   InvoiceGetResponseOutput,
   InvoiceGetUrlPathParams,
@@ -183,6 +184,10 @@ export class InvoiceGetRepository {
         ? await listInvoiceReminders(invoice.id, invoice.companyId)
         : undefined;
 
+      const sentReminders = access.canManage
+        ? await listSentReminders(invoice.id)
+        : undefined;
+
       const remainingCredit =
         Math.max(
           0,
@@ -222,6 +227,7 @@ export class InvoiceGetRepository {
           invoice.status === InvoiceStatus.PAID && recordedPayments === 0
             ? Math.max(0, Number(invoice.amount))
             : recordedPayments,
+        amountCredited: Number(balance?.issuedCredit ?? 0),
         amountDue:
           invoice.status === InvoiceStatus.OPEN
             ? Number(balance?.openAmount ?? 0)
@@ -236,6 +242,7 @@ export class InvoiceGetRepository {
         updatedAt: invoice.updatedAt,
         receipts,
         recentReminders,
+        sentReminders,
         lines: lines.map((l) => ({
           id: l.id,
           description: l.description,

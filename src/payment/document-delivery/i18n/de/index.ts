@@ -28,9 +28,8 @@ export const translations: typeof enTranslations = {
     logDescription:
       "Versendete Rechnungs-E-Mails prüfen und den PDF-Anhang erneut über den Plattform-Mailer senden.",
     logSuccess: "Versandprotokoll geladen",
-    sendTitle: "Beleg per E-Mail senden",
-    sendDescription:
-      "PDF-Beleg über das Plattform-Konto hi@ an den Kunden senden.",
+    sendTitle: "Rechnung per E-Mail senden",
+    sendDescription: "Der Kunde bekommt die Rechnung als PDF im Anhang.",
     sendSuccess: "E-Mail mit PDF-Anhang gesendet",
     recipientEmail: "Empfänger-E-Mail",
     recipientName: "Empfängername",

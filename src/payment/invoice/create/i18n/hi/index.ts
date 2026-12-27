@@ -125,13 +125,13 @@ export const translations: typeof enTranslations = {
     description: "किस्तें और जल्दी भुगतान पर छूट। खाली छोड़ें तो ग्राहक की शर्तें लागू होंगी।",
   },
   customerId: {
-    label: "ग्राहक",
+    label: "ग्राहक खाता (ऑनलाइन साइन अप)",
     description: "नाम से ग्राहक खोजें।",
     placeholder: "ग्राहक ID दर्ज करें",
   },
   dueDate: {
     label: "देय तारीख़",
-    description: "इनवॉइस कब देय है",
+    description: "खाली छोड़ें तो ग्राहक की भुगतान शर्तें लागू होंगी, नहीं तो 30 दिन।",
     placeholder: "देय तारीख़ चुनें",
   },
   currency: {

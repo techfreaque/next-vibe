@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       companyName: "Firma",
       remainingCredit: "Kwota do skorygowania",
       amountPaid: "Zapłacono",
+      amountCredited: "Skorygowano",
       amountDue: "Do zapłaty",
       id: "ID faktury",
       companyId: "ID firmy",
@@ -104,6 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "Utworzono",
     recordDue: "Do zapłaty pozostało {{amount}}.",
     recordTotal: "Łączna kwota faktury to {{amount}}.",
     recordTimeline: "Historia faktury",
@@ -112,6 +114,7 @@ export const translations: typeof enTranslations = {
     draftReference: "Szkic faktury nr {{number}}",
     recentReminderDrafts: "Ostatnie szkice przypomnień",
     receipts: "Historia wpłat",
+    paymentReceived: "Wpłata otrzymana",
     receiptDate: "Data wpłaty",
     receiptAmount: "Kwota wpłaty",
     receiptReference: "Numer referencyjny wpłaty",

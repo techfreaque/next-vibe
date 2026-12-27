@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       companyName: "कंपनी",
       remainingCredit: "उपलब्ध क्रेडिट",
       amountPaid: "चुकाई रकम",
+      amountCredited: "क्रेडिट नोट से घटाया",
       amountDue: "बकाया रकम",
       id: "इनवॉइस ID",
       companyId: "कंपनी ID",
@@ -104,6 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "बनाया गया",
     recordDue: "{{amount}} का भुगतान बाकी है।",
     recordTotal: "चालान की कुल राशि {{amount}} है।",
     recordTimeline: "चालान का इतिहास",
@@ -112,6 +114,7 @@ export const translations: typeof enTranslations = {
     draftReference: "ड्राफ़्ट इनवॉइस #{{number}}",
     recentReminderDrafts: "हाल के रिमाइंडर ड्राफ़्ट",
     receipts: "पेमेंट हिस्ट्री",
+    paymentReceived: "भुगतान मिला",
     receiptDate: "रसीद की तारीख़",
     receiptAmount: "रसीद की रकम",
     receiptReference: "रसीद का रेफ़रेंस",

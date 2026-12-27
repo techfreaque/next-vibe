@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
     logDescription:
       "Controlla le e-mail inviate e reinvia l’allegato PDF tramite il mailer di piattaforma.",
     logSuccess: "Registro caricato",
-    sendTitle: "Invia documento via e-mail",
-    sendDescription: "Invia il PDF al cliente dall’account di sistema hi@.",
+    sendTitle: "Invia la fattura via email",
+    sendDescription: "Il cliente riceve la fattura in PDF come allegato.",
     sendSuccess: "E-mail inviata con allegato PDF",
     recipientEmail: "E-mail destinatario",
     recipientName: "Nome destinatario",

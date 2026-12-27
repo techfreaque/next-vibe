@@ -132,13 +132,13 @@ export const translations: typeof enTranslations = {
       "Splátky a skonto. Nechajte prázdne a použijú sa podmienky odberateľa.",
   },
   customerId: {
-    label: "Zákazník",
+    label: "Účet zákazníka (registrácia online)",
     description: "Vyhľadajte zákazníka podľa mena.",
     placeholder: "Zadajte ID zákazníka",
   },
   dueDate: {
     label: "Dátum splatnosti",
-    description: "Dátum splatnosti tejto faktúry",
+    description: "Nechajte prázdne a platia platobné podmienky zákazníka, inak 30 dní.",
     placeholder: "Vyberte dátum splatnosti",
   },
   currency: {

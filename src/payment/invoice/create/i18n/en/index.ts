@@ -128,13 +128,13 @@ export const translations = {
       "Instalments and early payment discount. Leave empty to use the customer's terms.",
   },
   customerId: {
-    label: "Customer",
+    label: "Customer account (signed up online)",
     description: "Find a customer by name.",
     placeholder: "Enter customer ID",
   },
   dueDate: {
     label: "Due date",
-    description: "When this invoice is due",
+    description: "Leave empty to use the customer's payment terms, or 30 days if there are none.",
     placeholder: "Select due date",
   },
   currency: {

@@ -134,6 +134,7 @@ export const translations: typeof enTranslations = {
     orManual: "या ख़ुद दर्ज करें",
     multiplier: "×",
     taxLabel: "टैक्स",
+    manualTaxRate: "दूसरी दर",
     linePreview: "लाइन कुल",
     lineAdded: "लाइन जुड़ी",
     addAnotherLine: "एक और लाइन जोड़ें",

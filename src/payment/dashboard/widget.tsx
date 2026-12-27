@@ -49,7 +49,9 @@ type RecentEstimate =
 
 function customerCell(row: RecentInvoice): JSX.Element {
   return (
-    <Span className="block max-w-64 truncate">{row.customerName ?? "-"}</Span>
+    <Span className="block max-w-64 truncate font-semibold">
+      {row.customerName ?? "-"}
+    </Span>
   );
 }
 
@@ -78,7 +80,6 @@ export function PaymentDashboardWidget(_props: {
       import("@/payment/invoice/[invoiceId]/get/definition"),
     ]).then(([createDef, getDef]) =>
       navigation.push(createDef.default.POST, {
-        renderInModal: true,
         replaceOnSuccess: {
           endpoint: getDef.default.GET,
           getUrlPathParams: (responseData) => ({
@@ -95,7 +96,6 @@ export function PaymentDashboardWidget(_props: {
       import("@/payment/estimate/[estimateId]/get/definition"),
     ]).then(([createDef, getDef]) =>
       navigation.push(createDef.default.POST, {
-        renderInModal: true,
         replaceOnSuccess: {
           endpoint: getDef.default.GET,
           getUrlPathParams: (responseData) => ({
@@ -251,7 +251,7 @@ export function PaymentDashboardWidget(_props: {
   );
 
   const numberCell = (row: RecentInvoice): JSX.Element => (
-    <Span className="whitespace-nowrap font-semibold">
+    <Span className="whitespace-nowrap text-muted-foreground">
       {invoiceNumber(row)}
     </Span>
   );
@@ -267,9 +267,9 @@ export function PaymentDashboardWidget(_props: {
     <ListItem
       key={row.id}
       className="min-h-14 rounded-none border-0 border-b last:border-b-0"
-      title={row.estimateNumber}
+      title={row.customerName ?? row.estimateNumber}
       subtitle={[
-        row.customerName,
+        row.customerName ? row.estimateNumber : null,
         row.validUntil
           ? t("widget.validUntil", {
               date: formatDocDate(row.validUntil, locale),
@@ -402,8 +402,8 @@ export function PaymentDashboardWidget(_props: {
             <RecordTable
               label={t("widget.recentInvoices")}
               columns={[
-                { id: "number", label: t("widget.columns.number") },
                 { id: "customer", label: t("widget.columns.customer") },
+                { id: "number", label: t("widget.columns.number") },
                 { id: "due", label: t("widget.due") },
                 { id: "status", label: t("widget.columns.status") },
                 {
@@ -419,8 +419,8 @@ export function PaymentDashboardWidget(_props: {
                   ? (): void => openInvoice(row.id)
                   : undefined,
                 cells: {
-                  number: numberCell(row),
                   customer: customerCell(row),
+                  number: numberCell(row),
                   due: dueCell(row),
                   status: invoiceStatus(row),
                   total: money(Number(row.amount), row.currency),
@@ -465,7 +465,7 @@ export function PaymentDashboardWidget(_props: {
           )}
         </Div>
 
-        <Div className="grid min-w-0 gap-6 @3xl:grid-cols-[1.6fr_1fr]">
+        <Div className="min-w-0">
           <Div className="flex min-w-0 flex-col gap-3">
             <Div className="flex items-center justify-between gap-2">
               <Span className="text-base font-semibold">
@@ -501,42 +501,6 @@ export function PaymentDashboardWidget(_props: {
               </Div>
             )}
           </Div>
-          {isInteractive && (
-            <Div className="flex h-fit flex-col gap-2 rounded-lg border bg-card p-4">
-              <Span className="text-sm font-semibold">
-                {t("widget.quickActions")}
-              </Span>
-              <Div className="grid gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-10 justify-between"
-                  onClick={openBills}
-                >
-                  {t("widget.allBills")}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-10 justify-between"
-                  onClick={(): void => openInvoices()}
-                >
-                  {t("widget.allInvoices")}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="min-h-10 justify-between"
-                  onClick={(): void => openEstimates()}
-                >
-                  {t("widget.allEstimates")}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
-              </Div>
-            </Div>
-          )}
         </Div>
       </Div>
     </WidgetShell>

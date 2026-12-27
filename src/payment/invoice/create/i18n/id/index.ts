@@ -132,13 +132,13 @@ export const translations: typeof enTranslations = {
       "Cicilan dan diskon bayar cepat. Kosongkan untuk memakai syarat pelanggan.",
   },
   customerId: {
-    label: "Pelanggan",
+    label: "Akun pelanggan (daftar online)",
     description: "Cari pelanggan berdasarkan nama.",
     placeholder: "Masukkan ID pelanggan",
   },
   dueDate: {
     label: "Jatuh tempo",
-    description: "Tanggal jatuh tempo faktur ini",
+    description: "Kosongkan untuk memakai syarat pembayaran pelanggan, atau 30 hari jika belum ada.",
     placeholder: "Pilih tanggal jatuh tempo",
   },
   currency: {

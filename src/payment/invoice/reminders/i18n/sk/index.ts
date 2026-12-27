@@ -66,16 +66,37 @@ export const translations: typeof enTranslations = {
   },
   run: {
     title: "Spustiť platobné upomienky",
-    titleShort: "Spustiť upomienky",
+    titleShort: "Pripomenúť",
     description:
       "Zobrazte náhľad alebo odošlite stupňované platobné upomienky pre nezaplatené faktúry po splatnosti.",
     success: "Spracovanie platobných upomienok dokončené",
-    previewRun: "Spustiť skúšobný náhľad",
-    applyRun: "Odoslať oprávnené upomienky",
+    previewRun: "Náhľad správ",
+    applyRun: "Odoslať skontrolované upomienky",
     openPolicy: "Pravidlá upomienok",
     empty: "K tomuto dátumu žiadna faktúra nevyžadovala upomienku.",
     companyDisabled:
       "Automatické upomienky sú pre túto spoločnosť momentálne vypnuté.",
+    reviewAgain:
+      "Niektoré upomienky sa zmenili alebo sa už nedajú odoslať. Pred ďalším odoslaním skontrolujte aktuálne správy.",
+    single: {
+      title: "Upomienka k platbe",
+      hint: "Prečítajte si správu a až potom ju odošlite. Dovtedy nič neodíde.",
+      subject: "Predmet",
+      send: "Odoslať upomienku",
+      sent: "Upomienka odoslaná",
+      sentHint: "Odišla na adresu {{email}}.",
+      failed: "Upomienka sa neodoslala",
+      changed: "Faktúra alebo údaje zákazníka sa medzitým zmenili. Pred odoslaním si správu prečítajte znova.",
+      showAgain: "Zobraziť správu znova",
+      allSent: "Posledná upomienka už odišla",
+      nothing: "K tejto faktúre odišli už všetky tri upomienky. Zavolajte zákazníkovi alebo dohodnite nový termín.",
+      notNeeded: "Táto faktúra nepotrebuje upomienku",
+      noEmail: "Zákazník nemá e-mailovú adresu. Doplňte ju v jeho údajoch a vráťte sa sem.",
+      disputed: "Táto faktúra je sporná. Najprv vyriešte spor.",
+      excluded: "Tento zákazník alebo faktúra je z upomienok vylúčená. Zmeníte to v pravidlách upomienok.",
+      paid: "Táto faktúra je už uhradená.",
+      cancelled: "Táto faktúra bola stornovaná.",
+    },
   },
   stages: {
     pre_due: "Pripomienka pred splatnosťou",
@@ -198,7 +219,7 @@ export const translations: typeof enTranslations = {
       stage_3: "Posledná platobná upomienka",
     },
     previewText:
-      "Faktúra {{invoiceNumber}} — zostávajúca suma {{amount}}, splatnosť {{dueDate}}.",
+      "Faktúra {{invoiceNumber}}: zostávajúca suma {{amount}}, splatnosť {{dueDate}}.",
     greeting: "Dobrý deň, {{customerName}},",
     greetingFallback: "Dobrý deň,",
     intro: {

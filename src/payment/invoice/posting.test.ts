@@ -78,6 +78,10 @@ beforeAll(async () => {
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, company_id uuid,
       prepared_at timestamp DEFAULT now(), due_date date, currency text, amount numeric(10,2), note text
     );
+    CREATE TABLE payment_invoice_reminder_deliveries (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, stage text,
+      status text, recipient_email text, sent_at timestamp
+    );
     CREATE TABLE account_nodes (
       id uuid PRIMARY KEY, company_id uuid, subtype text, code text,
       is_active boolean DEFAULT true, is_postable boolean DEFAULT true

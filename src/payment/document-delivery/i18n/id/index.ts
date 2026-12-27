@@ -28,9 +28,8 @@ export const translations: typeof enTranslations = {
     logDescription:
       "Tinjau email faktur yang sudah dikirim dan kirim ulang lampiran PDF lewat pengirim email platform.",
     logSuccess: "Log pengiriman dimuat",
-    sendTitle: "Kirim dokumen via email",
-    sendDescription:
-      "Kirim dokumen PDF ke pelanggan melalui akun hi@ milik platform.",
+    sendTitle: "Kirim faktur lewat email",
+    sendDescription: "Pelanggan menerima faktur sebagai lampiran PDF.",
     sendSuccess: "Email terkirim dengan lampiran PDF",
     recipientEmail: "Email penerima",
     recipientName: "Nama penerima",

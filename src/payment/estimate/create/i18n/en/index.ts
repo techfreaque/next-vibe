@@ -93,7 +93,7 @@ export const translations = {
       summary: "Summary",
 
       back: "Back",
-      submit: "Create estimate",
+      submit: "Save quote",
       viewButton: "View estimate",
     },
   },

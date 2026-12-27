@@ -208,15 +208,9 @@ export function InvoiceCollectionControls({
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const { push } = useWidgetNavigation();
-  const t = useWidgetTranslation<typeof definition.GET>();
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
   const { t: reminderT } = reminderTranslation.scopedT(locale);
-  const status = form.watch("status");
-  const quickFilters = [
-    { value: InvoiceStatus.OPEN, label: t("unpaid") },
-    { value: OVERDUE_INVOICE_FILTER, label: t("widget.overdue") },
-  ] as const;
   const invoices = useMemo(
     () => new Map<string, Row>(data?.invoices.map((row) => [row.id, row])),
     [data?.invoices],
@@ -291,34 +285,6 @@ export function InvoiceCollectionControls({
           />
         ) : undefined
       }
-      toolbarLeading={
-        onSubmit && (
-          <Div className="flex flex-wrap gap-1">
-            {quickFilters.map(({ value, label }) => (
-              <Button
-                key={value}
-                type="button"
-                variant={status === value ? "default" : "outline"}
-                size="sm"
-                aria-pressed={status === value}
-                onClick={() => {
-                  form.setValue(
-                    "status",
-                    status === value ? undefined : value,
-                    {
-                      shouldDirty: true,
-                    },
-                  );
-                  form.setValue("page", 1, { shouldDirty: true });
-                  onSubmit();
-                }}
-              >
-                {label}
-              </Button>
-            ))}
-          </Div>
-        )
-      }
       scope={data?.selectedCompanyName ? [data.selectedCompanyName] : undefined}
       filterFields={{
         pageSize: pageSizeField,
@@ -327,20 +293,13 @@ export function InvoiceCollectionControls({
       }}
       rowTitle={(row) => {
         const invoice = findInvoice(row);
-        return invoice && reference(invoice);
+        return invoice && (invoice.customerName ?? reference(invoice));
       }}
       rowDetail={(row) => {
         const invoice = findInvoice(row);
-        return (
-          invoice &&
-          formatMoney(
-            invoice.status === InvoiceStatus.OPEN
-              ? invoice.amountDue
-              : invoice.amount,
-            invoice.currency,
-            locale,
-          )
-        );
+        return invoice?.customerName && invoice.invoiceSequenceNumber !== null
+          ? reference(invoice)
+          : undefined;
       }}
       renderCell={(...[column, , row]) => {
         const invoice = findInvoice(row);

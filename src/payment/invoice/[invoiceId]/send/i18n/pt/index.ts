@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     title: "Emitir fatura",
     titleShort: "Emitir fatura",
     description:
-      "Emita o rascunho e crie o lançamento contábil correspondente.",
+      "A fatura recebe o número definitivo e entra na sua contabilidade. Depois disso só dá para cancelar ou corrigir com uma nota de crédito. Nenhum e-mail é enviado.",
     form: {
       title: "Emitir fatura",
       description: "Crie um link de visualização para o cliente após emitir.",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Voltar",
     submit: "Emitir fatura",
-    sent: "Compartilhe o link do cliente para entregar esta fatura.",
+    sent: "Agora envie ao cliente.",
     copy: "Copiar link do cliente",
     copied: "Link copiado",
     copyError: "Não foi possível copiar o link. Selecione e copie a URL acima.",

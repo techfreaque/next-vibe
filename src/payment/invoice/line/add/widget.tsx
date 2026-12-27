@@ -37,12 +37,14 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
-import { useMemo } from "react";
-import { useEffect, useState } from "react";
+import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 
 import { AccountSubtype } from "@/chart-of-accounts/enum";
-import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
+import { DocumentVatPicker } from "@/finance/document-vat-picker";
+import {
+  newLineVatRate,
+  useDocumentVatPolicy,
+} from "@/finance/document-vat-rates";
 import { calculateInvoiceLine } from "@/payment/invoice/line/amounts";
 import productLookupEndpoint from "@/pos/product-lookup/definition";
 
@@ -98,7 +100,7 @@ export function InvoiceLineAddWidget({
     user,
   ).read?.data;
   const detail = loadedDetail?.id === documentId ? loadedDetail : undefined;
-  const { exemptionNotice } = useDocumentVatPolicy(
+  const { choices: vatRates, exemptionNotice } = useDocumentVatPolicy(
     detail?.companyId ?? undefined,
     interactive && !line,
   );
@@ -141,6 +143,25 @@ export function InvoiceLineAddWidget({
       form.setValue("taxRate", 0);
     }
   }, [exemptionNotice, form, taxRate]);
+  // The usual rate stands ready; a rate somebody chose is never replaced.
+  const usualRate = exemptionNotice
+    ? 0
+    : newLineVatRate(
+        vatRates,
+        (detail?.lines ?? []).map((entry) => ({
+          taxRate: entry.taxRate ?? 0,
+        })),
+      );
+  const usualRateSet = useRef(false);
+  useEffect(() => {
+    if (usualRateSet.current || !vatRates.length || !interactive) {
+      return;
+    }
+    usualRateSet.current = true;
+    if (!form.getFieldState("taxRate").isDirty && !form.getValues("taxRate")) {
+      form.setValue("taxRate", usualRate);
+    }
+  }, [form, interactive, usualRate, vatRates.length]);
   const description = form?.watch("description") ?? "";
   const hasAccounting = Boolean(
     form.getValues("revenueAccountId") || form.getValues("dimensionId"),
@@ -179,7 +200,7 @@ export function InvoiceLineAddWidget({
     form?.setValue("productId", undefined);
     form?.setValue("description", "");
     form?.setValue("unitPrice", undefined);
-    form?.setValue("taxRate", 0);
+    form?.setValue("taxRate", usualRate);
   };
 
   const handleAddAnother = (): void => {
@@ -414,11 +435,21 @@ export function InvoiceLineAddWidget({
         {exemptionNotice ? (
           <Span className="text-sm">{exemptionNotice}</Span>
         ) : (
-          <NumberFieldWidget
-            fieldName="taxRate"
-            presentation="percent"
-            field={withValue(field.children.taxRate, undefined, null)}
-          />
+          <Div className="flex flex-col gap-2 @md:max-w-[50%]">
+            <Span className="text-sm font-medium">{t("taxRate.label")}</Span>
+            <DocumentVatPicker
+              rates={vatRates}
+              value={taxRate}
+              label={t("taxRate.label")}
+              manualLabel={t("widget.manualTaxRate")}
+              onChange={(rate) =>
+                form.setValue("taxRate", rate, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
+          </Div>
         )}
 
         {hasPreview ? (

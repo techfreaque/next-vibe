@@ -38,6 +38,7 @@ import {
 } from "../../enum";
 import invoiceDeliveryLog from "../[invoiceId]/deliver/definition";
 import invoiceDetail from "../[invoiceId]/get/definition";
+import invoiceReminders from "../reminders/run/definition";
 import {
   invoiceDisplayStatusOptions,
   invoiceDisplayStatusSchema,
@@ -197,6 +198,13 @@ const fields = customWidgetObject({
       schema: z.array(collectionAmountSchema).optional(),
     }),
 
+    collectionOpenTotals: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "get.response.amountDue",
+      hidden: true,
+      schema: z.array(collectionAmountSchema).optional(),
+    }),
+
     invoices: responseArrayField(scopedTranslation, {
       type: WidgetType.CONTAINER,
       columns: 12,
@@ -303,6 +311,12 @@ const fields = customWidgetObject({
             label: "get.response.isOverdue" as const,
             schema: z.boolean(),
           }),
+          canRemind: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            label: "widget.overdue",
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
           createdAt: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "get.response.createdAt" as const,
@@ -322,6 +336,7 @@ const fields = customWidgetObject({
 const unpaidPreset = {
   id: "unpaid",
   title: "unpaid",
+  default: true,
   request: { status: InvoiceStatus.OPEN },
 } satisfies NonNullable<
   ResourceViewConfig<InvoiceListTranslationKey, typeof fields>["presets"]
@@ -363,17 +378,19 @@ const { GET } = createEndpoint({
     view: {
       rows: "invoices",
       identity: "id",
-      title: "invoiceNumber",
+      title: "customerName",
+      presentation: {
+        reference: "invoiceNumber",
+        priority: ["dueDate", "displayStatus", "amountDue"],
+      },
       columns: [
-        // Same order as supplier bills; the amount comes third so the phone
-        // card (title + first three facts) shows what the invoice is worth.
-        "invoiceNumber",
         "customerName",
-        "amount",
-        "invoiceDate",
+        "amountDue",
         "dueDate",
         "displayStatus",
-        "amountDue",
+        "invoiceNumber",
+        "invoiceDate",
+        "amount",
       ],
       filters: ["search", "status", "customerId", "partnerId"],
       paging: {
@@ -389,7 +406,11 @@ const { GET } = createEndpoint({
       totals: "collectionTotals",
       sums: [
         { field: "amount", currency: "currency", total: "collectionTotals" },
-        { field: "amountDue", currency: "currency" },
+        {
+          field: "amountDue",
+          currency: "currency",
+          total: "collectionOpenTotals",
+        },
       ],
       calendar: { field: "dueDate", basis: "date" },
       savable: ["status"],
@@ -398,6 +419,21 @@ const { GET } = createEndpoint({
       open: resourceViewRef(fields, "invoices", invoiceDetail.GET, {
         urlPathParams: { invoiceId: "id" },
       }),
+      actions: [
+        resourceViewRef(
+          fields,
+          "invoices",
+          invoiceReminders.POST,
+          {
+            data: { companyId: { row: "companyId" }, invoiceId: { row: "id" } },
+          },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canRemind", in: [true] },
+          },
+        ),
+      ],
       related: [
         resourceViewRef(fields, "invoices", customerDetail.GET, {
           urlPathParams: { id: { row: "customerId" } },

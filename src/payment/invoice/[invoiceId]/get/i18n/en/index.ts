@@ -16,6 +16,7 @@ export const translations = {
       companyName: "Company",
       remainingCredit: "Credit available",
       amountPaid: "Amount paid",
+      amountCredited: "Credited",
       amountDue: "Amount due",
       id: "Invoice ID",
       companyId: "Company ID",
@@ -102,6 +103,7 @@ export const translations = {
     },
   },
   widget: {
+    created: "Created",
     recordDue: "{{amount}} remains due.",
     recordTotal: "The invoice total is {{amount}}.",
     recordTimeline: "Invoice history",
@@ -110,6 +112,7 @@ export const translations = {
     draftReference: "Draft invoice #{{number}}",
     recentReminderDrafts: "Recent reminder drafts",
     receipts: "Payment history",
+    paymentReceived: "Payment received",
     receiptDate: "Receipt date",
     receiptAmount: "Receipt amount",
     receiptReference: "Receipt reference",

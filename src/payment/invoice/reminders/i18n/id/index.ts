@@ -67,16 +67,37 @@ export const translations: typeof enTranslations = {
   },
   run: {
     title: "Jalankan pengingat pembayaran",
-    titleShort: "Jalankan pengingat",
+    titleShort: "Ingatkan",
     description:
       "Pratinjau atau kirim pengingat pembayaran bertahap untuk faktur terbuka yang jatuh tempo.",
     success: "Pelaksanaan pengingat pembayaran selesai",
-    previewRun: "Jalankan pratinjau simulasi",
-    applyRun: "Kirim pengingat yang memenuhi syarat",
+    previewRun: "Pratinjau pesan",
+    applyRun: "Kirim pengingat yang sudah ditinjau",
     openPolicy: "Kebijakan pengingat",
     empty: "Tidak ada faktur yang memerlukan pengingat untuk tanggal ini.",
     companyDisabled:
       "Pengingat otomatis saat ini dinonaktifkan untuk perusahaan ini.",
+    reviewAgain:
+      "Beberapa pengingat berubah atau sudah tidak bisa dikirim. Tinjau pesan terbaru sebelum mencoba mengirim lagi.",
+    single: {
+      title: "Pengingat pembayaran",
+      hint: "Baca pesannya, lalu kirim. Sebelum itu tidak ada yang terkirim.",
+      subject: "Subjek",
+      send: "Kirim pengingat",
+      sent: "Pengingat terkirim",
+      sentHint: "Dikirim ke {{email}}.",
+      failed: "Pengingat tidak terkirim",
+      changed: "Faktur atau data pelanggan berubah sejak Anda membaca pesan ini. Baca lagi sebelum mengirim.",
+      showAgain: "Tampilkan pesan lagi",
+      allSent: "Pengingat terakhir sudah dikirim",
+      nothing: "Ketiga pengingat untuk faktur ini sudah dikirim. Telepon pelanggan atau sepakati tanggal baru.",
+      notNeeded: "Faktur ini tidak perlu pengingat",
+      noEmail: "Pelanggan belum punya alamat email. Tambahkan di data pelanggan, lalu kembali ke sini.",
+      disputed: "Faktur ini sedang disengketakan. Selesaikan dulu.",
+      excluded: "Pelanggan atau faktur ini dikecualikan dari pengingat. Anda bisa mengubahnya di kebijakan pengingat.",
+      paid: "Faktur ini sudah dibayar.",
+      cancelled: "Faktur ini sudah dibatalkan.",
+    },
   },
   stages: {
     pre_due: "Pengingat sebelum jatuh tempo",
@@ -199,7 +220,7 @@ export const translations: typeof enTranslations = {
       stage_3: "Pengingat pembayaran terakhir",
     },
     previewText:
-      "Faktur {{invoiceNumber}} — sisa tagihan {{amount}}, jatuh tempo {{dueDate}}.",
+      "Faktur {{invoiceNumber}}: sisa tagihan {{amount}}, jatuh tempo {{dueDate}}.",
     greeting: "Halo {{customerName}},",
     greetingFallback: "Halo,",
     intro: {

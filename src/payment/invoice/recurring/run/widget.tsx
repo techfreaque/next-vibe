@@ -2,6 +2,7 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
@@ -98,7 +99,16 @@ export function RecurringRunWidget(): JSX.Element {
         actions={actions}
       />
       <FormAlertWidget field={{}} />
-      {data && (
+      {!data && (
+        <EmptyBlock
+          title={t("recurring.runStart")}
+          message={t("recurring.runStartHint")}
+        />
+      )}
+      {data && data.processedCount === 0 && rows.length === 0 && (
+        <EmptyBlock title={t("recurring.runNothing")} />
+      )}
+      {data && (data.processedCount > 0 || rows.length > 0) && (
         <>
           <ResultBanner
             variant={data.preview ? "info" : "success"}
@@ -123,10 +133,10 @@ export function RecurringRunWidget(): JSX.Element {
               label={t("fields.items")}
               columns={[
                 { id: "title", label: t("fields.title") },
-                { id: "runDate", label: t("fields.nextRunDate") },
+                { id: "runDate", label: t("fields.runDate") },
                 { id: "nextRunDate", label: t("fields.nextRunDate") },
                 { id: "invoiceNumber", label: t("fields.invoiceId") },
-                { id: "status", label: t("fields.isEnabled") },
+                { id: "status", label: t("fields.status") },
               ]}
               rows={rows.map(({ id, cells }) => ({ id, cells }))}
               compact={

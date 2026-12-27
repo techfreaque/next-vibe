@@ -132,13 +132,13 @@ export const translations: typeof enTranslations = {
       "Rate e sconto per pagamento anticipato. Lasci vuoto per usare i termini del cliente.",
   },
   customerId: {
-    label: "Cliente",
+    label: "Account cliente (registrato online)",
     description: "Cerca un cliente per nome.",
     placeholder: "Inserisci il cliente ID",
   },
   dueDate: {
     label: "Data di scadenza",
-    description: "Quando questa fattura è dovuta",
+    description: "Lascia vuoto per usare i termini di pagamento del cliente, oppure 30 giorni se non ne ha.",
     placeholder: "Selezionare la data",
   },
   currency: {

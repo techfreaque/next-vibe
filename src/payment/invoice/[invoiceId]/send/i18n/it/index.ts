@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Emetti fattura",
     titleShort: "Emetti fattura",
-    description: "Emetti la bozza e registra il credito.",
+    description:
+      "La fattura riceve il numero definitivo ed entra nella tua contabilità. Dopo potrai solo annullarla o correggerla con una nota di credito. Non parte nessuna email.",
     form: {
       title: "Emetti fattura",
       description: "Dopo l’emissione sarà disponibile un link per il cliente.",
@@ -101,7 +102,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Indietro",
     submit: "Emetti fattura",
-    sent: "Condividi il link con il cliente per consegnare la fattura.",
+    sent: "Ora inviala al cliente.",
     copy: "Copia il link per il cliente",
     copied: "Link copiato",
     copyError:

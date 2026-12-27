@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       companyName: "Empresa",
       remainingCredit: "Importe disponible para abono",
       amountPaid: "Importe pagado",
+      amountCredited: "Abonado",
       amountDue: "Importe pendiente",
       id: "Factura ID",
       companyId: "Company ID",
@@ -104,6 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "Creada",
     recordDue: "Quedan {{amount}} por pagar.",
     recordTotal: "El importe total de la factura es {{amount}}.",
     recordTimeline: "Historial de la factura",
@@ -112,6 +114,7 @@ export const translations: typeof enTranslations = {
     draftReference: "Borrador de factura n.º {{number}}",
     recentReminderDrafts: "Borradores de recordatorios recientes",
     receipts: "Historial de cobros",
+    paymentReceived: "Pago recibido",
     receiptDate: "Fecha del cobro",
     receiptAmount: "Importe del cobro",
     receiptReference: "Referencia del cobro",

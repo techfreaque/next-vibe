@@ -132,13 +132,13 @@ export const translations: typeof enTranslations = {
       "Parcelas e desconto por pagamento antecipado. Deixe vazio para usar as condições do cliente.",
   },
   customerId: {
-    label: "Cliente",
+    label: "Conta de cliente (cadastro online)",
     description: "Busque um cliente pelo nome.",
     placeholder: "Informe o ID do cliente",
   },
   dueDate: {
     label: "Data de vencimento",
-    description: "Data em que a fatura vence",
+    description: "Deixe em branco para usar o prazo do cliente ou, se não houver, 30 dias.",
     placeholder: "Escolha a data de vencimento",
   },
   currency: {

@@ -51,6 +51,9 @@ import type {
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
+/** Used when neither the invoice nor the customer says when to pay. */
+const DEFAULT_PAYMENT_DAYS = 30;
+
 export class InvoiceCreateRepository {
   static async createInvoice(
     userId: string,
@@ -131,7 +134,7 @@ export class InvoiceCreateRepository {
             ? new Date(data.dueDate)
             : dueDateFromTerms(
                 new Date(),
-                partner?.customerPaymentTermsDays ?? null,
+                partner?.customerPaymentTermsDays ?? DEFAULT_PAYMENT_DAYS,
               ));
         const lineSettlement = supportsLineCentSettlement(currency)
           ? LINE_SETTLEMENT_V1

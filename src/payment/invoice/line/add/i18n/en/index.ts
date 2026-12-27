@@ -132,6 +132,7 @@ export const translations = {
     orManual: "Or enter manually",
     multiplier: "×",
     taxLabel: "tax",
+    manualTaxRate: "Other rate",
     linePreview: "Line total",
     lineAdded: "Line added",
     addAnotherLine: "Add another line",

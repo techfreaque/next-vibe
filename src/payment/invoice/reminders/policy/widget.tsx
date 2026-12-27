@@ -733,7 +733,7 @@ export function InvoiceReminderPolicyPostWidget({
 
   return (
     <AdminForm
-      title={t("policy.saveTitle")}
+      title={toolCompanyId ? t(`actions.${action}`) : t("policy.saveTitle")}
       description={t("policy.saveDescription")}
       backButton={backButton}
       primaryAction={
@@ -748,15 +748,16 @@ export function InvoiceReminderPolicyPostWidget({
         <ResultBanner variant="success" title={t("policy.saveSuccess")} />
       )}
 
-      <AdminFormSection title={t("fields.action")} columns={2}>
-        {!toolCompanyId && (
+      {/* In the tools every operation has its own button on the policy page. */}
+      {!toolCompanyId && (
+        <AdminFormSection title={t("fields.action")} columns={2}>
           <EntityPickerFieldWidget
             fieldName="companyId"
             field={field.children.companyId}
           />
-        )}
-        <SelectFieldWidget fieldName="action" field={field.children.action} />
-      </AdminFormSection>
+          <SelectFieldWidget fieldName="action" field={field.children.action} />
+        </AdminFormSection>
+      )}
 
       {loadFailed ? (
         <ResultBanner
@@ -782,10 +783,13 @@ export function InvoiceReminderPolicyPostWidget({
               fieldName="enabled"
               field={field.children.enabled}
             />
-            <BooleanFieldWidget
-              fieldName="excluded"
-              field={field.children.excluded}
-            />
+            {/* Excluding is meant for single customers; shown here only to undo it. */}
+            {existing?.policy.excluded && (
+              <BooleanFieldWidget
+                fieldName="excluded"
+                field={field.children.excluded}
+              />
+            )}
           </AdminFormSection>
           <AdminFormSection title={t("policy.scheduleSection")} columns={2}>
             <NumberFieldWidget

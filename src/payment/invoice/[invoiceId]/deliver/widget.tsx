@@ -13,23 +13,25 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useMemo } from "react";
+import { z } from "zod";
 
 import definition from "./definition";
 
@@ -164,6 +166,35 @@ export function InvoiceDeliverEmailWidget({
   const t = useWidgetTranslation<typeof definition.POST>();
   const data = useWidgetValue<typeof definition.POST>();
   const { pop, canGoBack } = useWidgetNavigation();
+  const form = useWidgetForm<typeof definition.POST>();
+  const interactive = useWidgetIsInteractive();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const invoiceId = form.watch("invoiceId");
+  const needsRecipient =
+    interactive && !data && z.uuid().safeParse(invoiceId).success;
+  const options = useMemo(
+    () => ({
+      read: {
+        urlPathParams: { invoiceId },
+        queryOptions: { enabled: needsRecipient },
+      },
+    }),
+    [invoiceId, needsRecipient],
+  );
+  const customer = useEndpoint(definition, options, logger, user).read?.data;
+  // The address on file stands ready; anything typed stays as typed.
+  useEffect(() => {
+    if (!needsRecipient || !customer) {
+      return;
+    }
+    if (customer.defaultRecipientEmail && !form.getValues("recipientEmail")) {
+      form.setValue("recipientEmail", customer.defaultRecipientEmail);
+    }
+    if (customer.defaultRecipientName && !form.getValues("recipientName")) {
+      form.setValue("recipientName", customer.defaultRecipientName);
+    }
+  }, [customer, form, needsRecipient]);
 
   const backButton = canGoBack ? (
     <Button type="button" variant="ghost" size="sm" onClick={() => pop()}>
@@ -192,7 +223,7 @@ export function InvoiceDeliverEmailWidget({
           message={`${data.delivery.recipientEmail} · ${data.delivery.attachmentFilename ?? ""}`}
         />
       ) : (
-        <AdminFormSection title={t("deliver.sendTitle")}>
+        <Div className="flex flex-col gap-4">
           <EmailFieldWidget
             fieldName="recipientEmail"
             field={field.children.recipientEmail}
@@ -205,7 +236,7 @@ export function InvoiceDeliverEmailWidget({
             fieldName="customMessage"
             field={field.children.customMessage}
           />
-        </AdminFormSection>
+        </Div>
       )}
     </AdminForm>
   );

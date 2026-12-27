@@ -7,7 +7,8 @@ export const translations = {
   post: {
     title: "Issue invoice",
     titleShort: "Issue invoice",
-    description: "Issue the draft and create its journal entry.",
+    description:
+      "The invoice gets its final number and goes into your books. After that you can only cancel it or correct it with a credit note. No email goes out.",
     form: {
       title: "Issue invoice",
       description: "Create a customer view link after issuing.",
@@ -97,7 +98,7 @@ export const translations = {
   widget: {
     back: "Back",
     submit: "Issue invoice",
-    sent: "Share the customer link to deliver this invoice.",
+    sent: "Now send it to the customer.",
     copy: "Copy customer link",
     copied: "Link copied",
     copyError: "Could not copy the link. Select and copy the URL above.",

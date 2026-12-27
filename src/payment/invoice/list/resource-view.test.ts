@@ -24,6 +24,7 @@ import customer from "@/users/user/[id]/definition";
 import { InvoiceStatus } from "../../enum";
 import invoiceActivity from "../[invoiceId]/deliver/definition";
 import invoiceDetail from "../[invoiceId]/get/definition";
+import invoiceReminders from "../reminders/run/definition";
 import invoiceList from "./definition";
 import {
   deriveInvoiceDisplayStatus,
@@ -33,6 +34,7 @@ import {
 const targets = [
   invoiceDetail.GET,
   invoiceActivity.GET,
+  invoiceReminders.POST,
   customer.GET,
   leaderboardModel.GET,
 ];
@@ -66,6 +68,7 @@ const invoices = Array.from(Array<void>(5).keys(), (index) => ({
   amountPaid: 0,
   amountDue: 325,
   isOverdue: true,
+  canRemind: true,
   createdAt: new Date("2026-11-04T00:00:00Z"),
   updatedAt: new Date("2026-11-09T00:00:00Z"),
 }));
@@ -94,20 +97,20 @@ test("invoice view uses its field order, applied page, UTC due date and existing
   const { plan } = resolution;
   expect(plan.modes).toEqual(["list", "cards", "group", "calendar"]);
   expect(plan.columns.map(({ key }) => key)).toEqual([
-    "invoiceNumber",
     "customerName",
-    "amount",
-    "invoiceDate",
+    "amountDue",
     "dueDate",
     "displayStatus",
-    "amountDue",
+    "invoiceNumber",
+    "invoiceDate",
+    "amount",
   ]);
   expect(plan.view.group).toEqual({ field: "displayStatus" });
   expect(plan.view.totals).toBe("collectionTotals");
   expect(plan.view.filters).toContain("status");
   expect(plan.view.savable).toEqual(["status"]);
   expect(plan.view.presets).toEqual([
-    { id: "unpaid", title: "unpaid", request: { status: InvoiceStatus.OPEN } },
+    { id: "unpaid", title: "unpaid", default: true, request: { status: InvoiceStatus.OPEN } },
     { id: "overdue", title: "widget.overdue", request: { status: "overdue" } },
   ]);
 

@@ -499,6 +499,61 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
         ('${invoiceForeignB}', '${accountantB}', '${companyB}', 'local-b', 'INV-B-100', 500.00, 'EUR', '${InvoiceStatus.OPEN}', '2026-06-01T00:00:00Z', '{"customerEmail":"foreign@example.invalid","customerName":"Foreign Buyer"}'),
         ('${invoiceDisabledCo}', '${accountantB}', '${disabledCompany}', 'local-dis', 'INV-DIS-100', 400.00, 'EUR', '${InvoiceStatus.OPEN}', '2026-06-01T00:00:00Z', '{"customerEmail":"optout-buyer@example.invalid","customerName":"Optout Buyer"}');
     `);
+    // A person can still remind by hand: read the message, then send it.
+    const byHand = {
+      userId: accountantB,
+      userRoles: [UserRole.ADMIN],
+      platform: Platform.NEXT_API,
+      logger,
+      locale: defaultLocale,
+    };
+    const byHandSent: ReminderEmailTransportParams[] = [];
+    const sendByHand: ReminderEmailTransport = async (mail) => {
+      byHandSent.push(mail);
+      return success({ messageId: "by-hand" });
+    };
+    const remindByHand = async (
+      approvedMessages?: string[],
+    ): Promise<
+      Awaited<ReturnType<typeof InvoiceRemindersRunRepository.runDue>>
+    > =>
+      await InvoiceRemindersRunRepository.runDue({
+        ...byHand,
+        data: {
+          companyId: companyB,
+          invoiceId: invoiceForeignB,
+          asOfDate: "2026-09-01",
+          dryRun: !approvedMessages,
+          approvedMessages,
+        },
+        sendEmail: sendByHand,
+      });
+    for (const stage of ["stage_1", "stage_2", "stage_3"]) {
+      const shown = await remindByHand();
+      const shownItem = shown.success ? shown.data.items[0] : undefined;
+      expect(shownItem).toMatchObject({ stage, status: "preview" });
+      const sent = await remindByHand([shownItem?.message?.reviewToken ?? ""]);
+      expect(sent).toMatchObject({
+        success: true,
+        data: { sentCount: 1, items: [{ stage, status: "sent" }] },
+      });
+    }
+    expect(byHandSent).toHaveLength(3);
+    expect(await remindByHand()).toMatchObject({
+      success: true,
+      data: { previewCount: 0, items: [{ status: "skipped" }] },
+    });
+    // The scheduled run still leaves this company alone.
+    const scheduled = await InvoiceRemindersRunRepository.runDue({
+      platform: Platform.CRON,
+      data: { companyId: companyB, asOfDate: "2026-09-02", dryRun: false },
+      logger,
+      locale: defaultLocale,
+      sendEmail: sendByHand,
+    });
+    expect(scheduled).toMatchObject({ success: true, data: { items: [] } });
+    expect(byHandSent).toHaveLength(3);
+
     const crossCompanyHold = await InvoiceReminderPolicyRepository.updatePolicy(
       accountantA,
       {
@@ -559,10 +614,10 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
     expect(sentEmails).toHaveLength(1);
     expect(sentEmails[0]?.toEmail).toBe("buyer@example.invalid");
     expect(sentEmails[0]?.subject).toContain("INV-2026-1001");
-    expect(sentEmails[0]?.text).toContain("150.00 EUR");
+    expect(sentEmails[0]?.text).toContain("€150.00");
     expect(sentEmails[0]?.text).toContain("DE89370400440532013000");
     expect(sentEmails[0]?.text).toContain("COBADEFFXXX");
-    expect(sentEmails[0]?.text).toContain("20261001");
+    expect(sentEmails[0]?.text).not.toContain("Variable symbol");
     expect(sentEmails[0]?.text).toContain(
       `/invoice/${invoiceProgression}?token=tok-prog-123`,
     );
@@ -650,15 +705,46 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
       failNext: 1,
     });
 
-    // Attempt 1 fails
-    const first = await InvoiceRemindersRunRepository.runDue({
+    const request = {
       userId: accountantA,
       userRoles: [UserRole.CUSTOMER],
       platform: Platform.NEXT_API,
-      data: { companyId: companyA, asOfDate: "2026-07-09", dryRun: false },
       logger,
       locale: defaultLocale,
       sendEmail: flakyTransport,
+    };
+    const scope = {
+      companyId: companyA,
+      invoiceIds: [invoiceRetry],
+      asOfDate: "2026-07-09",
+    };
+    const unreviewed = await InvoiceRemindersRunRepository.runDue({
+      ...request,
+      data: { ...scope, dryRun: false },
+    });
+    expect(unreviewed.success).toBe(false);
+    const preview = await InvoiceRemindersRunRepository.runDue({
+      ...request,
+      data: { ...scope, dryRun: true },
+    });
+    expect(preview.success).toBe(true);
+    const item = preview.success ? preview.data.items[0] : undefined;
+    expect(item?.recipientEmail).toBe("retry@example.invalid");
+    expect(item?.message?.text).toContain("€90.00");
+    if (!item?.message) {
+      return;
+    }
+    const selection = { ...scope, dryRun: false, approvedMessages: [item.message.reviewToken] };
+    const stale = await InvoiceRemindersRunRepository.runDue({
+      ...request,
+      data: { ...selection, approvedMessages: ["0".repeat(64)] },
+    });
+    expect(stale).toMatchObject({ success: true, data: { sentCount: 0, skippedCount: 1 } });
+
+    // The transport fails on the first reviewed attempt.
+    const first = await InvoiceRemindersRunRepository.runDue({
+      ...request,
+      data: selection,
     });
     expect(first.success).toBe(true);
     if (first.success) {
@@ -682,13 +768,8 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
 
     // Attempt 2 succeeds on the same delivery_key
     const second = await InvoiceRemindersRunRepository.runDue({
-      userId: accountantA,
-      userRoles: [UserRole.CUSTOMER],
-      platform: Platform.NEXT_API,
-      data: { companyId: companyA, asOfDate: "2026-07-09", dryRun: false },
-      logger,
-      locale: defaultLocale,
-      sendEmail: flakyTransport,
+      ...request,
+      data: selection,
     });
     expect(second.success).toBe(true);
     if (second.success) {
@@ -697,6 +778,11 @@ describe("dunning policy, staged runner, retries, concurrency, stops & isolation
       expect(item?.attemptCount).toBe(2);
     }
     expect(sentEmails).toHaveLength(1);
+    expect(sentEmails[0]).toMatchObject({
+      toEmail: item.recipientEmail,
+      subject: item.message.subject,
+      text: item.message.text,
+    });
 
     const retryRows = await testDb
       .select()

@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Vystaviť faktúru",
     titleShort: "Vystaviť faktúru",
-    description: "Vystaviť faktúru z konceptu a vytvoriť účtovný zápis.",
+    description:
+      "Faktúra dostane konečné číslo a zaúčtuje sa. Potom ju môžete už len stornovať alebo opraviť dobropisom. Žiadny e-mail sa neodošle.",
     form: {
       title: "Vystaviť faktúru",
       description: "Po vystavení vytvorte odkaz na faktúru pre zákazníka.",
@@ -100,7 +101,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Späť",
     submit: "Vystaviť faktúru",
-    sent: "Zdieľajte odkaz so zákazníkom, aby si mohol faktúru otvoriť.",
+    sent: "Teraz ju pošlite zákazníkovi.",
     copy: "Skopírovať odkaz pre zákazníka",
     copied: "Odkaz je skopírovaný",
     copyError:

@@ -86,6 +86,13 @@ const reminderRunItemSchema = z.object({
   paymentReference: z.string().nullable(),
   paymentUrl: z.string().nullable(),
   error: z.string().nullable(),
+  message: z
+    .object({
+      subject: z.string(),
+      text: z.string(),
+      reviewToken: z.string(),
+    })
+    .optional(),
 });
 
 const { POST } = createEndpoint({
@@ -125,6 +132,13 @@ const { POST } = createEndpoint({
         await apiClient.refetchEndpoint(policyDef.default.GET, ctx.logger, {
           requestData: { companyId: ctx.requestData.companyId },
         });
+        // The sent reminder belongs in the invoice's history.
+        if (ctx.requestData.invoiceId && !ctx.requestData.dryRun) {
+          const invoiceDef = await import("../../[invoiceId]/get/definition");
+          await apiClient.refetchEndpoint(invoiceDef.default.GET, ctx.logger, {
+            urlPathParams: { invoiceId: ctx.requestData.invoiceId },
+          });
+        }
       },
     },
   },
@@ -140,6 +154,13 @@ const { POST } = createEndpoint({
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
         labelField: "name",
+      }),
+      invoiceId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        hidden: true,
+        label: "fields.invoiceNumber",
+        schema: z.uuid().optional(),
       }),
       invoiceIds: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -159,6 +180,17 @@ const { POST } = createEndpoint({
         fieldType: FieldDataType.BOOLEAN,
         label: "fields.dryRun" as const,
         schema: z.boolean().default(true),
+      }),
+      approvedMessages: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "run.previewRun",
+        hidden: true,
+        schema: z
+          .array(z.string().regex(/^[a-f0-9]{64}$/u))
+          .min(1)
+          .max(5000)
+          .optional(),
       }),
       asOfDateResult: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

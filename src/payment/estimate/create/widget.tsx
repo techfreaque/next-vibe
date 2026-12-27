@@ -34,7 +34,11 @@ import { useFieldArray, useWatch } from "react-hook-form";
 import { useWorkspaceCompany } from "@/companies/_shared/workspace-company-context";
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";
-import { useDocumentVatRates } from "@/finance/document-vat-rates";
+import { PartnerRoleFilter } from "@/contacts/enum";
+import {
+  newLineVatRate,
+  useDocumentVatRates,
+} from "@/finance/document-vat-rates";
 import {
   LINE_SETTLEMENT_V1,
   supportsLineCentSettlement,
@@ -61,9 +65,9 @@ export function EstimateCreateWidget({
   const watched = Array.isArray(lineValues) ? lineValues : [];
   const disabled = useWidgetDisabled();
   const locale = useWidgetLocale();
-  const [currency, companyId] = useWatch({
+  const [currency, companyId, partnerId, customerId] = useWatch({
     control: form.control,
-    name: ["currency", "companyId"],
+    name: ["currency", "companyId", "partnerId", "customerId"],
   });
   const interactive = useWidgetIsInteractive();
   const vatRates = useDocumentVatRates(
@@ -161,23 +165,34 @@ export function EstimateCreateWidget({
             field={withValue(field.children.companyId, undefined, null)}
           />
 
-          <EntityPickerFieldWidget
-            fieldName="partnerId"
-            field={withValue(field.children.partnerId, undefined, null)}
-          />
-          <EntityPickerFieldWidget
-            fieldName="customerId"
-            field={withValue(field.children.customerId, undefined, null)}
-          />
-          <TextFieldWidget
-            fieldName="customerEmail"
-            field={withValue(field.children.customerEmail, undefined, null)}
-          />
-
-          <TextFieldWidget
-            fieldName="customerName"
-            field={withValue(field.children.customerName, undefined, null)}
-          />
+          <Div className="min-w-0 @md:col-span-2">
+            <EntityPickerFieldWidget
+              fieldName="partnerId"
+              listData={{
+                ...(companyId ? { companyId } : {}),
+                role: PartnerRoleFilter.CUSTOMER,
+              }}
+              field={withValue(field.children.partnerId, undefined, null)}
+            />
+          </Div>
+          {!partnerId && (
+            <>
+              <TextFieldWidget
+                fieldName="customerName"
+                field={withValue(field.children.customerName, undefined, null)}
+              />
+              <TextFieldWidget
+                fieldName="customerEmail"
+                field={withValue(field.children.customerEmail, undefined, null)}
+              />
+            </>
+          )}
+          {customerId && (
+            <EntityPickerFieldWidget
+              fieldName="customerId"
+              field={withValue(field.children.customerId, undefined, null)}
+            />
+          )}
           <SelectFieldWidget
             fieldName="currency"
             field={field.children.currency}
@@ -252,7 +267,12 @@ export function EstimateCreateWidget({
           };
         })}
         onAdd={() =>
-          append({ description: "", quantity: 1, unitPrice: 0, taxRate: 0 })
+          append({
+            description: "",
+            quantity: 1,
+            unitPrice: 0,
+            taxRate: newLineVatRate(vatRates, form.getValues("lines") ?? []),
+          })
         }
         onRemove={remove}
         onNumber={(i, key, value) =>

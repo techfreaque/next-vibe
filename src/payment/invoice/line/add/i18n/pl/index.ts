@@ -134,6 +134,7 @@ export const translations: typeof enTranslations = {
     orManual: "Lub wpisz ręcznie",
     multiplier: "×",
     taxLabel: "podatek",
+    manualTaxRate: "Inna stawka",
     linePreview: "Suma pozycji",
     lineAdded: "Pozycja dodana",
     addAnotherLine: "Dodaj kolejną pozycję",

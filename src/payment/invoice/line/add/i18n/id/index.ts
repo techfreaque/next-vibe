@@ -135,6 +135,7 @@ export const translations: typeof enTranslations = {
     orManual: "Atau isi secara manual",
     multiplier: "×",
     taxLabel: "pajak",
+    manualTaxRate: "Tarif lain",
     linePreview: "Total baris",
     lineAdded: "Baris ditambahkan",
     addAnotherLine: "Tambah baris lagi",

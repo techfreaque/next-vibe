@@ -64,16 +64,37 @@ export const translations = {
   },
   run: {
     title: "Run payment reminders",
-    titleShort: "Run reminders",
+    titleShort: "Remind",
     description:
       "Preview or send staged payment reminders for overdue open invoices across enabled policies.",
     success: "Payment reminder run completed",
-    previewRun: "Run dry-run preview",
-    applyRun: "Send eligible reminders",
+    previewRun: "Preview messages",
+    applyRun: "Send reviewed reminders",
     openPolicy: "Reminder policy",
     empty: "No invoices required a reminder action for this date.",
     companyDisabled:
       "Automated reminders are currently disabled for this company.",
+    reviewAgain:
+      "Some reminders changed or are no longer eligible. Preview the current messages before sending again.",
+    single: {
+      title: "Payment reminder",
+      hint: "Read the message, then send it. Nothing goes out before that.",
+      subject: "Subject",
+      send: "Send reminder",
+      sent: "Reminder sent",
+      sentHint: "It went to {{email}}.",
+      failed: "The reminder was not sent",
+      changed: "The invoice or the customer changed since you read the message. Read it again before you send it.",
+      showAgain: "Show message again",
+      allSent: "The last reminder was already sent",
+      nothing: "This invoice has had all three reminders. Call the customer or agree on a new date.",
+      notNeeded: "This invoice needs no reminder",
+      noEmail: "The customer has no email address. Add one to the customer, then come back.",
+      disputed: "This invoice is marked as disputed. Settle that first.",
+      excluded: "This customer or invoice is excluded from reminders. You can change that in the reminder policy.",
+      paid: "This invoice is already paid.",
+      cancelled: "This invoice was cancelled.",
+    },
   },
   stages: {
     pre_due: "Pre-due reminder",
@@ -196,7 +217,7 @@ export const translations = {
       stage_3: "Final payment reminder",
     },
     previewText:
-      "Invoice {{invoiceNumber}} — open balance {{amount}}, due {{dueDate}}.",
+      "Invoice {{invoiceNumber}}: open balance {{amount}}, due {{dueDate}}.",
     greeting: "Hello {{customerName}},",
     greetingFallback: "Hello,",
     intro: {

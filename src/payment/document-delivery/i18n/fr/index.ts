@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
     logDescription:
       "Consultez les factures envoyées et renvoyez le PDF via le serveur mail de la plateforme.",
     logSuccess: "Journal chargé",
-    sendTitle: "Envoyer le document par e-mail",
-    sendDescription: "Envoyez le PDF au client depuis le compte système hi@.",
+    sendTitle: "Envoyer la facture par e-mail",
+    sendDescription: "Le client reçoit la facture en PDF, en pièce jointe.",
     sendSuccess: "E-mail envoyé avec pièce jointe PDF",
     recipientEmail: "E-mail du destinataire",
     recipientName: "Nom du destinataire",

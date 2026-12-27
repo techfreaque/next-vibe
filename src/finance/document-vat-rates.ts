@@ -68,3 +68,11 @@ export function useDocumentVatRates(
 ): readonly VatRateChoice[] {
   return useDocumentVatPolicy(companyId, enabled).choices;
 }
+
+/** A new line starts like the line above it, else at the full rate. */
+export function newLineVatRate(
+  choices: readonly VatRateChoice[],
+  lines: readonly { taxRate?: number }[],
+): number {
+  return lines.at(-1)?.taxRate ?? choices.at(-1)?.rate ?? 0;
+}

@@ -13,6 +13,7 @@ import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetTranslation,
@@ -25,6 +26,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
 
+import { scopedTranslation as deliveryTranslation } from "../../../document-delivery/i18n";
 import definition from "./definition";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -37,6 +39,7 @@ export function InvoiceSendWidget(_props: {
   const form = useWidgetForm<typeof definition.POST>();
   const invoiceId = form.watch("invoiceId");
   const interactive = useWidgetIsInteractive();
+  const { t: deliveryT } = deliveryTranslation.scopedT(useWidgetLocale());
   const sent = data?.success === true;
 
   const backButton = navigation.canGoBack ? (
@@ -54,7 +57,6 @@ export function InvoiceSendWidget(_props: {
   return (
     <AdminForm
       title={t("post.title")}
-      description={t("post.description")}
       backButton={backButton}
       primaryAction={
         sent ? null : (
@@ -70,41 +72,43 @@ export function InvoiceSendWidget(_props: {
           title={t("post.success.title")}
           message={t("widget.sent")}
         >
-          {data.viewUrl && <InvoiceShareLink viewUrl={data.viewUrl} />}
-          {interactive && invoiceId && (
-            <Button
-              type="button"
-              onClick={() =>
-                navigation.replace(definition.GET, {
-                  urlPathParams: { invoiceId },
-                  renderInModal: true,
-                })
-              }
-            >
-              {t("delivery.share")}
-            </Button>
-          )}
-          {navigation.canGoBack && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => navigation.pop()}
-              className="self-start"
-            >
-              {t("widget.back")}
-            </Button>
-          )}
+          <Div className="flex flex-wrap items-end gap-2">
+            {interactive && invoiceId && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() =>
+                  void import("../deliver/definition").then((deliver) =>
+                    navigation.replace(deliver.default.POST, {
+                      urlPathParams: { invoiceId },
+                      data: { isResend: false },
+                      renderInModal: true,
+                    }),
+                  )
+                }
+              >
+                {deliveryT("deliver.sendAction")}
+              </Button>
+            )}
+            {data.viewUrl && (
+              <InvoiceShareLink viewUrl={data.viewUrl} compact />
+            )}
+          </Div>
         </ResultBanner>
-      ) : null}
+      ) : (
+        <P className="text-sm">{t("post.description")}</P>
+      )}
     </AdminForm>
   );
 }
 
 export function InvoiceShareLink({
   viewUrl,
+  compact = false,
 }: {
   viewUrl: string;
+  /** Only the copy button, where the address itself says nothing. */
+  compact?: boolean;
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const logger = useWidgetLogger();
@@ -117,12 +121,16 @@ export function InvoiceShareLink({
   };
   return (
     <Div className="flex min-w-0 flex-col gap-1">
-      <Span className="text-xs text-muted-foreground">
-        {t("widget.viewUrl")}
-      </Span>
-      <Span className="text-xs font-mono break-all text-foreground">
-        {viewUrl}
-      </Span>
+      {(!compact || !interactive) && (
+        <>
+          <Span className="text-xs text-muted-foreground">
+            {t("widget.viewUrl")}
+          </Span>
+          <Span className="text-xs font-mono break-all text-foreground">
+            {viewUrl}
+          </Span>
+        </>
+      )}
       {interactive && (
         <Button
           type="button"

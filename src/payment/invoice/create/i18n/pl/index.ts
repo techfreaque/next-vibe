@@ -128,13 +128,13 @@ export const translations: typeof enTranslations = {
     description: "Raty i skonto. Zostaw puste, a obowiązują warunki klienta.",
   },
   customerId: {
-    label: "Klient",
+    label: "Konto klienta (z rejestracji online)",
     description: "Wyszukaj klienta według nazwy.",
     placeholder: "Wprowadź ID klienta",
   },
   dueDate: {
     label: "Termin płatności",
-    description: "Kiedy faktura jest wymagalna",
+    description: "Zostaw puste, a zadziałają warunki płatności klienta. Jeśli ich nie ma, 30 dni.",
     placeholder: "Wybierz datę",
   },
   currency: {

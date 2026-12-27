@@ -132,13 +132,13 @@ export const translations: typeof enTranslations = {
       "Raten und Skonto. Leer lassen, dann gelten die Zahlungsbedingungen des Kunden.",
   },
   customerId: {
-    label: "Kunde",
+    label: "Kundenkonto (online angemeldet)",
     description: "Suchen Sie den Kunden anhand seines Namens.",
     placeholder: "Kunden-ID eingeben",
   },
   dueDate: {
     label: "Fälligkeitsdatum",
-    description: "Wann diese Rechnung fällig ist",
+    description: "Leer lassen: Dann gelten die Zahlungsbedingungen des Kunden, sonst 30 Tage.",
     placeholder: "Datum auswählen",
   },
   currency: {

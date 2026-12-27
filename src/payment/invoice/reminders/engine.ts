@@ -5,11 +5,14 @@
  * idempotent runner using `lockLedgerCompany` and unique `delivery_key`
  * (`${companyId}:${invoiceId}:${stage}`).
  *
- * Safe opt-in: strictly skips any company whose company default policy
- * (`customer_email IS NULL`) does not exist or has `enabled = false`.
+ * Safe opt-in: the scheduled run strictly skips any company whose default
+ * policy (`customer_email IS NULL`) does not exist or has `enabled = false`.
+ * A person who picks invoices and reviews the message can always remind.
  */
 
 import "server-only";
+
+import { createHash } from "node:crypto";
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
@@ -25,6 +28,10 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
@@ -114,6 +121,7 @@ export interface ReminderRunItem {
   paymentReference: string | null;
   paymentUrl: string | null;
   error: string | null;
+  message?: { subject: string; text: string; reviewToken: string };
 }
 
 export interface ReminderRunSummary {
@@ -223,6 +231,36 @@ export function resolveEffectivePolicy(
     customStage3Text:
       customerOverride.customStage3Text ?? companyPolicy.customStage3Text,
   };
+}
+
+/** Used when somebody reminds by hand and the company never set a policy. */
+const MANUAL_DEFAULT_POLICY: EffectiveReminderPolicy = {
+  enabled: true,
+  excluded: false,
+  preDueDays: null,
+  stage1Days: 7,
+  stage2Days: 14,
+  stage3Days: 30,
+  customStage1Text: null,
+  customStage2Text: null,
+  customStage3Text: null,
+};
+
+/**
+ * The next message for a reminder sent by hand: always the first reminder
+ * first, however late the invoice is, and one step further after each.
+ */
+export function selectManualStage(
+  daysOverdue: number,
+  highestSentStage: ReminderStage | null,
+): ReminderStage | null {
+  if (daysOverdue <= 0) {
+    return highestSentStage ? null : "pre_due";
+  }
+  if (!highestSentStage) {
+    return "stage_1";
+  }
+  return nextStageAfter(highestSentStage);
 }
 
 /**
@@ -482,6 +520,7 @@ async function claimDeliveryUnderLock(params: {
   paymentReference: string;
   paymentUrl: string | null;
   asOfDate: string;
+  expectedOpenAmount?: string;
 }): Promise<ClaimOutcome> {
   const deliveryKey = buildDeliveryKey(
     params.companyId,
@@ -544,6 +583,12 @@ async function claimDeliveryUnderLock(params: {
       return { kind: "stopped", stopReason: "paid", attemptCount: 0 };
     }
     const openAmount = openNum.toFixed(2);
+    if (
+      params.expectedOpenAmount !== undefined &&
+      params.expectedOpenAmount !== openAmount
+    ) {
+      return { kind: "already_handled", attemptCount: 0 };
+    }
 
     const [activeHold] = await tx
       .select({ reason: paymentInvoiceReminderHolds.reason })
@@ -688,6 +733,7 @@ export async function runDueInvoiceReminders(params: {
   companyId?: string;
   asOfDate?: string;
   dryRun: boolean;
+  approvedMessages?: readonly string[];
   logger: EndpointLogger;
   locale?: CountryLanguage;
   sendEmail?: ReminderEmailTransport;
@@ -695,31 +741,40 @@ export async function runDueInvoiceReminders(params: {
   const locale = params.locale ?? defaultLocale;
   const asOfDate = params.asOfDate ?? new Date().toISOString().slice(0, 10);
   const transport = params.sendEmail ?? defaultReminderEmailTransport;
+  const approvedMessages = params.approvedMessages
+    ? new Set(params.approvedMessages)
+    : undefined;
 
-  // Strictly opt-in: only active companies with company default policy enabled = true
-  const enabledCompanies = await db
+  const manual = Boolean(
+    params.companyId &&
+    params.invoiceIds?.length &&
+    (params.dryRun || approvedMessages),
+  );
+
+  // Strictly opt-in: only active companies with company default policy
+  // enabled = true. Reminders sent by hand need no policy.
+  const reminderCompanies = await db
     .select({
+      companyId: companies.id,
       policy: paymentInvoiceReminderPolicies,
       companyName: companies.name,
     })
-    .from(paymentInvoiceReminderPolicies)
-    .innerJoin(
-      companies,
+    .from(companies)
+    .leftJoin(
+      paymentInvoiceReminderPolicies,
       and(
-        eq(companies.id, paymentInvoiceReminderPolicies.companyId),
-        eq(companies.isActive, true),
+        eq(paymentInvoiceReminderPolicies.companyId, companies.id),
+        isNull(paymentInvoiceReminderPolicies.customerEmail),
       ),
     )
     .where(
       and(
-        isNull(paymentInvoiceReminderPolicies.customerEmail),
-        eq(paymentInvoiceReminderPolicies.enabled, true),
-        params.companyId
-          ? eq(paymentInvoiceReminderPolicies.companyId, params.companyId)
-          : undefined,
+        eq(companies.isActive, true),
+        manual ? undefined : eq(paymentInvoiceReminderPolicies.enabled, true),
+        params.companyId ? eq(companies.id, params.companyId) : undefined,
       ),
     )
-    .orderBy(asc(paymentInvoiceReminderPolicies.companyId));
+    .orderBy(asc(companies.id));
 
   const items: ReminderRunItem[] = [];
   let sentCount = 0;
@@ -728,8 +783,8 @@ export async function runDueInvoiceReminders(params: {
   let failedCount = 0;
   let skippedCount = 0;
 
-  for (const { policy: companyPolicy, companyName } of enabledCompanies) {
-    const companyId = companyPolicy.companyId;
+  for (const { companyId, policy, companyName } of reminderCompanies) {
+    const companyPolicy = policy ?? MANUAL_DEFAULT_POLICY;
 
     const [overrides, [paySettings], activeHolds, existingDeliveries] =
       await Promise.all([
@@ -1008,8 +1063,30 @@ export async function runDueInvoiceReminders(params: {
         continue;
       }
 
-      const targetStage = selectEligibleStage(daysOverdue, effectivePolicy);
+      const targetStage = manual
+        ? selectManualStage(daysOverdue, highestSentStage)
+        : selectEligibleStage(daysOverdue, effectivePolicy);
       if (!targetStage) {
+        if (manual && highestSentStage) {
+          skippedCount += 1;
+          items.push({
+            companyId,
+            invoiceId: inv.id,
+            invoiceNumber,
+            recipientEmail,
+            dueDate: dueDateIso,
+            daysOverdue,
+            openAmount: openAmountStr,
+            currency: inv.currency,
+            stage: highestSentStage,
+            status: "skipped",
+            stopReason: null,
+            attemptCount: 0,
+            paymentReference,
+            paymentUrl,
+            error: null,
+          });
+        }
         continue;
       }
 
@@ -1022,7 +1099,10 @@ export async function runDueInvoiceReminders(params: {
       let blockStopReason: ReminderStopReason | null = null;
       if (activeHold) {
         blockStopReason = holdReasonToStopReason(activeHold.reason);
-      } else if (effectivePolicy.excluded || !effectivePolicy.enabled) {
+      } else if (
+        effectivePolicy.excluded ||
+        (!manual && !effectivePolicy.enabled)
+      ) {
         blockStopReason = "excluded";
       } else if (!recipientEmail) {
         blockStopReason = "no_recipient";
@@ -1036,7 +1116,9 @@ export async function runDueInvoiceReminders(params: {
             d.stopReason === blockStopReason,
         );
         const attemptCount =
-          params.dryRun || (alreadyStoppedForStage && !hasUnfinished)
+          params.dryRun ||
+          approvedMessages ||
+          (alreadyStoppedForStage && !hasUnfinished)
             ? 0
             : await recordStoppedDelivery({
                 companyId,
@@ -1075,6 +1157,57 @@ export async function runDueInvoiceReminders(params: {
         continue;
       }
 
+      const render = (
+        openAmount: string,
+      ): ReturnType<typeof buildInvoiceReminderEmail> =>
+        buildInvoiceReminderEmail(
+          {
+            companyName,
+            customerName,
+            invoiceNumber,
+            stage: targetStage,
+            openAmountFormatted: formatMoney(
+              Number(openAmount),
+              inv.currency,
+              locale,
+            ),
+            dueDate: formatDocDate(dueDateIso, locale),
+            paymentReference,
+            // Only Czech and Slovak bank transfers carry one.
+            variableSymbol: /^(?:CZ|SK)/iu.test(
+              paySettings?.bankIban?.trim() ?? "",
+            )
+              ? buildVariableSymbol(invoiceNumber)
+              : "",
+            bankAccountHolder:
+              paySettings?.bankAccountHolder?.trim() || companyName,
+            bankIban: paySettings?.bankIban?.trim() || "",
+            bankBic: paySettings?.bankBic?.trim() || "",
+            paymentUrl: paymentUrl ?? "",
+            customText: customTextForStage(targetStage, effectivePolicy),
+          },
+          recipientEmail,
+          locale,
+        );
+
+      const reviewed =
+        params.dryRun || approvedMessages ? render(openAmountStr) : undefined;
+      const reviewToken = reviewed
+        ? createHash("sha256")
+            .update(
+              JSON.stringify([
+                companyId,
+                inv.id,
+                targetStage,
+                asOfDate,
+                recipientEmail,
+                reviewed.subject,
+                reviewed.text,
+              ]),
+            )
+            .digest("hex")
+        : undefined;
+
       if (params.dryRun) {
         previewCount += 1;
         items.push({
@@ -1093,7 +1226,19 @@ export async function runDueInvoiceReminders(params: {
           paymentReference,
           paymentUrl,
           error: null,
+          message:
+            reviewed && reviewToken
+              ? { subject: reviewed.subject, text: reviewed.text, reviewToken }
+              : undefined,
         });
+        continue;
+      }
+
+      if (
+        approvedMessages &&
+        (!reviewToken || !approvedMessages.has(reviewToken))
+      ) {
+        skippedCount += 1;
         continue;
       }
 
@@ -1106,6 +1251,7 @@ export async function runDueInvoiceReminders(params: {
         paymentReference,
         paymentUrl,
         asOfDate,
+        expectedOpenAmount: approvedMessages ? openAmountStr : undefined,
       });
 
       if (claim.kind === "already_handled") {
@@ -1147,26 +1293,7 @@ export async function runDueInvoiceReminders(params: {
         continue;
       }
 
-      const rendered = buildInvoiceReminderEmail(
-        {
-          companyName,
-          customerName,
-          invoiceNumber,
-          stage: targetStage,
-          openAmountFormatted: `${claim.openAmount} ${inv.currency}`,
-          dueDate: dueDateIso,
-          paymentReference,
-          variableSymbol: buildVariableSymbol(invoiceNumber),
-          bankAccountHolder:
-            paySettings?.bankAccountHolder?.trim() || companyName,
-          bankIban: paySettings?.bankIban?.trim() || "",
-          bankBic: paySettings?.bankBic?.trim() || "",
-          paymentUrl: paymentUrl ?? "",
-          customText: customTextForStage(targetStage, effectivePolicy),
-        },
-        recipientEmail,
-        locale,
-      );
+      const rendered = reviewed ?? render(claim.openAmount);
 
       let delivered = false;
       let deliveryError: string | null = null;

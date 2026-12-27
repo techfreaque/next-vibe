@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       companyName: "Unternehmen",
       remainingCredit: "Verfügbarer Gutschriftsbetrag",
       amountPaid: "Gezahlter Betrag",
+      amountCredited: "Gutgeschrieben",
       amountDue: "Offener Betrag",
       id: "Rechnungs-ID",
       companyId: "Firmen-ID",
@@ -104,6 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "Erstellt",
     recordDue: "Noch offen: {{amount}}.",
     recordTotal: "Der Rechnungsbetrag beträgt {{amount}}.",
     recordTimeline: "Rechnungsverlauf",
@@ -112,6 +114,7 @@ export const translations: typeof enTranslations = {
     draftReference: "Rechnungsentwurf Nr. {{number}}",
     recentReminderDrafts: "Aktuelle Erinnerungsentwürfe",
     receipts: "Zahlungshistorie",
+    paymentReceived: "Zahlung eingegangen",
     receiptDate: "Zahlungsdatum",
     receiptAmount: "Zahlungsbetrag",
     receiptReference: "Zahlungsreferenz",

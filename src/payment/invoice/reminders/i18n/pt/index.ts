@@ -67,16 +67,37 @@ export const translations: typeof enTranslations = {
   },
   run: {
     title: "Executar lembretes de pagamento",
-    titleShort: "Executar lembretes",
+    titleShort: "Lembrar",
     description:
       "Visualize ou envie lembretes escalonados para faturas em aberto vencidas.",
     success: "Execução de lembretes concluída",
-    previewRun: "Executar prévia simulada",
-    applyRun: "Enviar lembretes elegíveis",
+    previewRun: "Conferir mensagens",
+    applyRun: "Enviar lembretes revisados",
     openPolicy: "Política de lembretes",
     empty: "Nenhuma fatura exigiu ação de lembrete para esta data.",
     companyDisabled:
       "Os lembretes automáticos estão desativados atualmente para esta empresa.",
+    reviewAgain:
+      "Alguns lembretes mudaram ou já não podem ser enviados. Confira as mensagens atuais antes de enviar novamente.",
+    single: {
+      title: "Lembrete de pagamento",
+      hint: "Leia a mensagem e depois envie. Nada sai antes disso.",
+      subject: "Assunto",
+      send: "Enviar lembrete",
+      sent: "Lembrete enviado",
+      sentHint: "Foi enviado para {{email}}.",
+      failed: "O lembrete não foi enviado",
+      changed: "A fatura ou o cliente mudou desde que você leu a mensagem. Leia de novo antes de enviar.",
+      showAgain: "Mostrar a mensagem de novo",
+      allSent: "O último lembrete já foi enviado",
+      nothing: "Esta fatura já teve os três lembretes. Ligue para o cliente ou combine uma nova data.",
+      notNeeded: "Esta fatura não precisa de lembrete",
+      noEmail: "O cliente não tem e-mail. Adicione no cadastro dele e volte aqui.",
+      disputed: "Esta fatura está em disputa. Resolva isso primeiro.",
+      excluded: "Este cliente ou esta fatura está fora dos lembretes. Você pode mudar isso na política de lembretes.",
+      paid: "Esta fatura já está paga.",
+      cancelled: "Esta fatura foi cancelada.",
+    },
   },
   stages: {
     pre_due: "Aviso antes do vencimento",
@@ -199,7 +220,7 @@ export const translations: typeof enTranslations = {
       stage_3: "Último lembrete de pagamento",
     },
     previewText:
-      "Fatura {{invoiceNumber}} — saldo em aberto {{amount}}, vencimento {{dueDate}}.",
+      "Fatura {{invoiceNumber}}: saldo em aberto {{amount}}, vencimento {{dueDate}}.",
     greeting: "Olá {{customerName}},",
     greetingFallback: "Olá,",
     intro: {

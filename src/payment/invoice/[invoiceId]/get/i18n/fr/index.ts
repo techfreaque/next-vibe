@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       companyName: "Entreprise",
       remainingCredit: "Montant disponible pour un avoir",
       amountPaid: "Montant payé",
+      amountCredited: "Avoir déduit",
       amountDue: "Reste à payer",
       id: "ID de facture",
       companyId: "ID de l'entreprise",
@@ -104,6 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "Créée",
     recordDue: "Il reste {{amount}} à régler.",
     recordTotal: "Le total de la facture s’élève à {{amount}}.",
     recordTimeline: "Historique de la facture",
@@ -112,6 +114,7 @@ export const translations: typeof enTranslations = {
     draftReference: "Brouillon de facture n° {{number}}",
     recentReminderDrafts: "Brouillons de relance récents",
     receipts: "Historique des encaissements",
+    paymentReceived: "Paiement reçu",
     receiptDate: "Date d’encaissement",
     receiptAmount: "Montant encaissé",
     receiptReference: "Référence d’encaissement",

@@ -102,7 +102,7 @@ const { GET } = createEndpoint({
       rows: "terms",
       identity: "id",
       title: "name",
-      columns: ["name", "summary", "isDefault"],
+      columns: ["name", "summary"],
       paging: { kind: "complete", max: 200 },
       company: { request: "companyId", response: "selectedCompanyId" },
       actions: [

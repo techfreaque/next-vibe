@@ -136,6 +136,7 @@ export const translations: typeof enTranslations = {
     orManual: "O introduzca manualmente",
     multiplier: "×",
     taxLabel: "impuesto fiscal",
+    manualTaxRate: "Otro tipo",
     linePreview: "Total de la línea",
     lineAdded: "Línea añadida",
     addAnotherLine: "Añadir otra línea",

@@ -60,12 +60,26 @@ export class InvoiceRemindersRunRepository {
       }
     }
 
+    if (
+      params.platform !== Platform.CRON &&
+      !params.data.dryRun &&
+      !params.data.approvedMessages?.length
+    ) {
+      return fail({
+        message: t("errors.conflict.description"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
     try {
       const summary = await runDueInvoiceReminders({
         companyId: params.data.companyId,
         asOfDate: params.data.asOfDate,
-        invoiceIds: params.data.invoiceIds,
+        invoiceIds: params.data.invoiceId
+          ? [params.data.invoiceId]
+          : params.data.invoiceIds,
         dryRun: params.data.dryRun,
+        approvedMessages: params.data.approvedMessages,
         logger: params.logger,
         locale: params.locale,
         sendEmail: params.sendEmail,

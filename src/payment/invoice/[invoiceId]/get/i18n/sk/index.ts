@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       companyName: "Firma",
       remainingCredit: "Suma, ktorú možno dobropisovať",
       amountPaid: "Uhradená suma",
+      amountCredited: "Dobropisované",
       amountDue: "Suma na úhradu",
       id: "ID faktúry",
       companyId: "ID firmy",
@@ -104,6 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "Vytvorená",
     recordDue: "Zostáva uhradiť {{amount}}.",
     recordTotal: "Celková suma faktúry je {{amount}}.",
     recordTimeline: "História faktúry",
@@ -112,6 +114,7 @@ export const translations: typeof enTranslations = {
     draftReference: "Koncept faktúry č. {{number}}",
     recentReminderDrafts: "Nedávne koncepty upomienok",
     receipts: "História úhrad",
+    paymentReceived: "Platba prijatá",
     receiptDate: "Dátum prijatia úhrady",
     receiptAmount: "Suma prijatej úhrady",
     receiptReference: "Referencia úhrady",

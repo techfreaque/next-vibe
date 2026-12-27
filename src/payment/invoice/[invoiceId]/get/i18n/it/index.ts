@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
       companyName: "Azienda",
       remainingCredit: "Importo ancora accreditabile",
       amountPaid: "Importo pagato",
+      amountCredited: "Stornato con nota di credito",
       amountDue: "Importo residuo",
       id: "Fatturazione ID",
       companyId: "Società ID",
@@ -105,6 +106,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "Creata",
     recordDue: "Restano da pagare {{amount}}.",
     recordTotal: "Il totale della fattura è di {{amount}}.",
     recordTimeline: "Cronologia della fattura",
@@ -113,6 +115,7 @@ export const translations: typeof enTranslations = {
     draftReference: "Bozza di fattura n. {{number}}",
     recentReminderDrafts: "Bozze recenti dei solleciti",
     receipts: "Cronologia incassi",
+    paymentReceived: "Pagamento ricevuto",
     receiptDate: "Data incasso",
     receiptAmount: "Importo incassato",
     receiptReference: "Riferimento incasso",

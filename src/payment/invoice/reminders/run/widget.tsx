@@ -6,10 +6,14 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { Bell } from "next-vibe/ui/components/icons/Bell";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ListItem } from "next-vibe/ui/components/list-item";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import {
@@ -29,7 +33,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { type JSX, useEffect } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
@@ -53,18 +57,62 @@ export function InvoiceRemindersRunWidget({
   const toolCompanyId = useToolCompanyId();
   const companyId = form?.watch("companyId") ?? toolCompanyId;
   const invoiceIds = form?.watch("invoiceIds");
+  const invoiceId = form?.watch("invoiceId");
+  const selection = Boolean(invoiceId || invoiceIds?.length);
 
   useEffect(() => {
-    if (!interactive || !form || !toolCompanyId || invoiceIds?.length) {
+    if (!interactive || !form || !toolCompanyId || selection) {
       return;
     }
     if (form.getValues("companyId") !== toolCompanyId) {
       form.setValue("companyId", toolCompanyId, { shouldDirty: false });
     }
-  }, [form, interactive, invoiceIds, toolCompanyId]);
+  }, [form, interactive, selection, toolCompanyId]);
 
+  const initialPreview = useRef(false);
+  useEffect(() => {
+    if (
+      !interactive ||
+      !selection ||
+      !companyId ||
+      !onSubmit ||
+      initialPreview.current
+    ) {
+      return;
+    }
+    initialPreview.current = true;
+    form.setValue("dryRun", true, { shouldDirty: false });
+    onSubmit();
+  }, [companyId, form, interactive, selection, onSubmit]);
+
+  const previewMessages = data?.preview
+    ? data.items.flatMap((item) =>
+        item.message && item.recipientEmail
+          ? [
+              {
+                ...item.message,
+                recipient: item.recipientEmail,
+                invoiceId: item.invoiceId,
+              },
+            ]
+          : [],
+      )
+    : [];
   const trigger = (dryRun: boolean): void => {
+    if (!dryRun && (!data?.preview || previewMessages.length === 0)) {
+      return;
+    }
     form.setValue("dryRun", dryRun, { shouldDirty: true });
+    form.setValue(
+      "approvedMessages",
+      dryRun
+        ? undefined
+        : previewMessages.map(({ reviewToken }) => reviewToken),
+      { shouldDirty: true },
+    );
+    if (!dryRun && !form.getValues("asOfDate")) {
+      form.setValue("asOfDate", data?.asOfDateResult, { shouldDirty: true });
+    }
     onSubmit?.();
   };
 
@@ -124,17 +172,41 @@ export function InvoiceRemindersRunWidget({
       <Button
         type="button"
         size="sm"
-        disabled={
-          isSubmitting ||
-          (Boolean(invoiceIds?.length) &&
-            (!data?.preview || data.previewCount === 0))
-        }
+        disabled={isSubmitting || !previewMessages.length}
         onClick={() => trigger(false)}
       >
         {t("run.applyRun")}
       </Button>
     </Div>
   ) : undefined;
+
+  if (invoiceId) {
+    return (
+      <SingleReminder
+        invoiceId={invoiceId}
+        onPreview={() => trigger(true)}
+        onSend={() => trigger(false)}
+        onOpenPolicy={openPolicy}
+      />
+    );
+  }
+
+  const counts = data
+    ? [
+        {
+          label: t("fields.sentCount"),
+          value: data.sentCount,
+        },
+        {
+          label: t("fields.stoppedCount"),
+          value: data.stoppedCount,
+        },
+        {
+          label: t("fields.failedCount"),
+          value: data.failedCount,
+        },
+      ].filter(({ value }) => value > 0)
+    : [];
 
   return (
     <WidgetShell layout="page">
@@ -160,7 +232,7 @@ export function InvoiceRemindersRunWidget({
 
       {interactive && (
         <Div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
-          {!toolCompanyId && !invoiceIds?.length && (
+          {!toolCompanyId && !selection && (
             <DocumentScopePicker
               kind="company"
               value={companyId}
@@ -182,31 +254,45 @@ export function InvoiceRemindersRunWidget({
 
       <FormAlertWidget field={{}} />
 
+      {previewMessages.map((message) => (
+        <SectionGroup title={message.subject} key={message.invoiceId}>
+          <P className="mb-3 break-all text-sm font-medium">
+            {[t("fields.recipientEmail"), message.recipient].join(" · ")}
+          </P>
+          <P className="whitespace-pre-wrap break-words text-sm">
+            {message.text}
+          </P>
+        </SectionGroup>
+      ))}
+
       {data && (
         <>
-          <ResultBanner
-            variant={data.preview ? "info" : "success"}
-            title={t("run.success")}
-          />
-          <Div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-5">
-            <MetricCard
-              label={t("fields.processedCount")}
-              value={data.processedCount}
+          {!data.preview && (
+            <ResultBanner
+              variant={
+                data.failedCount
+                  ? "danger"
+                  : data.stoppedCount || data.skippedCount
+                    ? "warning"
+                    : "success"
+              }
+              title={t(
+                data.failedCount ? "deliveryStatus.failed" : "run.success",
+              )}
+              message={
+                data.skippedCount > 0 || data.stoppedCount > 0
+                  ? t("run.reviewAgain")
+                  : undefined
+              }
             />
-            <MetricCard
-              label={t("fields.previewCount")}
-              value={data.previewCount}
-            />
-            <MetricCard label={t("fields.sentCount")} value={data.sentCount} />
-            <MetricCard
-              label={t("fields.stoppedCount")}
-              value={data.stoppedCount}
-            />
-            <MetricCard
-              label={t("fields.failedCount")}
-              value={data.failedCount}
-            />
-          </Div>
+          )}
+          {!data.preview && counts.length > 0 && (
+            <Div className="grid gap-3 @sm:grid-cols-3">
+              {counts.map(({ label, value }) => (
+                <MetricCard key={label} label={label} value={value} />
+              ))}
+            </Div>
+          )}
           {rows.length > 0 ? (
             <RecordTable
               label={t("fields.items")}
@@ -244,6 +330,183 @@ export function InvoiceRemindersRunWidget({
           )}
         </>
       )}
+    </WidgetShell>
+  );
+}
+
+/** One invoice: read the message, send it, done. */
+function SingleReminder({
+  invoiceId,
+  onPreview,
+  onSend,
+  onOpenPolicy,
+}: {
+  invoiceId: string;
+  onPreview: () => void;
+  onSend: () => void;
+  onOpenPolicy: () => void;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof definition.POST>();
+  const locale = useWidgetLocale();
+  const data = useWidgetValue<typeof definition.POST>();
+  const navigation = useWidgetNavigation();
+  const isSubmitting = useWidgetIsSubmitting();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
+  const item = data?.items.find((entry) => entry.invoiceId === invoiceId);
+  const message = data?.preview ? item?.message : undefined;
+
+  const outcome = ((): {
+    variant: "success" | "warning" | "danger" | "info";
+    title: string;
+    text?: string;
+    action?: "again" | "policy";
+  } | null => {
+    if (!data || message) {
+      return null;
+    }
+    if (item?.status === "sent") {
+      return {
+        variant: "success",
+        title: t("run.single.sent"),
+        text: t("run.single.sentHint", { email: item.recipientEmail ?? "" }),
+      };
+    }
+    if (item?.status === "failed") {
+      return {
+        variant: "danger",
+        title: t("run.single.failed"),
+        text: item.error ?? undefined,
+        action: "again",
+      };
+    }
+    if (item?.status === "skipped") {
+      return {
+        variant: "info",
+        title: t("run.single.allSent"),
+        text: t("run.single.nothing"),
+      };
+    }
+    const reasons = {
+      no_recipient: t("run.single.noEmail"),
+      disputed: t("run.single.disputed"),
+      excluded: t("run.single.excluded"),
+      paid: t("run.single.paid"),
+      cancelled: t("run.single.cancelled"),
+    };
+    if (item?.stopReason) {
+      return {
+        variant: "warning",
+        title: t("run.single.failed"),
+        text: reasons[item.stopReason],
+        action:
+          item.stopReason === "excluded" || item.stopReason === "disputed"
+            ? "policy"
+            : undefined,
+      };
+    }
+    return data.preview
+      ? { variant: "info", title: t("run.single.notNeeded") }
+      : {
+          variant: "warning",
+          title: t("run.single.failed"),
+          text: t("run.single.changed"),
+          action: "again",
+        };
+  })();
+
+  return (
+    <WidgetShell layout="page">
+      <WidgetHeader
+        size="page"
+        title={t("run.single.title")}
+        subtitle={
+          item
+            ? [
+                item.invoiceNumber,
+                formatMoney(item.openAmount, item.currency, locale),
+                t(`stages.${item.stage}`),
+              ].join(" · ")
+            : undefined
+        }
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("policy.back")}
+            </Button>
+          ) : undefined
+        }
+      />
+      <Div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+        <FormAlertWidget field={{}} />
+        {!data && isSubmitting && <LoadingBlock />}
+        {message && item && (
+          <>
+            <Div className="overflow-hidden rounded-lg border bg-card">
+              <Div className="flex flex-col gap-2 border-b p-4 text-sm">
+                <Div className="flex gap-3">
+                  <Span className="w-20 shrink-0 text-muted-foreground">
+                    {t("fields.recipientEmail")}
+                  </Span>
+                  <Span className="min-w-0 break-all font-medium">
+                    {item.recipientEmail}
+                  </Span>
+                </Div>
+                <Div className="flex gap-3">
+                  <Span className="w-20 shrink-0 text-muted-foreground">
+                    {t("run.single.subject")}
+                  </Span>
+                  <Span className="min-w-0 font-medium">{message.subject}</Span>
+                </Div>
+              </Div>
+              <P className="whitespace-pre-wrap break-words p-4 text-sm leading-relaxed">
+                {message.text}
+              </P>
+            </Div>
+            {interactive && (
+              <Div className="flex flex-col gap-3 @sm:flex-row @sm:items-center @sm:justify-between">
+                <P className="text-sm text-muted-foreground">
+                  {t("run.single.hint")}
+                </P>
+                <Button
+                  type="button"
+                  className="min-h-10 shrink-0"
+                  disabled={isSubmitting}
+                  onClick={onSend}
+                >
+                  {t("run.single.send")}
+                </Button>
+              </Div>
+            )}
+          </>
+        )}
+        {outcome && (
+          <ResultBanner
+            variant={outcome.variant}
+            title={outcome.title}
+            message={outcome.text}
+          />
+        )}
+        {interactive && outcome?.action && (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-10 self-start"
+            disabled={isSubmitting}
+            onClick={outcome.action === "again" ? onPreview : onOpenPolicy}
+          >
+            {outcome.action === "again"
+              ? t("run.single.showAgain")
+              : t("run.openPolicy")}
+          </Button>
+        )}
+      </Div>
     </WidgetShell>
   );
 }

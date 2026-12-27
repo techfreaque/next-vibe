@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Wystaw fakturę",
     titleShort: "Wystaw fakturę",
-    description: "Wystaw szkic i zaksięguj należność.",
+    description:
+      "Faktura dostanie ostateczny numer i trafi do ksiąg. Potem można ją już tylko anulować albo poprawić korektą. Żaden e-mail nie zostanie wysłany.",
     form: {
       title: "Wystaw fakturę",
       description: "Po wystawieniu otrzymasz link dla klienta.",
@@ -100,7 +101,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Wróć",
     submit: "Wystaw fakturę",
-    sent: "Udostępnij klientowi link do faktury.",
+    sent: "Teraz wyślij ją klientowi.",
     copy: "Skopiuj link dla klienta",
     copied: "Link skopiowany",
     copyError:

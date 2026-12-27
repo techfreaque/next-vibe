@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       companyName: "Perusahaan",
       remainingCredit: "Nilai yang bisa dikreditkan",
       amountPaid: "Jumlah yang sudah dibayar",
+      amountCredited: "Dikurangi nota kredit",
       amountDue: "Sisa yang harus dibayar",
       id: "ID faktur",
       companyId: "ID perusahaan",
@@ -104,6 +105,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    created: "Dibuat",
     recordDue: "Sisa tagihan sebesar {{amount}}.",
     recordTotal: "Total faktur sebesar {{amount}}.",
     recordTimeline: "Riwayat faktur",
@@ -112,6 +114,7 @@ export const translations: typeof enTranslations = {
     draftReference: "Draf faktur #{{number}}",
     recentReminderDrafts: "Draf pengingat terbaru",
     receipts: "Riwayat pembayaran",
+    paymentReceived: "Pembayaran diterima",
     receiptDate: "Tanggal penerimaan",
     receiptAmount: "Jumlah yang diterima",
     receiptReference: "Referensi penerimaan",

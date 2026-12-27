@@ -67,16 +67,37 @@ export const translations: typeof enTranslations = {
   },
   run: {
     title: "Uruchom przypomnienia o płatności",
-    titleShort: "Uruchom przypomnienia",
+    titleShort: "Przypomnij",
     description:
       "Podgląd lub wysyłka etapowych przypomnień o płatności dla przeterminowanych otwartych faktur.",
     success: "Zakończono uruchamianie przypomnień",
-    previewRun: "Uruchom podgląd próbny",
-    applyRun: "Wyślij kwalifikujące się przypomnienia",
+    previewRun: "Podgląd wiadomości",
+    applyRun: "Wyślij sprawdzone przypomnienia",
     openPolicy: "Polityka przypomnień",
     empty: "Żadna faktura nie wymagała akcji przypomnienia na ten dzień.",
     companyDisabled:
       "Automatyczne przypomnienia są obecnie wyłączone dla tej firmy.",
+    reviewAgain:
+      "Niektóre przypomnienia zmieniły się lub nie można ich już wysłać. Przed wysłaniem ponownie sprawdź wiadomości.",
+    single: {
+      title: "Przypomnienie o płatności",
+      hint: "Przeczytaj wiadomość i dopiero wtedy ją wyślij. Wcześniej nic nie wychodzi.",
+      subject: "Temat",
+      send: "Wyślij przypomnienie",
+      sent: "Przypomnienie wysłane",
+      sentHint: "Poszło na adres {{email}}.",
+      failed: "Przypomnienie nie zostało wysłane",
+      changed: "Od ostatniego podglądu zmieniła się faktura albo dane klienta. Przeczytaj wiadomość jeszcze raz przed wysłaniem.",
+      showAgain: "Pokaż wiadomość ponownie",
+      allSent: "Ostatnie przypomnienie już wysłano",
+      nothing: "Do tej faktury wysłano już wszystkie trzy przypomnienia. Zadzwoń do klienta albo ustal nowy termin.",
+      notNeeded: "Ta faktura nie wymaga przypomnienia",
+      noEmail: "Klient nie ma adresu e-mail. Dodaj go w danych klienta i wróć tutaj.",
+      disputed: "Ta faktura jest sporna. Najpierw wyjaśnij spór.",
+      excluded: "Ten klient lub ta faktura są wyłączone z przypomnień. Zmienisz to w zasadach przypomnień.",
+      paid: "Ta faktura jest już opłacona.",
+      cancelled: "Ta faktura została anulowana.",
+    },
   },
   stages: {
     pre_due: "Przypomnienie przed terminem",
@@ -199,7 +220,7 @@ export const translations: typeof enTranslations = {
       stage_3: "Ostateczne przypomnienie o płatności",
     },
     previewText:
-      "Faktura {{invoiceNumber}} — pozostała kwota {{amount}}, termin {{dueDate}}.",
+      "Faktura {{invoiceNumber}}: pozostała kwota {{amount}}, termin {{dueDate}}.",
     greeting: "Dzień dobry {{customerName}},",
     greetingFallback: "Dzień dobry,",
     intro: {

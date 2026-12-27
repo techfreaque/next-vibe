@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Rechnung ausstellen",
     titleShort: "Rechnung ausstellen",
-    description: "Stellen Sie den Entwurf aus und buchen Sie die Forderung.",
+    description:
+      "Die Rechnung bekommt ihre endgültige Nummer und wird verbucht. Danach lässt sie sich nur noch stornieren oder per Gutschrift berichtigen. Es wird keine E-Mail verschickt.",
     form: {
       title: "Rechnung ausstellen",
       description: "Nach der Ausstellung steht ein Link für den Kunden bereit.",
@@ -101,7 +102,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Zurück",
     submit: "Rechnung ausstellen",
-    sent: "Teile den Kundenlink, um die Rechnung zu übermitteln.",
+    sent: "Schicke sie jetzt dem Kunden.",
     copy: "Kundenlink kopieren",
     copied: "Link kopiert",
     copyError:

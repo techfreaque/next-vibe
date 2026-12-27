@@ -131,13 +131,13 @@ export const translations: typeof enTranslations = {
       "Vencimientos y descuento por pronto pago. Déjelo vacío para usar las condiciones del cliente.",
   },
   customerId: {
-    label: "Cliente",
+    label: "Cuenta de cliente (registrada en línea)",
     description: "Busca al cliente por su nombre.",
     placeholder: "Ingrese al cliente ID",
   },
   dueDate: {
-    label: "Fecha prevista",
-    description: "Cuando esta factura se adeuda",
+    label: "Fecha de vencimiento",
+    description: "Déjalo vacío para usar las condiciones de pago del cliente o, si no tiene, 30 días.",
     placeholder: "Fecha de vencimiento",
   },
   currency: {

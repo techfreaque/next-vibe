@@ -133,14 +133,13 @@ export const translations: typeof enTranslations = {
       "Échéances et escompte. Laissez vide pour reprendre les conditions du client.",
   },
   customerId: {
-    label: "Client",
-    description:
-      "Facultatif : UUID du client (référence souple à l'utilisateur)",
+    label: "Compte client (inscrit en ligne)",
+    description: "Recherchez le client par son nom.",
     placeholder: "Saisir l'ID client",
   },
   dueDate: {
     label: "Échéance",
-    description: "Date d'échéance de cette facture",
+    description: "Laissez vide pour appliquer les conditions du client, ou 30 jours s'il n'en a pas.",
     placeholder: "Choisir l'échéance",
   },
   currency: {

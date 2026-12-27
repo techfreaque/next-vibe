@@ -68,16 +68,37 @@ export const translations: typeof enTranslations = {
   },
   run: {
     title: "Exécuter les relances de paiement",
-    titleShort: "Lancer les relances",
+    titleShort: "Relancer",
     description:
       "Prévisualisez ou envoyez les relances de paiement pour les factures échues ouvertes.",
     success: "Exécution des relances terminée",
-    previewRun: "Lancer une simulation",
-    applyRun: "Envoyer les relances éligibles",
+    previewRun: "Prévisualiser les messages",
+    applyRun: "Envoyer les relances vérifiées",
     openPolicy: "Politique de relance",
     empty: "Aucune facture n'a nécessité d'action de relance à cette date.",
     companyDisabled:
       "Les relances automatiques sont actuellement désactivées pour cette entreprise.",
+    reviewAgain:
+      "Certaines relances ont changé ou ne peuvent plus être envoyées. Vérifiez les messages à jour avant tout nouvel envoi.",
+    single: {
+      title: "Relance de paiement",
+      hint: "Relisez le message, puis envoyez-le. Rien ne part avant.",
+      subject: "Objet",
+      send: "Envoyer la relance",
+      sent: "Relance envoyée",
+      sentHint: "Elle est partie à {{email}}.",
+      failed: "La relance n'est pas partie",
+      changed: "La facture ou le client a changé depuis votre lecture. Relisez le message avant de l'envoyer.",
+      showAgain: "Revoir le message",
+      allSent: "La dernière relance est déjà partie",
+      nothing: "Cette facture a déjà fait l'objet de trois relances. Appelez le client ou convenez d'une nouvelle date.",
+      notNeeded: "Aucune relance nécessaire",
+      noEmail: "Ce client n'a pas d'adresse e-mail. Ajoutez-la à sa fiche, puis revenez ici.",
+      disputed: "Cette facture est contestée. Réglez d'abord ce point.",
+      excluded: "Ce client ou cette facture est exclu des relances. Vous pouvez le modifier dans les règles de relance.",
+      paid: "Cette facture est déjà payée.",
+      cancelled: "Cette facture a été annulée.",
+    },
   },
   stages: {
     pre_due: "Rappel avant échéance",
@@ -200,7 +221,7 @@ export const translations: typeof enTranslations = {
       stage_3: "Dernier rappel de paiement",
     },
     previewText:
-      "Facture {{invoiceNumber}} — solde restant {{amount}}, échéance {{dueDate}}.",
+      "Facture {{invoiceNumber}}: solde restant {{amount}}, échéance {{dueDate}}.",
     greeting: "Bonjour {{customerName}},",
     greetingFallback: "Bonjour,",
     intro: {

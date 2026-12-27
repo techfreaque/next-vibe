@@ -24,6 +24,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { REMINDER_STAGES } from "@/payment/invoice/reminders/enum";
 import { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import {
@@ -46,12 +47,6 @@ const { GET } = createEndpoint({
     kind: "record",
     recordOf: "invoice",
     scope: "company",
-    // Send, payments and void move the invoice; void and uncollectible
-    // show only while the invoice is in them.
-    status: {
-      field: "status",
-      stages: [InvoiceStatus.DRAFT, InvoiceStatus.OPEN, InvoiceStatus.PAID],
-    },
     answer: {
       steady: "widget.recordTotal",
       up: "widget.recordDue",
@@ -174,6 +169,12 @@ const { GET } = createEndpoint({
         label: "get.response.amountPaid",
         schema: z.number(),
       }),
+      amountCredited: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.amountCredited",
+        hidden: true,
+        schema: z.number().nonnegative().optional(),
+      }),
       amountDue: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.amountDue",
@@ -295,6 +296,20 @@ const { GET } = createEndpoint({
               currency: z.string(),
               amount: z.string(),
               note: z.string().nullable(),
+            }),
+          )
+          .optional(),
+      }),
+      sentReminders: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z
+          .array(
+            z.object({
+              id: z.string(),
+              sentAt: z.string(),
+              stage: z.enum(REMINDER_STAGES),
+              recipientEmail: z.string().nullable(),
             }),
           )
           .optional(),

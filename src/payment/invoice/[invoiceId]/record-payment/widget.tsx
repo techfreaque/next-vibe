@@ -1,6 +1,11 @@
 "use client";
 
 import { Button } from "next-vibe/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "next-vibe/ui/components/collapsible";
 import { Div } from "next-vibe/ui/components/div";
 import {
   FormControl,
@@ -9,6 +14,7 @@ import {
   FormLabel,
   FormMessage,
 } from "next-vibe/ui/components/form/form";
+import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -54,7 +60,7 @@ import { z } from "zod";
 
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
-import { InvoiceStatus } from "@/payment/enum";
+import { InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
 import { useFxPaymentPreview } from "@/payment/fx-payment-hook";
 
 import invoiceListDefinition from "../../list/definition";
@@ -185,6 +191,17 @@ export function InvoiceRecordPaymentWidget({
     wasForeign.current = fx.foreign;
   }, [amountDue, form, fx.foreign]);
 
+  // Only a payment that is not the open amount needs an explanation.
+  const enteredAmount = fx.foreign
+    ? fx.convertedAmount
+    : (form.watch("amount") ?? null);
+  const gap =
+    enteredAmount === null || enteredAmount <= 0 || amountDue === undefined
+      ? 0
+      : Math.round((enteredAmount - amountDue) * 100);
+  const writesOff = Boolean(form.watch("writeOffAccountId"));
+  const keepsAdvance = Boolean(form.watch("overpaymentAsAdvance"));
+
   const receiptKey = form.watch("receiptKey");
   const generatedReceiptKey = useRef<string | undefined>(undefined);
   const didInitializeDate = useRef(false);
@@ -194,6 +211,9 @@ export function InvoiceRecordPaymentWidget({
       didInitializeDate.current = true;
       if (form.getValues("paidAt") === undefined) {
         form.setValue("paidAt", utcDayFromPickerDate(new Date()));
+      }
+      if (form.getValues("method") === undefined) {
+        form.setValue("method", ManualPaymentMethod.BANK_TRANSFER);
       }
     }
   }, [form, formVisible]);
@@ -422,10 +442,19 @@ export function InvoiceRecordPaymentWidget({
         )}
       </AdminFormSection>
       {companyId && (
-        <AdminFormSection title={t("widget.fxSection")} columns={2}>
-          <Span className="col-span-full text-sm text-muted-foreground">
-            {t("widget.fxHint")}
-          </Span>
+        <Collapsible defaultOpen={fx.foreign} className="rounded-lg border">
+          <CollapsibleTrigger className="group flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+            <Span className="flex min-w-0 flex-col gap-0.5">
+              <Span className="text-sm font-medium">
+                {t("widget.fxSection")}
+              </Span>
+              <Span className="text-xs text-muted-foreground">
+                {t("widget.fxHint")}
+              </Span>
+            </Span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
           <TextFieldWidget
             fieldName="paymentCurrency"
             field={withValue(field.children.paymentCurrency, undefined, null)}
@@ -468,10 +497,23 @@ export function InvoiceRecordPaymentWidget({
               )}
             </Div>
           )}
-        </AdminFormSection>
+          </CollapsibleContent>
+        </Collapsible>
       )}
-      {companyId && (
+      {companyId && (gap !== 0 || writesOff || keepsAdvance) && (
         <AdminFormSection title={t("widget.difference")} columns={2}>
+          {(gap > 0 || keepsAdvance) && (
+            <Div className="col-span-full">
+              <BooleanFieldWidget
+                fieldName="overpaymentAsAdvance"
+                field={withValue(
+                  field.children.overpaymentAsAdvance,
+                  undefined,
+                  null,
+                )}
+              />
+            </Div>
+          )}
           <EntityPickerFieldWidget
             fieldName="writeOffAccountId"
             field={withValue(field.children.writeOffAccountId, undefined, null)}
@@ -480,14 +522,6 @@ export function InvoiceRecordPaymentWidget({
           <TextFieldWidget
             fieldName="writeOffReason"
             field={withValue(field.children.writeOffReason, undefined, null)}
-          />
-          <BooleanFieldWidget
-            fieldName="overpaymentAsAdvance"
-            field={withValue(
-              field.children.overpaymentAsAdvance,
-              undefined,
-              null,
-            )}
           />
         </AdminFormSection>
       )}

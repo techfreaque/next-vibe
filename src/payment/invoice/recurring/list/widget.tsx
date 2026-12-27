@@ -183,8 +183,8 @@ export function RecurringListWidget(): JSX.Element {
             { id: "customer", label: t("fields.customerName") },
             { id: "frequency", label: t("fields.frequency") },
             { id: "nextRunDate", label: t("fields.nextRunDate") },
-            { id: "amount", label: t("fields.lineUnitPrice"), numeric: true },
-            { id: "status", label: t("fields.isEnabled") },
+            { id: "amount", label: t("fields.grossTotal"), numeric: true },
+            { id: "status", label: t("fields.status") },
             { id: "action", label: "" },
           ]}
           rows={rows.map(({ id, cells }) => ({ id, cells }))}

@@ -9,7 +9,8 @@ export const translations: typeof enTranslations = {
   post: {
     title: "Terbitkan faktur",
     titleShort: "Terbitkan faktur",
-    description: "Terbitkan draf dan buat entri jurnalnya.",
+    description:
+      "Faktur mendapat nomor resmi dan masuk ke pembukuan. Setelah itu faktur hanya bisa dibatalkan atau dikoreksi dengan nota kredit. Tidak ada email yang dikirim.",
     form: {
       title: "Terbitkan faktur",
       description: "Buat tautan tampilan pelanggan setelah diterbitkan.",
@@ -101,7 +102,7 @@ export const translations: typeof enTranslations = {
   widget: {
     back: "Kembali",
     submit: "Terbitkan faktur",
-    sent: "Bagikan tautan pelanggan untuk mengirim faktur ini.",
+    sent: "Sekarang kirim ke pelanggan.",
     copy: "Salin tautan pelanggan",
     copied: "Tautan disalin",
     copyError: "Gagal menyalin tautan. Pilih lalu salin URL di atas.",

@@ -8,9 +8,9 @@ import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
+import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
 import {
   formatMoney,
   formatMoneyAmount,
@@ -47,7 +47,8 @@ import companyDefinition from "@/companies/[companyId]/get/definition";
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";
-import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
+import { newLineVatRate, useDocumentVatPolicy } from "@/finance/document-vat-rates";
+import { PartnerRoleFilter } from "@/contacts/enum";
 import { VatTreatment } from "@/tax/compliance/enum";
 import {
   LINE_SETTLEMENT_V1,
@@ -76,6 +77,10 @@ export function InvoiceCreateWidget({
   const lineItems = useFieldArray({ control: form.control, name: "lineItems" });
   const lineValues = useWatch({ control: form.control, name: "lineItems" });
   const watchedLines = useMemo(() => lineValues ?? [], [lineValues]);
+  const paymentTermsId = useWatch({
+    control: form.control,
+    name: "paymentTermsId",
+  });
   const currency = useWatch({ control: form.control, name: "currency" });
   const { field: companyField, fieldState: companyFieldState } = useController({
     control: form.control,
@@ -155,6 +160,14 @@ export function InvoiceCreateWidget({
     companyId,
     interactive && !data?.invoice?.id,
   );
+  const vatTreatment = useWatch({
+    control: form.control,
+    name: "vatTreatment",
+  });
+  // Reverse charge, exports and exempt sales carry no VAT on any line.
+  const vatFree =
+    Boolean(exemptionNotice) ||
+    (vatTreatment !== undefined && vatTreatment !== VatTreatment.DOMESTIC);
   const companyCurrency = z.enum(CurrenciesArr).safeParse(company?.currency);
   const effectiveCurrency =
     currency ??
@@ -173,11 +186,6 @@ export function InvoiceCreateWidget({
     const today = new Date(
       Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
     );
-    if (!form.getValues("dueDate")) {
-      const due = new Date(today);
-      due.setUTCDate(due.getUTCDate() + 30);
-      form.setValue("dueDate", due, { shouldDirty: false });
-    }
     if (
       !form.getValues("supplyDate") &&
       !form.getFieldState("supplyDate").isDirty
@@ -196,14 +204,14 @@ export function InvoiceCreateWidget({
     }
   }, [data?.invoice?.id, form, interactive]);
   useEffect(() => {
-    if (exemptionNotice && interactive) {
+    if (vatFree && interactive) {
       watchedLines.forEach((line, index) => {
         if (line.taxRate) {
           form.setValue(`lineItems.${index}.taxRate`, 0, { shouldDirty: true });
         }
       });
     }
-  }, [exemptionNotice, form, interactive, watchedLines]);
+  }, [form, interactive, vatFree, watchedLines]);
   const lineSettlement = supportsLineCentSettlement(effectiveCurrency ?? "EUR")
     ? LINE_SETTLEMENT_V1
     : undefined;
@@ -269,6 +277,44 @@ export function InvoiceCreateWidget({
     );
   }
 
+  // A customer who signed up online and is no contact yet.
+  const accountPicker = (
+    <Div className="flex min-w-0 flex-col items-start gap-2">
+      <Span className="text-sm font-medium">
+        {t("customerId.label")}
+      </Span>
+      {interactive && !disabled ? (
+        <DocumentScopePicker
+          kind="customer"
+          value={customerId}
+          appliedLabel={selectedCustomerLabel}
+          required
+          onSelect={(id) => customerField.onChange(id)}
+        />
+      ) : (
+        <EntityPickerFieldWidget
+          fieldName="customerId"
+          field={field.children.customerId}
+        />
+      )}
+      {interactive && !disabled && customerId && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            form.setValue("customerId", undefined, {
+              shouldDirty: true,
+              shouldValidate: true,
+            })
+          }
+        >
+          {t("post.widget.clearCustomer")}
+        </Button>
+      )}
+    </Div>
+  );
+
   const notesSection = (
     <SectionGroup title={t("notes.label")}>
       <TextareaFieldWidget
@@ -282,33 +328,27 @@ export function InvoiceCreateWidget({
     </SectionGroup>
   );
   return (
-    <WidgetShell layout="page">
-      <WidgetHeader
-        size="page"
-        title={t("post.title")}
-        subtitle={t("post.widget.draftHint")}
-        backButton={
-          canGoBack ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => pop()}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t("post.widget.back")}
-            </Button>
-          ) : undefined
-        }
-        actions={
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{
-              text: saveError ? "post.widget.retrySave" : "post.widget.submit",
-              loadingText: "post.widget.saving",
-            }}
-          />
-        }
-      />
+    <AdminRecordDetail
+      wideBody
+      title={t("post.title")}
+      subtitle={t("post.widget.draftHint")}
+      backButton={
+        canGoBack ? (
+          <Button type="button" variant="ghost" size="sm" onClick={() => pop()}>
+            <ChevronLeft className="h-4 w-4" />
+            {t("post.widget.back")}
+          </Button>
+        ) : undefined
+      }
+      actions={
+        <SubmitButtonWidget<typeof definition.POST>
+          field={{
+            text: saveError ? "post.widget.retrySave" : "post.widget.submit",
+            loadingText: "post.widget.saving",
+          }}
+        />
+      }
+    >
       {isSubmitting && (
         <Div aria-live="polite" className="text-sm font-medium">
           {t("post.widget.saving")}
@@ -328,7 +368,7 @@ export function InvoiceCreateWidget({
         </Div>
       )}
 
-      <Div className="grid min-w-0 grid-cols-1 items-start gap-4 @3xl:grid-cols-[minmax(0,1fr)_16rem]">
+      <Div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-5">
         <Div className="flex min-w-0 flex-col gap-4">
           <SectionGroup title={t("post.widget.details")}>
             <Div className="grid min-w-0 grid-cols-1 gap-3 @md:grid-cols-2">
@@ -355,54 +395,35 @@ export function InvoiceCreateWidget({
                   )}
                 </Div>
               )}
-              <EntityPickerFieldWidget
-                fieldName="partnerId"
-                field={field.children.partnerId}
-              />
+              <Div className="min-w-0 @md:col-span-2">
+                {customerId ? (
+                  accountPicker
+                ) : (
+                  <EntityPickerFieldWidget
+                    fieldName="partnerId"
+                    listData={{
+                      ...(companyId ? { companyId } : {}),
+                      role: PartnerRoleFilter.CUSTOMER,
+                    }}
+                    field={{
+                      ...field.children.partnerId,
+                      description: undefined,
+                    }}
+                  />
+                )}
+              </Div>
               <EntityPickerFieldWidget
                 fieldName="paymentTermsId"
                 field={field.children.paymentTermsId}
                 listData={companyId ? { companyId } : undefined}
               />
-              <Div className="flex min-w-0 flex-col items-start gap-2">
-                <Span className="text-sm font-medium">
-                  {t("customerId.label")}
-                </Span>
-                {interactive && !disabled ? (
-                  <DocumentScopePicker
-                    kind="customer"
-                    value={customerId}
-                    appliedLabel={selectedCustomerLabel}
-                    required
-                    onSelect={(id) => customerField.onChange(id)}
-                  />
-                ) : (
-                  <EntityPickerFieldWidget
-                    fieldName="customerId"
-                    field={field.children.customerId}
-                  />
-                )}
-                {interactive && !disabled && customerId && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      form.setValue("customerId", undefined, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  >
-                    {t("post.widget.clearCustomer")}
-                  </Button>
-                )}
-              </Div>
-              <DateFieldWidget
-                fieldName="dueDate"
-                utcCalendarDay
-                field={{ ...field.children.dueDate, description: undefined }}
-              />
+              {!paymentTermsId && (
+                <DateFieldWidget
+                  fieldName="dueDate"
+                  utcCalendarDay
+                  field={field.children.dueDate}
+                />
+              )}
               <SelectFieldWidget
                 fieldName="currency"
                 field={{ ...field.children.currency, description: undefined }}
@@ -449,7 +470,7 @@ export function InvoiceCreateWidget({
                   value={line.taxRate}
                   label={t("post.widget.taxRate")}
                   manualLabel={t("post.widget.manualTaxRate")}
-                  disabled={disabled || Boolean(exemptionNotice)}
+                  disabled={disabled || vatFree}
                   invalid={Boolean(errors?.taxRate)}
                   onChange={(rate) =>
                     form.setValue(`lineItems.${index}.taxRate`, rate, {
@@ -488,59 +509,61 @@ export function InvoiceCreateWidget({
                 description: "",
                 quantity: 1,
                 unitPrice: 0,
-                taxRate: 0,
+                taxRate: vatFree ? 0 : newLineVatRate(vatRates, watchedLines),
               })
             }
             onRemove={(index) => lineItems.remove(index)}
           />
-
-          {adminTool && isAdminAdvancedField(field.children.notes) ? (
-            <AdminAdvancedFields fieldNames={["notes"]}>
-              {notesSection}
-            </AdminAdvancedFields>
-          ) : (
-            notesSection
-          )}
         </Div>
 
-        <SectionGroup title={t("post.widget.summary")}>
-          <Div className="flex min-w-0 flex-col gap-2 text-sm">
-            <Div className="flex justify-between gap-2">
-              <Span className="text-muted-foreground">
-                {t("post.widget.net")}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {hasIncompleteAmounts
-                  ? ""
-                  : money((totalCents - vatCents) / 100)}
-              </Span>
+        <Div className="w-full self-end @lg:max-w-sm">
+          <SectionGroup title={t("post.widget.summary")}>
+            <Div className="flex min-w-0 flex-col gap-2 text-sm">
+              <Div className="flex justify-between gap-2">
+                <Span className="text-muted-foreground">
+                  {t("post.widget.net")}
+                </Span>
+                <Span className="text-right tabular-nums">
+                  {hasIncompleteAmounts
+                    ? ""
+                    : money((totalCents - vatCents) / 100)}
+                </Span>
+              </Div>
+              <Div className="flex justify-between gap-2">
+                <Span className="text-muted-foreground">
+                  {t("post.widget.tax")}
+                </Span>
+                <Span className="text-right tabular-nums">
+                  {hasIncompleteAmounts ? "" : money(vatCents / 100)}
+                </Span>
+              </Div>
+              <Div className="flex justify-between gap-2 border-t pt-2 font-semibold">
+                <Span>{t("post.widget.total")}</Span>
+                <Span className="text-right tabular-nums">
+                  {hasIncompleteAmounts ? "" : money(totalCents / 100)}
+                </Span>
+              </Div>
+              {!currency && (
+                <P className="text-xs text-muted-foreground">
+                  {effectiveCurrency
+                    ? t("post.widget.companyCurrencyValue", {
+                        currency: effectiveCurrency,
+                      })
+                    : t("post.widget.companyCurrency")}
+                </P>
+              )}
             </Div>
-            <Div className="flex justify-between gap-2">
-              <Span className="text-muted-foreground">
-                {t("post.widget.tax")}
-              </Span>
-              <Span className="text-right tabular-nums">
-                {hasIncompleteAmounts ? "" : money(vatCents / 100)}
-              </Span>
-            </Div>
-            <Div className="flex justify-between gap-2 border-t pt-2 font-semibold">
-              <Span>{t("post.widget.total")}</Span>
-              <Span className="text-right tabular-nums">
-                {hasIncompleteAmounts ? "" : money(totalCents / 100)}
-              </Span>
-            </Div>
-            {!currency && (
-              <P className="text-xs text-muted-foreground">
-                {effectiveCurrency
-                  ? t("post.widget.companyCurrencyValue", {
-                      currency: effectiveCurrency,
-                    })
-                  : t("post.widget.companyCurrency")}
-              </P>
-            )}
-          </Div>
-        </SectionGroup>
+          </SectionGroup>
+        </Div>
+        {adminTool && isAdminAdvancedField(field.children.notes) ? (
+          <AdminAdvancedFields fieldNames={["notes", "customerId"]}>
+            {!customerId && accountPicker}
+            {notesSection}
+          </AdminAdvancedFields>
+        ) : (
+          notesSection
+        )}
       </Div>
-    </WidgetShell>
+    </AdminRecordDetail>
   );
 }
