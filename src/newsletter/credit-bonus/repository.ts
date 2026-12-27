@@ -260,9 +260,15 @@ export class NewsletterCreditBonusRepository {
       const sent = await EmailSendingRepository.sendEmail(
         {
           jsx,
-          subject: subscribeT("emailTemplate.welcome.subject", {
-            appName: configT("appName"),
-          }),
+          // Same rule as the subscribe route: a mail that asks for the
+          // confirming click says so in its subject.
+          subject: confirmationToken
+            ? subscribeT("emailTemplate.welcome.confirm_subject", {
+                bonusCredits: FREE_CREDIT_ALLOWANCE.newsletterBonus,
+              })
+            : subscribeT("emailTemplate.welcome.subject", {
+                appName: configT("appName"),
+              }),
           toEmail: account.email,
           toName: account.email,
           locale,
