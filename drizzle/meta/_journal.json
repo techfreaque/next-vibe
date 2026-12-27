@@ -2809,6 +2809,13 @@
       "when": 1798378068688,
       "tag": "20261227132748_shiny_ser_duncan",
       "breakpoints": true
+    },
+    {
+      "idx": 401,
+      "version": "7",
+      "when": 1798378478640,
+      "tag": "20261227133438_installation_module_settings",
+      "breakpoints": true
     }
   ]
 }
