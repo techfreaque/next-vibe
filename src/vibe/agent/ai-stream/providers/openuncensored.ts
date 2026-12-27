@@ -92,8 +92,7 @@ import {
   type ParsedStreamRequestInit,
 } from "./shared/stream-transport";
 import {
-  requestAnswersToolResults,
-  requestOwesNoAnswer,
+  classifyRequestAnswer,
   type StreamOutcome,
   UPSTREAM_COMPLETION_MISSING,
   withBufferedToolCalls,
@@ -2338,6 +2337,9 @@ export function createOpenUncensored(
       if (!response.ok) {
         return response;
       }
+      const { answersToolResults, owesNoAnswer } = classifyRequestAnswer(
+        init?.body,
+      );
       if (failover && failoverResponses.has(response)) {
         // The next route's body: no OU resend, no second failover.
         return withBufferedToolCalls(response, {
@@ -2345,7 +2347,7 @@ export function createOpenUncensored(
           requiresTerminalEvent: true,
           responseHost: failover.label,
           onStreamOutcome: streamRecoveries.get(response),
-          owesNoAnswer: requestOwesNoAnswer(init?.body),
+          owesNoAnswer,
           logger,
         });
       }
@@ -2369,7 +2371,7 @@ export function createOpenUncensored(
           logger,
           // A clean empty close after the answer and a silent rename is the
           // complete answer: the outcome (and the retry rows) say recovered.
-          owesNoAnswer: requestOwesNoAnswer(init?.body),
+          owesNoAnswer,
           retry: {
             replaceVisible: replaceVisibleRequested,
             bodyReadBeforeFirstByteOnly: true,
@@ -2386,7 +2388,7 @@ export function createOpenUncensored(
                   start: () => failover.start(init?.body, init?.signal),
                 },
                 // An empty step after tool results goes to that route too.
-                answersToolResults: requestAnswersToolResults(init?.body),
+                answersToolResults,
               }
             : {}),
           // New turns on this model fail over to its next route (NanoGPT for

@@ -984,13 +984,7 @@ function wireAnswerText(message: WireMessage): string {
  * read, so the request counted as owing an answer, and the AI/ML API
  * replacement's correct empty close was logged as recovered: false.
  */
-export function requestOwesNoAnswer(
-  body: BodyInit | null | undefined,
-): boolean {
-  const messages = wireMessages(body);
-  if (messages.at(-1)?.role !== "tool") {
-    return false;
-  }
+function wireOwesNoAnswer(messages: WireMessage[]): boolean {
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
     if (!message || message.role === "user" || message.role === "system") {
@@ -1021,21 +1015,30 @@ export function requestOwesNoAnswer(
   return false;
 }
 
-/**
- * The chat-completions body's last message is a tool result, so the response
- * is the step that answers it ({@link ToolCallBufferOptions.answersToolResults}).
- * Not when the turn already wrote its answer and since then called only the
- * silent rename-thread ({@link requestOwesNoAnswer}): the close after it may
- * be empty (prod 2026-12-15: Gemini 4 Argon and GPT-6.1 Terra closed such
- * steps with 1-4 tokens on NanoGPT and on AI/ML API alike, so the failover
- * bought a second empty request).
- */
+/** Both response flags come from the same chat-completions body. */
+export function classifyRequestAnswer(body: BodyInit | null | undefined): {
+  answersToolResults: boolean;
+  owesNoAnswer: boolean;
+} {
+  const messages = wireMessages(body);
+  const followsToolResults = messages.at(-1)?.role === "tool";
+  const owesNoAnswer = followsToolResults && wireOwesNoAnswer(messages);
+  return {
+    answersToolResults: followsToolResults && !owesNoAnswer,
+    owesNoAnswer,
+  };
+}
+
+export function requestOwesNoAnswer(
+  body: BodyInit | null | undefined,
+): boolean {
+  return classifyRequestAnswer(body).owesNoAnswer;
+}
+
 export function requestAnswersToolResults(
   body: BodyInit | null | undefined,
 ): boolean {
-  return (
-    wireMessages(body).at(-1)?.role === "tool" && !requestOwesNoAnswer(body)
-  );
+  return classifyRequestAnswer(body).answersToolResults;
 }
 
 function nonEmpty(text: string | null | undefined): boolean {

@@ -98,8 +98,7 @@ import {
 } from "./shared/stream-transport";
 import { forwardWireObserver } from "./shared/stream-transport";
 import {
-  requestAnswersToolResults,
-  requestOwesNoAnswer,
+  classifyRequestAnswer,
   withBufferedToolCalls,
 } from "./shared/tool-call-delta-buffer";
 import { nanoGptCostExtractor } from "./shared/upstream-cost";
@@ -1857,7 +1856,9 @@ export function createNanoGPT(
         provider: "NanoGPT",
         model: requestModel,
       };
-      const owesNoAnswer = requestOwesNoAnswer(init?.body);
+      const { answersToolResults, owesNoAnswer } = classifyRequestAnswer(
+        init?.body,
+      );
       return withBufferedToolCalls(
         await surfaceRefusalField(response, refusalField),
         {
@@ -1898,7 +1899,7 @@ export function createNanoGPT(
                   start: () => failover.start(init?.body, init?.signal),
                 },
                 // An empty step after tool results goes to that route too.
-                answersToolResults: requestAnswersToolResults(init?.body),
+                answersToolResults,
               }
             : {}),
           // A stalled NanoGPT route passes new turns to the model's next route.
