@@ -211,7 +211,7 @@ export const translations: typeof enTranslations = {
       signedOut:
         "Táto karta stratila tvoje prihlásenie. Obnov stránku a prihlás sa znova.",
       cookiesBlocked:
-        "Tvoj prehliadač neukladá cookies tejto stránky. Povoľ ich, obnov stránku a skús to znova.",
+        "Tvoj prehliadač alebo niektorý jeho doplnok blokuje cookies tejto stránky. Bez nich sa nedá nič odoslať. Povoľ ich a obnov stránku.",
       connectionLost:
         "Spojenie sa prerušilo. Skontrolujte ho a skúste to znova.",
       requestFailed: "Požiadavka na {{path}} zlyhala: {{error}}",

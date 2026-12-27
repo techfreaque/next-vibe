@@ -213,7 +213,7 @@ export const translations: typeof enTranslations = {
       signedOut:
         "Anda sudah keluar dari akun di halaman ini. Muat ulang, lalu masuk lagi.",
       cookiesBlocked:
-        "Browser Anda tidak menyimpan cookie situs ini. Izinkan cookie, muat ulang halaman, lalu coba lagi.",
+        "Browser Anda atau salah satu ekstensinya memblokir cookie situs ini. Tanpa cookie, tidak ada yang bisa dikirim. Izinkan cookie untuk situs ini, lalu muat ulang halaman.",
       connectionLost: "Koneksi terputus. Periksa koneksi Anda lalu coba lagi.",
       requestFailed: "Permintaan ke {{path}} gagal: {{error}}",
       /**

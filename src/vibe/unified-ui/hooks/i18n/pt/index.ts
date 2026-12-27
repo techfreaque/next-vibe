@@ -215,7 +215,7 @@ export const translations: typeof enTranslations = {
       signedOut:
         "Você não está mais conectado aqui. Recarregue a página e entre de novo.",
       cookiesBlocked:
-        "Seu navegador não está guardando os cookies deste site. Libere os cookies, recarregue a página e tente de novo.",
+        "Seu navegador ou uma extensão dele está bloqueando os cookies deste site. Sem eles, nada pode ser enviado. Libere os cookies e recarregue a página.",
       connectionLost: "Sua conexão caiu. Confira e tente de novo.",
       requestFailed: "Falha na solicitação para {{path}}: {{error}}",
       /**

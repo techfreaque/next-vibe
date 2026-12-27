@@ -63,6 +63,7 @@ import { parseUrl } from "../../core/utils/parse-url";
 import { scopedTranslation as authScopedTranslation } from "../../identity/auth/i18n";
 import {
   explainLostIdentity,
+  firstCookiesBlockedNotice,
   isLostIdentityResponse,
   renewGuestIdentity,
 } from "../../identity/auth/lost-identity";
@@ -114,6 +115,7 @@ import { noteServerBuild } from "../../logger/stale-build";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import { mintRequestId, withLogContext } from "../../logger/with-log-context";
 import { Platform } from "../../platforms/platforms";
+import { isPublicDocumentPath } from "../../platforms/web/middleware/public-document";
 import {
   DOCUMENT_EDGE_REQUEST_HEADER,
   readEdgeRequestId,
@@ -1477,6 +1479,8 @@ function describeStreamContent(requestData: WidgetData): {
 
 /** The update prompt of a stale tab stays until the user acts on it. */
 const STALE_BUILD_PROMPT_MS = 10 * 60_000;
+/** The page stays unusable until the person acts: the notice stays too. */
+const COOKIES_BLOCKED_NOTICE_MS = 10 * 60_000;
 const CLIENT_LOG_ENDPOINT_PATH = CLIENT_LOG_PATH.join("/");
 const AUTH_REFRESH_KEY = "vibe-auth-refresh-at";
 const AUTH_REFRESH_COOLDOWN_MS = 30_000;
@@ -3562,13 +3566,27 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         headers[IDENTITY_RENEWED_HEADER] = renewalDocument.leadState ?? "1";
         response = await fetchWithAdmissionRetry();
         if (await isLostIdentityResponse(response)) {
-          lostIdentity = await explainLostIdentity(logger);
+          lostIdentity = explainLostIdentity();
         } else {
           logger.info(OperationalOutcome.GUEST_IDENTITY_RENEWED);
           notifyGuestLeadRecovered();
         }
       } else {
-        lostIdentity = await explainLostIdentity(logger);
+        lostIdentity = explainLostIdentity();
+      }
+      // Nothing of an app page loads without cookies: say why at once, not
+      // only when a message fails. Public pages read fine without them.
+      if (
+        lostIdentity === "cookies-blocked" &&
+        !isPublicDocumentPath(getCurrentPathname()) &&
+        firstCookiesBlockedNotice()
+      ) {
+        toast({
+          description: hooksTranslation
+            .scopedT(locale)
+            .t("apiUtils.errors.cookiesBlocked"),
+          duration: COOKIES_BLOCKED_NOTICE_MS,
+        });
       }
     }
     diag.headersReceivedAt = Date.now();

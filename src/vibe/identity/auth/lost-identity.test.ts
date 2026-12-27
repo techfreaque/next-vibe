@@ -166,7 +166,7 @@ describe("a page that lost its identity", () => {
       expect((await write()).success).toBe(false);
       expect(calls()).toHaveLength(1);
       expect(documents()).toHaveLength(1);
-      expect(documents()[0]?.headers.get(GUEST_RENEWAL_DOCUMENT_HEADER)).toBe("1");
+      expect(documents()[0]?.headers.get(GUEST_RENEWAL_DOCUMENT_HEADER)).toBe("probe");
     }
   });
 

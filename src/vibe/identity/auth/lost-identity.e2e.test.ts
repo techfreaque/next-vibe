@@ -111,7 +111,7 @@ describe("E2E: cookies lost while a page is open", () => {
     const composer = await typeAfterCookieLoss(e, "/threads/incognito/new");
     await composer.press("Enter");
     await page
-      .getByText("Your browser isn't keeping cookies for this site")
+      .getByText("blocking this site's cookies")
       .first()
       .waitFor();
     await keepsText(composer);

@@ -201,6 +201,8 @@ export const OperationalOutcome = {
   SEARCH_SOURCE_ASKED: "A web search with two sources asked a source",
   GUEST_IDENTITY_RENEWED:
     "A guest page whose cookies were gone got a new identity and repeated its call",
+  GUEST_COOKIES_NOT_SENT:
+    "A guest page asked for a new identity, but its browser sends no cookies",
   WS_UPGRADE_SESSION_COOKIES_CLEARED:
     "[WS] Upgrade from the app after the browser cleared its cookies refused",
   VERIFIED_CRAWLER_API_READ: "API read from a verified search crawler refused",

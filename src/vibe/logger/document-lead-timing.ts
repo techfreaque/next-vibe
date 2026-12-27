@@ -12,6 +12,10 @@ export const GUEST_DOCUMENT_PROOF_HEADER = "x-vibe-guest-document";
 export const IDENTITY_RENEWED_HEADER = "x-vibe-identity-renewed";
 /** Requests the document's guest-cookie result as a Server-Timing metric. */
 export const GUEST_RENEWAL_DOCUMENT_HEADER = "x-vibe-guest-renewal-document";
+/** Header value of a page that set the probe cookie before it asked. */
+export const GUEST_RENEWAL_WITH_PROBE = "probe";
+/** Set right before a renewal: arrives only if the browser sends cookies. */
+export const GUEST_COOKIE_PROBE = "vibe_cookie_probe";
 export const GUEST_LEAD_RECOVERED_TIMING_METRIC = "vibe-guest-lead-recovered";
 export const CHAT_SETTINGS_IDENTITY_MISSING_METRIC =
   "vibe-chat-settings-identity-missing";
@@ -69,6 +73,7 @@ const documentLeadStates = [
   "cookie-present",
   "degraded",
   "no-cookie",
+  "cookies-not-sent",
 ] as const;
 
 /** A reported document observation, never evidence of request identity. */

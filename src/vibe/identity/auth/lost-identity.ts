@@ -19,13 +19,14 @@ import { z } from "zod";
 
 import { parseError } from "../../core/utils/parse-error";
 import {
+  GUEST_COOKIE_PROBE,
   GUEST_RENEWAL_DOCUMENT_HEADER,
+  GUEST_RENEWAL_WITH_PROBE,
   readDocumentLeadTiming,
 } from "../../logger/document-lead-timing";
 import type { EndpointLogger } from "../../logger/types";
 
 const INVALID_IDENTITY = "invalid_identity";
-const COOKIE_PROBE = "vibe_cookie_probe";
 const refusalSchema = z.object({ error: z.literal(INVALID_IDENTITY) });
 
 /**
@@ -52,14 +53,17 @@ type RenewalResult = {
 };
 /** Calls refused together share one document request. */
 let renewal: Promise<RenewalResult> | null = null;
-/** This browser stores no cookie: another document changes nothing. */
+/** This browser keeps or sends no cookie: another document changes nothing. */
 let cookiesBlocked = false;
 
 async function requestDocument(logger: EndpointLogger): Promise<RenewalResult> {
   try {
     // oxlint-disable-next-line restricted/no-raw-fetch -- a page document, not an API endpoint
     const response = await fetch(getCurrentPathname(), {
-      headers: { Accept: "text/html", [GUEST_RENEWAL_DOCUMENT_HEADER]: "1" },
+      headers: {
+        Accept: "text/html",
+        [GUEST_RENEWAL_DOCUMENT_HEADER]: GUEST_RENEWAL_WITH_PROBE,
+      },
       credentials: "include",
       cache: "no-store",
     });
@@ -94,14 +98,22 @@ export async function renewGuestIdentity(
     return false;
   }
   renewal ??= (async (): Promise<RenewalResult> => {
-    // A cookie-less refusal can mean a cleared jar or blocked storage. The
-    // latter cannot keep a replacement identity, even when the document
-    // successfully sends Set-Cookie.
-    cookiesBlocked = !(await storesCookies(logger));
-    if (cookiesBlocked) {
+    // A cookie-less refusal can mean a cleared jar or a browser that keeps or
+    // sends no cookies. The latter cannot use a replacement identity, even
+    // when the document successfully sends Set-Cookie. The probe has to be
+    // there before the document, arrive with it and still be there after it:
+    // reading it back at once only proves what this page wrote.
+    await setCookie(GUEST_COOKIE_PROBE, "1", logger);
+    if (!(await probeIsKept(logger))) {
+      cookiesBlocked = true;
       return { ready: false, documentLeadState: null };
     }
-    return await requestDocument(logger);
+    const result = await requestDocument(logger);
+    cookiesBlocked =
+      result.documentLeadState === "cookies-not-sent" ||
+      !(await probeIsKept(logger));
+    await deleteCookie(GUEST_COOKIE_PROBE, logger);
+    return cookiesBlocked ? { ...result, ready: false } : result;
   })().finally(() => {
     renewal = null;
   });
@@ -110,22 +122,22 @@ export async function renewGuestIdentity(
   return result.ready;
 }
 
-async function storesCookies(logger: EndpointLogger): Promise<boolean> {
-  await setCookie(COOKIE_PROBE, "1", logger);
-  const stored = (await getCookie(COOKIE_PROBE, logger)) === "1";
-  if (stored) {
-    await deleteCookie(COOKIE_PROBE, logger);
-  }
-  return stored;
+async function probeIsKept(logger: EndpointLogger): Promise<boolean> {
+  return (await getCookie(GUEST_COOKIE_PROBE, logger)) === "1";
 }
 
 /**
  * The page stays without an identity. "cookies-blocked": the person has to
  * allow cookies. "refused": the server gave none, a later call may get one.
  */
-export async function explainLostIdentity(
-  logger: EndpointLogger,
-): Promise<"cookies-blocked" | "refused"> {
-  cookiesBlocked ||= !(await storesCookies(logger));
+export function explainLostIdentity(): "cookies-blocked" | "refused" {
   return cookiesBlocked ? "cookies-blocked" : "refused";
+}
+
+let noticeShown = false;
+/** True once per page: the notice about blocked cookies is not repeated. */
+export function firstCookiesBlockedNotice(): boolean {
+  const first = !noticeShown;
+  noticeShown = true;
+  return first;
 }

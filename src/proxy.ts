@@ -32,6 +32,7 @@ import {
   issueGuestDocumentProof,
   permitsGuestDocumentProof,
 } from "./vibe/platforms/web/middleware/guest-document-proof";
+import { answerLostCookieProbe } from "./vibe/platforms/web/middleware/cookie-probe";
 import { answerNativeForm } from "./vibe/platforms/web/middleware/native-form";
 import {
   forwardDegradedPublicDocument,
@@ -69,6 +70,10 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
   const nativeForm = answerNativeForm(request);
   if (nativeForm) {
     return nativeForm;
+  }
+  const lostProbe = answerLostCookieProbe(request);
+  if (lostProbe) {
+    return lostProbe;
   }
   const response = await middleware(request, {
     supportedLocales,
@@ -141,7 +146,7 @@ export async function proxy(incoming: NextRequest): Promise<NextResponse> {
     }
     const navigation = request.headers.get("sec-fetch-mode") === "navigate";
     const guestRenewal =
-      request.headers.get(GUEST_RENEWAL_DOCUMENT_HEADER) === "1" &&
+      request.headers.has(GUEST_RENEWAL_DOCUMENT_HEADER) &&
       request.headers.get("sec-fetch-site") === "same-origin";
     if (
       !verifiedCrawler &&

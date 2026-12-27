@@ -47,6 +47,7 @@ const REFUSED_DIMENSION_OUTCOMES: ReadonlySet<string> = new Set<string>([
   OperationalOutcome.CREDENTIALLESS_SCRIPT_READ,
   OperationalOutcome.CREDENTIALLESS_SCRIPT_WRITE,
   OperationalOutcome.FOREIGN_DOCUMENT_SCRIPT_REJECTED,
+  OperationalOutcome.GUEST_COOKIES_NOT_SENT,
   OperationalOutcome.HTTP_TOOL_REQUEST_REJECTED,
   OperationalOutcome.UNVERIFIED_SESSION_SCRIPT_READ,
 ]);

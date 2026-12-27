@@ -209,7 +209,7 @@ export const translations = {
       signedOut:
         "You are no longer signed in here. Reload the page and sign in again.",
       cookiesBlocked:
-        "Your browser isn't keeping cookies for this site. Allow them, reload the page and send it again.",
+        "Your browser or one of its add-ons is blocking this site's cookies, so nothing can be sent. Allow them for this site, then reload the page.",
       connectionLost: "Your connection dropped. Check it and try again.",
       requestFailed: "Request to {{path}} failed: {{error}}",
       /**

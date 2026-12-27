@@ -214,7 +214,7 @@ export const translations: typeof enTranslations = {
       signedOut:
         "Du bist hier nicht mehr angemeldet. Lade die Seite neu und melde dich wieder an.",
       cookiesBlocked:
-        "Dein Browser speichert für diese Seite keine Cookies. Erlaube sie, lade die Seite neu und versuch es noch einmal.",
+        "Dein Browser oder eine Erweiterung blockiert die Cookies dieser Seite. Ohne sie kommt nichts bei uns an. Erlaube sie für diese Seite und lade neu.",
       connectionLost:
         "Die Verbindung ist abgebrochen. Prüfen Sie sie und versuchen Sie es erneut.",
       requestFailed: "Anfrage an {{path}} fehlgeschlagen: {{error}}",

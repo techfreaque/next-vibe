@@ -214,7 +214,7 @@ export const translations: typeof enTranslations = {
       signedOut:
         "Ta karta straciła Twoje logowanie. Odśwież stronę i zaloguj się ponownie.",
       cookiesBlocked:
-        "Twoja przeglądarka nie zapisuje plików cookie tej strony. Zezwól na nie, odśwież stronę i spróbuj jeszcze raz.",
+        "Twoja przeglądarka lub jej dodatek blokuje pliki cookie tej strony. Bez nich nic nie da się wysłać. Zezwól na nie i odśwież stronę.",
       connectionLost:
         "Połączenie zostało przerwane. Sprawdź je i spróbuj ponownie.",
       requestFailed: "Żądanie do {{path}} nie powiodło się: {{error}}",
