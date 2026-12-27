@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 
 import {
   abortFacts,
+  applicationScriptRequest,
   applicationScriptsIn,
   compareScriptCopies,
   nameOwnPromise,
@@ -31,15 +32,21 @@ function setGlobal<T>(name: string, value: T): void {
   });
 }
 
-/** The browser's copy for `force-cache`, ours for `no-store`. */
-function serve(cached: string, served: string): void {
+/** A cache miss is not allowed to fetch another network copy. */
+function serve(cached: string | null, served: string): void {
   setGlobal(
     "fetch",
-    mock((_path: string, init?: RequestInit) =>
-      Promise.resolve(
-        new Response(init?.cache === "force-cache" ? cached : served),
-      ),
-    ),
+    mock((_path: string, init?: RequestInit) => {
+      if (init?.cache === "only-if-cached" && init.mode === "same-origin") {
+        return Promise.resolve(
+          new Response(cached, { status: cached === null ? 504 : 200 }),
+        );
+      }
+      if (init?.cache === "no-store") {
+        return Promise.resolve(new Response(served));
+      }
+      return Promise.reject(new Error("Unexpected request cache mode"));
+    }),
   );
 }
 
@@ -121,6 +128,21 @@ it("says where the browser's copy of a script differs from ours", async () => {
   serve("same", "same");
   expect(await compareScriptCopies([CHUNK])).toMatchObject([
     { result: "same", differsAt: null },
+  ]);
+});
+
+it("reports the exact parser location even when both acquired copies agree", async () => {
+  const position = { line: 3, column: 8 };
+  const request = `${CHUNK}?dpl=build-a&vibe-retry=retry-a`;
+  expect(applicationScriptRequest(`${ORIGIN}${request}`)).toBe(request);
+  expect(applicationScriptRequest(`https://outside.test${request}`)).toBeNull();
+  serve("first\r\nsecond\u2028last", "first\r\nsecond\u2028last");
+  expect(scriptCopyFacts(await compareScriptCopies([request], position), position)).toBe(
+    "645163-3556fe2570fd2928.js:same:18/18 line=3 column=8 line-lengths=4/4",
+  );
+  serve(null, "first\nsecond\nlast");
+  expect(await compareScriptCopies([CHUNK], position)).toMatchObject([
+    { result: "unread", cachedLength: null, cachedLineLength: null, servedLineLength: 4 },
   ]);
 });
 

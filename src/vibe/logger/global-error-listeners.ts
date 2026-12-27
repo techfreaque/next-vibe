@@ -41,7 +41,7 @@ import {
 } from "./browser-exception-stack";
 import {
   abortFacts,
-  applicationScriptsIn,
+  applicationScriptRequest,
   isStackOverflow,
   observeMediaPlays,
   ownPromiseName,
@@ -4110,13 +4110,16 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         : {}),
     };
     if (unparsedBundle) {
+      const position = { line: event.lineno, column: event.colno };
+      const request = applicationScriptRequest(event.filename);
       reportWithScriptCopies(
-        applicationScriptsIn(event.filename),
+        request === null ? [] : [request],
         (scriptCopies) =>
           logger.error(report.text, error, {
             ...metadata,
-            browserFailureFacts: scriptCopyFacts(scriptCopies),
+            browserFailureFacts: scriptCopyFacts(scriptCopies, position),
           }),
+        position,
       );
     } else {
       logger.error(report.text, error, metadata);

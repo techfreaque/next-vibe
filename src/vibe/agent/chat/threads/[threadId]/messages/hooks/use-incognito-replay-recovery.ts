@@ -324,21 +324,14 @@ export function useIncognitoReplayRecovery(
       }
     });
 
-    // 4. Happy-path cleanup: when a live WS stream finishes naturally (without
-    // needing recovery), clear the finished mailbox entry on the server so it
-    // does not sit until TTL.
+    // 4. A local run also disappears when its start is refused. Only
+    // acknowledge a specific finished delivery after recovering its messages,
+    // using the same read/persist/ack sequence as a reconnect.
     let wasRunningLocally = hasLocalIncognitoRun(threadId);
     const stopRunWatch = useAIStreamStore.subscribe(() => {
       const isRunningNow = hasLocalIncognitoRun(threadId);
       if (wasRunningLocally && !isRunningNow) {
-        void apiClient.mutate(
-          resumeDefinition.POST,
-          logger,
-          user,
-          { threadId },
-          undefined,
-          locale,
-        );
+        recover(false);
       }
       wasRunningLocally = isRunningNow;
     });

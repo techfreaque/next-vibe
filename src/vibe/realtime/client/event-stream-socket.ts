@@ -394,6 +394,7 @@ export type StreamSendEvidence = {
  */
 class StreamFrameSender {
   private readonly outbox: string[] = [];
+  private flushScheduled = false;
   private pending: { startedAt: number; attempt: AbortController } | null =
     null;
   private answeredPosts = 0;
@@ -410,7 +411,16 @@ class StreamFrameSender {
 
   send(data: string): void {
     this.outbox.push(data);
-    void this.flush();
+    if (this.pending || this.flushScheduled) {
+      return;
+    }
+    // Reconnect queues subscriptions together. Include the first frame in
+    // that batch so the rest do not wait behind its separate HTTP round trip.
+    this.flushScheduled = true;
+    queueMicrotask(() => {
+      this.flushScheduled = false;
+      void this.flush();
+    });
   }
 
   renewPending(): void {

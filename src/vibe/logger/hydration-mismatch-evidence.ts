@@ -251,7 +251,8 @@ export function hydrationTextareaStructure(doc: Document): {
           TEXTAREA_SIBLING_TAGS.has(localName) ? localName : "other",
         ),
       grammarlyMarked:
-        field.hasAttribute("data-gramm") ||
+        (field.hasAttribute("data-gramm") &&
+          field.getAttribute("data-gramm") !== "false") ||
         field.hasAttribute("data-gramm_editor"),
     })),
   };

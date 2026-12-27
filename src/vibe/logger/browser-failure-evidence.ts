@@ -138,14 +138,13 @@ export function stackOverflowEvidence(): {
 }
 
 // ---------------------------------------------------------------------------
-// The script the browser ran against the file we serve
+// Cached and fresh script responses
 // ---------------------------------------------------------------------------
 
 const SCRIPT_COMPARE_LIMIT = 4;
 const SCRIPT_COMPARE_DEADLINE_MS = 5_000;
 
 export interface ScriptCopyEvidence {
-  [key: string]: string | number | null;
   asset: string;
   /** "same" | "different" | "unread" */
   result: string;
@@ -153,6 +152,13 @@ export interface ScriptCopyEvidence {
   servedLength: number | null;
   /** First character that differs, null when the copies are equal. */
   differsAt: number | null;
+  cachedLineLength?: number | null;
+  servedLineLength?: number | null;
+}
+
+interface ScriptErrorPosition {
+  line: number;
+  column: number;
 }
 
 /** Our bundle files named in a stack or component stack, in stack order. */
@@ -166,6 +172,18 @@ export function applicationScriptsIn(text: string): string[] {
   return [...new Set(paths)].slice(0, SCRIPT_COMPARE_LIMIT);
 }
 
+/** Preserve the exact build/retry URL for a trusted script error event. */
+export function applicationScriptRequest(filename: string): string | null {
+  const origin = getCurrentOrigin();
+  if (!URL.canParse(filename, origin ?? undefined)) {
+    return null;
+  }
+  const url = new URL(filename, origin ?? undefined);
+  return url.origin === origin && isApplicationBundlePath(url.pathname)
+    ? url.pathname + url.search
+    : null;
+}
+
 async function readScript(
   path: string,
   cache: RequestCache,
@@ -176,6 +194,7 @@ async function readScript(
     const response = await fetch(path, {
       cache,
       credentials: "same-origin",
+      mode: "same-origin",
       signal,
     });
     return response.ok ? await response.text() : null;
@@ -188,11 +207,21 @@ function compareCopies(
   asset: string,
   cached: string | null,
   served: string | null,
+  position: ScriptErrorPosition | undefined,
 ): ScriptCopyEvidence {
+  const lineLength = (script: string | null): number | null =>
+    position && script !== null
+      ? (script.split(/\r\n|[\r\n\u2028\u2029]/u)[position.line - 1]?.length ??
+        null)
+      : null;
   const lengths = {
     asset,
     cachedLength: cached?.length ?? null,
     servedLength: served?.length ?? null,
+    ...(position && {
+      cachedLineLength: lineLength(cached),
+      servedLineLength: lineLength(served),
+    }),
   };
   if (cached === null || served === null) {
     return { ...lengths, result: "unread", differsAt: null };
@@ -211,21 +240,26 @@ function compareCopies(
 }
 
 /**
- * A SyntaxError in a bundle that parses for everyone else means the browser
- * ran other bytes than we serve. `force-cache` returns the copy it holds,
- * `no-store` ours. Read before anything refreshes the cache.
+ * Read the cache without a network fallback before fetching a fresh copy.
+ * Neither fetch carries the original script request's destination, so an
+ * equal pair cannot establish what the parser saw.
  */
 export async function compareScriptCopies(
   assets: readonly string[],
+  position?: ScriptErrorPosition,
 ): Promise<ScriptCopyEvidence[]> {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), SCRIPT_COMPARE_DEADLINE_MS);
   try {
     return await Promise.all(
       assets.slice(0, SCRIPT_COMPARE_LIMIT).map(async (asset) => {
-        const cached = await readScript(asset, "force-cache", deadline.signal);
+        const cached = await readScript(
+          asset,
+          "only-if-cached",
+          deadline.signal,
+        );
         const served = await readScript(asset, "no-store", deadline.signal);
-        return compareCopies(asset, cached, served);
+        return compareCopies(asset, cached, served, position);
       }),
     );
   } finally {
@@ -240,6 +274,7 @@ export async function compareScriptCopies(
 export function reportWithScriptCopies(
   assets: readonly string[],
   report: (copies: ScriptCopyEvidence[] | null) => void,
+  position?: ScriptErrorPosition,
 ): void {
   let reported = false;
   const settle = (copies: ScriptCopyEvidence[] | null): void => {
@@ -251,7 +286,7 @@ export function reportWithScriptCopies(
     report(copies);
   };
   const stopWaiting = addWindowListener("pagehide", () => settle(null));
-  void compareScriptCopies(assets).then(settle, () => settle(null));
+  void compareScriptCopies(assets, position).then(settle, () => settle(null));
 }
 
 // ---------------------------------------------------------------------------
@@ -290,13 +325,18 @@ export function stackOverflowFacts(
 
 export function scriptCopyFacts(
   copies: readonly ScriptCopyEvidence[] | null,
+  position?: ScriptErrorPosition,
 ): string {
   return copies === null
     ? "scripts=page-left"
     : copies
         .map(
           (copy) =>
-            `${copy.asset.split("/").at(-1)}:${copy.result}:${copy.cachedLength ?? "?"}/${copy.servedLength ?? "?"}${copy.differsAt === null ? "" : `@${copy.differsAt}`}`,
+            `${copy.asset.split("?")[0]?.split("/").at(-1)}:${copy.result}:${copy.cachedLength ?? "?"}/${copy.servedLength ?? "?"}${copy.differsAt === null ? "" : `@${copy.differsAt}`}${
+              position
+                ? ` line=${position.line} column=${position.column} line-lengths=${copy.cachedLineLength ?? "?"}/${copy.servedLineLength ?? "?"}`
+                : ""
+            }`,
         )
         .join(" ")
         .slice(0, FACTS_LIMIT);

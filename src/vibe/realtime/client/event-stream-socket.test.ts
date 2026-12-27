@@ -309,6 +309,55 @@ describe("event stream mode", () => {
     }
   });
 
+  it("sends a burst of reconnect subscriptions in the first POST", async () => {
+    const original = globalThis.fetch;
+    const posted = Promise.withResolvers<string>();
+    const socket = new EventStreamSocket(URL_BASE);
+    globalThis.fetch = Object.assign(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        if (init?.method === "POST") {
+          posted.resolve(String(init.body));
+          // The rest of the subscriptions must reach the hub even if the
+          // browser sees no HTTP acknowledgement for this POST yet.
+          return new Promise((resolve) => {
+            init.signal?.addEventListener("abort", () =>
+              resolve(new Response(null, { status: 204 })),
+            );
+          });
+        }
+        return Promise.resolve(
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller) {
+                controller.enqueue(
+                  new TextEncoder().encode(
+                    encodeEventStreamOpen({ streamId: "stream-0000000001" }),
+                  ),
+                );
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } },
+          ),
+        );
+      },
+      { preconnect: original.preconnect },
+    );
+    try {
+      await new Promise<void>((resolve) => {
+        socket.addEventListener("open", resolve);
+      });
+      const subscriptions = ["one", "two", "three", "four", "five"];
+      for (const subscription of subscriptions) {
+        socket.send(subscription);
+      }
+      expect(await posted.promise).toBe(JSON.stringify(subscriptions));
+      expect(socket.sendEvidence().queuedFrames).toBe(0);
+    } finally {
+      socket.close();
+      globalThis.fetch = original;
+    }
+  });
+
   it("distinguishes a rejected fetch, rejected opening body, and opening EOF", async () => {
     const originalFetch = globalThis.fetch;
     try {

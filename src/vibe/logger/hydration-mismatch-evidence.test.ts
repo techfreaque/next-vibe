@@ -93,6 +93,13 @@ describe("compareHydratedText", () => {
 });
 
 describe("hydrationTextareaStructure", () => {
+  it("distinguishes the server's textarea opt-out from a Grammarly marker", () => {
+    const evidence = hydrationTextareaStructure(
+      page('<div><textarea data-gramm="false"></textarea></div>'),
+    );
+    expect(evidence.fields[0]?.grammarlyMarked).toBe(false);
+  });
+
   it("reports injected siblings without retaining draft text or unrelated attributes", () => {
     const evidence = hydrationTextareaStructure(page(
       '<form><div><textarea data-gramm="private" id="private-id">draft text</textarea>' +

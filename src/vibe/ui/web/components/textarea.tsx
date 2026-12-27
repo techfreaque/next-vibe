@@ -164,6 +164,16 @@ const TextareaInner = (
 ): React.JSX.Element => {
   const internalRef = React.useRef<HTMLTextAreaElement | null>(null);
 
+  const attachTextarea = React.useCallback(
+    (element: HTMLTextAreaElement | null): void => {
+      internalRef.current = element;
+      // Grammarly can insert a sibling before React hydrates the field.
+      // Release the server markup's opt-out once React owns the textarea.
+      element?.removeAttribute("data-gramm");
+    },
+    [],
+  );
+
   React.useImperativeHandle(ref, (): TextareaRefObject => {
     const element = internalRef.current;
     if (!element) {
@@ -279,7 +289,8 @@ const TextareaInner = (
     <textarea
       className={cn(textareaVariants({ variant }), className)}
       style={style}
-      ref={internalRef}
+      ref={attachTextarea}
+      data-gramm="false"
       onChange={handleChange}
       onBlur={onBlur}
       onFocus={onFocus}
