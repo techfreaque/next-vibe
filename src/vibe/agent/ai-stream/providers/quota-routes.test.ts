@@ -5,7 +5,7 @@
  * Arya answering. Pure on stored readings, no network.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -27,6 +27,10 @@ import {
   recordQuotaReading,
   setQuotaRouteStateClaimer,
 } from "./quota-routes";
+
+// Without a key no aged reading starts a balance request. With the machine's
+// own key it did, to Gab itself (its refresh is covered in quota-refresh.test).
+void mock.module("../../env", () => ({ agentEnv: {} }));
 
 const logger = createEndpointLogger(false, defaultLocale);
 const plan = QUOTA_PLAN_CREDITS[ApiProvider.GAB_AI] ?? 0;

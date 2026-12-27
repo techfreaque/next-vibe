@@ -69,6 +69,7 @@ import {
   FAILED_MODULE_FIXED_EVENT,
   type FailedModuleFixedPayload,
 } from "./dev-transform-recovery";
+import { devUnwatchedSources } from "./dev-unwatched-sources";
 import {
   applyEnvFileChanges,
   hasEnvFileChanges,
@@ -1755,6 +1756,13 @@ class ViteCompiler {
           }),
           react(),
           nitro(),
+          ...(watchSources
+            ? []
+            : [
+                devUnwatchedSources((message) => {
+                  viteLogger.error(message);
+                }),
+              ]),
           {
             name: "tanstack-dev-client-entry-recovery",
             apply: "serve",
