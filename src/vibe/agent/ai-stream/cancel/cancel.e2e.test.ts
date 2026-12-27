@@ -74,6 +74,8 @@ describe("E2E: stop an AI response", () => {
     expect(result.response.success, JSON.stringify(result.response)).toBe(true);
     if (!result.response.success) return;
     expect(result.response.data.cancelled).toBe(true);
+    // The form shows only the title: this proves it cancelled that thread.
+    expect(await getThreadStreamingState(threadId)).not.toBe(ThreadStreamingState.STREAMING);
   });
 
   e2e.it("blocks submitting without a thread", async (fixtures) => {

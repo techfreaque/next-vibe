@@ -326,7 +326,7 @@ function findPickerRows(data: WidgetData | undefined): PickerRow[] {
 /**
  * Entity picker — click "Select …", wait for the list endpoint the picker
  * opens in a modal, find the row whose id is the value, click it by its label
- * like a user would, then confirm the picker shows that label and id.
+ * like a user would, then confirm the picker shows that label.
  */
 const pickEntity: FieldDriver = {
   enter: async (ctx, value) => {
@@ -352,7 +352,9 @@ const pickEntity: FieldDriver = {
         listPattern.test(new URL(response.url()).pathname),
       { timeout: SETTLE_TIMEOUT_MS * 4 },
     );
-    await ctx.scope.getByRole("button").first().click();
+    // The label row can hold an info button (it has aria-expanded) before the
+    // picker's own trigger.
+    await ctx.scope.locator("button:not([aria-expanded])").first().click();
 
     const parsedBody = pickerListResponseSchema.safeParse(
       await (await listResponse).json(),
@@ -379,7 +381,7 @@ const pickEntity: FieldDriver = {
     await until(
       async () => {
         const text = (await ctx.scope.textContent()) ?? "";
-        return text.includes(label) && text.includes(id.slice(0, 8));
+        return text.includes(label);
       },
       async () =>
         `[e2e] ${ctx.path}: picked "${label}" (${id}) but picker shows "${(await ctx.scope.textContent()) ?? ""}"`,

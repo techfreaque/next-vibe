@@ -1,7 +1,7 @@
 /**
  * E2E: client error reporting.
- *  - Real trigger: a client-side logger report (here: the warning for a form
- *    validation beacon that failed) is shipped to the server.
+ *  - Real trigger: a client-side logger report (here: the transport failure of
+ *    a form validation beacon) is shipped to the server.
  *  - A header submit the /tools frame moves out of the form still sends it.
  *  - The /tools form reports an error by hand.
  *  - A failed endpoint call is persisted to error_logs carrying the page
@@ -14,7 +14,7 @@ import { describe, expect } from "vitest";
 import { z } from "zod";
 
 import { REQUEST_ID_HEADER_NAME as REQUEST_ID_HEADER } from "@/env/constants";
-import trackingEndpoints from "@/leads/tracking/definition";
+import engagementEndpoints from "@/leads/events/definition";
 import signupEndpoints from "@/user/public/signup/definition";
 
 import { db } from "../../../database";
@@ -93,39 +93,43 @@ describe("E2E: client error reporting", () => {
 
   e2e.it("a client-side logger error is shipped to the server", async ({ page, open, capture, cleanup }) => {
     // Break the form validation beacon so the page's logger reports the failure
-    const tracking = trackingEndpoints.POST.path.join("/");
+    const tracking = engagementEndpoints.POST.path.join("/");
+    const sentRequestIds: string[] = [];
+    cleanup(async () => {
+      const row = await findLogByRequestIds(sentRequestIds);
+      if (row) {
+        await db.delete(errorLogs).where(eq(errorLogs.id, row.id));
+      }
+    });
     await page.route(
       (url) => url.pathname.endsWith(`/${tracking}`),
-      (route) =>
-        route.request().method() === "POST"
-          ? route.abort()
-          : route.fallback(),
+      (route) => {
+        if (route.request().method() !== "POST") {
+          return route.fallback();
+        }
+        const requestId = route.request().headers()[REQUEST_ID_HEADER];
+        if (requestId) {
+          sentRequestIds.push(requestId);
+        }
+        return route.abort();
+      },
     );
 
     const form = await open(signupEndpoints.POST, { path: SIGNUP_PAGE });
     const call = await capture(endpoint, async () => {
       await form.submit();
     }, 60_000);
-    const body = call.requestBody;
-    // A lost funnel beacon is a warning: the signup itself still works
-    expect(body).toMatchObject({
-      level: "warn",
-      message: "Form block beacon not recorded",
+    // The shared transport reporter names every write that got no answer.
+    expect(call.requestBody).toMatchObject({
+      level: "error",
+      message: "Endpoint transport failed: POST request",
     });
-    const reported =
-      typeof body === "object" && body !== null && !Array.isArray(body) && !(body instanceof Date)
-        ? body["message"]
-        : undefined;
-    expect(typeof reported).toBe("string");
-    if (typeof reported === "string") {
-      cleanup(() => removeLogs(reported));
-    }
     expect(call.response.success, JSON.stringify(call.response)).toBe(true);
   });
 
   e2e.it("a failed endpoint call lands in error_logs with its route and the request id the browser sent", async ({ page, open, cleanup }) => {
     // Break the form validation beacon and remember the correlation id it carried
-    const tracking = trackingEndpoints.POST.path.join("/");
+    const tracking = engagementEndpoints.POST.path.join("/");
     const sentRequestIds: string[] = [];
     await page.route(
       (url) => url.pathname.endsWith(`/${tracking}`),
