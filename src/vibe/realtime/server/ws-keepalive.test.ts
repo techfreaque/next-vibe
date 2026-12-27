@@ -53,15 +53,19 @@ describe("WS keepalive", () => {
     const data = { lastInboundAt: NOW - 90_000, lastPingAt: NOW - 40_000 };
     expect(shouldCloseIdleWs(data, NOW, WS_PING_INTERVAL_MS)).toBe(false);
     expect(shouldCloseIdleWs(data, NOW, 0)).toBe(true);
-    expect(shouldCloseIdleWs({ ...data, lastInboundAt: NOW }, NOW, 0)).toBe(false);
-    expect(shouldCloseIdleWs({ lastInboundAt: data.lastInboundAt }, NOW, 0)).toBe(
+    expect(shouldCloseIdleWs({ ...data, lastInboundAt: NOW }, NOW, 0)).toBe(
       false,
     );
+    expect(
+      shouldCloseIdleWs({ lastInboundAt: data.lastInboundAt }, NOW, 0),
+    ).toBe(false);
   });
 
   it("pings well inside a 60 s middlebox idle limit", () => {
     expect(WS_PING_INTERVAL_MS).toBeLessThan(30_000);
-    expect(WS_IDLE_TIMEOUT_SECONDS * 1000).toBeGreaterThan(3 * WS_PING_INTERVAL_MS);
+    expect(WS_IDLE_TIMEOUT_SECONDS * 1000).toBeGreaterThan(
+      3 * WS_PING_INTERVAL_MS,
+    );
   });
 
   it("reports Bun's inactivity close as idle-timeout with measurements", () => {
@@ -181,7 +185,12 @@ describe("WS keepalive", () => {
       browserHandshake: true,
       browserHeartbeat: true,
     };
-    const heartbeat = diagnoseWsClose(data, 4004, "browser-heartbeat-silent", NOW);
+    const heartbeat = diagnoseWsClose(
+      data,
+      4004,
+      "browser-heartbeat-silent",
+      NOW,
+    );
     expect(heartbeat.kind).toBe("status-code");
     expect(heartbeat.meta.browserCloseReason).toBe("browser-heartbeat-silent");
     expect(
@@ -324,7 +333,10 @@ describe("WS keepalive", () => {
       ),
     ).toBe(false);
     expect(
-      isCleanIdleBrowserSleep(diagnoseWsClose(base, 1006, "", NOW, 1_500), true),
+      isCleanIdleBrowserSleep(
+        diagnoseWsClose(base, 1006, "", NOW, 1_500),
+        true,
+      ),
     ).toBe(false);
   });
 

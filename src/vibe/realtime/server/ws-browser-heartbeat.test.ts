@@ -35,7 +35,10 @@ it("negotiates the browser heartbeat during a real WebSocket upgrade", async () 
   const makeSocket = (
     query: string,
   ): WebSocket & { pong(data: string): void } =>
-    Reflect.construct(WebSocket, [`ws://127.0.0.1:${port}/ws${query}`, options]);
+    Reflect.construct(WebSocket, [
+      `ws://127.0.0.1:${port}/ws${query}`,
+      options,
+    ]);
   const legacy = makeSocket("");
   const supported = makeSocket("?hb=1");
   try {

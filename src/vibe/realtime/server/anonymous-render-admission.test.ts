@@ -284,7 +284,8 @@ describe("admitAnonymousRender", () => {
     const crawler = (ip: string): Headers =>
       new Headers({ "x-forwarded-for": ip, "user-agent": "ExampleCrawler/1" });
     const slots = [];
-    const backgroundLimit = ANONYMOUS_RENDERS_TOTAL - ANONYMOUS_RENDERS_PER_NETWORK;
+    const backgroundLimit =
+      ANONYMOUS_RENDERS_TOTAL - ANONYMOUS_RENDERS_PER_NETWORK;
     for (let i = 0; i < backgroundLimit; i++) {
       const admission = admitAnonymousRender(crawler(`10.${String(i)}.0.1`));
       if (admission?.admitted) slots.push(admission.slot);
@@ -298,8 +299,14 @@ describe("admitAnonymousRender", () => {
     const abandoned = waitForAnonymousRender(headers, refusal, client.signal);
     client.abort();
     expect(await abandoned).toBe(refusal);
-    const queued = waitForAnonymousRender(headers, refusal, new AbortController().signal);
-    const visitor = admitAnonymousRender(new Headers({ "x-forwarded-for": "203.0.113.2" }));
+    const queued = waitForAnonymousRender(
+      headers,
+      refusal,
+      new AbortController().signal,
+    );
+    const visitor = admitAnonymousRender(
+      new Headers({ "x-forwarded-for": "203.0.113.2" }),
+    );
     expect(visitor?.admitted).toBe(true);
     if (visitor?.admitted) visitor.slot.release();
     slots.shift()?.release();
@@ -344,7 +351,11 @@ describe("proxy admission", () => {
       logger: { ...logger, info },
       isShuttingDown: (): boolean => false,
     };
-    const page = (ip: string, cookie?: string, pageRenderTimeoutMs?: number): Promise<Response> =>
+    const page = (
+      ip: string,
+      cookie?: string,
+      pageRenderTimeoutMs?: number,
+    ): Promise<Response> =>
       handleHttpProxy(
         new Request("http://127.0.0.1:3000/en-US/story", {
           headers: {
@@ -356,8 +367,9 @@ describe("proxy admission", () => {
         { ...ctx, pageRenderTimeoutMs },
       );
 
-    const admitted = Array.from({ length: ANONYMOUS_RENDERS_PER_NETWORK }, (_, i) =>
-      page(`203.0.${String(i)}.50`),
+    const admitted = Array.from(
+      { length: ANONYMOUS_RENDERS_PER_NETWORK },
+      (_, i) => page(`203.0.${String(i)}.50`),
     );
     while (renders < ANONYMOUS_RENDERS_PER_NETWORK) {
       await Bun.sleep(5);
@@ -421,7 +433,9 @@ describe("proxy admission", () => {
           headers: {
             "x-forwarded-for": "203.0.113.50",
             "user-agent": "ExampleCrawler/1",
-            ...(body === undefined ? {} : { "content-type": "application/json" }),
+            ...(body === undefined
+              ? {}
+              : { "content-type": "application/json" }),
           },
         }),
         ctx,
@@ -429,7 +443,9 @@ describe("proxy admission", () => {
     const before = renders;
     finishRenders = Promise.withResolvers<void>();
     const pages = Array.from({ length: 10 }, (_, i) =>
-      request(i === 0 ? "/en-GLOBAL/docs/api" : `/pt-BR/models/model-${String(i)}`).then(async (response) => {
+      request(
+        i === 0 ? "/en-GLOBAL/docs/api" : `/pt-BR/models/model-${String(i)}`,
+      ).then(async (response) => {
         await response.text();
         return response.status;
       }),
@@ -438,16 +454,27 @@ describe("proxy admission", () => {
       await Bun.sleep(5);
     }
     expect(anonymousRendersInFlight()).toBe(ANONYMOUS_RENDERS_PER_NETWORK);
-    for (const path of ["/v2/api.yaml", "/v1/oas.yaml", "/en-GLOBAL/v2/oas.yaml", "/v2/swagger"]) {
+    for (const path of [
+      "/v2/api.yaml",
+      "/v1/oas.yaml",
+      "/en-GLOBAL/v2/oas.yaml",
+      "/v2/swagger",
+    ]) {
       expect((await request(path)).status).toBe(404);
     }
     expect(renders).toBe(before + ANONYMOUS_RENDERS_PER_NETWORK);
     const apiRequests = [
       request("/v1/models"),
       request("/api/en-GLOBAL/vibe/agent/skills/favorites"),
-      request("/api/en-GLOBAL/leads/tracking", JSON.stringify({ fixture: true })),
+      request(
+        "/api/en-GLOBAL/leads/tracking",
+        JSON.stringify({ fixture: true }),
+      ),
     ];
-    while (renders < before + ANONYMOUS_RENDERS_PER_NETWORK + apiRequests.length) {
+    while (
+      renders <
+      before + ANONYMOUS_RENDERS_PER_NETWORK + apiRequests.length
+    ) {
       await Bun.sleep(5);
     }
     expect(anonymousRendersInFlight()).toBe(ANONYMOUS_RENDERS_PER_NETWORK);

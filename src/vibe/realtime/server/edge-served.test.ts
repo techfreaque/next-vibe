@@ -50,8 +50,16 @@ describe("edge-served counts", () => {
     const store = memoryStore();
     // This app is s1. A first lane and a last lane both prove s1's edge
     // answered; the last-lane header is empty unless it is the last lane.
-    note({ "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "" }, store, "s1");
-    note({ "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "1" }, store, "s1");
+    note(
+      { "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "" },
+      store,
+      "s1",
+    );
+    note(
+      { "x-vibe-edge-request-id": EDGE_ID, [EDGE_LAST_LANE_HEADER]: "1" },
+      store,
+      "s1",
+    );
     note({ "x-vibe-edge-request-id": EDGE_ID }, store, "s1", T0 + 61_000);
     // Relayed by the peer edge (s2 under prefer-peer): s2's edge served it.
     note(

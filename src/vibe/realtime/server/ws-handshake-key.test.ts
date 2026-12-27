@@ -120,7 +120,12 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
     ).toBeNull();
     const retriedId = crypto.randomUUID();
     expect(
-      await sendUpgrade(port, "dGhlIHNhbXBsZSBub25jZQ==", retriedId, "&retry=1"),
+      await sendUpgrade(
+        port,
+        "dGhlIHNhbXBsZSBub25jZQ==",
+        retriedId,
+        "&retry=1",
+      ),
     ).toBe("HTTP/1.1 101 Switching Protocols");
     expect(
       await readRequestReceipt(retriedId, undefined, "websocket"),
@@ -226,7 +231,9 @@ it("answers /ws without Upgrade headers with 426, counts it and names the handsh
     expect(head.toLowerCase()).toContain(
       `set-cookie: vibe_ws_refusal=upgrade-stripped.${requestId}; path=/; max-age=600; samesite=lax; secure`,
     );
-    expect(await readRequestReceipt(requestId, undefined, "websocket")).toMatchObject({
+    expect(
+      await readRequestReceipt(requestId, undefined, "websocket"),
+    ).toMatchObject({
       outcome: "websocket-upgrade-refused",
       responseStatus: 426,
       ingressRequestId: legacyRequestId,

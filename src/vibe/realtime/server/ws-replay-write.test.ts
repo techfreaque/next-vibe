@@ -80,7 +80,13 @@ it("chunks large replays across event-loop turns and flushes live events before 
   let yields = 0;
   let lastCursor = 5;
   const liveQueue: WsWireMessage[] = [];
-  const replayEvents = [makeEvent(1), makeEvent(2), makeEvent(3), makeEvent(4), makeEvent(5)];
+  const replayEvents = [
+    makeEvent(1),
+    makeEvent(2),
+    makeEvent(3),
+    makeEvent(4),
+    makeEvent(5),
+  ];
 
   const writes = await writeSubscriptionReplay(
     (frame) => {
@@ -115,8 +121,14 @@ it("chunks large replays across event-loop turns and flushes live events before 
 
   expect(yields).toBe(3);
   expect(frames).toEqual([
-    JSON.stringify({ type: "batch", events: [replayEvents[0], replayEvents[1]] }),
-    JSON.stringify({ type: "batch", events: [replayEvents[2], replayEvents[3]] }),
+    JSON.stringify({
+      type: "batch",
+      events: [replayEvents[0], replayEvents[1]],
+    }),
+    JSON.stringify({
+      type: "batch",
+      events: [replayEvents[2], replayEvents[3]],
+    }),
     JSON.stringify({ type: "batch", events: [replayEvents[4]] }),
     JSON.stringify({ type: "batch", events: [makeEvent(6)] }),
     JSON.stringify({

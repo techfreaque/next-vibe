@@ -103,7 +103,10 @@ async function startProxy(): Promise<OutageProxy> {
   return { url: `redis://127.0.0.1:${String(port)}`, up, down };
 }
 
-async function waitFor(check: () => boolean, timeoutMs: number): Promise<boolean> {
+async function waitFor(
+  check: () => boolean,
+  timeoutMs: number,
+): Promise<boolean> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (check()) {

@@ -822,7 +822,8 @@ if (_remoteUrl) {
 
         // REMOTE subfolder must be renamed too
         const { chatFolders } = await import("../../agent/chat/db");
-        const { DefaultFolderId } = await import("../../core/execution-context");
+        const { DefaultFolderId } =
+          await import("../../core/execution-context");
         const { isNull } = await import("drizzle-orm");
 
         const renamedFolder = await pollUntil(

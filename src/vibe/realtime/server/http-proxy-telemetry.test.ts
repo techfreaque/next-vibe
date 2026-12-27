@@ -16,10 +16,10 @@ import { handleHttpProxy } from "./http-proxy";
 
 it("joins telemetry identity refusals to the cookie state at the Bun proxy", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
-  const warn = mock<EndpointLogger["warn"]>();
+  const refusalRow = mock<EndpointLogger["error"]>();
   const log = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
     ...logger,
-    warn,
+    error: refusalRow,
   });
   const upstream = Bun.serve({
     hostname: "127.0.0.1",
@@ -52,7 +52,12 @@ it("joins telemetry identity refusals to the cookie state at the Bun proxy", asy
       return;
     }
     const context = { nextPort, logger, isShuttingDown: () => false };
-    for (const expected of ["absent", "forwarded-without-lead", "forwarded-lead", "removed"]) {
+    for (const expected of [
+      "absent",
+      "forwarded-without-lead",
+      "forwarded-lead",
+      "removed",
+    ]) {
       const requestHeaders = new Headers(headers);
       if (expected !== "absent") {
         requestHeaders.set(
@@ -65,10 +70,13 @@ it("joins telemetry identity refusals to the cookie state at the Bun proxy", asy
       if (expected === "removed") {
         requestHeaders.set("connection", "cookie");
       }
-      const request = new Request(`http://127.0.0.1/api/${defaultLocale}/analytics/web-vitals/`, {
-        method: "POST",
-        headers: requestHeaders,
-      });
+      const request = new Request(
+        `http://127.0.0.1/api/${defaultLocale}/analytics/web-vitals/`,
+        {
+          method: "POST",
+          headers: requestHeaders,
+        },
+      );
       const response = await handleHttpProxy(request, context);
       expect(response.status).toBe(401);
       expect(response.headers.get("cache-control")).toBe("private, no-store");
@@ -76,7 +84,7 @@ it("joins telemetry identity refusals to the cookie state at the Bun proxy", asy
         success: false,
         error: "invalid_identity",
       });
-      expect(warn).toHaveBeenLastCalledWith(
+      expect(refusalRow).toHaveBeenLastCalledWith(
         "API identity rejected in middleware",
         expect.objectContaining({
           requestId: postReceipt,
@@ -100,13 +108,13 @@ it("joins telemetry identity refusals to the cookie state at the Bun proxy", asy
     const response = await handleHttpProxy(other, context);
     expect(response.status).toBe(401);
     await response.body?.cancel();
-    expect(warn.mock.calls.at(-1)?.[1]).toMatchObject({
+    expect(refusalRow.mock.calls.at(-1)?.[1]).toMatchObject({
       refusalDetail: { telemetryEndpoint: null },
     });
-    expect(warn.mock.calls.at(-1)?.[1]).not.toMatchObject({
+    expect(refusalRow.mock.calls.at(-1)?.[1]).not.toMatchObject({
       refusalDetail: { proxyCookieState: expect.anything() },
     });
-    const logged = JSON.stringify(warn.mock.calls);
+    const logged = JSON.stringify(refusalRow.mock.calls);
     expect(logged).not.toContain(csrf);
     expect(logged).not.toContain(cookie);
     expect(logged).not.toContain(invalidLead);

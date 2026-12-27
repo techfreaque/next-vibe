@@ -2,7 +2,10 @@ import { describe, expect, it } from "bun:test";
 
 import { NO_DEADLINE_ROUTES } from "@/generated/endpoints/meta/no-deadline-routes";
 
-import { createNoDeadlineMatcher, isNoDeadlineCall } from "./no-deadline-routes";
+import {
+  createNoDeadlineMatcher,
+  isNoDeadlineCall,
+} from "./no-deadline-routes";
 
 describe("no-deadline routes", () => {
   const matches = createNoDeadlineMatcher([
@@ -43,7 +46,9 @@ describe("no-deadline routes", () => {
   });
 
   it("reads the generated list: every timeoutMs: 0 media generator is in it", async () => {
-    const paths = NO_DEADLINE_ROUTES.map(([method, path]) => `${method} ${path}`);
+    const paths = NO_DEADLINE_ROUTES.map(
+      ([method, path]) => `${method} ${path}`,
+    );
     for (const path of [
       "POST vibe/agent/image-generation",
       "POST vibe/agent/video-generation",
@@ -53,10 +58,16 @@ describe("no-deadline routes", () => {
       expect(paths).toContain(path);
     }
     expect(
-      await isNoDeadlineCall("POST", "/api/en-GLOBAL/vibe/agent/video-generation"),
+      await isNoDeadlineCall(
+        "POST",
+        "/api/en-GLOBAL/vibe/agent/video-generation",
+      ),
     ).toEqual({ noDeadline: true });
     expect(
-      await isNoDeadlineCall("GET", "/api/en-GLOBAL/vibe/agent/video-generation"),
+      await isNoDeadlineCall(
+        "GET",
+        "/api/en-GLOBAL/vibe/agent/video-generation",
+      ),
     ).toEqual({ noDeadline: false });
   });
 });

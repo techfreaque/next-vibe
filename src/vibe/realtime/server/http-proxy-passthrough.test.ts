@@ -47,7 +47,9 @@ beforeAll(() => {
         host: req.headers.get("host"),
       });
       if (path === "/api/file") {
-        const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get("range") ?? "");
+        const range = /^bytes=(\d+)-(\d*)$/.exec(
+          req.headers.get("range") ?? "",
+        );
         if (range) {
           const start = Number(range[1]);
           const end = Math.min(
@@ -78,7 +80,9 @@ beforeAll(() => {
         });
       }
       if (path === "/api/gzipped") {
-        const gz = Bun.gzipSync(new TextEncoder().encode("hello ".repeat(2000)));
+        const gz = Bun.gzipSync(
+          new TextEncoder().encode("hello ".repeat(2000)),
+        );
         return new Response(gz, {
           headers: {
             "content-encoding": "gzip",
@@ -159,9 +163,9 @@ describe("range requests", () => {
     expect(res.headers.get("accept-ranges")).toBe("bytes");
     const body = new Uint8Array(await res.arrayBuffer());
     expect(body.byteLength).toBe(1000);
-    expect(Buffer.from(body).equals(Buffer.from(file.subarray(1000, 2000)))).toBe(
-      true,
-    );
+    expect(
+      Buffer.from(body).equals(Buffer.from(file.subarray(1000, 2000))),
+    ).toBe(true);
     expect(seen.at(-1)?.range).toBe("bytes=1000-1999");
   });
 
@@ -183,7 +187,9 @@ describe("range requests", () => {
       headers: { range: `bytes=${String(FILE_BYTES + 10)}-` },
     });
     expect(res.status).toBe(416);
-    expect(res.headers.get("content-range")).toBe(`bytes */${String(FILE_BYTES)}`);
+    expect(res.headers.get("content-range")).toBe(
+      `bytes */${String(FILE_BYTES)}`,
+    );
     expect(await res.text()).toBe("");
   });
 });
@@ -345,7 +351,10 @@ describe("error cases", () => {
     expect(await broken.json()).toEqual({ message: "boom" });
     expect(error).toHaveBeenCalledWith(
       "[Proxy] Upstream returned an HTTP failure",
-      expect.objectContaining({ status: 500, requestId: "fixture-passthrough" }),
+      expect.objectContaining({
+        status: 500,
+        requestId: "fixture-passthrough",
+      }),
     );
   });
 
@@ -384,7 +393,11 @@ describe("error cases", () => {
       expect(await res.text()).toBe("back");
       expect(warn).toHaveBeenCalledWith(
         "[Proxy] Server not ready, retrying",
-        expect.objectContaining({ path: "/api/file", method: "GET", attempt: 1 }),
+        expect.objectContaining({
+          path: "/api/file",
+          method: "GET",
+          attempt: 1,
+        }),
       );
     } finally {
       await recovering?.stop(true);
@@ -444,9 +457,13 @@ describe("error cases", () => {
     });
     try {
       const controller = new AbortController();
-      const pending = proxy("/api/slow", { signal: controller.signal }, {
-        nextPort: slow.port ?? 0,
-      });
+      const pending = proxy(
+        "/api/slow",
+        { signal: controller.signal },
+        {
+          nextPort: slow.port ?? 0,
+        },
+      );
       await Bun.sleep(50);
       controller.abort();
       expect((await pending).status).toBe(499);
@@ -487,16 +504,20 @@ describe("error cases", () => {
       }
       const requestId = crypto.randomUUID();
       const ingressRequestId = crypto.randomUUID();
-      const pending = proxy("/api/en-US/vibe/agent/ai-stream/stream", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-request-id": requestId,
-          "x-vibe-edge-request-id": ingressRequestId,
+      const pending = proxy(
+        "/api/en-US/vibe/agent/ai-stream/stream",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-request-id": requestId,
+            "x-vibe-edge-request-id": ingressRequestId,
+          },
+          body,
+          signal: controller.signal,
         },
-        body,
-        signal: controller.signal,
-      }, { nextPort: address.port });
+        { nextPort: address.port },
+      );
       await requestReceived.promise;
       expect(summarizeInFlightRequests()).toContain(
         `native fetch response-headers, ${String(body.length)} request bytes`,

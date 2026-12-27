@@ -19,7 +19,9 @@ it("reports Redis parsing and delivery separately and omits channel bindings", (
   recordWsRedisFrame(895, 1);
   recordWsRedisDelivery(21);
   const summary = takeWsActivitySummary();
-  expect(summary).toContain("max 2KB on user/*/ws-chat-[threadId]-messages-GET,");
+  expect(summary).toContain(
+    "max 2KB on user/*/ws-chat-[threadId]-messages-GET,",
+  );
   expect(summary).toContain("1ms parsing");
   expect(summary).toContain("1 Redis deliveries, 21ms handling, slowest 21ms");
   expect(summary).not.toContain("fixture");
