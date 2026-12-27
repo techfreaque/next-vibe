@@ -51,9 +51,11 @@ export const translations: typeof enTranslations = {
   failed: "La generación falló",
   runContinues:
     "Esto está tardando más de lo normal. Sigue en marcha y aparecerá en el historial de Studio cuando esté listo. Ya puedes empezar otro. Solo pagas si llega.",
-  videoStillProcessing:
-    "Tu vídeo sigue en proceso. Consulta su estado en el historial de Studio.",
+  videoStillProcessing: "Tu vídeo sigue en proceso. Consulta su estado en el historial de Studio.",
   historyError: "No se pudo abrir tu historial de Studio. Inténtalo de nuevo.",
+  requestedModelUnavailable: "{{model}} no está disponible en este momento.",
+  requestedModelUnknown: "No reconocemos «{{model}}».",
+  chooseAvailableModel: "Elige una opción disponible en la lista.",
   unavailable: "No hay modelo disponible para este generador ahora mismo.",
   file: "Archivo de audio",
   language: "Idioma de la grabación",
@@ -64,8 +66,7 @@ export const translations: typeof enTranslations = {
     title: "Uso comercial por modelo",
     intro:
       "La licencia de cada modelo decide qué puedes hacer con el resultado, por ejemplo en un anuncio o un proyecto para un cliente. Revisa el estado antes de publicar.",
-    showAll:
-      "Los {{count}} modelos por licencia ({{allowed}} permiten uso comercial)",
+    showAll: "Los {{count}} modelos por licencia ({{allowed}} permiten uso comercial)",
   },
   referenceAudio: "URL del audio de referencia",
   durationSeconds: "Duración de la grabación en segundos",
@@ -74,8 +75,7 @@ export const translations: typeof enTranslations = {
   size: "Tamaño",
   quality: "Calidad",
   reference: "URL de la imagen de referencia",
-  startImageRequired:
-    "Este modelo anima una imagen. Añade una imagen inicial para generar.",
+  startImageRequired: "Este modelo anima una imagen. Añade una imagen inicial para generar.",
   lastFrame: "URL del último fotograma",
   creating: "Generando · {{seconds}} s",
   submitImage: "Generar imagen",
@@ -99,8 +99,7 @@ export const translations: typeof enTranslations = {
     "Pega un enlace directo a un archivo PNG, JPEG o WebP, o abre un resultado en tu historial y toca Editar o Ampliar.",
   sourcePreviewFailed:
     "No se pudo cargar la vista previa. Pega un enlace directo a un archivo de imagen (PNG, JPEG o WebP), no una página web ni un enlace para compartir.",
-  noEditModels:
-    "Ahora mismo no hay ningún modelo de edición de imágenes disponible.",
+  noEditModels: "Ahora mismo no hay ningún modelo de edición de imágenes disponible.",
   submitSpeech: "Generar voz",
   submitTranscribe: "Transcribir audio",
   meteredCost: "El cargo final se basa en el consumo que informa el proveedor.",
@@ -146,28 +145,24 @@ export const translations: typeof enTranslations = {
     music: {
       label: "Música",
       tab: "Música",
-      pitch:
-        "Una pista completa a partir de un prompt: ambiente, género, instrumentos, duración.",
+      pitch: "Una pista completa a partir de un prompt: ambiente, género, instrumentos, duración.",
       title: "Crea música",
       metaTitle: "Generador de música con IA: {{appName}}",
       metaDescription:
         "Un tema completo a partir de un prompt: ambiente, género, instrumentos y duración. Varios modelos musicales en un solo estudio. Pagas por resultado.",
-      description:
-        "Describe el ambiente, los instrumentos y la duración de tu pista.",
+      description: "Describe el ambiente, los instrumentos y la duración de tu pista.",
       keywords: "generador de música IA, texto a música, canción IA",
     },
     sound: {
       label: "Sonido",
       tab: "Sonido",
-      pitch:
-        "Pasos, lluvia, explosiones, clics de interfaz. Describe un sonido y recibe el clip.",
+      pitch: "Pasos, lluvia, explosiones, clics de interfaz. Describe un sonido y recibe el clip.",
       title: "Crea un efecto de sonido",
       metaTitle: "Generador de efectos de sonido con IA | {{appName}}",
       metaDescription:
         "Describe un sonido y recibe el clip en segundos: foley, ambientes, impactos, clics de interfaz. ElevenLabs y modelos abiertos lado a lado. Pagas por segundo de audio.",
       description: "Describe el sonido, elige la duración y descarga el clip.",
-      keywords:
-        "generador de efectos de sonido IA, texto a efecto de sonido, generador SFX, foley",
+      keywords: "generador de efectos de sonido IA, texto a efecto de sonido, generador SFX, foley",
     },
     speech: {
       label: "Voz",
@@ -183,14 +178,12 @@ export const translations: typeof enTranslations = {
     transcribe: {
       label: "Transcripción",
       tab: "Texto",
-      pitch:
-        "Sube una grabación y recibe texto limpio. Descárgalo como archivo.",
+      pitch: "Sube una grabación y recibe texto limpio. Descárgalo como archivo.",
       title: "Transcribir audio",
       metaTitle: "Transcribir audio a texto con IA online | {{appName}}",
       metaDescription:
         "Sube tu audio y transcribe voz a texto limpio y descargable en decenas de idiomas. Compara modelos rápidos como Whisper y Deepgram online, pago por uso.",
-      description:
-        "Convierte una grabación en una transcripción que puedes descargar.",
+      description: "Convierte una grabación en una transcripción que puedes descargar.",
       keywords: "voz a texto, transcripción IA, audio a texto",
     },
   },
@@ -212,11 +205,9 @@ export const translations: typeof enTranslations = {
       faq: "FAQ de IA sin censura: respuestas directas",
     },
     image: {
-      heading:
-        "Generador de imágenes IA sin censura: modelos, niveles y precios",
+      heading: "Generador de imágenes IA sin censura: modelos, niveles y precios",
       lead: "{{appName}} ofrece {{uncensoredCount}} modelos de imagen IA sin censura junto a modelos abiertos y convencionales, {{modelCount}} en total, desde {{uncensoredPrice}} por imagen sin censura. Sin desenfoque. Empieza con {{guestCredits}} créditos gratis de invitado al mes y sin registro, o usa los mismos modelos por la API de imágenes /v1 con cualquier plan desde {{subPrice}} al mes. El chat, con el mismo saldo, ofrece modelos abliterados y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
-      tableTitle:
-        "Comparativa de los {{modelCount}} modelos de imagen disponibles",
+      tableTitle: "Comparativa de los {{modelCount}} modelos de imagen disponibles",
       guideLink:
         "Guía completa del generador de imágenes IA sin censura: el modelo para cada tarea",
       faq: {
@@ -237,10 +228,8 @@ export const translations: typeof enTranslations = {
     video: {
       heading: "¿Hay aquí un generador de vídeo IA sin censura?",
       lead: "Sí. {{videoTiers}} El resto de modelos de vídeo pasan por los filtros de sus laboratorios y proveedores. El vídeo empieza en {{cheapestPrice}} por segundo con {{cheapestName}} y, sin censura, en {{uncensoredPrice}} con {{uncensoredName}}, sin marca de agua nuestra. Con el mismo saldo tienes imágenes sin censura y chat sin censura: modelos abliterados y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
-      tableTitle:
-        "Comparativa de los {{modelCount}} modelos de vídeo disponibles",
-      guideLink:
-        "Comparativa completa de generadores de vídeo IA: duración, sonido y fotogramas",
+      tableTitle: "Comparativa de los {{modelCount}} modelos de vídeo disponibles",
+      guideLink: "Comparativa completa de generadores de vídeo IA: duración, sonido y fotogramas",
       faq: {
         uncensored: {
           q: "¿Existe un generador de vídeo IA sin censura en {{appName}}?",

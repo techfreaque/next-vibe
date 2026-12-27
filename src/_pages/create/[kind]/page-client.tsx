@@ -10,16 +10,11 @@ import {
   imageRouteSupport,
   videoRouteSupport,
 } from "next-vibe/agent/media-studio/defaults/apply";
+import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
 import musicDefinitions from "next-vibe/agent/music-generation/definition";
 import { MusicDuration } from "next-vibe/agent/music-generation/enum";
-import {
-  getMusicGenModelById,
-  MusicGenModelId,
-} from "next-vibe/agent/music-generation/models";
-import {
-  sttLanguageSchema,
-  ttsLanguageSchema,
-} from "next-vibe/agent/shared/speech-language";
+import { getMusicGenModelById, MusicGenModelId } from "next-vibe/agent/music-generation/models";
+import { sttLanguageSchema, ttsLanguageSchema } from "next-vibe/agent/shared/speech-language";
 import soundDefinitions from "next-vibe/agent/sound-effects/definition";
 import {
   DEFAULT_SOUND_EFFECT_MODEL,
@@ -34,13 +29,25 @@ import videoDefinitions from "next-vibe/agent/video-generation/definition";
 import {
   cheapestVideoResolution,
   getVideoGenModelById,
+  videoFrameNeeds,
+  videoGenModelCapabilities,
   VideoGenModelId,
 } from "next-vibe/agent/video-generation/models";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { Label } from "next-vibe/ui/components/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
+import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { useSearchParams } from "next-vibe/ui/hooks/use-navigation";
+import { usePathname, useRouter, useSearchParams } from "next-vibe/ui/hooks/use-navigation";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import type { JSX } from "react";
+import { type JSX, useEffect, useId, useRef } from "react";
 import { z } from "zod";
 
 import {
@@ -58,22 +65,114 @@ import {
   parseImageMode,
   parseSettingsParam,
 } from "../_shared/create-kinds";
+import { ImageModeLinks } from "../_shared/image-modes";
 import { StudioSound } from "../_shared/sound-form";
 import { refreshStudioHistory, StudioHistory } from "../_shared/studio-history";
 import { confirmStudioRunStarted } from "../_shared/studio-lost-response";
 import { StudioSessionRetry } from "../_shared/studio-session-retry";
 import { StudioShell } from "../_shared/studio-shell";
-import { findStudioModel } from "../_shared/studio-types";
+import { findStudioModel, type StudioModel } from "../_shared/studio-types";
 import { StudioUpscale } from "../_shared/upscale-form";
 import { StudioImage, StudioVideo } from "../_shared/visual-forms";
 import { scopedTranslation } from "../i18n";
 import type { CreatePageData } from "./page";
 
+const submitLabel = {
+  image: "submitImage",
+  video: "submitVideo",
+  music: "submitMusic",
+  sound: "submitSound",
+  speech: "submitSpeech",
+  transcribe: "submitTranscribe",
+} as const;
+
+function UnavailableModel({
+  locale,
+  kind,
+  imageMode,
+  selection,
+  alternatives,
+}: Pick<CreatePageData, "locale" | "kind"> & {
+  imageMode: ReturnType<typeof parseImageMode> | undefined;
+  selection: Extract<
+    ReturnType<typeof resolveRequestedModel<StudioModel>>,
+    { status: "unavailable" | "unknown" }
+  >;
+  alternatives: readonly StudioModel[];
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  const search = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
+  const fieldId = useId();
+  const lastRefresh = useRef<number | undefined>(undefined);
+  const request = selection.status === "unavailable" ? selection.request : undefined;
+  const pausedUntil = request?.pausedUntil;
+
+  useEffect((): (() => void) | undefined => {
+    if (pausedUntil === undefined || lastRefresh.current === pausedUntil) {
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => {
+        lastRefresh.current = pausedUntil;
+        void router.refresh();
+      },
+      Math.max(0, pausedUntil - Date.now()),
+    );
+    return (): void => clearTimeout(timer);
+  }, [pausedUntil, router]);
+
+  return (
+    <Div className="flex min-w-0 flex-col gap-3 p-5 sm:p-6">
+      {imageMode && <ImageModeLinks mode={imageMode} locale={locale} />}
+      <Label htmlFor={fieldId}>{t(kind === "speech" ? "voice" : "model")}</Label>
+      <Select
+        value={selection.id}
+        onValueChange={(id) => {
+          const params = new URLSearchParams(search);
+          params.set(CREATE_MODEL_PARAM[kind], id);
+          router.push(`${pathname}?${params}`, { scroll: false });
+        }}
+        disabled={!alternatives.length}
+      >
+        <SelectTrigger id={fieldId} className="h-auto min-h-11 w-full break-all text-left">
+          <SelectValue>{request?.name ?? selection.id}</SelectValue>
+        </SelectTrigger>
+        <SelectContent position="popper" className="max-h-72 max-w-[calc(100vw-2rem)]">
+          {alternatives.map((model) => (
+            <SelectItem key={model.id} value={model.id}>
+              {model.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <P className="text-sm text-muted-foreground">
+        {t(request ? "requestedModelUnavailable" : "requestedModelUnknown", {
+          model: request?.name ?? selection.id,
+        })}
+      </P>
+      {alternatives.length > 0 && (
+        <P className="text-sm text-muted-foreground">{t("chooseAvailableModel")}</P>
+      )}
+      <Button type="button" disabled className="self-start">
+        {t(
+          imageMode === "edit"
+            ? "submitEdit"
+            : imageMode === "upscale"
+              ? "submitUpscale"
+              : submitLabel[kind],
+        )}
+      </Button>
+    </Div>
+  );
+}
+
 function GenerationForm({
   locale,
   kind,
   models,
-  successors,
+  modelRequests,
   upscaler,
   platform,
   user,
@@ -81,42 +180,65 @@ function GenerationForm({
 }: CreatePageData): JSX.Element {
   const logger = useLogger();
   const search = useSearchParams();
-  const rawSettings = parseSettingsParam(search.get(CREATE_SETTINGS_PARAM));
-  const rawModelSetting = rawSettings?.[CREATE_MODEL_PARAM[kind]];
+  const settings = parseSettingsParam(search.get(CREATE_SETTINGS_PARAM));
+  const modelParam = CREATE_MODEL_PARAM[kind];
+  const presetModel = settings?.[modelParam];
   const asked =
-    search.get(CREATE_MODEL_PARAM[kind]) ??
-    (typeof rawModelSetting === "string" ? rawModelSetting : null);
-  // A legacy id (old link, "Run again" of an old item) opens its successor
-  const requested = asked ? (successors[asked] ?? asked) : null;
-  const settings =
-    rawSettings && asked && requested !== asked
-      ? { ...rawSettings, [CREATE_MODEL_PARAM[kind]]: requested }
-      : rawSettings;
-  const imageMode =
-    kind === "image" ? parseImageMode(search.get(IMAGE_MODE_PARAM)) : undefined;
-  // Edit mode offers only models that take an input image.
-  const offered =
-    imageMode === "edit" ? models.filter((m) => m.acceptsImage) : models;
-  // A link or "Run again" names its model; else the saved default, if
-  // this visitor can still use it.
+    search.get(modelParam) ?? (typeof presetModel === "string" ? presetModel : undefined);
+  const imageMode = kind === "image" ? parseImageMode(search.get(IMAGE_MODE_PARAM)) : undefined;
   const savedModel =
-    kind === "image"
+    kind === "image" && imageMode !== "upscale"
       ? defaults.image.model
       : kind === "video"
         ? defaults.video.model
         : undefined;
-  const model =
-    findStudioModel(offered, requested ?? undefined) ??
-    findStudioModel(offered, savedModel) ??
-    (kind === "sound"
-      ? findStudioModel(offered, DEFAULT_SOUND_EFFECT_MODEL)
-      : undefined) ??
-    offered.find((m) => !m.requiresImage && !m.requiresConsent) ??
-    offered[0];
   const sourceImage =
-    typeof settings?.inputMediaUrl === "string"
-      ? settings.inputMediaUrl
+    typeof settings?.inputMediaUrl === "string" ? settings.inputMediaUrl : undefined;
+  const offered =
+    imageMode === "upscale"
+      ? upscaler
+        ? [upscaler]
+        : []
+      : imageMode === "edit" || (kind === "image" && sourceImage)
+        ? models.filter((model) => model.acceptsImage)
+        : models;
+  const selection = resolveRequestedModel(asked ?? savedModel, offered, modelRequests);
+  const frames =
+    kind === "video"
+      ? videoDefinitions.POST.requestSchema.shape.frameReferences.safeParse(
+          settings?.frameReferences,
+        ).data
       : undefined;
+  if (selection.status === "unavailable" || selection.status === "unknown") {
+    return (
+      <UnavailableModel
+        locale={locale}
+        kind={kind}
+        imageMode={imageMode}
+        selection={selection}
+        alternatives={offered.filter((model) => {
+          if (kind === "video" && frames?.length) {
+            const needs = videoFrameNeeds(frames);
+            const id = z.enum(VideoGenModelId).safeParse(model.id).data;
+            const capabilities = id && videoGenModelCapabilities(id);
+            return (
+              (!needs.image || model.acceptsImage) &&
+              (!needs.lastFrame || Boolean(capabilities && capabilities.acceptsEndFrame))
+            );
+          }
+          return imageMode === "edit" || Boolean(sourceImage) || !model.requiresImage;
+        })}
+      />
+    );
+  }
+  const transcriptionLanguage = sttLanguageSchema.safeParse(settings?.language).data;
+  const model =
+    selection.status === "ready"
+      ? selection.model
+      : ((kind === "transcribe" ? defaultSttModel(offered, transcriptionLanguage) : undefined) ??
+        (kind === "sound" ? findStudioModel(offered, DEFAULT_SOUND_EFFECT_MODEL) : undefined) ??
+        offered.find((candidate) => !candidate.requiresImage && !candidate.requiresConsent) ??
+        offered[0]);
   const props = { logger, locale, platform, user };
   const refresh = (): void => {
     refreshStudioHistory(logger, kind);
@@ -132,9 +254,7 @@ function GenerationForm({
       confirmStudioRunStarted({ requestId, user, logger, locale }),
   };
   const unavailable = (
-    <Div className="p-5">
-      {scopedTranslation.scopedT(locale).t("unavailable")}
-    </Div>
+    <Div className="p-5">{scopedTranslation.scopedT(locale).t("unavailable")}</Div>
   );
   if (imageMode === "upscale") {
     if (!upscaler) {
@@ -165,36 +285,26 @@ function GenerationForm({
   }
   if (!model) {
     return imageMode === "edit" ? (
-      <Div className="p-5">
-        {scopedTranslation.scopedT(locale).t("noEditModels")}
-      </Div>
+      <Div className="p-5">{scopedTranslation.scopedT(locale).t("noEditModels")}</Div>
     ) : (
       unavailable
     );
   }
-  const prompt =
-    typeof settings?.prompt === "string" ? settings.prompt : undefined;
-  /** Presets only count with a model this visitor can use. */
-  const canUse = (id: string | undefined): boolean =>
-    models.some((m) => m.id === id);
+  const prompt = typeof settings?.prompt === "string" ? settings.prompt : undefined;
+  const presetSettings = presetModel === undefined || presetModel === model.id ? settings : null;
   switch (kind) {
     case "image": {
       const id = z.enum(ImageGenModelId).parse(model.id);
-      const parsed = settings
+      const parsed = presetSettings
         ? imageDefinitions.POST.requestSchema.safeParse({
+            ...presetSettings,
             model: id,
-            ...settings,
           })
         : undefined;
-      const preset =
-        parsed?.success && canUse(parsed.data.model) ? parsed.data : undefined;
+      const preset = parsed?.success ? parsed.data : undefined;
       // Saved format, as far as this model supports it. The form always
       // sends a ratio ("auto" = none), so the server never adds one.
-      const fitted = fitImageDefaults(
-        defaults.image,
-        imageRouteSupport(id),
-        Boolean(sourceImage),
-      );
+      const fitted = fitImageDefaults(defaults.image, imageRouteSupport(id), Boolean(sourceImage));
       return (
         <EndpointsPage
           {...props}
@@ -232,14 +342,13 @@ function GenerationForm({
     }
     case "video": {
       const id = z.enum(VideoGenModelId).parse(model.id);
-      const parsed = settings
+      const parsed = presetSettings
         ? videoDefinitions.POST.requestSchema.safeParse({
+            ...presetSettings,
             model: id,
-            ...settings,
           })
         : undefined;
-      const preset =
-        parsed?.success && canUse(parsed.data.model) ? parsed.data : undefined;
+      const preset = parsed?.success ? parsed.data : undefined;
       const route = getVideoGenModelById(preset?.model ?? id);
       // Saved format, as far as this model supports it; "Run again" keeps
       // the run's own values.
@@ -262,14 +371,11 @@ function GenerationForm({
               initialState: {
                 model: id,
                 prompt,
+                frameReferences: frames,
                 ...preset,
-                aspectRatio:
-                  preset?.aspectRatio ?? fitted.aspectRatio ?? "auto",
+                aspectRatio: preset?.aspectRatio ?? fitted.aspectRatio ?? "auto",
                 resolution,
-                duration:
-                  preset?.duration ??
-                  fitted.duration ??
-                  route?.defaultDurationSeconds,
+                duration: preset?.duration ?? fitted.duration ?? route?.defaultDurationSeconds,
                 quotedCredits: undefined,
                 saveToStudio: true,
               },
@@ -283,18 +389,16 @@ function GenerationForm({
       const id = z.enum(MusicGenModelId).parse(model.id);
       const route = getMusicGenModelById(id);
       const duration =
-        Object.values(MusicDuration).find((v) =>
-          route?.supportedDurations?.includes(v),
-        ) ?? MusicDuration.SHORT;
-      const parsed = settings
+        Object.values(MusicDuration).find((v) => route?.supportedDurations?.includes(v)) ??
+        MusicDuration.SHORT;
+      const parsed = presetSettings
         ? musicDefinitions.POST.requestSchema.safeParse({
-            model: id,
             duration,
-            ...settings,
+            ...presetSettings,
+            model: id,
           })
         : undefined;
-      const preset =
-        parsed?.success && canUse(parsed.data.model) ? parsed.data : undefined;
+      const preset = parsed?.success ? parsed.data : undefined;
       return (
         <EndpointsPage
           {...props}
@@ -314,14 +418,13 @@ function GenerationForm({
     }
     case "sound": {
       const id = z.enum(SoundEffectModelId).parse(model.id);
-      const parsed = settings
+      const parsed = presetSettings
         ? soundDefinitions.POST.requestSchema.safeParse({
+            ...presetSettings,
             model: id,
-            ...settings,
           })
         : undefined;
-      const preset =
-        parsed?.success && canUse(parsed.data.model) ? parsed.data : undefined;
+      const preset = parsed?.success ? parsed.data : undefined;
       return (
         <EndpointsPage
           {...props}
@@ -346,8 +449,7 @@ function GenerationForm({
     }
     case "speech": {
       const id = z.enum(TtsModelId).parse(model.id);
-      const text =
-        typeof settings?.text === "string" ? settings.text : undefined;
+      const text = typeof settings?.text === "string" ? settings.text : undefined;
       const language = ttsLanguageSchema.safeParse(settings?.language).data;
       return (
         <EndpointsPage
@@ -365,15 +467,7 @@ function GenerationForm({
       );
     }
     case "transcribe": {
-      const language = sttLanguageSchema.safeParse(settings?.language).data;
-      const id = z
-        .enum(SttModelId)
-        .parse(
-          (requested && models.some((m) => m.id === requested)
-            ? model
-            : (defaultSttModel(models, language) ?? model)
-          ).id,
-        );
+      const id = z.enum(SttModelId).parse(model.id);
       return (
         <EndpointsPage
           {...props}
@@ -382,7 +476,7 @@ function GenerationForm({
           endpointOptions={{
             create: {
               formOptions: { persistForm: false },
-              initialState: { modelId: id, language, saveToStudio: true },
+              initialState: { modelId: id, language: transcriptionLanguage, saveToStudio: true },
               mutationOptions,
             },
           }}
@@ -397,6 +491,7 @@ export function CreatePageClient(data: CreatePageData): JSX.Element {
   const search = useSearchParams();
   const preset = search.get(CREATE_SETTINGS_PARAM) ?? "";
   const mode = search.get(IMAGE_MODE_PARAM) ?? "";
+  const model = search.get(CREATE_MODEL_PARAM[data.kind]);
   const needsGuestSession = data.user.isPublic && !data.user.leadId;
   return (
     <StudioShell locale={data.locale} kind={data.kind}>
@@ -408,7 +503,7 @@ export function CreatePageClient(data: CreatePageData): JSX.Element {
       ) : (
         <Div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-6">
           <Div className="min-w-0 rounded-2xl border bg-card shadow-sm">
-            <GenerationForm key={`${data.kind}:${mode}:${preset}`} {...data} />
+            <GenerationForm key={JSON.stringify([data.kind, mode, model, preset])} {...data} />
           </Div>
           <Div className="relative min-w-0 overflow-hidden rounded-2xl border bg-card lg:min-h-[32rem]">
             <Div className="studio-history-panel max-h-[min(40rem,75svh)] overflow-y-auto px-4 pb-6 sm:px-6 lg:absolute lg:inset-0 lg:max-h-none lg:overscroll-contain">
@@ -432,11 +527,7 @@ export function CreatePageClient(data: CreatePageData): JSX.Element {
         rows={data.commercialUse}
         className="mt-8 scroll-mt-24 sm:mt-10"
       />
-      <CreateAnswerSection
-        locale={data.locale}
-        kind={data.kind}
-        models={data.models}
-      />
+      <CreateAnswerSection locale={data.locale} kind={data.kind} models={data.models} />
     </StudioShell>
   );
 }

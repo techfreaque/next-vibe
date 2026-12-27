@@ -1,15 +1,12 @@
 import "server-only";
 
-import {
-  ChatModelId,
-  resolveChatModelSuccessor,
-} from "next-vibe/agent/ai-stream/models";
-import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { chatModelDefinitions } from "next-vibe/agent/ai-stream/models";
+import { type AgentEnvAvailability, getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getImageGenModelById,
   ImageGenModelId,
+  imageGenModelDefinitions,
   imageGenModelOptions,
-  resolveImageGenModelSuccessor,
 } from "next-vibe/agent/image-generation/models";
 import {
   DEFAULT_UPSCALE_FACTOR,
@@ -23,28 +20,34 @@ import { mediaRefusalQuote } from "next-vibe/agent/models/media-refusal";
 import {
   getModelPrice,
   isLegacyModel,
+  type ModelDefinition,
   type ModelOptionBase,
   modelProviders,
 } from "next-vibe/agent/models/models";
 import { requiresModelConsent } from "next-vibe/agent/models/uncensored-consent/constants";
-import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
+import type { ModelRequest } from "next-vibe/agent/models/requested-model";
 import {
-  baseSpeechLanguage,
-  elevenTtsLanguages,
-} from "next-vibe/agent/shared/speech-language";
+  musicGenModelDefinitions,
+  musicGenModelOptions,
+} from "next-vibe/agent/music-generation/models";
+import { isRouteProviderPaused } from "next-vibe/agent/route-availability";
+import { baseSpeechLanguage, elevenTtsLanguages } from "next-vibe/agent/shared/speech-language";
 import { ContentLevel, IntelligenceLevel } from "next-vibe/agent/skills/enum";
 import {
   availableSoundEffectModels,
   type SoundEffectModel,
+  soundEffectModels,
   soundEffectRatePerSecond,
 } from "next-vibe/agent/sound-effects/models";
-import { sttModelOptions } from "next-vibe/agent/speech-to-text/models";
+import { sttModelDefinitions, sttModelOptions } from "next-vibe/agent/speech-to-text/models";
 import { supportsTtsLanguage } from "next-vibe/agent/text-to-speech/language";
 import {
+  ttsModelDefinitions,
   type TtsModelOption,
   ttsModelOptions,
 } from "next-vibe/agent/text-to-speech/models";
 import {
+  videoGenModelDefinitions,
   videoGenModelOptions,
   videoGenModelRequiresImage,
 } from "next-vibe/agent/video-generation/models";
@@ -60,11 +63,7 @@ import {
 } from "@/v1/shared/media-models";
 
 import type { CreateKind } from "./create-kinds";
-import {
-  matchEnumValue,
-  type StudioModel,
-  type StudioVoice,
-} from "./studio-types";
+import { matchEnumValue, type StudioModel, type StudioVoice } from "./studio-types";
 
 type MediaOption = Pick<
   ModelOptionBase,
@@ -115,9 +114,7 @@ function candidateVoiceLanguages(): string[] {
     ...new Set([
       ...LanguagesArr.map((language) => baseSpeechLanguage(language)),
       ...ttsModelOptions.flatMap((option) =>
-        option.voiceMeta?.language
-          ? [baseSpeechLanguage(option.voiceMeta.language)]
-          : [],
+        option.voiceMeta?.language ? [baseSpeechLanguage(option.voiceMeta.language)] : [],
       ),
       ...elevenTtsLanguages,
     ]),
@@ -147,9 +144,7 @@ function voiceFacets(route: TtsModelOption): StudioVoice {
   const facets: StudioVoice = {
     gender: route.voiceMeta?.gender ?? null,
     nativeLanguage: native ? baseSpeechLanguage(native) : null,
-    languages: candidateVoiceLanguages().filter((language) =>
-      supportsTtsLanguage(route, language),
-    ),
+    languages: candidateVoiceLanguages().filter((language) => supportsTtsLanguage(route, language)),
     family,
   };
   voiceFacetsByRoute.set(route, facets);
@@ -173,14 +168,12 @@ function addedAtFor(id: string): string | null {
 export async function studioModelLists(
   user: JwtPayloadType,
   kinds: readonly CreateKind[],
+  snapshot?: AgentEnvAvailability,
 ): Promise<Map<CreateKind, StudioModel[]>> {
-  const availability = await getEnvAvailability();
+  const availability = snapshot ?? (await getEnvAvailability());
   const { optionsById, commercialUseById } = catalogOptions();
   const detailPaths = new Map<string, string>(
-    listMediaFacts(availability).map(({ modelId, slug }) => [
-      modelId,
-      `/models/${slug}`,
-    ]),
+    listMediaFacts(availability).map(({ modelId, slug }) => [modelId, `/models/${slug}`]),
   );
   const modelsByKind = new Map<CreateKind, Map<string, StudioModel>>(
     kinds.map((kind) => [kind, new Map()]),
@@ -190,8 +183,7 @@ export async function studioModelLists(
     if (entry.modality === "embedding") {
       continue;
     }
-    const kind =
-      entry.modality === "transcription" ? "transcribe" : entry.modality;
+    const kind = entry.modality === "transcription" ? "transcribe" : entry.modality;
     const models = modelsByKind.get(kind);
     if (models === undefined || models.has(entry.id)) {
       continue;
@@ -202,22 +194,14 @@ export async function studioModelLists(
     if (option && isLegacyModel(option)) {
       continue;
     }
-    const isTokenPriced =
-      kind === "image" && entry.pricing.credits_per_image === null;
-    const id = isTokenPriced
-      ? matchEnumValue(Object.values(ImageGenModelId), entry.id)
-      : undefined;
+    const isTokenPriced = kind === "image" && entry.pricing.credits_per_image === null;
+    const id = isTokenPriced ? matchEnumValue(Object.values(ImageGenModelId), entry.id) : undefined;
     const image = id && getImageGenModelById(id);
-    const rate =
-      Object.values(entry.pricing)[0] ?? (image ? getModelPrice(image) : 0);
+    const rate = Object.values(entry.pricing)[0] ?? (image ? getModelPrice(image) : 0);
     const speech =
-      kind === "speech"
-        ? resolveV1SpeechVoice(entry.id, undefined, user, availability)
-        : undefined;
+      kind === "speech" ? resolveV1SpeechVoice(entry.id, undefined, user, availability) : undefined;
     const stt =
-      kind === "transcribe"
-        ? resolveV1TranscriptionModel(entry.id, user, availability)
-        : undefined;
+      kind === "transcribe" ? resolveV1TranscriptionModel(entry.id, user, availability) : undefined;
     models.set(entry.id, {
       id: entry.id,
       name: entry.name,
@@ -231,8 +215,7 @@ export async function studioModelLists(
         (kind === "video" && videoGenModelRequiresImage(entry.id)),
       acceptsImage: entry.inputs.includes("image"),
       refusalQuote: option ? mediaRefusalQuote(option) : undefined,
-      providerRate:
-        speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
+      providerRate: speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
       providerApi: speech?.apiProvider ?? stt?.apiProvider ?? null,
       commercialUse: commercialUseById.get(entry.id),
       icon: option?.icon ?? "sparkles",
@@ -246,15 +229,15 @@ export async function studioModelLists(
   const sound = modelsByKind.get("sound");
   if (sound) {
     for (const model of availableSoundEffectModels(availability)) {
-      sound.set(model.id, soundStudioModel(model));
+      if (!isRouteProviderPaused(model, availability)) {
+        sound.set(model.id, soundStudioModel(model));
+      }
     }
   }
   return new Map(
     [...modelsByKind].map(([kind, models]) => [
       kind,
-      [...models.values()].toSorted(
-        (a, b) => a.rate - b.rate || a.name.localeCompare(b.name),
-      ),
+      [...models.values()].toSorted((a, b) => a.rate - b.rate || a.name.localeCompare(b.name)),
     ]),
   );
 }
@@ -283,8 +266,11 @@ function soundStudioModel(model: SoundEffectModel): StudioModel {
 }
 
 /** The image page's Upscale mode route, or null when its provider is not configured. */
-export async function studioUpscaler(): Promise<StudioModel | null> {
-  if (!isImageUpscaleAvailable(await getEnvAvailability())) {
+export function studioUpscaler(availability: AgentEnvAvailability): StudioModel | null {
+  if (
+    !isImageUpscaleAvailable(availability) ||
+    isRouteProviderPaused(IMAGE_UPSCALER, availability)
+  ) {
     return null;
   }
   return {
@@ -308,43 +294,60 @@ export async function studioUpscaler(): Promise<StudioModel | null> {
   };
 }
 
-export async function studioModels(
-  user: JwtPayloadType,
-  kind: CreateKind,
-): Promise<StudioModel[]> {
-  return (await studioModelLists(user, [kind])).get(kind) ?? [];
-}
+const imageDefinitionsById = new Map<string, ModelDefinition>([
+  ...Object.entries(chatModelDefinitions),
+  ...Object.entries(imageGenModelDefinitions),
+]);
 
-/**
- * Where a link or "Run again" preset naming a model this tool no longer offers
- * lands: the first successor in the image or chat successor map that the
- * visitor can use. Only image models have successor maps; other kinds fall
- * back to the tool's default model.
- */
-export function studioModelSuccessors(
+const studioDefinitions = {
+  image: Object.fromEntries(
+    Object.values(ImageGenModelId).map((id) => [id, imageDefinitionsById.get(id)]),
+  ),
+  video: videoGenModelDefinitions,
+  music: musicGenModelDefinitions,
+  speech: ttsModelDefinitions,
+  transcribe: sttModelDefinitions,
+};
+
+export function studioModelRequests(
   kind: CreateKind,
-  models: readonly StudioModel[],
-): Record<string, string> {
-  if (kind !== "image") {
-    return {};
+  availability: AgentEnvAvailability,
+): Record<string, ModelRequest> {
+  const entries: {
+    id: string;
+    name: string;
+    routes: readonly { apiProvider: string; providerModel?: string }[];
+  }[] =
+    kind === "sound"
+      ? Object.values(soundEffectModels).map((model) => ({
+          id: model.id,
+          name: model.name,
+          routes: [model],
+        }))
+      : Object.entries(studioDefinitions[kind]).flatMap(([id, model]) =>
+          model
+            ? [
+                {
+                  id,
+                  name: model.name,
+                  routes: model.providers,
+                },
+              ]
+            : [],
+        );
+  if (kind === "image") {
+    entries.push({ id: IMAGE_UPSCALER.id, name: IMAGE_UPSCALER.name, routes: [IMAGE_UPSCALER] });
   }
-  const offered = new Set(models.map((model) => model.id));
-  const successors: Record<string, string> = {};
-  for (const id of Object.values(ImageGenModelId)) {
-    if (offered.has(id)) {
-      continue;
-    }
-    const chatId = matchEnumValue(Object.values(ChatModelId), id);
-    const candidates = [
-      resolveImageGenModelSuccessor(id),
-      chatId ? resolveChatModelSuccessor(chatId) : undefined,
-    ];
-    const next = candidates.find(
-      (candidate) => candidate !== undefined && offered.has(candidate),
-    );
-    if (next) {
-      successors[id] = next;
-    }
-  }
-  return successors;
+  return Object.fromEntries(
+    entries.map(({ id, name, routes }) => {
+      const holds = routes.flatMap(({ apiProvider, providerModel }) => {
+        if (!providerModel) {
+          return [];
+        }
+        const held = isRouteProviderPaused({ apiProvider, providerModel }, availability);
+        return held ? [held.until] : [];
+      });
+      return [id, { name, ...(holds.length > 0 && { pausedUntil: Math.min(...holds) }) }];
+    }),
+  );
 }

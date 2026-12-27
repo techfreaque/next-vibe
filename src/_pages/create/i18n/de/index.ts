@@ -53,8 +53,10 @@ export const translations: typeof enTranslations = {
     "Das hier dauert länger als sonst. Es läuft weiter und liegt in deinem Studio-Verlauf, sobald es fertig ist. Du kannst schon das Nächste starten. Du zahlst nur, wenn es ankommt.",
   videoStillProcessing:
     "Dein Video wird noch verarbeitet. Den Status findest du im Studio-Verlauf.",
-  historyError:
-    "Dein Studioverlauf lässt sich gerade nicht öffnen. Versuch es erneut.",
+  historyError: "Dein Studioverlauf lässt sich gerade nicht öffnen. Versuch es erneut.",
+  requestedModelUnavailable: "{{model}} ist gerade nicht verfügbar.",
+  requestedModelUnknown: "„{{model}}“ ist uns nicht bekannt.",
+  chooseAvailableModel: "Wähle eine verfügbare Option aus der Liste.",
   unavailable: "Für dieses Format ist gerade kein Modell verfügbar.",
   file: "Audiodatei",
   language: "Sprache der Aufnahme",
@@ -65,8 +67,7 @@ export const translations: typeof enTranslations = {
     title: "Kommerzielle Nutzung je Modell",
     intro:
       "Die Lizenz des Modells entscheidet, was du mit dem Ergebnis machen darfst, etwa in einer Anzeige oder einem Kundenprojekt. Prüf den Status, bevor du veröffentlichst.",
-    showAll:
-      "Alle {{count}} Modelle nach Lizenz ({{allowed}} erlauben kommerzielle Nutzung)",
+    showAll: "Alle {{count}} Modelle nach Lizenz ({{allowed}} erlauben kommerzielle Nutzung)",
   },
   referenceAudio: "URL der Audiovorlage",
   durationSeconds: "Aufnahmelänge in Sekunden",
@@ -140,14 +141,12 @@ export const translations: typeof enTranslations = {
         "Videoclips aus Text oder Startbild, mit führenden Modellen und ohne Wasserzeichen von uns. Länge, Format und Auflösung wählst du. Bezahlt wird pro Clip.",
       description:
         "Erzeuge Videoclips aus Text oder Startbild mit voller Kontrolle über Länge, Seitenverhältnis und Auflösung.",
-      keywords:
-        "KI-Videogenerator, unzensierter KI-Videogenerator, Text zu Video, Bild zu Video",
+      keywords: "KI-Videogenerator, unzensierter KI-Videogenerator, Text zu Video, Bild zu Video",
     },
     music: {
       label: "Musik",
       tab: "Musik",
-      pitch:
-        "Ein kompletter Track aus einem Prompt: Stimmung, Genre, Instrumente, Länge.",
+      pitch: "Ein kompletter Track aus einem Prompt: Stimmung, Genre, Instrumente, Länge.",
       title: "Musik komponieren",
       metaTitle: "KI-Musikgenerator: {{appName}}",
       metaDescription:
@@ -165,14 +164,12 @@ export const translations: typeof enTranslations = {
       metaDescription:
         "Geräusch beschreiben, Clip in Sekunden bekommen: Foley, Atmo, Einschläge, UI-Klicks. ElevenLabs und offene Modelle direkt im Vergleich. Abrechnung pro Sekunde Audio.",
       description: "Geräusch beschreiben, Länge wählen, Clip herunterladen.",
-      keywords:
-        "KI-Soundeffekt-Generator, Text zu Soundeffekt, SFX-Generator, Foley",
+      keywords: "KI-Soundeffekt-Generator, Text zu Soundeffekt, SFX-Generator, Foley",
     },
     speech: {
       label: "Stimme",
       tab: "Stimme",
-      pitch:
-        "Dein Skript, vorgelesen von natürlichen Stimmen in vielen Sprachen.",
+      pitch: "Dein Skript, vorgelesen von natürlichen Stimmen in vielen Sprachen.",
       title: "Text vertonen",
       metaTitle: "KI-Sprachausgabe: {{appName}}",
       metaDescription:
@@ -183,14 +180,12 @@ export const translations: typeof enTranslations = {
     transcribe: {
       label: "Transkript",
       tab: "Text",
-      pitch:
-        "Aufnahme hochladen, sauberen Text zurückbekommen. Als Datei herunterladen.",
+      pitch: "Aufnahme hochladen, sauberen Text zurückbekommen. Als Datei herunterladen.",
       title: "Aufnahme transkribieren",
       metaTitle: "KI-Transkription online: Audio zu Text | {{appName}}",
       metaDescription:
         "Audio hochladen und Sprache in sauberen, herunterladbaren Text in vielen Sprachen transkribieren. Whisper und Deepgram online vergleichen, pro Ergebnis.",
-      description:
-        "Verwandle eine Aufnahme in ein Transkript zum Herunterladen.",
+      description: "Verwandle eine Aufnahme in ein Transkript zum Herunterladen.",
       keywords: "Sprache zu Text, KI-Transkription, Audio zu Text",
     },
   },
@@ -236,8 +231,7 @@ export const translations: typeof enTranslations = {
       heading: "Gibt es hier einen unzensierten KI-Videogenerator?",
       lead: "Ja. {{videoTiers}} Alle anderen Videomodelle laufen hinter den Filtern ihrer Labs und Anbieter. Video gibt es ab {{cheapestPrice}} pro Sekunde mit {{cheapestName}}, unzensiert ab {{uncensoredPrice}} mit {{uncensoredName}}, ohne Wasserzeichen von uns. Dasselbe Guthaben gilt für unzensierte Bilder und den unzensierten Chat: abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
       tableTitle: "Alle {{modelCount}} Live-Videomodelle im Vergleich",
-      guideLink:
-        "Alle KI-Videogeneratoren im Vergleich: Cliplänge, Ton und Frames",
+      guideLink: "Alle KI-Videogeneratoren im Vergleich: Cliplänge, Ton und Frames",
       faq: {
         uncensored: {
           q: "Gibt es einen unzensierten KI-Videogenerator auf {{appName}}?",

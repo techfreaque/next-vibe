@@ -51,11 +51,12 @@ export const translations: typeof enTranslations = {
   failed: "Generovanie zlyhalo",
   runContinues:
     "Toto trvá dlhšie než zvyčajne. Úloha beží ďalej a hotový výsledok nájdeš v histórii Studia. Ďalšiu môžeš spustiť už teraz. Platíš, len ak výsledok dorazí.",
-  videoStillProcessing:
-    "Tvoje video sa ešte spracúva. Jeho stav nájdeš v histórii Studia.",
+  videoStillProcessing: "Tvoje video sa ešte spracúva. Jeho stav nájdeš v histórii Studia.",
   historyError: "Históriu štúdia sa nepodarilo otvoriť. Skús to znova.",
-  unavailable:
-    "Pre tento druh tvorby momentálne nie je k dispozícii žiadny model.",
+  requestedModelUnavailable: "{{model}} momentálne nie je k dispozícii.",
+  requestedModelUnknown: "Názov „{{model}}“ nepoznáme.",
+  chooseAvailableModel: "Vyber si dostupnú možnosť zo zoznamu.",
+  unavailable: "Pre tento druh tvorby momentálne nie je k dispozícii žiadny model.",
   file: "Zvukový súbor",
   language: "Jazyk nahrávky",
   languageAuto: "Rozpoznať automaticky",
@@ -65,8 +66,7 @@ export const translations: typeof enTranslations = {
     title: "Komerčné použitie podľa modelu",
     intro:
       "Licencia modelu určuje, čo smiete s výsledkom robiť, napríklad v reklame alebo v projekte pre klienta. Pred zverejnením si overte stav.",
-    showAll:
-      "Všetky modely podľa licencie: {{count}} (komerčné použitie povoľuje {{allowed}})",
+    showAll: "Všetky modely podľa licencie: {{count}} (komerčné použitie povoľuje {{allowed}})",
   },
   referenceAudio: "URL referenčnej nahrávky",
   durationSeconds: "Dĺžka nahrávky v sekundách",
@@ -75,8 +75,7 @@ export const translations: typeof enTranslations = {
   size: "Veľkosť",
   quality: "Kvalita",
   reference: "URL referenčného obrázka",
-  startImageRequired:
-    "Tento model animuje obrázok. Pridaj úvodný obrázok, aby si mohol generovať.",
+  startImageRequired: "Tento model animuje obrázok. Pridaj úvodný obrázok, aby si mohol generovať.",
   lastFrame: "URL poslednej snímky",
   creating: "Generuje sa · {{seconds}} s",
   submitImage: "Vytvoriť obrázok",
@@ -147,8 +146,7 @@ export const translations: typeof enTranslations = {
     music: {
       label: "Hudba",
       tab: "Hudba",
-      pitch:
-        "Z opisu vznikne celá skladba. Urči náladu, žáner, nástroje aj dĺžku.",
+      pitch: "Z opisu vznikne celá skladba. Urči náladu, žáner, nástroje aj dĺžku.",
       title: "Vytvoriť hudbu",
       metaTitle: "Generátor hudby s AI | {{appName}}",
       metaDescription:
@@ -159,15 +157,13 @@ export const translations: typeof enTranslations = {
     sound: {
       label: "Zvuk",
       tab: "Zvuk",
-      pitch:
-        "Kroky, dážď, výbuchy, kliknutia v rozhraní. Opíš zvuk a dostaneš hotový klip.",
+      pitch: "Kroky, dážď, výbuchy, kliknutia v rozhraní. Opíš zvuk a dostaneš hotový klip.",
       title: "Vytvoriť zvukový efekt",
       metaTitle: "Generátor zvukových efektov AI | {{appName}}",
       metaDescription:
         "Opíš zvuk a klip máš za pár sekúnd: foley, atmosféry, nárazy, kliknutia v rozhraní. ElevenLabs a otvorené modely vedľa seba. Platíš za sekundu zvuku.",
       description: "Opíš zvuk, zvoľ dĺžku a stiahni klip.",
-      keywords:
-        "generátor zvukových efektov AI, zvukový efekt z textu, generátor SFX, foley",
+      keywords: "generátor zvukových efektov AI, zvukový efekt z textu, generátor SFX, foley",
     },
     speech: {
       label: "Hlas",
@@ -183,15 +179,13 @@ export const translations: typeof enTranslations = {
     transcribe: {
       label: "Prepis",
       tab: "Prepis",
-      pitch:
-        "Nahraj zvuk a získaj prehľadný prepis. Môžeš si ho stiahnuť ako súbor.",
+      pitch: "Nahraj zvuk a získaj prehľadný prepis. Môžeš si ho stiahnuť ako súbor.",
       title: "Prepísať nahrávku",
       metaTitle: "AI prepis audia na text online | {{appName}}",
       metaDescription:
         "Nahraj zvuk a prepíš reč na čistý text na stiahnutie v desiatkach jazykov. Porovnaj modely Whisper a Deepgram online a plať iba za hotový výsledok.",
       description: "Premeň nahrávku na prepis a stiahni si ho.",
-      keywords:
-        "prepis reči, automatický prepis pomocou AI, prevod zvuku na text",
+      keywords: "prepis reči, automatický prepis pomocou AI, prevod zvuku na text",
     },
   },
   answer: {
@@ -214,8 +208,7 @@ export const translations: typeof enTranslations = {
     image: {
       heading: "Generátor obrázkov AI bez cenzúry: modely, úrovne a ceny",
       lead: "{{appName}} má obrazové modely bez cenzúry ({{uncensoredCount}}) popri otvorených a bežných, spolu {{modelCount}} modelov, od {{uncensoredPrice}} za obrázok bez cenzúry. Bez rozmazania. Začni ako hosť s {{guestCredits}} kreditmi zadarmo mesačne, bez registrácie, alebo používaj tie isté modely cez obrázkové API /v1 s akýmkoľvek plánom od {{subPrice}} mesačne. Čet na tom istom zostatku ponúka abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
-      tableTitle:
-        "Porovnanie všetkých {{modelCount}} dostupných obrazových modelov",
+      tableTitle: "Porovnanie všetkých {{modelCount}} dostupných obrazových modelov",
       guideLink:
         "Kompletný sprievodca: generátor obrázkov AI bez cenzúry a výber modelu podľa úlohy",
       faq: {
@@ -237,8 +230,7 @@ export const translations: typeof enTranslations = {
       heading: "Je tu generátor videa AI bez cenzúry?",
       lead: "Áno. {{videoTiers}} Všetky ostatné video modely bežia za filtrami svojich vývojárov a poskytovateľov. Video stojí od {{cheapestPrice}} za sekundu s {{cheapestName}}, bez cenzúry od {{uncensoredPrice}} s {{uncensoredName}}, bez nášho vodoznaku. Z rovnakého zostatku idú aj obrázky bez cenzúry a chat bez cenzúry: abliterované modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
       tableTitle: "Porovnanie všetkých {{modelCount}} dostupných video modelov",
-      guideLink:
-        "Kompletné porovnanie generátorov videa AI: dĺžka klipu, zvuk a snímky",
+      guideLink: "Kompletné porovnanie generátorov videa AI: dĺžka klipu, zvuk a snímky",
       faq: {
         uncensored: {
           q: "Je na {{appName}} necenzurovaný generátor videa AI?",

@@ -6,11 +6,8 @@ import {
   ImageGenModelId,
   imageGenModelOptions,
 } from "next-vibe/agent/image-generation/models";
-import {
-  ApiProvider,
-  calculateCreditCost,
-  isLegacyModel,
-} from "next-vibe/agent/models/models";
+import { ApiProvider, calculateCreditCost, isLegacyModel } from "next-vibe/agent/models/models";
+import { resolveRequestedModel } from "next-vibe/agent/models/requested-model";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 import { musicGenModelOptions } from "next-vibe/agent/music-generation/models";
 import { availableSoundEffectModels } from "next-vibe/agent/sound-effects/models";
@@ -31,10 +28,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { listUserMediaModels } from "@/v1/shared/media-models";
 
-import {
-  CommercialUseOverview,
-  type CommercialUseRow,
-} from "./commercial-use-overview";
+import { CommercialUseOverview, type CommercialUseRow } from "./commercial-use-overview";
 import { CreateAnswerSection } from "./create-answer";
 import { CREATE_KINDS } from "./create-kinds";
 import { studioData, studioHubModels } from "./studio-data";
@@ -82,10 +76,7 @@ const availability: providers.AgentEnvAvailability = {
   unbottledForce: false,
 };
 
-const videosWithoutPublicDetail = [
-  VideoGenModelId.HAILUO_3,
-  VideoGenModelId.HAILUO_3_MAX,
-];
+const videosWithoutPublicDetail = [VideoGenModelId.HAILUO_3, VideoGenModelId.HAILUO_3_MAX];
 
 function modelLinks(html: string): string[] {
   return [...html.matchAll(/href="([^"]+\/models\/[^"]+)"/g)]
@@ -102,13 +93,8 @@ test("studio hub and each tool link once per model to canonical public details",
   };
   const eligible = listUserMediaModels(user, availability);
   const details = listMediaFacts(availability);
-  const availabilitySpy = spyOn(
-    providers,
-    "getEnvAvailability",
-  ).mockResolvedValue(availability);
-  const auth = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue(
-    user,
-  );
+  const availabilitySpy = spyOn(providers, "getEnvAvailability").mockResolvedValue(availability);
+  const auth = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue(user);
   const history = spyOn(MediaHistoryRepository, "list").mockResolvedValue(
     success({
       items: [],
@@ -126,13 +112,12 @@ test("studio hub and each tool link once per model to canonical public details",
         kind === "sound"
           ? availableSoundEffectModels(availability).map((model) => model.id)
           : eligible
-          .filter(
-            (entry) =>
-              entry.modality ===
-              (kind === "transcribe" ? "transcription" : kind) &&
-              !legacyMediaIds.has(entry.id),
-          )
-          .map((entry) => entry.id),
+              .filter(
+                (entry) =>
+                  entry.modality === (kind === "transcribe" ? "transcription" : kind) &&
+                  !legacyMediaIds.has(entry.id),
+              )
+              .map((entry) => entry.id),
       );
       const { models, commercialUse: rows } = await studioData(locale, kind);
       expect(models.length).toBeGreaterThan(0);
@@ -144,13 +129,12 @@ test("studio hub and each tool link once per model to canonical public details",
           content: ContentLevel.OPEN,
           requiresConsent: true,
         });
-        expect(models.find((m) => m.id === ImageGenModelId.SEEDREAM_5_5)?.requiresConsent).toBe(false);
+        expect(models.find((m) => m.id === ImageGenModelId.SEEDREAM_5_5)?.requiresConsent).toBe(
+          false,
+        );
       }
       expect(cheapest).toEqual(
-        models.find(
-          (model) =>
-            !model.requiresImage && !model.requiresConsent,
-        ) ?? models[0],
+        models.find((model) => !model.requiresImage && !model.requiresConsent) ?? models[0],
       );
 
       const modelPaths = models.flatMap(({ id, detailPath }) => {
@@ -166,9 +150,7 @@ test("studio hub and each tool link once per model to canonical public details",
         expect(href).toBe(facts ? `/${locale}/models/${facts.slug}` : null);
         return href ? [href] : [];
       });
-      const usage = renderToStaticMarkup(
-        createElement(CommercialUseOverview, { locale, rows }),
-      );
+      const usage = renderToStaticMarkup(createElement(CommercialUseOverview, { locale, rows }));
       expect(modelLinks(usage)).toEqual(rowLinks.toSorted());
       const answer = renderToStaticMarkup(
         createElement(CreateAnswerSection, { locale, kind, models }),
@@ -179,9 +161,7 @@ test("studio hub and each tool link once per model to canonical public details",
 
       if (kind === "video") {
         for (const id of videosWithoutPublicDetail) {
-          expect(
-            models.find((model) => model.id === id)?.detailPath,
-          ).toBeNull();
+          expect(models.find((model) => model.id === id)?.detailPath).toBeNull();
           expect(rows.find((row) => row.id === id)?.href).toBeNull();
           const name = videoGenModelDefinitions[id].name;
           expect(answer).toContain(`>${name}</span>`);
@@ -191,9 +171,7 @@ test("studio hub and each tool link once per model to canonical public details",
       allRows.push(...rows);
     }
 
-    expect(commercialUse).toEqual([
-      ...new Map(allRows.map((row) => [row.id, row])).values(),
-    ]);
+    expect(commercialUse).toEqual([...new Map(allRows.map((row) => [row.id, row])).values()]);
     const hubUsage = renderToStaticMarkup(
       createElement(CommercialUseOverview, {
         locale,
@@ -214,7 +192,7 @@ test("studio hub and each tool link once per model to canonical public details",
   }
 });
 
-test("no studio tool offers a legacy model; legacy image ids open their successor", async () => {
+test("legacy Studio models retain their catalog names without opening a successor", async () => {
   const locale = "en-US";
   const user: JWTPublicPayloadType = {
     isPublic: true,
@@ -224,17 +202,10 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
   // The registries do carry legacy media models that the API still serves
   expect(legacyMediaIds.has(ImageGenModelId.FLUX_2_MAX)).toBe(true);
   expect(
-    listUserMediaModels(user, availability).some((entry) =>
-      legacyMediaIds.has(entry.id),
-    ),
+    listUserMediaModels(user, availability).some((entry) => legacyMediaIds.has(entry.id)),
   ).toBe(true);
-  const availabilitySpy = spyOn(
-    providers,
-    "getEnvAvailability",
-  ).mockResolvedValue(availability);
-  const auth = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue(
-    user,
-  );
+  const availabilitySpy = spyOn(providers, "getEnvAvailability").mockResolvedValue(availability);
+  const auth = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue(user);
   const history = spyOn(MediaHistoryRepository, "list").mockResolvedValue(
     success({
       items: [],
@@ -245,20 +216,10 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
   try {
     const { summaries, commercialUse } = await studioHubModels(user, locale);
     for (const { kind, cheapest } of summaries) {
-      const { models, commercialUse: rows, successors } = await studioData(
-        locale,
-        kind,
-      );
-      expect(models.filter((model) => legacyMediaIds.has(model.id))).toEqual(
-        [],
-      );
+      const { models, commercialUse: rows, modelRequests } = await studioData(locale, kind);
+      expect(models.filter((model) => legacyMediaIds.has(model.id))).toEqual([]);
       expect(rows.filter((row) => legacyMediaIds.has(row.id))).toEqual([]);
       expect(cheapest && legacyMediaIds.has(cheapest.id)).toBeFalsy();
-      const offered = new Set(models.map((model) => model.id));
-      for (const [from, to] of Object.entries(successors)) {
-        expect(offered.has(from)).toBe(false);
-        expect(offered.has(to)).toBe(true);
-      }
       if (kind === "speech") {
         // Every voice carries facets; a native German speaker is findable
         expect(models.every((model) => model.voice !== undefined)).toBe(true);
@@ -268,24 +229,18 @@ test("no studio tool offers a legacy model; legacy image ids open their successo
             expect(model.voice?.languages).toContain(native);
           }
         }
-        const german = models.filter(
-          (model) => model.voice?.nativeLanguage === "de",
-        );
-        expect(german.map((model) => model.voice?.family)).toContain(
-          "Microsoft MAI-Voice",
-        );
+        const german = models.filter((model) => model.voice?.nativeLanguage === "de");
+        expect(german.map((model) => model.voice?.family)).toContain("Microsoft MAI-Voice");
       } else {
         expect(models.some((model) => model.voice !== undefined)).toBe(false);
       }
       if (kind === "image") {
-        expect(successors[ImageGenModelId.GPT_5_IMAGE_MINI]).toBe(
-          ImageGenModelId.GPT_IMAGE_2_6_FLARE,
-        );
+        expect(
+          resolveRequestedModel(ImageGenModelId.GPT_5_IMAGE_MINI, models, modelRequests),
+        ).toMatchObject({ status: "unavailable", id: ImageGenModelId.GPT_5_IMAGE_MINI });
       }
     }
-    expect(commercialUse.filter((row) => legacyMediaIds.has(row.id))).toEqual(
-      [],
-    );
+    expect(commercialUse.filter((row) => legacyMediaIds.has(row.id))).toEqual([]);
   } finally {
     history.mockRestore();
     auth.mockRestore();
@@ -307,7 +262,54 @@ test("the Studio catalog quotes the available FLUX route without AI/ML API", () 
     if (!route) {
       expect.unreachable("FLUX must have a ModelsLab route");
     }
-    expect(models.find((entry) => entry.id === id)?.pricing.credits_per_image)
-      .toBe(calculateCreditCost(route, 0, 0));
+    expect(models.find((entry) => entry.id === id)?.pricing.credits_per_image).toBe(
+      calculateCreditCost(route, 0, 0),
+    );
   }
+});
+
+test("Studio retains a held model until the same route is available again", async () => {
+  const user: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId: "00000000-0000-4000-8000-000000000000",
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  const id = ImageGenModelId.CHROMA;
+  const route = getImageGenRoutes(id)[0];
+  if (!route?.providerModel) {
+    expect.unreachable("Chroma must have a provider route");
+  }
+  const until = Date.now() + 60_000;
+  const paused = {
+    ...availability,
+    heldRoutes: [
+      {
+        apiProvider: route.apiProvider,
+        providerModel: route.providerModel,
+        until,
+        code: "provider_unavailable",
+      },
+    ],
+  };
+  const { studioModelLists, studioModelRequests } = await import("./studio-models");
+  const blocked = (await studioModelLists(user, ["image"], paused)).get("image") ?? [];
+  const catalog = studioModelRequests("image", paused);
+  expect(blocked.length).toBeGreaterThan(0);
+  expect(resolveRequestedModel(id, blocked, catalog)).toEqual({
+    status: "unavailable",
+    id,
+    request: { name: route.name, pausedUntil: until },
+  });
+  expect(resolveRequestedModel("constructor", blocked, catalog)).toEqual({
+    status: "unknown",
+    id: "constructor",
+  });
+  expect(resolveRequestedModel(undefined, blocked, catalog)).toEqual({ status: "automatic" });
+  const reopened = (await studioModelLists(user, ["image"], availability)).get("image") ?? [];
+  expect(
+    resolveRequestedModel(id, reopened, studioModelRequests("image", availability)),
+  ).toMatchObject({
+    status: "ready",
+    model: { id },
+  });
 });

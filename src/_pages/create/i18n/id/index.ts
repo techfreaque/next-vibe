@@ -51,9 +51,11 @@ export const translations: typeof enTranslations = {
   failed: "Generasi gagal",
   runContinues:
     "Yang ini lebih lama dari biasanya. Prosesnya tetap berjalan dan hasilnya muncul di riwayat Studio begitu selesai. Kamu sudah bisa mulai yang berikutnya. Kamu hanya bayar kalau hasilnya sampai.",
-  videoStillProcessing:
-    "Videomu masih diproses. Pantau statusnya di riwayat Studio.",
+  videoStillProcessing: "Videomu masih diproses. Pantau statusnya di riwayat Studio.",
   historyError: "Riwayat Studio tidak bisa dibuka. Silakan coba lagi.",
+  requestedModelUnavailable: "{{model}} sedang tidak tersedia.",
+  requestedModelUnknown: "Kami tidak mengenali “{{model}}”.",
+  chooseAvailableModel: "Pilih opsi yang tersedia dari daftar.",
   unavailable: "Saat ini belum ada model yang tersedia untuk generator ini.",
   file: "File audio",
   language: "Bahasa rekaman",
@@ -64,8 +66,7 @@ export const translations: typeof enTranslations = {
     title: "Penggunaan komersial per model",
     intro:
       "Lisensi tiap model menentukan apa yang boleh Anda lakukan dengan hasilnya, misalnya untuk iklan atau proyek klien. Cek statusnya sebelum Anda publikasikan.",
-    showAll:
-      "Semua {{count}} model menurut lisensi ({{allowed}} boleh dipakai komersial)",
+    showAll: "Semua {{count}} model menurut lisensi ({{allowed}} boleh dipakai komersial)",
   },
   referenceAudio: "URL audio referensi",
   durationSeconds: "Durasi rekaman dalam detik",
@@ -74,8 +75,7 @@ export const translations: typeof enTranslations = {
   size: "Ukuran",
   quality: "Kualitas",
   reference: "URL gambar referensi",
-  startImageRequired:
-    "Model ini menganimasikan gambar. Tambahkan gambar awal untuk mulai.",
+  startImageRequired: "Model ini menganimasikan gambar. Tambahkan gambar awal untuk mulai.",
   lastFrame: "URL frame terakhir",
   creating: "Membuat · {{seconds}} dtk",
   submitImage: "Buat gambar",
@@ -131,8 +131,7 @@ export const translations: typeof enTranslations = {
     video: {
       label: "Video",
       tab: "Video",
-      pitch:
-        "Dari teks atau frame pertama jadi klip. Atur durasi, rasio, dan resolusi.",
+      pitch: "Dari teks atau frame pertama jadi klip. Atur durasi, rasio, dan resolusi.",
       title: "Buat video",
       metaTitle: "Generator video AI: model aktif | {{appName}}",
       metaDescription:
@@ -156,15 +155,13 @@ export const translations: typeof enTranslations = {
     sound: {
       label: "Efek suara",
       tab: "Efek",
-      pitch:
-        "Langkah kaki, hujan, ledakan, klik UI. Jelaskan suaranya, klipnya langsung jadi.",
+      pitch: "Langkah kaki, hujan, ledakan, klik UI. Jelaskan suaranya, klipnya langsung jadi.",
       title: "Buat efek suara",
       metaTitle: "Generator efek suara AI | {{appName}}",
       metaDescription:
         "Jelaskan suara yang Anda mau dan dapatkan klipnya dalam hitungan detik: foley, suasana, benturan, klik UI. ElevenLabs dan model terbuka berdampingan. Bayar per detik audio.",
       description: "Jelaskan suaranya, pilih durasi, unduh klipnya.",
-      keywords:
-        "generator efek suara AI, teks ke efek suara, generator SFX, foley",
+      keywords: "generator efek suara AI, teks ke efek suara, generator SFX, foley",
     },
     speech: {
       label: "Suara",
@@ -210,8 +207,7 @@ export const translations: typeof enTranslations = {
       heading: "Generator gambar AI tanpa sensor: model, tingkat, dan harga",
       lead: "{{appName}} menjalankan {{uncensoredCount}} model gambar AI tanpa sensor di samping model terbuka dan mainstream, total {{modelCount}}, mulai {{uncensoredPrice}} per gambar tanpa sensor. Tanpa blur. Mulai dengan {{guestCredits}} kredit tamu gratis per bulan tanpa daftar, atau panggil model yang sama lewat API gambar /v1 dengan paket apa pun mulai {{subPrice}} per bulan. Chat dengan saldo yang sama menjalankan model abliterated dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet mainstream.",
       tableTitle: "Perbandingan semua {{modelCount}} model gambar aktif",
-      guideLink:
-        "Panduan lengkap generator gambar AI tanpa sensor dan pilihan per tugas",
+      guideLink: "Panduan lengkap generator gambar AI tanpa sensor dan pilihan per tugas",
       faq: {
         uncensored: {
           q: "Model gambar mana yang benar-benar tanpa sensor?",
@@ -231,8 +227,7 @@ export const translations: typeof enTranslations = {
       heading: "Ada generator video AI tanpa sensor di sini?",
       lead: "Ya. {{videoTiers}} Semua model video lain berjalan di balik filter lab dan penyedianya. Video mulai {{cheapestPrice}} per detik dengan {{cheapestName}}, dan tanpa sensor mulai {{uncensoredPrice}} dengan {{uncensoredName}}, tanpa watermark dari kami. Saldo yang sama berlaku untuk gambar tanpa sensor dan chat tanpa sensor: model abliterated dan UncensoredLM, yang dilatih dengan buku dan dokumen yang dilarang di internet arus utama.",
       tableTitle: "Perbandingan semua {{modelCount}} model video aktif",
-      guideLink:
-        "Perbandingan lengkap generator video AI: durasi klip, audio, dan frame",
+      guideLink: "Perbandingan lengkap generator video AI: durasi klip, audio, dan frame",
       faq: {
         uncensored: {
           q: "Ada generator video AI tanpa sensor di {{appName}}?",

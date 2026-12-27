@@ -33,14 +33,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export type StudioHubData = Omit<
   StudioPageData,
-  "models" | "upscaler" | "defaults"
+  "models" | "upscaler" | "defaults" | "modelRequests"
 > & {
   summaries: StudioKindSummary[];
 };
 
-export async function tanstackLoader({
-  params,
-}: Props): Promise<StudioHubData> {
+export async function tanstackLoader({ params }: Props): Promise<StudioHubData> {
   const { locale } = await params;
   const data = await studioData(locale);
   const { summaries, commercialUse } = await studioHubModels(data.user, locale);
@@ -51,7 +49,6 @@ export async function tanstackLoader({
     history: data.history,
     summaries,
     commercialUse,
-    successors: data.successors,
   };
 }
 
