@@ -653,7 +653,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "Czym różnią się modele abliterowane od modeli bez cenzury?",
-        a: "Modele abliterowane to modele mainstream lub open z kierunkiem odmowy wyciętym z wag: ta sama wiedza, ten sam światopogląd, zero odmów. Fine-tuny jak Dolphin osiągają to douczaniem. {{ownModel}} to jeszcze coś innego: trenowany na książkach i dokumentach usuniętych z mainstreamowego internetu, z własnymi poglądami.",
+        a: "Abliteracja zmienia wagi modelu, aby rzadziej odmawiał odpowiedzi. Sam model lub jego dostawca nadal może odrzucić prośbę. Modele takie jak Dolphin przechodzą dodatkowy trening, by ograniczyć liczbę odmów. {{ownModel}} był trenowany na książkach i dokumentach usuniętych z głównego nurtu internetu i prezentuje własne poglądy.",
       },
       veniceVs: {
         q: "Czy Venice AI jest naprawdę bez cenzury?",

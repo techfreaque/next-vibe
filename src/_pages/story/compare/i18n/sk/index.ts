@@ -655,7 +655,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "Aký je rozdiel medzi abliterovanými modelmi a modelmi bez cenzúry?",
-        a: "Abliterované modely vychádzajú z bežných alebo otvorených modelov, ktorým z váh odstránili smer spájaný s odmietaním. Znalosti aj pohľad na svet zostávajú, odmietanie sa odstraňuje. Modely ako Dolphin sa na tento účel dodatočne trénujú. Model {{ownModel}} trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu a má vlastné názory.",
+        a: "Abliterácia upravuje váhy modelu, aby žiadosti odmietal menej často. Model alebo jeho poskytovateľ môže žiadosť stále odmietnuť. Modely ako Dolphin sa ďalej trénujú, aby odpoveď odmietali menej často. Model {{ownModel}} trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu a prezentuje vlastné názory.",
       },
       veniceVs: {
         q: "Je Venice AI naozaj bez cenzúry?",

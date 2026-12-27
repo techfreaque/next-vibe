@@ -652,7 +652,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "Apa beda model abliterated dan model tanpa sensor?",
-        a: "Model abliterated adalah model mainstream atau open yang arah penolakannya dipotong dari bobot model: pengetahuan sama, pandangan dunia sama, tanpa penolakan. Fine-tune seperti Dolphin mencapainya lewat pelatihan ulang. {{ownModel}} berbeda lagi: dilatih dengan buku dan dokumen yang dilarang di internet mainstream, dengan pendapatnya sendiri.",
+        a: "Abliterasi mengubah bobot model agar model lebih jarang menolak permintaan. Model atau penyedianya tetap bisa menolak permintaan. Model seperti Dolphin menjalani pelatihan tambahan untuk mengurangi penolakan. {{ownModel}} dilatih dengan buku dan dokumen yang dilarang di internet arus utama dan punya sudut pandang sendiri.",
       },
       veniceVs: {
         q: "Apakah Venice AI benar-benar tanpa sensor?",

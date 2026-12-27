@@ -657,7 +657,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "Cos’è l’abliterazione in un modello senza censura?",
-        a: "L’abliterazione rimuove dai pesi del modello la direzione associata ai rifiuti. Altri modelli, come Dolphin, li riducono con un addestramento aggiuntivo. {{ownModel}} è stato addestrato su libri e documenti banditi dai principali siti del web ed esprime posizioni proprie.",
+        a: "L’abliterazione modifica i pesi di un modello per ridurre la frequenza dei rifiuti. Il modello o il fornitore può comunque rifiutare una richiesta. In modelli come Dolphin si cerca di ridurre i rifiuti con un addestramento aggiuntivo. {{ownModel}} è stato addestrato su libri e documenti banditi dai principali siti del web ed esprime posizioni proprie.",
       },
       veniceVs: {
         q: "Venice.ai è davvero senza censura?",

@@ -646,7 +646,7 @@ export const translations = {
       },
       difference: {
         q: "What is the difference between abliterated and uncensored models?",
-        a: "Abliterated models are mainstream or open models with the refusal direction cut out of the weights: same knowledge, same worldview, no refusals. Fine-tunes like Dolphin get there by retraining. {{ownModel}} is different again: trained on books and documents banned from the mainstream internet, with its own takes.",
+        a: "Abliteration changes a model’s weights to make it less likely to refuse. The model or its provider can still decline a request. Fine-tunes such as Dolphin use additional training to reduce refusals. {{ownModel}} was trained on books and documents banned from the mainstream internet and has its own takes.",
       },
       veniceVs: {
         q: "Is Venice AI really uncensored?",

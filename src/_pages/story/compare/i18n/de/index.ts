@@ -653,7 +653,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "Was ist der Unterschied zwischen abliterierten und unzensierten Modellen?",
-        a: "Abliterierte Modelle sind Mainstream- oder offene Modelle, denen die Verweigerungsrichtung aus den Gewichten geschnitten wurde: gleiches Wissen, gleiches Weltbild, keine Verweigerungen. Fine-Tunes wie Dolphin kommen per Neutraining dorthin. {{ownModel}} ist noch einmal anders: trainiert auf Büchern und Dokumenten, die aus dem Mainstream-Internet verbannt wurden, mit eigenen Ansichten.",
+        a: "Bei der Abliteration werden die Gewichte eines Modells so verändert, dass es seltener Anfragen ablehnt. Das Modell oder sein Anbieter kann eine Anfrage weiterhin ablehnen. Bei Fine-Tunes wie Dolphin soll zusätzliches Training die Zahl der Ablehnungen senken. {{ownModel}} wurde mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt eigene Ansichten.",
       },
       veniceVs: {
         q: "Ist Venice AI wirklich unzensiert?",

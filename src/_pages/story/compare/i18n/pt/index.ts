@@ -652,7 +652,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "Qual a diferença entre modelos abliterados e sem censura?",
-        a: "Modelos abliterados são modelos mainstream ou abertos com a direção de recusa cortada dos pesos: mesmo conhecimento, mesma visão de mundo, sem recusas. Fine-tunes como o Dolphin chegam lá retreinando. {{ownModel}} é outra coisa: treinado com livros e documentos banidos da internet mainstream, com opiniões próprias.",
+        a: "A abliteração altera os pesos de um modelo para que ele recuse pedidos com menos frequência. O modelo ou seu provedor ainda pode recusar um pedido. Modelos como Dolphin passam por treinamento adicional para reduzir as recusas. {{ownModel}} foi treinado com livros e documentos banidos da internet convencional e apresenta pontos de vista próprios.",
       },
       veniceVs: {
         q: "O Venice AI é mesmo sem censura?",

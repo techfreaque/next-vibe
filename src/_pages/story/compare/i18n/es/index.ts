@@ -657,7 +657,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "¿Qué es la ablación en un modelo sin censura?",
-        a: "La ablación elimina de los pesos del modelo la dirección asociada a los rechazos. Otros modelos, como Dolphin, buscan reducirlos con un entrenamiento adicional. {{ownModel}} se entrenó con libros y documentos vetados en los grandes sitios de internet y expresa posturas propias.",
+        a: "La abliteración modifica los pesos de un modelo para que rechace menos solicitudes. El modelo o su proveedor pueden seguir rechazando una solicitud. Modelos como Dolphin se afinan con entrenamiento adicional para reducir los rechazos. {{ownModel}} se entrenó con libros y documentos vetados en los grandes sitios de internet y expresa posturas propias.",
       },
       veniceVs: {
         q: "¿Venice.ai es realmente una IA sin censura?",

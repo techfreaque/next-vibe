@@ -656,7 +656,7 @@ export const translations: typeof enTranslations = {
       },
       difference: {
         q: "Quelle différence entre modèles ablitérés et modèles non censurés ?",
-        a: "Les modèles ablitérés sont des modèles grand public ou open source dont on a coupé la direction de refus dans les poids : mêmes connaissances, même vision du monde, plus de refus. Les fine-tunes comme Dolphin y arrivent par réentraînement. {{ownModel}} est encore autre chose : entraîné sur des livres et des documents bannis de l'internet grand public, avec ses propres positions.",
+        a: "L’ablitération modifie les poids d’un modèle pour qu’il refuse moins souvent de répondre. Le modèle ou son fournisseur peut toujours refuser une demande. Des modèles comme Dolphin suivent un entraînement supplémentaire pour réduire les refus. {{ownModel}} a été entraîné sur des livres et des documents bannis de l’internet grand public et défend ses propres positions.",
       },
       veniceVs: {
         q: "Venice AI est-elle vraiment sans censure ?",
