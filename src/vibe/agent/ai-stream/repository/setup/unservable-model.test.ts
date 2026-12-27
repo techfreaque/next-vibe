@@ -9,6 +9,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import * as accountAccess from "next-vibe/identity/auth/account-access";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -30,6 +31,7 @@ import {
 } from "../../../models/widget/model-lookup";
 import { isRouteProviderPaused } from "../../../route-availability";
 import { ModelSelectionType } from "../../../skills/enum";
+import { buildFavoriteConfig } from "../../../skills/favorites/repository";
 import {
   ChatModelId,
   chatModelDefinitions,
@@ -45,6 +47,7 @@ import {
 } from "../../providers/route-stall-breaker";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
+import { resolveModelSkill } from "../core/modality-resolver";
 import { modelDownMessage } from "../core/route-refusal-failover";
 import { runModelCreditPhase } from "./model-credit-phase";
 
@@ -375,5 +378,54 @@ it("reports a held model as a temporary supplier failure before admitting a turn
   } finally {
     providerKey.mockRestore();
     clearRouteStalls();
+  }
+});
+
+it("resolves a preloaded setup through its skill variant and refuses its retired override", async () => {
+  const favoriteConfig = buildFavoriteConfig({
+    id: "hermes-hacker-test",
+    skillId: "hermes",
+    variantId: "hacker",
+  });
+  const source = {
+    model: undefined,
+    skill: undefined,
+    favoriteId: undefined,
+    user: customer,
+    locale: defaultLocale,
+    logger,
+    t: aiStreamT,
+  };
+  const access = spyOn(
+    accountAccess,
+    "isAgentAccessSuspended",
+  ).mockResolvedValue(false);
+  try {
+    expect(
+      await resolveModelSkill({ ...source, favoriteConfig }),
+    ).toMatchObject({
+      success: true,
+      data: { model: ChatModelId.GLM_5_3_UNCENSORED },
+    });
+    const retired = ChatModelId.GLM_5_TURBO;
+    expect(
+      await resolveModelSkill({
+        ...source,
+        favoriteConfig: {
+          ...favoriteConfig,
+          modelSelection: {
+            selectionType: ModelSelectionType.MANUAL,
+            manualModelId: retired,
+          },
+        },
+      }),
+    ).toMatchObject({
+      success: false,
+      message: aiStreamT("errors.modelRetired", {
+        model: chatModelDefinitions[retired].name,
+      }),
+    });
+  } finally {
+    access.mockRestore();
   }
 });

@@ -397,7 +397,7 @@ export async function resolveModelSkill(params: {
     }
     if (favoriteConfig) {
       const skillVariant = await resolveSkillVariant(
-        undefined,
+        favoriteConfig.skillId,
         // Prefer the favorite's own variantId column; fall back to a variant
         // merged into its skillId. A bare (config-loaded) skillId carries no
         // variant, so parsing alone picked the skill's DEFAULT variant.

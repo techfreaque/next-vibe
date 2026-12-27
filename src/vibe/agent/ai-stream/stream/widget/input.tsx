@@ -1342,6 +1342,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
                   variant="default"
                   disabled={
                     !canPost ||
+                    retiredModel !== null ||
                     ((!input.trim() || !canSendDraft) &&
                       !voice.isRecording &&
                       !voice.isProcessing)
