@@ -6,7 +6,10 @@
  * pack), then resends refunds the provider refused for lack of merchant
  * balance (payment marker `awaiting_balance`); a confirmed refund revokes
  * its credits and, once the whole case is refunded, the notice goes out.
- * Last, notices the mailer deferred on an earlier run are sent.
+ * Then notices the mailer deferred on an earlier run are sent, and cases the
+ * card issuer finished are closed. Last, every customer whose notice bounced,
+ * was abandoned or never went out is reported as an error until an admin
+ * settles it with `payment-refund-notice-settle`; nothing is sent for it here.
  */
 
 import "server-only";
@@ -21,6 +24,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { listCasesAwaitingBalance, resumeCaseAwaitingBalance } from "../engine";
+import { listNoticeProblems } from "../notice/problems";
 import {
   type ProtectiveRefundProvider,
   protectiveRefundProvider,
@@ -29,6 +33,7 @@ import {
   maybeSendCompletedProtectiveRefund,
   sendDeferredProtectiveRefundNotices,
 } from "../send-mail";
+import { completeFinishedCases } from "../settlement";
 import { checkUnusedPackCandidates } from "../unused-pack-check";
 import type {
   ProtectiveRefundResumeRequestOutput,
@@ -83,6 +88,14 @@ export class ProtectiveRefundResumeRepository {
         data.limit,
         logger,
       );
+      await completeFinishedCases();
+      const problems = await listNoticeProblems();
+      if (problems.length > 0) {
+        logger.error("Protective refund customers without a working notice", {
+          count: problems.length,
+          cases: problems.map(({ caseId, reason }) => `${caseId} ${reason}`),
+        });
+      }
       return success(counts);
     } catch (error) {
       logger.error("Protective refund resume failed", parseError(error));

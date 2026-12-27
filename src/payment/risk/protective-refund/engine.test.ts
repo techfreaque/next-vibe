@@ -51,6 +51,7 @@ beforeAll(async () => {
       amount numeric(10,2), currency text, status text, provider text, mode text, metadata jsonb,
       failure_code text, failure_message text, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now()
     );
+    CREATE TABLE payment_disputes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), transaction_id uuid, status text);
     CREATE TABLE payment_card_identities (
       payment_transaction_id uuid REFERENCES payment_transactions(id), identity_key text, observed_at timestamptz DEFAULT now(),
       PRIMARY KEY (payment_transaction_id, identity_key)

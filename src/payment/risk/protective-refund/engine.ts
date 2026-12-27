@@ -56,6 +56,7 @@ import {
   protectiveRefundProvider,
   type RefundInspection,
 } from "./providers";
+import { completeFinishedCases } from "./settlement";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Payment = typeof paymentTransactions.$inferSelect;
@@ -1083,31 +1084,13 @@ async function executeCase(
       sourceId: owner.caseId,
     });
   }
-  const [outstanding] = await db
-    .select({ id: protectiveRefundMemberships.id })
-    .from(protectiveRefundMemberships)
-    .where(
-      and(
-        eq(protectiveRefundMemberships.caseId, owner.caseId),
-        ne(protectiveRefundMemberships.status, "canceled"),
-      ),
-    )
+  await completeFinishedCases(owner.caseId);
+  const [current] = await db
+    .select({ completedAt: protectiveRefundCases.completedAt })
+    .from(protectiveRefundCases)
+    .where(eq(protectiveRefundCases.id, owner.caseId))
     .limit(1);
-  const complete =
-    payments.length > 0 &&
-    payments.every(({ status }) => status === "refunded") &&
-    !outstanding;
-  if (complete) {
-    await db
-      .update(protectiveRefundCases)
-      .set({ completedAt: new Date() })
-      .where(
-        and(
-          eq(protectiveRefundCases.id, owner.caseId),
-          isNull(protectiveRefundCases.completedAt),
-        ),
-      );
-  }
+  const complete = !!current?.completedAt;
   return {
     ...owner,
     complete,
