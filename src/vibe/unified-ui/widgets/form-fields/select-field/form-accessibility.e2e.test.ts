@@ -9,7 +9,6 @@ import { describe, expect } from "vitest";
 
 import { scopedTranslation as reportsTranslation } from "@/chart-of-accounts/i18n";
 import {
-  authAtlas,
   prepareAtlasCompany,
 } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import leadCreateDefinition from "@/leads/create/definition";
@@ -71,14 +70,15 @@ describe("Accessible administration form fields", () => {
   );
 
   e2e.it(
-    "focuses the company picker when tax-rate creation is blocked",
+    "focuses the first editable field when a company tax-rate form is blocked",
     async (fixtures) => {
-      await authAtlas(fixtures, await resolveTestAdminUser());
+      const { companyId } = await prepareAtlasCompany(fixtures, "Accessible Tax Form");
       const { page } = fixtures;
       const { t } = taxTranslation.scopedT(E2E_LOCALE);
-      const company = page.locator('button[name="companyId"]');
+      const name = page.getByRole("textbox", { name: t("rate.create.name.label"), exact: true });
       await fixtures.open(taxRateCreateDefinition.POST, {
-        ready: () => company.waitFor(),
+        query: { "arg.companyId": companyId },
+        ready: () => name.waitFor(),
       });
       await page
         .getByRole("button", {
@@ -86,10 +86,10 @@ describe("Accessible administration form fields", () => {
           exact: true,
         })
         .click();
-      await company.and(page.locator('[aria-invalid="true"]')).waitFor();
+      await name.and(page.locator('[aria-invalid="true"]')).waitFor();
       await page.waitForFunction(
         (id) => document.activeElement?.id === id,
-        await labelTarget(company),
+        await labelTarget(name),
       );
     },
   );
@@ -127,16 +127,25 @@ describe("Accessible administration form fields", () => {
         name: reportT("receivablesAging.asOfDate.label"),
         exact: true,
       });
-      const reportSwitcher = page.getByRole("combobox", {
+      const reportSwitcher = page.getByRole("main").getByRole("button", {
         name: reportT("reports.switchReport"),
         exact: true,
       });
       const reportQuery = new URLSearchParams({ "arg.companyId": companyId });
+      await page.setViewportSize({ width: 390, height: 844 });
       await fixtures.gotoReady(
         `/tools/coa-receivables-aging?${reportQuery}`,
-        () => reportFilter.waitFor(),
+        () => reportSwitcher.waitFor(),
       );
-      await reportSwitcher.waitFor();
+      await page.getByRole("combobox", {
+        name: reportT("reports.widget.quickDates"),
+        exact: true,
+      }).click();
+      await page.getByRole("option", {
+        name: reportT("reports.widget.customPeriod"),
+        exact: true,
+      }).click();
+      await reportFilter.waitFor();
       const dateId = await labelTarget(reportFilter);
       await page.locator(`label[for="${dateId}"]`).click();
       expect(
