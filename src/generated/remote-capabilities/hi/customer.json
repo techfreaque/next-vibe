@@ -375629,6 +375629,7 @@
           "schemaType": "primitive"
         },
         "pagination": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "पेजिनेशन",
           "description": "पेज नेविगेशन की सेटिंग्स",
@@ -375700,8 +375701,7 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "results": {
           "type": "container",

@@ -375679,6 +375679,7 @@
           "schemaType": "primitive"
         },
         "pagination": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "Paginación",
           "description": "Ajustes de navegación de página",
@@ -375750,8 +375751,7 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "results": {
           "type": "container",

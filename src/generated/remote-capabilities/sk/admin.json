@@ -740015,6 +740015,7 @@
           "schemaType": "primitive"
         },
         "pagination": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "Stránkovanie",
           "description": "Nastavenia prechádzania medzi stránkami",
@@ -740086,8 +740087,7 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "results": {
           "type": "container",

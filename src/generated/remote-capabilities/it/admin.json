@@ -740056,6 +740056,7 @@
           "schemaType": "primitive"
         },
         "pagination": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "Paginazione",
           "description": "Impostazioni di navigazione pagina",
@@ -740127,8 +740128,7 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "results": {
           "type": "container",
