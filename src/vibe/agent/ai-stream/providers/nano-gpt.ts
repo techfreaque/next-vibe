@@ -899,6 +899,43 @@ export function createNanoGPT(
     // attempt was its own error row (NanoGPT 429s: 209 rows in 7 days).
     let heldFailures: FailedAttempt[] = [];
     let retryArrivalTimer: ReturnType<typeof setTimeout> | undefined;
+    const logRequestOutcome = (
+      attempt: FailedAttempt,
+      earlierAttempts: readonly FailedAttempt[],
+      ending: string,
+      recovered: boolean,
+      replacementReceipt?: Record<string, LoggerMetadata>,
+    ): void => {
+      const failedAttempts = earlierAttempts.length + 1;
+      logger.error("[NanoGPT] API Error", {
+        ...attempt.metadata,
+        recovered,
+        occurrenceEvidence: {
+          ...attempt.summary,
+          model: requestModel,
+          upstreamResponseKind: attempt.metadata["upstreamResponseKind"],
+          failedAttempts,
+          ending,
+          replacementRequestId:
+            replacementReceipt?.["providerRequestId"] ?? null,
+          replacementStatus: replacementReceipt?.["status"] ?? null,
+          replacementFinish: replacementReceipt?.["finishBoundary"] ?? null,
+          recovered,
+        },
+        retryEvidence: {
+          failedAttempts,
+          ending,
+          ...(recovered && {
+            recoveredBy: "sdk-retry",
+            recoveredRoute: `${ApiProvider.NANO_GPT}:${requestModel}`,
+          }),
+          ...(replacementReceipt && { replacementReceipt }),
+          earlierAttempts: earlierAttempts.map(({ summary }) => ({
+            ...summary,
+          })),
+        },
+      });
+    };
     const logFailedRequest = (
       attempt: FailedAttempt,
       ending:
@@ -909,15 +946,7 @@ export function createNanoGPT(
         | "retry-without-response",
     ): void => {
       clearTimeout(retryArrivalTimer);
-      logger.error("[NanoGPT] API Error", {
-        ...attempt.metadata,
-        recovered: false,
-        retryEvidence: {
-          failedAttempts: heldFailures.length + 1,
-          ending,
-          earlierAttempts: heldFailures.map(({ summary }) => ({ ...summary })),
-        },
-      });
+      logRequestOutcome(attempt, heldFailures, ending, false);
       heldFailures = [];
     };
     /**
@@ -1806,22 +1835,13 @@ export function createNanoGPT(
         if (!lastHeld) {
           return;
         }
-        logger.error("[NanoGPT] API Error", {
-          ...lastHeld.metadata,
+        logRequestOutcome(
+          lastHeld,
+          failures.slice(0, -1),
+          recovered ? "recovered" : "replacement-incomplete",
           recovered,
-          retryEvidence: {
-            failedAttempts: failures.length,
-            ending: recovered ? "recovered" : "replacement-incomplete",
-            ...(recovered && {
-              recoveredBy: "sdk-retry",
-              recoveredRoute: `${ApiProvider.NANO_GPT}:${requestModel}`,
-            }),
-            replacementReceipt,
-            earlierAttempts: failures
-              .slice(0, -1)
-              .map(({ summary }) => ({ ...summary })),
-          },
-        });
+          replacementReceipt,
+        );
       };
       const streamed =
         response.body &&

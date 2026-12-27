@@ -240,6 +240,14 @@ it("records an exhausted single-request NanoGPT replacement before returning", a
     "[NanoGPT] API Error",
     expect.objectContaining({
       upstreamErrorCode: "all_fallbacks_failed",
+      occurrenceEvidence: expect.objectContaining({
+        status: 503,
+        providerRequestId: "nano-direct-outage",
+        retryAfter: "1",
+        ending: "not-retried",
+        replacementRequestId: null,
+        recovered: false,
+      }),
       providerStepEvidence: expect.objectContaining({
         providerRequestId: "nano-direct-outage",
       }),
@@ -847,6 +855,13 @@ describe("NanoGPT upstream errors", () => {
       expect.objectContaining({
         status: 429,
         recovered: true,
+        occurrenceEvidence: expect.objectContaining({
+          status: 429,
+          upstreamErrorCode: "rate_limit_exceeded",
+          failedAttempts: 1,
+          replacementStatus: 200,
+          recovered: true,
+        }),
         retryEvidence: {
           failedAttempts: 1,
           ending: "recovered",
@@ -896,6 +911,14 @@ describe("NanoGPT upstream errors", () => {
       expect(error).toHaveBeenCalledWith("[NanoGPT] API Error", expect.objectContaining({
         status: 503,
         recovered,
+        occurrenceEvidence: expect.objectContaining({
+          status: 503,
+          providerRequestId: "nano-failed-503",
+          replacementRequestId: "nano-replacement-503",
+          replacementStatus: 200,
+          replacementFinish: recovered ? "stop" : null,
+          recovered,
+        }),
         gatewayEvidence: expect.objectContaining({
           requestStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
           responseDate: "2025-01-01T12:00:00.000Z",
