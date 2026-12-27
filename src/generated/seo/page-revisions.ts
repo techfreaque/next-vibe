@@ -24,7 +24,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/skill/[skillId]": "f88d20e1",
   "/skills": "9650fec2",
   "/status": "fd95b67a",
-  "/story": "f86f72d9",
+  "/story": "335c8f2f",
   "/story/abliterated-ai-chat": "6b594fe6",
   "/story/about-us": "d688b450",
   "/story/blog": "6a675713",
@@ -160,6 +160,6 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/terms-of-service": "4f13f8b5",
   "/story/uncensored-ai": "a544dc6b",
   "/story/uncensored-ai-faq": "bf78cd28",
-  "/subscription": "48cd3536",
+  "/subscription": "6ed38ccc",
   "/subscription/overview": "31dacd26",
 };
