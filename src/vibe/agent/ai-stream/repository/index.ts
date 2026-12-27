@@ -2480,6 +2480,8 @@ export class AiStreamRepository {
               : effectiveCompactTrigger,
             continuingExistingTurn,
             toolExecutionContext: toolExecutionContext,
+            reportTiming: (decision) =>
+              timing.recordCompactionDecision(decision),
           });
           endDecision();
           // Compacting can shorten older turns, never the protected newest

@@ -10,5 +10,5 @@ export const translations: typeof enTranslations = {
   switchModelFile:
     "Il solo file {{file}} vale circa {{fileTokens}} token ({{fileChars}} caratteri). {{model}} ne legge al massimo {{window}}, quindi il messaggio non è stato inviato e non ti è stato addebitato nulla. {{models}} lo legge tutto: passa a uno di questi e invia di nuovo, oppure allega solo la parte che ti serve.",
   removeAttachmentFile:
-    "Il solo file {{file}} vale circa {{fileTokens}} token ({{fileChars}} caratteri). Il modello più grande che puoi usare ne legge {{maxWindow}}, quindi il messaggio non è stato inviato e non ti è stato addebitato nulla. Allega solo la parte che ti serve, per esempio un foglio o un intervallo di righe.",
+    "Il solo file {{file}} vale circa {{fileTokens}} token ({{fileChars}} caratteri). Il modello più grande che puoi usare ne legge {{maxWindow}}, quindi il messaggio non è stato inviato e non ti è stato addebitato nulla. Allega solo la parte che ti serve, per esempio un capitolo, un foglio o un intervallo di righe.",
 };

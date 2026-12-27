@@ -10,5 +10,5 @@ export const translations: typeof enTranslations = {
   switchModelFile:
     "Sam plik {{file}} to około {{fileTokens}} tokenów ({{fileChars}} znaków). {{model}} czyta najwyżej {{window}}, więc nie wysłaliśmy wiadomości i nic nie pobraliśmy. {{models}} przeczyta całość: zmień model i wyślij jeszcze raz albo dołącz tylko potrzebny fragment.",
   removeAttachmentFile:
-    "Sam plik {{file}} to około {{fileTokens}} tokenów ({{fileChars}} znaków). Największy dostępny dla Ciebie model czyta {{maxWindow}}, więc nie wysłaliśmy wiadomości i nic nie pobraliśmy. Dołącz tylko potrzebny fragment, na przykład jeden arkusz albo zakres wierszy.",
+    "Sam plik {{file}} to około {{fileTokens}} tokenów ({{fileChars}} znaków). Największy dostępny dla Ciebie model czyta {{maxWindow}}, więc nie wysłaliśmy wiadomości i nic nie pobraliśmy. Dołącz tylko potrzebny fragment, na przykład jeden rozdział, jeden arkusz albo zakres wierszy.",
 };

@@ -12,5 +12,5 @@ export const translations = {
   switchModelFile:
     "{{file}} alone is about {{fileTokens}} tokens ({{fileChars}} characters). {{model}} reads at most {{window}}, so your message was not sent and you were not charged. {{models}} can read all of it: switch to one of them and send again, or attach only the part you need.",
   removeAttachmentFile:
-    "{{file}} alone is about {{fileTokens}} tokens ({{fileChars}} characters). The largest model you can use reads {{maxWindow}}, so your message was not sent and you were not charged. Attach only the part you need, for example one sheet or a range of rows.",
+    "{{file}} alone is about {{fileTokens}} tokens ({{fileChars}} characters). The largest model you can use reads {{maxWindow}}, so your message was not sent and you were not charged. Attach only the part you need, for example one chapter, one sheet or a range of rows.",
 };

@@ -10,5 +10,5 @@ export const translations: typeof enTranslations = {
   switchModelFile:
     "Solo {{file}} ocupa unos {{fileTokens}} tokens ({{fileChars}} caracteres). {{model}} lee como máximo {{window}}, así que tu mensaje no se envió y no se te cobró nada. {{models}} puede leerlo entero: cambia a uno de ellos y vuelve a enviarlo, o adjunta solo la parte que necesitas.",
   removeAttachmentFile:
-    "Solo {{file}} ocupa unos {{fileTokens}} tokens ({{fileChars}} caracteres). El modelo más grande que puedes usar lee {{maxWindow}}, así que tu mensaje no se envió y no se te cobró nada. Adjunta solo la parte que necesitas, por ejemplo una hoja o un rango de filas.",
+    "Solo {{file}} ocupa unos {{fileTokens}} tokens ({{fileChars}} caracteres). El modelo más grande que puedes usar lee {{maxWindow}}, así que tu mensaje no se envió y no se te cobró nada. Adjunta solo la parte que necesitas, por ejemplo un capítulo, una hoja o un rango de filas.",
 };

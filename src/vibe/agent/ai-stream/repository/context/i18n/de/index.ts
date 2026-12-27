@@ -10,5 +10,5 @@ export const translations: typeof enTranslations = {
   switchModelFile:
     "Allein {{file}} umfasst rund {{fileTokens}} Tokens ({{fileChars}} Zeichen). {{model}} verarbeitet höchstens {{window}}, deshalb wurde deine Nachricht nicht gesendet und dir nichts berechnet. {{models}} liest die Datei vollständig: Wechsle das Modell und sende erneut, oder hänge nur den Teil an, den du brauchst.",
   removeAttachmentFile:
-    "Allein {{file}} umfasst rund {{fileTokens}} Tokens ({{fileChars}} Zeichen). Das größte Modell, das dir zur Verfügung steht, verarbeitet {{maxWindow}}. Deshalb wurde deine Nachricht nicht gesendet und dir nichts berechnet. Hänge nur den Teil an, den du brauchst, etwa ein einzelnes Tabellenblatt oder einen Zeilenbereich.",
+    "Allein {{file}} umfasst rund {{fileTokens}} Tokens ({{fileChars}} Zeichen). Das größte Modell, das dir zur Verfügung steht, verarbeitet {{maxWindow}}. Deshalb wurde deine Nachricht nicht gesendet und dir nichts berechnet. Hänge nur den Teil an, den du brauchst, etwa ein einzelnes Kapitel, ein Tabellenblatt oder einen Zeilenbereich.",
 };

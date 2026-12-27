@@ -10,5 +10,5 @@ export const translations: typeof enTranslations = {
   switchModelFile:
     "Le fichier {{file}} fait à lui seul environ {{fileTokens}} tokens ({{fileChars}} caractères). {{model}} en lit au plus {{window}} : votre message n'a donc pas été envoyé ni facturé. {{models}} peut tout lire : changez de modèle et renvoyez-le, ou joignez seulement la partie utile.",
   removeAttachmentFile:
-    "Le fichier {{file}} fait à lui seul environ {{fileTokens}} tokens ({{fileChars}} caractères). Le plus grand modèle auquel vous avez accès en lit {{maxWindow}} : votre message n'a donc pas été envoyé ni facturé. Joignez seulement la partie utile, par exemple une feuille ou une plage de lignes.",
+    "Le fichier {{file}} fait à lui seul environ {{fileTokens}} tokens ({{fileChars}} caractères). Le plus grand modèle auquel vous avez accès en lit {{maxWindow}} : votre message n'a donc pas été envoyé ni facturé. Joignez seulement la partie utile, par exemple un chapitre, une feuille ou une plage de lignes.",
 };

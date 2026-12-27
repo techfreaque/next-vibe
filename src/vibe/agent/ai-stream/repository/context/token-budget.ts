@@ -435,7 +435,25 @@ interface ShouldTriggerCompactingParams {
   /** Fixture chain of the stream — the estimation pass converts messages
    *  (attachment downloads) and must record/replay like every other call. */
   toolExecutionContext: ToolExecutionContext;
+  /** Receives where the check spent its time (slow-turn evidence). */
+  reportTiming?: (timing: CompactionDecisionTiming) => void;
 }
+
+/**
+ * Where a compacting check spent its time. The decision phase of a turn is
+ * only these three steps (prod 2026-12-26 8HalJ9ZzSJj7o0aD: 72.8 s with no
+ * breakdown of what the person waited for).
+ */
+export type CompactionDecisionTiming = {
+  /** Reading the branch from the database or the client history. */
+  branchReadMs: number;
+  branchMessageCount: number;
+  /** Converting the messages for the token estimate (no media reads). */
+  conversionMs: number;
+  convertedMessageCount: number;
+  /** Counting the tokens of the converted prompt. */
+  estimateMs: number;
+};
 
 /**
  * Check if history compacting should be triggered
@@ -464,9 +482,11 @@ export async function shouldTriggerCompacting(
     compactTrigger,
     continuingExistingTurn,
     toolExecutionContext,
+    reportTiming,
   } = params;
 
   // Step 1: Get branch messages (server DB or incognito storage)
+  const branchReadStartedAt = performance.now();
   const branchMessages = await fetchBranchMessages({
     threadId,
     parentMessageId,
@@ -475,6 +495,7 @@ export async function shouldTriggerCompacting(
     logger,
   });
 
+  const branchReadMs = Math.round(performance.now() - branchReadStartedAt);
   logger.debug("[Compacting] Fetched branch messages", {
     branchMessageCount: branchMessages.length,
     isIncognito,
@@ -555,10 +576,13 @@ export async function shouldTriggerCompacting(
           locale,
           "estimate",
         );
+  const conversionStartedAt = performance.now();
   const [summarizableSdkMessages, currentUserSdkMessages] = await Promise.all([
     toModelMessages(summarizableMessages),
     toModelMessages(currentUserMessage ? [currentUserMessage] : []),
   ]);
+  const conversionMs = Math.round(performance.now() - conversionStartedAt);
+  const estimateStartedAt = performance.now();
   const summarizableTokens = estimateRequestMessageTokens(
     summarizableSdkMessages,
     modelConfig,
@@ -568,6 +592,14 @@ export async function shouldTriggerCompacting(
     systemPrompt,
     tools,
     route: modelConfig,
+  });
+  reportTiming?.({
+    branchReadMs,
+    branchMessageCount: branchMessages.length,
+    conversionMs,
+    convertedMessageCount:
+      summarizableSdkMessages.length + currentUserSdkMessages.length,
+    estimateMs: Math.round(performance.now() - estimateStartedAt),
   });
 
   // Calculate dynamic trigger based on model's context window and route speed cap

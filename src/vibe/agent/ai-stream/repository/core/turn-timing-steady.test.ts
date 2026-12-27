@@ -2890,6 +2890,59 @@ it("reports which local work dominated a slow history phase", () => {
   }
 });
 
+it("keeps the breakdown of every slow pre-stream phase, not only the slowest", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    const endHistory = timing.phase("history");
+    now = 63_000;
+    timing.recordHistoryPreparation({
+      historySource: "database",
+      historyMessageCount: 40,
+      branchReadMs: 61_000,
+      conversionMs: 1_500,
+      convertedMessageCount: 41,
+    });
+    endHistory();
+    const endDecision = timing.phase("compactionDecision");
+    now = 135_000;
+    timing.recordCompactionDecision({
+      branchReadMs: 70_000,
+      branchMessageCount: 40,
+      conversionMs: 1_800,
+      convertedMessageCount: 41,
+      estimateMs: 900,
+    });
+    endDecision();
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log(
+      { ...logger, warn, info: mock<typeof logger.info>(() => undefined) },
+      ChatModelId.UNCENSORED_LM_V1_2,
+      "uncensored-ai",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow turn phase",
+      expect.objectContaining({
+        slowPhase: "compactionDecision",
+        slowTurnTiming: expect.objectContaining({
+          compactionDecisionPreparation: expect.objectContaining({
+            branchReadMs: 70_000,
+          }),
+          historyPreparation: expect.objectContaining({ branchReadMs: 61_000 }),
+          otherSlowPhases: [{ phase: "history", ms: 63_000 }],
+        }),
+        occurrenceEvidence: expect.objectContaining({
+          decisionBranchReadMs: 70_000,
+        }),
+      }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("keeps local access stage durations in the slow warning", async () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);

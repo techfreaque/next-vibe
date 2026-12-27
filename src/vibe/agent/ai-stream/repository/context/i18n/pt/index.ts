@@ -10,5 +10,5 @@ export const translations: typeof enTranslations = {
   switchModelFile:
     "Só o arquivo {{file}} tem cerca de {{fileTokens}} tokens ({{fileChars}} caracteres). {{model}} lê no máximo {{window}}, por isso sua mensagem não foi enviada e você não foi cobrado. {{models}} lê tudo: troque para um deles e envie de novo, ou anexe só a parte de que precisa.",
   removeAttachmentFile:
-    "Só o arquivo {{file}} tem cerca de {{fileTokens}} tokens ({{fileChars}} caracteres). O maior modelo que você pode usar lê {{maxWindow}}, por isso sua mensagem não foi enviada e você não foi cobrado. Anexe só a parte de que precisa, por exemplo uma planilha ou um intervalo de linhas.",
+    "Só o arquivo {{file}} tem cerca de {{fileTokens}} tokens ({{fileChars}} caracteres). O maior modelo que você pode usar lê {{maxWindow}}, por isso sua mensagem não foi enviada e você não foi cobrado. Anexe só a parte de que precisa, por exemplo um capítulo, uma planilha ou um intervalo de linhas.",
 };

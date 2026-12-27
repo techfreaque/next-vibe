@@ -43,6 +43,7 @@ import type {
 } from "../../providers/shared/stream-transport";
 import { AI_RUN_ALIAS } from "../../run/constants";
 import type { HistoryPreparationTiming } from "../context/history";
+import type { CompactionDecisionTiming } from "../context/token-budget";
 import type { BridgeTextSource } from "../handlers/bridge-provider-time";
 import { modelDispatchControls } from "../loop/execute-tool-args";
 import type { ReasoningEffort } from "../reasoning-effort";
@@ -803,6 +804,7 @@ export class TurnTiming {
   >();
   private readonly initialCompactionProviders: CompactionProviderTiming[] = [];
   private historyPreparation?: HistoryPreparationTiming;
+  private compactionDecision?: CompactionDecisionTiming;
   private threadPreparation?: ThreadPreparationTiming;
   /** Longest time per stage inside the turn's system prompt build. */
   private readonly systemPromptStages = new Map<string, number>();
@@ -1351,6 +1353,10 @@ export class TurnTiming {
 
   recordHistoryPreparation(preparation: HistoryPreparationTiming): void {
     this.historyPreparation = preparation;
+  }
+
+  recordCompactionDecision(decision: CompactionDecisionTiming): void {
+    this.compactionDecision = decision;
   }
 
   recordThreadPreparation(preparation: ThreadPreparationTiming): void {
@@ -2854,8 +2860,24 @@ export class TurnTiming {
           slowPhase === "threadAndUserMessage"
             ? this.threadPreparation
             : undefined,
+        // The pre-stream phases run one after the other; the row names only
+        // the slowest, so each local breakdown is kept whenever its own phase
+        // crossed the threshold (prod 8HalJ9ZzSJj7o0aD: history 63 s, bridge
+        // 25 s and decision 73 s hid behind one row).
         historyPreparation:
-          slowPhase === "history" ? this.historyPreparation : undefined,
+          (timing.phases.history ?? 0) >= slowPhaseThresholdMs
+            ? this.historyPreparation
+            : undefined,
+        compactionDecisionPreparation:
+          (timing.phases.compactionDecision ?? 0) >= slowPhaseThresholdMs
+            ? this.compactionDecision
+            : undefined,
+        otherSlowPhases: Object.entries(timing.phases)
+          .filter(
+            ([phase, ms]) =>
+              phase !== slowPhase && ms !== undefined && ms >= slowPhaseThresholdMs,
+          )
+          .map(([phase, ms]) => ({ phase, ms })),
         providerAttempts: providerAttempts?.length
           ? providerAttempts
           : undefined,
@@ -3041,6 +3063,16 @@ export class TurnTiming {
           videoTranscodeMs: media.transcodeMs,
           videoProbeMs: media.videoProbeMs,
           videoWorkspaceWaitMs: media.workspaceWaitMs,
+        }),
+        ...(slowTurnTiming.compactionDecisionPreparation && {
+          decisionBranchReadMs:
+            slowTurnTiming.compactionDecisionPreparation.branchReadMs,
+          decisionConversionMs:
+            slowTurnTiming.compactionDecisionPreparation.conversionMs,
+          decisionEstimateMs:
+            slowTurnTiming.compactionDecisionPreparation.estimateMs,
+          decisionMessageCount:
+            slowTurnTiming.compactionDecisionPreparation.convertedMessageCount,
         }),
         ...(history && {
           historySource: history.historySource,

@@ -10,5 +10,5 @@ export const translations: typeof enTranslations = {
   switchModelFile:
     "Samotný súbor {{file}} má približne {{fileTokens}} tokenov ({{fileChars}} znakov). {{model}} prečíta najviac {{window}}, preto sme správu neodoslali a nič sme ti nestrhli. {{models}} prečíta celý súbor: prepni model a pošli ju znova, alebo prilož len časť, ktorú potrebuješ.",
   removeAttachmentFile:
-    "Samotný súbor {{file}} má približne {{fileTokens}} tokenov ({{fileChars}} znakov). Najväčší model, ktorý môžeš použiť, prečíta {{maxWindow}}, preto sme správu neodoslali a nič sme ti nestrhli. Prilož len časť, ktorú potrebuješ, napríklad jeden hárok alebo rozsah riadkov.",
+    "Samotný súbor {{file}} má približne {{fileTokens}} tokenov ({{fileChars}} znakov). Najväčší model, ktorý môžeš použiť, prečíta {{maxWindow}}, preto sme správu neodoslali a nič sme ti nestrhli. Prilož len časť, ktorú potrebuješ, napríklad jednu kapitolu, jeden hárok alebo rozsah riadkov.",
 };
