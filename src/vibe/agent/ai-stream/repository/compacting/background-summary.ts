@@ -263,6 +263,23 @@ export class BackgroundSummaryStore {
     }, this.deps.ttlMs);
     unrefTimer(expiry);
     this.entries.set(threadId, { userId, result, expiry });
+    void this.releaseWhenEmpty(threadId, result);
+  }
+
+  /**
+   * Most replies need no summary. The timer carries the async context of its
+   * turn, so waiting out the ttl kept every finished turn in memory with it.
+   */
+  private async releaseWhenEmpty(
+    threadId: string,
+    result: Promise<PreparedSummary | null>,
+  ): Promise<void> {
+    const prepared = await result;
+    const entry = this.entries.get(threadId);
+    if (!prepared && entry?.result === result) {
+      this.entries.delete(threadId);
+      clearTimeout(entry.expiry);
+    }
   }
 
   /** A summary is being prepared or waits for this thread. */

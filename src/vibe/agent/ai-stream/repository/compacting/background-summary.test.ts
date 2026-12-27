@@ -312,6 +312,23 @@ describe("background summary use", () => {
   });
 });
 
+describe("background summary memory", () => {
+  it("lets go of a turn that needed no summary, and only of that one", async () => {
+    const { store: summaries } = store();
+    summaries.put(threadId, userId, Promise.resolve(null), logger);
+    await Bun.sleep(0);
+    expect(summaries.has(threadId)).toBe(false);
+
+    const first = Promise.withResolvers<PreparedSummary | null>();
+    summaries.put(threadId, userId, first.promise, logger);
+    summaries.put(threadId, userId, Promise.resolve(prepared()), logger);
+    first.resolve(null);
+    await Bun.sleep(0);
+    expect(summaries.has(threadId)).toBe(true);
+    summaries.discard(threadId, "replaced", logger);
+  });
+});
+
 describe("background summary admission", () => {
   it("runs only in an active conversation", () => {
     expect(isActiveConversation(history)).toBe(true);
