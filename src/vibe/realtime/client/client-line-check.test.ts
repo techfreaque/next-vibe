@@ -73,12 +73,12 @@ class TestSocket implements RealtimeSocket {
     this.receive({ type: "subscribed", channel, cursor: 5, complete: true });
   }
 
-  drop(): void {
+  drop(reason = ""): void {
     if (this.readyState === TestSocket.CLOSED) {
       return;
     }
     this.readyState = TestSocket.CLOSED;
-    this.emit("close", { code: 1006 });
+    this.emit("close", { code: 1006, reason });
   }
 
   receive(frame: object): void {
@@ -311,7 +311,11 @@ it("a busy page hears the answer that waited behind its own timer", async () => 
   leave();
 });
 
-it("a stream request stuck on a dead connection does not hold the page: a WebSocket is tried", async () => {
+it.each([
+  { reason: "", waitMs: 6_500 },
+  { reason: "event-stream-read-failed:TypeError", waitMs: 500 },
+  { reason: "long-poll-network:response-body", waitMs: 500 },
+])("races a stalled HTTP recovery with a WebSocket: $reason", async ({ reason, waitMs }) => {
   const reconnectJitter = spyOn(Math, "random").mockReturnValue(0);
   restore.push(() => reconnectJitter.mockRestore());
   const { describeRealtimeTransport, registerEventStreamTransport } =
@@ -325,21 +329,25 @@ it("a stream request stuck on a dead connection does not hold the page: a WebSoc
   const { socket, leave } = await openPage();
   // Upgrades fail until the page uses the stream.
   socket.drop();
-  await pass(30_000, () => {
-    if (latest().url.startsWith("wss:")) {
-      latest().drop();
-    }
-  });
+  for (let elapsed = 0; elapsed < 30_000 && streams.length === 0; elapsed += 100) {
+    await pass(100, () => {
+      if (latest().url.startsWith("wss:")) {
+        latest().drop();
+      }
+    });
+  }
   expect(describeRealtimeTransport().transport).toBe("event-stream");
   streams.at(-1)?.open();
   await pass(1_000);
 
-  // The connection dies silently; new stream requests never get an answer.
-  streams.at(-1)?.drop();
+  // Neither replacement HTTP requests nor the line check get an answer.
+  // When the original close identified a failed body, that is enough to race.
+  lineWorks = reason === "";
+  streams.at(-1)?.drop(reason);
   const before = TestSocket.sockets.length;
   const upgrades = (): TestSocket[] =>
     TestSocket.sockets.slice(before).filter((s) => s.url.startsWith("wss:"));
-  await pass(6_500);
+  await pass(waitMs);
   expect(upgrades()).toHaveLength(1);
   upgrades()[0]?.open();
   await pass(500);

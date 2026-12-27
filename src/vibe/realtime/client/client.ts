@@ -3265,6 +3265,23 @@ function connect(logger: EndpointLogger): void {
   clearReconnectTimer();
   clearVisibilityResumeTimer();
   watchLine();
+  // A failed read on an established HTTP transport can leave the browser
+  // reusing the failed path for its next stream or poll. Try a WebSocket in
+  // parallel with that first HTTP retry so neither path has to time out first.
+  if (
+    usesEventStream() &&
+    pendingDrop?.transport === "event-stream" &&
+    pendingDrop.connectedForMs !== null &&
+    dropReconnectCount === 0 &&
+    isTabVisible() &&
+    isOnline() &&
+    wsProbeSocket === null &&
+    /^(?:event-stream-read-failed:(?:TypeError|NetworkError)|long-poll-network:(?:before-headers|response-body|request-limit-before-headers|request-limit-reading-body))$/.test(
+      pendingDrop.reason,
+    )
+  ) {
+    probeWebSocketNow(logger);
+  }
   if (upgradeTicketMode && wsTicketProvider !== null && !usesEventStream()) {
     // Tickets are single-use: every WebSocket upgrade asks for its own.
     // The HTTP event stream already carries same-origin cookies and must not
