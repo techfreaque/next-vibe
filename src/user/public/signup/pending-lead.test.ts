@@ -1504,6 +1504,69 @@ it("keeps an explicit sender block on the dispatch without adding recipient supp
   )).rows).toEqual([{ count: 0 }]);
 });
 
+it("logs a provider that refuses us in its greeting at the first delay and again when the mail is given up", async () => {
+  await pg.query(
+    "CREATE TABLE IF NOT EXISTS error_log_alert_state (id text PRIMARY KEY, last_attempt_at timestamp NOT NULL)",
+  );
+  const { MessageChannel } = await import("@/messenger/accounts/enum");
+  const { EmailSendingRepository } = await import("@/messenger/providers/email/smtp-client/email-sending/repository");
+  const { parseDeliveryReport } = await import("./bounces/delivery-report");
+  const { recordOutgoingDeliveryFailures } = await import("./bounces/repository");
+  const recipient = "greeting-refused@t-online.de";
+  const mailbox = "sender@example.com";
+  const messageId = "<greeting-refused@example.com>";
+  const receivedAt = new Date();
+  await pg.query(
+    `INSERT INTO emails (recipient_email, sender_email, message_id, channel, status, sent_at)
+     VALUES ($1, $2, $3, $4, 'enums.status.sent', $5)`,
+    [recipient, mailbox, messageId, MessageChannel.EMAIL, receivedAt],
+  );
+  const fixture = await Bun.file(new URL("./bounces/fixtures/office365-policy.eml", import.meta.url)).text();
+  const logger = createEndpointLogger(false, defaultLocale);
+  const error = spyOn(logger, "error").mockImplementation((): void => undefined);
+  const sendEmail = spyOn(EmailSendingRepository, "sendEmail").mockResolvedValue({
+    success: false,
+    message: scopedTranslation.scopedT(defaultLocale).t("bounceSync.mailboxUnavailable"),
+    errorType: ErrorResponseTypes.EMAIL_ERROR,
+  });
+  const receive = async (action: "delayed" | "failed"): Promise<void> => {
+    const report = await parseDeliveryReport(Buffer.from(
+      fixture
+        .replaceAll("student@live.cvesd.org", recipient)
+        .replace("Action: failed", `Action: ${action}`)
+        .replace("Status: 5.7.1", "Status: 4.0.0")
+        .replace(
+          /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
+          "Diagnostic-Code: X-Postfix; host mx00.t-online.de[203.0.113.9] refused to talk to me:\n 554 IP=203.0.113.8 - None/bad reputation. Ask your postmaster for help. (NOWL)",
+        ),
+    ));
+    expect(report).not.toBeNull();
+    if (report) {
+      expect(await recordOutgoingDeliveryFailures(
+        { failures: report.failures, messageId }, receivedAt, mailbox,
+        { platform: mailbox, ops: undefined }, defaultLocale,
+        scopedTranslation.scopedT(defaultLocale).t, logger,
+      )).toBe(1);
+    }
+  };
+  try {
+    await receive("delayed");
+    expect(error).toHaveBeenCalledWith(
+      "Email delivery blocked by t-online.de",
+      expect.objectContaining({ smtpPolicyBlock: "sender-blocklisted", reason: "4.0.0 sender-blocklisted" }),
+    );
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    await receive("failed");
+    expect(error).toHaveBeenCalledWith(
+      "SMTP delivery failed after relay acceptance",
+      expect.objectContaining({ recipientDomain: "t-online.de", smtpPolicyBlock: "sender-blocklisted" }),
+    );
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  } finally {
+    sendEmail.mockRestore();
+  }
+});
+
 it("learns a still-retrying signup delivery from its delay report without an outbound ledger row", async () => {
   const { parseDeliveryReport } = await import("./bounces/delivery-report");
   const { recordOutgoingDeliveryFailures, recordSignupDeliveryReport } =
