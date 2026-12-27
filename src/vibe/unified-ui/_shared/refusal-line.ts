@@ -7,18 +7,33 @@ export interface RefusalLines {
   /** Adds a line; the returned function takes it away again. */
   add: () => () => void;
   any: () => boolean;
+  subscribe: (listener: () => void) => () => void;
 }
 
 export function createRefusalLines(): RefusalLines {
   let shown = 0;
+  const listeners = new Set<() => void>();
+  const notify = (): void => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
   return {
     add: () => {
       shown += 1;
+      notify();
       return (): void => {
         shown -= 1;
+        notify();
       };
     },
     any: () => shown > 0,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return (): void => {
+        listeners.delete(listener);
+      };
+    },
   };
 }
 

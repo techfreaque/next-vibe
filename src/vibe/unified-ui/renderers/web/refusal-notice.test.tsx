@@ -230,7 +230,7 @@ describe("a refused save", () => {
     expect(forms).toBeGreaterThan(FEWEST_FORMS);
   }, 600_000);
 
-  it("is told without a page to search when no widget line shows it", async () => {
+  it("defers to a widget line even when it appears later without a page", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
     const { RefusalNotice } = await import("./refusal-notice");
@@ -238,7 +238,7 @@ describe("a refused save", () => {
       message: "Refused in the terminal",
       errorType: ErrorResponseTypes.FORBIDDEN,
     });
-    const told = async (ownLine: boolean): Promise<boolean> => {
+    const told = async (ownLine: boolean): Promise<void> => {
       const host = document.createElement("div");
       const root = createRoot(host);
       const lines = createRefusalLines();
@@ -259,7 +259,15 @@ describe("a refused save", () => {
           await wait(5);
         });
         await act(() => wait(170));
-        return host.textContent?.includes(refusal.message) === true;
+        const noticeIsVisible = (): boolean =>
+          host.textContent?.includes(refusal.message) === true;
+        expect(noticeIsVisible()).toBe(!ownLine);
+        if (!ownLine) {
+          await act(async () => {
+            lines.add();
+          });
+          expect(noticeIsVisible()).toBe(false);
+        }
       } finally {
         if (page) {
           Object.defineProperty(globalThis, "Element", page);
@@ -269,8 +277,8 @@ describe("a refused save", () => {
         });
       }
     };
-    expect(await told(false)).toBe(true);
-    expect(await told(true)).toBe(false);
+    await told(false);
+    await told(true);
   });
 
   it("leaves when a slower message says the same", async () => {

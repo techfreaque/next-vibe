@@ -114,9 +114,19 @@ export function RefusalNotice({
 
   const visible = refusal !== null && shown === refusal;
   useEffect(() => {
-    const own = visible ? pageElement(ref.current) : null;
-    if (!own || !refusal) {
+    if (!visible || !refusal) {
       return undefined;
+    }
+    const own = pageElement(ref.current);
+    if (!own) {
+      const removeIfTold = (): void => {
+        if (lines.any()) {
+          setShown(null);
+        }
+      };
+      const stop = lines.subscribe(removeIfTold);
+      removeIfTold();
+      return stop;
     }
     // The wrapper has no box of its own, so that it adds no gap
     own.firstElementChild?.scrollIntoView({ block: "nearest" });
@@ -130,7 +140,7 @@ export function RefusalNotice({
     return (): void => {
       others.disconnect();
     };
-  }, [visible, refusal]);
+  }, [visible, refusal, lines]);
 
   return (
     <Div ref={ref} className="contents">
