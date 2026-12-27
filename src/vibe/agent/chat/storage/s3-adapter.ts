@@ -19,8 +19,8 @@ import {
   S3ServiceException,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
-import { z } from "zod";
 import { assertOutsideTransaction } from "next-vibe/database/transaction-guard";
+import { z } from "zod";
 
 import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
@@ -42,6 +42,7 @@ import type {
 import { storedFileMetadataSchema } from "./local-adapter";
 import { logChatStorageReadFailure } from "./read-error";
 import { streamS3NodeBody } from "./s3-body-stream";
+import { withSlicedBody } from "./s3-request-body";
 import { buildStorageFileUrl, isSinglePathSegment } from "./url-utils";
 
 // S3 SDK XML parsing runs on the application thread. Keep pages small and
@@ -133,7 +134,7 @@ export class S3StorageAdapter implements StorageAdapter {
           const endPhase = RunningTaskRegistry.beginPhase(
             `s3:${context.commandName ?? "unknown"}`,
           );
-          return next(args).finally(endPhase);
+          return next(withSlicedBody(args)).finally(endPhase);
         },
       { step: "deserialize", name: "traceS3Lag" },
     );
