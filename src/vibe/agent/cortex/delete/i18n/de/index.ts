@@ -3,7 +3,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Löschen",
     titleShort: "Datei löschen",
-    description: "Datei oder Ordner entfernen. Unwiderruflich.",
+    description:
+      "Verschiebt eine Datei oder einen Ordner in den Papierkorb. Von dort lässt sich alles zurückholen. Skills und Dateien auf einem verbundenen Rechner sind endgültig weg.",
     dynamicTitle: "Gelöscht: {{path}}",
     plannedTitle: "{{path}} löschen",
     status: {
@@ -67,7 +68,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Gelöscht",
-      description: "Weg",
+      description: "Liegt im Papierkorb",
     },
   },
 };

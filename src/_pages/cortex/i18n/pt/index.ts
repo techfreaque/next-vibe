@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     delete: "Excluir",
     deleteTitle: "Excluir {{name}}?",
     deleteMessage:
-      "O arquivo é removido do seu Cortex e sua IA deixa de vê-lo.",
+      "O arquivo vai para a lixeira e sua IA deixa de vê-lo. De lá você pode recuperá-lo.",
     deleteFailed: "Não foi possível excluir: {{message}}",
     emptyGuide:
       "As memórias são o que sua IA lembra sobre você em cada chat. Os documentos são suas notas e arquivos de projeto. Threads, skills, uploads e as outras pastas vêm dos seus chats e ficam somente leitura aqui. Crie um arquivo em {{memories}} ou {{documents}} para adicionar o seu conteúdo.",

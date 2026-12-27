@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     delete: "Odstrániť",
     deleteTitle: "Odstrániť {{name}}?",
     deleteMessage:
-      "Súbor sa odstráni z tvojho Cortexu a tvoja AI ho už neuvidí.",
+      "Súbor pôjde do koša a tvoja AI ho už neuvidí. Odtiaľ ho môžeš vrátiť späť.",
     deleteFailed: "Odstránenie zlyhalo: {{message}}",
     emptyGuide:
       "Spomienky sú to, čo si tvoja AI o tebe pamätá v každom chate. Dokumenty sú tvoje poznámky a projektové súbory. Vlákna, skilly, nahrané súbory a ostatné priečinky vznikajú z tvojich chatov a sú tu len na čítanie. Vytvor súbor v {{memories}} alebo {{documents}} a pridaj vlastný obsah.",

@@ -14,17 +14,35 @@ export const translations: typeof enTranslations = {
     operation: {
       edit: "Edição",
       write: "Escrita",
-      revert: "Desfazer",
+      revert: "Reversão",
       restore: "Restauração",
       create: "Criação",
       delete: "Exclusão",
       move: "Movimentação",
       protect: "Proteção",
-      pin: "Fixar",
-      unpin: "Desafixar",
+      pin: "Fixado",
+      unpin: "Desafixado",
     },
   },
   fields: {
+    onlyChange: {
+      label: "Só uma alteração",
+      description:
+        "O changeId que você quer ver. Deixe vazio para as últimas alterações",
+    },
+    changeId: {
+      label: "Alteração",
+      description: "changeId que vem de cortex-changes",
+    },
+    limit: {
+      label: "Quantas",
+      description:
+        "Quantas entradas mostrar, das mais recentes às mais antigas",
+    },
+    everything: {
+      label: "Tudo",
+      description: "Excluir de vez tudo o que está na lixeira",
+    },
     path: {
       label: "Arquivo",
       description:
@@ -42,6 +60,15 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    changeId: { content: "Alteração" },
+    chatTitle: { content: "Conversa" },
+    fileCount: { content: "Arquivos" },
+    previousPath: { content: "Antes" },
+    reason: { content: "Motivo" },
+    undoId: { content: "Desfazer isto" },
+    deletedAt: { content: "Excluído" },
+    deletedTotal: { text: "Na lixeira" },
+    erased: { text: "Excluídos de vez" },
     path: { content: "Arquivo" },
     fileExists: { text: "O arquivo existe" },
     total: { text: "Versões" },
@@ -62,6 +89,11 @@ export const translations: typeof enTranslations = {
     updatedAt: { content: "Atualizado" },
   },
   errors: {
+    changeNotFound:
+      "Esta alteração não está mais guardada. cortex-changes mostra o que dá para desfazer.",
+    notInTrash: "Este arquivo não está na lixeira.",
+    chooseTrash:
+      "Informe o revisionId de um arquivo excluído, ou everything true para esvaziar a lixeira.",
     validation: {
       title: "Dados inválidos",
       description:
@@ -100,7 +132,7 @@ export const translations: typeof enTranslations = {
     title: "Histórico do arquivo",
     titleShort: "Histórico",
     description:
-      "Lista as versões guardadas de um arquivo do Cortex, da mais nova para a mais antiga. Cada entrada é uma mudança: quando aconteceu, quem fez (IA ou usuário), com qual ferramenta (edit, write, revert, restore), quantas linhas entraram e saíram e se ela bate com o arquivo atual. cortex-revision mostra uma versão e o diff dela com o arquivo atual; cortex-restore traz a versão de volta. Ficam guardadas as últimas 20 mudanças por arquivo.",
+      "Lista as versões guardadas de um arquivo do Cortex, da mais nova para a mais antiga. Cada entrada é uma mudança: quando aconteceu, quem fez (IA ou usuário), com qual ferramenta (edit, write, revert, restore), quantas linhas entraram e saíram e se ela bate com o arquivo atual. cortex-revision mostra uma versão e o diff dela com o arquivo atual; cortex-restore traz a versão de volta. Ficam guardadas as últimas 100 mudanças por arquivo.",
     dynamicTitle: "Histórico de {{path}}",
     status: {
       loading: "Carregando histórico...",
@@ -153,7 +185,83 @@ export const translations: typeof enTranslations = {
       description: "O arquivo está com o conteúdo restaurado",
     },
   },
+  changes: {
+    title: "Alterações recentes",
+    titleShort: "Alterações",
+    description:
+      "Mostra o que mudou há pouco nos arquivos do usuário, do mais recente ao mais antigo, uma entrada por pedido: tudo o que o assistente fez por uma mensagem, com a conversa e o que aconteceu com cada arquivo (criado, editado, movido, excluído). Para desfazer um pedido inteiro, passe o changeId para cortex-undo. Para as versões de um arquivo, use cortex-history.",
+    status: { loading: "Carregando alterações...", done: "Alterações" },
+    submitButton: { label: "Ver alterações", loadingText: "Carregando..." },
+    success: {
+      title: "Alterações carregadas",
+      description: "O que mudou há pouco",
+    },
+  },
+  undo: {
+    title: "Desfazer um pedido",
+    titleShort: "Desfazer",
+    description:
+      "Desfaz tudo o que um pedido mudou nos arquivos do usuário: os editados voltam ao texto antigo, os excluídos reaparecem, os movidos voltam ao lugar e os novos vão para a lixeira. Um arquivo que mudou de novo depois fica como está e é citado com o motivo. A proteção não muda. Com o undoId devolvido, isto também pode ser desfeito. O changeId está em cortex-changes.",
+    status: { loading: "Desfazendo...", done: "Desfeito" },
+    submitButton: {
+      label: "Desfazer alterações",
+      loadingText: "Desfazendo...",
+    },
+    success: {
+      title: "Desfeito",
+      description: "Os arquivos voltaram a ser como antes",
+    },
+    changedSince:
+      "Ele mudou de novo depois disso, então fica como está. Use cortex-history para recuperar uma versão.",
+  },
+  trash: {
+    title: "Lixeira",
+    titleShort: "Lixeira",
+    description:
+      "Mostra os arquivos excluídos do usuário, do mais recente ao mais antigo. O texto fica aqui até o usuário excluir de vez. Para recuperar um, chame cortex-restore com o revisionId dele e beforeChange true.",
+    status: { loading: "Carregando a lixeira...", done: "Lixeira" },
+    submitButton: { label: "Ver lixeira", loadingText: "Carregando..." },
+    success: { title: "Lixeira carregada", description: "Arquivos excluídos" },
+  },
+  trashDelete: {
+    title: "Excluir de vez",
+    titleShort: "Excluir de vez",
+    description:
+      "Exclui de vez um arquivo da lixeira, ou tudo o que há nela, com todas as versões guardadas. Não dá para desfazer.",
+    status: { loading: "Excluindo...", done: "Excluído de vez" },
+    submitButton: { label: "Excluir de vez", loadingText: "Excluindo..." },
+    success: {
+      title: "Excluído de vez",
+      description: "Os arquivos e as versões não existem mais",
+    },
+  },
   widget: {
+    askedUndo: "Estes arquivos voltam a ficar como antes.",
+    noChangesTitle: "Nenhuma alteração ainda",
+    noChangesMessage:
+      "Quando você ou o assistente mudar um arquivo, ele aparece aqui.",
+    oneChange: "Alterado fora de uma conversa",
+    moreFiles: "e mais {{count}}",
+    undoChange: "Desfazer tudo isto",
+    undoUndo: "Refazer as alterações",
+    undoneFiles: "Como eram antes",
+    nothingToUndo: "Nada para desfazer. Os arquivos já estão como antes.",
+    leftFiles: "Ficaram como estão",
+    confirmUndoTitle: "Desfazer tudo o que veio deste pedido?",
+    confirmUndoDescription:
+      "Todos os arquivos alterados voltam a ser como antes. Os que mudaram de novo depois ficam como estão. Isto também pode ser desfeito.",
+    cancel: "Cancelar",
+    deleteForGood: "Excluir de vez",
+    emptyTrash: "Esvaziar lixeira",
+    confirmEraseTitle: "Excluir este arquivo de vez?",
+    confirmEraseDescription:
+      "{{path}} e todas as versões vão desaparecer. Não tem volta.",
+    confirmEmptyTitle: "Esvaziar a lixeira?",
+    confirmEmptyDescription:
+      "Todos os arquivos excluídos e as versões deles vão desaparecer. Não tem volta.",
+    trashEmptyTitle: "A lixeira está vazia",
+    trashEmptyMessage:
+      "Os arquivos excluídos ficam aqui até você excluir de vez.",
     versionTitle: "Versão de {{date}}",
     emptyTitle: "Nenhuma versão guardada ainda",
     emptyMessage:

@@ -38,6 +38,7 @@ import {
   CORTEX_MKDIR_ALIAS,
   CORTEX_PIN_ALIAS,
   CORTEX_RESTORE_ALIAS,
+  CORTEX_UNDO_ALIAS,
 } from "../constants";
 import { cortexNodeRevisions, cortexNodes } from "../db";
 import { CortexProtectionMode } from "../enum";
@@ -324,6 +325,22 @@ describe("E2E: approval card for a file change", () => {
         beforeChange: true,
       });
       expect(await text(FILE)).toContain("Hotel up to 100 euros.");
+      const [restored] = await db
+        .select()
+        .from(cortexNodeRevisions)
+        .where(
+          and(
+            eq(cortexNodeRevisions.userId, userId),
+            eq(cortexNodeRevisions.path, FILE),
+          ),
+        )
+        .orderBy(desc(cortexNodeRevisions.createdAt))
+        .limit(1);
+      await approve(CORTEX_UNDO_ALIAS, {
+        changeId:
+          restored?.requestId ?? restored?.changeSetId ?? restored?.id ?? "",
+      });
+      expect(await text(FILE)).toContain("Hotel up to 120 euros.");
       // Any other tool: a yes/no field, and numbers that are not one.
       await approve(CHAT_THREADS_ALIAS, {
         rootFolderId: DefaultFolderId.PRIVATE,
@@ -336,25 +353,25 @@ describe("E2E: approval card for a file change", () => {
       const declined = await answer(
         {
           toolName: CORTEX_EDIT_ALIAS,
-          input: { path: FILE, find: "100 euros", replace: "200 euros" },
+          input: { path: FILE, find: "120 euros", replace: "200 euros" },
         },
         DENY,
       );
       expect(declined?.isDeclined).toBe(true);
       expect(declined?.error).toBeDefined();
-      expect(await text(FILE)).toContain("Hotel up to 100 euros.");
+      expect(await text(FILE)).toContain("Hotel up to 120 euros.");
       // The line that folds the calls says so, and counts nothing as failed.
       await page.getByText("1 declined").first().waitFor();
       expect(await page.getByText(/\d+ failed/).count()).toBe(0);
 
-      // The user's own file list shows the new folder and the restored text.
+      // The user's own file list shows the new folder and the text.
       await gotoReady("/cortex", async () => {
         await page.getByText("documents", { exact: true }).first().waitFor();
       });
       await page.getByText("documents", { exact: true }).first().click();
       await page.getByText("receipts", { exact: true }).first().waitFor();
       await page.getByText("travel.md", { exact: true }).first().click();
-      await page.getByText("Hotel up to 100 euros.").first().waitFor();
+      await page.getByText("Hotel up to 120 euros.").first().waitFor();
     },
     240_000,
   );

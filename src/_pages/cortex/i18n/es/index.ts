@@ -50,7 +50,8 @@ export const translations: typeof enTranslations = {
     cancel: "Cancelar",
     delete: "Eliminar",
     deleteTitle: "¿Eliminar {{name}}?",
-    deleteMessage: "El archivo se quita de tu Cortex y tu IA dejará de verlo.",
+    deleteMessage:
+      "El archivo va a la papelera y tu IA dejará de verlo. Desde ahí puedes recuperarlo.",
     deleteFailed: "No se pudo eliminar: {{message}}",
     emptyGuide:
       "Los recuerdos son lo que tu IA recuerda de ti en cada chat. Los documentos son tus notas y archivos de proyecto. Hilos, skills, subidas y el resto de carpetas salen de tus chats y aquí son de solo lectura. Crea un archivo en {{memories}} o {{documents}} para añadir lo tuyo.",

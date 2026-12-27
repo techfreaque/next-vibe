@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     delete: "Hapus",
     deleteTitle: "Hapus {{name}}?",
     deleteMessage:
-      "File dihapus dari Cortex kamu dan AI kamu tidak akan melihatnya lagi.",
+      "File masuk ke tempat sampah dan AI kamu tidak lagi melihatnya. Kamu bisa mengambilnya kembali dari sana.",
     deleteFailed: "Gagal menghapus: {{message}}",
     emptyGuide:
       "Kenangan adalah yang diingat AI kamu tentang kamu di setiap chat. Dokumen adalah catatan dan file proyekmu. Thread, skill, unggahan, dan folder lain berasal dari chat kamu dan hanya bisa dibaca di sini. Buat file di {{memories}} atau {{documents}} untuk menambah isi sendiri.",

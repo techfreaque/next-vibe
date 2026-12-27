@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Excluir",
     titleShort: "Excluir arquivo",
-    description: "Exclui um arquivo ou uma pasta de forma definitiva.",
+    description:
+      "Move um arquivo ou uma pasta para a lixeira, de onde dá para recuperar. Skills e arquivos de um computador conectado são excluídos de vez.",
     dynamicTitle: "Excluído: {{path}}",
     plannedTitle: "Excluir {{path}}",
     status: {
@@ -74,7 +75,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Excluído",
-      description: "Item excluído",
+      description: "Está na lixeira",
     },
   },
 };

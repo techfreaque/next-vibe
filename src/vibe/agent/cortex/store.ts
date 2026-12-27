@@ -38,6 +38,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import type { SkillProtectedPathRule } from "../skills/db";
+import { changeRequest } from "./_shared/change-request";
 import { type ChangeScope, changeScope } from "./_shared/change-scope";
 import { isRule, withPin } from "./_shared/pinned-rules";
 import { CORTEX_PROPOSE_ALIAS, UNNAMED_CHANGES } from "./constants";
@@ -84,6 +85,8 @@ export interface CortexCaller {
   canAsk?: boolean;
   /** Paths the active skill protects. */
   skillRules: readonly SkillProtectedPathRule[];
+  /** The message of the user this is done for, null without a chat. */
+  requestId: string | null;
   /** Set when the user is there to be asked before many files change. */
   changeScope?: ChangeScope;
 }
@@ -156,8 +159,12 @@ export async function cortexCaller({
     };
     const guardrails = await resolveActiveSkillGuardrails({ ...skill, user });
     skillRules = guardrails?.protectedPaths ?? [];
-    // Asked last: most calls have no chat to ask in, or a skill that may.
-    scope = confirmed ? null : changeScope(toolExecutionContext);
+    // Asked last: most calls have no chat to ask in, or a skill that may. An
+    // undo brings back what the user had.
+    scope =
+      confirmed || toolExecutionContext.cortexUndoId
+        ? null
+        : changeScope(toolExecutionContext);
     if (scope && (await changesFilesUnasked({ ...skill, user }))) {
       scope = null;
     }
@@ -173,6 +180,7 @@ export async function cortexCaller({
     confirmed,
     canAsk: actor === CortexRevisionSource.AI && platform === Platform.AI,
     skillRules,
+    requestId: await changeRequest(toolExecutionContext),
     ...(scope && { changeScope: scope }),
   };
 }
@@ -189,6 +197,7 @@ export function syncCaller(
     isOwner: false,
     confirmed: false,
     skillRules: [],
+    requestId: null,
   };
 }
 
@@ -469,6 +478,26 @@ export async function adoptVersions(
         n.created_at - interval '5 seconds')`);
 }
 
+/**
+ * What the trash holds: the versions that are a file's last one and deleted it.
+ * Skill files are not in it, their skill is what comes back.
+ */
+export function deletedFiles(userId: string): SQL | undefined {
+  return and(
+    eq(cortexNodeRevisions.userId, userId),
+    eq(cortexNodeRevisions.operation, CortexRevisionOperation.DELETE),
+    sql`NOT EXISTS (
+      SELECT 1 FROM cortex_node_revisions AS later
+      WHERE later.node_id = ${cortexNodeRevisions.nodeId}
+        AND later.user_id = ${cortexNodeRevisions.userId}
+        AND (later.created_at, later.id) > (${cortexNodeRevisions.createdAt}, ${cortexNodeRevisions.id}))`,
+    sql`${cortexNodeRevisions.nodeId} IS NOT NULL`,
+    sql`NOT EXISTS (
+      SELECT 1 FROM cortex_nodes AS live
+      WHERE live.id = ${cortexNodeRevisions.nodeId} AND NOT live.is_deleted)`,
+  );
+}
+
 /** Drop a file's versions beyond the newest CORTEX_REVISION_LIMITS_PER_FILE. */
 async function pruneVersions(
   writer: Pick<typeof db, "select" | "delete">,
@@ -553,6 +582,7 @@ export class CortexStore {
         afterContent: after,
         source: this.caller.actor,
         changeSetId: this.changeSetId,
+        requestId: this.caller.requestId,
         createdAt: KEPT_AT,
       })
       .returning({ id: cortexNodeRevisions.id });
@@ -612,13 +642,37 @@ export class CortexStore {
     path: string,
     operation: CortexRevisionOperationValue,
     next: (current: CortexCurrentFile | null) => ResponseType<CortexNextFile>,
-    { createParents = true }: { createParents?: boolean } = {},
+    {
+      createParents = true,
+      fileId,
+    }: {
+      createParents?: boolean;
+      /** The file that comes back, with its history. */
+      fileId?: string;
+    } = {},
   ): Promise<ResponseType<CortexPutResult>> {
     const refusal = this.refusal({ path, subtree: false });
     if (refusal) {
       return refusal;
     }
-    const existing = await this.row(path);
+    let existing = await this.row(path);
+    if (fileId && existing && existing.id !== fileId) {
+      if (!existing.isDeleted) {
+        const { t } = scopedTranslation.scopedT(this.caller.locale);
+        return withRouteFailureSource(
+          fail({
+            message: t("refused.isTaken", { path }),
+            errorType: ErrorResponseTypes.CONFLICT,
+            expected: true,
+          }),
+          "handler-result",
+          "cortex-path-taken",
+        );
+      }
+      // Another deleted file had this path last: its text is in its versions.
+      await this.tx.delete(cortexNodes).where(eq(cortexNodes.id, existing.id));
+      existing = null;
+    }
     if (
       existing?.nodeType === CortexNodeType.DIR &&
       (!existing.isDeleted || (await this.hasFilesBelow(path)))
@@ -671,6 +725,7 @@ export class CortexStore {
     const [saved] = await this.tx
       .insert(cortexNodes)
       .values({
+        ...(fileId && { id: fileId }),
         userId: this.caller.userId,
         path,
         nodeType: CortexNodeType.FILE,
@@ -813,8 +868,8 @@ export class CortexStore {
     // One statement for the whole folder: no text travels through the server.
     await this.tx.execute(sql`
       INSERT INTO ${cortexNodeRevisions}
-        (user_id, path, before_content, after_content, source, operation, node_id, change_set_id, protection_mode, created_at)
-      SELECT user_id, path, COALESCE(content, ''), '', ${actor}::text, ${CortexRevisionOperation.DELETE}::text, id, ${this.changeSetId}::uuid, protection_mode, ${KEPT_AT}
+        (user_id, path, before_content, after_content, source, operation, node_id, change_set_id, request_id, protection_mode, created_at)
+      SELECT user_id, path, COALESCE(content, ''), '', ${actor}::text, ${CortexRevisionOperation.DELETE}::text, id, ${this.changeSetId}::uuid, ${this.caller.requestId}::uuid, protection_mode, ${KEPT_AT}
       FROM ${cortexNodes}
       WHERE ${doomed} AND ${cortexNodes.nodeType} = ${CortexNodeType.FILE}`);
     const deleted = await this.tx
@@ -825,6 +880,42 @@ export class CortexStore {
     const hidden = await this.hideTemplates(templates);
     this.changed ||= deleted.length + hidden > 0;
     return success({ nodesDeleted: deleted.length + hidden });
+  }
+
+  /**
+   * Delete files from the trash for good, versions included. Only the user in
+   * person can: this is the one change nothing brings back.
+   */
+  async erase(
+    which: SQL | undefined,
+  ): Promise<ResponseType<{ erased: number }>> {
+    if (!this.caller.isOwner) {
+      const { t } = scopedTranslation.scopedT(this.caller.locale);
+      return withRouteFailureSource(
+        fail({
+          message: t("refused.onlyUserErases"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        }),
+        "handler-result",
+        "cortex-erase-not-in-person",
+      );
+    }
+    const files = await this.tx
+      .select({ id: cortexNodeRevisions.nodeId })
+      .from(cortexNodeRevisions)
+      .where(and(deletedFiles(this.caller.userId), which));
+    const ids = files.flatMap(({ id }) => (id ? [id] : []));
+    if (ids.length > 0) {
+      await this.tx
+        .delete(cortexNodeRevisions)
+        .where(
+          and(
+            eq(cortexNodeRevisions.userId, this.caller.userId),
+            inArray(cortexNodeRevisions.nodeId, ids),
+          ),
+        );
+    }
+    return success({ erased: ids.length });
   }
 
   private async hideTemplates(
@@ -926,8 +1017,8 @@ export class CortexStore {
     const newPath = sql<string>`${to}::text || substr(${cortexNodes.path}, ${from.length + 1}::int)`;
     await this.tx.execute(sql`
       INSERT INTO ${cortexNodeRevisions}
-        (user_id, path, previous_path, before_content, after_content, source, operation, node_id, change_set_id, created_at)
-      SELECT user_id, ${newPath}, path, COALESCE(content, ''), COALESCE(content, ''), ${actor}::text, ${CortexRevisionOperation.MOVE}::text, id, ${this.changeSetId}::uuid, ${KEPT_AT}
+        (user_id, path, previous_path, before_content, after_content, source, operation, node_id, change_set_id, request_id, created_at)
+      SELECT user_id, ${newPath}, path, COALESCE(content, ''), COALESCE(content, ''), ${actor}::text, ${CortexRevisionOperation.MOVE}::text, id, ${this.changeSetId}::uuid, ${this.caller.requestId}::uuid, ${KEPT_AT}
       FROM ${cortexNodes}
       WHERE ${moved} AND ${cortexNodes.nodeType} = ${CortexNodeType.FILE}`);
     const rows = await this.tx
@@ -1174,6 +1265,7 @@ export class CortexStore {
             source: this.caller.actor,
             operation: CortexRevisionOperation.CREATE,
             changeSetId: this.changeSetId,
+            requestId: this.caller.requestId,
             createdAt: KEPT_AT,
           })),
         );
@@ -1306,6 +1398,7 @@ export async function keepMountVersion(
       afterContent: version.after,
       source: caller.actor,
       operation: version.operation,
+      requestId: caller.requestId,
     })
     .returning({ id: cortexNodeRevisions.id });
   await pruneVersions(

@@ -12,19 +12,36 @@ export const translations: typeof enTranslations = {
       sync: "Sinkronisasi",
     },
     operation: {
-      edit: "Edit",
-      write: "Tulis",
-      revert: "Batalkan",
-      restore: "Pulihkan",
-      create: "Buat",
-      delete: "Hapus",
-      move: "Pindah",
-      protect: "Lindungi",
-      pin: "Sematkan",
-      unpin: "Lepas sematan",
+      edit: "Diedit",
+      write: "Ditulis",
+      revert: "Dibatalkan",
+      restore: "Dipulihkan",
+      create: "Dibuat",
+      delete: "Dihapus",
+      move: "Dipindahkan",
+      protect: "Perlindungan diubah",
+      pin: "Disematkan",
+      unpin: "Sematan dilepas",
     },
   },
   fields: {
+    onlyChange: {
+      label: "Satu perubahan saja",
+      description:
+        "changeId yang ingin dilihat. Kosongkan untuk perubahan terbaru",
+    },
+    changeId: {
+      label: "Perubahan",
+      description: "changeId dari cortex-changes",
+    },
+    limit: {
+      label: "Jumlah",
+      description: "Berapa entri yang ditampilkan, terbaru lebih dulu",
+    },
+    everything: {
+      label: "Semua",
+      description: "Hapus permanen semua yang ada di sampah",
+    },
     path: {
       label: "File",
       description: "Path file Cortex, mis. /memories/identity/name.md",
@@ -41,6 +58,15 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    changeId: { content: "Perubahan" },
+    chatTitle: { content: "Chat" },
+    fileCount: { content: "File" },
+    previousPath: { content: "Sebelumnya" },
+    reason: { content: "Alasan" },
+    undoId: { content: "Batalkan pembatalan ini" },
+    deletedAt: { content: "Dihapus" },
+    deletedTotal: { text: "Di sampah" },
+    erased: { text: "Dihapus permanen" },
     path: { content: "File" },
     fileExists: { text: "File ada" },
     total: { text: "Versi" },
@@ -61,6 +87,11 @@ export const translations: typeof enTranslations = {
     updatedAt: { content: "Diperbarui" },
   },
   errors: {
+    changeNotFound:
+      "Perubahan ini sudah tidak tersimpan. cortex-changes menunjukkan apa yang masih bisa dibatalkan.",
+    notInTrash: "File ini tidak ada di sampah.",
+    chooseTrash:
+      "Berikan revisionId satu file yang dihapus, atau everything true untuk mengosongkan sampah.",
     validation: {
       title: "Input Salah",
       description: "Isi path file Cortex atau revisionId dari cortex-history",
@@ -95,7 +126,7 @@ export const translations: typeof enTranslations = {
     title: "Riwayat File",
     titleShort: "Riwayat",
     description:
-      "Menampilkan versi tersimpan dari satu file Cortex, yang terbaru dulu. Tiap entri adalah satu perubahan: kapan terjadi, siapa yang membuatnya (AI atau pengguna), dengan alat apa (edit, write, revert, restore), berapa baris ditambah dan dihapus, dan apakah sama dengan file sekarang. cortex-revision menampilkan satu versi beserta diff-nya terhadap file sekarang, cortex-restore mengembalikannya. Untuk tiap file disimpan 20 perubahan terakhir.",
+      "Menampilkan versi tersimpan dari satu file Cortex, yang terbaru dulu. Tiap entri adalah satu perubahan: kapan terjadi, siapa yang membuatnya (AI atau pengguna), dengan alat apa (edit, write, revert, restore), berapa baris ditambah dan dihapus, dan apakah sama dengan file sekarang. cortex-revision menampilkan satu versi beserta diff-nya terhadap file sekarang, cortex-restore mengembalikannya. Untuk tiap file disimpan 100 perubahan terakhir.",
     dynamicTitle: "Riwayat {{path}}",
     status: {
       loading: "Memuat riwayat...",
@@ -148,7 +179,84 @@ export const translations: typeof enTranslations = {
       description: "File sudah berisi versi yang dipulihkan",
     },
   },
+  changes: {
+    title: "Perubahan terbaru",
+    titleShort: "Perubahan",
+    description:
+      "Menampilkan apa yang baru saja berubah di file pengguna, terbaru lebih dulu, satu entri per permintaan: semua yang dikerjakan asisten untuk satu pesan, beserta chat asalnya dan apa yang terjadi pada setiap file (dibuat, diedit, dipindahkan, dihapus). Untuk membatalkan satu permintaan penuh, berikan changeId-nya ke cortex-undo. Untuk versi satu file, gunakan cortex-history.",
+    status: { loading: "Memuat perubahan...", done: "Perubahan" },
+    submitButton: { label: "Tampilkan perubahan", loadingText: "Memuat..." },
+    success: {
+      title: "Perubahan dimuat",
+      description: "Yang baru saja berubah",
+    },
+  },
+  undo: {
+    title: "Batalkan satu permintaan",
+    titleShort: "Batalkan",
+    description:
+      "Membatalkan semua yang diubah satu permintaan di file pengguna: file yang diedit kembali ke teks lamanya, file yang dihapus muncul lagi, file yang dipindahkan kembali ke tempatnya, file baru masuk ke sampah. File yang berubah lagi setelah itu dibiarkan dan disebutkan alasannya. Perlindungan tidak berubah. Pembatalan ini bisa dibatalkan dengan undoId yang diberikan. Ambil changeId dari cortex-changes.",
+    status: { loading: "Membatalkan...", done: "Dibatalkan" },
+    submitButton: {
+      label: "Batalkan perubahan",
+      loadingText: "Membatalkan...",
+    },
+    success: {
+      title: "Dibatalkan",
+      description: "File sudah kembali seperti semula",
+    },
+    changedSince:
+      "File ini berubah lagi setelah itu, jadi dibiarkan apa adanya. Gunakan cortex-history untuk mengembalikan satu versi.",
+  },
+  trash: {
+    title: "Sampah",
+    titleShort: "Sampah",
+    description:
+      "Menampilkan file pengguna yang dihapus, terbaru lebih dulu. Teksnya tetap tersimpan di sini sampai pengguna menghapusnya secara permanen. Untuk mengembalikan satu file, panggil cortex-restore dengan revisionId-nya dan beforeChange true.",
+    status: { loading: "Memuat sampah...", done: "Sampah" },
+    submitButton: { label: "Tampilkan sampah", loadingText: "Memuat..." },
+    success: { title: "Sampah dimuat", description: "File yang dihapus" },
+  },
+  trashDelete: {
+    title: "Hapus permanen",
+    titleShort: "Hapus permanen",
+    description:
+      "Menghapus permanen satu file di sampah, atau semua isinya, beserta semua versi yang tersimpan. Tindakan ini tidak bisa dibatalkan.",
+    status: { loading: "Menghapus...", done: "Dihapus permanen" },
+    submitButton: { label: "Hapus permanen", loadingText: "Menghapus..." },
+    success: {
+      title: "Dihapus permanen",
+      description: "File dan semua versinya sudah hilang",
+    },
+  },
   widget: {
+    askedUndo: "File ini kembali seperti semula.",
+    noChangesTitle: "Belum ada perubahan",
+    noChangesMessage:
+      "Begitu Anda atau asisten mengubah file, perubahannya muncul di sini.",
+    oneChange: "Diubah di luar chat",
+    moreFiles: "dan {{count}} lainnya",
+    undoChange: "Batalkan semua ini",
+    undoUndo: "Terapkan lagi perubahannya",
+    undoneFiles: "Kembali seperti semula",
+    nothingToUndo:
+      "Tidak ada yang perlu dibatalkan. File sudah seperti semula.",
+    leftFiles: "Dibiarkan apa adanya",
+    confirmUndoTitle: "Batalkan semua perubahan dari permintaan ini?",
+    confirmUndoDescription:
+      "Semua file yang diubah kembali seperti semula. File yang berubah lagi setelah itu dibiarkan. Pembatalan ini juga bisa dibatalkan.",
+    cancel: "Kembali",
+    deleteForGood: "Hapus permanen",
+    emptyTrash: "Kosongkan sampah",
+    confirmEraseTitle: "Hapus file ini secara permanen?",
+    confirmEraseDescription:
+      "{{path}} dan semua versinya akan hilang dan tidak bisa dikembalikan.",
+    confirmEmptyTitle: "Kosongkan sampah?",
+    confirmEmptyDescription:
+      "Semua file yang dihapus dan versinya akan hilang dan tidak bisa dikembalikan.",
+    trashEmptyTitle: "Sampah kosong",
+    trashEmptyMessage:
+      "File yang dihapus tetap di sini sampai Anda menghapusnya secara permanen.",
     versionTitle: "Versi dari {{date}}",
     emptyTitle: "Belum ada versi tersimpan",
     emptyMessage:

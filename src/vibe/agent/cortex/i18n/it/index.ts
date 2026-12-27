@@ -38,6 +38,9 @@ export const translations: typeof enTranslations = {
       "{{path}} è bloccato: {{reason}} Solo l'utente può modificarlo, spostarlo, eliminarlo o sbloccarlo. Di' all'utente che cosa volevi cambiare.",
     loosen:
       "Solo l'utente può allentare la protezione di {{path}}. Puoi aggiungere protezione, non toglierla.",
+    isTaken: "Ora in {{path}} c'è un altro file. Prima spostalo o rinominalo.",
+    onlyUserErases:
+      "Solo tu puoi eliminare i file per sempre, dal cestino nella pagina dei tuoi file.",
     isFolder: "{{path}} è una cartella. Scegli un nome di file al suo interno.",
     skillRules:
       "Questa skill contiene regole per l'assistente che solo l'utente può togliere. Lasciale come sono o chiedi all'utente di cambiarle nella skill.",

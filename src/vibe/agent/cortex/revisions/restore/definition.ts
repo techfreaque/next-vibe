@@ -71,10 +71,11 @@ const { POST } = createEndpoint({
       // The history, every opened version and the file view now show stale
       // "current" state: refetch them all.
       onSuccess: async (data) => {
-        const [historyDef, viewDef, readDef] = await Promise.all([
+        const [historyDef, viewDef, readDef, trashDef] = await Promise.all([
           import("../definition"),
           import("../view/definition"),
           import("../../read/definition"),
+          import("../trash/definition"),
         ]);
         await Promise.all([
           apiClient.refetchEndpointVariants(
@@ -83,6 +84,7 @@ const { POST } = createEndpoint({
           ),
           apiClient.refetchEndpointVariants(viewDef.default.GET, data.logger),
           apiClient.refetchEndpointVariants(readDef.default.GET, data.logger),
+          apiClient.refetchEndpointVariants(trashDef.default.GET, data.logger),
         ]);
       },
     },

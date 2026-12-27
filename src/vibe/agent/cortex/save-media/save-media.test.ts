@@ -35,11 +35,13 @@ import { findReferencedNamespaces } from "../../chat/storage/thread-orphan-sweep
 import { ChatFileRepository } from "../../chat/threads/files/[threadId]/[filename]/repository";
 import { saveWorkspaceFile } from "../_shared/workspace-files";
 import { cortexNodes } from "../db";
+import deleteEndpoint from "../delete/definition";
 import * as cortexEmbeddings from "../embeddings/auto-embed";
 import readEndpoint from "../read/definition";
 import { scopedTranslation as readTranslation } from "../read/i18n";
 import { CortexReadRepository } from "../read/repository";
 import { parseFrontmatter } from "../repository";
+import trashEndpoint from "../revisions/trash/definition";
 import saveMediaEndpoint from "./definition";
 import { scopedTranslation } from "./i18n";
 import { CortexSaveMediaRepository } from "./repository";
@@ -98,7 +100,7 @@ describe("cortex-save-media", () => {
     await stranger?.remove();
   });
 
-  it("keeps a copy that outlives the original and is swept only after the Cortex file goes", async () => {
+  it("keeps a copy that outlives the original and is swept only once it is out of the trash too", async () => {
     if (!owner) {
       expect.unreachable("owner not created");
     }
@@ -112,7 +114,9 @@ describe("cortex-save-media", () => {
     if (!res.success) {
       return;
     }
-    expect(res.data.responsePath).toMatch(/^\/documents\/media\/red-fox-[0-9a-f]{8}\.md$/);
+    expect(res.data.responsePath).toMatch(
+      /^\/documents\/media\/red-fox-[0-9a-f]{8}\.md$/,
+    );
     expect(res.data.mimeType).toBe("image/png");
     expect(res.data.size).toBe(PNG.length);
 
@@ -121,7 +125,10 @@ describe("cortex-save-media", () => {
     if (!copy) {
       return;
     }
-    stored.push({ fileId: copy.filename.split(".")[0] ?? "", threadId: copy.threadId });
+    stored.push({
+      fileId: copy.filename.split(".")[0] ?? "",
+      threadId: copy.threadId,
+    });
     expect(copy.threadId).not.toBe(chatThreadId);
     expect(copy.filename.endsWith(".png")).toBe(true);
 
@@ -129,7 +136,12 @@ describe("cortex-save-media", () => {
     const [node] = await db
       .select()
       .from(cortexNodes)
-      .where(and(eq(cortexNodes.userId, owner.user.id), eq(cortexNodes.path, res.data.responsePath)));
+      .where(
+        and(
+          eq(cortexNodes.userId, owner.user.id),
+          eq(cortexNodes.path, res.data.responsePath),
+        ),
+      );
     expect(node?.content).toContain(`![Red fox](${res.data.mediaUrl})`);
     expect(parseFrontmatter(node?.content ?? "").frontmatter).toMatchObject({
       mediaUrl: res.data.mediaUrl,
@@ -140,13 +152,21 @@ describe("cortex-save-media", () => {
     // The chat's file goes (a chat delete purges its namespace): the copy stays.
     await getStorageAdapter().deleteFile(sourceFileId, chatThreadId);
     const original = await ChatFileRepository.getFile(
-      { threadId: chatThreadId, filename: parseStorageFileRef(sourceUrl)?.filename ?? "" },
+      {
+        threadId: chatThreadId,
+        filename: parseStorageFileRef(sourceUrl)?.filename ?? "",
+      },
       owner.user,
       logger,
       defaultLocale,
     );
     expect(original.buffer.length).toBe(0);
-    const kept = await ChatFileRepository.getFile(copy, owner.user, logger, defaultLocale);
+    const kept = await ChatFileRepository.getFile(
+      copy,
+      owner.user,
+      logger,
+      defaultLocale,
+    );
     expect(kept.buffer.equals(PNG)).toBe(true);
     const read = await sendTestRequest({
       toolExecutionContext: undefined,
@@ -181,17 +201,41 @@ describe("cortex-save-media", () => {
 
     // Only the owner can open it.
     if (stranger) {
-      const foreign = await ChatFileRepository.getFile(copy, stranger.user, logger, defaultLocale);
+      const foreign = await ChatFileRepository.getFile(
+        copy,
+        stranger.user,
+        logger,
+        defaultLocale,
+      );
       expect(foreign.buffer.length).toBe(0);
     }
 
     // The orphan sweep keeps the copy's namespace while the Cortex file lives.
-    expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(true);
-    await db
-      .update(cortexNodes)
-      .set({ isDeleted: true })
-      .where(and(eq(cortexNodes.userId, owner.user.id), eq(cortexNodes.path, res.data.responsePath)));
-    expect((await findReferencedNamespaces([copy.threadId])).has(copy.threadId)).toBe(false);
+    expect(
+      (await findReferencedNamespaces([copy.threadId])).has(copy.threadId),
+    ).toBe(true);
+    // In the trash it keeps its picture, so it comes back whole.
+    const deleted = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: deleteEndpoint.DELETE,
+      data: { path: res.data.responsePath, recursive: false },
+      user: owner.user,
+    });
+    expect(deleted.success, deleted.success ? "" : deleted.message).toBe(true);
+    expect(
+      (await findReferencedNamespaces([copy.threadId])).has(copy.threadId),
+    ).toBe(true);
+    // Deleted for good, nothing holds the picture any more.
+    const emptied = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint: trashEndpoint.DELETE,
+      data: { everything: true },
+      user: owner.user,
+    });
+    expect(emptied.success, emptied.success ? "" : emptied.message).toBe(true);
+    expect(
+      (await findReferencedNamespaces([copy.threadId])).has(copy.threadId),
+    ).toBe(false);
   }, 60_000);
 
   it("uses authorized storage metadata for PDF previews", async () => {
@@ -212,9 +256,10 @@ describe("cortex-save-media", () => {
       logger,
     });
     expect(saved).toMatchObject({ success: true, data: { stored: true } });
-    const [node] = await db.select().from(cortexNodes).where(
-      and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path)),
-    );
+    const [node] = await db
+      .select()
+      .from(cortexNodes)
+      .where(and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path)));
     const url = node?.frontmatter?.["mediaUrl"];
     const ref = typeof url === "string" ? parseStorageFileRef(url) : null;
     const fileId = ref?.filename.split(".")[0];
@@ -231,7 +276,14 @@ describe("cortex-save-media", () => {
       });
     expect(await read()).toMatchObject({
       success: true,
-      data: { mediaPreview: { url, mimeType: "application/pdf", kind: "pdf", size: bytes.length } },
+      data: {
+        mediaPreview: {
+          url,
+          mimeType: "application/pdf",
+          kind: "pdf",
+          size: bytes.length,
+        },
+      },
     });
     expect(await read(stranger.user)).toMatchObject({
       success: false,
@@ -256,7 +308,10 @@ describe("cortex-save-media", () => {
       logger,
     });
     expect(saved).toMatchObject({ success: true, data: { stored: true } });
-    const where = and(eq(cortexNodes.userId, user.id), eq(cortexNodes.path, path));
+    const where = and(
+      eq(cortexNodes.userId, user.id),
+      eq(cortexNodes.path, path),
+    );
     const [node] = await db.select().from(cortexNodes).where(where);
     const url = node?.frontmatter?.["mediaUrl"];
     const ref = typeof url === "string" ? parseStorageFileRef(url) : null;
@@ -266,7 +321,9 @@ describe("cortex-save-media", () => {
     }
     stored.push({ fileId, threadId: ref.threadId });
     expect(ref.threadId).not.toBe(chatThreadId);
-    expect((await findReferencedNamespaces([ref.threadId])).has(ref.threadId)).toBe(true);
+    expect(
+      (await findReferencedNamespaces([ref.threadId])).has(ref.threadId),
+    ).toBe(true);
 
     const read = (caller = user) =>
       sendTestRequest({
@@ -287,15 +344,25 @@ describe("cortex-save-media", () => {
         t: readTranslation.scopedT(defaultLocale).t,
       });
     const pointTo = async (mediaUrl: string, mimeType: string) => {
-      await db.update(cortexNodes).set({
-        frontmatter: { mediaUrl, mimeType, size: 123 },
-      }).where(where);
+      await db
+        .update(cortexNodes)
+        .set({
+          frontmatter: { mediaUrl, mimeType, size: 123 },
+        })
+        .where(where);
     };
 
     await pointTo(`https://example.invalid${url}?view=1#fragment`, "text/html");
     expect(await read()).toMatchObject({
       success: true,
-      data: { mediaPreview: { url, mimeType: "image/png", kind: "image", size: PNG.length } },
+      data: {
+        mediaPreview: {
+          url,
+          mimeType: "image/png",
+          kind: "image",
+          size: PNG.length,
+        },
+      },
     });
     expect(await read(stranger.user)).toMatchObject({
       success: false,
@@ -318,20 +385,25 @@ describe("cortex-save-media", () => {
     if (!isStreamingResponse(browserDownload)) {
       expect.unreachable("HTTP download did not stream");
     }
-    expect(browserDownload.response.headers.get("content-disposition")).toContain(
-      "attachment;",
-    );
+    expect(
+      browserDownload.response.headers.get("content-disposition"),
+    ).toContain("attachment;");
     expect(browserDownload.response.headers.get("content-length")).toBe(
       String(PNG.length),
     );
     expect(browserDownload.response.headers.get("cache-control")).toBe(
       "private, no-store",
     );
-    expect(Buffer.from(await browserDownload.response.arrayBuffer())).toEqual(PNG);
+    expect(Buffer.from(await browserDownload.response.arrayBuffer())).toEqual(
+      PNG,
+    );
 
     let pulled = false;
     let cancelled = false;
-    const storage = spyOn(getStorageAdapter(), "readFileContent").mockResolvedValueOnce({
+    const storage = spyOn(
+      getStorageAdapter(),
+      "readFileContent",
+    ).mockResolvedValueOnce({
       body: new ReadableStream<Uint8Array<ArrayBuffer>>(
         {
           pull() {
@@ -357,7 +429,10 @@ describe("cortex-save-media", () => {
       storage.mockRestore();
     }
 
-    const shortRead = spyOn(getStorageAdapter(), "readFileContent").mockResolvedValueOnce({
+    const shortRead = spyOn(
+      getStorageAdapter(),
+      "readFileContent",
+    ).mockResolvedValueOnce({
       body: new ReadableStream<Uint8Array<ArrayBuffer>>({
         start(controller) {
           controller.close();
@@ -371,7 +446,9 @@ describe("cortex-save-media", () => {
       if (!isStreamingResponse(truncated)) {
         expect.unreachable("HTTP download did not stream");
       }
-      await expect(truncated.response.arrayBuffer()).rejects.toThrow("length mismatch");
+      await expect(truncated.response.arrayBuffer()).rejects.toThrow(
+        "length mismatch",
+      );
       expect(errorLog).toHaveBeenCalledWith("Chat storage read failed", {
         operation: "stream-workspace-file",
         errorCode: "CONTENT_LENGTH_MISMATCH",
@@ -393,7 +470,9 @@ describe("cortex-save-media", () => {
     stored.push({ fileId: svg.fileId, threadId: svg.metadata.threadId });
     await pointTo(svg.url, "image/png");
     const unsupported = await read();
-    expect(unsupported.success && unsupported.data.mediaPreview).toBeUndefined();
+    expect(
+      unsupported.success && unsupported.data.mediaPreview,
+    ).toBeUndefined();
     expect(await download()).toMatchObject({
       contentType: "image/svg+xml",
       headers: { "Content-Security-Policy": "sandbox" },
@@ -405,7 +484,10 @@ describe("cortex-save-media", () => {
       threadId: crypto.randomUUID(),
       userId: stranger.user.id,
     });
-    stored.push({ fileId: foreign.fileId, threadId: foreign.metadata.threadId });
+    stored.push({
+      fileId: foreign.fileId,
+      threadId: foreign.metadata.threadId,
+    });
     for (const invalid of [
       foreign.url,
       leadOwnedUrl,
@@ -415,7 +497,9 @@ describe("cortex-save-media", () => {
     ]) {
       await pointTo(invalid, "image/png");
       const unavailable = await read();
-      expect(unavailable.success && unavailable.data.mediaPreview).toBeUndefined();
+      expect(
+        unavailable.success && unavailable.data.mediaPreview,
+      ).toBeUndefined();
       expect(await download()).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.NOT_FOUND,
@@ -426,7 +510,10 @@ describe("cortex-save-media", () => {
       });
     }
 
-    const metadata = await getStorageAdapter().getFileMetadata(fileId, ref.threadId);
+    const metadata = await getStorageAdapter().getFileMetadata(
+      fileId,
+      ref.threadId,
+    );
     if (!metadata) {
       expect.unreachable("workspace copy metadata missing");
     }
@@ -461,7 +548,10 @@ describe("cortex-save-media", () => {
     if (first.success) {
       const ref = parseStorageFileRef(first.data.mediaUrl);
       if (ref) {
-        stored.push({ fileId: ref.filename.split(".")[0] ?? "", threadId: ref.threadId });
+        stored.push({
+          fileId: ref.filename.split(".")[0] ?? "",
+          threadId: ref.threadId,
+        });
       }
       expect(first.data.responsePath).toBe("/documents/covers/book.md");
     }
@@ -471,7 +561,10 @@ describe("cortex-save-media", () => {
       data: { source: upload.url, path: "/documents/covers/book.md" },
       user: owner.user,
     });
-    expect(again).toMatchObject({ success: false, errorType: ErrorResponseTypes.CONFLICT });
+    expect(again).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.CONFLICT,
+    });
 
     const outside = await sendTestRequest({
       toolExecutionContext: undefined,
@@ -479,7 +572,10 @@ describe("cortex-save-media", () => {
       data: { source: upload.url, path: "/threads/book.md" },
       user: owner.user,
     });
-    expect(outside).toMatchObject({ success: false, errorType: ErrorResponseTypes.VALIDATION_ERROR });
+    expect(outside).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
   }, 60_000);
 
   it("refuses incognito media, incognito chats and other people's files", async () => {
@@ -492,7 +588,10 @@ describe("cortex-save-media", () => {
       data: { source: leadOwnedUrl },
       user: owner.user,
     });
-    expect(leadOwned).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+    expect(leadOwned).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
 
     const fromIncognito = await CortexSaveMediaRepository.saveMedia({
       platform: Platform.NEXT_API,
@@ -508,7 +607,10 @@ describe("cortex-save-media", () => {
         rootFolderId: DefaultFolderId.INCOGNITO,
       },
     });
-    expect(fromIncognito).toMatchObject({ success: false, errorType: ErrorResponseTypes.FORBIDDEN });
+    expect(fromIncognito).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
     if (!fromIncognito.success) {
       expect(fromIncognito.message).toBe(t("post.errors.incognito"));
     }
@@ -526,7 +628,10 @@ describe("cortex-save-media", () => {
       data: { source: upload.url },
       user: stranger.user,
     });
-    expect(foreign).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    expect(foreign).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
 
     const external = await sendTestRequest({
       toolExecutionContext: undefined,
@@ -534,7 +639,10 @@ describe("cortex-save-media", () => {
       data: { source: "https://example.com/fox.png" },
       user: owner.user,
     });
-    expect(external).toMatchObject({ success: false, errorType: ErrorResponseTypes.NOT_FOUND });
+    expect(external).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
 
     const sourceFailure = await CortexSaveMediaRepository.saveMedia({
       platform: Platform.NEXT_API,
@@ -545,7 +653,11 @@ describe("cortex-save-media", () => {
       title: undefined,
       logger,
       t,
-      toolExecutionContext: makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+      toolExecutionContext: makeHeadlessContext(
+        undefined,
+        crypto.randomUUID(),
+        "UTC",
+      ),
     });
     const fileFailure = await CortexSaveMediaRepository.saveMedia({
       platform: Platform.NEXT_API,
@@ -556,7 +668,11 @@ describe("cortex-save-media", () => {
       title: undefined,
       logger,
       t,
-      toolExecutionContext: makeHeadlessContext(undefined, crypto.randomUUID(), "UTC"),
+      toolExecutionContext: makeHeadlessContext(
+        undefined,
+        crypto.randomUUID(),
+        "UTC",
+      ),
     });
     expect(httpFailureSource(sourceFailure)).toEqual({
       stage: "handler-result",

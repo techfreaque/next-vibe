@@ -38,6 +38,10 @@ export const translations: typeof enTranslations = {
       "{{path}} terkunci: {{reason}} Hanya pengguna yang bisa mengubah, memindahkan, menghapus, atau membuka kuncinya. Beri tahu pengguna apa yang ingin Anda ubah.",
     loosen:
       "Hanya pengguna yang bisa melonggarkan perlindungan {{path}}. Kamu bisa menambah perlindungan, bukan menghapusnya.",
+    isTaken:
+      "Sekarang ada file lain di {{path}}. Pindahkan atau ganti namanya lebih dulu.",
+    onlyUserErases:
+      "Hanya Anda yang dapat menghapus file secara permanen, lewat sampah di halaman file Anda.",
     isFolder: "{{path}} adalah folder. Pilih nama file di dalamnya.",
     skillRules:
       "Skill ini punya aturan untuk asisten yang hanya bisa dihapus oleh pengguna. Biarkan apa adanya atau minta pengguna mengubahnya di skill.",

@@ -25,6 +25,23 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    onlyChange: {
+      label: "Len jedna zmena",
+      description:
+        "changeId zmeny, ktorú chceš vidieť. Nechaj prázdne pre posledné zmeny",
+    },
+    changeId: {
+      label: "Zmena",
+      description: "changeId z cortex-changes",
+    },
+    limit: {
+      label: "Koľko",
+      description: "Koľko záznamov zobraziť, od najnovších",
+    },
+    everything: {
+      label: "Všetko",
+      description: "Natrvalo odstrániť všetko v koši",
+    },
     path: {
       label: "Súbor",
       description: "Cesta k súboru v Cortexe, napr. /memories/identity/name.md",
@@ -41,6 +58,15 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    changeId: { content: "Zmena" },
+    chatTitle: { content: "Čet" },
+    fileCount: { content: "Súbory" },
+    previousPath: { content: "Predtým" },
+    reason: { content: "Dôvod" },
+    undoId: { content: "Zrušiť toto vrátenie" },
+    deletedAt: { content: "Odstránené" },
+    deletedTotal: { text: "V koši" },
+    erased: { text: "Natrvalo odstránené" },
     path: { content: "Súbor" },
     fileExists: { text: "Súbor existuje" },
     total: { text: "Verzie" },
@@ -61,6 +87,11 @@ export const translations: typeof enTranslations = {
     updatedAt: { content: "Aktualizované" },
   },
   errors: {
+    changeNotFound:
+      "Táto zmena už nie je uložená. cortex-changes ukáže, čo sa dá vrátiť späť.",
+    notInTrash: "Tento súbor nie je v koši.",
+    chooseTrash:
+      "Uveď revisionId jedného odstráneného súboru alebo everything true, ak chceš kôš vyprázdniť.",
     validation: {
       title: "Neplatný vstup",
       description:
@@ -96,7 +127,7 @@ export const translations: typeof enTranslations = {
     title: "História súboru",
     titleShort: "História",
     description:
-      "Zobrazí uložené verzie jedného súboru v Cortexe, od najnovšej. Každý záznam je jedna zmena: kedy nastala, kto ju urobil (AI alebo používateľ), akým nástrojom (edit, write, revert, restore), koľko riadkov pridala a odstránila a či zodpovedá aktuálnemu súboru. cortex-revision ukáže jednu verziu a jej rozdiel oproti aktuálnemu súboru, cortex-restore ju vráti späť. Pre každý súbor držíme posledných 20 zmien.",
+      "Zobrazí uložené verzie jedného súboru v Cortexe, od najnovšej. Každý záznam je jedna zmena: kedy nastala, kto ju urobil (AI alebo používateľ), akým nástrojom (edit, write, revert, restore), koľko riadkov pridala a odstránila a či zodpovedá aktuálnemu súboru. cortex-revision ukáže jednu verziu a jej rozdiel oproti aktuálnemu súboru, cortex-restore ju vráti späť. Pre každý súbor držíme posledných 100 zmien.",
     dynamicTitle: "História {{path}}",
     status: {
       loading: "Načítava sa história...",
@@ -149,7 +180,85 @@ export const translations: typeof enTranslations = {
       description: "Súbor má obnovený obsah",
     },
   },
+  changes: {
+    title: "Posledné zmeny",
+    titleShort: "Zmeny",
+    description:
+      "Ukáže, čo sa naposledy zmenilo v súboroch používateľa, od najnovších, jeden záznam na požiadavku: všetko, čo asistent urobil pre jednu správu, spolu s četom a tým, čo sa stalo s každým súborom (vytvorený, upravený, presunutý, odstránený). Celú požiadavku vrátiš späť cez cortex-undo s jej changeId. Verzie jedného súboru ukáže cortex-history.",
+    status: { loading: "Načítavam zmeny...", done: "Zmeny" },
+    submitButton: { label: "Zobraziť zmeny", loadingText: "Načítavam..." },
+    success: {
+      title: "Zmeny sú načítané",
+      description: "Čo sa naposledy zmenilo",
+    },
+  },
+  undo: {
+    title: "Vrátiť späť celú požiadavku",
+    titleShort: "Vrátiť späť",
+    description:
+      "Vráti späť všetko, čo jedna požiadavka zmenila v súboroch používateľa: upravené súbory dostanú pôvodný text, odstránené sa vrátia, presunuté idú na svoje miesto a nové do koša. Súbor, ktorý sa odvtedy znova zmenil, ostane, ako je, a uvedie sa s dôvodom. Ochrana sa nemení. Aj toto vrátenie sa dá zrušiť pomocou vráteného undoId. changeId nájdeš v cortex-changes.",
+    status: { loading: "Vraciam späť...", done: "Vrátené späť" },
+    submitButton: {
+      label: "Vrátiť zmeny späť",
+      loadingText: "Vraciam späť...",
+    },
+    success: {
+      title: "Vrátené späť",
+      description: "Súbory sú zasa ako predtým",
+    },
+    changedSince:
+      "Súbor sa odvtedy znova zmenil, preto ostáva, ako je. Jednu verziu obnovíš cez cortex-history.",
+  },
+  trash: {
+    title: "Kôš",
+    titleShort: "Kôš",
+    description:
+      "Ukáže odstránené súbory používateľa, od najnovších. Ich text tu ostane, kým ich používateľ neodstráni natrvalo. Súbor vrátiš cez cortex-restore s jeho revisionId a beforeChange true.",
+    status: { loading: "Načítavam kôš...", done: "Kôš" },
+    submitButton: { label: "Zobraziť kôš", loadingText: "Načítavam..." },
+    success: { title: "Kôš je načítaný", description: "Odstránené súbory" },
+  },
+  trashDelete: {
+    title: "Odstrániť natrvalo",
+    titleShort: "Odstrániť natrvalo",
+    description:
+      "Natrvalo odstráni jeden súbor z koša alebo celý jeho obsah so všetkými uloženými verziami. Nedá sa to vrátiť späť.",
+    status: { loading: "Odstraňujem...", done: "Natrvalo odstránené" },
+    submitButton: {
+      label: "Odstrániť natrvalo",
+      loadingText: "Odstraňujem...",
+    },
+    success: {
+      title: "Natrvalo odstránené",
+      description: "Súbory a ich verzie sú preč",
+    },
+  },
   widget: {
+    askedUndo: "Tieto súbory budú opäť také ako predtým.",
+    noChangesTitle: "Zatiaľ žiadne zmeny",
+    noChangesMessage: "Keď ty alebo asistent zmeníte súbor, uvidíš to tu.",
+    oneChange: "Zmenené mimo četu",
+    moreFiles: "a ďalšie: {{count}}",
+    undoChange: "Vrátiť toto všetko späť",
+    undoUndo: "Predsa len ponechať zmeny",
+    undoneFiles: "Zasa ako predtým",
+    nothingToUndo: "Nie je čo vracať. Súbory sú už ako predtým.",
+    leftFiles: "Ostali, ako sú",
+    confirmUndoTitle: "Vrátiť späť všetko z tejto požiadavky?",
+    confirmUndoDescription:
+      "Všetky zmenené súbory budú zasa ako predtým. Tie, ktoré sa odvtedy znova zmenili, ostanú, ako sú. Aj toto môžeš vrátiť späť.",
+    cancel: "Zrušiť",
+    deleteForGood: "Odstrániť natrvalo",
+    emptyTrash: "Vyprázdniť kôš",
+    confirmEraseTitle: "Odstrániť tento súbor natrvalo?",
+    confirmEraseDescription:
+      "{{path}} a všetky jeho verzie budú preč. Cesta späť nie je.",
+    confirmEmptyTitle: "Vyprázdniť kôš?",
+    confirmEmptyDescription:
+      "Všetky odstránené súbory a ich verzie budú preč. Cesta späť nie je.",
+    trashEmptyTitle: "Kôš je prázdny",
+    trashEmptyMessage:
+      "Odstránené súbory ostanú tu, kým ich neodstrániš natrvalo.",
     versionTitle: "Verzia z {{date}}",
     emptyTitle: "Zatiaľ žiadne uložené verzie",
     emptyMessage:

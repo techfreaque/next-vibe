@@ -28,6 +28,7 @@ export async function writeCortexVersion({
   user,
   locale,
   path,
+  nodeId,
   current,
   target,
   operation,
@@ -38,6 +39,8 @@ export async function writeCortexVersion({
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
   path: string;
+  /** The file it belongs to: it comes back with its history. */
+  nodeId: string | null;
   current: string | null;
   /** Null = the version is "no such file". */
   target: string | null;
@@ -88,5 +91,6 @@ export async function writeCortexVersion({
     toolExecutionContext,
     platform,
     revisionOperation: operation,
+    ...(nodeId && { fileId: nodeId }),
   });
 }

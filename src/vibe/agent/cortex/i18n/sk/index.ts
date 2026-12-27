@@ -38,6 +38,10 @@ export const translations: typeof enTranslations = {
       "{{path}} je zamknutý: {{reason}} Zmeniť, presunúť, zmazať alebo odomknúť ho môže iba používateľ. Povedz používateľovi, čo si chcel zmeniť.",
     loosen:
       "Ochranu {{path}} môže uvoľniť iba používateľ. Ochranu môžeš pridať, nie odobrať.",
+    isTaken:
+      "Na mieste {{path}} je teraz iný súbor. Najprv ho presuň alebo premenuj.",
+    onlyUserErases:
+      "Natrvalo odstrániť súbory môžeš iba ty, v koši na stránke so svojimi súbormi.",
     isFolder: "{{path}} je priečinok. Zvoľ názov súboru v ňom.",
     skillRules:
       "Tento skill má pravidlá pre asistenta, ktoré môže odstrániť iba používateľ. Nechaj ich tak, alebo popros používateľa, aby ich zmenil v skille.",

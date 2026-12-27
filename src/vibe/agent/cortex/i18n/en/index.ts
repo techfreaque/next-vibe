@@ -36,6 +36,9 @@ export const translations = {
       "{{path}} is locked: {{reason}} Only the user can change, move or delete it, or unlock it. Tell the user what you wanted to change.",
     loosen:
       "Only the user can loosen the protection of {{path}}. You can add protection, not remove it.",
+    isTaken: "Another file is at {{path}} now. Move or rename that one first.",
+    onlyUserErases:
+      "Only the user can delete files for good, in the trash on the page of their files.",
     isFolder: "{{path}} is a folder. Choose a file name inside it.",
     skillRules:
       "This skill has rules for the assistant, and only the user can remove them. Keep them as they are, or ask the user to change them in the skill.",

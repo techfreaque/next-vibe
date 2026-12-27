@@ -88,6 +88,7 @@ export class CortexWriteRepository {
     toolExecutionContext,
     platform,
     revisionOperation = CortexRevisionOperation.WRITE,
+    fileId,
   }: {
     userId: string;
     user: JwtPrivatePayloadType;
@@ -99,6 +100,8 @@ export class CortexWriteRepository {
     platform: Platform;
     /** Tool recorded on the revision: cortex-revert / cortex-restore pass theirs. */
     revisionOperation?: CortexRevisionOperationValue;
+    /** The file a stored version belongs to, when one is put back. */
+    fileId?: string;
     logger: EndpointLogger;
     t: CortexWriteT;
     /** Fixture chain of the calling execution — the embedding call binds it. */
@@ -408,7 +411,7 @@ export class CortexWriteRepository {
               }),
             });
           },
-          { createParents },
+          { createParents, fileId },
         ),
       );
       if (!committed.success) {

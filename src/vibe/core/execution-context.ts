@@ -93,6 +93,8 @@ export interface CortexChangeScope {
   made: Set<string>;
   /** Existing files it changed that the user did not name. */
   changed: Set<string>;
+  /** The message all of this is done for. */
+  request?: Promise<string>;
   /** What the user wrote and approved in the chat, once it was needed. */
   word?: {
     texts: string[];
@@ -116,6 +118,8 @@ export interface CortexLedger {
   check?: { id: string; handed: Set<string> };
   /** Whose word counts for the files this run changes. */
   scope?: CortexChangeScope;
+  /** The message a run nobody watches works on. */
+  request?: Promise<string>;
 }
 
 /**
@@ -396,6 +400,8 @@ export interface ToolExecutionContext {
    * headless callers (MCP/CLI/cron) do not.
    */
   relayReceiver?: boolean;
+  /** Set while one request's file changes are undone: what the undo is called. */
+  cortexUndoId?: string;
   /**
    * Sub-agent nesting depth. 0 = top-level (user-facing or cron).
    * Incremented each time ai-run spawns a child stream.

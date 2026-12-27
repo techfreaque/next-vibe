@@ -2,7 +2,8 @@ export const translations = {
   delete: {
     title: "Delete",
     titleShort: "Delete File",
-    description: "Remove a file or folder. Gone forever.",
+    description:
+      "Move a file or folder to the trash. The user can get it back from there. Skills and files on a connected machine are gone for good.",
     dynamicTitle: "Deleted {{path}}",
     plannedTitle: "Delete {{path}}",
     status: {
@@ -57,7 +58,7 @@ export const translations = {
     },
     success: {
       title: "Deleted",
-      description: "Gone",
+      description: "In the trash",
     },
   },
 };

@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
     delete: "Löschen",
     deleteTitle: "{{name}} löschen?",
     deleteMessage:
-      "Die Datei wird aus deinem Kortex entfernt und deine KI sieht sie nicht mehr.",
+      "Die Datei kommt in den Papierkorb und deine KI sieht sie nicht mehr. Von dort holst du sie jederzeit zurück.",
     deleteFailed: "Löschen fehlgeschlagen: {{message}}",
     emptyGuide:
       "Erinnerungen sind das, was sich deine KI in jedem Chat über dich merkt. Dokumente sind deine Notizen und Projektdateien. Threads, Skills, Uploads und die übrigen Ordner entstehen aus deinen Chats und sind hier schreibgeschützt. Lege unter {{memories}} oder {{documents}} eine Datei an, um eigene Inhalte hinzuzufügen.",

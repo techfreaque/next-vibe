@@ -38,6 +38,10 @@ export const translations: typeof enTranslations = {
       "{{path}} est verrouillé : {{reason}} Seul l'utilisateur peut le modifier, le déplacer, le supprimer ou le déverrouiller. Dis à l'utilisateur ce que tu voulais changer.",
     loosen:
       "Seul l'utilisateur peut alléger la protection de {{path}}. Tu peux en ajouter, pas en retirer.",
+    isTaken:
+      "Un autre fichier se trouve maintenant à {{path}}. Déplacez-le ou renommez-le d'abord.",
+    onlyUserErases:
+      "Vous seul pouvez supprimer des fichiers définitivement, depuis la corbeille sur la page de vos fichiers.",
     isFolder:
       "{{path}} est un dossier. Choisis un nom de fichier à l'intérieur.",
     skillRules:

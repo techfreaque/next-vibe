@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Hapus",
     titleShort: "Hapus file",
-    description: "Hapus file atau folder secara permanen.",
+    description:
+      "Memindahkan file atau folder ke sampah. Dari sana masih bisa dikembalikan. Skill dan file di mesin yang terhubung dihapus permanen.",
     dynamicTitle: "{{path}} dihapus",
     plannedTitle: "Hapus {{path}}",
     status: {
@@ -72,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Dihapus",
-      description: "Item telah dihapus secara permanen",
+      description: "Ada di sampah",
     },
   },
 };

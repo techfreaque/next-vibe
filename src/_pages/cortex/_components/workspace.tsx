@@ -3,10 +3,14 @@
 import { getLocaleRootsSync } from "next-vibe/agent/cortex/_shared/roots";
 import deleteDefinitions from "next-vibe/agent/cortex/delete/definition";
 import cortexListDefinitions from "next-vibe/agent/cortex/list/definition";
+import changesDefinitions from "next-vibe/agent/cortex/revisions/changes/definition";
+import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
+import trashDefinitions from "next-vibe/agent/cortex/revisions/trash/definition";
 import searchDefinitions from "next-vibe/agent/cortex/search/definition";
 import writeDefinitions from "next-vibe/agent/cortex/write/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,9 +27,11 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { FolderTree } from "next-vibe/ui/components/icons/FolderTree";
+import { History } from "next-vibe/ui/components/icons/History";
 import { PanelLeft } from "next-vibe/ui/components/icons/PanelLeft";
 import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
 import { Search } from "next-vibe/ui/components/icons/Search";
+import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
 import { X } from "next-vibe/ui/components/icons/X";
 import { Input } from "next-vibe/ui/components/input";
 import { Kbd } from "next-vibe/ui/components/kbd";
@@ -38,6 +44,7 @@ import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import {
   type JSX,
@@ -128,6 +135,7 @@ export function CortexWorkspace({
   user,
 }: CortexWorkspaceProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: tr } = revisionsScopedTranslation.scopedT(locale);
   const logger = useLogger();
   const { width } = useWindowSize();
   const treeInline = width >= TREE_INLINE_MIN_WIDTH;
@@ -144,6 +152,7 @@ export function CortexWorkspace({
   const [treeOpenMobile, setTreeOpenMobile] = useState(false);
   const [filter, setFilter] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [undoPanel, setUndoPanel] = useState<"changes" | "trash" | null>(null);
   const [quickOpen, setQuickOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchState, setSearchState] = useState<SearchState>({
@@ -600,6 +609,32 @@ export function CortexWorkspace({
             {QUICK_OPEN_SHORTCUT}
           </Kbd>
         </Button>
+        <Div className="ml-auto flex shrink-0 items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="h-8 gap-1.5"
+            onClick={() => setUndoPanel("changes")}
+            aria-label={tr("changes.title")}
+            title={tr("changes.title")}
+          >
+            <History className="h-3.5 w-3.5" />
+            <Span className="hidden sm:inline">{tr("changes.titleShort")}</Span>
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="h-8 gap-1.5"
+            onClick={() => setUndoPanel("trash")}
+            aria-label={tr("trash.title")}
+            title={tr("trash.title")}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <Span className="hidden sm:inline">{tr("trash.title")}</Span>
+          </Button>
+        </Div>
       </Div>
 
       <Div className="flex min-h-0 flex-1">
@@ -745,6 +780,46 @@ export function CortexWorkspace({
           </SheetContent>
         </Sheet>
       ) : null}
+
+      {/* What was changed or deleted, and the way back */}
+      <Sheet
+        open={undoPanel !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setUndoPanel(null);
+            refreshTree();
+          }
+        }}
+      >
+        <SheetContent
+          side="right"
+          className="w-full overflow-y-auto p-0 pt-10 sm:max-w-xl"
+        >
+          <SheetTitle className="px-4 pb-3">
+            {undoPanel ? tr(`${undoPanel}.title`) : null}
+          </SheetTitle>
+          {undoPanel === "changes" ? (
+            <EndpointsPage
+              endpoint={changesDefinitions}
+              endpointOptions={{ read: { initialState: { limit: 20 } } }}
+              platform={Platform.NEXT_PAGE}
+              locale={locale}
+              user={user}
+              logger={logger}
+            />
+          ) : null}
+          {undoPanel === "trash" ? (
+            <EndpointsPage
+              endpoint={{ GET: trashDefinitions.GET }}
+              endpointOptions={{ read: { initialState: { limit: 50 } } }}
+              platform={Platform.NEXT_PAGE}
+              locale={locale}
+              user={user}
+              logger={logger}
+            />
+          ) : null}
+        </SheetContent>
+      </Sheet>
 
       <QuickOpen
         locale={locale}

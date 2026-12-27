@@ -20,11 +20,28 @@ export const translations: typeof enTranslations = {
       delete: "Eliminazione",
       move: "Spostamento",
       protect: "Protezione",
-      pin: "Fissa",
-      unpin: "Non fissare più",
+      pin: "Fissato",
+      unpin: "Non più fissato",
     },
   },
   fields: {
+    onlyChange: {
+      label: "Solo una modifica",
+      description:
+        "Il changeId da vedere. Lascialo vuoto per le ultime modifiche",
+    },
+    changeId: {
+      label: "Modifica",
+      description: "changeId preso da cortex-changes",
+    },
+    limit: {
+      label: "Quante",
+      description: "Quante voci mostrare, dalla più recente",
+    },
+    everything: {
+      label: "Tutto",
+      description: "Elimina per sempre tutto quello che c'è nel cestino",
+    },
     path: {
       label: "File",
       description:
@@ -42,6 +59,15 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    changeId: { content: "Modifica" },
+    chatTitle: { content: "Chat" },
+    fileCount: { content: "File" },
+    previousPath: { content: "Prima" },
+    reason: { content: "Motivo" },
+    undoId: { content: "Annulla questo annullamento" },
+    deletedAt: { content: "Eliminato" },
+    deletedTotal: { text: "Nel cestino" },
+    erased: { text: "Eliminati per sempre" },
     path: { content: "File" },
     fileExists: { text: "Il file esiste" },
     total: { text: "Versioni" },
@@ -62,6 +88,11 @@ export const translations: typeof enTranslations = {
     updatedAt: { content: "Aggiornato" },
   },
   errors: {
+    changeNotFound:
+      "Questa modifica non è più salvata. cortex-changes mostra cosa si può annullare.",
+    notInTrash: "Questo file non è nel cestino.",
+    chooseTrash:
+      "Indica il revisionId di un file eliminato, oppure everything true per svuotare il cestino.",
     validation: {
       title: "Dati non validi",
       description:
@@ -97,7 +128,7 @@ export const translations: typeof enTranslations = {
     title: "Cronologia del file",
     titleShort: "Cronologia",
     description:
-      "Elenca le versioni salvate di un file Cortex, dalla più recente. Ogni voce è una modifica: quando è avvenuta, chi l'ha fatta (IA o utente), con quale strumento (edit, write, revert, restore), quante righe ha aggiunto e rimosso e se coincide con il file attuale. cortex-revision mostra una versione e il suo diff rispetto al file attuale, cortex-restore la riporta indietro. Per ogni file teniamo le ultime 20 modifiche.",
+      "Elenca le versioni salvate di un file Cortex, dalla più recente. Ogni voce è una modifica: quando è avvenuta, chi l'ha fatta (IA o utente), con quale strumento (edit, write, revert, restore), quante righe ha aggiunto e rimosso e se coincide con il file attuale. cortex-revision mostra una versione e il suo diff rispetto al file attuale, cortex-restore la riporta indietro. Per ogni file teniamo le ultime 100 modifiche.",
     dynamicTitle: "Cronologia di {{path}}",
     status: {
       loading: "Caricamento cronologia...",
@@ -150,7 +181,77 @@ export const translations: typeof enTranslations = {
       description: "Il file ha il contenuto ripristinato",
     },
   },
+  changes: {
+    title: "Modifiche recenti",
+    titleShort: "Modifiche",
+    description:
+      "Mostra cosa è cambiato di recente nei file dell'utente, dalla modifica più recente, una voce per richiesta: tutto ciò che l'assistente ha fatto per un messaggio, con la chat e cosa è successo a ogni file (creato, modificato, spostato, eliminato). Per annullare un'intera richiesta, passa il suo changeId a cortex-undo. Per le versioni di un singolo file usa cortex-history.",
+    status: { loading: "Carico le modifiche...", done: "Modifiche" },
+    submitButton: { label: "Mostra modifiche", loadingText: "Carico..." },
+    success: {
+      title: "Modifiche caricate",
+      description: "Cosa è cambiato di recente",
+    },
+  },
+  undo: {
+    title: "Annulla una richiesta",
+    titleShort: "Annulla",
+    description:
+      "Annulla tutto ciò che una richiesta ha cambiato nei file dell'utente: i file modificati riprendono il testo di prima, quelli eliminati tornano, quelli spostati tornano al loro posto, quelli nuovi vanno nel cestino. Un file cambiato di nuovo nel frattempo resta com'è e viene indicato con il motivo. La protezione non cambia. Con l'undoId restituito si può annullare anche questo. Il changeId è in cortex-changes.",
+    status: { loading: "Annullo...", done: "Annullato" },
+    submitButton: { label: "Annulla le modifiche", loadingText: "Annullo..." },
+    success: { title: "Annullato", description: "I file sono come prima" },
+    changedSince:
+      "Nel frattempo è cambiato di nuovo, quindi resta com'è. Con cortex-history puoi riprendere una singola versione.",
+  },
+  trash: {
+    title: "Cestino",
+    titleShort: "Cestino",
+    description:
+      "Mostra i file eliminati dell'utente, dal più recente. Il testo resta qui finché l'utente non lo elimina per sempre. Per riprenderne uno, chiama cortex-restore con il suo revisionId e beforeChange true.",
+    status: { loading: "Carico il cestino...", done: "Cestino" },
+    submitButton: { label: "Mostra cestino", loadingText: "Carico..." },
+    success: { title: "Cestino caricato", description: "File eliminati" },
+  },
+  trashDelete: {
+    title: "Elimina per sempre",
+    titleShort: "Elimina per sempre",
+    description:
+      "Elimina per sempre un file del cestino, o tutto il contenuto, con tutte le versioni salvate. Non si può annullare.",
+    status: { loading: "Elimino...", done: "Eliminato per sempre" },
+    submitButton: { label: "Elimina per sempre", loadingText: "Elimino..." },
+    success: {
+      title: "Eliminato per sempre",
+      description: "I file e le loro versioni non ci sono più",
+    },
+  },
   widget: {
+    askedUndo: "Questi file tornano com'erano prima.",
+    noChangesTitle: "Ancora nessuna modifica",
+    noChangesMessage:
+      "Quando tu o l'assistente cambiate un file, lo trovi qui.",
+    oneChange: "Modificato fuori da una chat",
+    moreFiles: "e altri {{count}}",
+    undoChange: "Annulla tutto questo",
+    undoUndo: "Rimetti le modifiche",
+    undoneFiles: "Di nuovo come prima",
+    nothingToUndo: "Niente da annullare. I file sono già come prima.",
+    leftFiles: "Lasciati come sono",
+    confirmUndoTitle: "Annullare tutto ciò che ha fatto questa richiesta?",
+    confirmUndoDescription:
+      "Tutti i file che ha cambiato tornano come prima. Quelli cambiati di nuovo nel frattempo restano come sono. Puoi annullare anche questo.",
+    cancel: "Indietro",
+    deleteForGood: "Elimina per sempre",
+    emptyTrash: "Svuota cestino",
+    confirmEraseTitle: "Eliminare questo file per sempre?",
+    confirmEraseDescription:
+      "{{path}} e tutte le sue versioni spariranno. Non si torna indietro.",
+    confirmEmptyTitle: "Svuotare il cestino?",
+    confirmEmptyDescription:
+      "Tutti i file eliminati e le loro versioni spariranno. Non si torna indietro.",
+    trashEmptyTitle: "Il cestino è vuoto",
+    trashEmptyMessage:
+      "I file eliminati restano qui finché non li elimini per sempre.",
     versionTitle: "Versione del {{date}}",
     emptyTitle: "Nessuna versione salvata",
     emptyMessage:

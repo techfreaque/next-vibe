@@ -49,7 +49,7 @@ export const translations = {
     delete: "Delete",
     deleteTitle: "Delete {{name}}?",
     deleteMessage:
-      "The file is removed from your Cortex and your AI will no longer see it.",
+      "The file goes to the trash and your AI no longer sees it. You can get it back from there.",
     deleteFailed: "Could not delete: {{message}}",
     emptyGuide:
       "Memories are what your AI remembers about you in every chat. Documents are your notes and project files. Threads, skills, uploads and the other folders are built from your chats and stay read-only here. Create a file under {{memories}} or {{documents}} to add your own.",

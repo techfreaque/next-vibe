@@ -38,6 +38,10 @@ export const translations: typeof enTranslations = {
       "{{path}} está bloqueado: {{reason}} Solo el usuario puede cambiarlo, moverlo, borrarlo o quitar el bloqueo. Dile al usuario qué querías cambiar.",
     loosen:
       "Solo el usuario puede rebajar la protección de {{path}}. Puedes añadir protección, no quitarla.",
+    isTaken:
+      "Ahora hay otro archivo en {{path}}. Primero muévelo o cámbiale el nombre.",
+    onlyUserErases:
+      "Solo tú puedes eliminar archivos para siempre, desde la papelera en la página de tus archivos.",
     isFolder:
       "{{path}} es una carpeta. Elige un nombre de archivo dentro de ella.",
     skillRules:

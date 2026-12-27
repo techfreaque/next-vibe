@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Odstrániť",
     titleShort: "Odstrániť súbor",
     description:
-      "Natrvalo odstráni súbor alebo priečinok. Odstránenie sa nedá vrátiť.",
+      "Presunie súbor alebo priečinok do koša, odkiaľ sa dá vrátiť. Skilly a súbory na pripojenom počítači zmiznú natrvalo.",
     dynamicTitle: "Odstránené: {{path}}",
     plannedTitle: "Odstrániť {{path}}",
     status: {
@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Odstránené",
-      description: "Položka bola odstránená.",
+      description: "Je v koši",
     },
   },
 };

@@ -37,11 +37,11 @@ import {
 } from "../repository";
 import {
   buildCortexDiff,
-  currentRevisionPath,
   getCortexRevision,
   type ListedCortexRevision,
   listCortexRevisions,
   readCortexFileContent,
+  readRevisionFile,
   revisionText,
 } from "../revert/revisions";
 import { writeCortexVersion } from "../revert/write-version";
@@ -145,8 +145,7 @@ export class CortexRevisionsRepository {
     if (!revision) {
       return CortexRevisionsRepository.notFound(t);
     }
-    const path = await currentRevisionPath(revision);
-    const current = await readCortexFileContent(user, path, locale);
+    const { path, current } = await readRevisionFile(user, revision, locale);
     // A delete leaves no text behind: show what the file held.
     const text =
       revisionText(revision, "after") ?? revisionText(revision, "before") ?? "";
@@ -194,9 +193,8 @@ export class CortexRevisionsRepository {
       return CortexRevisionsRepository.notFound(t);
     }
 
-    const path = await currentRevisionPath(revision);
+    const { path, current } = await readRevisionFile(user, revision, locale);
     const target = revisionText(revision, beforeChange ? "before" : "after");
-    const current = await readCortexFileContent(user, path, locale);
 
     if (current === target) {
       return success({
@@ -213,6 +211,7 @@ export class CortexRevisionsRepository {
       user,
       locale,
       path,
+      nodeId: revision.nodeId,
       current,
       target,
       operation: CortexRevisionOperation.RESTORE,

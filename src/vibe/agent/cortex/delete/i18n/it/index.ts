@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Elimina",
     titleShort: "Eliminare File",
-    description: "Rimuovere un file o una cartella. E' andata per sempre.",
+    description:
+      "Sposta un file o una cartella nel cestino, da dove si può riprendere. Le skill e i file su un computer collegato vengono eliminati per sempre.",
     dynamicTitle: "Cancellato {{path}}",
     plannedTitle: "Elimina {{path}}",
     status: {
@@ -75,7 +76,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Cancellato",
-      description: "Andato",
+      description: "È nel cestino",
     },
   },
 };

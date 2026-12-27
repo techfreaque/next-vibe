@@ -12,19 +12,36 @@ export const translations: typeof enTranslations = {
       sync: "Sync",
     },
     operation: {
-      edit: "Bearbeiten",
-      write: "Schreiben",
-      revert: "Rückgängig",
-      restore: "Wiederherstellen",
-      create: "Erstellen",
-      delete: "Löschen",
-      move: "Verschieben",
-      protect: "Schützen",
-      pin: "Anheften",
-      unpin: "Lösen",
+      edit: "Bearbeitet",
+      write: "Geschrieben",
+      revert: "Zurückgenommen",
+      restore: "Wiederhergestellt",
+      create: "Erstellt",
+      delete: "Gelöscht",
+      move: "Verschoben",
+      protect: "Schutz geändert",
+      pin: "Angeheftet",
+      unpin: "Gelöst",
     },
   },
   fields: {
+    onlyChange: {
+      label: "Nur eine Änderung",
+      description:
+        "Die changeId, um die es geht. Leer lassen für die letzten Änderungen",
+    },
+    changeId: {
+      label: "Änderung",
+      description: "changeId aus cortex-changes",
+    },
+    limit: {
+      label: "Anzahl",
+      description: "Wie viele Einträge gezeigt werden, neueste zuerst",
+    },
+    everything: {
+      label: "Alles",
+      description: "Alles im Papierkorb endgültig löschen",
+    },
     path: {
       label: "Datei",
       description: "Pfad der Cortex-Datei, z. B. /memories/identity/name.md",
@@ -41,6 +58,15 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    changeId: { content: "Änderung" },
+    chatTitle: { content: "Chat" },
+    fileCount: { content: "Dateien" },
+    previousPath: { content: "Vorher" },
+    reason: { content: "Grund" },
+    undoId: { content: "Dieses Rückgängigmachen zurücknehmen" },
+    deletedAt: { content: "Gelöscht" },
+    deletedTotal: { text: "Im Papierkorb" },
+    erased: { text: "Endgültig gelöscht" },
     path: { content: "Datei" },
     fileExists: { text: "Datei vorhanden" },
     total: { text: "Versionen" },
@@ -61,6 +87,11 @@ export const translations: typeof enTranslations = {
     updatedAt: { content: "Aktualisiert" },
   },
   errors: {
+    changeNotFound:
+      "Diese Änderung ist nicht mehr gespeichert. cortex-changes zeigt, was sich rückgängig machen lässt.",
+    notInTrash: "Diese Datei liegt nicht im Papierkorb.",
+    chooseTrash:
+      "Gib die revisionId einer gelöschten Datei an, oder everything true, um den Papierkorb zu leeren.",
     validation: {
       title: "Ungültige Eingabe",
       description:
@@ -100,7 +131,7 @@ export const translations: typeof enTranslations = {
     title: "Dateiverlauf",
     titleShort: "Verlauf",
     description:
-      "Listet die gespeicherten Versionen einer Cortex-Datei auf, neueste zuerst. Jeder Eintrag ist eine Änderung: wann sie passiert ist, wer sie gemacht hat (KI oder Nutzer), mit welchem Werkzeug (edit, write, revert, restore), wie viele Zeilen hinzukamen und wegfielen und ob sie dem aktuellen Stand entspricht. Mit cortex-revision siehst du eine Version samt Diff zum aktuellen Stand, mit cortex-restore holst du sie zurück. Pro Datei bleiben die letzten 20 Änderungen erhalten.",
+      "Listet die gespeicherten Versionen einer Cortex-Datei auf, neueste zuerst. Jeder Eintrag ist eine Änderung: wann sie passiert ist, wer sie gemacht hat (KI oder Nutzer), mit welchem Werkzeug (edit, write, revert, restore), wie viele Zeilen hinzukamen und wegfielen und ob sie dem aktuellen Stand entspricht. Mit cortex-revision siehst du eine Version samt Diff zum aktuellen Stand, mit cortex-restore holst du sie zurück. Pro Datei bleiben die letzten 100 Änderungen erhalten.",
     dynamicTitle: "Verlauf von {{path}}",
     status: {
       loading: "Verlauf wird geladen...",
@@ -153,7 +184,89 @@ export const translations: typeof enTranslations = {
       description: "Die Datei hat jetzt den wiederhergestellten Inhalt",
     },
   },
+  changes: {
+    title: "Letzte Änderungen",
+    titleShort: "Änderungen",
+    description:
+      "Zeigt, was zuletzt in den Dateien des Nutzers geändert wurde, neueste zuerst, ein Eintrag pro Anfrage: alles, was der Assistent für eine Nachricht getan hat, mit Chat und Ergebnis je Datei (erstellt, bearbeitet, verschoben, gelöscht). cortex-undo mit der changeId nimmt eine ganze Anfrage zurück. Die Versionen einer einzelnen Datei zeigt cortex-history.",
+    status: { loading: "Änderungen werden geladen...", done: "Änderungen" },
+    submitButton: { label: "Änderungen anzeigen", loadingText: "Lädt..." },
+    success: {
+      title: "Änderungen geladen",
+      description: "Das wurde zuletzt geändert",
+    },
+  },
+  undo: {
+    title: "Anfrage rückgängig machen",
+    titleShort: "Rückgängig",
+    description:
+      "Nimmt alles zurück, was eine Anfrage in den Dateien des Nutzers geändert hat: Bearbeitete Dateien bekommen ihren alten Text, gelöschte kommen zurück, verschobene liegen wieder am alten Platz, neue wandern in den Papierkorb. Wurde eine Datei seitdem erneut geändert, bleibt sie, wie sie ist, und wird mit Grund genannt. Der Schutz bleibt unverändert. Mit der zurückgegebenen undoId lässt sich auch das rückgängig machen. Die changeId steht in cortex-changes.",
+    status: {
+      loading: "Wird rückgängig gemacht...",
+      done: "Rückgängig gemacht",
+    },
+    submitButton: {
+      label: "Rückgängig machen",
+      loadingText: "Wird rückgängig gemacht...",
+    },
+    success: {
+      title: "Rückgängig gemacht",
+      description: "Die Dateien sind wieder wie vorher",
+    },
+    changedSince:
+      "Die Datei wurde seitdem erneut geändert und bleibt deshalb, wie sie ist. Über cortex-history holst du eine einzelne Version zurück.",
+  },
+  trash: {
+    title: "Papierkorb",
+    titleShort: "Papierkorb",
+    description:
+      "Zeigt die gelöschten Dateien des Nutzers, neueste zuerst. Der Text einer gelöschten Datei bleibt hier, bis der Nutzer sie endgültig löscht. Zurückholen: cortex-restore mit der revisionId und beforeChange true.",
+    status: { loading: "Papierkorb wird geladen...", done: "Papierkorb" },
+    submitButton: { label: "Papierkorb anzeigen", loadingText: "Lädt..." },
+    success: { title: "Papierkorb geladen", description: "Gelöschte Dateien" },
+  },
+  trashDelete: {
+    title: "Endgültig löschen",
+    titleShort: "Endgültig löschen",
+    description:
+      "Löscht eine Datei aus dem Papierkorb oder den ganzen Inhalt endgültig, mit allen gespeicherten Versionen. Das lässt sich nicht rückgängig machen.",
+    status: { loading: "Wird gelöscht...", done: "Endgültig gelöscht" },
+    submitButton: {
+      label: "Endgültig löschen",
+      loadingText: "Wird gelöscht...",
+    },
+    success: {
+      title: "Endgültig gelöscht",
+      description: "Die Dateien und ihre Versionen sind weg",
+    },
+  },
   widget: {
+    askedUndo: "Diese Dateien werden wieder so, wie sie vorher waren.",
+    noChangesTitle: "Noch keine Änderungen",
+    noChangesMessage:
+      "Sobald du oder der Assistent eine Datei ändert, steht es hier.",
+    oneChange: "Ohne Chat geändert",
+    moreFiles: "und {{count}} weitere",
+    undoChange: "Alles davon rückgängig machen",
+    undoUndo: "Doch wieder herstellen",
+    undoneFiles: "Wieder wie vorher",
+    nothingToUndo: "Nichts zu tun. Die Dateien sind schon wie vorher.",
+    leftFiles: "Unverändert gelassen",
+    confirmUndoTitle: "Alles aus dieser Anfrage rückgängig machen?",
+    confirmUndoDescription:
+      "Alle geänderten Dateien werden wieder wie vorher. Dateien, die seitdem erneut geändert wurden, bleiben. Auch das kannst du wieder rückgängig machen.",
+    cancel: "Abbrechen",
+    deleteForGood: "Endgültig löschen",
+    emptyTrash: "Papierkorb leeren",
+    confirmEraseTitle: "Diese Datei endgültig löschen?",
+    confirmEraseDescription:
+      "{{path}} und alle Versionen sind danach weg. Es gibt kein Zurück.",
+    confirmEmptyTitle: "Papierkorb leeren?",
+    confirmEmptyDescription:
+      "Alle gelöschten Dateien und ihre Versionen sind danach weg. Es gibt kein Zurück.",
+    trashEmptyTitle: "Der Papierkorb ist leer",
+    trashEmptyMessage:
+      "Gelöschte Dateien bleiben hier, bis du sie endgültig löschst.",
     versionTitle: "Version vom {{date}}",
     emptyTitle: "Noch keine gespeicherten Versionen",
     emptyMessage:

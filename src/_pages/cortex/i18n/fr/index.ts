@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     delete: "Supprimer",
     deleteTitle: "Supprimer {{name}} ?",
     deleteMessage:
-      "Le fichier est retiré de votre Cortex et votre IA ne le verra plus.",
+      "Le fichier part à la corbeille et votre IA ne le voit plus. Vous pouvez l'y récupérer.",
     deleteFailed: "Suppression impossible : {{message}}",
     emptyGuide:
       "Les souvenirs sont ce que votre IA retient de vous dans chaque chat. Les documents sont vos notes et fichiers de projet. Les fils, skills, envois et les autres dossiers viennent de vos chats et restent en lecture seule ici. Créez un fichier dans {{memories}} ou {{documents}} pour ajouter vos propres contenus.",

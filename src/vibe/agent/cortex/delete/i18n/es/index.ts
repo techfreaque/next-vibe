@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Eliminar",
     titleShort: "Eliminar el archivo",
-    description: "Quitar un archivo o carpeta. Se fue para siempre.",
+    description:
+      "Mueve un archivo o una carpeta a la papelera, de donde se puede recuperar. Las skills y los archivos de un equipo conectado se eliminan para siempre.",
     dynamicTitle: "Suprimido {{path}}",
     plannedTitle: "Eliminar {{path}}",
     status: {
@@ -68,7 +69,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Suprimidos",
-      description: "Gone",
+      description: "Está en la papelera",
     },
   },
 };

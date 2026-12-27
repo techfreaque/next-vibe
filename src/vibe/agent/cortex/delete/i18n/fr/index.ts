@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Supprimer",
     titleShort: "Supprimer le fichier",
-    description: "Supprime un fichier ou un dossier. Définitivement.",
+    description:
+      "Met un fichier ou un dossier à la corbeille, d'où il peut être récupéré. Les skills et les fichiers d'une machine connectée sont supprimés définitivement.",
     dynamicTitle: "{{path}} supprimé",
     plannedTitle: "Supprimer {{path}}",
     status: {
@@ -72,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Supprimé",
-      description: "C'est parti",
+      description: "Dans la corbeille",
     },
   },
 };

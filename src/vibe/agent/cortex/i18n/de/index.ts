@@ -36,6 +36,10 @@ export const translations: typeof enTranslations = {
       "{{path}} ist gesperrt: {{reason}} Nur der Nutzer kann hier etwas ändern, verschieben, löschen oder die Sperre aufheben. Sag dem Nutzer, was du ändern wolltest.",
     loosen:
       "Nur der Nutzer kann den Schutz von {{path}} lockern. Du kannst Schutz hinzufügen, aber nicht entfernen.",
+    isTaken:
+      "Unter {{path}} liegt inzwischen eine andere Datei. Verschiebe sie zuerst oder benenne sie um.",
+    onlyUserErases:
+      "Endgültig löschen kannst nur du selbst, im Papierkorb auf der Seite mit deinen Dateien.",
     isFolder: "{{path}} ist ein Ordner. Wähle einen Dateinamen darin.",
     skillRules:
       "Dieser Skill enthält Regeln für den Assistenten, die nur der Nutzer entfernen kann. Lass sie stehen oder bitte den Nutzer, sie im Skill zu ändern.",

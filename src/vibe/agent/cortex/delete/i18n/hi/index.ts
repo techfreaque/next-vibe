@@ -4,7 +4,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "हटाएँ",
     titleShort: "फ़ाइल हटाएँ",
-    description: "फ़ाइल या फ़ोल्डर हटाएँ। हमेशा के लिए।",
+    description:
+      "फ़ाइल या फ़ोल्डर को ट्रैश में डालता है, जहाँ से उसे वापस लाया जा सकता है। स्किल और जुड़ी हुई मशीन की फ़ाइलें हमेशा के लिए हट जाती हैं।",
     dynamicTitle: "{{path}} हटाया गया",
     plannedTitle: "{{path}} हटाएँ",
     status: {
@@ -59,7 +60,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "हटा दिया",
-      description: "चला गया",
+      description: "ट्रैश में है",
     },
   },
 };

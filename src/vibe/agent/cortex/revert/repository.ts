@@ -31,12 +31,7 @@ import { CortexMoveRepository } from "../move/repository";
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "../revisions/constants";
 import { CortexRevisionOperation } from "../revisions/enum";
 import type { CortexRevertT } from "./i18n";
-import {
-  currentRevisionPath,
-  getCortexRevision,
-  readCortexFileContent,
-  revisionText,
-} from "./revisions";
+import { getCortexRevision, readRevisionFile, revisionText } from "./revisions";
 import { writeCortexVersion } from "./write-version";
 
 interface CortexRevertResult {
@@ -83,8 +78,7 @@ export class CortexRevertRepository {
       );
     }
 
-    const path = await currentRevisionPath(revision);
-    const current = await readCortexFileContent(user, path, locale);
+    const { path, current } = await readRevisionFile(user, revision, locale);
     const { previousPath } = revision;
 
     if (
@@ -153,6 +147,7 @@ export class CortexRevertRepository {
       user,
       locale,
       path,
+      nodeId: revision.nodeId,
       current,
       target,
       operation: CortexRevisionOperation.REVERT,

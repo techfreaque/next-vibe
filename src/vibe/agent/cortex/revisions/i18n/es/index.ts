@@ -14,17 +14,34 @@ export const translations: typeof enTranslations = {
     operation: {
       edit: "Edición",
       write: "Escritura",
-      revert: "Deshacer",
+      revert: "Reversión",
       restore: "Restauración",
       create: "Creación",
       delete: "Borrado",
       move: "Traslado",
       protect: "Protección",
-      pin: "Fijar",
-      unpin: "Desfijar",
+      pin: "Fijado",
+      unpin: "Desfijado",
     },
   },
   fields: {
+    onlyChange: {
+      label: "Solo un cambio",
+      description:
+        "El changeId que quieres ver. Déjalo vacío para los últimos cambios",
+    },
+    changeId: {
+      label: "Cambio",
+      description: "changeId de cortex-changes",
+    },
+    limit: {
+      label: "Cantidad",
+      description: "Cuántas entradas mostrar, primero las más recientes",
+    },
+    everything: {
+      label: "Todo",
+      description: "Eliminar para siempre todo lo que hay en la papelera",
+    },
     path: {
       label: "Archivo",
       description:
@@ -42,6 +59,15 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    changeId: { content: "Cambio" },
+    chatTitle: { content: "Chat" },
+    fileCount: { content: "Archivos" },
+    previousPath: { content: "Antes" },
+    reason: { content: "Motivo" },
+    undoId: { content: "Deshacer esto" },
+    deletedAt: { content: "Eliminado" },
+    deletedTotal: { text: "En la papelera" },
+    erased: { text: "Eliminados para siempre" },
     path: { content: "Archivo" },
     fileExists: { text: "El archivo existe" },
     total: { text: "Versiones" },
@@ -62,6 +88,11 @@ export const translations: typeof enTranslations = {
     updatedAt: { content: "Actualizado" },
   },
   errors: {
+    changeNotFound:
+      "Este cambio ya no está guardado. cortex-changes muestra lo que se puede deshacer.",
+    notInTrash: "Este archivo no está en la papelera.",
+    chooseTrash:
+      "Indica el revisionId de un archivo eliminado, o everything true para vaciar la papelera.",
     validation: {
       title: "Datos no válidos",
       description:
@@ -101,7 +132,7 @@ export const translations: typeof enTranslations = {
     title: "Historial del archivo",
     titleShort: "Historial",
     description:
-      "Lista las versiones guardadas de un archivo de Cortex, de la más nueva a la más antigua. Cada entrada es un cambio: cuándo ocurrió, quién lo hizo (IA o usuario), con qué herramienta (edit, write, revert, restore), cuántas líneas añadió y quitó, y si coincide con el archivo actual. cortex-revision muestra una versión y su diff frente al archivo actual; cortex-restore la recupera. Se guardan los últimos 20 cambios por archivo.",
+      "Lista las versiones guardadas de un archivo de Cortex, de la más nueva a la más antigua. Cada entrada es un cambio: cuándo ocurrió, quién lo hizo (IA o usuario), con qué herramienta (edit, write, revert, restore), cuántas líneas añadió y quitó, y si coincide con el archivo actual. cortex-revision muestra una versión y su diff frente al archivo actual; cortex-restore la recupera. Se guardan los últimos 100 cambios por archivo.",
     dynamicTitle: "Historial de {{path}}",
     status: {
       loading: "Cargando historial...",
@@ -154,7 +185,84 @@ export const translations: typeof enTranslations = {
       description: "El archivo tiene el contenido restaurado",
     },
   },
+  changes: {
+    title: "Cambios recientes",
+    titleShort: "Cambios",
+    description:
+      "Muestra lo que ha cambiado hace poco en los archivos del usuario, primero lo más reciente, con una entrada por petición: todo lo que hizo el asistente por un mensaje, con su chat y lo que pasó con cada archivo (creado, editado, movido, eliminado). Para revertir una petición entera, pasa su changeId a cortex-undo. Para las versiones de un archivo, usa cortex-history.",
+    status: { loading: "Cargando cambios...", done: "Cambios" },
+    submitButton: { label: "Ver cambios", loadingText: "Cargando..." },
+    success: {
+      title: "Cambios cargados",
+      description: "Lo último que ha cambiado",
+    },
+  },
+  undo: {
+    title: "Deshacer una petición",
+    titleShort: "Deshacer",
+    description:
+      "Revierte todo lo que una petición cambió en los archivos del usuario: los editados recuperan su texto, los eliminados vuelven, los movidos regresan a su sitio y los nuevos van a la papelera. Si un archivo volvió a cambiar después, se queda como está y se indica el motivo. La protección no cambia. Con el undoId devuelto también se puede deshacer esto. El changeId está en cortex-changes.",
+    status: { loading: "Deshaciendo...", done: "Deshecho" },
+    submitButton: { label: "Deshacer", loadingText: "Deshaciendo..." },
+    success: {
+      title: "Deshecho",
+      description: "Los archivos están como antes",
+    },
+    changedSince:
+      "Ha vuelto a cambiar desde entonces, así que se queda como está. Con cortex-history puedes recuperar una versión concreta.",
+  },
+  trash: {
+    title: "Papelera",
+    titleShort: "Papelera",
+    description:
+      "Muestra los archivos eliminados del usuario, primero los más recientes. El texto se conserva aquí hasta que el usuario lo elimina para siempre. Para recuperar uno, llama a cortex-restore con su revisionId y beforeChange true.",
+    status: { loading: "Cargando papelera...", done: "Papelera" },
+    submitButton: { label: "Ver papelera", loadingText: "Cargando..." },
+    success: { title: "Papelera cargada", description: "Archivos eliminados" },
+  },
+  trashDelete: {
+    title: "Eliminar para siempre",
+    titleShort: "Eliminar para siempre",
+    description:
+      "Elimina para siempre un archivo de la papelera, o todo su contenido, con todas las versiones guardadas. No se puede deshacer.",
+    status: { loading: "Eliminando...", done: "Eliminado para siempre" },
+    submitButton: {
+      label: "Eliminar para siempre",
+      loadingText: "Eliminando...",
+    },
+    success: {
+      title: "Eliminado para siempre",
+      description: "Los archivos y sus versiones ya no existen",
+    },
+  },
   widget: {
+    askedUndo: "Estos archivos vuelven a estar como antes.",
+    noChangesTitle: "Aún no hay cambios",
+    noChangesMessage:
+      "Cuando tú o el asistente cambiéis un archivo, aparecerá aquí.",
+    oneChange: "Cambiado fuera de un chat",
+    moreFiles: "y {{count}} más",
+    undoChange: "Deshacer todo esto",
+    undoUndo: "Volver a aplicar los cambios",
+    undoneFiles: "Como estaban antes",
+    nothingToUndo:
+      "No hay nada que deshacer. Los archivos ya están como antes.",
+    leftFiles: "Se quedan como están",
+    confirmUndoTitle: "¿Deshacer todo lo de esta petición?",
+    confirmUndoDescription:
+      "Todos los archivos que cambió vuelven a estar como antes. Los que han cambiado después se quedan como están. Esto también se puede deshacer.",
+    cancel: "Cancelar",
+    deleteForGood: "Eliminar para siempre",
+    emptyTrash: "Vaciar papelera",
+    confirmEraseTitle: "¿Eliminar este archivo para siempre?",
+    confirmEraseDescription:
+      "{{path}} y todas sus versiones desaparecerán. No hay vuelta atrás.",
+    confirmEmptyTitle: "¿Vaciar la papelera?",
+    confirmEmptyDescription:
+      "Todos los archivos eliminados y sus versiones desaparecerán. No hay vuelta atrás.",
+    trashEmptyTitle: "La papelera está vacía",
+    trashEmptyMessage:
+      "Los archivos eliminados se quedan aquí hasta que los elimines para siempre.",
     versionTitle: "Versión del {{date}}",
     emptyTitle: "Aún no hay versiones guardadas",
     emptyMessage:

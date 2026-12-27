@@ -242,13 +242,18 @@ describe("every change to a file that asks first gets the card", () => {
   const PLAN = `${ASKS}/asks-plan.md`;
   let owner: JwtPrivatePayloadType;
   let version = "";
+  let request = "";
 
   interface Case {
     input: () => Record<string, WidgetData>;
     /** False: approving it needs a stored picture or the network. */
     approve?: false;
+    /** It answers with the files it left as they are. */
+    leavesLocked?: true;
   }
   const CHANGING: Record<string, Case> = {
+    // First: it takes back the last change to the plan.
+    "cortex-undo": { input: () => ({ changeId: request }), leavesLocked: true },
     // Keeps the line the edit after it looks for.
     "cortex-write": {
       input: () => ({ path: PLAN, content: "# New plan\n\nStart: May\n" }),
@@ -284,6 +289,8 @@ describe("every change to a file that asks first gets the card", () => {
     "cortex-propose",
     "cortex-protect",
     "cortex-search-clean-up",
+    // Only the user in person has it.
+    "cortex-trash-delete",
     "cortex-embed-backfill",
   ];
   /** Everything outside src/vibe/agent/cortex that changes files. */
@@ -375,7 +382,10 @@ describe("every change to a file that asks first gets the card", () => {
       expect(saved.success, saved.message).toBe(true);
     }
     const [changed] = await db
-      .select({ id: cortexNodeRevisions.id })
+      .select({
+        id: cortexNodeRevisions.id,
+        changeSetId: cortexNodeRevisions.changeSetId,
+      })
       .from(cortexNodeRevisions)
       .where(
         and(
@@ -385,6 +395,7 @@ describe("every change to a file that asks first gets the card", () => {
         ),
       );
     version = changed?.id ?? "";
+    request = changed?.changeSetId ?? version;
     expect(version).not.toBe("");
     await protect(CortexProtectionMode.CONFIRM);
   }, 60_000);
@@ -442,6 +453,16 @@ describe("every change to a file that asks first gets the card", () => {
       expect(await files()).toEqual(before);
     }, 30_000);
   }
+
+  it("never asks about a pin that would be refused anyway", async () => {
+    const refused = refusal(
+      await call("cortex-pin", inChat(), undefined, {
+        path: PLAN,
+        pinned: true,
+      }),
+    );
+    expect(refused.errorType).toEqual(ErrorResponseTypes.VALIDATION_ERROR);
+  });
 
   it("asks when a chat goes on after a background task", async () => {
     const goesOn = { headless: true, isRevival: true } as const;
@@ -534,7 +555,10 @@ describe("every change to a file that asks first gets the card", () => {
     });
     expect(saved.success, saved.message).toBe(true);
     await protect(CortexProtectionMode.BLOCK);
-    for (const tool of Object.keys(CHANGING)) {
+    for (const [tool, { leavesLocked }] of Object.entries(CHANGING)) {
+      if (leavesLocked) {
+        continue;
+      }
       for (const confirmed of [false, true]) {
         const refused = refusal(
           await call(tool, inChat({ isConfirmedReExecution: confirmed })),

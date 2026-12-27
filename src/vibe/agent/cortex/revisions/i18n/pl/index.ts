@@ -25,6 +25,23 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
+    onlyChange: {
+      label: "Tylko jedna zmiana",
+      description:
+        "changeId zmiany, którą chcesz zobaczyć. Zostaw puste, aby zobaczyć ostatnie zmiany",
+    },
+    changeId: {
+      label: "Zmiana",
+      description: "changeId z cortex-changes",
+    },
+    limit: {
+      label: "Ile",
+      description: "Ile wpisów pokazać, od najnowszych",
+    },
+    everything: {
+      label: "Wszystko",
+      description: "Usuń na zawsze wszystko, co jest w koszu",
+    },
     path: {
       label: "Plik",
       description: "Ścieżka pliku w Cortex, np. /memories/identity/name.md",
@@ -41,6 +58,15 @@ export const translations: typeof enTranslations = {
     },
   },
   response: {
+    changeId: { content: "Zmiana" },
+    chatTitle: { content: "Czat" },
+    fileCount: { content: "Pliki" },
+    previousPath: { content: "Wcześniej" },
+    reason: { content: "Powód" },
+    undoId: { content: "Cofnij to cofnięcie" },
+    deletedAt: { content: "Usunięto" },
+    deletedTotal: { text: "W koszu" },
+    erased: { text: "Usunięte na zawsze" },
     path: { content: "Plik" },
     fileExists: { text: "Plik istnieje" },
     total: { text: "Wersje" },
@@ -61,6 +87,11 @@ export const translations: typeof enTranslations = {
     updatedAt: { content: "Zaktualizowano" },
   },
   errors: {
+    changeNotFound:
+      "Tej zmiany nie ma już w historii. cortex-changes pokaże, co można cofnąć.",
+    notInTrash: "Tego pliku nie ma w koszu.",
+    chooseTrash:
+      "Podaj revisionId jednego usuniętego pliku albo everything true, żeby opróżnić kosz.",
     validation: {
       title: "Błędne dane",
       description:
@@ -100,7 +131,7 @@ export const translations: typeof enTranslations = {
     title: "Historia pliku",
     titleShort: "Historia",
     description:
-      "Pokazuje zapisane wersje jednego pliku w Cortex, od najnowszej. Każdy wpis to jedna zmiana: kiedy nastąpiła, kto ją zrobił (AI czy użytkownik), jakim narzędziem (edit, write, revert, restore), ile linii dodała i usunęła oraz czy odpowiada obecnej treści. cortex-revision pokazuje jedną wersję i jej różnice względem obecnego pliku, a cortex-restore ją przywraca. Dla każdego pliku trzymamy 20 ostatnich zmian.",
+      "Pokazuje zapisane wersje jednego pliku w Cortex, od najnowszej. Każdy wpis to jedna zmiana: kiedy nastąpiła, kto ją zrobił (AI czy użytkownik), jakim narzędziem (edit, write, revert, restore), ile linii dodała i usunęła oraz czy odpowiada obecnej treści. cortex-revision pokazuje jedną wersję i jej różnice względem obecnego pliku, a cortex-restore ją przywraca. Dla każdego pliku trzymamy 100 ostatnich zmian.",
     dynamicTitle: "Historia {{path}}",
     status: {
       loading: "Wczytywanie historii...",
@@ -153,7 +184,80 @@ export const translations: typeof enTranslations = {
       description: "Plik ma teraz przywróconą treść",
     },
   },
+  changes: {
+    title: "Ostatnie zmiany",
+    titleShort: "Zmiany",
+    description:
+      "Pokazuje, co ostatnio zmieniło się w plikach użytkownika, od najnowszych, po jednym wpisie na prośbę: wszystko, co asystent zrobił po jednej wiadomości, z czatem i tym, co stało się z każdym plikiem (utworzony, zmieniony, przeniesiony, usunięty). Żeby cofnąć całą prośbę, podaj jej changeId w cortex-undo. Wersje jednego pliku pokazuje cortex-history.",
+    status: { loading: "Wczytuję zmiany...", done: "Zmiany" },
+    submitButton: { label: "Pokaż zmiany", loadingText: "Wczytuję..." },
+    success: {
+      title: "Zmiany wczytane",
+      description: "Co ostatnio się zmieniło",
+    },
+  },
+  undo: {
+    title: "Cofnij całą prośbę",
+    titleShort: "Cofnij",
+    description:
+      "Cofa wszystko, co jedna prośba zmieniła w plikach użytkownika: zmienione pliki odzyskują dawny tekst, usunięte wracają, przeniesione trafiają na swoje miejsce, a nowe do kosza. Plik zmieniony później ponownie zostaje bez zmian i jest wymieniony z powodem. Ochrona się nie zmienia. To cofnięcie też można cofnąć zwróconym undoId. changeId znajdziesz w cortex-changes.",
+    status: { loading: "Cofam...", done: "Cofnięte" },
+    submitButton: { label: "Cofnij zmiany", loadingText: "Cofam..." },
+    success: {
+      title: "Cofnięte",
+      description: "Pliki są znowu takie jak wcześniej",
+    },
+    changedSince:
+      "Ten plik zmienił się później jeszcze raz, więc zostaje, jaki jest. Pojedynczą wersję przywrócisz przez cortex-history.",
+  },
+  trash: {
+    title: "Kosz",
+    titleShort: "Kosz",
+    description:
+      "Pokazuje usunięte pliki użytkownika, od najnowszych. Tekst zostaje tutaj, dopóki użytkownik nie usunie go na zawsze. Żeby przywrócić plik, wywołaj cortex-restore z jego revisionId i beforeChange true.",
+    status: { loading: "Wczytuję kosz...", done: "Kosz" },
+    submitButton: { label: "Pokaż kosz", loadingText: "Wczytuję..." },
+    success: { title: "Kosz wczytany", description: "Usunięte pliki" },
+  },
+  trashDelete: {
+    title: "Usuń na zawsze",
+    titleShort: "Usuń na zawsze",
+    description:
+      "Usuwa na zawsze jeden plik z kosza albo całą jego zawartość, razem ze wszystkimi zapisanymi wersjami. Tego nie da się cofnąć.",
+    status: { loading: "Usuwam...", done: "Usunięte na zawsze" },
+    submitButton: { label: "Usuń na zawsze", loadingText: "Usuwam..." },
+    success: {
+      title: "Usunięte na zawsze",
+      description: "Plików i ich wersji już nie ma",
+    },
+  },
   widget: {
+    askedUndo: "Te pliki wrócą do poprzedniego stanu.",
+    noChangesTitle: "Nie ma jeszcze zmian",
+    noChangesMessage:
+      "Gdy Ty albo asystent zmienicie plik, zobaczysz to tutaj.",
+    oneChange: "Zmienione poza czatem",
+    moreFiles: "i jeszcze {{count}}",
+    undoChange: "Cofnij to wszystko",
+    undoUndo: "Przywróć te zmiany",
+    undoneFiles: "Znowu jak wcześniej",
+    nothingToUndo: "Nie ma czego cofać. Pliki są już takie jak wcześniej.",
+    leftFiles: "Zostawione bez zmian",
+    confirmUndoTitle: "Cofnąć wszystko z tej prośby?",
+    confirmUndoDescription:
+      "Wszystkie zmienione pliki będą znowu takie jak wcześniej. Te, które zmieniły się później ponownie, zostaną bez zmian. To też możesz cofnąć.",
+    cancel: "Anuluj",
+    deleteForGood: "Usuń na zawsze",
+    emptyTrash: "Opróżnij kosz",
+    confirmEraseTitle: "Usunąć ten plik na zawsze?",
+    confirmEraseDescription:
+      "{{path}} i wszystkie jego wersje znikną. Nie da się ich odzyskać.",
+    confirmEmptyTitle: "Opróżnić kosz?",
+    confirmEmptyDescription:
+      "Wszystkie usunięte pliki i ich wersje znikną. Nie da się ich odzyskać.",
+    trashEmptyTitle: "Kosz jest pusty",
+    trashEmptyMessage:
+      "Usunięte pliki zostają tutaj, dopóki nie usuniesz ich na zawsze.",
     versionTitle: "Wersja z {{date}}",
     emptyTitle: "Brak zapisanych wersji",
     emptyMessage:

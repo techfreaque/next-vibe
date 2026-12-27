@@ -160,6 +160,9 @@ export const cortexNodeRevisions = pgTable(
     nodeId: uuid("node_id"),
     // Changes made together (every file of a deleted folder) share one id.
     changeSetId: uuid("change_set_id"),
+    // Changes made for one message of the user share its id, so they can be
+    // undone together. Null when no chat asked for the change.
+    requestId: uuid("request_id"),
     // Where the file was before a move
     previousPath: text("previous_path"),
     beforeContent: text("before_content").notNull(),

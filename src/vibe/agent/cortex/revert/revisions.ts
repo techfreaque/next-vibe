@@ -195,18 +195,43 @@ export function revisionText(
     : revision.afterContent;
 }
 
-/**
- * Where the file of a revision is now: a file keeps its history when it moves,
- * so an old revision may name a path it left long ago.
- */
-export async function currentRevisionPath(
-  revision: CortexNodeRevision,
-): Promise<string> {
-  if (revision.nodeId === null) {
-    return revision.path;
+/** Where the file of a revision is now, or was last. */
+export async function currentRevisionPath({
+  nodeId,
+  userId,
+  path,
+}: Pick<CortexNodeRevision, "nodeId" | "userId" | "path">): Promise<string> {
+  if (nodeId === null) {
+    return path;
   }
   const [node] = await db
     .select({ path: cortexNodes.path })
+    .from(cortexNodes)
+    .where(and(eq(cortexNodes.id, nodeId), eq(cortexNodes.userId, userId)))
+    .limit(1);
+  return node?.path ?? path;
+}
+
+/**
+ * Where the file of a revision is now and what it holds, null when it is gone:
+ * a file keeps its history when it moves, so an old revision may name a path it
+ * left long ago, and another file may be there today.
+ */
+export async function readRevisionFile(
+  user: JwtPrivatePayloadType,
+  revision: CortexNodeRevision,
+  locale: CountryLanguage,
+): Promise<{ path: string; current: string | null }> {
+  if (revision.nodeId === null) {
+    const { path } = revision;
+    return { path, current: await readCortexFileContent(user, path, locale) };
+  }
+  const [node] = await db
+    .select({
+      path: cortexNodes.path,
+      content: cortexNodes.content,
+      isDeleted: cortexNodes.isDeleted,
+    })
     .from(cortexNodes)
     .where(
       and(
@@ -215,7 +240,9 @@ export async function currentRevisionPath(
       ),
     )
     .limit(1);
-  return node?.path ?? revision.path;
+  return node
+    ? { path: node.path, current: node.isDeleted ? null : (node.content ?? "") }
+    : { path: revision.path, current: null };
 }
 
 /** A listed revision. Texts above the size limit stay in the database. */

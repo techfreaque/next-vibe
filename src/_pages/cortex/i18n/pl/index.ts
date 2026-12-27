@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     delete: "Usuń",
     deleteTitle: "Usunąć {{name}}?",
     deleteMessage:
-      "Plik zniknie z twojego Cortexu, a twoja AI przestanie go widzieć.",
+      "Plik trafi do kosza, a twoja AI przestanie go widzieć. Możesz go stamtąd przywrócić.",
     deleteFailed: "Nie udało się usunąć: {{message}}",
     emptyGuide:
       "Wspomnienia to to, co AI pamięta o tobie w każdej rozmowie. Dokumenty to twoje notatki i pliki projektów. Wątki, skille, przesłane pliki i pozostałe foldery powstają z twoich rozmów i są tu tylko do odczytu. Utwórz plik w {{memories}} lub {{documents}}, żeby dodać własne treści.",

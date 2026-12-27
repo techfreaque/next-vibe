@@ -3,7 +3,8 @@ export const translations: typeof enTranslations = {
   delete: {
     title: "Usuń",
     titleShort: "Usuń plik",
-    description: "Usuń plik lub folder. Bez odwrotu.",
+    description:
+      "Przenosi plik lub folder do kosza, skąd można go odzyskać. Skille i pliki na podłączonym komputerze znikają na zawsze.",
     dynamicTitle: "Usunięto: {{path}}",
     plannedTitle: "Usuń {{path}}",
     status: {
@@ -64,7 +65,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Usunięto",
-      description: "Zrobione",
+      description: "Jest w koszu",
     },
   },
 };

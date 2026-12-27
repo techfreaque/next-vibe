@@ -13,7 +13,8 @@ import { db } from "next-vibe/database";
 
 import { v1MediaJobs } from "@/v1/db";
 
-import { cortexNodes } from "../../../cortex/db";
+import { cortexNodeRevisions, cortexNodes } from "../../../cortex/db";
+import { CortexRevisionOperation } from "../../../cortex/revisions/enum";
 import { studioGenerations } from "../../../media-studio/db";
 import { customVoices } from "../../../text-to-speech/voices/db";
 import { findStorageUrls, parseStorageFileRef } from "../storage-url";
@@ -28,13 +29,14 @@ const STORED_OBJECT_PATH = new RegExp(
 
 /**
  * Lowercase ids of every storage namespace currently referenced by a Studio
- * result/settings URL, a /v1 result URL, a voice clip or a live Cortex file.
+ * result/settings URL, a /v1 result URL, a voice clip or a Cortex file, live or
+ * in the trash.
  * Runs one pass per table and extracts matched UUIDs in SQL so full-bucket
  * sweeps do not repeat full-table LIKE scans per chunk or transfer large
  * content/settings blobs.
  */
 export async function findAllReferencedNamespaces(): Promise<Set<string>> {
-  const [studioUrl, studioSettings, jobs, voices, cortex] = await Promise.all([
+  const sources = await Promise.all([
     db.execute<{ id: string }>(sql`
       SELECT DISTINCT lower((regexp_matches(${studioGenerations.url}, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
       FROM ${studioGenerations}
@@ -60,10 +62,15 @@ export async function findAllReferencedNamespaces(): Promise<Set<string>> {
       FROM ${cortexNodes}
       WHERE ${cortexNodes.isDeleted} = false AND ${cortexNodes.content} IS NOT NULL
     `),
+    db.execute<{ id: string }>(sql`
+      SELECT DISTINCT lower((regexp_matches(${cortexNodeRevisions.beforeContent}, ${UUID_PATH_PATTERN}, 'gi'))[1]) AS id
+      FROM ${cortexNodeRevisions}
+      WHERE ${cortexNodeRevisions.operation} = ${CortexRevisionOperation.DELETE}
+    `),
   ]);
 
   const found = new Set<string>();
-  for (const res of [studioUrl, studioSettings, jobs, voices, cortex]) {
+  for (const res of sources) {
     for (const row of res.rows) {
       if (row.id) {
         found.add(row.id);
@@ -103,8 +110,8 @@ async function readNamespaceReferences(
     .where(
       or(...patterns.map((pattern) => like(customVoices.sampleUrl, pattern))),
     );
-  // Saved media: the Cortex file's frontmatter carries the copy's URL. A
-  // tombstoned (deleted) file no longer keeps its copy.
+  // Saved media: the Cortex file's frontmatter carries the copy's URL. A file
+  // in the trash keeps its copy until the user deletes it for good.
   const cortexRows = await db
     .select({ content: cortexNodes.content })
     .from(cortexNodes)
@@ -114,12 +121,26 @@ async function readNamespaceReferences(
         or(...patterns.map((pattern) => like(cortexNodes.content, pattern))),
       ),
     );
+  const trashRows = await db
+    .select({ content: cortexNodeRevisions.beforeContent })
+    .from(cortexNodeRevisions)
+    .where(
+      and(
+        eq(cortexNodeRevisions.operation, CortexRevisionOperation.DELETE),
+        or(
+          ...patterns.map((pattern) =>
+            like(cortexNodeRevisions.beforeContent, pattern),
+          ),
+        ),
+      ),
+    );
   return {
     "studio-result": studioRows.map((row) => row.url),
     "studio-input": studioRows.map((row) => row.settingsText),
     "api-result": jobRows.map((row) => row.url),
     "voice-sample": voiceRows.map((row) => row.url),
     "cortex-file": cortexRows.map((row) => row.content),
+    "cortex-trash": trashRows.map((row) => row.content),
   };
 }
 

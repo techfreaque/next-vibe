@@ -2830,6 +2830,13 @@
       "when": 1798384810526,
       "tag": "20261227152010_fat_electro",
       "breakpoints": true
+    },
+    {
+      "idx": 404,
+      "version": "7",
+      "when": 1798388141451,
+      "tag": "20261227161541_blue_dark_beast",
+      "breakpoints": true
     }
   ]
 }
