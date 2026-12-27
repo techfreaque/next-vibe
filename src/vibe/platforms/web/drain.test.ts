@@ -14,7 +14,15 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, jest, spyOn } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+  spyOn,
+} from "bun:test";
 
 import { openCancellableStreamReader } from "../../agent/ai-stream/providers/shared/cancellable-reader";
 import {
@@ -80,7 +88,6 @@ describe("drain watcher", () => {
     expect(during.counts.bodyUploads).toBe(1);
     expect(after.counts.bodyUploads).toBe(0);
   });
-
 
   it("stays silent until a drain is requested, then reports counts", async () => {
     const dir = tempDir();
@@ -193,10 +200,12 @@ describe("active run tracking", () => {
       { id: "media-job", kind: "media" },
       () => finishRun.promise,
     );
-    const drain = drainActiveLoops(5_000, undefined, () => tasks).then((remaining) => {
-      drained = true;
-      return remaining;
-    });
+    const drain = drainActiveLoops(5_000, undefined, () => tasks).then(
+      (remaining) => {
+        drained = true;
+        return remaining;
+      },
+    );
     try {
       jest.advanceTimersByTime(250);
       await Promise.resolve();
@@ -302,7 +311,12 @@ describe("active run tracking", () => {
           {
             id: "progress-run",
             abort: () => undefined,
-            pendingTools: (now) => tools.map((label) => ({ label, phase: "encode", idleMs: Math.round(now) })),
+            pendingTools: (now) =>
+              tools.map((label) => ({
+                label,
+                phase: "encode",
+                idleMs: Math.round(now),
+              })),
           },
           async (setPhase) => {
             await producePart.promise;
@@ -324,8 +338,10 @@ describe("active run tracking", () => {
       expect(loop?.ageMs).toBeGreaterThanOrEqual(50);
       expect(loop?.idleMs).toBeLessThan(40);
       expect(loop?.pendingTools).toBeUndefined();
-      // The run's own phase never changed: the drain judges it via its loop.
-      expect(tracked?.idleMs).toBeGreaterThanOrEqual(50);
+      // Loop and run are one turn with one clock: what the loop writes is the
+      // run's progress too, although the run's own phase never changed.
+      expect(tracked?.ageMs).toBeGreaterThanOrEqual(50);
+      expect(tracked?.idleMs).toBeLessThan(40);
 
       tools.push("coding-agent");
       clock.mockReturnValue(startedAt + 90);
@@ -333,12 +349,61 @@ describe("active run tracking", () => {
         (entry) => entry.id === "progress-run",
       );
       expect(waiting?.pendingTools).toEqual(["coding-agent"]);
-      expect(waiting?.toolProgress).toEqual([{ label: "coding-agent", phase: "encode", idleMs: expect.any(Number) }]);
+      expect(waiting?.toolProgress).toEqual([
+        { label: "coding-agent", phase: "encode", idleMs: expect.any(Number) },
+      ]);
       expect(waiting?.idleMs).toBeGreaterThanOrEqual(25);
     } finally {
       producePart.resolve();
       pending.resolve();
       await run;
+      clock.mockRestore();
+    }
+  });
+
+  it("sees a turn whose loop went silent as idle, however busy another turn is", async () => {
+    const hung = Promise.withResolvers<void>();
+    const startedAt = performance.now();
+    const clock = spyOn(performance, "now").mockReturnValue(startedAt);
+    let writePart = (): void => undefined;
+    const turn = (
+      id: string,
+      onPart?: (write: () => void) => void,
+    ): Promise<void> =>
+      trackActiveRun({ id, kind: "interactive" }, () =>
+        trackActiveLoop({ id, abort: () => undefined }, async (setPhase) => {
+          setPhase("streaming");
+          onPart?.(() => setPhase("streaming"));
+          await hung.promise;
+        }),
+      );
+    // The accepted answer waits for its run under the same id.
+    const accepted = trackActiveRun(
+      { id: "hung-turn", kind: "interactive" },
+      () => hung.promise,
+    );
+    const turns = [
+      accepted,
+      turn("hung-turn"),
+      turn("busy-turn", (write) => {
+        writePart = write;
+      }),
+    ];
+    try {
+      // The deploy drain calls work leaked after 15 minutes without progress.
+      const stallMs = 900_000;
+      clock.mockReturnValue(startedAt + stallMs);
+      writePart();
+      const work = activeAiWork();
+      const idleOf = (id: string): number[] =>
+        [...work.loops, ...work.runs]
+          .filter((entry) => entry.id === id)
+          .map((entry) => entry.idleMs);
+      expect(idleOf("hung-turn")).toEqual([stallMs, stallMs, stallMs]);
+      expect(idleOf("busy-turn")).toEqual([0, 0]);
+    } finally {
+      hung.resolve();
+      await Promise.all(turns);
       clock.mockRestore();
     }
   });
@@ -366,9 +431,9 @@ describe("active run tracking", () => {
     expect(formatPendingToolLabel("execute-tool", ["generate_image"])).toBe(
       "execute-tool",
     );
-    expect(
-      formatPendingToolLabel("web-search", { toolName: "ignored" }),
-    ).toBe("web-search");
+    expect(formatPendingToolLabel("web-search", { toolName: "ignored" })).toBe(
+      "web-search",
+    );
   });
 });
 
