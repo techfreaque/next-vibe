@@ -32,6 +32,7 @@ async function run() {
   let allocStalls = 4;
   let rendererTicks = 0;
   let rendererMainThreadTicks = 0;
+  let proxyMainThreadTicks = 0;
   const diagnostics = [];
   const renderer = http.createServer((...[, res]) => {
     if (rendererReady) {
@@ -73,6 +74,10 @@ async function run() {
         if (path === "/proc/55/task/55/stat") {
           rendererMainThreadTicks += 9;
           return `55 (bun next) R 1 55 55 0 -1 4194560 0 0 0 0 ${rendererMainThreadTicks} 0 0 0 20 0 30 0\n`;
+        }
+        if (path === "/proc/1/task/1/stat") {
+          proxyMainThreadTicks += 4;
+          return `1 (bun proxy) R 0 1 1 0 -1 4194560 0 0 0 0 ${proxyMainThreadTicks} 0 0 0 20 0 30 0\n`;
         }
         if (path === "/proc/pressure/io") {
           ioSomeUs += dropLargeRequests ? 420000 : 0;
@@ -206,7 +211,8 @@ async function run() {
         line.includes("rendererProbeBoundary=response-headers") &&
         /rendererProbeStartedAt=\S+/.test(line) &&
         /rendererCpuPct=[1-9][0-9]{2,}\b/.test(line) &&
-        /rendererMainThreadCpuPct=[1-9][0-9]?\b/.test(line),
+        /rendererMainThreadCpuPct=[1-9][0-9]?\b/.test(line) &&
+        /proxyMainThreadCpuPct=[1-9][0-9]?\b/.test(line),
     ),
     diagnostics.join("\n"),
   );
@@ -290,19 +296,24 @@ async function run() {
     );
   const { databaseAdmission } =
     await import("../../src/vibe/realtime/server/database-admission.ts");
-  assert.equal((await databaseAdmission()).aborted, true);
+  const unavailable = await databaseAdmission();
+  assert.equal(unavailable.signal.aborted, true);
+  assert.deepEqual(unavailable.probe, {
+    state: "v1-db-unavailable",
+    detail: "db-not-writable-primary",
+  });
   for (const mode of ["missing", "legacy", "timeout"]) {
     probeMode = mode;
     await until(
       async () =>
-        !(await databaseAdmission()).aborted &&
-        (await databaseAdmission(true)).aborted,
+        !(await databaseAdmission()).signal.aborted &&
+        (await databaseAdmission(true)).signal.aborted,
     );
     probeMode = "companion";
-    await until(async () => (await databaseAdmission()).aborted);
+    await until(async () => (await databaseAdmission()).signal.aborted);
   }
   writable = true;
-  await until(async () => !(await databaseAdmission(true)).aborted);
+  await until(async () => !(await databaseAdmission(true)).signal.aborted);
   // eslint-disable-next-line no-console -- standalone test script output
   console.log(
     "PASS renderer timeout with and without CPU steal, warm recovery, expired sample and recovery, DB rejection, missing/legacy/timed-out companion, strict readiness and recovery",

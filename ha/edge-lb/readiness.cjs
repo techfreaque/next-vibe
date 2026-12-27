@@ -221,9 +221,14 @@ async function readDatabaseDiagnostics() {
 // The process-wide counter includes workers, so retain the main thread
 // separately when attributing a response-header deadline.
 let rendererPid;
+let proxyPid;
+function statFields(stat) {
+  return stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+}
+
 function statCpuTicks(stat) {
   // Fields after "(comm) ": index 11 is utime, 12 is stime (clock ticks).
-  const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+  const fields = statFields(stat);
   const ticks = Number(fields[11]) + Number(fields[12]);
   return Number.isSafeInteger(ticks) && ticks >= 0 ? ticks : undefined;
 }
@@ -240,6 +245,10 @@ async function readRendererCpuTicks() {
         );
         if (cmdline.includes("next/dist/bin/next\0start")) {
           rendererPid = entry;
+          // vibe start owns the HTTP proxy and starts Next as its child.
+          // The readiness probe goes through both event loops.
+          const stat = await readFile(`/proc/${entry}/stat`, "utf8");
+          proxyPid = statFields(stat)[1];
           break;
         }
       }
@@ -248,16 +257,23 @@ async function readRendererCpuTicks() {
       return undefined;
     }
     const root = `/proc/${rendererPid}`;
-    const [processStat, mainThreadStat] = await Promise.all([
+    const [processStat, mainThreadStat, proxyThreadStat] = await Promise.all([
       readFile(`${root}/stat`, "utf8"),
       readFile(`${root}/task/${rendererPid}/stat`, "utf8").catch(() => ""),
+      /^[1-9]\d*$/.test(proxyPid ?? "")
+        ? readFile(`/proc/${proxyPid}/task/${proxyPid}/stat`, "utf8").catch(() => "")
+        : "",
     ]);
     return {
+      rendererPid,
+      proxyPid,
       process: statCpuTicks(processStat),
       mainThread: statCpuTicks(mainThreadStat),
+      proxyMainThread: statCpuTicks(proxyThreadStat),
     };
   } catch {
     rendererPid = undefined;
+    proxyPid = undefined;
     return undefined;
   }
 }
@@ -402,14 +418,21 @@ async function sample() {
     app.state === "unavailable" && rendererBefore !== undefined
       ? await readRendererCpuTicks()
       : undefined;
+  const sameRenderer = rendererBefore?.rendererPid === rendererAfter?.rendererPid;
+  const sameProxy = rendererBefore?.proxyPid === rendererAfter?.proxyPid;
   const rendererCpuPct = rendererCpuPercent(
-    rendererBefore?.process,
+    sameRenderer ? rendererBefore?.process : undefined,
     rendererAfter?.process,
     probeMs,
   );
   const rendererMainThreadCpuPct = rendererCpuPercent(
-    rendererBefore?.mainThread,
+    sameRenderer ? rendererBefore?.mainThread : undefined,
     rendererAfter?.mainThread,
+    probeMs,
+  );
+  const proxyMainThreadCpuPct = rendererCpuPercent(
+    sameProxy ? rendererBefore?.proxyMainThread : undefined,
+    rendererAfter?.proxyMainThread,
     probeMs,
   );
   const cpuStealPct = hostCpuStealPct(before, after);
@@ -502,6 +525,7 @@ async function sample() {
             `rendererProbeBoundary=${app.boundary}`,
             `rendererCpuPct=${rendererCpuPct ?? "unmeasured"}`,
             `rendererMainThreadCpuPct=${rendererMainThreadCpuPct ?? "unmeasured"}`,
+            `proxyMainThreadCpuPct=${proxyMainThreadCpuPct ?? "unmeasured"}`,
           ]
         : []),
       ...(cpuStealDuringProbe

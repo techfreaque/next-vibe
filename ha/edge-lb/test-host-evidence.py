@@ -93,13 +93,14 @@ class Evidence(unittest.TestCase):
             "identifier": "www.example.test",
             "level": "info",
             "msg": "served key authentication",
-            "challenge_type": "http-01",
+            "challenge": "http-01",
             "distributed": False,
             "remote": "192.0.2.3",
             "uri": "/.well-known/acme-challenge/sensitive-token",
         }
         events = [
             challenge,
+            {**challenge, "challenge": "tls-alpn-01"},
             {**challenge, "identifier": "other.example"},
             {**challenge, "logger": "tls.issuance.acme.acme_client",
              "msg": "authorization finalized", "authz_status": "valid"},
@@ -3161,7 +3162,8 @@ class Evidence(unittest.TestCase):
             "MESSAGE": "2026-12-21T12:24:08.251Z db=true app=unavailable "
             "readiness=v1-renderer-unavailable rendererProbe=deadline dbPath=local "
             "rendererProbeStartedAt=2026-12-21T12:24:07.400Z rendererProbeBoundary=response-headers "
-            "rendererProbeMs=851 hostCpuStealPct=10 rendererCpuPct=176 rendererMainThreadCpuPct=14",
+            "rendererProbeMs=851 hostCpuStealPct=10 rendererCpuPct=176 "
+            "rendererMainThreadCpuPct=14 proxyMainThreadCpuPct=8",
         }
         level, message, details, _ = host.journal_diagnostic_receipt(entry, "next-vibe-app")
         self.assertEqual((level, message), ("error", "HA app readiness: renderer unavailable"))
@@ -3169,6 +3171,7 @@ class Evidence(unittest.TestCase):
         self.assertEqual(details["rendererProbeBoundary"], "response-headers")
         self.assertEqual(details["rendererCpuPct"], "176")
         self.assertEqual(details["rendererMainThreadCpuPct"], "14")
+        self.assertEqual(details["proxyMainThreadCpuPct"], "8")
 
     def test_journald_collection_reports_ha_services_docker_and_kernel_oom_with_window_bounds(self):
         entries = [

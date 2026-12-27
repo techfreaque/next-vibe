@@ -78,7 +78,7 @@ RECEIPT_OCCURRENCE_FIELDS = (
     "dbPath", "dbProbe", "dbProbeStartedAt", "dbProbeConnectMs", "dbProbeQueryMs",
     "dbProbeHostCpuStealPct", "dbProbeIoFullMs", "dbProbeMemFullMs", "dbProbePgTopWait",
     "rendererProbeStartedAt", "rendererProbeBoundary", "rendererProbeMs",
-    "rendererMainThreadCpuPct", "hostCpuStealPct", "previousSampleAgeMs",
+    "rendererMainThreadCpuPct", "proxyMainThreadCpuPct", "hostCpuStealPct", "previousSampleAgeMs",
     "caddyCause", "acmeSite",
     "dnsOriginS1", "dnsOriginS2",
     "responsePhase", "incomingRequestCanceled", "downstreamWriterClosed",

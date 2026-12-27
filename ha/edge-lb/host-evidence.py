@@ -480,7 +480,10 @@ def acme_outcome_receipt(event):
     message = event.get("msg")
     if not isinstance(message, str) or message not in ACME_OUTCOME_MESSAGES:
         return None
-    if message == "served key authentication" and event.get("challenge_type") == "http-01":
+    # CertMagic's HTTP-01 solver logs "challenge". Older receipts used
+    # "challenge_type"; accept both without widening which successes qualify.
+    challenge = event.get("challenge", event.get("challenge_type"))
+    if message == "served key authentication" and challenge == "http-01":
         details = {"acmeChallenge": "http-01"}
         if type(event.get("distributed")) is bool:
             details["acmeDistributed"] = event["distributed"]
@@ -2094,6 +2097,7 @@ def journal_diagnostic_receipt(entry, app_container):
                 probe_fields[key] = kv[key]
         for key in (
             "previousSampleAgeMs", "probeSampleMs", "staleProbeResponses", "rendererMainThreadCpuPct",
+            "proxyMainThreadCpuPct",
         ):
             if re.fullmatch(r"\d{1,9}", kv.get(key, "")):
                 probe_fields[key] = kv[key]
