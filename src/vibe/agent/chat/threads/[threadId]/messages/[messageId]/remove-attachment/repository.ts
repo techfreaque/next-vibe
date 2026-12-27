@@ -26,6 +26,7 @@ import {
   parseStorageFileRef,
   STORAGE_FILES_ROUTE,
 } from "../../../../../storage/storage-url";
+import { publishThreadMediaChange } from "../../../../media/list-invalidation";
 import {
   applyAttachmentRemovals,
   messageAttachments,
@@ -281,6 +282,9 @@ export class RemoveAttachmentRepository {
       });
       if (!result.success) {
         return result;
+      }
+      if (result.data.updates.length > 0) {
+        publishThreadMediaChange(thread, logger);
       }
       // Quick (no search for other uses), and the moderator's answer means gone.
       await StoragePurgeRepository.runJobsNow(

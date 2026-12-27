@@ -83,6 +83,7 @@ import {
   buildUserWsChannel,
   buildWsChannel,
 } from "../../realtime/core/channel";
+import type { CollectionSubscription } from "../../realtime/core/collection-subscription";
 import { buildEventFieldSchema } from "../../realtime/core/event-field-schema";
 import type { EndpointEventEnvelope } from "../../realtime/core/structured-events";
 import { eventDeclarationHasFields } from "../../realtime/core/structured-events";
@@ -320,6 +321,7 @@ export function useEndpointSubscription(
   accountCollection?: string,
   sharedCollection?: SharedCollectionValue,
   leadCollection?: LeadCollectionValue,
+  resourceCollection?: CollectionSubscription,
 ): void {
   // Use a ref so onEvent always reads the latest requestData without causing
   // re-subscription on every render (requestData object identity may change).
@@ -409,6 +411,9 @@ export function useEndpointSubscription(
     }
     if (leadCollection && leadId) {
       collectionChannels.push(leadCollectionChannel(leadId, leadCollection));
+    }
+    if (resourceCollection) {
+      collectionChannels.push(resourceCollection.channel);
     }
     if (
       (!streamEvents && collectionChannels.length === 0) ||
@@ -945,7 +950,9 @@ export function useEndpointSubscription(
           () => resync({ freshReadRequired: true }),
           locale,
           logger,
-          undefined,
+          resourceCollection?.channel === collectionChannel
+            ? resourceCollection.descriptor
+            : undefined,
           isGuest,
           resumeFrom.get(collectionChannel),
           canReadServerSnapshot,
@@ -1036,5 +1043,6 @@ export function useEndpointSubscription(
     sharedCollection,
     leadCollection,
     leadId,
+    resourceCollection,
   ]);
 }

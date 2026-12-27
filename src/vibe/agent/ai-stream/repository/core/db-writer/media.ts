@@ -11,6 +11,8 @@ import { db } from "next-vibe/database";
 
 import { chatMessages, type MessageMetadata } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
+import { isCompletedGeneratedMedia } from "../../../../chat/threads/media/items";
+import { publishMediaChangeByThread } from "../../../../chat/threads/media/list-invalidation";
 import type { Modality } from "../../../../models/enum";
 import type { ChatModelId } from "../../../models";
 import type { MessageVariant } from "../modality-resolver";
@@ -93,6 +95,9 @@ export async function emitGeneratedMediaMessage(
         skill,
         metadata,
       });
+      if (isCompletedGeneratedMedia(generatedMedia)) {
+        await publishMediaChangeByThread(threadId, w.deps.logger);
+      }
     } catch (err) {
       w.deps.logger.warn(
         "[MessageDbWriter] Failed to create generated media message",
@@ -152,13 +157,17 @@ export async function emitGeneratedMediaOnExistingMessage(
   // DB: merge generatedMedia into existing message metadata
   if (!w.deps.isIncognito) {
     try {
-      await db
+      const [updated] = await db
         .update(chatMessages)
         .set({
           metadata: sql`metadata || ${JSON.stringify({ generatedMedia, creditCost: generatedMedia.creditCost })}::jsonb`,
           updatedAt: new Date(),
         })
-        .where(eq(chatMessages.id, messageId));
+        .where(eq(chatMessages.id, messageId))
+        .returning({ threadId: chatMessages.threadId });
+      if (updated && isCompletedGeneratedMedia(generatedMedia)) {
+        await publishMediaChangeByThread(updated.threadId, w.deps.logger);
+      }
     } catch (err) {
       w.deps.logger.warn(
         "[MessageDbWriter] Failed to attach generated media to existing message",

@@ -38,7 +38,7 @@ export function publishLeadCollectionChange(
   publishCollectionChange(leadCollectionChannel(leadId, collection), logger);
 }
 
-function publishCollectionChange(
+export function publishCollectionChange(
   channel: string,
   logger: EndpointLogger,
 ): void {

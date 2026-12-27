@@ -32,6 +32,8 @@ import type { MessageMetadata, ToolCall } from "../../agent/chat/db";
 import { chatMessages, chatThreads } from "../../agent/chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../agent/chat/enum";
 import { createMessagesEmitter } from "../../agent/chat/threads/[threadId]/messages/emitter";
+import { isCompletedMediaToolResult } from "../../agent/chat/threads/media/items";
+import { publishMediaChangeByThread } from "../../agent/chat/threads/media/list-invalidation";
 import { getEnvAvailability } from "../../agent/env-availability";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ErrorResponseType } from "../../core/route/response.schema";
@@ -326,26 +328,30 @@ export class TaskCompletion {
             callbackMode !== CallbackMode.WAKE_UP &&
             callbackMode !== CallbackMode.DETACH
           ) {
-            await db
+            const settledToolCall: ToolCall | undefined = toolCall
+              ? {
+                  ...toolCall,
+                  status: toolStatus,
+                  result: stableResult,
+                  isPartial: false,
+                  // Keep the task discoverable after replacing its placeholder.
+                  remoteTaskId: taskId,
+                }
+              : undefined;
+            const [written] = await db
               .update(chatMessages)
               .set({
                 metadata: {
                   ...existing.metadata,
-                  toolCall: toolCall
-                    ? {
-                        ...toolCall,
-                        status: toolStatus,
-                        result: stableResult,
-                        isPartial: false,
-                        // The task that produced this result stays discoverable
-                        // after the dispatch placeholder is replaced.
-                        remoteTaskId: taskId,
-                      }
-                    : undefined,
+                  toolCall: settledToolCall,
                 },
                 updatedAt: new Date(),
               })
-              .where(eq(chatMessages.id, toolMessageId));
+              .where(eq(chatMessages.id, toolMessageId))
+              .returning({ threadId: chatMessages.threadId });
+            if (written && isCompletedMediaToolResult(settledToolCall)) {
+              await publishMediaChangeByThread(written.threadId, logger);
+            }
 
             logger.debug(
               "[TaskCompletion] Backfilled tool message with result",

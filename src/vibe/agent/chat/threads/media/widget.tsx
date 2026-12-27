@@ -3,6 +3,7 @@
 import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
 import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
 import {
   Dialog,
@@ -24,16 +25,13 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
-import { type JSX, useState } from "react";
+import { type JSX, useCallback, useEffect, useState } from "react";
 
 import { resolveMediaSrc } from "../../storage/media-src";
-import type {
-  ThreadMediaItem,
-  ThreadMediaRequest,
-  ThreadMediaResponse,
-} from "./definition";
+import type { ThreadMediaRequest, ThreadMediaResponse } from "./definition";
 import definition from "./definition";
 import { ThreadMediaType } from "./enum";
 
@@ -70,21 +68,57 @@ export function ThreadMediaWidget({
   );
 }
 
+function MediaPageSnapshot({
+  request,
+  cursor,
+  onSnapshot,
+}: {
+  request: ThreadMediaRequest;
+  cursor: string;
+  onSnapshot: (
+    cursor: string,
+    response: ResponseType<ThreadMediaResponse>,
+  ) => void;
+}): null {
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const { read } = useEndpoint(
+    definition,
+    { read: { initialState: { ...request, cursor } } },
+    logger,
+    user,
+  );
+  const { response } = read;
+  useEffect(() => {
+    if (response) {
+      onSnapshot(cursor, response);
+    }
+  }, [cursor, onSnapshot, response]);
+  return null;
+}
+
 function MediaResults({
   request,
 }: {
   request: ThreadMediaRequest;
 }): JSX.Element | null {
   const value = useWidgetValue<typeof definition.GET>();
-  const [detail, setDetail] = useState<ThreadMediaItem | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const responseOnly = useWidgetResponseOnly();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
-  const [more, setMore] = useState<ThreadMediaResponse>();
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [cursors, setCursors] = useState<string[]>([]);
+  const [pages, setPages] = useState<
+    Record<string, ResponseType<ThreadMediaResponse>>
+  >({});
+  const onSnapshot = useCallback(
+    (cursor: string, response: ResponseType<ThreadMediaResponse>): void => {
+      setPages((current) => ({ ...current, [cursor]: response }));
+    },
+    [],
+  );
 
   // The widget value is the form/response merge: before the first response (or
   // while the request is rejected, e.g. on an incognito thread) `items` is absent.
@@ -92,46 +126,52 @@ function MediaResults({
     return null;
   }
 
-  const nextCursor = more ? more.nextCursor : value.nextCursor;
+  const lastCursor = cursors.at(-1);
+  const lastPage = lastCursor ? pages[lastCursor] : undefined;
+  const loading = lastCursor !== undefined && lastPage === undefined;
+  const failed = lastPage?.success === false;
+  const nextCursor = lastPage?.success
+    ? lastPage.data.nextCursor
+    : (lastCursor ?? value.nextCursor);
+  const olderItems = cursors.flatMap((cursor) => {
+    const page = pages[cursor];
+    return page?.success ? page.data.items : [];
+  });
   const items = new Map(
-    [...value.items, ...(more?.items ?? [])].map((item) => [
-      item.messageId,
-      item,
-    ]),
+    [...value.items, ...olderItems].map((item) => [item.messageId, item]),
   );
+  const detail = detailId ? items.get(detailId) : undefined;
   const date = new Intl.DateTimeFormat(toIntlLocale(locale), {
     dateStyle: "medium",
     timeStyle: "short",
   });
   const number = new Intl.NumberFormat(toIntlLocale(locale));
 
-  const loadMore = async (): Promise<void> => {
+  const loadMore = (): void => {
     if (!nextCursor || !user || loading) {
       return;
     }
-    setLoading(true);
-    setFailed(false);
-    const page = await apiClient.fetch(
-      definition.GET,
-      logger,
-      user,
-      { ...request, cursor: nextCursor },
-      undefined,
-      locale,
-    );
-    setLoading(false);
-    if (!page.success) {
-      setFailed(true);
+    if (failed) {
+      void apiClient.refetchEndpoint(definition.GET, logger, {
+        requestData: { ...request, cursor: nextCursor },
+      });
       return;
     }
-    setMore({
-      items: [...(more?.items ?? []), ...page.data.items],
-      nextCursor: page.data.nextCursor,
-    });
+    setCursors((current) =>
+      current.includes(nextCursor) ? current : [...current, nextCursor],
+    );
   };
 
   return (
     <Div className="flex flex-col gap-3">
+      {cursors.map((cursor) => (
+        <MediaPageSnapshot
+          key={cursor}
+          request={request}
+          cursor={cursor}
+          onSnapshot={onSnapshot}
+        />
+      ))}
       {items.size === 0 && (
         <Span className="text-sm text-muted-foreground">{t("empty")}</Span>
       )}
@@ -172,7 +212,7 @@ function MediaResults({
             <Button
               className="w-fit"
               variant="link"
-              onClick={() => setDetail(item)}
+              onClick={() => setDetailId(item.messageId)}
             >
               {t("open")}
             </Button>
@@ -184,7 +224,7 @@ function MediaResults({
           open
           onOpenChange={(open) => {
             if (!open) {
-              setDetail(null);
+              setDetailId(null);
             }
           }}
         >
@@ -218,7 +258,7 @@ function MediaResults({
             type="button"
             variant="outline"
             disabled={loading}
-            onClick={() => void loadMore()}
+            onClick={loadMore}
           >
             {t("older")}
           </Button>

@@ -16,7 +16,7 @@ import { VIDEO_CONCAT_ALIAS } from "../../../video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../../video-frame/constants";
 import { VIDEO_GEN_ALIAS } from "../../../video-generation/constants";
 import { VIDEO_TRIM_ALIAS } from "../../../video-trim/constants";
-import type { ChatMessage } from "../../db";
+import type { ChatMessage, ToolCall } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import { isStorageUrl, toPortableStorageUrl } from "../../storage/storage-url";
 import {
@@ -56,6 +56,41 @@ const generatedTypes = {
   audio: ThreadMediaType.AUDIO,
 } as const;
 
+export function isCompletedGeneratedMedia(
+  media: NonNullable<ChatMessage["metadata"]>["generatedMedia"],
+): media is NonNullable<
+  NonNullable<ChatMessage["metadata"]>["generatedMedia"]
+> & { url: string } {
+  return Boolean(
+    media?.url &&
+    (media.status === undefined || media.status === "complete") &&
+    (isStorageUrl(media.url) || /^https?:\/\//iu.test(media.url)),
+  );
+}
+
+function readToolMedia(call: ToolCall): {
+  type: ThreadMediaItem["type"];
+  result: NonNullable<ReturnType<typeof readStoredChatMediaResult>>;
+  url: string;
+  args: ToolCall["args"];
+} | null {
+  if (call.isPartial) {
+    return null;
+  }
+  const normalized = normalizeStoredMediaCall(call);
+  const type = toolTypes.get(normalized.toolName);
+  const result = readStoredChatMediaResult(call);
+  return type && result?.url
+    ? { type, result, url: result.url, args: normalized.args }
+    : null;
+}
+
+export function isCompletedMediaToolResult(
+  call: NonNullable<ChatMessage["metadata"]>["toolCall"],
+): boolean {
+  return !!call && readToolMedia(call) !== null;
+}
+
 export function readThreadMediaItem(
   message: Pick<
     ChatMessage,
@@ -66,9 +101,7 @@ export function readThreadMediaItem(
   const nativeMedia = metadata?.generatedMedia;
   if (
     message.role === ChatMessageRole.ASSISTANT &&
-    nativeMedia?.url &&
-    (nativeMedia.status === undefined || nativeMedia.status === "complete") &&
-    (isStorageUrl(nativeMedia.url) || /^https?:\/\//iu.test(nativeMedia.url))
+    isCompletedGeneratedMedia(nativeMedia)
   ) {
     return {
       messageId,
@@ -85,22 +118,21 @@ export function readThreadMediaItem(
   }
 
   const call = metadata?.toolCall;
-  if (message.role !== ChatMessageRole.TOOL || !call || call.isPartial) {
+  if (message.role !== ChatMessageRole.TOOL || !call) {
     return null;
   }
 
-  const normalized = normalizeStoredMediaCall(call);
-  const type = toolTypes.get(normalized.toolName);
-  const result = readStoredChatMediaResult(call);
-  if (!type || !result?.url) {
+  const media = readToolMedia(call);
+  if (!media) {
     return null;
   }
-  const args = generationArgs.safeParse(normalized.args).data;
+  const { type, result } = media;
+  const args = generationArgs.safeParse(media.args).data;
   return {
     messageId,
     createdAt,
     type,
-    url: toPortableStorageUrl(result.url),
+    url: toPortableStorageUrl(media.url),
     model: result.model,
     promptSummary: (args?.prompt ?? args?.text ?? "")
       .trim()

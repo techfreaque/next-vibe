@@ -9,6 +9,7 @@ import {
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
+import { collectionSubscriptionSchema } from "next-vibe/realtime/core/collection-subscription";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
@@ -43,6 +44,7 @@ const { GET } = createEndpoint({
   icon: "image",
   tags: ["title"],
   options: {
+    resourceCollection: true,
     autoFetchRequires: ["threadId"],
     formOptions: { autoSubmit: true },
   },
@@ -51,6 +53,11 @@ const { GET } = createEndpoint({
     render: ThreadMediaWidget,
     usage: { request: "data", response: true } as const,
     children: {
+      collectionSubscription: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: collectionSubscriptionSchema.optional(),
+        hidden: true,
+      }),
       // Optional for the AI too: empty = the chat it runs in (route fallback),
       // another id lists that thread after the same read check as its messages.
       threadId: requestField(scopedTranslation, {

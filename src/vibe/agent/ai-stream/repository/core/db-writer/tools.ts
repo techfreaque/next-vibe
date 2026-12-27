@@ -24,8 +24,10 @@ import {
   MessagesRepository,
   sanitizeToolCallForJsonb,
 } from "../../../../chat/threads/[threadId]/messages/repository";
-import type { ChatModelId } from "../../../models";
+import { isCompletedMediaToolResult } from "../../../../chat/threads/media/items";
+import { publishMediaChangeByThread } from "../../../../chat/threads/media/list-invalidation";
 import { countScriptException } from "../../../../run-code/script-outcome";
+import type { ChatModelId } from "../../../models";
 import type { ToolExecutionContextImpl } from "../stream";
 import {
   isTurnEndedByUser,
@@ -502,6 +504,9 @@ export async function emitToolResult(
       .where(eq(chatMessages.id, toolMessageId))
       .returning({ id: chatMessages.id });
 
+    if (updateResult.length > 0 && isCompletedMediaToolResult(safeToolCall)) {
+      await publishMediaChangeByThread(threadId, w.deps.logger);
+    }
     if (updateResult.length === 0) {
       w.deps.logger.error(
         "[MessageDbWriter] CRITICAL: Tool message update failed - message not found in DB",
@@ -606,10 +611,14 @@ export async function emitToolResultUpdated(
   // DB: backfill the result into the tool message
   if (!w.deps.isIncognito) {
     try {
-      await db
+      const [updated] = await db
         .update(chatMessages)
         .set({ metadata: { toolCall }, updatedAt: new Date() })
-        .where(eq(chatMessages.id, messageId));
+        .where(eq(chatMessages.id, messageId))
+        .returning({ threadId: chatMessages.threadId });
+      if (updated && isCompletedMediaToolResult(toolCall)) {
+        await publishMediaChangeByThread(updated.threadId, w.deps.logger);
+      }
     } catch (err) {
       w.deps.logger.warn(
         "[MessageDbWriter] Failed to update tool result in DB",

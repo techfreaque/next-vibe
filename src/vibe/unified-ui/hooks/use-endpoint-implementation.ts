@@ -13,6 +13,7 @@ import type { WidgetData } from "../../core/utils/json";
 import type { DeepPartial } from "../../core/utils/type-utils";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
+import { collectionSubscriptionSchema } from "../../realtime/core/collection-subscription";
 import type {
   DeleteRequest,
   DeleteResponse,
@@ -233,6 +234,22 @@ export function useEndpoint<
   const parsedReadValues = widgetDataRecordSchema.safeParse(
     read?.form.getValues(),
   );
+  const parsedSnapshot = widgetDataRecordSchema.safeParse(read?.data);
+  const collectionSubscriptionData =
+    readQueryEnabled &&
+    endpointReadOptions?.resourceCollection &&
+    read?.response?.success === true &&
+    parsedSnapshot.success
+      ? parsedSnapshot.data.collectionSubscription
+      : undefined;
+  const resourceCollectionSubscription = useMemo(
+    () =>
+      collectionSubscriptionData === undefined
+        ? undefined
+        : collectionSubscriptionSchema.safeParse(collectionSubscriptionData)
+            .data,
+    [collectionSubscriptionData],
+  );
   useEndpointSubscription(
     readEndpoint,
     subscribeEnabled,
@@ -253,6 +270,7 @@ export function useEndpoint<
     readQueryEnabled && read?.response?.success === true
       ? endpointReadOptions?.leadCollection
       : undefined,
+    resourceCollectionSubscription,
   );
 
   // Use the appropriate operation based on endpoint type

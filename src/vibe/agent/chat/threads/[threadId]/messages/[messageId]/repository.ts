@@ -57,6 +57,8 @@ import {
 } from "../../../../storage/storage-purge/file-deletion";
 import { isSafeStoredFile } from "../../../../storage/storage-purge/selection";
 import { parseStorageFileRef } from "../../../../storage/storage-url";
+import { readThreadMediaItem } from "../../../media/items";
+import { publishThreadMediaChange } from "../../../media/list-invalidation";
 import { withAttachmentRemovalText } from "../attachment-moderation";
 import { createMessagesGetEmitter } from "../emitter";
 import { lookupThreadDeletion, threadGoneFlag } from "../thread-deletion";
@@ -821,6 +823,9 @@ export class MessageRepository {
       }
       const [deletedMessage] = deleted;
       if (deletedMessage) {
+        if (readThreadMediaItem(deletedMessage)) {
+          publishThreadMediaChange(thread, logger);
+        }
         rememberMessageDelete(deletedMessage.id, Date.now());
         purgeDeletedFiles(purgeJobId, logger);
       }

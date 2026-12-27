@@ -373,19 +373,20 @@ const cacheKeyValueSchema: z.ZodType<CacheKeyParamValue> = z.union([
   z.array(z.union([z.string(), z.number(), z.boolean()])),
 ]);
 
-const descriptorSchema: z.ZodType<WsChannelDescriptor> = z.object({
-  endpointPath: z.array(z.string()),
-  method: z.enum(Methods),
-  urlPathParams: z.record(z.string(), z.string()),
-  requestData: z.record(z.string(), cacheKeyValueSchema),
-});
+export const wsChannelDescriptorSchema: z.ZodType<WsChannelDescriptor> =
+  z.object({
+    endpointPath: z.array(z.string()),
+    method: z.enum(Methods),
+    urlPathParams: z.record(z.string(), z.string()),
+    requestData: z.record(z.string(), cacheKeyValueSchema),
+  });
 
 const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("subscribe"),
     channel: z.string(),
     locale: z.enum(CountryLanguageValues),
-    descriptor: descriptorSchema.optional(),
+    descriptor: wsChannelDescriptorSchema.optional(),
     replay: z.boolean().optional(),
     since: z.number().int().nonnegative().optional(),
     replayLimit: z.number().int().positive().optional(),

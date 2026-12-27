@@ -177,6 +177,8 @@ export interface EndpointReadOptions<TRequest, TResponse, TUrlVariables> {
   accountCollection?: string;
   sharedCollection?: SharedCollectionValue;
   leadCollection?: LeadCollectionValue;
+  /** Read the authorized resource descriptor returned in collectionSubscription. */
+  resourceCollection?: boolean;
   /** Fields an interactive query must have before fetching automatically. Explicit API reads still use the request schema. */
   autoFetchRequires?: readonly Extract<keyof TRequest, string>[];
   /** Form options for query forms (filtering, search, etc.) */

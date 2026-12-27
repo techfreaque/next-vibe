@@ -28,6 +28,7 @@ import type {
 } from "./definition";
 import type { ThreadMediaT } from "./i18n";
 import { readThreadMediaItem } from "./items";
+import { threadMediaSubscription } from "./list-invalidation";
 
 export class ThreadMediaRepository {
   static async list(
@@ -93,6 +94,11 @@ export class ThreadMediaRepository {
       // Old rows may contain partial, failed or deleted results. Scan only
       // candidate rows in bounded batches until the filtered page is full.
       const items: ThreadMediaItem[] = [];
+      const collectionSubscription = threadMediaSubscription(
+        thread,
+        logger,
+        user.isPublic ? user.leadId : user.id,
+      );
       let scanCursor = cursor;
       do {
         const rows = await db
@@ -128,6 +134,7 @@ export class ThreadMediaRepository {
               return success({
                 items: items.slice(0, limit),
                 nextCursor: items[limit - 1]?.messageId ?? null,
+                collectionSubscription,
               });
             }
           }
@@ -136,7 +143,7 @@ export class ThreadMediaRepository {
           rows.length > THREAD_MEDIA_MAX_LIMIT ? rows.at(-1)?.id : undefined;
       } while (scanCursor);
 
-      return success({ items, nextCursor: null });
+      return success({ items, nextCursor: null, collectionSubscription });
     } catch (error) {
       logger.error("Failed to list generated thread media", parseError(error));
       return fail({

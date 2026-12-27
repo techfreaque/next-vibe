@@ -89,6 +89,11 @@ import {
 } from "../../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../../permissions/public-access";
 import { withOwnedPostedAttachments } from "../../../posted-attachment-access";
+import {
+  isCompletedGeneratedMedia,
+  isCompletedMediaToolResult,
+} from "../../media/items";
+import { publishMediaChangeByThread } from "../../media/list-invalidation";
 import { ThreadsRepository } from "../../repository";
 import { canReadThread } from "../read-access";
 import { withAttachmentRemovalText } from "./attachment-moderation";
@@ -1435,6 +1440,9 @@ export class MessagesRepository {
     }
 
     if (!insertError) {
+      if (isCompletedMediaToolResult(params.toolCall)) {
+        await publishMediaChangeByThread(params.threadId, params.logger);
+      }
       params.logger.debug("Created TOOL message", {
         messageId: params.messageId,
         threadId: params.threadId,
@@ -2209,6 +2217,7 @@ export class MessagesRepository {
         .set({ updatedAt: now })
         .where(eq(chatThreads.id, params.threadId));
 
+      await publishMediaChangeByThread(params.threadId, params.logger);
       params.logger.debug("Created generated media messages", {
         userMessageId: params.userMessageId,
         assistantMessageId: params.assistantMessageId,
@@ -2360,20 +2369,25 @@ async function upsertRemoteToolCallMetadata(
   const toolCallMetadata = JSON.stringify({ toolCall });
   const mergedMetadata = sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || jsonb_strip_nulls(${toolCallMetadata}::jsonb)`;
   if (typeof threadId !== "string" || threadId.length === 0) {
-    await db
+    const [updated] = await db
       .update(chatMessages)
       .set({ metadata: mergedMetadata })
       .where(eq(chatMessages.id, messageId))
+      .returning({ threadId: chatMessages.threadId })
       .catch((error: Error) => {
         logger.error("[MessagesRemote] Mirror database write failed", {
           operation: "tool-call-metadata-update",
           errorCode:
             databaseFailureDiagnostics(error).databaseCode ?? "UNKNOWN",
         });
+        return [];
       });
+    if (updated && isCompletedMediaToolResult(toolCall)) {
+      await publishMediaChangeByThread(updated.threadId, logger);
+    }
     return;
   }
-  await db
+  const [updated] = await db
     .insert(chatMessages)
     .values({
       id: messageId,
@@ -2405,12 +2419,17 @@ async function upsertRemoteToolCallMetadata(
       },
       setWhere: eq(chatMessages.threadId, threadId),
     })
+    .returning({ threadId: chatMessages.threadId })
     .catch((error: Error) => {
       logger.error("[MessagesRemote] Mirror database write failed", {
         operation: "tool-call-metadata-upsert",
         errorCode: databaseFailureDiagnostics(error).databaseCode ?? "UNKNOWN",
       });
+      return [];
     });
+  if (updated && isCompletedMediaToolResult(toolCall)) {
+    await publishMediaChangeByThread(updated.threadId, logger);
+  }
 }
 
 export class MessagesRemoteRepository {
@@ -2621,7 +2640,7 @@ export class MessagesRemoteRepository {
             ELSE LEAST(${chatMessages.createdAt}, ${new Date(raw.createdAt)})
           END`
       : sql`${chatMessages.createdAt}`;
-    await db
+    const [updated] = await db
       .insert(chatMessages)
       .values({
         id: msgId,
@@ -2691,12 +2710,21 @@ export class MessagesRemoteRepository {
         // the ownership guard above).
         setWhere: eq(chatMessages.threadId, msgThreadId),
       })
+      .returning({ id: chatMessages.id })
       .catch((err: Error) => {
         logger.warn(
           "[MessagesRemote] message-created upsert failed — mirror row incomplete",
           MessagesRemoteRepository.writeFailureEvidence("upsert-message", err),
         );
+        return [];
       });
+    if (
+      updated &&
+      (isCompletedGeneratedMedia(metadata.generatedMedia) ||
+        isCompletedMediaToolResult(metadata.toolCall))
+    ) {
+      await publishMediaChangeByThread(msgThreadId, logger);
+    }
     const state = responseData.streamingState;
     if (state && state !== ThreadStreamingState.IDLE) {
       // Relayed events are UNORDERED: a message-created carrying
