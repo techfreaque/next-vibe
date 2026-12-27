@@ -302,7 +302,7 @@ export function gatedFetch(
       signal?.removeEventListener("abort", onAbort);
       ticket.release();
     };
-    if (ticket.waitedMs > 0 || ticket.overflow) {
+    if (ticket.queuedBehind > 0 || ticket.overflow) {
       logger.info("[Provider gate] Request waited for a free provider slot", {
         gateProvider: gate.provider,
         model,

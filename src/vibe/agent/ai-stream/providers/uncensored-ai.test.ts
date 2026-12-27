@@ -272,6 +272,7 @@ it("holds a request over the learned limit until a running stream ends", async (
   );
 
   const queued = Promise.withResolvers<void>();
+  const clock = spyOn(Date, "now").mockReturnValue(Date.now());
   const acquire = ProviderConcurrencyGate.prototype.acquire;
   const gate = spyOn(ProviderConcurrencyGate.prototype, "acquire")
     .mockImplementation(function (this: ProviderConcurrencyGate, signal) {
@@ -279,7 +280,7 @@ it("holds a request over the learned limit until a running stream ends", async (
       queued.resolve();
       return ticket;
     });
-  const third = model.doStream(call);
+  const third = model.doStream(call).finally(() => clock.mockRestore());
   try {
     await queued.promise;
     expect(send).toHaveBeenCalledTimes(2);
@@ -303,7 +304,7 @@ it("holds a request over the learned limit until a running stream ends", async (
   expect(parts.join("")).toBe("Third");
   expect(info).toHaveBeenCalledWith(
     "[Provider gate] Request waited for a free provider slot",
-    expect.objectContaining({ queuedBehind: 1, overflow: false }),
+    expect.objectContaining({ queuedBehind: 1, waitedMs: 0, overflow: false }),
   );
 });
 
