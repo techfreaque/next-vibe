@@ -62,6 +62,7 @@ import {
   modelFamilyPausedMessage,
   nextRouteAfter,
   nextWiderContextRoute,
+  resolveRouteRefusalFailover,
   withRouteRefusalFailover,
 } from "./route-refusal-failover";
 import { ToolExecutionContextImpl } from "./stream";
@@ -249,6 +250,48 @@ it("keeps an unconfigured catalog default out of recovery", async () => {
   const failed = route(ApiProvider.GAB_AI);
   expect(await nextRouteAfter(failed, user, null)).toBeUndefined();
   expect(await nextWiderContextRoute(failed, 100, user, null)).toBeUndefined();
+});
+
+it("keeps native video off a same-model route which only accepts text and images", async () => {
+  availability.mockResolvedValue(nanoOnly);
+  const failed = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GEMINI_3_5_FLASH_LITE &&
+      option.apiProvider === ApiProvider.AIMLAPI,
+  );
+  if (!failed) {
+    return expect.unreachable("AI/ML API Gemini route is required");
+  }
+  const context = {
+    user,
+    logger: createEndpointLogger(false, "en-US"),
+    toolExecutionContext: rootlessToolExecutionContext(),
+    threadId: null,
+    source: "chat" as const,
+  };
+  expect(await nextRouteAfter(failed, user, null)).toMatchObject({
+    apiProvider: ApiProvider.NANO_GPT,
+    id: failed.id,
+  });
+  expect(
+    await resolveRouteRefusalFailover(
+      failed,
+      "provider-unreachable",
+      context,
+      () => undefined,
+      {
+        prompt: [{
+          role: "user",
+          content: [{
+            type: "file",
+            data: { type: "data", data: new Uint8Array([0]) },
+            mediaType: "video/mp4",
+          }],
+        }],
+      },
+    ),
+  ).toBeUndefined();
+  expect(providerFactory).not.toHaveBeenCalled();
 });
 
 describe("Venice model overload", () => {

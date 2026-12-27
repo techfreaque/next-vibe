@@ -29,6 +29,7 @@ import {
   type AgentEnvAvailability,
   getEnvAvailability,
 } from "../../../env-availability";
+import type { Modality } from "../../../models/enum";
 import { ApiProvider, apiProviderDisplayNames } from "../../../models/models";
 import { ContentLevel } from "../../../skills/enum";
 import {
@@ -101,11 +102,13 @@ export async function nextRouteAfter(
   failed: ChatModelOption,
   user: JwtPayloadType,
   threadId: string | null,
-  needsImageInput = false,
+  requiredInputs: boolean | readonly Modality[] = false,
 ): Promise<ChatModelOption | undefined> {
+  const modalities: readonly Modality[] =
+    requiredInputs === true ? ["image"] : requiredInputs || [];
   const isUnsuitable = (option: ChatModelOption): boolean =>
     option.apiProvider === failed.apiProvider ||
-    (needsImageInput && !option.inputs.includes("image")) ||
+    modalities.some((modality) => !option.inputs.includes(modality)) ||
     isRouteStalled(option, undefined, threadId ?? undefined) ||
     isQuotaRouteShort(option, null);
   return findChatModelRouteForUser(
@@ -162,15 +165,28 @@ export async function resolveRouteRefusalFailover(
   options?: LanguageModelV4CallOptions,
 ): Promise<ContentRefusalFailoverTarget | undefined> {
   const { user, logger, threadId, source } = context;
-  const needsImageInput = options?.prompt.some(
-    ({ content }) =>
-      Array.isArray(content) &&
-      content.some(
-        (part) =>
-          part.type === "file" && /^image(?:\/|$)/i.test(part.mediaType),
-      ),
-  );
-  const next = await nextRouteAfter(refused, user, threadId, needsImageInput);
+  const requiredInputs = new Set<Modality>();
+  for (const message of options?.prompt ?? []) {
+    if (!Array.isArray(message.content)) {
+      continue;
+    }
+    for (const part of message.content) {
+      if (part.type !== "file") {
+        continue;
+      }
+      const modality = part.mediaType.split("/", 1)[0]?.toLowerCase();
+      if (
+        modality === "image" ||
+        modality === "audio" ||
+        modality === "video"
+      ) {
+        requiredInputs.add(modality);
+      }
+    }
+  }
+  const next = await nextRouteAfter(refused, user, threadId, [
+    ...requiredInputs,
+  ]);
   if (!next) {
     logger.info("[AI Stream] Route refusal: no other route", {
       kind,
