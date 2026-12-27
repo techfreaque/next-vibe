@@ -29,6 +29,7 @@ import {
   inlineAttachmentMimeType,
   safeAttachmentUrl,
 } from "../../../../attachment-safety";
+import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-params";
 import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
 import { scopedTranslation } from "../i18n";
@@ -195,10 +196,20 @@ function ImageAttachment({
   attachment: FileAttachment;
   displayUrl: string | null;
 }): JSX.Element {
+  const locale = useWidgetLocale();
   const retry = useImageLoadRetry(displayUrl);
   // Opening or saving the full image may leave the page's session (iOS
   // download, Quick Look): use the signed link once it is there.
   const openUrl = useSignedChatFileUrl(displayUrl);
+
+  if (retry.failed) {
+    return (
+      <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">
+        <DeletedMediaPlaceholder locale={locale} unavailable />
+        <FileFooter attachment={attachment} displayUrl={displayUrl} />
+      </Div>
+    );
+  }
 
   return (
     <Div className="rounded-xl overflow-hidden bg-muted/20 border border-border/50">
