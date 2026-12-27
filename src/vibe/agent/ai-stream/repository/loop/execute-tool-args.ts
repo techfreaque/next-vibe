@@ -1772,9 +1772,10 @@ export function renameToolFieldAliases(
   }
   const negativePrompt = result["negativePrompt"];
   const imagePrompt = result["prompt"];
+  const isImageGeneration =
+    toolName === IMAGE_GEN_ALIAS || toolName.endsWith(`__${IMAGE_GEN_ALIAS}`);
   if (
-    (toolName === IMAGE_GEN_ALIAS ||
-      toolName.endsWith(`__${IMAGE_GEN_ALIAS}`)) &&
+    isImageGeneration &&
     (schemaFields === null || !schemaFields.includes("negativePrompt")) &&
     typeof imagePrompt === "string" &&
     (typeof negativePrompt === "string" || negativePrompt === null)
@@ -1789,8 +1790,7 @@ export function renameToolFieldAliases(
     };
   }
   if (
-    (toolName === IMAGE_GEN_ALIAS ||
-      toolName.endsWith(`__${IMAGE_GEN_ALIAS}`)) &&
+    isImageGeneration &&
     (schemaFields === null || !schemaFields.includes("nsfw")) &&
     typeof imagePrompt === "string" &&
     result["nsfw"] === true
@@ -1798,6 +1798,14 @@ export function renameToolFieldAliases(
     // Asks to allow what no switch of ours forbids: the image model decides
     // (prod 2026-12-27 efLshwn8). false asks for a limit and is still refused.
     result = without(result, "nsfw");
+  }
+  if (
+    isImageGeneration &&
+    (schemaFields === null || !schemaFields.includes("nImages")) &&
+    result["nImages"] === 1
+  ) {
+    // Generate Image already produces one image per call.
+    result = without(result, "nImages");
   }
   const preview = result["description"];
   if (
