@@ -150,7 +150,13 @@ test("deleting a thread deletes its files right after the commit", async () => {
   const row = await jobRow(jobId);
   expect(row?.status).toBe("completed");
   expect(row?.filesDeleted).toBe(2);
-  expect(row?.threadIds).toEqual([]);
+  expect(row?.threadIds).toHaveLength(deletedFiles.length);
+  expect(row?.threadIds).not.toContain(deletedThread);
+  const { wasFileDeleted } = await import("./file-deletion");
+  for (const file of deletedFiles) {
+    expect(await wasFileDeleted(appDb, file)).toBe(true);
+  }
+  expect(await wasFileDeleted(appDb, otherFile)).toBe(false);
   // The tombstone outlives the job: the file route keeps refusing the namespace.
   expect(await findDeletedThreadNamespaces(appDb, [deletedThread])).toEqual(new Set([deletedThread]));
 });
