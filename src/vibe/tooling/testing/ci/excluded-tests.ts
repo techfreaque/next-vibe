@@ -132,10 +132,8 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     owner: "Test infrastructure: database verification",
     files: [
       "src/credits/anti-farming/guards.test.ts",
-      "src/v1/media-api.test.ts",
       "src/vibe/agent/browser/browser-tools.test.ts",
       "src/vibe/agent/cortex/cortex-ai.test.ts",
-      "src/vibe/agent/run-code/run-code.test.ts",
       "src/vibe/agent/skills/skill.test.ts",
       "src/vibe/agent/video-generation/providers/openrouter.test.ts",
       "src/vibe/agent/video-generation/reference-duration.test.ts",

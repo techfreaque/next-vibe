@@ -18,6 +18,7 @@ import {
   createE2ECreditUser,
   type E2ECreditUser,
 } from "next-vibe/agent/ai-stream/testing/e2e-credit-user";
+import { toLedgerCredits } from "@/credits/precision";
 import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { cacheDir } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { seedFixtureThread } from "next-vibe/agent/ai-stream/testing/fixture-seed";
@@ -26,7 +27,7 @@ import { getStorageAdapter } from "next-vibe/agent/chat/storage/index";
 import { parseStorageFileRef } from "next-vibe/agent/chat/storage/storage-url";
 import { agentEnv } from "next-vibe/agent/env";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
-import { ApiProvider, resolveMediaCharge } from "next-vibe/agent/models/models";
+import { ApiProvider, getFreeTierCreditRatio, resolveMediaCharge } from "next-vibe/agent/models/models";
 import { scopedTranslation as consentScopedTranslation } from "next-vibe/agent/models/uncensored-consent/i18n";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
@@ -406,6 +407,7 @@ describe("OpenAI-compatible media API", () => {
   const originalOpenRouterKey = agentEnv.OPENROUTER_API_KEY;
   const originalEdenKey = agentEnv.EDEN_AI_API_KEY;
   const originalNanoKey = agentEnv.NANO_GPT_API_KEY;
+  const originalMusicKey = agentEnv.MODELSLAB_API_KEY;
   const originalReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
 
   async function fixtureContext(prefix: string): Promise<ToolExecutionContext> {
@@ -423,6 +425,7 @@ describe("OpenAI-compatible media API", () => {
     agentEnv.OPENROUTER_API_KEY = "fixture-only";
     agentEnv.EDEN_AI_API_KEY = "fixture-only";
     agentEnv.NANO_GPT_API_KEY = "fixture-only";
+    agentEnv.MODELSLAB_API_KEY = "fixture-only";
     restoreProviders = mockV1Providers({
       voice: true,
       uncensoredAI: true,
@@ -466,6 +469,7 @@ describe("OpenAI-compatible media API", () => {
       agentEnv.OPENROUTER_API_KEY = originalOpenRouterKey;
       agentEnv.EDEN_AI_API_KEY = originalEdenKey;
       agentEnv.NANO_GPT_API_KEY = originalNanoKey;
+      agentEnv.MODELSLAB_API_KEY = originalMusicKey;
       if (originalReplayOnly === undefined) {
         delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
       } else {
@@ -853,6 +857,7 @@ describe("OpenAI-compatible media API", () => {
         sig: undefined,
       });
       expect(byKey.response.status).toBe(200);
+      expect(new Uint8Array(await byKey.response.arrayBuffer())).toEqual(videoBytes);
       const byOther = await V1MediaFileRepository.download({
         ...(await call("/media", bobKey)),
         threadId,
@@ -1004,7 +1009,12 @@ describe("OpenAI-compatible media API", () => {
       expect(first && "url" in first ? first.url : "").toContain("/v1/media/");
       const cost = recordedUpstreamCost(prefix);
       expect(cost).toBeGreaterThan(0);
-      expect(body.credits_charged).toBe(resolveMediaCharge(cost, 0, ApiProvider.OPENROUTER).credits);
+      expect(body.credits_charged).toBe(
+        toLedgerCredits(
+          resolveMediaCharge(cost, 0, ApiProvider.OPENROUTER).credits *
+            getFreeTierCreditRatio(ApiProvider.OPENROUTER),
+        ),
+      );
       expect(await chargedSince(alice.user, since)).toBe(body.credits_charged);
       // The billed call was recorded as an attempt and its ledger row carries its id.
       expect(await recordedAttempt(ImageGenModelId.FLUX_3_KLEIN, since)).toMatchObject({
@@ -1025,6 +1035,7 @@ describe("OpenAI-compatible media API", () => {
       });
       expect(download.response.status).toBe(200);
       expect(download.response.headers.get("content-type")).toMatch(/^image\//);
+      expect((await download.response.arrayBuffer()).byteLength).toBeGreaterThan(0);
     }, 180_000);
 
     it("images/edits: edits a reference image, b64_json, billed at the provider's real cost", async () => {
@@ -1046,7 +1057,12 @@ describe("OpenAI-compatible media API", () => {
       expect(first && "b64_json" in first ? first.b64_json.length : 0).toBeGreaterThan(1000);
       const cost = recordedUpstreamCost(prefix);
       expect(cost).toBeGreaterThan(0);
-      expect(body.credits_charged).toBe(resolveMediaCharge(cost, 0, ApiProvider.OPENROUTER).credits);
+      expect(body.credits_charged).toBe(
+        toLedgerCredits(
+          resolveMediaCharge(cost, 0, ApiProvider.OPENROUTER).credits *
+            getFreeTierCreditRatio(ApiProvider.OPENROUTER),
+        ),
+      );
       expect(await chargedSince(alice.user, since)).toBe(body.credits_charged);
     }, 180_000);
 
@@ -1175,6 +1191,7 @@ describe("OpenAI-compatible media API", () => {
       });
       expect(content.response.status).toBe(200);
       expect(content.response.headers.get("content-type")).toMatch(/^video\//);
+      expect((await content.response.arrayBuffer()).byteLength).toBeGreaterThan(0);
     }, 600_000);
 
     it("music: cheapest clip model completes and bills", async () => {
@@ -1203,6 +1220,7 @@ describe("OpenAI-compatible media API", () => {
       });
       expect(content.response.status).toBe(200);
       expect(content.response.headers.get("content-type")).toMatch(/^audio\//);
+      expect((await content.response.arrayBuffer()).byteLength).toBeGreaterThan(0);
     }, 360_000);
   });
 });
