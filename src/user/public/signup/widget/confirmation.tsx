@@ -33,6 +33,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
+import { onNextNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 import {
   useCallback,
   useEffect,
@@ -139,6 +140,7 @@ export function SignupConfirmationStep({
   const busyRef = useRef(false);
   const hasStatus = useRef(false);
   const revision = useRef(0);
+  const stopStatusRecovery = useRef<(() => void) | null>(null);
   const fired = useRef(false);
   // Set once the server says this signup is gone (404) or a link failed:
   // further status polls can only repeat the same error (prod 2026-11-25:
@@ -173,9 +175,9 @@ export function SignupConfirmationStep({
     async (
       data: SignupPatchRequestOutput,
       background = false,
-    ): Promise<void> => {
+    ): Promise<boolean> => {
       if (busyRef.current) {
-        return;
+        return false;
       }
       const statusPoll =
         background &&
@@ -236,7 +238,7 @@ export function SignupConfirmationStep({
           },
         });
         if (revision.current !== generation) {
-          return;
+          return false;
         }
         if (!response.success && lostConfirm.admitted) {
           // The code was accepted; only the answer (and its session cookie)
@@ -245,7 +247,7 @@ export function SignupConfirmationStep({
           setError("");
           setUnavailable(true);
           setConfirmedElsewhere(true);
-          return;
+          return false;
         }
         if (!response.success) {
           if (
@@ -278,7 +280,7 @@ export function SignupConfirmationStep({
             setUnavailable(true);
             setConfirmedElsewhere(alreadyConfirmed);
           }
-          return;
+          return statusPoll && response.noHttpResponse === true;
         }
         if (response.data.alreadyConfirmed) {
           unavailableRef.current = true;
@@ -286,7 +288,7 @@ export function SignupConfirmationStep({
           setStatus(response.data);
           setUnavailable(true);
           setConfirmedElsewhere(true);
-          return;
+          return false;
         }
         if (!hasStatus.current) {
           setError("");
@@ -316,6 +318,7 @@ export function SignupConfirmationStep({
           setBusy(false);
         }
       }
+      return false;
     },
     [user, locale, logger, platform, signupConfirmedOnServer],
   );
@@ -324,12 +327,37 @@ export function SignupConfirmationStep({
       fired.current = true;
       void run({ token: linkToken }, true);
     } else if (pendingId && !magicLink) {
-      const readStatus = (): void => {
-        if (!unavailableRef.current) {
-          void run({ pendingId, includeConfirmedStatus: true }, true);
+      const lifecycle = new AbortController();
+      const readStatus = async (
+        recoverOnReachability = true,
+      ): Promise<void> => {
+        stopStatusRecovery.current?.();
+        stopStatusRecovery.current = null;
+        if (
+          lifecycle.signal.aborted ||
+          unavailableRef.current ||
+          getVisibilityState() === "hidden"
+        ) {
+          return;
+        }
+        const result = run({ pendingId, includeConfirmedStatus: true }, true);
+        const generation = revision.current;
+        if (
+          (await result) &&
+          recoverOnReachability &&
+          !lifecycle.signal.aborted &&
+          generation === revision.current
+        ) {
+          // A visible poll and its immediate retry can both lose the line.
+          // Refresh when HTTP answers, without replaying a confirmation.
+          stopStatusRecovery.current = onNextNetworkReachable(() => {
+            void readStatus(false);
+          });
         }
       };
-      const initial = setTimeout(readStatus, 0);
+      const initial = setTimeout(() => {
+        void readStatus();
+      }, 0);
       // Poll only while the tab is visible and refresh on return. Hidden
       // tabs get throttled or frozen: their status checks hung for 15-67 s
       // and failed as "Failed to fetch" while the person read the email
@@ -340,14 +368,14 @@ export function SignupConfirmationStep({
           return;
         }
         if (getVisibilityState() !== "hidden") {
-          readStatus();
+          void readStatus();
         }
       }, 15000);
       const removeVisibilityListener = addDocumentListener(
         "visibilitychange",
         () => {
           if (getVisibilityState() === "visible") {
-            readStatus();
+            void readStatus();
           }
         },
       );
@@ -356,10 +384,13 @@ export function SignupConfirmationStep({
       // controls visible for the rest of the polling interval.
       const removeAuthChangeListener = onAuthChangeInOtherTab((kind) => {
         if (kind === "signup") {
-          readStatus();
+          void readStatus();
         }
       });
       return (): void => {
+        lifecycle.abort();
+        stopStatusRecovery.current?.();
+        stopStatusRecovery.current = null;
         clearTimeout(initial);
         clearInterval(poll);
         removeVisibilityListener();
