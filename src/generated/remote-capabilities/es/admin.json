@@ -749363,7 +749363,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Imagen URL",
-          "description": "URL o ruta obligatoria de la imagen. Copia literalmente la ruta del archivo adjunto, la ruta de Cortex, imageUrl o la URL HTTP(S) directa de la imagen; no llames a describe_image sin una.",
+          "description": "URL o ruta obligatoria de la imagen. Copia literalmente la ruta del archivo adjunto, la ruta de Cortex, imageUrl o la URL HTTP(S) directa de la imagen (no una página web); no llames a describe_image sin una.",
           "columns": 12,
           "schema": {
             "def": {

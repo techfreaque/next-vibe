@@ -42688,7 +42688,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL gambar",
-          "description": "URL atau path gambar yang wajib diisi. Salin persis path lampiran, path Cortex, imageUrl, atau URL HTTP(S) gambar langsung; jangan panggil describe_image tanpa URL atau path gambar.",
+          "description": "URL atau path gambar yang wajib diisi. Salin persis path lampiran, path Cortex, imageUrl, atau URL HTTP(S) gambar langsung (bukan halaman web); jangan panggil describe_image tanpa URL atau path gambar.",
           "columns": 12,
           "schema": {
             "def": {

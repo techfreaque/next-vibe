@@ -42683,7 +42683,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "इमेज URL",
-          "description": "ज़रूरी इमेज URL या पाथ। अटैचमेंट पाथ, Cortex पाथ, imageUrl, या सीधे HTTP(S) इमेज URL को हूबहू कॉपी करें; बिना इमेज URL या पाथ के describe_image कॉल न करें।",
+          "description": "ज़रूरी इमेज URL या पाथ। अटैचमेंट पाथ, Cortex पाथ, imageUrl, या सीधे HTTP(S) इमेज URL (वेब पेज नहीं) को हूबहू कॉपी करें; बिना इमेज URL या पाथ के describe_image कॉल न करें।",
           "columns": 12,
           "schema": {
             "def": {

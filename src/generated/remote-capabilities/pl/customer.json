@@ -384128,7 +384128,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "URL obrazu",
-          "description": "Wymagany adres URL lub ścieżka obrazu. Skopiuj dokładnie ścieżkę załącznika, ścieżkę Cortex, imageUrl albo bezpośredni adres HTTP(S) obrazu; nie wywołuj describe_image bez adresu obrazu.",
+          "description": "Wymagany adres URL lub ścieżka obrazu. Skopiuj dokładnie ścieżkę załącznika, ścieżkę Cortex, imageUrl albo bezpośredni adres HTTP(S) obrazu (nie strony internetowej); nie wywołuj describe_image bez adresu obrazu.",
           "columns": 12,
           "schema": {
             "def": {
