@@ -68,6 +68,43 @@ function sameStorageFile(url: string, file: FileMetadata): boolean {
 
 type CleanupDb = Pick<typeof db, "select" | "delete" | "execute">;
 
+type ScanStage =
+  | "namespaceList"
+  | "storedThreadLookup"
+  | "metadataList"
+  | "guestOwnership"
+  | "studioLookup"
+  | "delete";
+
+interface ScanTiming {
+  stages: Record<ScanStage, { calls: number; elapsedMs: number }>;
+  run<T>(stage: ScanStage, work: () => Promise<T>): Promise<T>;
+}
+
+function measureScan(): ScanTiming {
+  const stages = {
+    namespaceList: { calls: 0, elapsedMs: 0 },
+    storedThreadLookup: { calls: 0, elapsedMs: 0 },
+    metadataList: { calls: 0, elapsedMs: 0 },
+    guestOwnership: { calls: 0, elapsedMs: 0 },
+    studioLookup: { calls: 0, elapsedMs: 0 },
+    delete: { calls: 0, elapsedMs: 0 },
+  };
+  return {
+    stages,
+    async run<T>(stage: ScanStage, work: () => Promise<T>): Promise<T> {
+      const started = performance.now();
+      const timing = stages[stage];
+      timing.calls++;
+      try {
+        return await work();
+      } finally {
+        timing.elapsedMs += performance.now() - started;
+      }
+    },
+  };
+}
+
 export class GuestMediaCleanupRepository {
   static async cleanup(
     data: GuestMediaCleanupPostRequestOutput,
@@ -92,11 +129,13 @@ export class GuestMediaCleanupRepository {
     }
 
     const start = new Date();
+    const scan = measureScan();
     try {
       const result = await GuestMediaCleanupRepository.scan(
         data,
         abortSignal,
         logger,
+        scan,
       );
       // Large chat uploads left unfinished (closed tab, lost connection)
       // keep their parts in storage until aborted.
@@ -117,12 +156,15 @@ export class GuestMediaCleanupRepository {
       logger.info("[GuestMediaCleanup] Finished", {
         dryRun: data.dryRun,
         abortedUploads,
+        scanStages: scan.stages,
         ...result,
       });
       return success(result);
     } catch (error) {
       const parsed = parseError(error);
-      logger.error("[GuestMediaCleanup] Cleanup failed", parsed);
+      logger.error("[GuestMediaCleanup] Cleanup failed", parsed, {
+        scanStages: scan.stages,
+      });
       return fail({
         message: t("errors.failed", { error: parsed.message }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -134,6 +176,7 @@ export class GuestMediaCleanupRepository {
     data: GuestMediaCleanupPostRequestOutput,
     abortSignal: AbortSignal | undefined,
     logger: EndpointLogger,
+    scan: ScanTiming,
   ): Promise<GuestMediaCleanupPostResponseOutput> {
     const start = new Date();
     const cutoff = guestMediaCutoff(start);
@@ -158,7 +201,9 @@ export class GuestMediaCleanupRepository {
     };
 
     const adapter = getStorageAdapter();
-    const namespaces = await adapter.listThreadIds(abortSignal);
+    const namespaces = await scan.run("namespaceList", () =>
+      adapter.listThreadIds(abortSignal),
+    );
     let attempted = 0;
     for (let i = 0; i < namespaces.length; i += LOOKUP_CHUNK) {
       if (abortSignal?.aborted) {
@@ -168,8 +213,9 @@ export class GuestMediaCleanupRepository {
         await yieldEventLoopTurn();
       }
       const group = namespaces.slice(i, i + LOOKUP_CHUNK);
-      const stored =
-        await GuestMediaCleanupRepository.findStoredThreadIds(group);
+      const stored = await scan.run("storedThreadLookup", () =>
+        GuestMediaCleanupRepository.findStoredThreadIds(group),
+      );
       for (const namespace of group) {
         if (abortSignal?.aborted) {
           break;
@@ -180,10 +226,12 @@ export class GuestMediaCleanupRepository {
           continue;
         }
 
-        const files = await adapter.listFilesByThread(namespace, {
-          strict: true,
-          signal: abortSignal,
-        });
+        const files = await scan.run("metadataList", () =>
+          adapter.listFilesByThread(namespace, {
+            strict: true,
+            signal: abortSignal,
+          }),
+        );
         for (
           let offset = 0;
           offset < files.length;
@@ -206,14 +254,16 @@ export class GuestMediaCleanupRepository {
               Number.isSafeInteger(file.size) &&
               file.size >= 0,
           );
-          const component = await findGuestLeadComponent(
-            db,
-            collectLeadIds(
-              candidates.filter(
-                (file) => file.uploadedAt.getTime() < cutoff.getTime(),
-              ),
+          const leadIds = collectLeadIds(
+            candidates.filter(
+              (file) => file.uploadedAt.getTime() < cutoff.getTime(),
             ),
           );
+          const component = leadIds.length
+            ? await scan.run("guestOwnership", () =>
+                findGuestLeadComponent(db, leadIds),
+              )
+            : [];
           const knownLeadIds = new Set(component.map((row) => row.root_id));
           const accountLinkedLeadIds = new Set(
             component
@@ -233,12 +283,9 @@ export class GuestMediaCleanupRepository {
           result.skippedTooNew += skipped.tooNew;
           result.skippedUserOwned += skipped.userOwned;
           for (const file of toDelete) {
-            const studioRowIds =
-              await GuestMediaCleanupRepository.findStudioRows(
-                db,
-                file,
-                cutoff,
-              );
+            const studioRowIds = await scan.run("studioLookup", () =>
+              GuestMediaCleanupRepository.findStudioRows(db, file, cutoff),
+            );
             if (studioRowIds === null) {
               continue;
             }
@@ -270,11 +317,13 @@ export class GuestMediaCleanupRepository {
             attempted++;
 
             try {
-              const rows = await GuestMediaCleanupRepository.deleteFile(
-                adapter,
-                file,
-                cutoff,
-                abortSignal,
+              const rows = await scan.run("delete", () =>
+                GuestMediaCleanupRepository.deleteFile(
+                  adapter,
+                  file,
+                  cutoff,
+                  abortSignal,
+                ),
               );
               if (rows === null) {
                 continue;
