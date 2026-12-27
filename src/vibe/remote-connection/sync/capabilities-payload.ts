@@ -8,6 +8,8 @@ import { z } from "zod";
 
 import { getVibeDir } from "@/env/paths";
 
+import type { InstallationModuleId } from "../../core/installation-modules/catalog";
+import { readInstallationModulePolicy } from "../../core/installation-modules/store.server";
 import type { SyncRequestOutput } from "./definition";
 
 type CapabilityRole = "admin" | "customer" | "public";
@@ -28,6 +30,7 @@ function runCapabilitiesWorker(
         role: CapabilityRole;
         projectRoot: string;
         instanceId?: string;
+        disabledModules?: readonly InstallationModuleId[];
       }
     | { kind: "peer"; snapshot: SyncRequestOutput["capabilitiesJson"] },
 ): Promise<string | null> {
@@ -72,16 +75,37 @@ export function peerCapabilitiesJsonb(snapshot: string): SQL {
   return sql`${snapshot}::jsonb`;
 }
 
+export async function getInstalledCapabilityPolicy(): Promise<{
+  version: string;
+  disabledModules: InstallationModuleId[];
+}> {
+  const [{ CAPABILITIES_VERSION }, { disabled, revision }] = await Promise.all([
+    import("@/generated/remote-capabilities/version").catch(() => ({
+      CAPABILITIES_VERSION: "unknown",
+    })),
+    readInstallationModulePolicy(),
+  ]);
+  return {
+    version:
+      disabled.size > 0
+        ? `${CAPABILITIES_VERSION}.${revision}`
+        : CAPABILITIES_VERSION,
+    disabledModules: [...disabled],
+  };
+}
+
 /** Sender variant: attach the sending instance inside the worker. */
 export function readCapabilitiesForPeer(
   role: CapabilityRole,
   instanceId: string,
+  disabledModules?: readonly InstallationModuleId[],
 ): Promise<string | null> {
   return runCapabilitiesWorker({
     kind: "local",
     role,
     projectRoot: process.cwd(),
     instanceId,
+    disabledModules,
   });
 }
 
@@ -89,6 +113,7 @@ export function readCapabilitiesForPeer(
 export function readCapabilitiesPayload(
   role: CapabilityRole,
   version: string,
+  disabledModules?: readonly InstallationModuleId[],
 ): Promise<string | null> {
   const cached = snapshots.get(role);
   if (cached?.version === version) {
@@ -98,6 +123,7 @@ export function readCapabilitiesPayload(
     kind: "local",
     role,
     projectRoot: process.cwd(),
+    disabledModules,
   });
   snapshots.set(role, { version, payload });
   const clear = (): void => {

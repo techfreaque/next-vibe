@@ -5,6 +5,9 @@ import "server-only";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { InstallationModuleId } from "next-vibe/core/installation-modules/catalog";
+import { readInstallationModulePolicy } from "next-vibe/core/installation-modules/store.server";
+import { resolveEndpointAccessDenial } from "next-vibe/core/permissions/denial-message";
 import { permissionsRegistry } from "next-vibe/core/permissions/registry";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Environment } from "next-vibe/env/env-util";
@@ -46,47 +49,32 @@ export interface ToolsPageData {
   initialState: Partial<HelpGetRequestInput>;
   /** The session could not be resolved: render a recovery page, never raw JSON. */
   loadFailed?: boolean;
+  moduleDenied?: string;
 }
 
-function loadPublicEntries(
+async function loadPublicEntries(
   locale: CountryLanguage,
   user: JWTPublicPayloadType,
-): ToolsPublicEntry[] {
+  disabledModules: ReadonlySet<InstallationModuleId>,
+): Promise<ToolsPublicEntry[]> {
   const language = getLanguageFromLocale(locale);
-  return featuredPublicTools.flatMap((entry) =>
-    permissionsRegistry.validateEndpointAccess(entry, user, Platform.NEXT_PAGE)
-      .allowed
-      ? [{ path: entry.path, title: entry.titles[language] }]
-      : [],
+  const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+  const entries = await Promise.all(
+    featuredPublicTools.map(async (entry) => {
+      const definition =
+        disabledModules.size === 0 ? null : await getEndpoint(entry.alias);
+      const access = permissionsRegistry.validateEndpointAccess(
+        definition ?? { allowedRoles: entry.allowedRoles },
+        user,
+        Platform.NEXT_PAGE,
+        { disabledModules },
+      );
+      return access.allowed
+        ? { path: entry.path, title: entry.titles[language] }
+        : null;
+    }),
   );
-}
-
-/**
- * A signed-out deep link to a tool that has a public page (/tools/models)
- * opens that page: the tool is open to guests, so the generic signed-out
- * state ("does not lead to a tool") would be wrong. Every other path keeps
- * the same generic state, so links never reveal which tools exist.
- */
-function publicPageFor(
-  toolPath: string,
-  user: JWTPublicPayloadType,
-): ToolsPublicEntry["path"] | undefined {
-  const name = resolveToolsRouteName(toolPath);
-  const entry = name
-    ? featuredPublicTools.find(
-        ({ alias }) => resolveToolsRouteName(alias) === name,
-      )
-    : undefined;
-  if (!name || !entry) {
-    return undefined;
-  }
-  return permissionsRegistry.validateEndpointAccess(
-    entry,
-    user,
-    Platform.NEXT_PAGE,
-  ).allowed
-    ? entry.path
-    : undefined;
+  return entries.filter((entry) => entry !== null);
 }
 
 interface ToolsWorkspaceProps {
@@ -133,18 +121,64 @@ export async function loadToolsWorkspace({
   );
   const { user } = auth;
   const resolvedToolPath = toolPath?.join("/");
+  const directState = parseToolsPageState(search, user, resolvedToolPath);
+  const lookup =
+    resolvedToolPath && !directState.instanceId
+      ? resolveToolsRouteName(resolvedToolPath)
+      : undefined;
+  const policy =
+    !auth.failed && (lookup || user.isPublic)
+      ? await readInstallationModulePolicy()
+      : undefined;
+  if (lookup && policy && policy.disabled.size > 0) {
+    const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+    const definition = await getEndpoint(lookup);
+    if (definition) {
+      const access = permissionsRegistry.validateEndpointAccess(
+        definition,
+        user,
+        Platform.NEXT_PAGE,
+        { disabledModules: policy.disabled },
+      );
+      if (
+        !access.allowed &&
+        access.denial.cause === "installationModuleDisabled"
+      ) {
+        return {
+          locale,
+          user,
+          platform: Platform.NEXT_PAGE,
+          workspaceCompanies: null,
+          initialHelpData: null,
+          initialState: {},
+          moduleDenied: resolveEndpointAccessDenial(access.denial, locale)
+            .message,
+        };
+      }
+    }
+  }
+
   if (user.isPublic) {
     const publicPage =
-      !auth.failed && resolvedToolPath
-        ? publicPageFor(resolvedToolPath, user)
+      lookup && !auth.failed
+        ? featuredPublicTools.find(
+            ({ alias }) => resolveToolsRouteName(alias) === lookup,
+          )
         : undefined;
-    if (publicPage) {
-      redirect(`/${locale}/${publicPage}`);
+    if (
+      publicPage &&
+      permissionsRegistry.validateEndpointAccess(
+        { allowedRoles: publicPage.allowedRoles },
+        user,
+        Platform.NEXT_PAGE,
+      ).allowed
+    ) {
+      redirect(`/${locale}/${publicPage.path}`);
     }
     const publicEntries =
-      auth.failed || resolvedToolPath
+      auth.failed || resolvedToolPath || !policy
         ? undefined
-        : loadPublicEntries(locale, user);
+        : await loadPublicEntries(locale, user, policy.disabled);
     return {
       locale,
       user,
@@ -153,7 +187,7 @@ export async function loadToolsWorkspace({
       publicEntries,
       platform: Platform.NEXT_PAGE,
       initialHelpData: null,
-      initialState: parseToolsPageState(search, user, resolvedToolPath),
+      initialState: directState,
       loadFailed: auth.failed,
     };
   }

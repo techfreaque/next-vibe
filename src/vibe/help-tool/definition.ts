@@ -22,6 +22,7 @@ import {
   WidgetType,
 } from "../core/definition/enums";
 import { DefaultFolderId } from "../core/execution-context";
+import { installationModuleIds } from "../core/installation-modules/catalog";
 import { WidgetDataSchema } from "../core/utils/json";
 import { UserPermissionRole, UserRole } from "../identity/roles/enum";
 import { Platform } from "../platforms/platforms";
@@ -153,6 +154,14 @@ const { GET } = createEndpoint({
           Platform.ELECTRON,
           Platform.FRAME,
         ],
+      }),
+
+      modulePolicy: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.hint.title",
+        hidden: true,
+        schema: z.boolean().optional(),
       }),
 
       query: requestField(scopedTranslation, {
@@ -600,6 +609,13 @@ const { GET } = createEndpoint({
           Platform.CLI,
           Platform.CLI_PACKAGE,
         ],
+      }),
+
+      disabledModules: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.fields.hint.title",
+        hidden: true,
+        schema: z.array(z.enum(installationModuleIds)).optional(),
       }),
 
       hint: responseField(scopedTranslation, {

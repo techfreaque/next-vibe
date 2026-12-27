@@ -12,10 +12,12 @@ export function resolveSetupView({
   status,
   isAdmin,
   stepCookie,
+  installerManaged = false,
 }: {
   status: { pending: boolean; firstRun: boolean; complete: boolean };
   isAdmin: boolean;
   stepCookie: string | null;
+  installerManaged?: boolean;
 }): SetupView | null {
   if (!status.pending) {
     // Setup just finished in this browser: the restart reloaded the page,
@@ -31,8 +33,8 @@ export function resolveSetupView({
     return { kind: "wizard", step: "admin" };
   }
   const step = parseSetupStep(stepCookie);
-  return {
-    kind: "wizard",
-    step: step === "admin" || step === "done" ? "ai" : step,
-  };
+  if (step === "admin" || step === "done") {
+    return { kind: "wizard", step: installerManaged ? "modules" : "ai" };
+  }
+  return { kind: "wizard", step };
 }

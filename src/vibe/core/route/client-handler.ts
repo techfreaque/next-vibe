@@ -10,6 +10,7 @@ import type { JWTPublicPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type { CountryLanguage } from "../i18n/core/config";
+import { usesHostedModulePolicy } from "../installation-modules/hosted";
 import type { ResponseType } from "./response.schema";
 
 /**
@@ -80,7 +81,19 @@ export function clientEndpointHandler<T extends CreateApiEndpointAny>(
 > {
   return {
     endpoint: options.endpoint,
-    handler: options.handler,
+    handler: usesHostedModulePolicy()
+      ? options.handler
+      : async (props) => {
+          const { resolveClientModuleDenial } =
+            await import("../installation-modules/client-policy");
+          const denial = await resolveClientModuleDenial(
+            options.endpoint.path,
+            props.locale,
+            props.logger,
+            props.user,
+          );
+          return denial ?? options.handler(props);
+        },
   };
 }
 

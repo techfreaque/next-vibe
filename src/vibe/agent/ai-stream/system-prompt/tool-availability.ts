@@ -3,6 +3,7 @@ import "server-only";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { EndpointMeta } from "next-vibe/core/definition/endpoints-meta";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { readInstallationModulePolicy } from "next-vibe/core/installation-modules/store.server";
 import type { ResolvedToolPermissions } from "next-vibe/execute-tool/repository/guards";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -79,11 +80,13 @@ export async function promptToolFilter(
     { ExecuteToolGuards },
     { permissionsRegistry },
     endpointMetaByName,
+    { disabled },
   ] = await Promise.all([
     resolvePromptToolPermissions(params),
     import("next-vibe/execute-tool/repository/guards"),
     import("next-vibe/core/permissions/registry"),
     getEndpointMetaByName(),
+    readInstallationModulePolicy(),
   ]);
   return (toolAlias) => {
     // Check the endpoint's own allowedRoles just like ExecuteToolGuards.isToolCallable
@@ -99,6 +102,7 @@ export async function promptToolFilter(
         meta,
         params.user,
         Platform.AI,
+        { disabledModules: disabled },
       ).allowed
     ) {
       return false;

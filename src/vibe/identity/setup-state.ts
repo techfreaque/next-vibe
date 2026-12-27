@@ -66,7 +66,7 @@ export interface InstallerManagedCopyConfig {
 
 /**
  * True only for a local copy configured by the desktop installer:
- * development server (`vibe dev`), non-cloud mode, completed setup, and
+ * development server (`vibe dev`), non-cloud mode, explicit setup state, and
  * `VIBE_DEV_QUICK_LOGIN=false` written by `installer/configure.ts`.
  * Cloud/prod deployments and standard dev servers return false.
  */
@@ -76,7 +76,7 @@ export function isInstallerManagedLocalCopy(
   return (
     config.nodeEnv === Environment.DEVELOPMENT &&
     config.vibeMode !== VibeMode.CLOUD &&
-    config.setupState === SETUP_STATE.COMPLETE &&
+    config.setupState !== undefined &&
     !config.devQuickLogin
   );
 }
@@ -89,7 +89,13 @@ export function isInstallerManagedLocalCopy(
 export const SETUP_STEP_COOKIE = "vibe-setup-step" as const;
 
 /** Setup steps in order. "welcome" is shown only to a visitor who is not signed in as admin yet. */
-export const SETUP_STEPS = ["admin", "ai", "extras", "done"] as const;
+export const SETUP_STEPS = [
+  "admin",
+  "ai",
+  "modules",
+  "extras",
+  "done",
+] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 export function parseSetupStep(value: string | null | undefined): SetupStep {

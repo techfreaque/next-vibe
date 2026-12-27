@@ -6,6 +6,8 @@ import { z } from "zod";
 
 import { GENERATED_DIR } from "@/env/paths";
 
+import { installationModuleIds } from "../../core/installation-modules/catalog";
+import { permissionsRegistry } from "../../core/permissions/registry";
 import { RemoteToolCapabilitySchema } from "../db";
 
 const jobSchema = z.discriminatedUnion("kind", [
@@ -14,6 +16,7 @@ const jobSchema = z.discriminatedUnion("kind", [
     role: z.enum(["admin", "customer", "public"]),
     projectRoot: z.string(),
     instanceId: z.string().optional(),
+    disabledModules: z.array(z.enum(installationModuleIds)).optional(),
   }),
   z.object({
     kind: z.literal("peer"),
@@ -38,10 +41,29 @@ async function prepareSnapshot(): Promise<void> {
             ),
             "utf8",
           ).catch(() => null);
-    const capabilities =
+    let capabilities =
       typeof snapshot === "string"
         ? capabilitiesSchema.parse(JSON.parse(snapshot))
         : snapshot;
+    if (job.kind === "local" && job.disabledModules?.length && capabilities) {
+      const { endpointsMeta } = await import("@/generated/endpoints/meta/en");
+      const disabled = new Set(job.disabledModules);
+      const paths = new Map(
+        endpointsMeta.flatMap(({ path, toolName, aliases }) =>
+          [toolName, ...aliases].map((name): readonly [string, string[]] => [
+            name,
+            path,
+          ]),
+        ),
+      );
+      capabilities = capabilities.filter(({ toolName }) => {
+        const path = paths.get(toolName);
+        return (
+          !path ||
+          !permissionsRegistry.checkInstallationModuleAccess(path, disabled)
+        );
+      });
+    }
     const instanceId = job.kind === "local" ? job.instanceId : undefined;
     const payload =
       capabilities === null

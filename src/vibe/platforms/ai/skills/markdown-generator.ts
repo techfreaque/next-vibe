@@ -23,6 +23,9 @@ import { FieldUsage } from "../../../core/definition/enums";
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { getLanguageFromLocale } from "../../../core/i18n/core/language-utils";
+import { usesHostedModulePolicy } from "../../../core/installation-modules/hosted";
+import { readInstallationModulePolicy } from "../../../core/installation-modules/store.server";
+import { permissionsRegistry } from "../../../core/permissions/registry";
 import type { WidgetData } from "../../../core/utils/json";
 import { WidgetDataSchema } from "../../../core/utils/json";
 import { filterUserPermissionRoles } from "../../../identity/roles/enum";
@@ -394,11 +397,20 @@ async function loadMetaForLocale(
     sk: (): Promise<EndpointMetaModule> =>
       import("@/generated/endpoints/meta/sk"),
   };
-  const { endpointsMeta } = await loaders[file]();
+  const [{ endpointsMeta }, { disabled }] = await Promise.all([
+    loaders[file](),
+    readInstallationModulePolicy(),
+  ]);
 
-  return endpointsMeta.filter(
-    (ep) => !ep.allowedRoles.includes(ROLE_SKILL_OFF),
-  );
+  return permissionsRegistry
+    .filterByInstallationModules(endpointsMeta, disabled)
+    .filter((ep) => !ep.allowedRoles.includes(ROLE_SKILL_OFF));
+}
+
+export function getSkillManifestCacheControl(maxAge: number): string {
+  return usesHostedModulePolicy()
+    ? `public, max-age=${maxAge}, stale-while-revalidate=60`
+    : "no-store";
 }
 
 // ============================================================================
@@ -643,8 +655,16 @@ export async function generateSkillAiRunMarkdown(
   const runUrl = `${apiBase}/agent/ai-stream/run`;
   const skillUrl = `${baseUrl}/api/${locale}/vibe/platforms/ai/skills/${skillId}-skill.md`;
 
-  const hasTools =
-    charInfo.availableTools !== null && charInfo.availableTools.length > 0;
+  const permitted = new Set(
+    (await loadMetaForLocale(locale)).flatMap(({ toolName, aliases }) => [
+      toolName,
+      ...aliases,
+    ]),
+  );
+  const availableTools = charInfo.availableTools?.filter(({ toolId }) =>
+    permitted.has(toolId),
+  );
+  const hasTools = (availableTools?.length ?? 0) > 0;
   const exampleModel = pickExampleModel(modelSelection);
   const exampleFolder = hasTools ? "background" : "incognito";
   const exampleMaxTurns = hasTools ? 5 : 1;
@@ -680,12 +700,12 @@ export async function generateSkillAiRunMarkdown(
     exampleFolder === "incognito"
       ? "> 💡 `incognito` - no thread stored, context-saving for stateless queries."
       : "> 💡 `background` - thread persisted for auditing agentic tool calls.",
-    ...(hasTools && charInfo.availableTools
+    ...(hasTools && availableTools
       ? [
           "",
           "## Tools this skill uses",
           "",
-          ...charInfo.availableTools.map((t) => {
+          ...availableTools.map((t) => {
             const confirmNote = t.requiresConfirmation
               ? " *(requires confirmation)*"
               : "";

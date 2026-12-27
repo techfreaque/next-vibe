@@ -8,6 +8,8 @@ import "server-only";
 
 import type { IDefinitionLoader } from "../../../core/definition/loader";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { usesHostedModulePolicy } from "../../../core/installation-modules/hosted";
+import { readInstallationModulePolicy } from "../../../core/installation-modules/store.server";
 import type { IDefinitionsRegistry } from "../../../core/route/definitions-registry";
 import { parseError } from "../../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../../identity/auth/types";
@@ -16,12 +18,15 @@ import type { MCPRegistry } from "../registry";
 import { createMCPProtocolHandler } from "./protocol-handler";
 import { StdioTransport } from "./stdio-transport";
 
+const MODULE_POLICY_POLL_INTERVAL_MS = 5_000;
+
 /**
  * MCP Server
  */
 export class MCPServer {
   private transport?: StdioTransport;
   private running = false;
+  private modulePolicyWatch?: ReturnType<typeof setInterval>;
   private readonly registry?: MCPRegistry;
   private readonly defRegistry?: IDefinitionsRegistry;
   private readonly definitionLdr?: IDefinitionLoader;
@@ -63,6 +68,13 @@ export class MCPServer {
         `[MCP Server] Starting locale=${locale} debug=${String(logger.isDebugEnabled)} root=${process.env["PROJECT_ROOT"] ?? process.cwd()}`,
       );
 
+      // Scoped package registries and hosted installations have a fixed list.
+      const watchModules = !this.defRegistry && !usesHostedModulePolicy();
+      let previousModules = watchModules
+        ? await this.disabledModuleKey()
+        : null;
+      let checkingModules = false;
+
       // Create protocol handler
       this.protocolHandler = createMCPProtocolHandler(
         logger,
@@ -71,10 +83,32 @@ export class MCPServer {
         this.registry,
         this.defRegistry,
         this.definitionLdr,
+        watchModules,
       );
 
       // Create transport
       this.transport = new StdioTransport(logger);
+
+      const publishModuleChanges = async (): Promise<void> => {
+        if (checkingModules || !this.running) {
+          return;
+        }
+        checkingModules = true;
+        try {
+          const current = await this.disabledModuleKey();
+          if (current !== previousModules && this.running) {
+            await this.transport?.send({
+              jsonrpc: "2.0",
+              method: "notifications/tools/list_changed",
+            });
+            previousModules = current;
+          }
+        } catch (error) {
+          logger.error("MCP module policy read failed", parseError(error));
+        } finally {
+          checkingModules = false;
+        }
+      };
 
       // Connect transport to protocol handler
       this.transport.onMessage(async (request) => {
@@ -84,6 +118,17 @@ export class MCPServer {
         // JSON-RPC 2.0: notifications (id: null) must not receive responses
         if (request.id !== null && request.id !== undefined) {
           await this.transport!.send(response);
+        }
+
+        if (
+          watchModules &&
+          request.method === "notifications/initialized" &&
+          !this.modulePolicyWatch
+        ) {
+          this.modulePolicyWatch = setInterval(() => {
+            void publishModuleChanges();
+          }, MODULE_POLICY_POLL_INTERVAL_MS);
+          this.modulePolicyWatch.unref();
         }
       });
 
@@ -117,6 +162,11 @@ export class MCPServer {
 
     logger.info("[MCP Server] Stopping...");
 
+    if (this.modulePolicyWatch) {
+      clearInterval(this.modulePolicyWatch);
+      this.modulePolicyWatch = undefined;
+    }
+
     // Abort any in-flight tool calls before tearing down the transport
     if (this.protocolHandler) {
       this.protocolHandler.abortAllToolCalls();
@@ -130,6 +180,11 @@ export class MCPServer {
 
     this.running = false;
     logger.info("[MCP Server] Server stopped");
+  }
+
+  private async disabledModuleKey(): Promise<string> {
+    const { disabled } = await readInstallationModulePolicy();
+    return [...disabled].toSorted().join(",");
   }
 
   /**

@@ -16,6 +16,7 @@
 import { scopedTranslation as userRolesScopedTranslation } from "../../identity/roles/i18n";
 import type { CountryLanguage } from "../i18n/core/config";
 import { scopedTranslation } from "../i18n/shared";
+import { scopedTranslation as modulesTranslation } from "../installation-modules/i18n";
 import type { ErrorResponseType } from "../route/response.schema";
 import { ErrorResponseTypes, fail } from "../route/response.schema";
 import type { EndpointAccessDenial, PlatformDenialReason } from "./types";
@@ -51,6 +52,16 @@ export function resolveEndpointAccessDenial(
     return fail({
       message: t(PLATFORM_DENIAL_KEYS[denial.reason], {
         platform: denial.platform,
+      }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+  }
+
+  if (denial.cause === "installationModuleDisabled") {
+    const { t: tModules } = modulesTranslation.scopedT(locale);
+    return fail({
+      message: tModules("denied", {
+        module: tModules(`modules.${denial.moduleId}.name`),
       }),
       errorType: ErrorResponseTypes.FORBIDDEN,
     });

@@ -16,6 +16,11 @@ import path from "node:path";
 
 import { findProviderKey, PROVIDER_KEYS } from "../../../env/providers/catalog";
 import { checkProviderKey } from "../../../env/providers/check-key";
+import {
+  DEFAULT_ADMIN_EMAIL,
+  DEFAULT_ADMIN_PASSWORD,
+} from "../../../identity/default-admin-password";
+import { getSetupPhase, SETUP_STATE } from "../../../identity/setup-state";
 import type {
   AccountCheckResult,
   ActionResult,
@@ -107,11 +112,24 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
     copyFileSync(examplePath, envPath);
   }
   let content = existsSync(envPath) ? readFileSync(envPath, "utf-8") : "";
+  const setupPhase = getSetupPhase({
+    VIBE_ADMIN_USER_EMAIL:
+      readEnvValue(content, "VIBE_ADMIN_USER_EMAIL") ?? DEFAULT_ADMIN_EMAIL,
+    VIBE_ADMIN_USER_PASSWORD:
+      readEnvValue(content, "VIBE_ADMIN_USER_PASSWORD") ??
+      DEFAULT_ADMIN_PASSWORD,
+    VIBE_SETUP_STATE: readEnvValue(content, "VIBE_SETUP_STATE") ?? undefined,
+  });
 
   const updates: [string, string][] = [
     ["VIBE_ADMIN_USER_EMAIL", request.adminEmail.trim()],
     ["VIBE_ADMIN_USER_PASSWORD", request.adminPassword],
-    ["VIBE_SETUP_STATE", "complete"],
+    [
+      "VIBE_SETUP_STATE",
+      setupPhase === "complete" || setupPhase === "configured"
+        ? SETUP_STATE.COMPLETE
+        : SETUP_STATE.IN_PROGRESS,
+    ],
     // An installed copy signs in with its own admin login, no seeded users.
     ["VIBE_DEV_QUICK_LOGIN", "false"],
   ];

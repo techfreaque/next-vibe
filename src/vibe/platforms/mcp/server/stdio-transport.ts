@@ -29,7 +29,7 @@ const PartialIdSchema = z.object({
 interface IMCPTransport {
   start(): Promise<void>;
   stop(): Promise<void>;
-  send(message: JsonRpcResponse): Promise<void>;
+  send(message: JsonRpcResponse | JsonRpcRequest): Promise<void>;
   onMessage(handler: (message: JsonRpcRequest) => Promise<void>): void;
 }
 
@@ -148,7 +148,7 @@ export class StdioTransport implements IMCPTransport {
    * Send a message
    */
   // eslint-disable-next-line @typescript-eslint/require-await
-  async send(message: JsonRpcResponse): Promise<void> {
+  async send(message: JsonRpcResponse | JsonRpcRequest): Promise<void> {
     if (!this.running) {
       // eslint-disable-next-line restricted/no-throw, i18next/no-literal-string -- Transport infrastructure requires throwing for invalid state
       throw new Error("Transport not running");

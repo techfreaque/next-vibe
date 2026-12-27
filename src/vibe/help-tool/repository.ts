@@ -56,6 +56,9 @@ import { coreClientEnv as envClient } from "../core/env-client";
 import type { ToolExecutionContext } from "../core/execution-context";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { getLanguageFromLocale } from "../core/i18n/core/language-utils";
+import { readInstallationModulePolicy } from "../core/installation-modules/store.server";
+import { resolveEndpointAccessDenial } from "../core/permissions/denial-message";
+import { permissionsRegistry } from "../core/permissions/registry";
 import type { InferJwtPayloadTypeFromRoles } from "../core/route/handler-roles";
 import { type ResponseType, success } from "../core/route/response.schema";
 import { WidgetDataSchema } from "../core/utils/json";
@@ -374,6 +377,16 @@ export class HelpRepository {
     logger: EndpointLogger,
     toolExecutionContext?: ToolExecutionContext,
   ): Promise<ResponseType<HelpGetResponseOutput>> {
+    if (data.modulePolicy === true) {
+      const { disabled } = await readInstallationModulePolicy();
+      return success({
+        tools: [],
+        totalCount: 0,
+        matchedCount: 0,
+        disabledModules: [...disabled],
+      });
+    }
+
     // Three distinct output paths, one definition. Each shows/requires only what
     // its surface needs:
     //   - compact (AI + MCP + CRON): token-lean, gradual detail as results shrink
@@ -446,9 +459,40 @@ export class HelpRepository {
     const endMetadataLoad = RunningTaskRegistry.beginPhase(
       `help:metadata-import:${language}`,
     );
-    const metaModule =
-      await loadEndpointsMeta(language).finally(endMetadataLoad);
-    let allMeta = metaModule.endpointsMeta.filter(isAdminToolConfigured);
+    const [metaModule, { disabled }] = await Promise.all([
+      loadEndpointsMeta(language).finally(endMetadataLoad),
+      readInstallationModulePolicy(),
+    ]);
+    if (data.toolName && disabled.size > 0) {
+      const name = data.toolName.toLowerCase().trim();
+      const exactMatch = metaModule.endpointsMeta.find(
+        ({ toolName, aliases }) =>
+          toolName.toLowerCase() === name ||
+          aliases.some((alias) => alias.toLowerCase() === name),
+      );
+      if (exactMatch) {
+        const access = permissionsRegistry.validateEndpointAccess(
+          exactMatch,
+          user,
+          platform,
+          { disabledModules: disabled },
+        );
+        if (
+          !access.allowed &&
+          access.denial.cause === "installationModuleDisabled"
+        ) {
+          return success({
+            tools: [],
+            totalCount: 0,
+            matchedCount: 0,
+            hint: resolveEndpointAccessDenial(access.denial, locale).message,
+          });
+        }
+      }
+    }
+    let allMeta = permissionsRegistry
+      .filterByInstallationModules(metaModule.endpointsMeta, disabled)
+      .filter(isAdminToolConfigured);
     // Tools this caller could use, left out only because the skill, favorite or
     // run lists others. A list that was merely shorter read as "does not exist"
     // and the model sent the user into a dead end (T-250: ai-run).

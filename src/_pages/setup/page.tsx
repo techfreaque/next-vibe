@@ -9,13 +9,18 @@
 export const dynamic = "force-dynamic";
 
 import type { Metadata } from "next";
+import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { canonicalPageUrl } from "next-vibe/core/i18n/core/metadata";
 import { SetupStatusRepository } from "next-vibe/env/settings/setup-status";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { identityEnv } from "next-vibe/identity/env";
 import { UserRole } from "next-vibe/identity/roles/enum";
-import { SETUP_STEP_COOKIE } from "next-vibe/identity/setup-state";
+import {
+  isInstallerManagedLocalCopy,
+  SETUP_STEP_COOKIE,
+} from "next-vibe/identity/setup-state";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { cookies } from "next-vibe/ui/lib/headers";
@@ -76,7 +81,18 @@ export async function tanstackLoader({
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
   const stepCookie = (await cookies()).get(SETUP_STEP_COOKIE)?.value ?? null;
 
-  const view = resolveSetupView({ status, isAdmin, stepCookie });
+  const installerManaged = isInstallerManagedLocalCopy({
+    nodeEnv: coreEnv.NODE_ENV,
+    vibeMode: coreEnv.NEXT_PUBLIC_VIBE_MODE,
+    setupState: identityEnv.VIBE_SETUP_STATE,
+    devQuickLogin: identityEnv.VIBE_DEV_QUICK_LOGIN,
+  });
+  const view = resolveSetupView({
+    status,
+    isAdmin,
+    stepCookie,
+    installerManaged,
+  });
   if (view === null) {
     redirect(`/${locale}`);
   }

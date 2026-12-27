@@ -820,10 +820,10 @@ class WsConnection {
       if (!checkpoint) {
         return;
       }
-      const { CAPABILITIES_VERSION } =
-        await import("@/generated/remote-capabilities/version").catch(() => ({
-          CAPABILITIES_VERSION: "unknown",
-        }));
+      const { getInstalledCapabilityPolicy } =
+        await import("../../remote-connection/sync/capabilities-payload");
+      const { version: capabilityVersion, disabledModules } =
+        await getInstalledCapabilityPolicy();
 
       // Build per-domain cursors for enabled providers from stored syncCursors.
       // Only include domains that have a stored cursor — null means "full sync",
@@ -895,7 +895,7 @@ class WsConnection {
       // Send OUR capabilities only when the peer has not yet confirmed
       // storing this exact version — once per change, never per exchange.
       const sendCapabilities =
-        checkpoint.sentCapabilitiesVersion !== CAPABILITIES_VERSION;
+        checkpoint.sentCapabilitiesVersion !== capabilityVersion;
       const selfInstanceId = await ConnRepo.getLocalInstanceId(conn.userId);
 
       const body: Record<
@@ -908,7 +908,7 @@ class WsConnection {
         // capabilities only when its current version differs.
         capabilitiesVersion: checkpoint.capabilitiesVersion ?? "none",
         // Version of OUR snapshot — stored by the peer with capabilitiesJson.
-        senderCapabilitiesVersion: CAPABILITIES_VERSION,
+        senderCapabilitiesVersion: capabilityVersion,
       };
       if (Object.keys(pushPayloads).length > 0) {
         body.pushPayloads = pushPayloads;
@@ -930,7 +930,11 @@ class WsConnection {
           : roles.includes(UserPermissionRole.CUSTOMER)
             ? "customer"
             : "public";
-        const caps = await readCapabilitiesForPeer(roleSlug, selfInstanceId);
+        const caps = await readCapabilitiesForPeer(
+          roleSlug,
+          selfInstanceId,
+          disabledModules,
+        );
         if (caps !== null) {
           body.capabilitiesJson = caps;
         }
@@ -1043,7 +1047,7 @@ class WsConnection {
           pushCursors: updatedPushCursors,
           // The peer stored our pushed snapshot — don't send it again.
           ...(sendCapabilities
-            ? { sentCapabilitiesVersion: CAPABILITIES_VERSION }
+            ? { sentCapabilitiesVersion: capabilityVersion }
             : {}),
           // The PEER's snapshot version — gates future returns of its caps.
           ...(caps && data.remoteCapabilitiesVersion

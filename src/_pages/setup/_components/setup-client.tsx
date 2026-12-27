@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * First-run setup: admin login, AI connection, optional extras, done.
+ * First-run setup: admin login, AI connection, modules, optional extras, done.
  *
  * Saves go through the system settings PATCH (writes .env). On the dev
  * server that restarts the instance and reloads the page; the step cookie
@@ -9,6 +9,14 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type InstallationModuleId,
+  planModuleChange,
+  setupModuleIds,
+} from "next-vibe/core/installation-modules/catalog";
+import moduleEndpoints from "next-vibe/core/installation-modules/definition";
+import { scopedTranslation as modulesTranslation } from "next-vibe/core/installation-modules/i18n";
+import { ModuleRows } from "next-vibe/core/installation-modules/widget";
 import type { ProviderKey } from "next-vibe/env/providers/catalog";
 import {
   PROVIDER_KEY_GROUPS,
@@ -103,6 +111,7 @@ const UNBOTTLED_URL = "https://unbottled.ai";
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WIZARD_STEPS = SETUP_STEPS;
+const moduleRead = { GET: moduleEndpoints.GET };
 
 // ---------------------------------------------------------------------------
 // Shell
@@ -130,10 +139,13 @@ function SetupShell({
 function StepIndicator({
   step,
   t,
+  locale,
 }: {
   step: SetupStep;
   t: SetupT;
+  locale: CountryLanguage;
 }): JSX.Element {
+  const { t: modulesT } = modulesTranslation.scopedT(locale);
   const current = WIZARD_STEPS.indexOf(step);
   return (
     <Div className="mb-6 flex flex-col gap-3">
@@ -143,7 +155,7 @@ function StepIndicator({
           total: String(WIZARD_STEPS.length),
         })}
       </Span>
-      <Div className="grid grid-cols-4 gap-2">
+      <Div className="grid grid-cols-5 gap-2">
         {WIZARD_STEPS.map((s, idx) => (
           <Div key={s} className="flex flex-col gap-1.5">
             <Div
@@ -160,7 +172,7 @@ function StepIndicator({
                   : "text-muted-foreground",
               )}
             >
-              {t(`steps.${s}`)}
+              {s === "modules" ? modulesT("title") : t(`steps.${s}`)}
             </Span>
           </Div>
         ))}
@@ -641,6 +653,7 @@ function WelcomeStep({
 }: Pick<SetupPageData, "locale" | "user" | "bootstrap" | "writable"> & {
   t: SetupT;
 }): JSX.Element {
+  const { t: modulesT } = modulesTranslation.scopedT(locale);
   const logger = useLogger();
   const login = useApiMutation(loginEndpoints.POST, logger, user);
   const [failed, setFailed] = useState(false);
@@ -680,8 +693,8 @@ function WelcomeStep({
           </P>
         </Div>
 
-        <Div className="grid gap-2 sm:grid-cols-3">
-          {(["admin", "ai", "extras"] as const).map((s, idx) => (
+        <Div className="grid gap-2 sm:grid-cols-2">
+          {(["admin", "ai", "modules", "extras"] as const).map((s, idx) => (
             <Div
               key={s}
               className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2.5"
@@ -689,7 +702,9 @@ function WelcomeStep({
               <Span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
                 {idx + 1}
               </Span>
-              <Span className="text-sm">{t(`steps.${s}`)}</Span>
+              <Span className="text-sm">
+                {s === "modules" ? modulesT("title") : t(`steps.${s}`)}
+              </Span>
             </Div>
           ))}
         </Div>
@@ -1161,7 +1176,7 @@ function AiStep({
           size="lg"
           disabled={saver.state.kind === "saving"}
           onClick={(): void => {
-            void saver.save({}, "extras");
+            void saver.save({}, "modules");
           }}
         >
           {t("ai.skip")}
@@ -1170,12 +1185,129 @@ function AiStep({
           size="lg"
           disabled={saver.state.kind === "saving"}
           onClick={(): void => {
-            void saver.save(toSave, "extras");
+            void saver.save(toSave, "modules");
           }}
         >
           {saver.state.kind === "saving" && (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           )}
+          {t("continue")}
+        </Button>
+      </StepFooter>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function ModulesStep({
+  locale,
+  user,
+  onNext,
+  onBack,
+  t,
+}: {
+  locale: CountryLanguage;
+  user: JwtPayloadType;
+  onNext: () => void;
+  onBack: () => void;
+  t: SetupT;
+}): JSX.Element {
+  const { t: modulesT } = modulesTranslation.scopedT(locale);
+  const logger = useLogger();
+  const endpoint = useEndpoint(moduleRead, undefined, logger, user);
+  const mutation = useApiMutation(moduleEndpoints.POST, logger, user);
+  const current = endpoint.read?.data;
+  const [selection, setSelection] = useState<InstallationModuleId[]>();
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState<{
+    enable: boolean;
+    enabled: InstallationModuleId[];
+    affected: InstallationModuleId[];
+  }>();
+  const selected =
+    selection ??
+    (current && current.revision !== "initial"
+      ? current.enabled
+      : setupModuleIds);
+  const busy = mutation.isPending || !current;
+  const save = async (choice: InstallationModuleId[]): Promise<void> => {
+    if (!current) {
+      return;
+    }
+    if (current.locked) {
+      onNext();
+      return;
+    }
+    setError(undefined);
+    const result = await mutation.mutateAsync({
+      requestData: { selection: choice, expectedRevision: current.revision },
+    });
+    if (result.success) {
+      onNext();
+    } else {
+      setError(result.message);
+      await endpoint.read?.refetch?.();
+    }
+  };
+
+  return (
+    <Card>
+      <StepHeading
+        title={modulesT("title")}
+        body={modulesT(current?.locked ? "locked" : "description")}
+      />
+      {error && <Notice tone="error">{error}</Notice>}
+      {pending && (
+        <Div className="mb-4 flex flex-col gap-3 rounded-lg border p-4">
+          <P>
+            {modulesT(pending.enable ? "changeOn" : "changeOff", {
+              names: pending.affected
+                .map((id) => modulesT(`modules.${id}.name`))
+                .join(", "),
+            })}
+          </P>
+          <Div className="flex flex-wrap gap-2">
+            <Button
+              onClick={() => {
+                setSelection(pending.enabled);
+                setPending(undefined);
+              }}
+            >
+              {modulesT("apply")}
+            </Button>
+            <Button variant="outline" onClick={() => setPending(undefined)}>
+              {modulesT("cancel")}
+            </Button>
+          </Div>
+        </Div>
+      )}
+      <ModuleRows
+        busy={busy || current?.locked || pending !== undefined}
+        enabled={current?.locked ? current.enabled : selected}
+        onChange={(id, enable) => {
+          const plan = planModuleChange(selected, id, enable);
+          if (plan.affected.length > 0) {
+            setPending({ enable, ...plan });
+          } else {
+            setSelection(plan.enabled);
+          }
+        }}
+        t={modulesT}
+      />
+      <StepFooter onBack={onBack} t={t}>
+        <Button
+          variant="ghost"
+          size="lg"
+          disabled={busy || pending !== undefined}
+          onClick={() => void save(setupModuleIds)}
+        >
+          {t("ai.skip")}
+        </Button>
+        <Button
+          size="lg"
+          disabled={busy || pending !== undefined}
+          onClick={() => void save(selected)}
+        >
           {t("continue")}
         </Button>
       </StepFooter>
@@ -1466,7 +1598,7 @@ function SetupWizard({
 
   return (
     <>
-      <StepIndicator step={step} t={t} />
+      <StepIndicator step={step} t={t} locale={locale} />
       {!writable && step !== "done" && (
         <Div className="mb-4">
           <Notice tone="warning">
@@ -1495,11 +1627,19 @@ function SetupWizard({
           onBack={(): void => goTo("admin")}
           t={t}
         />
+      ) : step === "modules" ? (
+        <ModulesStep
+          locale={locale}
+          user={user}
+          onNext={() => goTo("extras")}
+          onBack={() => goTo("ai")}
+          t={t}
+        />
       ) : step === "extras" ? (
         <ExtrasStep
           snapshot={snapshot}
           saver={saver}
-          onBack={(): void => goTo("ai")}
+          onBack={(): void => goTo("modules")}
           t={t}
         />
       ) : (

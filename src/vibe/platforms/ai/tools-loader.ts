@@ -2653,11 +2653,20 @@ export async function loadTools(params: {
     }
     activeTool = null;
     stage = "local-endpoint-permissions";
+    const { readInstallationModulePolicy } =
+      await import("../../core/installation-modules/store.server");
+    const { disabled } = await readInstallationModulePolicy();
     const enabledEndpoints = loaded.filter(
       (e): e is CreateApiEndpointAny =>
         e !== null &&
-        permissionsRegistry.validateEndpointAccess(e, params.user, Platform.AI)
-          .allowed,
+        permissionsRegistry.validateEndpointAccess(
+          e,
+          params.user,
+          Platform.AI,
+          {
+            disabledModules: disabled,
+          },
+        ).allowed,
     );
 
     params.logger.debug("[Tools Loader] Loading requested tools", {

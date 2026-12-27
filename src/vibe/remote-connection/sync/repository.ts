@@ -28,6 +28,7 @@ import type { EndpointLogger } from "../../logger/types";
 import type { SyncCursor } from "../db";
 import { StandardSyncCursorSchema, ThreadsSyncCursorSchema } from "../db";
 import {
+  getInstalledCapabilityPolicy,
   normalizePeerCapabilities,
   readCapabilitiesPayload,
 } from "./capabilities-payload";
@@ -81,17 +82,6 @@ export function isSyncSlotBusy(key: string): boolean {
 }
 
 export class TaskSyncRepository {
-  /**
-   * Load the capabilities version constant from the generated file.
-   */
-  private static async getCapabilitiesVersion(): Promise<string> {
-    const { CAPABILITIES_VERSION } =
-      await import("@/generated/remote-capabilities/version").catch(() => ({
-        CAPABILITIES_VERSION: "unknown",
-      }));
-    return CAPABILITIES_VERSION;
-  }
-
   /**
    * Resolve the user's role slug (admin/customer/public) for capability loading.
    */
@@ -336,16 +326,17 @@ export class TaskSyncRepository {
 
     // ── 4. Build capabilities payload (only if version differs) ───────────────
     let capabilitiesPayload: string | null = null;
-    const CAPABILITIES_VERSION =
-      await TaskSyncRepository.getCapabilitiesVersion();
+    const { version: capabilityVersion, disabledModules } =
+      await getInstalledCapabilityPolicy();
 
-    const capVersionDiffers = data.capabilitiesVersion !== CAPABILITIES_VERSION;
+    const capVersionDiffers = data.capabilitiesVersion !== capabilityVersion;
 
     if (capVersionDiffers) {
       const roleSlug = await TaskSyncRepository.getUserRoleSlug(user.id);
       capabilitiesPayload = await readCapabilitiesPayload(
         roleSlug,
-        CAPABILITIES_VERSION,
+        capabilityVersion,
+        disabledModules,
       );
     }
     markPhase("buildCapabilities");
@@ -372,7 +363,7 @@ export class TaskSyncRepository {
       syncPayloads: filteredPayloads,
       syncCounts: filteredCounts,
       remoteCursors: filteredCursorResponse,
-      remoteCapabilitiesVersion: CAPABILITIES_VERSION,
+      remoteCapabilitiesVersion: capabilityVersion,
       capabilities: capabilitiesPayload,
       serverTime,
     });

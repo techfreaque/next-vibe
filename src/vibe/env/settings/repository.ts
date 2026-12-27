@@ -28,7 +28,7 @@ import {
 } from "../../identity/default-admin-password";
 import { identityEnv } from "../../identity/env";
 import { UserRole } from "../../identity/roles/enum";
-import { getSetupPhase } from "../../identity/setup-state";
+import { getSetupPhase, SETUP_STATE } from "../../identity/setup-state";
 import type { EndpointLogger } from "../../logger/types";
 import type { EnvExample } from "../define-env";
 import {
@@ -514,6 +514,14 @@ export class SystemSettingsRepository {
           return rejectSetup();
         }
       } else {
+        if (
+          setup.kind === "continue" &&
+          settingsToWrite["VIBE_SETUP_STATE"] === SETUP_STATE.COMPLETE
+        ) {
+          const { initializeSetupModules } =
+            await import("../../core/installation-modules/store.server");
+          await initializeSetupModules();
+        }
         await writeSettings();
       }
 

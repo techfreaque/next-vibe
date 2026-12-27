@@ -27,6 +27,7 @@ export function createMCPProtocolHandler(
   registry?: MCPRegistry,
   defRegistry?: IDefinitionsRegistry,
   definitionLdr?: IDefinitionLoader,
+  toolsListChanged = false,
 ): MCPToolSourceProtocol {
   const effectiveRegistry =
     registry ??
@@ -36,6 +37,7 @@ export function createMCPProtocolHandler(
   const effectiveDefinitions = defRegistry ?? definitionsRegistry;
 
   return new MCPToolSourceProtocol(logger, {
+    toolsListChanged,
     initialize: () => effectiveRegistry.initialize(logger),
     list: async () => {
       // Get full endpoints with field information for proper schema generation

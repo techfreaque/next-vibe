@@ -86,12 +86,20 @@ beforeAll(async () => {
 });
 
 describe("isInstallerManagedLocalCopy", () => {
-  it("returns true only for completed non-cloud dev copies with dev quick login disabled", () => {
+  it("returns true for installer-managed dev copies before and after module setup", () => {
     expect(
       isInstallerManagedLocalCopy({
         nodeEnv: Environment.DEVELOPMENT,
         vibeMode: VibeMode.DEV,
         setupState: SETUP_STATE.COMPLETE,
+        devQuickLogin: false,
+      }),
+    ).toBe(true);
+    expect(
+      isInstallerManagedLocalCopy({
+        nodeEnv: Environment.DEVELOPMENT,
+        vibeMode: VibeMode.DEV,
+        setupState: SETUP_STATE.IN_PROGRESS,
         devQuickLogin: false,
       }),
     ).toBe(true);
@@ -148,15 +156,6 @@ describe("isInstallerManagedLocalCopy", () => {
       }),
     ).toBe(false);
 
-    // Quick login disabled before setup completed
-    expect(
-      isInstallerManagedLocalCopy({
-        nodeEnv: Environment.DEVELOPMENT,
-        vibeMode: VibeMode.DEV,
-        setupState: SETUP_STATE.IN_PROGRESS,
-        devQuickLogin: false,
-      }),
-    ).toBe(false);
   });
 });
 

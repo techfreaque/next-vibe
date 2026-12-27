@@ -13,6 +13,8 @@ import { endpointToToolName } from "../core-utils/path";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import type { Methods } from "../definition/enums";
 import type { CountryLanguage } from "../i18n/core/config";
+import type { InstallationModuleId } from "../installation-modules/catalog";
+import { readInstallationModulePolicy } from "../installation-modules/store.server";
 import { permissionsRegistry } from "../permissions/registry";
 import { type WidgetData, WidgetDataSchema } from "../utils/json";
 import { parseError } from "../utils/parse-error";
@@ -67,6 +69,7 @@ export interface IDefinitionsRegistry {
     user: JwtPayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    purpose?: "discovery" | "execution",
   ): Promise<SerializableToolMetadata[]>;
 }
 
@@ -145,17 +148,20 @@ export class DefinitionsRegistry implements IDefinitionsRegistry {
   private async getAllForPlatform(
     platform: Platform,
     logger: EndpointLogger,
+    disabled: ReadonlySet<InstallationModuleId>,
   ): Promise<CreateApiEndpointAny[]> {
     const all = await loadAllDefinitions(logger);
-    return all.filter((definition) => {
-      if (!definition.allowedRoles) {
-        return true;
-      }
-      return permissionsRegistry.checkPlatformAccess(
-        definition.allowedRoles,
-        platform,
-      ).allowed;
-    });
+    return permissionsRegistry
+      .filterByInstallationModules(all, disabled)
+      .filter((definition) => {
+        if (!definition.allowedRoles) {
+          return true;
+        }
+        return permissionsRegistry.checkPlatformAccess(
+          definition.allowedRoles,
+          platform,
+        ).allowed;
+      });
   }
 
   async getEndpointsForUser(
@@ -163,9 +169,9 @@ export class DefinitionsRegistry implements IDefinitionsRegistry {
     user: JwtPayloadType,
     logger: EndpointLogger,
   ): Promise<CreateApiEndpointAny[]> {
-    const discovered = await this.getAllForPlatform(platform, logger);
+    const { disabled } = await readInstallationModulePolicy();
     return permissionsRegistry.filterEndpointsByPermissions(
-      discovered,
+      await this.getAllForPlatform(platform, logger, disabled),
       user,
       platform,
     );
@@ -175,7 +181,12 @@ export class DefinitionsRegistry implements IDefinitionsRegistry {
     platform: Platform,
     logger: EndpointLogger,
   ): Promise<Record<string, number>> {
-    const allEndpoints = await this.getAllForPlatform(platform, logger);
+    const { disabled } = await readInstallationModulePolicy();
+    const allEndpoints = await this.getAllForPlatform(
+      platform,
+      logger,
+      disabled,
+    );
     const counts: Record<string, number> = {};
     for (const endpoint of allEndpoints) {
       const category = endpoint.category;
@@ -248,8 +259,15 @@ export class DefinitionsRegistry implements IDefinitionsRegistry {
     user: JwtPayloadType,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    purpose: "discovery" | "execution" = "discovery",
   ): Promise<SerializableToolMetadata[]> {
-    const cacheKey = this.getToolsCacheKey(platform, user, locale);
+    // Lookups for execution keep the endpoint resolvable. The target's route
+    // applies its own policy after remote routing and returns the proper denial.
+    const disabled =
+      purpose === "discovery"
+        ? (await readInstallationModulePolicy()).disabled
+        : new Set<InstallationModuleId>();
+    const cacheKey = `${this.getToolsCacheKey(platform, user, locale)}:${[...disabled].toSorted().join(",")}`;
     const cached = this.toolsCache.get(cacheKey);
     const now = Date.now();
 
@@ -264,10 +282,10 @@ export class DefinitionsRegistry implements IDefinitionsRegistry {
       }
     }
 
-    const filteredEndpoints = await this.getEndpointsForUser(
-      platform,
+    const filteredEndpoints = permissionsRegistry.filterEndpointsByPermissions(
+      await this.getAllForPlatform(platform, logger, disabled),
       user,
-      logger,
+      platform,
     );
     const result = this.serializeEndpoints(filteredEndpoints, locale);
 

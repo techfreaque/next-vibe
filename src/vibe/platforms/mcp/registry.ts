@@ -209,6 +209,7 @@ export class MCPRegistry {
       context.user,
       context.locale,
       logger,
+      "execution",
     );
     const toolMeta = allMcpTools.find(
       (tool) =>

@@ -11,6 +11,7 @@
 
 import type { UserRoleValue } from "../../identity/roles/enum";
 import type { Platform } from "../../platforms/platforms";
+import type { InstallationModuleId } from "../installation-modules/catalog";
 
 /** Why a platform access check said no. */
 export type PlatformDenialReason =
@@ -32,6 +33,7 @@ export interface PlatformAccessResult {
  */
 export type EndpointAccessDenial =
   | { cause: "allowedRolesMissing" }
+  | { cause: "installationModuleDisabled"; moduleId: InstallationModuleId }
   | {
       cause: "platformDenied";
       platform: Platform;

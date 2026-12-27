@@ -1,7 +1,7 @@
 import "server-only";
 
-import { z } from "zod";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+import { z } from "zod";
 
 import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
@@ -38,6 +38,7 @@ export interface MCPToolSource {
     signal: AbortSignal,
   ): Promise<MCPToolCallResult>;
   protocolVersions?: readonly string[];
+  toolsListChanged?: boolean;
 }
 
 /** Connection-scoped MCP JSON-RPC state. The caller supplies discovery and execution. */
@@ -247,7 +248,7 @@ export class MCPToolSourceProtocol {
         ? protocolVersion
         : "2024-11-05",
       capabilities: {
-        tools: { listChanged: false },
+        tools: { listChanged: this.source.toolsListChanged ?? false },
       },
       serverInfo: {
         // eslint-disable-next-line i18next/no-literal-string

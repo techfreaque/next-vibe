@@ -18,6 +18,7 @@ import {
 } from "../../core/core-utils/path";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { TranslatedKeyType } from "../../core/i18n/core/scoped-translation";
+import type { InstallationModuleId } from "../../core/installation-modules/catalog";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -288,18 +289,22 @@ export class ExecuteToolGuards {
       { getEndpoint },
       { permissionsRegistry },
       { getDefaultToolIdsForFolder },
+      { readInstallationModulePolicy },
     ] = await Promise.all([
       import("@/generated/endpoints/endpoint"),
       import("../../core/permissions/registry"),
       import("../../agent/chat/constants"),
+      import("../../core/installation-modules/store.server"),
     ]);
+    const { disabled } = await readInstallationModulePolicy();
     const defaults = getDefaultToolIdsForFolder(user, params.rootFolderId).map(
       (toolId) => getPreferredName(toolId),
     );
     const listed = permissions.availableTools?.map(({ toolId }) =>
       getPreferredName(toolId),
     );
-    const known = listed ?? (await ExecuteToolGuards.aiToolNames(params));
+    const known =
+      listed ?? (await ExecuteToolGuards.aiToolNames(params, disabled));
     const ordered = new Set([
       ...closestNames(params.requested, known),
       ...(listed ? defaults.filter((name) => listed.includes(name)) : defaults),
@@ -311,8 +316,14 @@ export class ExecuteToolGuards {
       if (
         !endpoint ||
         ExecuteToolGuards.checkToolPermission(name, permissions) !== null ||
-        !permissionsRegistry.validateEndpointAccess(endpoint, user, Platform.AI)
-          .allowed
+        !permissionsRegistry.validateEndpointAccess(
+          endpoint,
+          user,
+          Platform.AI,
+          {
+            disabledModules: disabled,
+          },
+        ).allowed
       ) {
         continue;
       }
@@ -325,25 +336,29 @@ export class ExecuteToolGuards {
   }
 
   /** Every tool name the AI may use for this user, without loading the tools. */
-  private static async aiToolNames(params: {
-    user: JwtPayloadType;
-    locale: CountryLanguage;
-  }): Promise<string[]> {
+  private static async aiToolNames(
+    params: { user: JwtPayloadType; locale: CountryLanguage },
+    disabled: ReadonlySet<InstallationModuleId>,
+  ): Promise<string[]> {
     const [
       { loadEndpointsMeta },
       { filterMetaForUser },
       { getLanguageFromLocale },
+      { permissionsRegistry },
     ] = await Promise.all([
       import("../../help-tool/repository/meta-loader"),
       import("../../help-tool/repository/meta-filter"),
       import("../../core/i18n/core/language-utils"),
+      import("../../core/permissions/registry"),
     ]);
     const { endpointsMeta } = await loadEndpointsMeta(
       getLanguageFromLocale(params.locale),
     );
-    return filterMetaForUser(endpointsMeta, Platform.AI, params.user).map(
-      ({ toolName }) => getPreferredName(toolName),
-    );
+    return filterMetaForUser(
+      permissionsRegistry.filterByInstallationModules(endpointsMeta, disabled),
+      Platform.AI,
+      params.user,
+    ).map(({ toolName }) => getPreferredName(toolName));
   }
 
   /**
@@ -403,17 +418,28 @@ export class ExecuteToolGuards {
     user: JwtPayloadType;
     logger: EndpointLogger;
   }): Promise<boolean> {
-    const [{ getEndpoint }, { permissionsRegistry }] = await Promise.all([
+    const [
+      { getEndpoint },
+      { permissionsRegistry },
+      { readInstallationModulePolicy },
+    ] = await Promise.all([
       import("@/generated/endpoints/endpoint"),
       import("../../core/permissions/registry"),
+      import("../../core/installation-modules/store.server"),
     ]);
-    const endpoint = await getEndpoint(params.toolName);
+    const [endpoint, { disabled }] = await Promise.all([
+      getEndpoint(params.toolName),
+      readInstallationModulePolicy(),
+    ]);
     if (
       endpoint &&
       !permissionsRegistry.validateEndpointAccess(
         endpoint,
         params.user,
         Platform.AI,
+        {
+          disabledModules: disabled,
+        },
       ).allowed
     ) {
       return false;

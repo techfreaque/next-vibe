@@ -11,7 +11,15 @@ import {
 import { Platform } from "../../platforms/platforms";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { coreClientEnv as envClient } from "../env-client";
-import type { EndpointAccessResult, PlatformAccessResult } from "./types";
+import {
+  getEndpointModule,
+  type InstallationModuleId,
+} from "../installation-modules/catalog";
+import type {
+  EndpointAccessDenial,
+  EndpointAccessResult,
+  PlatformAccessResult,
+} from "./types";
 
 /**
  * `allowedClientRoles` name the roles whose calls run the endpoint's CLIENT
@@ -23,6 +31,10 @@ import type { EndpointAccessResult, PlatformAccessResult } from "./types";
  */
 export interface EndpointAccessOptions {
   clientRoute?: boolean;
+  /** A single installation snapshot supplied by the server boundary. */
+  disabledModules?: ReadonlySet<InstallationModuleId>;
+  /** Trusted background execution can continue only for the listed routes. */
+  moduleBackgroundJob?: boolean;
   /**
    * The call arrived from a connected peer instance (execute-tool inbound).
    * On a production build such a call reaches a dev-only (PRODUCTION_OFF)
@@ -35,7 +47,11 @@ export interface EndpointAccessOptions {
 
 interface IPermissionsRegistry {
   validateEndpointAccess(
-    endpoint: Pick<CreateApiEndpointAny, "allowedRoles" | "allowedClientRoles">,
+    endpoint: Pick<
+      CreateApiEndpointAny,
+      "allowedRoles" | "allowedClientRoles"
+    > &
+      Partial<Pick<CreateApiEndpointAny, "path">>,
     user: JwtPayloadType,
     platform: Platform,
     options?: EndpointAccessOptions,
@@ -63,8 +79,34 @@ interface IPermissionsRegistry {
     platform: Platform,
   ): CreateApiEndpointAny[];
 
+  filterByInstallationModules<T extends { path: readonly string[] }>(
+    endpoints: readonly T[],
+    disabled: ReadonlySet<InstallationModuleId>,
+  ): T[];
+
   getAvailablePlatforms(endpoint: CreateApiEndpointAny): Platform[];
 }
+
+const continuingBackgroundRoutes = new Set([
+  "chart-of-accounts/exchange-rates/sync-ecb",
+  "chart-of-accounts/journal/accruals/run",
+  "finance/bank-connections/maintenance",
+  "finance/supplier-evidence/automation",
+  "leads/retention-cleanup",
+  "messenger/system-mailbox/bills/sync",
+  "payment/accounting/capture-retry",
+  "payment/bill/duplicate-review",
+  "payment/customer-notice/renewal-reminder",
+  "payment/invoice/recurring/run",
+  "payment/invoice/reminders/run",
+  "vibe/agent/ai-stream/provider-costs",
+  "vibe/agent/ai-stream/stale-runs",
+  "vibe/agent/chat/storage/guest-media-cleanup",
+  "vibe/agent/chat/storage/storage-purge",
+  "vibe/agent/chat/storage/thread-orphan-sweep",
+  "vibe/agent/fetch-url-content/cleanup",
+  "vibe/agent/media-studio/orphan-jobs",
+]);
 
 class PermissionsRegistry implements IPermissionsRegistry {
   checkPlatformAccess(
@@ -233,7 +275,11 @@ class PermissionsRegistry implements IPermissionsRegistry {
   }
 
   validateEndpointAccess(
-    endpoint: Pick<CreateApiEndpointAny, "allowedRoles" | "allowedClientRoles">,
+    endpoint: Pick<
+      CreateApiEndpointAny,
+      "allowedRoles" | "allowedClientRoles"
+    > &
+      Partial<Pick<CreateApiEndpointAny, "path">>,
     user: JwtPayloadType,
     platform: Platform,
     options?: EndpointAccessOptions,
@@ -301,7 +347,16 @@ class PermissionsRegistry implements IPermissionsRegistry {
       };
     }
 
-    return { allowed: true };
+    const disabledModules = options?.disabledModules;
+    const denial =
+      disabledModules && endpoint.path
+        ? this.checkInstallationModuleAccess(
+            endpoint.path,
+            disabledModules,
+            platform === Platform.CRON && options?.moduleBackgroundJob === true,
+          )
+        : undefined;
+    return denial ? { allowed: false, denial } : { allowed: true };
   }
 
   checkRolePermission(
@@ -396,6 +451,35 @@ class PermissionsRegistry implements IPermissionsRegistry {
           )
         : false,
     );
+  }
+
+  filterByInstallationModules<T extends { path: readonly string[] }>(
+    endpoints: readonly T[],
+    disabled: ReadonlySet<InstallationModuleId>,
+  ): T[] {
+    return endpoints.filter(
+      ({ path }) => !this.checkInstallationModuleAccess(path, disabled, false),
+    );
+  }
+
+  checkInstallationModuleAccess(
+    path: readonly string[],
+    disabled: ReadonlySet<InstallationModuleId>,
+    backgroundJob = false,
+  ): EndpointAccessDenial | undefined {
+    if (disabled.size === 0) {
+      return undefined;
+    }
+    const moduleId = getEndpointModule(path);
+    if (
+      moduleId &&
+      moduleId !== "core" &&
+      disabled.has(moduleId) &&
+      !(backgroundJob && continuingBackgroundRoutes.has(path.join("/")))
+    ) {
+      return { cause: "installationModuleDisabled", moduleId };
+    }
+    return undefined;
   }
 
   getAvailablePlatforms(endpoint: CreateApiEndpointAny): Platform[] {

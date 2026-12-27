@@ -13,7 +13,10 @@
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
 import { defaultLocale } from "../../../../core/i18n/core/config";
 import { parseError } from "../../../../core/utils/parse-error";
-import { generateSkillMarkdown } from "../markdown-generator";
+import {
+  generateSkillMarkdown,
+  getSkillManifestCacheControl,
+} from "../markdown-generator";
 
 const CACHE_MAX_AGE = 300; // 5 minutes
 
@@ -36,7 +39,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
-        "Cache-Control": `public, max-age=${CACHE_MAX_AGE}, stale-while-revalidate=60`,
+        "Cache-Control": getSkillManifestCacheControl(CACHE_MAX_AGE),
         "X-Skill-Tier": "public-user",
         "X-Skill-File": "PUBLIC_USER_SKILL.md",
       },

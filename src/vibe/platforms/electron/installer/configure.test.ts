@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { SETUP_STATE } from "../../../identity/setup-state";
 import { readEnvValue, writeConfiguration } from "./configure";
 import { serverPort } from "./runner";
 
@@ -65,6 +66,28 @@ describe("writeConfiguration provider keys", () => {
     });
     const env = readFileSync(path.join(dir, ".env"), "utf-8");
     expect(readEnvValue(env, "OPENROUTER_API_KEY")).toBeNull();
+    expect(readEnvValue(env, "VIBE_SETUP_STATE")).toBe(SETUP_STATE.IN_PROGRESS);
+  });
+
+  it.each([
+    "VIBE_ADMIN_USER_EMAIL=original@example.com\n",
+    "VIBE_ADMIN_USER_PASSWORD=previous-admin-password\n",
+    "VIBE_SETUP_STATE=complete\n",
+  ])("keeps module setup complete when reconfiguring an installed copy %#", (original) => {
+    const dir = fakeCheckout();
+    const envPath = path.join(dir, ".env");
+    writeFileSync(envPath, original);
+    const result = writeConfiguration({
+      installDir: dir,
+      adminEmail: "admin@example.com",
+      adminPassword: "long-enough-pass",
+      aiMode: "later",
+      providerKeys: {},
+    });
+    expect(result.ok).toBe(true);
+    expect(readEnvValue(readFileSync(envPath, "utf-8"), "VIBE_SETUP_STATE")).toBe(
+      SETUP_STATE.COMPLETE,
+    );
   });
 });
 

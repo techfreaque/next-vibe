@@ -48,11 +48,15 @@ import type { CountryLanguage } from "../i18n/core/config";
 import type { TranslatedKeyType } from "../i18n/core/scoped-translation";
 import type { TParams } from "../i18n/core/static-types";
 import { scopedTranslation as sharedScopedTranslation } from "../i18n/shared";
+import { getEndpointModule } from "../installation-modules/catalog";
 import {
   endpointAccessDenialCode,
   resolveEndpointAccessDenial,
 } from "../permissions/denial-message";
-import { permissionsRegistry } from "../permissions/registry";
+import {
+  type EndpointAccessOptions,
+  permissionsRegistry,
+} from "../permissions/registry";
 import type { EndpointAccessResult } from "../permissions/types";
 import type { WidgetData } from "../utils/json";
 import { parseError } from "../utils/parse-error";
@@ -370,19 +374,19 @@ function authorizeHandlerUser<TEndpoint extends CreateApiEndpointAny>(
   endpoint: TEndpoint,
   user: JwtPayloadType,
   platform: Platform,
-  remoteInbound: boolean,
+  accessOptions: EndpointAccessOptions,
 ): HandlerAccess<InferJwtPayloadTypeFromRoles<TEndpoint["allowedRoles"]>>;
 function authorizeHandlerUser(
   endpoint: CreateApiEndpointAny,
   user: JwtPayloadType,
   platform: Platform,
-  remoteInbound: boolean,
+  accessOptions: EndpointAccessOptions,
 ): HandlerAccess<JwtPayloadType> {
   const access = permissionsRegistry.validateEndpointAccess(
     endpoint,
     user,
     platform,
-    { remoteInbound },
+    accessOptions,
   );
   return access.allowed ? { allowed: true, user } : access;
 }
@@ -485,12 +489,24 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       });
     }
 
-    // 2. Validate endpoint access (platform + permissions)
+    // 2. Validate endpoint access before defaults, billing and repository calls.
+    const moduleId = getEndpointModule(endpoint.path);
+    const modulePolicy =
+      moduleId && moduleId !== "core"
+        ? await import("../installation-modules/store.server").then(
+            ({ readInstallationModulePolicy }) =>
+              readInstallationModulePolicy(),
+          )
+        : undefined;
     const accessValidation = authorizeHandlerUser<T>(
       endpoint,
       requestUser,
       platform,
-      toolExecutionContext.remoteInbound === true,
+      {
+        remoteInbound: toolExecutionContext.remoteInbound === true,
+        disabledModules: modulePolicy?.disabled,
+        moduleBackgroundJob: cronTaskId !== undefined,
+      },
     );
 
     if (!accessValidation.allowed) {

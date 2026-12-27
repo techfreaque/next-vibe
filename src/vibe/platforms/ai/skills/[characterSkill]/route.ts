@@ -20,6 +20,7 @@ import { parseError } from "../../../../core/utils/parse-error";
 import {
   generateSkillAiRunMarkdown,
   generateSkillSkillMarkdown,
+  getSkillManifestCacheControl,
 } from "../markdown-generator";
 
 const CACHE_MAX_AGE = 300; // 5 minutes
@@ -90,7 +91,7 @@ export async function GET(
       status: 200,
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
-        "Cache-Control": `public, max-age=${CACHE_MAX_AGE}, stale-while-revalidate=60`,
+        "Cache-Control": getSkillManifestCacheControl(CACHE_MAX_AGE),
         "X-Skill-Tier": docType === "ai-run" ? "skill-ai-run" : "skill",
         "X-Skill-Id": skillId,
       },
