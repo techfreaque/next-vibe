@@ -1162,7 +1162,11 @@ test("signed links are issued only for files the caller may read", async () => {
   );
   expect(stranger).toEqual({
     success: true,
-    data: { urls: [], missingReasons: { "not-available": 1 } },
+    data: {
+      urls: [],
+      missingReasons: { "not-available": 1 },
+      refusedPaths: [storedFileUrl],
+    },
   });
 });
 
