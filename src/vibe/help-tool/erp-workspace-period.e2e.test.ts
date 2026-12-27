@@ -22,6 +22,8 @@ import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-compan
 import { findDemoCompany } from "@/companies/demo-company.repository";
 import { scopedTranslation as financeTranslation } from "@/finance/i18n";
 import { reportDay, reportPeriodRange } from "@/finance/report-period";
+import { rollingRevenueDays } from "@/payment/analytics/revenue/constants";
+import { scopedTranslation as revenueTranslation } from "@/payment/analytics/revenue/i18n";
 
 import { scopedTranslation } from "./i18n";
 import { selectToolsCompany } from "./shell/test-helpers";
@@ -110,6 +112,22 @@ describe("ERP workspace controls", () => {
           await fixtures.goto(path, locale);
           const view = page.locator(`[id="admin-tool-${alias}"]`);
           await view.waitFor({ timeout: 30_000 });
+          if (alias === "revenue-report") {
+            const expected = rollingRevenueDays(7);
+            const [reply] = await Promise.all([
+              page.waitForResponse((response) =>
+                new URL(response.url()).pathname.endsWith("/payment/analytics/revenue") &&
+                readFields(response.request()).get("from") === expected.from &&
+                readFields(response.request()).get("to") === expected.to,
+              ),
+              view.getByRole("button", {
+                name: revenueTranslation.scopedT(locale).t("widget.preset7d"),
+                exact: true,
+              }).click(),
+            ]);
+            expect(reply.ok()).toBe(true);
+            continue;
+          }
           if (alias === "coa-tax-report") {
             const filter = view.getByRole("button", {
               name: chart("taxReport.widget.filters"),

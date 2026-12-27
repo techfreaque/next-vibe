@@ -13,9 +13,16 @@ import business from "@/analytics/business/overview/definition";
 import { scopedTranslation as businessTranslation } from "@/analytics/business/overview/i18n";
 import { scopedTranslation } from "@/chart-of-accounts/i18n";
 import usage from "@/credits/analytics/usage/definition";
+import { rollingRevenueDays } from "@/payment/analytics/revenue/constants";
 import revenue from "@/payment/analytics/revenue/definition";
+import { scopedTranslation as revenueTranslation } from "@/payment/analytics/revenue/i18n";
 
 import { reportDay, reportPeriodRange } from "./report-period";
+
+function monthBounds(preset: "thisMonth" | "lastMonth", now: Date) {
+  const { from, to } = reportPeriodRange(preset, now);
+  return { from: reportDay(from), to: reportDay(to) };
+}
 
 describe("E2E: analytics report periods", () => {
   const e2e = useE2E("analytics/report-periods");
@@ -32,8 +39,7 @@ describe("E2E: analytics report periods", () => {
           const { t } = scopedTranslation.scopedT(locale);
           const now = new Date();
           const api = `/api/${locale}/${report.endpoint.path.join("/")}`;
-          const waitForReport = (preset: "thisMonth" | "lastMonth") => {
-            const period = reportPeriodRange(preset, now);
+          const waitForReport = (period: { from: string; to: string }) => {
             return page.waitForResponse(
               (response) => {
                 const url = new URL(response.url());
@@ -42,17 +48,18 @@ describe("E2E: analytics report periods", () => {
                   url.pathname === api &&
                   endpointMethod(response.request()) === "GET" &&
                   readFields(response.request()).get("from") ===
-                    reportDay(period.from) &&
+                    period.from &&
                   readFields(response.request()).get("to") ===
-                    reportDay(period.to)
+                    period.to
                 );
               },
               { timeout: 45_000 },
             );
           };
+          const isRevenue = report.view === "revenue-report";
           await authAtlas(fixture, await resolveTestAdminUser());
           const [initial] = await Promise.all([
-            waitForReport("thisMonth"),
+            waitForReport(isRevenue ? rollingRevenueDays(30, now) : monthBounds("thisMonth", now)),
             fixture.goto(`/tools/${report.view}`, locale),
           ]);
           expect(initial.ok()).toBe(true);
@@ -61,7 +68,7 @@ describe("E2E: analytics report periods", () => {
           if (report.view === "business-overview") {
             await page
               .getByRole("heading", {
-                name: businessT("get.title"),
+                name: businessT("get.titleShort"),
                 exact: true,
               })
               .waitFor();
@@ -77,15 +84,18 @@ describe("E2E: analytics report periods", () => {
                 .count(),
             ).toBe(0);
           }
-          const previousMonth = page.getByRole("radio", {
+          const nextPeriod = isRevenue ? page.getByRole("button", {
+            name: revenueTranslation.scopedT(locale).t("widget.preset7d"),
+            exact: true,
+          }) : page.getByRole("radio", {
             name: t("reports.widget.previousMonth"),
             exact: true,
           });
-          await previousMonth.waitFor();
+          await nextPeriod.waitFor();
           await saveAdminReviewScreenshots(page, report.view, locale);
           const [changed] = await Promise.all([
-            waitForReport("lastMonth"),
-            previousMonth.click(),
+            waitForReport(isRevenue ? rollingRevenueDays(7, now) : monthBounds("lastMonth", now)),
+            nextPeriod.click(),
           ]);
           expect(changed.ok()).toBe(true);
           expect(await changed.json()).toMatchObject({ success: true });
