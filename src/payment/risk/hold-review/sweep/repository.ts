@@ -16,16 +16,20 @@ import { AlertSeverity, FinanceAlertType } from "@/finance/enum";
 import { isFinanceProductionInstance } from "@/finance/env";
 import type { AlertCandidate } from "@/finance/logic";
 
+import { paymentTransactions } from "../../../db";
 import {
   getWhopAccountId,
   getWhopPayment,
   isWhopPaymentHeld,
   listWhopPayments,
 } from "../../../providers/whop/api";
+import { checkoutRiskOfferMetadata } from "../../checkout-prevention";
+import { paymentRiskAssessments } from "../../db";
 import { paymentEvidenceDate } from "../../provider-evidence";
 import { paymentHoldReviews } from "../db";
-import { decideWhopHold, reconcileSettledWhopHold } from "../decide";
 import { HoldOutcome } from "../enum";
+import { decideWhopHold, reconcileSettledWhopHold, whopHeldBuyerAmount } from "../decide";
+import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "./constants";
 import type { WhopHoldSweepResponse } from "./definition";
 import type { WhopHoldSweepT } from "./i18n";
 
@@ -98,20 +102,15 @@ export async function sweepWhopHolds(
   // A node can stop after Whop settles a payment but before it finalizes
   // the local review. That payment is no longer in the held-only inventory.
   let failed = false;
-  const pending = dryRun
-    ? []
-    : await db
-        .select({ paymentId: paymentHoldReviews.providerPaymentId })
-        .from(paymentHoldReviews)
-        .where(eq(paymentHoldReviews.outcome, HoldOutcome.PENDING))
-        .catch((error) => {
-          logger.error(
-            "Could not load pending Whop hold decisions for recovery",
-            parseError(error),
-          );
-          failed = true;
-          return [];
-        });
+  const pending = dryRun ? [] : await db
+    .select({ paymentId: paymentHoldReviews.providerPaymentId })
+    .from(paymentHoldReviews)
+    .where(eq(paymentHoldReviews.outcome, HoldOutcome.PENDING))
+    .catch((error) => {
+      logger.error("Could not load pending Whop hold decisions for recovery", parseError(error));
+      failed = true;
+      return [];
+    });
   const pendingIds = new Set(pending.map(({ paymentId }) => paymentId));
   for (const paymentId of pendingIds) {
     paymentIds.add(paymentId);
@@ -131,10 +130,7 @@ export async function sweepWhopHolds(
       continue;
     }
     const payment = lookup.data;
-    if (
-      payment.id !== paymentId ||
-      (payment.account_id && payment.account_id !== account.data)
-    ) {
+    if (payment.id !== paymentId || (payment.account_id && payment.account_id !== account.data)) {
       continue;
     }
     if (!isWhopPaymentHeld(payment)) {
@@ -162,46 +158,97 @@ export async function sweepWhopHolds(
     const authorizedAt =
       paymentEvidenceDate(payment.last_payment_attempt_at)?.getTime() ??
       autoCapture.getTime() - REVIEW_AUTO_CAPTURE_MS;
-    if (now.getTime() - authorizedAt > OVERDUE_MS) {
+    const overdue = now.getTime() - authorizedAt > OVERDUE_MS;
+    if (overdue) {
       totals.overdue += 1;
-      if (!dryRun) {
-        logger.error(
-          "Whop payment authorization is more than five minutes old",
-          {
-            paymentId,
-            ageMs: now.getTime() - authorizedAt,
-          },
-        );
-        if (isFinanceProductionInstance) {
-          alerts.push({
-            type: FinanceAlertType.CHECKOUT_STALL,
-            severity: AlertSeverity.CRITICAL,
-            subject: "payments",
-            dedupKey: `whop-hold-overdue:${paymentId}`,
-            message: t("overdueAlert", { minutes: OVERDUE_MS / 60_000 }),
-            metadata: {
-              paymentId,
-              authorizedAt: new Date(authorizedAt).toISOString(),
-            },
-          });
-        }
-      }
     }
-    if (!dryRun) {
-      const result = await decideWhopHold(
-        {
+    if (dryRun) {
+      continue;
+    }
+    const result = await decideWhopHold(
+      {
+        paymentId,
+        checkoutSessionId: payment.checkout_configuration_id ?? undefined,
+        payment,
+      },
+      logger,
+      now,
+    );
+    if (result.success) {
+      totals.handled += 1;
+    } else {
+      failed = true;
+    }
+    if (!overdue) {
+      continue;
+    }
+    const outcome = result.success ? result.data.outcome : "decision-failed";
+    const ageMs = now.getTime() - authorizedAt;
+    logger.error(
+      "Whop payment authorization is more than five minutes old",
+      { paymentId, ageMs, outcome },
+    );
+    if (isFinanceProductionInstance) {
+      const review = await db.select({
+        userId: paymentHoldReviews.userId,
+        score: paymentHoldReviews.score,
+        reason: paymentHoldReviews.reason,
+        signals: paymentRiskAssessments.signals,
+        completedAt: paymentHoldReviews.completedAt,
+        checkoutMetadata: paymentTransactions.metadata,
+      })
+        .from(paymentHoldReviews)
+        .leftJoin(
+          paymentRiskAssessments,
+          eq(paymentRiskAssessments.paymentTransactionId, paymentHoldReviews.paymentTransactionId),
+        )
+        .leftJoin(
+          paymentTransactions,
+          eq(paymentTransactions.id, paymentHoldReviews.paymentTransactionId),
+        )
+        .where(eq(paymentHoldReviews.providerPaymentId, paymentId))
+        .limit(1)
+        .then(([row]) => row)
+        .catch((error) => {
+          logger.error("Could not load the decided Whop hold for its overdue alert", {
+            paymentId,
+            outcome,
+            error: parseError(error),
+          });
+          return undefined;
+        });
+      const signals = (review?.signals ?? [])
+        .filter(({ points }) => points > 0)
+        .toSorted((left, right) => right.points - left.points)
+        .slice(0, 3);
+      const amount = whopHeldBuyerAmount(payment);
+      const checkout = checkoutRiskOfferMetadata.safeParse(review?.checkoutMetadata).data;
+      const upstream = checkoutRiskOfferMetadata.safeParse(payment.metadata).data;
+      const planId = checkout?.planId ?? upstream?.planId;
+      const productId = checkout?.productId ?? upstream?.productId;
+      alerts.push({
+        type: FinanceAlertType.CHECKOUT_STALL,
+        severity: AlertSeverity.CRITICAL,
+        subject: "payments",
+        dedupKey: `${OVERDUE_WHOP_HOLD_ALERT_PREFIX}${paymentId}`,
+        message: t("overdueAlert", { minutes: OVERDUE_MS / 60_000 }),
+        metadata: {
           paymentId,
-          checkoutSessionId: payment.checkout_configuration_id ?? undefined,
-          payment,
+          authorizedAt: new Date(authorizedAt).toISOString(),
+          holdOutcome: outcome,
+          holdAgeMs: Math.max(ageMs, (review?.completedAt?.getTime() ?? authorizedAt) - authorizedAt),
+          holdUserId: review?.userId ?? null,
+          holdRiskScore: review?.score ?? null,
+          holdReason: review?.reason ?? null,
+          holdPlanId: typeof planId === "string" ? planId : null,
+          holdProductId: typeof productId === "string" ? productId : null,
+          holdAmountMinor: amount?.amountMinor ?? null,
+          holdCurrency: amount?.currency ?? null,
+          holdSignal1: signals[0]?.code ?? null,
+          holdSignal2: signals[1]?.code ?? null,
+          holdSignal3: signals[2]?.code ?? null,
         },
-        logger,
-        now,
-      );
-      if (result.success) {
-        totals.handled += 1;
-      } else {
-        failed = true;
-      }
+      });
     }
   }
   if (alerts.length > 0) {

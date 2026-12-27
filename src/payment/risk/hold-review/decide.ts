@@ -171,7 +171,7 @@ function isReleased(
   );
 }
 
-function buyerAmount(payment: WhopPayment | null): RefundMailAmount | null {
+export function whopHeldBuyerAmount(payment: WhopPayment | null): RefundMailAmount | null {
   if (!payment) {
     return null;
   }
@@ -947,7 +947,7 @@ async function completeWhopHold(
     if (voided) {
       await sendVoidNotice(
         review,
-        buyerAmount(signed.success ? signed.data : executed.payment),
+        whopHeldBuyerAmount(signed.success ? signed.data : executed.payment),
         logger,
       );
     }

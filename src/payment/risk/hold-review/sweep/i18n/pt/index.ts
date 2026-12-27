@@ -1,6 +1,21 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  mail: {
+    amountState: "Pagamento no cartão reservado de {{amount}}: {{state}}.",
+    state: "Pagamento no cartão reservado: {{state}}.",
+    failed: "Não foi possível confirmar a decisão",
+    age: "Duração da autorização",
+    risk: "Pontuação de risco",
+    account: "Conta",
+    plan: "Plano",
+    why: "Motivo",
+    needs: "Precisa de atenção",
+    review: "Revise o risco do pagamento e confirme se a Whop fez a cobrança ou ainda retém o valor.",
+    done: "Nenhuma ação adicional",
+    voidNext: "A autorização foi cancelada. Nenhuma cobrança precisa de estorno.",
+    handled: "A autorização já foi tratada.",
+  },
   title: "Autorizações pendentes da Whop",
   description:
     "Localize pagamentos com cartão pendentes para capturá-los ou cancelá-los.",

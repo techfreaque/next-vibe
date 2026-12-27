@@ -48,6 +48,7 @@ import { notSignupCarryover } from "@/credits/usage-filter";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 import { paymentAccountingEnv } from "@/payment/accounting/env";
+import { OVERDUE_WHOP_HOLD_ALERT_PREFIX } from "@/payment/risk/hold-review/sweep/constants";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { absorbedCostUsd } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
@@ -208,7 +209,7 @@ export interface FinanceDeps {
   recipients(): string[];
   lowBalanceExtraRecipients(): string[];
   sendMail(
-    input: { to: string; subject: string; text: string },
+    input: ReturnType<typeof composeFinanceAlertMail> & { to: string },
     userId: string | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage,
@@ -2937,14 +2938,14 @@ export class FinanceRepository {
         : "skipped: no recipient (non-production instance)";
     } else {
       const mailLocale = getInternalMailLocale();
-      const { subject, text } = composeFinanceAlertMail(c, mailLocale);
+      const content = composeFinanceAlertMail(c, mailLocale);
       const failures: string[] = [];
       for (const [index, to] of recipients.entries()) {
         const label =
           index < standardRecipientCount ? to : "[extra low-balance recipient]";
         try {
           const mail = await deps.sendMail(
-            { to, subject, text },
+            { to, ...content },
             userId,
             logger,
             mailLocale,
@@ -3077,13 +3078,17 @@ export class FinanceRepository {
     _locale: CountryLanguage,
   ): Promise<AlertReport[]> {
     // Preserve the request locale parameter for existing callers. Operator mail has its own locale.
-    _locale;
+    void _locale;
     const out: AlertReport[] = [];
     for (const c of candidates) {
+      // Startup and webhook recovery can find the same Whop hold.
+      const overdueHold = c.type === FinanceAlertType.CHECKOUT_STALL &&
+        c.dedupKey.startsWith(OVERDUE_WHOP_HOLD_ALERT_PREFIX);
       if (
-        c.type === FinanceAlertType.BILLING_GAP &&
-        (c.subject === FinanceSource.OPEN_UNCENSORED ||
-          c.metadata.provider === FinanceSource.OPENROUTER)
+        overdueHold ||
+        (c.type === FinanceAlertType.BILLING_GAP &&
+          (c.subject === FinanceSource.OPEN_UNCENSORED ||
+            c.metadata.provider === FinanceSource.OPENROUTER))
       ) {
         out.push(
           await FinanceRepository.raiseClaimedAlert(
@@ -3092,6 +3097,8 @@ export class FinanceRepository {
             now,
             userId,
             logger,
+            undefined,
+            overdueHold ? thresholds.alertDedupHours : undefined,
           ),
         );
         continue;
@@ -3166,7 +3173,7 @@ export class FinanceRepository {
     _locale: CountryLanguage,
   ): Promise<AlertReport | null> {
     // Preserve the request locale parameter for existing callers. Operator mail has its own locale.
-    _locale;
+    void _locale;
     const keyPrefix = `low-balance:${source}:credits-exhausted:`;
     const [last] = await db
       .select({
@@ -3235,6 +3242,7 @@ export class FinanceRepository {
     userId: string | undefined,
     logger: EndpointLogger,
     scope?: "low-balance",
+    dedupHours?: number,
   ): Promise<AlertReport> {
     const claim = await db.transaction(async (tx) => {
       if (!dryRun) {
@@ -3243,12 +3251,16 @@ export class FinanceRepository {
         );
       }
       const [existing] = await tx
-        .select({ id: financeAlerts.id })
+        .select({ createdAt: financeAlerts.createdAt })
         .from(financeAlerts)
         .where(eq(financeAlerts.dedupKey, candidate.dedupKey))
+        .orderBy(desc(financeAlerts.createdAt))
         .limit(1);
-      if (existing || dryRun) {
-        return { id: null, delivery: existing ? "suppressed" : "dry-run" };
+      const duplicate = dedupHours === undefined
+        ? existing !== undefined
+        : isDuplicateAlert(existing?.createdAt ?? null, now, dedupHours);
+      if (duplicate || dryRun) {
+        return { id: null, delivery: duplicate ? "suppressed" : "dry-run" };
       }
       const [inserted] = await tx
         .insert(financeAlerts)

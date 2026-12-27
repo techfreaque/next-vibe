@@ -1943,9 +1943,10 @@ describe("finance ingest (mocked externals)", () => {
       const first = await ingest(IngestScope.ALL);
       expect(findGap(first)).toMatchObject({ severity: AlertSeverity.WARNING, delivery: "sent" });
       expect(findGap(await ingest(IngestScope.ALL))?.delivery).toBe("suppressed");
-      const reconciliationMail = mails.filter(({ subject }) => subject.includes(`OpenRouter ${model}`));
+      const reconciliationMail = mails.filter(({ subject }) => subject.includes("OpenRouter") && subject.includes("Billing gap"));
       expect(reconciliationMail).toHaveLength(1);
-      expect(reconciliationMail[0]?.text).toContain("-0.0850");
+      expect(reconciliationMail[0]?.subject).not.toContain(model);
+      expect(reconciliationMail[0]?.text).toContain("-$0.0850");
     } finally {
       await db.delete(creditTransactions).where(eq(creditTransactions.walletId, walletId));
       await db.delete(creditWallets).where(eq(creditWallets.id, walletId));
@@ -4103,6 +4104,33 @@ describe("finance ingest (mocked externals)", () => {
       "hi@unbottled.ai",
       "thea@unbottled.ai",
     ]);
+  });
+
+  it("claims the same overdue Whop hold once across concurrent recovery triggers", async () => {
+    FinanceRepository.deps = {
+      ...testDeps,
+      recipients: () => [...FINANCE_CONFIG.alertRecipients],
+    };
+    const candidate: Parameters<typeof FinanceRepository.raiseAlerts>[0][number] = {
+      type: FinanceAlertType.CHECKOUT_STALL,
+      severity: AlertSeverity.CRITICAL,
+      subject: "payments",
+      dedupKey: `whop-hold-overdue:fixture-${crypto.randomUUID()}`,
+      message: "Whop card authorization was overdue",
+      metadata: {
+        holdOutcome: "outcome.voided",
+        holdAmountMinor: 2000,
+        holdCurrency: "USD",
+        holdAgeMs: 8_520_000,
+      },
+    };
+    const recover = () => FinanceRepository.raiseAlerts(
+      [candidate], DEFAULT_THRESHOLDS, false, NOW, undefined, logger, defaultLocale,
+    );
+    const results = await Promise.all([recover(), recover()]);
+    expect(results.flat().map(({ delivery }) => delivery).toSorted()).toEqual(["sent", "suppressed"]);
+    expect(mails.map(({ to }) => to)).toEqual([...FINANCE_CONFIG.alertRecipients]);
+    expect(mails.every(({ text }) => text.includes("No further action"))).toBe(true);
   });
 
   it("logs alerts under a stable title per type, severity, subject and ledger state", async () => {

@@ -897,12 +897,21 @@ describe.skipIf(!secret)("held Whop payments", () => {
         },
       );
       expect(await reviewOf(paymentId)).toBeUndefined();
-      expect(
-        await sweepWhopHolds(false, logger, "en-US", t, now),
-      ).toMatchObject({
-        success: true,
-        data: { matched: 1, handled: 1, overdue: 1 },
-      });
+      const errors = spyOn(logger, "error");
+      try {
+        expect(
+          await sweepWhopHolds(false, logger, "en-US", t, now),
+        ).toMatchObject({
+          success: true,
+          data: { matched: 1, handled: 1, overdue: 1 },
+        });
+        expect(errors).toHaveBeenCalledWith(
+          "Whop payment authorization is more than five minutes old",
+          expect.objectContaining({ paymentId, outcome: HoldOutcome.CAPTURED }),
+        );
+      } finally {
+        errors.mockRestore();
+      }
       expect(await reviewOf(paymentId)).toMatchObject({
         decision: HoldDecision.CAPTURE,
         reason: HoldReason.SCORING_FAILED,

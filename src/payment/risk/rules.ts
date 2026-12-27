@@ -229,6 +229,7 @@ export const UNUSED_SUBSCRIPTION_USAGE_RATIO = 0.1;
 export const UNUSED_SUBSCRIPTION_CHECK_DELAY_MS = 24 * 3_600_000;
 export const UNUSED_PLAN_PACK_PROCESSOR_RISK = 30;
 export const MISSING_EVIDENCE_POINTS = 50;
+export const PAYMENT_RISK_SCORE_MAX = 100;
 export const PAYMENT_RISK_RULES_VERSION = 19;
 
 /**
@@ -938,7 +939,7 @@ export function scorePaymentRisk(
   const score = Math.max(
     0,
     Math.min(
-      100,
+      PAYMENT_RISK_SCORE_MAX,
       signals.reduce((total, signal) => total + signal.points, 0),
     ),
   );
