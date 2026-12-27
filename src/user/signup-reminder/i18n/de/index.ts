@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Probelauf",
         description: "Zählt, wer eine Erinnerung bekäme, ohne zu senden",
       },
+      pendingId: {
+        label: "Nicht zugestellte Anmeldung",
+        description:
+          "ID einer offenen Anmeldung, deren Bestätigungsmail nicht ankam. Schickt ihr einmal einen neuen Code, egal wie alt sie ist.",
+      },
     },
     response: {
       candidates: "Unbestätigte Registrierungen im Zeitfenster",

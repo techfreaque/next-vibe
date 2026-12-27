@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Próba",
         description: "Policz, kto dostałby przypomnienie, bez wysyłania",
       },
+      pendingId: {
+        label: "Niedoręczona rejestracja",
+        description:
+          "ID oczekującej rejestracji, do której nie dotarł e-mail z potwierdzeniem. Wysyła jej jeden raz nowy kod, bez względu na jej wiek.",
+      },
     },
     response: {
       candidates: "Niepotwierdzone rejestracje w oknie",

@@ -8,6 +8,10 @@
  * ONE reminder: a fresh code and a link valid for a day. The reminder is
  * recorded as a REMINDER_SENT signup event (unique dedupe key), so a pending
  * signup is never reminded twice, even across overlapping runs.
+ *
+ * With a pendingId, an admin replaces a confirmation mail that a provider never
+ * delivered: that one signup, whatever its age, once, and only while its last
+ * mail is recorded as failed and no account exists.
  */
 
 import "server-only";
@@ -54,6 +58,7 @@ import {
   REMINDER_RUN_INTERVAL_MS,
   reminderDedupeKey,
   reminderDueRange,
+  undeliveredDedupeKey,
 } from "./window";
 
 export class SignupReminderRepository {
@@ -71,17 +76,29 @@ export class SignupReminderRepository {
         .where(
           and(
             eq(pendingSignups.bounced, false),
-            gte(pendingSignups.sentAt, sentAfter),
-            lt(pendingSignups.sentAt, sentBefore),
+            data.pendingId
+              ? and(
+                  eq(pendingSignups.id, data.pendingId),
+                  eq(pendingSignups.deliveryFailed, true),
+                )
+              : and(
+                  gte(pendingSignups.sentAt, sentAfter),
+                  lt(pendingSignups.sentAt, sentBefore),
+                ),
             notExists(
               db
                 .select({ id: signupEvents.id })
                 .from(signupEvents)
                 .where(
-                  and(
-                    eq(signupEvents.pendingId, pendingSignups.id),
-                    eq(signupEvents.type, SignupEventType.REMINDER_SENT),
-                  ),
+                  data.pendingId
+                    ? eq(
+                        signupEvents.dedupeKey,
+                        undeliveredDedupeKey(data.pendingId),
+                      )
+                    : and(
+                        eq(signupEvents.pendingId, pendingSignups.id),
+                        eq(signupEvents.type, SignupEventType.REMINDER_SENT),
+                      ),
                 ),
             ),
             // Signed up some other way in the meantime (new attempt, login).
@@ -97,9 +114,16 @@ export class SignupReminderRepository {
         )
         .limit(data.batchSize);
 
-      const blocked = await loadAutomatedMailSuppression(
-        due.map((row) => row.email),
-      );
+      // A failed confirmation mail suppresses further automated mail. That
+      // failure is why an admin names this signup; an address whose mailbox
+      // refused us is still turned down by issueSignupChallenge.
+      const loadSuppressed = async (
+        rows: { email: string }[],
+      ): Promise<Set<string>> =>
+        data.pendingId
+          ? new Set<string>()
+          : await loadAutomatedMailSuppression(rows.map((row) => row.email));
+      const blocked = await loadSuppressed(due);
       const eligible = await Promise.all(
         due.map(
           async (row) =>
@@ -128,7 +152,7 @@ export class SignupReminderRepository {
         // A delivery report can arrive while a different reminder is sent.
         if (
           !eligible[index] ||
-          (await loadAutomatedMailSuppression([row.email])).has(
+          (await loadSuppressed([row])).has(
             normalizeRecipientAddress(row.email),
           )
         ) {
@@ -143,7 +167,9 @@ export class SignupReminderRepository {
             leadId: row.leadId,
             pendingId: row.id,
             type: SignupEventType.REMINDER_SENT,
-            dedupeKey: reminderDedupeKey(row.id),
+            dedupeKey: data.pendingId
+              ? undeliveredDedupeKey(row.id)
+              : reminderDedupeKey(row.id),
           })
           .onConflictDoNothing({ target: signupEvents.dedupeKey })
           .returning({ id: signupEvents.id });
@@ -178,7 +204,7 @@ export class SignupReminderRepository {
             return delivery.messageId;
           },
           REMINDER_CONFIRMATION_TTL,
-          lastRetryBoundary,
+          data.pendingId ? undefined : lastRetryBoundary,
         );
         if (!issued.success) {
           // These failures occur before delivery, so the claim can be released.

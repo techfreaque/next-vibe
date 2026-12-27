@@ -60,6 +60,15 @@ const { POST } = createEndpoint({
         schema: z.boolean().default(false),
       }),
 
+      pendingId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "post.fields.pendingId.label",
+        description: "post.fields.pendingId.description",
+        columns: 12,
+        schema: z.uuid().optional(),
+      }),
+
       candidates: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.candidates",

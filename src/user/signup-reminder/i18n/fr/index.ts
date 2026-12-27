@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Simulation",
         description: "Compter qui recevrait un rappel sans rien envoyer",
       },
+      pendingId: {
+        label: "Inscription non livrée",
+        description:
+          "ID d’une inscription en attente dont l’e-mail de confirmation n’est pas arrivé. Lui envoie une seule fois un nouveau code, quel que soit son âge.",
+      },
     },
     response: {
       candidates: "Inscriptions non confirmées dans la fenêtre",

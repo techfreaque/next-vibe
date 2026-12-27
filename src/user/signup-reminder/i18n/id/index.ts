@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Uji coba",
         description: "Hitung calon penerima pengingat tanpa mengirim email",
       },
+      pendingId: {
+        label: "Pendaftaran yang tidak menerima email",
+        description:
+          "ID pendaftaran tertunda yang email konfirmasinya gagal terkirim. Mengirim kode baru satu kali, berapa pun usianya.",
+      },
     },
     response: {
       candidates: "Pendaftaran belum dikonfirmasi dalam rentang",

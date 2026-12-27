@@ -32,6 +32,11 @@ export function reminderDueRange(now: Date): {
   };
 }
 
+/** Dedupe key of the one replacement for a mail that was never delivered. */
+export function undeliveredDedupeKey(pendingId: string): string {
+  return `undelivered:${pendingId}`;
+}
+
 /** Dedupe key of the one reminder a pending signup can get. */
 export function reminderDedupeKey(pendingId: string): string {
   return `reminder:${pendingId}`;

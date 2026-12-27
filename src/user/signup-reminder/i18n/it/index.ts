@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Prova",
         description: "Conta chi riceverebbe un promemoria senza inviare",
       },
+      pendingId: {
+        label: "Registrazione senza e-mail",
+        description:
+          "ID di una registrazione in sospeso la cui e-mail di conferma non è arrivata. Le invia un nuovo codice una sola volta, a prescindere da quando è stata avviata.",
+      },
     },
     response: {
       candidates: "Registrazioni non confermate nella finestra",

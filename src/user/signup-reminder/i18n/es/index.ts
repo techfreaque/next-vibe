@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Simulación",
         description: "Contar quién recibiría un recordatorio sin enviar",
       },
+      pendingId: {
+        label: "Registro sin entregar",
+        description:
+          "ID de un registro pendiente cuyo correo de confirmación no llegó. Le envía un código nuevo una sola vez, sin importar su antigüedad.",
+      },
     },
     response: {
       candidates: "Registros sin confirmar en la ventana",

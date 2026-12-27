@@ -1214,6 +1214,41 @@ it("defers a due reminder without charging the budget and sends once when it cle
   expect(sendSignupReminder).toHaveBeenCalledTimes(1);
 });
 
+it("replaces one undelivered confirmation mail once, whatever its age", async () => {
+  const { SignupReminderRepository } = await import("../../signup-reminder/repository");
+  const { scopedTranslation: reminderTranslation } = await import("../../signup-reminder/i18n");
+  const { issueSignupChallenge } = await import("./pending");
+  const logger = createEndpointLogger(false, defaultLocale);
+  const leadId = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
+  const issued = await issueSignupChallenge(
+    { leadId, email: "undelivered@example.invalid", passwordHash: "fixture", privateName: "Fixture", publicName: "Fixture", subscribeToNewsletter: false, locale: defaultLocale },
+    null, null, logger, scopedTranslation.scopedT(defaultLocale).t, async () => "undelivered-fixture",
+  );
+  if (!issued.success) {
+    return expect.unreachable(issued.message);
+  }
+  const pendingId = issued.data.id;
+  const age = (failed: boolean) => pg.query(
+    "UPDATE pending_signups SET sent_at = now() - interval '44 hours', delivery_failed = $2 WHERE id = $1",
+    [pendingId, failed],
+  );
+  await pg.query("DELETE FROM signup_mail_attempts");
+  const run = () => SignupReminderRepository.sendDueReminders(
+    { batchSize: 50, dryRun: false, pendingId }, logger, reminderTranslation.scopedT(defaultLocale).t, async () => "reachable",
+  );
+  sendSignupReminder.mockClear();
+
+  await age(false);
+  expect(await run()).toMatchObject({ success: true, data: { candidates: 0, sent: 0 } });
+  await age(true);
+  expect(await run()).toMatchObject({ success: true, data: { candidates: 1, sent: 1 } });
+  await age(true);
+  expect(await run()).toMatchObject({ success: true, data: { candidates: 0, sent: 0 } });
+  expect(sendSignupReminder).toHaveBeenCalledTimes(1);
+  await pg.query("DELETE FROM pending_signups WHERE id = $1", [pendingId]);
+});
+
 it("skips reminders for a prior delivery report or unreachable MX and still issues a requested code", async () => {
   const { MessageChannel } = await import("@/messenger/accounts/enum");
   const { isSmtpRecipientFailure } = await import("@/messenger/messages/recipient-delivery");

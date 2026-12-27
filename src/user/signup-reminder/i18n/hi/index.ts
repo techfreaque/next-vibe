@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "ड्राई रन",
         description: "बिना भेजे गिनें कि किसे रिमाइंडर मिलेगा",
       },
+      pendingId: {
+        label: "जिसे मेल नहीं मिला",
+        description:
+          "उस अधूरे साइनअप की ID जिसका पुष्टि वाला मेल नहीं पहुँचा। साइनअप कितना भी पुराना हो, उसे एक बार नया कोड भेजता है।",
+      },
     },
     response: {
       candidates: "इस समय-सीमा में बिना कन्फ़र्म साइन अप",

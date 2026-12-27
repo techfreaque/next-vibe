@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Simulação",
         description: "Conta quem receberia o lembrete sem enviar",
       },
+      pendingId: {
+        label: "Cadastro sem entrega",
+        description:
+          "ID de um cadastro pendente cujo e-mail de confirmação não chegou. Envia um novo código uma única vez, seja qual for a idade do cadastro.",
+      },
     },
     response: {
       candidates: "Cadastros não confirmados na janela",

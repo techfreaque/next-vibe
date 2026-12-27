@@ -23,6 +23,11 @@ export const translations: typeof enTranslations = {
         label: "Skúšobný beh",
         description: "Spočíta príjemcov pripomienky bez jej odoslania",
       },
+      pendingId: {
+        label: "Nedoručená registrácia",
+        description:
+          "ID čakajúcej registrácie, ktorej nedošiel potvrdzovací e-mail. Pošle jej raz nový kód bez ohľadu na to, kedy vznikla.",
+      },
     },
     response: {
       candidates: "Nepotvrdené registrácie v danom období",

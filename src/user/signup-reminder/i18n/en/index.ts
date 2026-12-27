@@ -21,6 +21,11 @@ export const translations = {
         label: "Dry Run",
         description: "Count who would get a reminder without sending",
       },
+      pendingId: {
+        label: "Undelivered signup",
+        description:
+          "ID of one pending signup whose confirmation mail failed. Sends it a new code once, whatever its age.",
+      },
     },
     response: {
       candidates: "Unconfirmed signups in window",
