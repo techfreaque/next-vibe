@@ -67,6 +67,7 @@ import {
 } from "../../products/repository-client";
 import { type Subscription, subscriptions } from "../db";
 import { BillingInterval, SubscriptionStatus } from "../enum";
+import { pastDuePlanEnded } from "../past-due-ended";
 import { subscriptionRenewalSessionKey } from "../renewal-key";
 import { periodGrantExpiry } from "../yearly-credits/slots";
 import { subscriptionProviderSwitches } from "./db";
@@ -117,13 +118,18 @@ export interface AppliedSwitch extends SwitchedPeriod {
 export function isSwitchableSubscription(
   subscription: Pick<
     Subscription,
-    "provider" | "status" | "providerSubscriptionId"
+    | "provider"
+    | "status"
+    | "providerSubscriptionId"
+    | "currentPeriodEnd"
+    | "gracePeriodEndsAt"
   >,
 ): boolean {
   return (
     subscription.provider === PaymentProvider.STRIPE &&
     Boolean(subscription.providerSubscriptionId) &&
-    SWITCHABLE_STATUSES.includes(subscription.status)
+    SWITCHABLE_STATUSES.includes(subscription.status) &&
+    !pastDuePlanEnded(subscription)
   );
 }
 

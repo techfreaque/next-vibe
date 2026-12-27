@@ -101,6 +101,8 @@ export function SubscriptionStatusCard({
     : undefined;
 
   const isCanceled = status === SubscriptionStatus.CANCELED;
+  // Nobody canceled a plan that ran out (unpaid renewal, one-time plan).
+  const ranOut = isCanceled && !initialSubscription.canceledAt;
   const isWhop = initialSubscription.provider === PaymentProvider.WHOP;
   const cancelAt =
     initialSubscription.cancelAt ??
@@ -197,7 +199,7 @@ export function SubscriptionStatusCard({
                 }
               >
                 {isCanceled
-                  ? subscriptionT(status)
+                  ? subscriptionT(ranOut ? "canceled.title" : status)
                   : isCanceling
                     ? subscriptionT("enums.status.canceling")
                     : subscriptionT(
@@ -214,24 +216,19 @@ export function SubscriptionStatusCard({
         <CardContent>
           {isCanceled ? (
             <Div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Div className="p-4 rounded-lg bg-accent border">
-                <Div className="text-sm text-muted-foreground mb-1">
-                  {t("subscription.canceledOn")}
+              {initialSubscription.canceledAt && (
+                <Div className="p-4 rounded-lg bg-accent border">
+                  <Div className="text-sm text-muted-foreground mb-1">
+                    {t("subscription.canceledOn")}
+                  </Div>
+                  <Div className="text-lg font-semibold">
+                    {formatSimpleDate(
+                      new Date(initialSubscription.canceledAt),
+                      locale,
+                    )}
+                  </Div>
                 </Div>
-                <Div className="text-lg font-semibold">
-                  {initialSubscription.canceledAt
-                    ? formatSimpleDate(
-                        new Date(initialSubscription.canceledAt),
-                        locale,
-                      )
-                    : initialSubscription.endedAt
-                      ? formatSimpleDate(
-                          new Date(initialSubscription.endedAt),
-                          locale,
-                        )
-                      : appT("common.notAvailable")}
-                </Div>
-              </Div>
+              )}
               <Div className="p-4 rounded-lg bg-accent border">
                 <Div className="text-sm text-muted-foreground mb-1">
                   {t("subscription.endedOn")}
@@ -363,9 +360,15 @@ export function SubscriptionStatusCard({
                 <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                 <Div className="text-sm text-destructive">
                   <Div className="font-semibold mb-1">
-                    {t("subscription.canceled.title")}
+                    {ranOut
+                      ? subscriptionT("canceled.title")
+                      : t("subscription.canceled.title")}
                   </Div>
-                  <Div>{t("subscription.canceled.description")}</Div>
+                  <Div>
+                    {ranOut
+                      ? subscriptionT("canceled.description")
+                      : t("subscription.canceled.description")}
+                  </Div>
                 </Div>
               </Div>
             </Div>

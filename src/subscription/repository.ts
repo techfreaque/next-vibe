@@ -119,6 +119,7 @@ import {
   oneTimePeriod,
   oneTimePlanEnded,
 } from "./one-time-plan";
+import { withEndedGrace } from "./past-due-ended";
 import {
   keepsPausedStripeLapse,
   STRIPE_PAYMENT_GRACE_HOURS,
@@ -764,6 +765,7 @@ export class SubscriptionRepository {
         }
       }
 
+      subscription = withEndedGrace(subscription);
       const isPastDue = subscription.status === SubscriptionStatus.PAST_DUE;
       const retryPaymentUrl =
         isPastDue &&
@@ -1012,7 +1014,7 @@ export class SubscriptionRepository {
 
       const changePath = getPlanChangePath({
         provider: current.provider,
-        status: current.status,
+        status: withEndedGrace(current).status,
         billingInterval: current.billingInterval,
         oneTime: isOneTimePlan(current),
         checkoutProviders: await getCheckoutProviders(logger),
@@ -1029,6 +1031,12 @@ export class SubscriptionRepository {
         return respond(current, t("errors.tierChange.unchanged"));
       }
 
+      if (changePath === "pastDue") {
+        return fail({
+          message: t("errors.tierChange.pastDue"),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
       if (changePath === "notActive") {
         return fail({
           message: t("errors.tierChange.notActive"),

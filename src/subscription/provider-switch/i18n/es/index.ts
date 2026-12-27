@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Nada que mover",
       description:
-        "El cambio de plan no está abierto ahora, o este plan no se puede mover. Tu plan sigue activo.",
+        "El cambio de plan no está abierto ahora, o este plan no se puede mover. Si tu plan ya terminó, actívalo de nuevo en la página de planes.",
     },
     unsupportedPlan: {
       title: "Plan no compatible",

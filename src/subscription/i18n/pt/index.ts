@@ -491,6 +491,8 @@ export const translations: typeof enTranslations = {
   // Error types
   errors: {
     tierChange: {
+      pastDue:
+        "Sua última renovação ainda está pendente. Renove o plano primeiro e depois troque.",
       notActive: "Seu plano está inativo. Assine um novo plano.",
       oneTime:
         "Este plano foi pago uma única vez. Escolha o próximo quando ele terminar.",

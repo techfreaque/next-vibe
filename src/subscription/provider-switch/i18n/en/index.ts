@@ -136,7 +136,7 @@ export const translations = {
     conflict: {
       title: "Nothing to move",
       description:
-        "Moving plans is not open right now, or this plan cannot move. Your plan keeps running.",
+        "Moving plans is not open right now, or this plan cannot move. If your plan has ended, start it again on the plans page.",
     },
     unsupportedPlan: {
       title: "Plan not supported",

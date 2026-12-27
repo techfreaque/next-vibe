@@ -587,3 +587,16 @@ it("summarizes HTML 502 responses after NOWPayments retries are exhausted", asyn
     fetchMock.mockRestore();
   }
 });
+
+it("ends a crypto plan without asking NOWPayments: an invoice never renews", async () => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  const request = spyOn(globalThis, "fetch");
+  request.mockClear();
+  const ended = await new NOWPaymentsProvider().cancelSubscription(
+    "1000000001",
+    logger,
+  );
+  expect(ended.success).toBe(true);
+  expect(request).not.toHaveBeenCalled();
+  request.mockRestore();
+});

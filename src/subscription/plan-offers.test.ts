@@ -220,6 +220,14 @@ describe("getPlanChangePath", () => {
         provider: PaymentProvider.WHOP,
         checkoutProviders: all,
       }),
+    ).toBe("pastDue");
+    expect(
+      getPlanChangePath({
+        ...base,
+        status: SubscriptionStatus.CANCELED,
+        provider: PaymentProvider.WHOP,
+        checkoutProviders: all,
+      }),
     ).toBe("notActive");
     expect(
       getPlanChangePath({

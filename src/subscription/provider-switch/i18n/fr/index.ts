@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Rien à transférer",
       description:
-        "Le transfert n'est pas ouvert pour l'instant, ou ce forfait ne peut pas être transféré. Votre forfait reste actif.",
+        "Le transfert n'est pas ouvert pour l'instant, ou ce forfait ne peut pas être transféré. S'il est déjà terminé, reprenez-le sur la page des forfaits.",
     },
     unsupportedPlan: {
       title: "Forfait non pris en charge",

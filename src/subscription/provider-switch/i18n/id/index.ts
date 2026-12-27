@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Tidak ada yang bisa dipindahkan",
       description:
-        "Pemindahan sedang ditutup atau paket ini tidak bisa dipindahkan. Langganan Anda tetap aktif.",
+        "Pemindahan sedang ditutup atau paket ini tidak bisa dipindahkan. Jika paket Anda sudah berakhir, mulai lagi di halaman paket.",
     },
     unsupportedPlan: {
       title: "Paket tidak didukung",

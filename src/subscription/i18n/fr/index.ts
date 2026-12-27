@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
   // Error types
   errors: {
     tierChange: {
+      pastDue:
+        "Votre dernier renouvellement est encore en attente. Renouvelez d'abord votre formule, puis changez-en.",
       notActive:
         "Votre formule n'est pas active. Démarrez une nouvelle formule.",
       oneTime:

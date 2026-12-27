@@ -485,6 +485,8 @@ export const translations = {
   // Error types
   errors: {
     tierChange: {
+      pastDue:
+        "Your last renewal is still open. Renew your plan first, then change it.",
       notActive: "Your plan is not active. Start a new plan instead.",
       oneTime: "This plan was paid once. Pick your new plan when it ends.",
       cryptoNotSupported:

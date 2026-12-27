@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
   // Error types
   errors: {
     tierChange: {
+      pastDue:
+        "Posledné obnovenie ešte nie je zaplatené. Najprv obnov plán, potom ho zmeň.",
       notActive: "Tvoj plán nie je aktívny. Aktivuj si nový plán.",
       oneTime:
         "Tento plán je zaplatený jednorazovo. Nový si vyber, keď skončí.",

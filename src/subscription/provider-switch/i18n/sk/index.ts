@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Nie je čo presunúť",
       description:
-        "Presun plánov teraz nie je otvorený alebo sa tento plán nedá presunúť. Tvoj plán beží ďalej.",
+        "Presun plánov teraz nie je otvorený alebo sa tento plán nedá presunúť. Ak sa tvoj plán už skončil, aktivuj si ho znova na stránke s plánmi.",
     },
     unsupportedPlan: {
       title: "Plán nie je podporovaný",

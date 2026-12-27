@@ -698,6 +698,7 @@ function PlanAction({
 function changeBlockedReason(
   path: PlanChangePath | null,
 ):
+  | "errors.tierChange.pastDue"
   | "errors.tierChange.notActive"
   | "errors.tierChange.cryptoNotSupported"
   | "errors.tierChange.oneTime"
@@ -705,6 +706,8 @@ function changeBlockedReason(
   | "errors.tierChange.cardUnavailable"
   | null {
   switch (path) {
+    case "pastDue":
+      return "errors.tierChange.pastDue";
     case "notActive":
       return "errors.tierChange.notActive";
     case "crypto":

@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Niente da spostare",
       description:
-        "Lo spostamento dei piani non è aperto in questo momento, oppure questo piano non si può spostare. Il tuo piano resta attivo.",
+        "Lo spostamento dei piani non è aperto in questo momento, oppure questo piano non si può spostare. Se il tuo piano è già finito, riattivalo dalla pagina dei piani.",
     },
     unsupportedPlan: {
       title: "Piano non supportato",

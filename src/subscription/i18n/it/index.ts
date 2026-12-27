@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
   // Error types
   errors: {
     tierChange: {
+      pastDue:
+        "Il tuo ultimo rinnovo è ancora in sospeso. Rinnova prima il piano, poi cambialo.",
       notActive: "Il tuo piano è inattivo. Attiva un nuovo piano.",
       oneTime:
         "Questo piano è stato pagato una sola volta. Scegli quello nuovo quando termina.",

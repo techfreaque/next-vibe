@@ -678,66 +678,18 @@ export class NOWPaymentsProvider implements PaymentProvider {
   }
 
   /**
-   * Cancels a NOWPayments subscription (deletes recurring payment)
+   * Nothing to stop: every crypto plan is one paid invoice, never a provider
+   * subscription, so its id is an invoice id. Asking NOWPayments to delete it
+   * failed and blocked account deletion while a crypto plan was running.
    */
   async cancelSubscription(
     subscriptionId: string,
     logger: EndpointLogger,
-    locale: CountryLanguage,
-    // NOWPayments email subscriptions only know "delete"; plans bought as
-    // one-off invoices simply run out at their period end.
-    // oxlint-disable-next-line no-unused-vars
-    _atPeriodEnd: boolean,
   ): Promise<ResponseType<void>> {
-    const { t } = scopedTranslation.scopedT(locale);
-    if (!this.isConfigured()) {
-      return fail({
-        message: t("errors.notConfigured.title"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
-    try {
-      // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-      const response = await fetch(
-        `${this.apiUrl}/subscriptions/${subscriptionId}`,
-        {
-          method: "DELETE",
-          headers: {
-            ...this.getAuthHeaders(),
-          },
-        },
-      );
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        logger.error("NOWPayments subscription cancellation error", {
-          status: response.status,
-          error: errorText,
-          subscriptionId,
-        });
-        return fail({
-          message: t("errors.subscriptionCancellationFailed.detail", {
-            error: errorText,
-          }),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
-      }
-
-      logger.info("Canceled NOWPayments subscription", { subscriptionId });
-
-      return success();
-    } catch (error) {
-      logger.error("Failed to cancel NOWPayments subscription", {
-        error: parseError(error),
-        subscriptionId,
-      });
-      return fail({
-        message: t("errors.subscriptionCancellationFailed.detail", {
-          error: parseError(error).message,
-        }),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
+    logger.info("Crypto plan has no provider renewal to cancel", {
+      subscriptionId,
+    });
+    return success();
   }
 
   private static readWebhookJson(

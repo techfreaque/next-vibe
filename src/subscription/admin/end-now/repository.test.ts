@@ -86,7 +86,7 @@ beforeAll(async () => {
   await pg.exec(`
     create table users (id uuid primary key, email text, private_name text);
     create table subscriptions (
-      id uuid primary key, user_id uuid unique, status text, plan_id text, billing_interval text,
+      id uuid primary key, user_id uuid unique, deleted_user_ref text, status text, plan_id text, billing_interval text,
       current_period_start timestamptz, current_period_end timestamptz, cancel_at_period_end boolean,
       cancel_at timestamptz, canceled_at timestamptz, ended_at timestamptz,
       cancellation_reason text, cancellation_feedback text, cancellation_comment text,
@@ -98,19 +98,19 @@ beforeAll(async () => {
       updated_at timestamptz default now()
     );
     create table payment_transactions (
-      id uuid primary key, user_id uuid, provider_session_id text, provider_payment_intent_id text,
+      id uuid primary key, user_id uuid, deleted_user_ref text, provider_session_id text, provider_payment_intent_id text,
       provider_invoice_id text, amount numeric(10,2), currency text, status text, provider text,
       mode text, metadata jsonb, failure_code text, failure_message text,
       created_at timestamp default now(), updated_at timestamp default now()
     );
     create table payment_refunds (
-      id uuid primary key default gen_random_uuid(), user_id uuid, transaction_id uuid,
+      id uuid primary key default gen_random_uuid(), user_id uuid, deleted_user_ref text, transaction_id uuid,
       provider_refund_id text, amount numeric(10,2), currency text,
       status text, reason text, metadata jsonb,
       created_at timestamp default now(), updated_at timestamp default now()
     );
     create table payment_disputes (
-      id uuid primary key default gen_random_uuid(), user_id uuid, transaction_id uuid,
+      id uuid primary key default gen_random_uuid(), user_id uuid, deleted_user_ref text, transaction_id uuid,
       provider_dispute_id text, amount numeric(10,2), currency text, status text, reason text,
       evidence_due_by timestamp, metadata jsonb, created_at timestamp default now(),
       updated_at timestamp default now()

@@ -57,7 +57,8 @@ export interface PlanOfferState {
  * - checkout: a card plan (Whop, or Stripe while Stripe takes no charges)
  *   moves through a new Whop card checkout; the old plan stops renewing
  *   (provider-switch carry-over rules).
- * - notActive: past due or not running: fix the payment first.
+ * - pastDue: the renewal is open: pay for the current plan first.
+ * - notActive: not running: start a new plan.
  * - crypto: NOWPayments one-off periods; pick the new plan when it ends.
  * - oneTime: paid once with UPI; same rule, pick the new plan when it ends.
  * - yearlyAtRenewal: a yearly plan on the checkout path; its paid months
@@ -67,6 +68,7 @@ export interface PlanOfferState {
 export type PlanChangePath =
   | "inPlace"
   | "checkout"
+  | "pastDue"
   | "notActive"
   | "crypto"
   | "oneTime"
@@ -84,6 +86,9 @@ export function getPlanChangePath(params: {
   checkoutProviders: readonly (typeof PaymentProviderValue)[] | undefined;
 }): PlanChangePath {
   const { provider, status, billingInterval, checkoutProviders } = params;
+  if (status === SubscriptionStatus.PAST_DUE) {
+    return "pastDue";
+  }
   if (
     status !== SubscriptionStatus.ACTIVE &&
     status !== SubscriptionStatus.TRIALING

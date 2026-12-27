@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Nichts umzuziehen",
       description:
-        "Der Abo-Umzug ist gerade nicht offen, oder dieses Abo kann nicht umziehen. Dein Abo läuft weiter.",
+        "Der Abo-Umzug ist gerade nicht offen, oder dieses Abo kann nicht umziehen. Ist dein Abo schon beendet, hol es dir auf der Abo-Seite zurück.",
     },
     unsupportedPlan: {
       title: "Abo nicht unterstützt",

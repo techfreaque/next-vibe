@@ -492,6 +492,8 @@ export const translations: typeof enTranslations = {
   // Error types
   errors: {
     tierChange: {
+      pastDue:
+        "Deine letzte Verlängerung ist noch offen. Verlängere zuerst dein Abo, dann kannst du wechseln.",
       notActive: "Dein Abo ist nicht aktiv. Starte stattdessen ein neues Abo.",
       oneTime:
         "Du hast einmalig bezahlt. Wechseln kannst du, sobald die Laufzeit endet.",

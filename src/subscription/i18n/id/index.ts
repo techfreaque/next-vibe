@@ -488,6 +488,8 @@ export const translations: typeof enTranslations = {
   // Error types
   errors: {
     tierChange: {
+      pastDue:
+        "Perpanjangan terakhir Anda belum dibayar. Perpanjang paket dulu, lalu ganti.",
       notActive: "Paket Anda tidak aktif. Mulai paket baru.",
       oneTime:
         "Paket ini dibayar sekali. Pilih paket baru setelah paket ini berakhir.",

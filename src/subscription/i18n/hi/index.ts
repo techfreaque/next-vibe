@@ -463,6 +463,7 @@ export const translations: typeof enTranslations = {
 
   errors: {
     tierChange: {
+      pastDue: "आपका पिछला रिन्यूअल अभी बाकी है। पहले अपना प्लान रिन्यू करें, फिर बदलें।",
       notActive: "आपका प्लान एक्टिव नहीं है। इसके बजाय नया प्लान शुरू करें।",
       oneTime: "इस प्लान का पेमेंट एक बार हुआ है। इसके ख़त्म होने पर नया प्लान चुनें।",
       cryptoNotSupported:

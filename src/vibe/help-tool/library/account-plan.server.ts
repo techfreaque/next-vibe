@@ -12,6 +12,7 @@ import {
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 import { oneTimePlanEnded } from "@/subscription/one-time-plan";
+import { pastDuePlanEnded } from "@/subscription/past-due-ended";
 
 import type { HelpGetResponseOutput } from "../definition";
 
@@ -27,6 +28,7 @@ export async function readAccountPlan(
         provider: subscriptions.provider,
         interval: subscriptions.interval,
         currentPeriodEnd: subscriptions.currentPeriodEnd,
+        gracePeriodEndsAt: subscriptions.gracePeriodEndsAt,
         cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
       })
       .from(subscriptions)
@@ -37,9 +39,9 @@ export async function readAccountPlan(
       return {};
     }
     const tier = getTierProductForPlan(row.planId);
-    // Expired one-off plans have no renewal. Project the ended state without
+    // Expired one-off plans and unpaid renewals are over. Project the ended state without
     // running the billing repository's write-on-read expiry path.
-    const expired = oneTimePlanEnded(row);
+    const expired = oneTimePlanEnded(row) || pastDuePlanEnded(row);
     return {
       plan: tier ? getPlanForTierProduct(tier) : SubscriptionPlan.SUBSCRIPTION,
       status: expired ? SubscriptionStatus.CANCELED : row.status,

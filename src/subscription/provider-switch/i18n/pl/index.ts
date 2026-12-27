@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Nie ma czego przenieść",
       description:
-        "Przenoszenie planów jest teraz zamknięte albo tego planu nie da się przenieść. Twój plan działa dalej.",
+        "Przenoszenie planów jest teraz zamknięte albo tego planu nie da się przenieść. Jeśli plan już się skończył, wykup go ponownie na stronie z planami.",
     },
     unsupportedPlan: {
       title: "Plan nieobsługiwany",

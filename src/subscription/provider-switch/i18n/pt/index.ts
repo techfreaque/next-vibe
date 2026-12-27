@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     conflict: {
       title: "Nenhuma assinatura para transferir",
       description:
-        "A transferência está indisponível agora ou este plano não pode ser transferido. Sua assinatura continua ativa.",
+        "A transferência está indisponível agora ou este plano não pode ser transferido. Se o seu plano já terminou, assine de novo na página de planos.",
     },
     unsupportedPlan: {
       title: "Plano incompatível",

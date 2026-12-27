@@ -22,6 +22,13 @@ import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { settleNowPaymentsPartialCredit } from "@/payment/providers/nowpayments/partial-credit";
 import { recordNowPaymentsPayment } from "@/payment/providers/nowpayments/payment-record";
 import { PaymentClawbackRepository } from "@/payment/refund/clawback";
+import { subscriptions } from "@/subscription/db";
+import {
+  BillingInterval,
+  SubscriptionPlan,
+  SubscriptionStatus,
+} from "@/subscription/enum";
+import { SubscriptionRepository } from "@/subscription/repository";
 
 import type { CreditGrantActor } from "./admin-add/grant-actor";
 import type { CreditGrantAlertDeps } from "./admin-add/grant-audit";
@@ -151,6 +158,9 @@ describe("credits per payment", () => {
 
   afterAll(async () => {
     await db
+      .delete(subscriptions)
+      .where(eq(subscriptions.userId, buyer.user.id));
+    await db
       .delete(paymentTransactions)
       .where(eq(paymentTransactions.userId, buyer.user.id));
     await deleteTestUser(buyer.user.id);
@@ -264,6 +274,57 @@ describe("credits per payment", () => {
       t,
     );
     expect(await booked()).toBe(before);
+  });
+
+  it("a hand-booked plan underpayment starts the plan without new credits", async () => {
+    const invoiceId = `${stamp}87`;
+    const paymentId = `${stamp}88`;
+    const metadata = {
+      type: "subscription",
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      billingInterval: BillingInterval.MONTHLY,
+    };
+    const row = await payment(PaymentProvider.NOWPAYMENTS, {
+      providerSessionId: invoiceId,
+      providerPaymentIntentId: paymentId,
+      currency: "USD",
+      metadata,
+    });
+    expect((await manual(row.id)).success).toBe(true);
+    const before = await booked();
+
+    // The provider reports it finished: webhook, a repeated webhook, redirect.
+    const checkout = {
+      id: invoiceId,
+      amount_total: 800,
+      currency: "usd",
+      metadata: {
+        ...metadata,
+        userId: buyer.user.id,
+        provider: PaymentProvider.NOWPAYMENTS,
+      },
+    };
+    for (let call = 0; call < 3; call++) {
+      const period = await SubscriptionRepository.handleSubscriptionCheckout(
+        checkout,
+        logger,
+        defaultLocale,
+        { paymentTransactionId: row.id },
+      );
+      expect(period).toBeDefined();
+    }
+    expect(await booked()).toBe(before);
+    const [plan] = await db
+      .select({
+        status: subscriptions.status,
+        providerSubscriptionId: subscriptions.providerSubscriptionId,
+      })
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, buyer.user.id));
+    expect(plan).toEqual({
+      status: SubscriptionStatus.ACTIVE,
+      providerSubscriptionId: invoiceId,
+    });
   });
 
   it("two payments of the same buyer are both credited", async () => {
