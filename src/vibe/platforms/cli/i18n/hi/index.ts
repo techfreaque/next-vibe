@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
   auth: {
     errors: {
       userNotFound:
-        "ईमेल {{email}} वाला CLI यूज़र डेटाबेस में नहीं मिला। पहले 'vibe seed' चलाएँ।",
+        "CLI उपयोगकर्ता {{email}} नहीं मिला। डेटाबेस तैयार करने के लिए कॉन्फ़िगर किया गया इंस्टेंस एक बार शुरू करें।",
       databaseError: "CLI यूज़र लाते समय डेटाबेस एरर: {{error}}",
       authNotAvailable: "ऑथेंटिकेशन उपलब्ध नहीं है",
     },

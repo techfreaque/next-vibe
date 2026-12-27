@@ -224,7 +224,7 @@ export const translations = {
   auth: {
     errors: {
       userNotFound:
-        "CLI user with email {{email}} not found in database. Please run 'vibe seed' first.",
+        "CLI user {{email}} was not found. Start the configured instance once to initialize its database.",
       databaseError: "Database error while fetching CLI user: {{error}}",
       authNotAvailable: "Authentication is not available",
     },

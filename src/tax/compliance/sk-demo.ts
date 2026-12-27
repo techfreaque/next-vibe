@@ -11,8 +11,6 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
-import { UserRole } from "next-vibe/identity/roles/enum";
-import { userAddresses, userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { accountNodes } from "@/chart-of-accounts/db";
@@ -23,6 +21,7 @@ import {
   findDemoAdmin,
 } from "@/companies/demo-company.repository";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
+import { contactPartners } from "@/contacts/db";
 import { paymentInvoices } from "@/payment/db";
 import { InvoiceSendRepository } from "@/payment/invoice/[invoiceId]/send/repository";
 import { InvoiceCreateRepository } from "@/payment/invoice/create/repository";
@@ -127,46 +126,24 @@ export async function seedSlovakDemoCompany(
     })
     .onConflictDoNothing();
 
-  const customerIds: Record<(typeof SK_CUSTOMERS)[number]["key"], string> = {
-    tatra: demoRecordId(companyId, "customer:tatra"),
-    vltava: demoRecordId(companyId, "customer:vltava"),
+  const partnerIds: Record<(typeof SK_CUSTOMERS)[number]["key"], string> = {
+    tatra: demoRecordId(companyId, "contact:tatra"),
+    vltava: demoRecordId(companyId, "contact:vltava"),
   };
   for (const customer of SK_CUSTOMERS) {
-    const id = customerIds[customer.key];
     await db
-      .insert(users)
+      .insert(contactPartners)
       .values({
-        id,
-        email: `${customer.key}+${companyId}@demo-company.example`,
-        privateName: customer.name,
-        publicName: customer.name,
-        password: "!",
-        locale,
-        isActive: false,
-      })
-      .onConflictDoNothing();
-    await db
-      .insert(userRoles)
-      .values({
-        id: demoRecordId(id, "role"),
-        userId: id,
-        role: UserRole.CUSTOMER,
-      })
-      .onConflictDoNothing();
-    await db
-      .insert(userAddresses)
-      .values({
-        id: demoRecordId(id, "billing"),
-        userId: id,
-        label: "Fakturačná adresa",
-        company: customer.name,
+        id: partnerIds[customer.key],
+        companyId,
+        name: customer.name,
         addressLine1: customer.addressLine1,
         city: customer.city,
         postalCode: customer.postalCode,
         country: customer.country,
         taxId: customer.taxId,
         vatNumber: customer.vatNumber,
-        isDefaultBilling: true,
+        isCustomer: true,
       })
       .onConflictDoNothing();
   }
@@ -191,7 +168,7 @@ export async function seedSlovakDemoCompany(
   );
   const samples = [
     {
-      customerId: customerIds.tatra,
+      partnerId: partnerIds.tatra,
       vatTreatment: VatTreatment.DOMESTIC,
       lineItems: [
         {
@@ -209,7 +186,7 @@ export async function seedSlovakDemoCompany(
       ],
     },
     {
-      customerId: customerIds.vltava,
+      partnerId: partnerIds.vltava,
       vatTreatment: VatTreatment.EU_SERVICES_REVERSE_CHARGE,
       lineItems: [
         {

@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
   auth: {
     errors: {
       userNotFound:
-        "utente CLI con e-mail {{email}} non trovato nel database. Per favore, prima di eseguire 'vibe seed'.",
+        "Utente CLI {{email}} non trovato. Avvia l’istanza configurata per inizializzare il database.",
       databaseError:
         "Errore del database durante l'acquisizione dell'utente CLI: {{error}}",
       authNotAvailable: "L'autenticazione non è disponibile",

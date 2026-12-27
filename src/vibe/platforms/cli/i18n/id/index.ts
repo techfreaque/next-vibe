@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
   auth: {
     errors: {
       userNotFound:
-        "Pengguna CLI dengan email {{email}} tidak ditemukan di basis data. Jalankan 'vibe seed' terlebih dahulu.",
+        "Pengguna CLI {{email}} tidak ditemukan. Jalankan instans yang sudah dikonfigurasi untuk menyiapkan basis datanya.",
       databaseError:
         "Terjadi kesalahan basis data saat mengambil pengguna CLI: {{error}}",
       authNotAvailable: "Autentikasi tidak tersedia",

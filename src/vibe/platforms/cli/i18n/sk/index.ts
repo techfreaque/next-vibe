@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
   auth: {
     errors: {
       userNotFound:
-        "Používateľ CLI s e-mailovou adresou {{email}} sa v databáze nenašiel. Najprv spustite vibe seed.",
+        "Používateľ CLI {{email}} sa nenašiel. Spustite nastavenú inštanciu, aby sa vytvorila jej databáza.",
       databaseError: "Chyba databázy pri načítavaní používateľa CLI: {{error}}",
       authNotAvailable: "Overenie nie je k dispozícii",
     },

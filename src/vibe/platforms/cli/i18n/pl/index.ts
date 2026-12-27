@@ -226,7 +226,7 @@ export const translations: typeof enTranslations = {
   auth: {
     errors: {
       userNotFound:
-        "Użytkownik CLI z adresem e-mail {{email}} nie został znaleziony w bazie danych. Proszę najpierw uruchomić 'vibe seed'.",
+        "Nie znaleziono użytkownika CLI {{email}}. Uruchom skonfigurowaną instancję, aby zainicjować jej bazę danych.",
       databaseError:
         "Błąd bazy danych podczas pobierania użytkownika CLI: {{error}}",
       authNotAvailable: "Uwierzytelnianie nie jest dostępne",
