@@ -223,6 +223,31 @@ describe("guest lead database deadline (local Postgres)", () => {
     }
   });
 
+  it("uses the restored budget for statements after a freeze during reuse lookup", async () => {
+    const pool = new Pool({ connectionString, max: 1 });
+    try {
+      await pool.query("SELECT 1");
+      const deadline = performance.now() + 400;
+      const statementMs = await withLeadDatabaseDeadline(
+        pool,
+        deadline,
+        async (db) =>
+          (
+            await db.execute<{ statementMs: number }>(sql`
+              SELECT EXTRACT(EPOCH FROM current_setting('statement_timeout')::interval)::float8 * 1000 AS "statementMs"
+            `)
+          ).rows[0]?.statementMs ?? 0,
+        async () => {
+          Bun.sleepSync(Math.max(0, deadline - performance.now()) + 300);
+          return undefined;
+        },
+      );
+      expect(statementMs).toBeGreaterThan(50);
+    } finally {
+      await pool.end();
+    }
+  });
+
   it("gives a freeze of this process back once and commits the insert", async () => {
     const pool = new Pool({ connectionString, max: 1 });
     const id = 900_000 + Math.floor(Math.random() * 90_000);

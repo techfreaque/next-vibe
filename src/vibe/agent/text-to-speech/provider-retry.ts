@@ -147,6 +147,11 @@ export async function describeTtsProviderRejection(
   providerErrorField: string | null;
   providerRequestId: string | null;
   providerEdgeRay: string | null;
+  providerErrorBodyKind:
+    | "empty"
+    | "structured-error"
+    | "unrecognized"
+    | "over-diagnostic-limit";
 }> {
   const parsed =
     rawBody.length > 0 && rawBody.length <= MAX_DIAGNOSTIC_BODY_CHARS
@@ -159,6 +164,16 @@ export async function describeTtsProviderRejection(
     providerErrorField: diagnosticToken(error?.param),
     providerRequestId: diagnosticToken(extractHeaderRequestId(headers)),
     providerEdgeRay: diagnosticToken(headers.get("cf-ray")),
+    // Missing code/type/field alone cannot tell an empty gateway reply from
+    // an unrecognized envelope. Keep that distinction without logging text.
+    providerErrorBodyKind:
+      rawBody.length > MAX_DIAGNOSTIC_BODY_CHARS
+        ? "over-diagnostic-limit"
+        : !rawBody.trim()
+          ? "empty"
+          : error
+            ? "structured-error"
+            : "unrecognized",
   };
 }
 

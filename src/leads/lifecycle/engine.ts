@@ -14,6 +14,7 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import {
   and,
@@ -88,6 +89,7 @@ const HOUR_MS = 3_600_000;
 const SETTINGS_KEY = "global";
 const MAX_FAILS = 3;
 const DAY_MS = 24 * HOUR_MS;
+const CONTACT_PLANNING_BATCH_SIZE = 500;
 // Admit a daily cohort, including accounts created since the previous pulse.
 // This keeps activation from queuing day-one messages for older accounts.
 const SIGNUP_ENROLL_WINDOW_MS = 2 * DAY_MS;
@@ -266,7 +268,14 @@ async function buildContactPlan(
     opts.now.getTime() - opts.settings.autoEnrollWindowDays * 24 * HOUR_MS,
   );
 
+  let classified = 0;
   for (const snapshot of snapshots.values()) {
+    // Both scheduled runs and operator reports can classify a whole cohort.
+    // Give the server a turn between batches, even when every contact is held.
+    if (classified > 0 && classified % CONTACT_PLANNING_BATCH_SIZE === 0) {
+      await yieldToEventLoop();
+    }
+    classified += 1;
     if (blocked.has(snapshot.email)) {
       held.suppressed += 1;
       continue;

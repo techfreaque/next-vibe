@@ -91,6 +91,24 @@ describe("TTS provider rejection diagnostics", () => {
       providerErrorField: null,
       providerRequestId: "tts_fixture_1",
       providerEdgeRay: "fixture-FRA",
+      providerErrorBodyKind: "structured-error",
+    });
+  });
+
+  it("distinguishes an empty gateway rejection from an unrecognized response", async () => {
+    const headers = new Headers();
+    const empty = await describeTtsProviderRejection(headers, "");
+    const unrecognized = await describeTtsProviderRejection(
+      headers,
+      '{"reason":"request refused"}',
+    );
+    expect(empty).toMatchObject({
+      providerErrorCode: null,
+      providerErrorBodyKind: "empty",
+    });
+    expect(unrecognized).toMatchObject({
+      providerErrorCode: null,
+      providerErrorBodyKind: "unrecognized",
     });
   });
 

@@ -311,6 +311,38 @@ afterAll(async () => {
 });
 
 describe("lifecycle engine", () => {
+  it("counts held contacts and plans eligible contacts across classification batches", async () => {
+    const pending = Array.from({ length: 501 }, (_, index) =>
+      addr(`pending-batch-${index}`),
+    );
+    const eligible = addr("confirmed-batch");
+    const onlyEmails = [...pending, eligible];
+    try {
+      await db.insert(newsletterSubscriptions).values(
+        pending.map((email) => ({
+          email,
+          status: NewsletterSubscriptionStatus.PENDING,
+          marketingConsent: true,
+        })),
+      );
+      await makeNewsletter(eligible, NewsletterSubscriptionStatus.SUBSCRIBED, true);
+      const result = await planContacts({
+        mode: "backfill",
+        now: NOW,
+        settings: live,
+        onlyEmails,
+      });
+      expect(result.held.pendingNewsletter).toBe(pending.length);
+      expect(result.toEnroll.map(({ snapshot }) => snapshot.email)).toEqual([
+        eligible,
+      ]);
+    } finally {
+      await db
+        .delete(newsletterSubscriptions)
+        .where(inArray(newsletterSubscriptions.email, onlyEmails));
+    }
+  });
+
   it("backfill dry-run reports segment counts and enrolls nothing", async () => {
     const result = await runBackfill({
       dryRun: true,

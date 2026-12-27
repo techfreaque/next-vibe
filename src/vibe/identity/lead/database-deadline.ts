@@ -363,7 +363,7 @@ async function withBoundedCheckout<T>(
   work: (
     client: PoolClient,
     setPhase: (phase: LeadDatabasePhase) => void,
-    deadline: number,
+    deadline: () => number,
     isExpired: () => boolean,
     deadlineFailure: () => GuestLeadDatabaseDeadlineError,
   ) => Promise<T>,
@@ -593,7 +593,7 @@ async function withBoundedCheckout<T>(
       const result = await work(
         client,
         setPhase,
-        deadline,
+        () => deadline,
         isExpired,
         deadlineFailure,
       );
@@ -671,7 +671,12 @@ export function withLeadDatabaseDeadline<T>(
       // Anonymous guest-lead rows do not require synchronous disk fsync on
       // commit; SET LOCAL avoids 503s when host CPU steal stalls WAL fsync
       // while keeping the row immediately visible to all subsequent queries.
-      const remainingMs = Math.max(1, Math.floor(deadline - performance.now()));
+      // Reuse lookup may have restored time after a freeze. Use the same
+      // live deadline for the database settings and the request timer.
+      const remainingMs = Math.max(
+        1,
+        Math.floor(deadline() - performance.now()),
+      );
       const statementMs = Math.max(1, remainingMs - 50);
       const lockMs = Math.max(1, statementMs - 50);
       setPhase("begin");
