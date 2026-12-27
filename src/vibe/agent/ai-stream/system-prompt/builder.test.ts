@@ -174,7 +174,13 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toMatch(
       /A model that can edit: [^(]+ \(`[\w.-]+`, about [\d.]+ credits per edit, prompt of at most \d+ characters\)/,
     );
-    expect(systemPrompt).toContain("before calling the tool");
+    // Whether to ask in words, to call and let the approval card ask, or to
+    // stop depends on the turn (media-models-note.ts), so the prompt points
+    // there, and asks first where a turn has no such note.
+    expect(systemPrompt).toContain(
+      "Before any edit follow the note on the media models set now",
+    );
+    expect(systemPrompt).toContain("Without such a note, ask first.");
     expect(systemPrompt).not.toContain("97 credits per image");
     expect(systemPrompt).toContain("look up its own price");
     expect(systemPrompt.indexOf("takes no reference image")).toBeLessThan(
