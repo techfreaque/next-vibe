@@ -239,6 +239,40 @@ it("reads an own Cortex download link in-process for its owner and never calls t
   }
 });
 
+it("keeps unrecognized own-instance routes out of the external fetch lane", async () => {
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const service = spyOn(
+    FetchUrlContentRepository.getFetchUrlService(),
+    "fetchUrl",
+  );
+  try {
+    const url = new URL("/en-US/unrecognized/private?view=detail", coreEnv.NEXT_PUBLIC_APP_URL);
+    const result = await FetchUrlContentRepository.fetchUrl(
+      url.href,
+      undefined,
+      createEndpointLogger(false, defaultLocale),
+      t,
+      rootlessToolExecutionContext(),
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+      message: t("get.errors.ownInstanceUrl"),
+    });
+    expect(result.success ? null : httpFailureSource(result)).toMatchObject({
+      denialCode: "fetch-target-own-instance-url",
+      evidence: {
+        pathCategory: "other",
+        pathDepth: 3,
+        hasQuery: true,
+      },
+    });
+    expect(service).not.toHaveBeenCalled();
+  } finally {
+    service.mockRestore();
+  }
+});
+
 it("keeps a query miss within the response budget", () => {
   const page = "paragraph from the saved page\n\n".repeat(165_000);
   const result = selectFetchUrlContent(page, "absent phrase");

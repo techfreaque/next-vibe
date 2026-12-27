@@ -1210,8 +1210,19 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
   it("ends the turn on uncertain billing when the model has no other route", async () => {
     const error = mock<typeof logger.error>(() => undefined);
     const resend = mock(async () => sse([text("Unexpected retry.")]));
-    const body = await withBufferedToolCalls(sse([uncertainBilling]), {
+    const reasoningChars = 261_658;
+    const reasoningFrames = Array.from({ length: 1_775 }, (_, index) =>
+      data({
+        choices: [{
+          index: 0,
+          delta: { reasoning: "r".repeat(index < 733 ? 148 : 147) },
+          finish_reason: null,
+        }],
+      }),
+    );
+    const body = await withBufferedToolCalls(sse([...reasoningFrames, uncertainBilling]), {
       provider: "NanoGPT",
+      providerModel: "dealignai/qwen4-35b-a3b-abliterated",
       logger: { ...logger, error },
       retry: { resend, replaceVisible: true },
     }).text();
@@ -1220,7 +1231,15 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(resend).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalledWith(
       "[NanoGPT] Upstream ended the stream with an error finish",
-      expect.objectContaining({ upstreamReason: "errors.providerBillingUncertain", recovered: false }),
+      expect.objectContaining({
+        upstreamReason: "errors.providerBillingUncertain",
+        recovered: false,
+        streamFailureEvidence: expect.objectContaining({
+          parsedEvents: 1_776,
+          answerChars: 0,
+          reasoningChars,
+        }),
+      }),
     );
   });
 

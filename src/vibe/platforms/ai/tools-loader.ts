@@ -2486,6 +2486,11 @@ function buildToolCatalog(
         selectedVideoModel && videoGenModelRequiresImage(selectedVideoModel.id)
           ? selectedVideoModel
           : undefined;
+      if (!startFrameVideoModel) {
+        lines.push(
+          `For a text-to-video request with no model chosen, omit ${fieldPrefix}model and ${fieldPrefix}frameReferences. If the user chose an image-only model and supplied no starting image, ask for a starting image or approval to use a text-to-video model before calling.`,
+        );
+      }
       lines.push(
         startFrameVideoModel
           ? `The selected video model (${startFrameVideoModel.name}) requires a first-frame image. Send ${fieldPrefix}prompt and ${fieldPrefix}frameReferences with the image URL and role "first". If the user gave only text, ask for a starting image or approval to use a model that supports text-to-video before calling.`

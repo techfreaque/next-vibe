@@ -81,6 +81,38 @@ const outcomes: [Outcome, string, string, true | undefined][] = [
       error: "Scraper failed",
       failureStage: "proxy-status",
       upstreamStatus: 500,
+      proxyErrorCode: "CODE-0004",
+      scraperAttempts: [
+        { ...deadline, elapsedMs: 50_001 },
+        ...[6_841, 6_694].map(
+          (elapsedMs): ScrapeAttempt => ({
+            ...browser,
+            mode: "request",
+            failureStage: "proxy-status",
+            upstreamStatus: 500,
+            solutionVerified: false,
+            elapsedMs,
+          }),
+        ),
+      ],
+      directLane: {
+        outcome: "http-status",
+        phase: "target-body",
+        status: 403,
+        deadlineMs: 100,
+        elapsedMs: 128,
+      },
+    },
+    "http-500-CODE-0004",
+    t("get.errors.target.accessDenied"),
+    true,
+  ],
+  [
+    {
+      ok: false,
+      error: "Scraper failed",
+      failureStage: "proxy-status",
+      upstreamStatus: 500,
       proxyErrorCode: "CODE-0002",
       scraperAttempts: [
         { ...browser, failureStage: "proxy-status", upstreamStatus: 500 },

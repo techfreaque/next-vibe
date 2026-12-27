@@ -730,6 +730,115 @@ it("counts a slow provider first byte, and an own slow phase in the same turn st
   );
 });
 
+it.each([
+  {
+    model: ChatModelId.QWEN4_UNCENSORED_TEE,
+    provider: "nano-gpt",
+    headersMs: 82_412,
+    firstByteMs: 82_435,
+    providerMs: 82_780,
+    firstOutputMs: 82_482,
+    outputTokens: 205,
+    reasoningTokens: 125,
+    reasoningChars: 550,
+    longestOutputGapMs: 250,
+    hasText: false,
+    finishReason: "tool-calls",
+    slowPhase: "provider-first-byte",
+    upstreamMs: 82_435,
+  },
+  {
+    model: ChatModelId.GLM_5_3_UNCENSORED,
+    provider: "openuncensored",
+    headersMs: 15_117,
+    firstByteMs: 15_117,
+    providerMs: 33_779,
+    firstOutputMs: 20_452,
+    outputTokens: 478,
+    reasoningTokens: 60,
+    reasoningChars: 226,
+    longestOutputGapMs: 642,
+    hasText: true,
+    finishReason: "stop",
+    slowPhase: "provider-first-output",
+    upstreamMs: 20_452,
+  },
+] as const)("replays the serving route's latency on a completed $model turn", (receipt) => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt();
+    now = receipt.headersMs;
+    attempt?.headers(200);
+    now = receipt.firstByteMs;
+    attempt?.observeRead(64, now, "chunk");
+    now = receipt.providerMs;
+    attempt?.observeRead(0, now, "eof");
+    attempt?.end("eof");
+    timing.recordOutputChars("reasoning", receipt.reasoningChars);
+    timing.sdkStepEnded(0, now, now, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: {
+        finishReason: receipt.finishReason,
+        outputTokens: receipt.outputTokens,
+        reasoningTokens: receipt.reasoningTokens,
+        hasText: receipt.hasText,
+        firstOutputMs: receipt.firstOutputMs,
+        longestOutputGapMs: receipt.longestOutputGapMs,
+      },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    timing.log({ ...logger, warn }, receipt.model, receipt.provider, "run-fixture");
+    expect(warn).toHaveBeenCalledWith(
+      `[AI Stream] Slow upstream wait: ${receipt.provider}`,
+      expect.objectContaining({
+        slowPhase: receipt.slowPhase,
+        upstreamMs: receipt.upstreamMs,
+      }),
+    );
+    expect(warn).not.toHaveBeenCalledWith("[AI Stream] Slow turn phase", expect.anything());
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("keeps the upstream warning when a DeepSeek stream stops without output", () => {
+  let now = 0;
+  const clock = spyOn(performance, "now").mockImplementation(() => now);
+  try {
+    const timing = new TurnTiming(now);
+    timing.startStep(0);
+    const attempt = timing.startAttempt();
+    now = 13_171;
+    attempt?.headers(200);
+    attempt?.observeRead(64, now, "chunk");
+    now = 63_590;
+    attempt?.end("completed");
+    timing.sdkStepEnded(0, now, now, {}, {
+      toolCalls: [],
+      content: [],
+      providerCompletion: { finishReason: "error", hasText: false },
+    });
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const info = mock<typeof logger.info>(() => undefined);
+    timing.log(
+      { ...logger, warn, info },
+      ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+      "nano-gpt",
+      "run-fixture",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      "[AI Stream] Slow upstream wait: nano-gpt",
+      expect.objectContaining({ slowPhase: "provider-stream", upstreamMs: 63_590 }),
+    );
+  } finally {
+    clock.mockRestore();
+  }
+});
+
 it("counts a bridge phase spent in the bridge model's request", () => {
   // Prod 2026-12-11 07:23 (jU6Xpk): GLM 5.3 Flash described a video in 25.9 s.
   const run = (providerMs: number | undefined, otherCalls = 0): {

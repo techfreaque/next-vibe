@@ -1491,6 +1491,9 @@ describe("model tool arguments", () => {
     expect(guestTools.systemPrompt).toContain(
       "Always copy the full URL, chat attachment path, or Cortex path verbatim into input.frameReferences[].url: a bare file name alone is not a link.",
     );
+    expect(guestTools.systemPrompt).toContain(
+      "For a text-to-video request with no model chosen, omit input.model and input.frameReferences.",
+    );
     expect(privateTools.systemPrompt).toContain(
       "call thread-media-list and copy the returned url verbatim into input.frameReferences[].url.",
     );
@@ -1805,6 +1808,23 @@ describe("model tool arguments", () => {
         );
         expect(missingFrame.error.message).toContain(
           "If no starting image is available, ask for one or ask for approval to use a text-to-video model",
+        );
+      }
+      const explicitModelWithoutFrame = await wrappedSchema.validate?.({
+        ...request,
+        input: {
+          ...request.input,
+          model: VideoGenModelId.WAN_2_2_ENHANCED_UNCENSORED,
+          resolution: "720p",
+        },
+      });
+      expect(explicitModelWithoutFrame).toMatchObject({ success: false });
+      if (explicitModelWithoutFrame && !explicitModelWithoutFrame.success) {
+        expect(explicitModelWithoutFrame.error.message).toContain(
+          "Use the exact URL of a supplied image in frameReferences",
+        );
+        expect(explicitModelWithoutFrame.error.message).toContain(
+          "ask for one or ask for approval to use a text-to-video model",
         );
       }
       const pluralResolution = await wrappedSchema.validate?.({
