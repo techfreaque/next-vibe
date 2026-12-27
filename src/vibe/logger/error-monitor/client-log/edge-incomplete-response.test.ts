@@ -139,6 +139,51 @@ describe("image response receipt", () => {
     resourceTimingCandidateCount: 1,
   };
 
+  it("joins an attachment lookup refusal to the exact failed media response", async () => {
+    const store = memoryStore();
+    await recordRequestReceipt(
+      ID,
+      {
+        outcome: "attachment-lookup-refused",
+        attachmentLookupDenial: "attachment-thread-deleted",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: 42,
+        at: Date.now(),
+      },
+      store,
+      "attachment-lookup",
+    );
+    const tags: ("img" | "video")[] = ["img", "video"];
+    for (const tag of tags) {
+      const report = {
+        ...image,
+        tag,
+        resourceLoadContext: {
+          failedTransferAtRecheck: {
+            ...failedTransferAtRecheck,
+            resourceTimingInitiator: tag,
+            responseStatus: 404,
+          },
+        },
+      };
+      expect(await resourceResponseReceiptEvidence([report], tag, store))
+        .toMatchObject({
+          edgeRequestId: ID,
+          attachmentLookupDenial: "attachment-thread-deleted",
+        });
+      expect(await resourceResponseReceiptEvidence([{
+        ...report,
+        resourceLoadContext: {
+          failedTransferAtRecheck: {
+            ...report.resourceLoadContext.failedTransferAtRecheck,
+            responseStatus: 200,
+          },
+        },
+      }], tag, store)).not.toHaveProperty("attachmentLookupDenial");
+    }
+  });
+
   it("uses the failure-window timing when the edge ID arrived after the image error", async () => {
     const store = memoryStore();
     await recordRequestReceipt(ID, {

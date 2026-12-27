@@ -34,6 +34,8 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { readEdgeRequestId } from "next-vibe/realtime/core/proxy-timing";
+import { recordRequestReceipt } from "next-vibe/realtime/server/request-receipts";
 import { ZodError } from "zod";
 
 import { agentEnv } from "../../../../../env";
@@ -1555,6 +1557,31 @@ export class ChatFileRepository {
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
     if (request) {
+      const requestStartedAt = Date.now();
+      const recordMediaRefusal = (denialCode: string): void => {
+        const destination = request.headers.get("sec-fetch-dest");
+        if (destination !== "image" && destination !== "video") {
+          return;
+        }
+        const id = readEdgeRequestId(
+          request.headers.get("x-vibe-edge-request-id") ?? undefined,
+        );
+        if (id) {
+          void recordRequestReceipt(
+            id,
+            {
+              outcome: "attachment-lookup-refused",
+              attachmentLookupDenial: denialCode,
+              receivedBytes: null,
+              contentLength: null,
+              elapsedMs: Date.now() - requestStartedAt,
+              at: Date.now(),
+            },
+            undefined,
+            "attachment-lookup",
+          );
+        }
+      };
       const requestQuery = new URL(request.url).searchParams;
       let lookup:
         | { source: StoredFileSource }
@@ -1600,6 +1627,7 @@ export class ChatFileRepository {
         );
       }
       if (lookup.source === null) {
+        recordMediaRefusal(lookup.denialCode);
         if (isExpiredAttachmentLinkNavigation(lookup.denialCode, request)) {
           logger.info(OperationalOutcome.EXPIRED_ATTACHMENT_LINK_OPENED, {
             storage: agentEnv.CHAT_STORAGE_TYPE,
@@ -1705,6 +1733,7 @@ export class ChatFileRepository {
         const denialCode = pcmPreview
           ? "attachment-pcm-preview-failed"
           : "attachment-content-unavailable";
+        recordMediaRefusal(denialCode);
         logger.error(
           pcmPreview
             ? "PCM speech preview could not be served"

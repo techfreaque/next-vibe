@@ -87,7 +87,7 @@ export async function appResponseReceipt(
 
 function resourceTimingId(
   value: NonNullable<ClientLogRequestOutput["metadata"]>[number] | undefined,
-  tag: "img" | "script",
+  tag: "img" | "script" | "video",
   allowPreload = true,
 ): string | null {
   if (
@@ -128,9 +128,9 @@ function resourceContext(value: WidgetData): Record<string, WidgetData> | null {
 /** Match the failed element's response, including timing published after the event. */
 export async function resourceResponseReceiptEvidence(
   metadata: ClientLogRequestOutput["metadata"],
-  tag: "img" | "script",
+  tag: "img" | "script" | "video",
   store?: RequestReceiptStore,
-): Promise<LoggerMetadata> {
+): Promise<Record<string, LoggerMetadata> | null> {
   for (const entry of metadata ?? []) {
     if (
       entry === null ||
@@ -161,10 +161,19 @@ export async function resourceResponseReceiptEvidence(
         : (late ?? original);
     const retry = tag === "img" ? timingRecord(context?.["imageRetry"]) : null;
     const retryId = resourceTimingId(retry?.["transfer"], "img", false);
-    const [originalReceipt, retryReceipt] = await Promise.all([
+    const status =
+      late !== null
+        ? lateTransfer?.["responseStatus"]
+        : entry["responseStatus"];
+    const lookupId =
+      tag !== "script" && (status === 404 || status === 403) ? id : null;
+    const [originalReceipt, retryReceipt, lookupReceipt] = await Promise.all([
       id ? appResponseReceipt(id, store) : null,
       retryId && retryId !== original && retryId !== late
         ? appResponseReceipt(retryId, store)
+        : null,
+      lookupId
+        ? readRequestReceipt(lookupId, store, "attachment-lookup")
         : null,
     ]);
     if (!originalReceipt && !retryReceipt) {
@@ -172,6 +181,9 @@ export async function resourceResponseReceiptEvidence(
     }
     return {
       ...(originalReceipt && { edgeRequestId: id, ...originalReceipt }),
+      ...(lookupReceipt?.outcome === "attachment-lookup-refused" && {
+        attachmentLookupDenial: lookupReceipt.attachmentLookupDenial ?? null,
+      }),
       ...(retryReceipt && {
         retryResponseReceipt: { edgeRequestId: retryId, ...retryReceipt },
       }),

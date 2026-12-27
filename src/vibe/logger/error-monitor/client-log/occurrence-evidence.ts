@@ -16,6 +16,9 @@ const EVIDENCE_KEYS = [
   // The page
   "route",
   "documentNavigationType",
+  "documentNavigationOffsetMs",
+  "transportPagehideAfterFailureMs",
+  "transportPagehidePersisted",
   "visibility",
   "online",
   "pageBuildId",
@@ -43,6 +46,9 @@ const EVIDENCE_KEYS = [
   "lostReadSettledBy",
   "lifecycle",
   "serverReceipt",
+  "handlerReceiptStage",
+  "handlerReceiptStatus",
+  "handlerReceiptClientDisconnected",
   // A realtime outage
   "dropCause",
   "transportMode",
@@ -50,6 +56,10 @@ const EVIDENCE_KEYS = [
   "attempts",
   "connectedForMs",
   "lastFailedHandshakeCode",
+  "failedHandshakesDuringDrop",
+  "pendingHandshakeMs",
+  "pendingHandshakeReceiptOutcome",
+  "failedHandshakeReceiptOutcome",
   "lifecycleReason",
   // A stop whose end never reached the page
   "finishEvent",
@@ -77,6 +87,7 @@ const EVIDENCE_KEYS = [
   "deliveryType",
   "transferSize",
   "encodedBodySize",
+  "attachmentLookupDenial",
   // A page changed by a translator or an extension
   "operation",
   "resolution",

@@ -13,6 +13,7 @@ import {
   readStoppedRun,
   recordRequestReceipt,
   type RequestReceiptStore,
+  tracksBrowserHandlerReceipt,
 } from "../../../realtime/server/request-receipts";
 import type { LoggerMetadata } from "../../types";
 import type { ClientLogRequestOutput } from "./definition";
@@ -24,6 +25,7 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
   retry: string | null;
   edge: string | null;
   retryEdge: string | null;
+  tracksHandlerReceipt: boolean;
 } {
   for (const entry of metadata ?? []) {
     if (
@@ -37,12 +39,18 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
     const original = receiptId(entry["requestId"]);
     if (original !== null) {
       const retry = receiptId(entry["retryRequestId"]);
+      const endpoint = entry["endpoint"];
       return {
         original,
         prior: receiptId(entry["retryOfRequestId"]),
         retry: retry !== original ? retry : null,
         edge: receiptId(entry["edgeRequestId"]),
         retryEdge: receiptId(entry["retryEdgeRequestId"]),
+        tracksHandlerReceipt:
+          typeof endpoint === "string" &&
+          tracksBrowserHandlerReceipt(
+            endpoint.replace(/\/(GET|POST|PATCH)$/, ""),
+          ),
       };
     }
   }
@@ -52,6 +60,7 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
     retry: null,
     edge: null,
     retryEdge: null,
+    tracksHandlerReceipt: false,
   };
 }
 
@@ -93,14 +102,16 @@ async function attemptReceipt(
 async function httpAttemptReceipt(
   id: string,
   responseEdgeId: string | null,
+  tracksHandlerReceipt: boolean,
   store?: RequestReceiptStore,
 ): Promise<Record<string, LoggerMetadata>> {
-  const [request, upload, receivedResponse] = await Promise.all([
+  const [request, upload, receivedResponse, handler] = await Promise.all([
     attemptReceipt(id, store),
     attemptReceipt(id, store, "edge-upload"),
     responseEdgeId !== null && responseEdgeId !== id
       ? appResponseReceipt(responseEdgeId, store)
       : null,
+    tracksHandlerReceipt ? readRequestReceipt(id, store, "handler") : null,
   ]);
   // When the browser lost the response before headers, a server receipt can
   // still name the ingress ID under which the response copy was saved.
@@ -120,6 +131,12 @@ async function httpAttemptReceipt(
         : await appResponseReceipt(joinedEdgeId, store);
   return {
     ...(request["serverReceipt"] === "found" ? request : upload),
+    ...(handler?.outcome === "api-handler-returned" && {
+      handlerReceiptStage: handler.handlerStage ?? null,
+      handlerReceiptStatus: handler.responseStatus ?? null,
+      handlerReceiptClientDisconnected:
+        handler.handlerClientDisconnected ?? null,
+    }),
     ...(upload["serverReceipt"] === "found" && { edgeUploadReceipt: upload }),
     ...(ingressIdMismatch && { responseIngressIdMismatch: true }),
     // A failover can produce two response-copy receipts. The app binds its
@@ -143,15 +160,20 @@ export async function requestReceiptEvidence(
   metadata: ClientLogRequestOutput["metadata"],
   store?: RequestReceiptStore,
 ): Promise<Record<string, LoggerMetadata> | null> {
-  const { original, prior, retry, edge, retryEdge } = requestAttempts(metadata);
+  const { original, prior, retry, edge, retryEdge, tracksHandlerReceipt } =
+    requestAttempts(metadata);
   if (original === null) {
     return null;
   }
   const parent = prior !== original && prior !== retry ? prior : null;
   const [originalReceipt, priorReceipt, retryReceipt] = await Promise.all([
-    httpAttemptReceipt(original, edge, store),
-    parent ? httpAttemptReceipt(parent, null, store) : null,
-    retry ? httpAttemptReceipt(retry, retryEdge, store) : null,
+    httpAttemptReceipt(original, edge, tracksHandlerReceipt, store),
+    parent
+      ? httpAttemptReceipt(parent, null, tracksHandlerReceipt, store)
+      : null,
+    retry
+      ? httpAttemptReceipt(retry, retryEdge, tracksHandlerReceipt, store)
+      : null,
   ]);
   return {
     ...originalReceipt,
@@ -239,13 +261,32 @@ export async function websocketReceiptEvidence(
       ),
     ];
     if (ids.length > 0) {
+      const receipts = await Promise.all(
+        ids.map(async (id): Promise<Record<string, LoggerMetadata>> => ({
+          ...(await attemptReceipt(id, store, "websocket")),
+          serverReceiptRequestId: id,
+        })),
+      );
+      const pendingReceipt = receipts.find(
+        (receipt) => receipt["serverReceiptRequestId"] === pending,
+      );
+      const failedId =
+        lastFailed ?? (entry["upgradeRequestId"] ? entry["requestId"] : null);
+      const failedReceipt = receipts.find(
+        (receipt) => receipt["serverReceiptRequestId"] === failedId,
+      );
       return {
-        websocketServerReceipts: await Promise.all(
-          ids.map(async (id) => ({
-            ...(await attemptReceipt(id, store, "websocket")),
-            serverReceiptRequestId: id,
-          })),
-        ),
+        websocketServerReceipts: receipts,
+        ...(pendingReceipt && {
+          pendingHandshakeReceiptOutcome:
+            pendingReceipt["serverReceiptOutcome"] ??
+            pendingReceipt["serverReceipt"],
+        }),
+        ...(failedReceipt && {
+          failedHandshakeReceiptOutcome:
+            failedReceipt["serverReceiptOutcome"] ??
+            failedReceipt["serverReceipt"],
+        }),
       };
     }
   }

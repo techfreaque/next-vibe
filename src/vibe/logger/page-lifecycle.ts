@@ -136,6 +136,9 @@ export interface PageLifecycleEnv {
     event: "visibilitychange" | "freeze" | "resume",
     handler: () => void,
   ) => void;
+  observeDocumentNavigation?: (
+    handler: (isActive: () => boolean) => void,
+  ) => void;
   setInterval: (handler: () => void, ms: number) => void;
 }
 
@@ -171,6 +174,7 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
   const listeners = new Map<PageLifecycleEventKind, Set<Listener>>();
   let lastPagehideEvent: { at: number; persisted: boolean } | null = null;
   let lastRestoreAt: number | null = null;
+  let documentNavigation: { at: number; isActive: () => boolean } | null = null;
   let visible = env.isVisible();
   let online = env.isOnline();
   const initialVisible = visible;
@@ -376,7 +380,18 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
     span: LifecycleWindow,
   ): Record<string, LoggerMetadata> => {
     const cause = lifecycleCause(span);
+    const navigation =
+      documentNavigation?.isActive() === true ? documentNavigation : null;
     return {
+      // Positive means the browser started navigating after the failure.
+      ...(navigation && {
+        documentNavigationOffsetMs: navigation.at - span.failedAt,
+      }),
+      ...(lastPagehideEvent &&
+        lastPagehideEvent.at >= span.failedAt && {
+          transportPagehideAfterFailureMs: lastPagehideEvent.at - span.failedAt,
+          transportPagehidePersisted: lastPagehideEvent.persisted,
+        }),
       lifecycle: {
         reason: cause?.reason ?? null,
         ...cause?.evidence,
@@ -396,6 +411,7 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
   });
   env.addWindowListener("pageshow", (persisted) => {
     checkDeviceSleep();
+    documentNavigation = null;
     record({ kind: "pageshow", at: env.now(), persisted });
   });
   env.addWindowListener("online", () => {
@@ -423,6 +439,9 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
   env.addDocumentListener("resume", () => {
     checkDeviceSleep();
     record({ kind: "resume", at: env.now() });
+  });
+  env.observeDocumentNavigation?.((isActive) => {
+    documentNavigation = { at: env.now(), isActive };
   });
   checkDeviceSleep();
   env.setInterval(checkDeviceSleep, LIFECYCLE_TICK_MS);
@@ -497,6 +516,19 @@ function browserEnv(): PageLifecycleEnv {
       if (getPageScope()?.document) {
         addDocumentListener(event, () => handler());
       }
+    },
+    observeDocumentNavigation: (handler) => {
+      getPageScope()?.window.navigation?.addEventListener(
+        "navigate",
+        (event) => {
+          if (
+            !event.destination.sameDocument &&
+            event.downloadRequest === null
+          ) {
+            handler(() => !event.defaultPrevented && !event.signal.aborted);
+          }
+        },
+      );
     },
     setInterval: (handler, ms) => {
       setInterval(handler, ms);

@@ -7,8 +7,8 @@
  * report, so every transport row says whether the request reached this node
  * and how far it got.
  *
- * Receipts are written for interrupted uploads and responses. A missing
- * receipt means only that the store has no evidence for that request.
+ * Receipts also retain chat attachment lookup refusals for embedded media.
+ * A missing receipt means only that the store has no evidence for that request.
  *
  * Shared across HA nodes through Redis when the realtime layer runs on it,
  * with a bounded process-local copy as the fallback. Never throws.
@@ -43,7 +43,11 @@ export type RequestReceiptOutcome =
   /** The browser left while the response body was still being written. */
   | "client-left-during-response"
   /** The proxy failed to read the renderer's response body. */
-  | "upstream-response-interrupted";
+  | "upstream-response-interrupted"
+  /** The chat file handler could not retrieve the requested attachment. */
+  | "attachment-lookup-refused"
+  /** The API handler returned, independently of whether the browser got it. */
+  | "api-handler-returned";
 
 export interface RequestReceipt {
   outcome: RequestReceiptOutcome;
@@ -69,6 +73,9 @@ export interface RequestReceipt {
   ttfbMs?: number | null;
   /** WebSocket ingress ID, when the forwarded handshake carried one. */
   ingressRequestId?: string;
+  attachmentLookupDenial?: string;
+  handlerStage?: "csrf" | "body-limit" | "request-body" | "endpoint";
+  handlerClientDisconnected?: boolean;
   /** Progress of a buffered upload that failed before renderer dispatch. */
   upload?: {
     failure: "stream-error" | "length-mismatch";
@@ -105,6 +112,8 @@ const receiptSchema = z.object({
     "edge-upload-cut",
     "client-left-during-response",
     "upstream-response-interrupted",
+    "attachment-lookup-refused",
+    "api-handler-returned",
   ]),
   receivedBytes: z.number().nullish(),
   contentLength: z.number().nullish(),
@@ -115,6 +124,15 @@ const receiptSchema = z.object({
   responseBytes: z.number().nullish(),
   ttfbMs: z.number().nullish(),
   ingressRequestId: z.string().regex(REQUEST_ID_PATTERN).optional(),
+  attachmentLookupDenial: z
+    .string()
+    .regex(/^attachment-[a-z-]+$/)
+    .max(96)
+    .optional(),
+  handlerStage: z
+    .enum(["csrf", "body-limit", "request-body", "endpoint"])
+    .optional(),
+  handlerClientDisconnected: z.boolean().optional(),
   upload: z
     .object({
       failure: z.enum(["stream-error", "length-mismatch"]),
@@ -133,7 +151,22 @@ export interface RequestReceiptStore {
   get(key: string): Promise<string | null>;
 }
 
-type RequestReceiptScope = "http" | "websocket" | "edge-upload";
+type RequestReceiptScope =
+  | "http"
+  | "websocket"
+  | "edge-upload"
+  | "attachment-lookup"
+  | "handler";
+
+/** Endpoints where a browser fetch failure must distinguish a lost response from an uncompleted handler. */
+export function tracksBrowserHandlerReceipt(endpoint: string): boolean {
+  return (
+    endpoint === "analytics/web-vitals" ||
+    endpoint === "vibe/agent/ai-stream/stream" ||
+    endpoint === "vibe/agent/ai-stream/resume" ||
+    endpoint === "vibe/agent/chat/threads/[threadId]/messages"
+  );
+}
 
 function receiptKey(requestId: string, scope: RequestReceiptScope): string {
   if (scope === "http") {
@@ -272,6 +305,13 @@ export async function readRequestReceipt(
       ...(parsed.ingressRequestId
         ? { ingressRequestId: parsed.ingressRequestId }
         : {}),
+      ...(parsed.attachmentLookupDenial && {
+        attachmentLookupDenial: parsed.attachmentLookupDenial,
+      }),
+      ...(parsed.handlerStage && { handlerStage: parsed.handlerStage }),
+      ...(parsed.handlerClientDisconnected !== undefined && {
+        handlerClientDisconnected: parsed.handlerClientDisconnected,
+      }),
       ...(parsed.upload ? { upload: parsed.upload } : {}),
     };
   } catch {

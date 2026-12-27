@@ -54,6 +54,10 @@ import {
   trackStreamingResponse,
 } from "../../platforms/web/in-flight-requests";
 import { readEdgeRequestId } from "../../realtime/core/proxy-timing";
+import {
+  recordRequestReceipt,
+  tracksBrowserHandlerReceipt,
+} from "../../realtime/server/request-receipts";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
 import {
@@ -178,6 +182,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
   const { endpoint } = options;
   const endpointPath = endpoint.path.join("/");
   const isEngagementEndpoint = isEngagementEndpointPath(endpointPath);
+  const tracksHandlerReceipt = tracksBrowserHandlerReceipt(endpointPath);
 
   // Create the shared generic handler (handles auth, permissions, validation, business logic, email)
   const genericHandler = createGenericHandler(options);
@@ -240,7 +245,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       endpoint: endpointPath,
       method: endpoint.method,
     };
-    let traceStage = "csrf";
+    let traceStage: "csrf" | "body-limit" | "request-body" | "endpoint" =
+      "csrf";
     let traceAbort: (() => void) | undefined;
     let responseStatus: number | null = null;
     let expectedRefusal = false;
@@ -790,17 +796,13 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       // Wrap validated success result in NextResponse
       responseStatus = 200;
       const serverBuild = await readServerBuildId();
-      return wrapSuccessResponse(
-        result.data,
-        200,
-        {
-          ...result.headers,
-          [TAKES_READ_IN_BODY_HEADER]: "1",
-          ...(serverBuild === null
-            ? {}
-            : { [SERVER_BUILD_HEADER_NAME]: serverBuild }),
-        },
-      );
+      return wrapSuccessResponse(result.data, 200, {
+        ...result.headers,
+        [TAKES_READ_IN_BODY_HEADER]: "1",
+        ...(serverBuild === null
+          ? {}
+          : { [SERVER_BUILD_HEADER_NAME]: serverBuild }),
+      });
     } catch (error) {
       // Handle ErrorResponseError - return the contained proper error response
       if (error instanceof ErrorResponseError) {
@@ -853,6 +855,23 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           clientDisconnected: request.signal.aborted,
           elapsedMs: Date.now() - traceStartedAt,
         });
+      }
+      if (tracksHandlerReceipt && request.headers.has(PAGE_BUILD_HEADER_NAME)) {
+        void recordRequestReceipt(
+          requestId,
+          {
+            outcome: "api-handler-returned",
+            handlerStage: traceStage,
+            handlerClientDisconnected: request.signal.aborted,
+            responseStatus,
+            receivedBytes: null,
+            contentLength: null,
+            elapsedMs: Math.round(performance.now() - httpReceivedAt),
+            at: Date.now(),
+          },
+          undefined,
+          "handler",
+        );
       }
     }
   };

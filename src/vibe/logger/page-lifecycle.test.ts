@@ -28,6 +28,7 @@ interface FakePage {
   ) => void;
   setVisible: (visible: boolean) => void;
   setOnline: (online: boolean) => void;
+  startDocumentNavigation: () => AbortController;
   now: () => number;
 }
 
@@ -38,6 +39,7 @@ function fakePage(): FakePage {
   let online = true;
   const handlers = new Map<string, ((persisted: boolean) => void)[]>();
   const ticks: { every: number; next: number; run: () => void }[] = [];
+  let startDocumentNavigation = (): AbortController => new AbortController();
   const on = (event: string, handler: (persisted: boolean) => void): void => {
     handlers.set(event, [...(handlers.get(event) ?? []), handler]);
   };
@@ -48,6 +50,13 @@ function fakePage(): FakePage {
     isOnline: () => online,
     addWindowListener: on,
     addDocumentListener: (event, handler) => on(event, () => handler()),
+    observeDocumentNavigation: (handler) => {
+      startDocumentNavigation = () => {
+        const navigation = new AbortController();
+        handler(() => !navigation.signal.aborted);
+        return navigation;
+      };
+    },
     setInterval: (run, every) => {
       ticks.push({ every, next: wall + every, run });
     },
@@ -94,10 +103,31 @@ function fakePage(): FakePage {
       online = value;
     },
     now: () => wall,
+    startDocumentNavigation: () => startDocumentNavigation(),
   };
 }
 
 describe("page lifecycle", () => {
+  it("reports document navigation timing without treating an unexplained cut as teardown", () => {
+    const page = fakePage();
+    const startedAt = page.now();
+    page.advance(20);
+    const navigation = page.startDocumentNavigation();
+    page.advance(10);
+    const span = { startedAt, failedAt: page.now() };
+    page.advance(1_083);
+    page.fire("pagehide");
+    expect(page.lifecycle.lifecycleEvidence(span)).toMatchObject({
+      documentNavigationOffsetMs: -10,
+      transportPagehideAfterFailureMs: 1_083,
+      transportPagehidePersisted: false,
+      lifecycle: { reason: null },
+    });
+    navigation.abort();
+    expect(page.lifecycle.lifecycleEvidence(span)).not.toHaveProperty(
+      "documentNavigationOffsetMs",
+    );
+  });
   it("classifies a failure 3 ms before a non-persisted pagehide as teardown", () => {
     const page = fakePage();
     const startedAt = page.now();

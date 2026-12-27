@@ -20,6 +20,32 @@ function storeWith(entries: Record<string, string>): RequestReceiptStore {
 }
 
 describe("requestReceiptEvidence", () => {
+  test("keeps a completed handler separate from delivery and from a retry", async () => {
+    const handler = {
+      outcome: "api-handler-returned",
+      handlerStage: "endpoint",
+      handlerClientDisconnected: false,
+      responseStatus: 200,
+      elapsedMs: 42,
+      at: Date.now(),
+    };
+    const store = storeWith({ [`handler:${RETRY_ID}`]: JSON.stringify(handler) });
+    const evidence = await requestReceiptEvidence(
+      [{
+        requestId: ID,
+        retryRequestId: RETRY_ID,
+        endpoint: "vibe/agent/ai-stream/resume/GET",
+      }],
+      store,
+    );
+    expect(evidence).not.toHaveProperty("handlerReceiptStatus");
+    expect(evidence?.["retryServerReceipt"]).toMatchObject({
+      serverReceipt: "none-recorded",
+      handlerReceiptStage: "endpoint",
+      handlerReceiptStatus: 200,
+      handlerReceiptClientDisconnected: false,
+    });
+  });
   test("says where the upload died", async () => {
     const evidence = await requestReceiptEvidence(
       [{ requestId: ID }],
@@ -238,6 +264,7 @@ describe("websocketReceiptEvidence", () => {
         serverReceiptOutcome: "websocket-upgrade-aborted",
       }),
     ]);
+    expect(evidence?.["failedHandshakeReceiptOutcome"]).toBe("none-recorded");
   });
 
   test("finds a reconnect attempt even when the previous socket ID is absent", async () => {
@@ -328,6 +355,9 @@ describe("websocketReceiptEvidence", () => {
         serverReceiptResponse: { status: 426, bytes: null, ttfbMs: null, appCompleted: null },
       }),
     ]);
+    expect(evidence?.["pendingHandshakeReceiptOutcome"]).toBe(
+      "websocket-upgrade-refused",
+    );
   });
 
   test("recognizes when the pending retry handshake already upgraded on our server", async () => {

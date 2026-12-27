@@ -181,6 +181,14 @@ export class ClientLogRepository {
     )
       ? await resourceResponseReceiptEvidence(data.metadata, "script")
       : null;
+    const videoReceipt = data.message.startsWith(
+      "Resource failed to load: <video>",
+    )
+      ? await resourceResponseReceiptEvidence(data.metadata, "video")
+      : null;
+    const attachmentLookupDenial =
+      imageReceipt?.["attachmentLookupDenial"] ??
+      videoReceipt?.["attachmentLookupDenial"];
     // A deadline outage or fast-reconnect exhaustion is the visitor's network
     // only with proof from both the browser and our edge
     // (visitor-network-outage.ts); otherwise the row stays the error and says
@@ -255,6 +263,8 @@ export class ClientLogRepository {
       ...(incompleteResponse ? [incompleteResponse] : []),
       ...(imageReceipt ? [{ imageResponseReceipt: imageReceipt }] : []),
       ...(scriptReceipt ? [{ scriptResponseReceipt: scriptReceipt }] : []),
+      ...(videoReceipt ? [{ videoResponseReceipt: videoReceipt }] : []),
+      ...(attachmentLookupDenial ? [{ attachmentLookupDenial }] : []),
       ...(visitorNetworkCheck
         ? [
             {
