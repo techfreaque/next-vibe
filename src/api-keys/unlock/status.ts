@@ -31,12 +31,12 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { remoteConnections } from "next-vibe/remote-connection/db";
 
-import { renderInternalMail } from "@/messenger/internal-mail";
-import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { spendableCryptoCredits } from "@/credits/funding";
 import { CreditUsageChannel } from "@/credits/usage-channel";
+import { renderInternalMail } from "@/messenger/internal-mail";
+import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   paymentDisputes,
   paymentRefunds,
@@ -57,7 +57,6 @@ import {
   API_UNLOCK_CODE_PREFIX,
   API_UNLOCK_CODE_TTL_HOURS,
 } from "./constants";
-import { scopedTranslation } from "./i18n";
 import {
   apiUnlockAlertClaims,
   apiUnlockCodes,
@@ -70,6 +69,7 @@ import {
   ApiVerificationKind,
   ApiVerificationStatus,
 } from "./enum";
+import { scopedTranslation } from "./i18n";
 import {
   type ApiUnlockConfig,
   type ApiUnlockDecision,
@@ -682,7 +682,8 @@ export async function reportLockedCapReached(
     timeStyle: "short",
     timeZone,
   });
-  const date = (value: Date): string => `${timestamp.format(value)} (${timeZone})`;
+  const date = (value: Date): string =>
+    `${timestamp.format(value)} (${timeZone})`;
   const subject = t(
     refundLock
       ? "lockedOpsMail.refundSubject"
@@ -700,10 +701,14 @@ export async function reportLockedCapReached(
           : "lockedOpsMail.insufficientIntro",
     ),
     figures: refundLock
-      ? (decision.holdSince ? [{
-          label: t("lockedOpsMail.lockedSince"),
-          value: date(decision.holdSince),
-        }] : [])
+      ? decision.holdSince
+        ? [
+            {
+              label: t("lockedOpsMail.lockedSince"),
+              value: date(decision.holdSince),
+            },
+          ]
+        : []
       : [
           {
             label: t("lockedOpsMail.allowance"),
@@ -727,10 +732,12 @@ export async function reportLockedCapReached(
         ? `${t("lockedOpsMail.unlockCondition")} ${t("lockedOpsMail.supportReview")}`
         : t("lockedOpsMail.supportReview"),
     },
-    buttons: [{
-      label: t("reviewMail.open"),
-      href: `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/payment-risk/${user.id}`,
-    }],
+    buttons: [
+      {
+        label: t("reviewMail.open"),
+        href: `${coreClientEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/payment-risk/${user.id}`,
+      },
+    ],
     details: [{ label: t("lockedOpsMail.user"), value: user.id.slice(0, 8) }],
   });
   try {
