@@ -76,6 +76,8 @@ const EVIDENCE_KEYS = [
   "resolution",
   "domGuardStructure",
   "extensionMarkers",
+  // What the failing browser measured (browser-failure-evidence.ts)
+  "browserFailureFacts",
   // The row's own browser
   "userAgent",
 ] as const;
