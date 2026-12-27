@@ -64,8 +64,8 @@ const FILTER_PARAM_KEYS = [
 ];
 
 export interface ToolsShellState {
-  /** `today` is the app launcher; `legacy` keeps old category/search links. */
-  mode: "today" | "you" | "legacy";
+  /** `today` is the workspace start; `legacy` keeps old category/search links. */
+  mode: "today" | "apps" | "you" | "legacy";
   paletteOpen: boolean;
   paletteQuery: string;
   /** Key of the /tools app the user came from (`?app=`). */
@@ -91,7 +91,9 @@ export function parseToolsShellState(
       ? "you"
       : legacyView
         ? "legacy"
-        : "today";
+        : shell === "apps"
+          ? "apps"
+          : "today";
   const paletteOpen = search.get("palette") === "1";
   return {
     mode,

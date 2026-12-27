@@ -15,7 +15,7 @@ import { Building } from "next-vibe/ui/components/icons/Building";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { CircleUserRound } from "next-vibe/ui/components/icons/CircleUserRound";
 import { Grip } from "next-vibe/ui/components/icons/Grip";
-import { Menu } from "next-vibe/ui/components/icons/Menu";
+import { Home } from "next-vibe/ui/components/icons/Home";
 import { Search } from "next-vibe/ui/components/icons/Search";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
@@ -90,7 +90,10 @@ interface ToolsShellProps {
   locale: CountryLanguage;
   /** The launcher grid is showing. */
   home: boolean;
+  appsOpen: boolean;
   onHome?: () => void;
+  onApps?: () => void;
+  sidebarApps: readonly Omit<ToolsShellApp, "menus">[];
   /** The app that owns the open page: its name and menus fill the top bar. */
   app?: ToolsShellApp;
   /** Main heading on pages without an app (account, search results). */
@@ -185,7 +188,10 @@ function MenuButton({ menu }: { menu: ToolsShellMenu }): JSX.Element {
 export function ToolsShell({
   locale,
   home,
+  appsOpen,
   onHome,
+  onApps,
+  sidebarApps,
   app,
   title,
   contextCaption,
@@ -243,7 +249,7 @@ export function ToolsShell({
         data-admin-ready={hydrated ? "true" : undefined}
         className={cn(
           "relative z-30 shrink-0 border-b bg-muted/40 print:hidden",
-          company && "pb-9 sm:pb-0",
+          company && "[&>nav:first-child]:mb-9 sm:[&>nav:first-child]:mb-0",
         )}
       >
         <Nav
@@ -254,17 +260,30 @@ export function ToolsShell({
             type="button"
             variant="ghost"
             size="unset"
-            disabled={!hydrated || !onHome}
+            disabled={!hydrated || !onApps}
             aria-label={t("apps")}
-            aria-current={home ? "page" : undefined}
+            aria-current={appsOpen ? "page" : undefined}
             className={cn(
               "h-12 w-12 shrink-0 rounded-none p-0 text-foreground/70 hover:bg-muted hover:text-foreground [&_svg]:size-5",
-              home && "text-primary",
+              appsOpen && "text-primary",
             )}
-            onClick={onHome}
+            onClick={onApps}
           >
             <Grip className="size-5" aria-hidden="true" />
           </Button>
+          {onHome && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="unset"
+              onClick={onHome}
+              aria-label={t("today")}
+              aria-current={home ? "page" : undefined}
+              className="size-10 shrink-0 lg:hidden"
+            >
+              <Home className="size-4" aria-hidden="true" />
+            </Button>
+          )}
           {app ? (
             <>
               <Button
@@ -282,66 +301,6 @@ export function ToolsShell({
                 />
                 <Span className="min-w-0 truncate">{app.label}</Span>
               </Button>
-              {app.menus.length > 0 && (
-                <>
-                  <Div className="hidden min-w-0 flex-row items-center overflow-hidden lg:flex">
-                    {app.menus.map((menu) => (
-                      <MenuButton key={menu.id} menu={menu} />
-                    ))}
-                  </Div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="unset"
-                        disabled={!hydrated}
-                        aria-label={t("appMenu", { app: app.label })}
-                        className="h-12 w-11 shrink-0 rounded-none p-0 text-foreground/70 hover:bg-muted lg:hidden [&_svg]:size-5"
-                      >
-                        <Menu className="size-5" aria-hidden="true" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      align="start"
-                      className="max-h-[75dvh] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto print:hidden"
-                    >
-                      {app.menus.map((menu, index) => (
-                        <Fragment key={menu.id}>
-                          {index > 0 && <DropdownMenuSeparator />}
-                          <DropdownMenuLabel className="text-xs text-muted-foreground">
-                            {menu.label}
-                          </DropdownMenuLabel>
-                          {menu.items.map((item, itemIndex) => {
-                            const heading = startsGroup(menu.items, itemIndex);
-                            return (
-                              <Fragment key={item.id}>
-                                {heading !== undefined && (
-                                  <DropdownMenuLabel className="ps-4 pt-1 text-[0.7rem] font-medium uppercase tracking-wide text-muted-foreground/80">
-                                    {heading}
-                                  </DropdownMenuLabel>
-                                )}
-                                <DropdownMenuItem
-                                  onSelect={item.onSelect}
-                                  className={cn(
-                                    "min-h-11 text-sm",
-                                    item.group !== undefined && "ps-6",
-                                    item.active && "bg-muted font-medium",
-                                  )}
-                                >
-                                  <Span data-tools-route={item.id}>
-                                    {item.label}
-                                  </Span>
-                                </DropdownMenuItem>
-                              </Fragment>
-                            );
-                          })}
-                        </Fragment>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </>
-              )}
             </>
           ) : (
             title && (
@@ -444,21 +403,90 @@ export function ToolsShell({
             </DropdownMenu>
           </Div>
         </Nav>
+        {app && app.menus.length > 0 && (
+          <Nav
+            aria-label={t("appMenu", { app: app.label })}
+            className="flex min-w-0 overflow-x-auto border-t bg-card lg:hidden"
+          >
+            {app.menus.map((menu) => (
+              <MenuButton key={menu.id} menu={menu} />
+            ))}
+          </Nav>
+        )}
       </Div>
       {company && (
         <Div className="hidden px-3 pt-2 text-sm print:block">
           {companyLabel ?? company.name}
         </Div>
       )}
-      <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none focus-visible:outline-none print:block print:overflow-visible">
-        <Div
-          id={contentId}
-          tabIndex={-1}
-          className="flex min-h-full min-w-0 flex-1 flex-col focus:outline-none focus-visible:outline-none print:block"
-        >
-          {children}
-        </Div>
-      </Main>
+      <Div className="flex min-h-0 min-w-0 flex-1 print:block">
+        {onApps && (
+          <Nav
+            aria-label={t("navigation")}
+            className="hidden w-48 shrink-0 flex-col gap-1 overflow-y-auto border-e bg-card px-3 py-5 lg:flex xl:w-52 print:hidden"
+          >
+            {onHome && (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-current={home ? "page" : undefined}
+                onClick={onHome}
+                className={cn(
+                  "justify-start gap-2",
+                  home && "bg-primary/10 text-primary",
+                )}
+              >
+                <Home className="size-4" aria-hidden="true" />
+                {t("today")}
+              </Button>
+            )}
+            {sidebarApps.map((item) => (
+              <Fragment key={item.key}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={item.onOpen}
+                  className={cn(
+                    "justify-start gap-2",
+                    item.key === app?.key && "bg-primary/10 text-primary",
+                  )}
+                >
+                  <Icon icon={item.icon} className="size-4 shrink-0" />
+                  <Span className="truncate">{item.label}</Span>
+                </Button>
+                {item.key === app?.key && app.menus.length > 0 && (
+                  <Div className="ms-4 flex flex-col gap-0.5 border-s ps-1 [&_button]:h-8 [&_button]:justify-start [&_button]:rounded-md">
+                    {app.menus.map((menu) => (
+                      <MenuButton key={menu.id} menu={menu} />
+                    ))}
+                  </Div>
+                )}
+              </Fragment>
+            ))}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onApps}
+              className={cn(
+                "mt-2 justify-start gap-2 border-t",
+                appsOpen && "bg-primary/10 text-primary",
+              )}
+            >
+              <Grip className="size-4" aria-hidden="true" />
+              {t("allApps")}
+            </Button>
+          </Nav>
+        )}
+        <Main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto focus:outline-none focus-visible:outline-none print:block print:overflow-visible">
+          <Div
+            id={contentId}
+            tabIndex={-1}
+            className="flex min-h-full min-w-0 flex-1 flex-col focus:outline-none focus-visible:outline-none print:block"
+          >
+            {children}
+          </Div>
+        </Main>
+      </Div>
       {overlay}
     </Div>
   );

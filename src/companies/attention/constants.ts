@@ -14,6 +14,7 @@ export const ATTENTION_ITEM_KEYS = [
   "unresolvedErrors",
   "openSupportTickets",
   "subscriptionsCanceledToday",
+  "failedPayments",
 ] as const;
 
 export type AttentionItemKey = (typeof ATTENTION_ITEM_KEYS)[number];
@@ -31,4 +32,5 @@ export const ATTENTION_TARGET_ALIASES = [
   "error-logs",
   "support-tickets-admin",
   "subscription-admin-list",
+  "payment-processor",
 ] as const;

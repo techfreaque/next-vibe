@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  today: "Dzisiaj",
+  allApps: "Wszystkie aplikacje",
   scope: {
     label: "Zakres widoku",
     platform: "Cała platforma",

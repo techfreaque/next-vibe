@@ -1,4 +1,6 @@
 export const translations = {
+  today: "Today",
+  allApps: "All apps",
   scope: {
     label: "View context",
     platform: "Platform-wide",
