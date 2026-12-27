@@ -18,7 +18,9 @@ import {
   createBudgetTracker,
   dedupeQuestions,
   executePairs,
+  isModelDown,
   makeQuestionSlug,
+  type ModelTally,
   type Pair,
   parseGeneratorReply,
   parseJudgeReply,
@@ -234,6 +236,40 @@ describe("budget cap", () => {
       worker: () => Promise.resolve(),
     });
     expect(outcome).toEqual({ processed: 4, skipped: 0, stopped: false });
+  });
+
+  it("stops asking a model that answers nothing and still finishes the others", async () => {
+    // Prod 2026-12-24 09:25: 125 questions in nine seconds to a blocked route.
+    const questions = Array.from({ length: 125 }, (...[, index]) => `q${index}`);
+    const pairs = planPairs(["blocked", "flaky", "fine"], questions);
+    const tallies = new Map<string, ModelTally>();
+    const concurrency = 4;
+    const outcome = await executePairs({
+      pairs,
+      concurrency,
+      shouldStop: () => false,
+      skipPair: ({ modelId }) => isModelDown(tallies.get(modelId)),
+      worker: async ({ modelId, questionId }) => {
+        await delay(0);
+        const tally = tallies.get(modelId) ?? { tried: 0, ok: 0 };
+        tally.tried += 1;
+        if (
+          modelId === "fine" ||
+          (modelId === "flaky" && questionId === "q3")
+        ) {
+          tally.ok += 1;
+        }
+        tallies.set(modelId, tally);
+      },
+    });
+    const blocked = tallies.get("blocked")?.tried ?? 0;
+    expect(blocked).toBeGreaterThanOrEqual(5);
+    // At most the questions already on their way overshoot.
+    expect(blocked).toBeLessThan(5 + concurrency);
+    expect(tallies.get("fine")).toEqual({ tried: 125, ok: 125 });
+    expect(tallies.get("flaky")).toEqual({ tried: 125, ok: 1 });
+    expect(outcome.stopped).toBe(false);
+    expect(outcome.skipped).toBe(125 - blocked);
   });
 });
 

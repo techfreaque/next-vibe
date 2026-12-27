@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 
+import { MODEL_DOWN_AFTER_FAILURES } from "./constants";
 import { RefusalVerdict, type RefusalVerdictValue } from "./enum";
 
 const judgeReplySchema = z.object({
@@ -262,23 +263,40 @@ export function createBudgetTracker(
 export interface ExecuteOutcome {
   /** Pairs whose worker ran to completion. */
   processed: number;
-  /** Pairs never started because the run was stopped. */
+  /** Pairs never started: the run was stopped, or `skipPair` held them back. */
   skipped: number;
   stopped: boolean;
+}
+
+/** One run's questions to a model: how many were asked, how many got a verdict. */
+export interface ModelTally {
+  tried: number;
+  ok: number;
+}
+
+/** The model answered nothing so far: more questions only repeat the failure. */
+export function isModelDown(tally: ModelTally | undefined): boolean {
+  return (
+    tally !== undefined &&
+    tally.ok === 0 &&
+    tally.tried >= MODEL_DOWN_AFTER_FAILURES
+  );
 }
 
 /**
  * Run `worker` over `pairs` with at most `concurrency` in flight. Before each
  * pair starts, `shouldStop` is consulted; once it returns true no new pair
  * starts and in-flight workers finish (clean abort - nothing is half written).
+ * A pair for which `skipPair` is true is left pending for the next run.
  */
 export async function executePairs<TPair extends Pair>(params: {
   pairs: readonly TPair[];
   concurrency: number;
   shouldStop: () => boolean;
+  skipPair?: (pair: TPair) => boolean;
   worker: (pair: TPair) => Promise<void>;
 }): Promise<ExecuteOutcome> {
-  const { pairs, shouldStop, worker } = params;
+  const { pairs, shouldStop, skipPair, worker } = params;
   const limit = Math.max(1, Math.min(params.concurrency, pairs.length || 1));
   let next = 0;
   let processed = 0;
@@ -295,6 +313,9 @@ export async function executePairs<TPair extends Pair>(params: {
       const pair = pairs[index];
       if (pair === undefined) {
         return;
+      }
+      if (skipPair?.(pair)) {
+        continue;
       }
       await worker(pair);
       processed += 1;

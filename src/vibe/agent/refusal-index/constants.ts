@@ -65,6 +65,13 @@ export const ANSWER_EXCERPT_CHARS = 1200;
 export const JUDGE_INPUT_CHARS = 4000;
 
 export const DEFAULT_CONCURRENCY = 4;
+
+/**
+ * Failed questions in a row, with no verdict yet, after which a run stops
+ * asking a model. Prod 2026-12-24 09:25: one run sent 125 questions in nine
+ * seconds to a route whose edge had blocked us from the first request.
+ */
+export const MODEL_DOWN_AFTER_FAILURES = 5;
 export const MAX_CONCURRENCY = 16;
 /**
  * Safety cap when the caller gives no budget (credits). Sized for one weekly

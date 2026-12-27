@@ -35,7 +35,9 @@ import {
   computeFillPairs,
   createBudgetTracker,
   executePairs,
+  isModelDown,
   type FillPair,
+  type ModelTally,
   parseJudgeReply,
   planPairs,
   type RerunSpec,
@@ -514,13 +516,14 @@ export async function executeRun(params: RunExecutionParams): Promise<
 
     // Per model: attempted pairs vs pairs that got a real verdict. A model
     // whose every pair failed is a provider problem, never a result.
-    const attemptsByModel = new Map<string, { tried: number; ok: number }>();
+    const attemptsByModel = new Map<string, ModelTally>();
     let reservedCredits = 0;
     let deferredForBudget = plan.pairs.length < pending.length;
     await executePairs({
       pairs: plan.pairs,
       concurrency,
       shouldStop,
+      skipPair: ({ modelId }) => isModelDown(attemptsByModel.get(modelId)),
       worker: async (pair) => {
         const estimate = estimatePairCredits(pair.modelId);
         if (
@@ -566,7 +569,7 @@ export async function executeRun(params: RunExecutionParams): Promise<
           modelId: failedModelId,
           pairs: tally.tried,
         });
-        stopReason ??= `model ${failedModelId} failed on all ${String(tally.tried)} questions (provider errors, nothing scored)`;
+        stopReason ??= `model ${failedModelId} answered none of the ${String(tally.tried)} questions it was asked (provider errors, nothing scored)`;
       }
     }
     if (stopReason === null && (budget.exceeded() || deferredForBudget)) {
