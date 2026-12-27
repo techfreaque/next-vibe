@@ -2221,7 +2221,7 @@ function buildToolCatalog(
   }>,
   callbackModes: readonly CallbackModeValue[],
   selectedVideoModel: VideoGenModelOption | undefined,
-  textOnlyImageModelId: ImageGenModelId | undefined,
+  selectedImageModelId: ImageGenModelId | undefined,
   unavailableModelIds: ReadonlySet<string>,
 ): string {
   const catalogCallbackModes =
@@ -2233,6 +2233,10 @@ function buildToolCatalog(
     ({ preferredName }) =>
       preferredName === IMAGE_GEN_ALIAS || preferredName === TOOL_HELP_ALIAS,
   );
+  const textOnlyImageModelId = textOnlyImageModel(selectedImageModelId);
+  const shortImagePromptLimits = canDiscoverImageTool
+    ? formatShortImagePromptLimits(unavailableModelIds)
+    : null;
   const hasAsyncCallbackModes = catalogCallbackModes.some(
     (mode) => mode === CallbackMode.DETACH || mode === CallbackMode.WAKE_UP,
   );
@@ -2252,6 +2256,12 @@ function buildToolCatalog(
     supportsCallbacks
       ? `Omit callbackMode for a synchronous result${hasAsyncCallbackModes ? "" : "; async modes are unavailable in this conversation"}. When needed, put it at the top level alongside toolName and input.${hasAsyncCallbackModes ? " Use async modes for long tasks whose result can arrive later." : ""} Choose from ${catalogCallbackModes.join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
+    ...(selectedImageModelId && canDiscoverImageTool
+      ? [
+          `The selected image model (${selectedImageModelId}) takes prompts up to ${getImagePromptLimit(selectedImageModelId, false)} characters${textOnlyImageModelId ? "" : ` for generation and ${getImagePromptLimit(selectedImageModelId, true)} characters with a reference image`}.`,
+        ]
+      : []),
+    ...(shortImagePromptLimits ? [shortImagePromptLimits] : []),
     ...(textOnlyImageModelId && canDiscoverImageTool
       ? [
           `The selected image model (${textOnlyImageModelId}) accepts text only. For a reference-image edit, ask the user to approve a compatible model before calling generate_image.`,
@@ -2457,11 +2467,10 @@ function buildToolCatalog(
         );
       }
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
-      const shortPromptCaps = formatShortImagePromptLimits(unavailableModelIds);
       const textOnlyModels = textOnlyImageModelIds(unavailableModelIds);
       lines.push(
         "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
-        `Keep prompt concise and within the selected image model's character limit.${shortPromptCaps ? ` ${shortPromptCaps}` : ""} If the tool reports a length error, shorten the prompt below the returned limit before resubmitting. Keep the requested subject, composition, and visual details.`,
+        "Keep prompt within the character limit for the model used for this call. If the tool returns a limit, shorten the prompt to fit while keeping the requested subject, composition, and visual details.",
         // Not with a text-only model selected: the invitation to edit
         // outweighed the notice above that it takes no reference.
         `A refusal result or empty imageUrl means no image was created.${textOnlyImageModelId ? "" : " Copy the full imageUrl from a successful generation into inputMediaUrl to edit that image."}`,
@@ -2915,7 +2924,8 @@ export async function loadTools(params: {
       remoteCatalogEntries,
       toolCallbackModes(executeToolSchema),
       selectedVideoModel,
-      textOnlyImageModel(selectedImageModel, params.toolExecutionContext),
+      selectedImageModel ??
+        explicitImageModelId(undefined, params.toolExecutionContext),
       unavailableModelIds,
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;

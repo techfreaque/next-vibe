@@ -1439,7 +1439,7 @@ describe("model tool arguments", () => {
       "Describe the visual style in prompt.",
     );
     expect(guestTools.systemPrompt).toContain(
-      "If the tool reports a length error, shorten the prompt below the returned limit before resubmitting.",
+      "If the tool returns a limit, shorten the prompt to fit",
     );
     expect(guestTools.systemPrompt).toContain("Omit style and nsfw fields.");
     expect(guestTools.systemPrompt).toContain(
@@ -2619,6 +2619,12 @@ describe("model tool arguments", () => {
     expect(discoveryTools.systemPrompt).toContain(
       `The selected image model (${ImageGenModelId.CHROMA}) accepts text only.`,
     );
+    const promptLimit = getImagePromptLimit(ImageGenModelId.CHROMA, false);
+    for (const { systemPrompt } of [tools, discoveryTools]) {
+      expect(systemPrompt).toContain(
+        `The selected image model (${ImageGenModelId.CHROMA}) takes prompts up to ${promptLimit} characters.`,
+      );
+    }
     const native = tools.tools?.[IMAGE_GEN_ALIAS];
     const wrapped = tools.tools?.["execute-tool"];
     if (!native || !wrapped) {
