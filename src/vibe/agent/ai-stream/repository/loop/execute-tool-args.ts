@@ -1541,6 +1541,7 @@ const TOOL_FIELD_ALIASES: Readonly<
   // names.
   [MODEL_LIST_ALIAS]: {
     provider: "query",
+    search: "query",
   },
   // glm-5.3 named the saved media's title `name` (prod 2026-12-22
   // hBzoUFGo0aTrLPBe: cortex-save-media { source, name }).
@@ -1935,13 +1936,16 @@ export function renameToolFieldAliases(
     }
   }
   if (
-    (toolName === IMAGE_CROP_ALIAS || toolName.endsWith(`__${IMAGE_CROP_ALIAS}`)) &&
+    (toolName === IMAGE_CROP_ALIAS ||
+      toolName.endsWith(`__${IMAGE_CROP_ALIAS}`)) &&
     (schemaFields === null ||
-      (schemaFields.includes("cropWidth") && schemaFields.includes("cropHeight") &&
-        !schemaFields.includes("width") && !schemaFields.includes("height"))) &&
+      (schemaFields.includes("cropWidth") &&
+        schemaFields.includes("cropHeight") &&
+        !schemaFields.includes("width") &&
+        !schemaFields.includes("height"))) &&
     (Object.hasOwn(result, "width") || Object.hasOwn(result, "height")) &&
-    !["cropWidth", "cropHeight", "targetWidth", "targetHeight"].some(
-      (key) => Object.hasOwn(result, key),
+    !["cropWidth", "cropHeight", "targetWidth", "targetHeight"].some((key) =>
+      Object.hasOwn(result, key),
     )
   ) {
     const { width, height, ...rest } = result;

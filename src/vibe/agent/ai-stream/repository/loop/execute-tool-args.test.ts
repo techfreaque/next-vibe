@@ -779,6 +779,22 @@ describe("normalizeExecuteToolArgs", () => {
     expect(normalizeExecuteToolArgs(both)).toEqual(both);
   });
 
+  it("uses the model search term as the catalog query", () => {
+    const input = { modelType: "text", search: "deepseek" };
+    const expected = { modelType: "text", query: "deepseek" };
+    expect(normalizeExecuteToolArgs({ toolName: "models", input })).toEqual({
+      toolName: "models",
+      input: expected,
+    });
+    expect(renameToolFieldAliases("models", ["modelType", "query"], input)).toEqual(
+      expected,
+    );
+    const conflicting = { ...input, query: "llama" };
+    expect(
+      renameToolFieldAliases("models", ["modelType", "query"], conflicting),
+    ).toEqual(conflicting);
+  });
+
   it("keeps a real callbackMode sent in the wrong case", () => {
     expect(
       normalizeExecuteToolArgs({
