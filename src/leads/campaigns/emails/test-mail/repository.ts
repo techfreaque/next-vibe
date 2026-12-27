@@ -140,7 +140,6 @@ export class TestEmailRepository {
 
       const unsubscribeUrl = emailService.generateUnsubscribeUrl(
         coreEnv.NEXT_PUBLIC_APP_URL,
-        mockLead.id,
         data.testEmail,
         emailLocale,
       );

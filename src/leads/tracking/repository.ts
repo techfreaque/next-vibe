@@ -1212,7 +1212,7 @@ export class LeadTrackingRepository {
     }
 
     const url = new URL(`/${locale}/track`, baseUrl);
-    url.searchParams.set("id", leadId);
+    url.searchParams.set("leadId", leadId);
     url.searchParams.set("campaignId", campaignId);
     url.searchParams.set("stage", stage);
     url.searchParams.set("source", "email");

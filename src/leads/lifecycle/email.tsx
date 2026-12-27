@@ -29,7 +29,6 @@ import type {
 
 const lifecyclePreviewPropsSchema = z.object({
   name: z.string().optional(),
-  leadId: z.string().optional(),
   modelCount: z.coerce.number().int().min(0),
   mainstreamCount: z.coerce.number().int().min(0),
   openCount: z.coerce.number().int().min(0),
@@ -89,7 +88,6 @@ function lifecycleTemplate(
         template={template}
         locale={locale}
         recipientEmail={recipientEmail}
-        leadId={props.leadId ?? null}
         name={props.name ?? null}
         counts={props}
         context={previewContext(locale)}

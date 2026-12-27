@@ -55,7 +55,6 @@ export class EmailService {
 
       const unsubscribeUrl = this.generateUnsubscribeUrl(
         context.baseUrl,
-        lead.id,
         lead.email,
         context.locale,
       );
@@ -137,18 +136,14 @@ export class EmailService {
    */
   generateUnsubscribeUrl(
     baseUrl: string,
-    leadId: string,
     email: string,
     locale: CountryLanguage,
   ): string {
     // Generate unsubscribe URL that points to newsletter unsubscribe page
     // This will handle both newsletter and leads unsubscription server-side
     const encodedEmail = encodeURIComponent(email);
-    const params = new URLSearchParams({
-      leadId,
-    });
     // eslint-disable-next-line i18next/no-literal-string
-    return `${baseUrl}/${locale}/story/newsletter/unsubscribe/${encodedEmail}?${params.toString()}`;
+    return `${baseUrl}/${locale}/story/newsletter/unsubscribe/${encodedEmail}`;
   }
 
   /**

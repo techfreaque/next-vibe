@@ -101,18 +101,6 @@ export function getLeadIdFromRequest(request: NextRequest): string | undefined {
 }
 
 /**
- * Check if leadId exists in database
- * @param leadId The leadId to check
- * @returns true only if the leadId is confirmed to exist (a failed lookup is false)
- */
-export async function isLeadIdValid(
-  leadId: string,
-  deadlineMs?: number,
-): Promise<boolean> {
-  return (await validateLeadIdExists(leadId, deadlineMs)) === true;
-}
-
-/**
  * Check if leadId needs to be created
  * @param request The incoming request
  * @returns Result of leadId validation

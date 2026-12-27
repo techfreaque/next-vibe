@@ -821,10 +821,8 @@ export function buildUnsubscribeUrl(
   baseUrl: string,
   locale: CountryLanguage,
   email: string,
-  leadId: string | null,
 ): string {
-  const query = leadId ? `?id=${encodeURIComponent(leadId)}` : "";
-  return `${baseUrl}/${locale}/story/newsletter/unsubscribe/${encodeURIComponent(email)}${query}`;
+  return `${baseUrl}/${locale}/story/newsletter/unsubscribe/${encodeURIComponent(email)}`;
 }
 
 const itemTitleStyle = {
@@ -858,7 +856,6 @@ export interface LifecycleEmailProps {
   template: typeof LifecycleTemplateValue;
   locale: CountryLanguage;
   recipientEmail: string;
-  leadId: string | null;
   name: string | null;
   counts: LifecycleModelCounts;
   context: LifecycleCopyContext;
@@ -898,7 +895,6 @@ export function LifecycleEmail({
   template,
   locale,
   recipientEmail,
-  leadId,
   name,
   counts,
   context,
@@ -910,7 +906,6 @@ export function LifecycleEmail({
     tracking.baseUrl,
     locale,
     recipientEmail,
-    leadId,
   );
   const footer = footerKind(template);
   return (
@@ -1058,7 +1053,6 @@ export async function renderLifecycleEmail(
     input.baseUrl,
     input.locale,
     input.email,
-    input.leadId,
   );
   const ctaUrl = ctaHref(
     copy.cta.path,
@@ -1073,7 +1067,6 @@ export async function renderLifecycleEmail(
       template={input.template}
       locale={input.locale}
       recipientEmail={input.email}
-      leadId={input.leadId}
       name={input.name}
       counts={counts}
       context={context}

@@ -605,7 +605,6 @@ export class EmailCampaignsRepository {
             accountRow?.emailDomain ?? coreEnv.NEXT_PUBLIC_APP_URL;
           const unsubscribeUrl = emailService.generateUnsubscribeUrl(
             emailBaseUrl,
-            campaign.leadId,
             resolvedEmail,
             leadLocale,
           );

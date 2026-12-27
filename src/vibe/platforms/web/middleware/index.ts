@@ -68,7 +68,6 @@ import {
   createLeadId,
   getLeadIdFromRequest,
   isEdgeLastLane,
-  isLeadIdValid,
   leadCookieResponse,
   leadFailureResponse,
   LeadIdCheckResult,
@@ -2199,38 +2198,8 @@ export async function middleware(
       );
     }
 
-    // For page routes: check if a valid leadId is provided in the URL query params.
-    // This allows email links (e.g. unsubscribe) to restore the lead session
-    // without creating a new lead. The leadId must be a valid UUID that exists in DB.
-    const urlLeadId = request.nextUrl.searchParams.get("id");
-    let restoreUrlLead = false;
-    if (urlLeadId && UUID_REGEX.test(urlLeadId)) {
-      try {
-        restoreUrlLead = await isLeadIdValid(urlLeadId, deadlineMs);
-      } catch (error) {
-        return lookupFailure(
-          error instanceof Error ? error : parseError(error),
-        );
-      }
-    }
-    if (urlLeadId && restoreUrlLead) {
-      const urlLeadResp = NextResponseClass.next();
-      urlLeadResp.cookies.set({
-        name: LEAD_ID_COOKIE_NAME,
-        value: urlLeadId,
-        httpOnly: true,
-        path: "/",
-        secure:
-          coreEnv.NODE_ENV === Environment.PRODUCTION &&
-          !coreEnv.IS_PREVIEW_MODE,
-        sameSite: "lax" as const,
-        maxAge: 365 * 24 * 60 * 60 * 10,
-      });
-      stampCsrfCookie(request, urlLeadResp);
-      addCorsHeaders(request, urlLeadResp, path);
-      return urlLeadResp;
-    }
-
+    // An id in a page address (mail links carried one) never makes the caller
+    // that visitor: anyone can hold a link.
     // For page routes (including /frame/ without valid et), create a new leadId.
     // Frame routes: redirect is OK here because the iframe will reload with the
     // cookie set - browser follows the redirect transparently.
