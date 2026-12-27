@@ -66,7 +66,10 @@ import { createMetadataSystemMessage } from "../../system-prompt/builder";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { MID_STREAM_SUMMARY_PREFIX } from "../compacting/mid-stream-partition";
 import { compactedUserWordsPrompt } from "../compacting/user-words";
-import { isDocumentMimeType } from "../handlers/attachments";
+import {
+  isDocumentMimeType,
+  unreadableDocumentNote,
+} from "../handlers/attachments";
 import {
   decodeAttachmentText,
   stripPromptUnsafeControls,
@@ -903,7 +906,13 @@ export async function toAiSdkMessage(
                   // happened instead of telling the user what went wrong.
                   contentParts.push({
                     type: "text",
-                    text: `\n\n[File: ${attachment.filename} — attached, but its text could not be extracted (${attachment.mimeType}). Tell the user the file could not be read.]`,
+                    text: unreadableDocumentNote(
+                      attachment.filename,
+                      attachment.mimeType,
+                      extracted.reason === "unreadable"
+                        ? extracted.cause
+                        : undefined,
+                    ),
                   });
                 }
               } catch (error) {

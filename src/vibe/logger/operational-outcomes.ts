@@ -396,6 +396,10 @@ export const OperationalOutcome = {
   // cannot be parsed by mammoth; the model tells the user it could not be read.
   DOCX_WITHOUT_ZIP_CONTAINER:
     "[DocumentExtractor] DOCX upload has no ZIP container to read",
+  // The workbook is encrypted and the sender gave no password: the model tells
+  // the user to remove the password and upload it again.
+  XLSX_PASSWORD_PROTECTED:
+    "[DocumentExtractor] XLSX upload is password protected",
   OPENUNCENSORED_FAILED_STREAM_ESTIMATE:
     "[OpenUncensored] Stream the provider ended with an error billed from estimated usage",
   OPENUNCENSORED_FAILED_STEP_ESTIMATE:

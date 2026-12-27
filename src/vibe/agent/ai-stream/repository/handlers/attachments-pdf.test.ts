@@ -72,7 +72,7 @@ describe("chat attachment PDF extraction", () => {
 
     const result = await extractDocumentText(buffer, PDF_MIME, logger);
 
-    expect(result).toEqual({ text: null, reason: "unreadable" });
+    expect(result).toEqual({ text: null, reason: "unreadable", cause: "damaged" });
     expect(error).not.toHaveBeenCalled();
     const outcome = info.mock.calls.find(
       ([message]) => message === OperationalOutcome.PDF_WITHOUT_DOCUMENT_ROOT,

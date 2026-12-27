@@ -276,10 +276,40 @@ export class FileUploadEventHandler {
  */
 export type DocumentText =
   | { text: string }
-  | { text: null; reason: "empty" | "unreadable" };
+  | { text: null; reason: "empty" | "unreadable"; cause?: UnreadableCause };
+
+/**
+ * Why a file cannot be read, when it is the file and not us. The model tells
+ * the person what to do about it (see unreadableDocumentNote).
+ */
+export type UnreadableCause =
+  | "password-protected"
+  | "legacy-format"
+  | "damaged";
 
 const EMPTY_DOCUMENT: DocumentText = { text: null, reason: "empty" };
 const UNREADABLE_DOCUMENT: DocumentText = { text: null, reason: "unreadable" };
+
+function unreadableBecause(cause: UnreadableCause): DocumentText {
+  return { text: null, reason: "unreadable", cause };
+}
+
+/** The line that tells the model a file could not be read, and what to say. */
+export function unreadableDocumentNote(
+  filename: string,
+  mimeType: string,
+  cause: UnreadableCause | undefined,
+): string {
+  const advice =
+    cause === "password-protected"
+      ? "The file is password protected. Tell the user, in their language and naming the file, to remove the password, save the file again and upload it again."
+      : cause === "legacy-format"
+        ? "The file is an old Office format (for example .doc) with a new file extension. Tell the user, in their language and naming the file, to open it in Word or LibreOffice, save it as .docx (or .xlsx) and upload it again."
+        : cause === "damaged"
+          ? "The file is damaged or was cut off during upload. Tell the user, in their language and naming the file, to check that it opens on their device and upload it again."
+          : "Tell the user, in their language and naming the file, that it could not be read.";
+  return `\n\n[File: ${filename} — attached, but its text could not be extracted (${mimeType}). ${advice} Do not guess its content.]`;
+}
 
 function documentText(text: string | null | undefined): DocumentText {
   const trimmed = text?.trim();
@@ -306,12 +336,14 @@ async function extractPdfText(
     // document root to read. The model still receives the unreadable outcome.
     if (evidence.errorName === "PasswordException") {
       logger.info(OperationalOutcome.PDF_PASSWORD_PROTECTED, evidence);
+      return unreadableBecause("password-protected");
     } else if (
       evidence.errorName === "InvalidPDFException" &&
       !evidence.hasCatalog &&
       !evidence.hasObjectStreams
     ) {
       logger.info(OperationalOutcome.PDF_WITHOUT_DOCUMENT_ROOT, evidence);
+      return unreadableBecause("damaged");
     } else {
       logger.error("[DocumentExtractor] PDF extraction failed", evidence);
     }
@@ -342,6 +374,23 @@ export function hasZipEndOfCentralDirectory(buffer: Buffer): boolean {
   return buffer
     .subarray(Math.max(0, buffer.length - ZIP_EOCD_MAX_TAIL_BYTES))
     .includes(ZIP_EOCD_SIGNATURE);
+}
+
+/**
+ * Why an Office upload without a ZIP directory cannot be read. A password
+ * protected OOXML file is an OLE container holding an EncryptedPackage stream;
+ * any other OLE file is a legacy .doc/.xls; the rest is cut off or not Office.
+ */
+function officeFileCause(buffer: Buffer): UnreadableCause {
+  if (
+    buffer.length >= OLE_HEADER_SIGNATURE.length &&
+    buffer.subarray(0, OLE_HEADER_SIGNATURE.length).equals(OLE_HEADER_SIGNATURE)
+  ) {
+    return buffer.includes(Buffer.from("EncryptedPackage", "utf16le"))
+      ? "password-protected"
+      : "legacy-format";
+  }
+  return "damaged";
 }
 
 /**
@@ -383,9 +432,9 @@ async function extractDocxText(
       !evidence.hasEndOfCentralDirectory
     ) {
       logger.info(OperationalOutcome.DOCX_WITHOUT_ZIP_CONTAINER, evidence);
-    } else {
-      logger.error("[DocumentExtractor] DOCX extraction failed", evidence);
+      return unreadableBecause(officeFileCause(buffer));
     }
+    logger.error("[DocumentExtractor] DOCX extraction failed", evidence);
     return UNREADABLE_DOCUMENT;
   }
 }
@@ -408,8 +457,17 @@ async function extractXlsxText(
     }
     return sheets.length > 0 ? { text: sheets.join("\n\n") } : EMPTY_DOCUMENT;
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    // SheetJS names an encrypted workbook it cannot open without a password.
+    // That is the file, not the extractor; the model tells the user.
+    if (/password-protected/i.test(message)) {
+      logger.info(OperationalOutcome.XLSX_PASSWORD_PROTECTED, {
+        sizeBytes: buffer.length,
+      });
+      return unreadableBecause("password-protected");
+    }
     logger.error("[DocumentExtractor] XLSX extraction failed", {
-      error: error instanceof Error ? error.message : String(error),
+      error: message,
     });
     return UNREADABLE_DOCUMENT;
   }

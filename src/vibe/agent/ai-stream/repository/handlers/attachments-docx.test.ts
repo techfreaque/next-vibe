@@ -3,7 +3,7 @@ import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { utils, write } from "xlsx";
 
-import { extractDocumentText } from "./attachments";
+import { extractDocumentText, unreadableDocumentNote } from "./attachments";
 import { closeOfficeTextWorker } from "./office-text";
 
 const DOCX_MIME =
@@ -183,7 +183,11 @@ describe("chat attachment DOCX extraction", () => {
 
     const result = await extractDocumentText(oleBuffer, DOCX_MIME, logger);
 
-    expect(result).toEqual({ text: null, reason: "unreadable" });
+    expect(result).toEqual({
+      text: null,
+      reason: "unreadable",
+      cause: "legacy-format",
+    });
     expect(error).not.toHaveBeenCalled();
     const outcome = info.mock.calls.find(
       ([message]) => message === OperationalOutcome.DOCX_WITHOUT_ZIP_CONTAINER,
@@ -206,7 +210,11 @@ describe("chat attachment DOCX extraction", () => {
 
     const result = await extractDocumentText(truncatedZip, DOCX_MIME, logger);
 
-    expect(result).toEqual({ text: null, reason: "unreadable" });
+    expect(result).toEqual({
+      text: null,
+      reason: "unreadable",
+      cause: "damaged",
+    });
     expect(error).not.toHaveBeenCalled();
     const outcome = info.mock.calls.find(
       ([message]) => message === OperationalOutcome.DOCX_WITHOUT_ZIP_CONTAINER,
@@ -247,5 +255,33 @@ describe("chat attachment DOCX extraction", () => {
           message === OperationalOutcome.DOCX_WITHOUT_ZIP_CONTAINER,
       ),
     ).toBe(false);
+  });
+});
+
+describe("unreadable Office uploads", () => {
+  const OLE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+
+  it("names why the file cannot be read and what the person should do", async () => {
+    const protectedFile = Buffer.concat([
+      OLE,
+      Buffer.from("EncryptedPackage", "utf16le"),
+    ]);
+    const legacy = Buffer.concat([OLE, Buffer.from("WordDocument")]);
+    const cutOff = Buffer.from("PK\u0003\u0004 cut off before the directory");
+    const expected = [
+      [protectedFile, "password-protected", "remove the password"],
+      [legacy, "legacy-format", "save it as .docx"],
+      [cutOff, "damaged", "upload it again"],
+    ] as const;
+    for (const [bytes, cause, advice] of expected) {
+      const { logger, error } = recordingLogger();
+      const result = await extractDocumentText(bytes, DOCX_MIME, logger);
+      expect(result).toEqual({ text: null, reason: "unreadable", cause });
+      expect(error).not.toHaveBeenCalled();
+      expect(unreadableDocumentNote("a.docx", DOCX_MIME, cause)).toContain(
+        advice,
+      );
+    }
+    await closeOfficeTextWorker();
   });
 });
