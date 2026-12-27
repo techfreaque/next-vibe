@@ -68,6 +68,19 @@ const serviceUnavailableErrorSchema = z.object({
 });
 
 /**
+ * A 503 whose own envelope says the host will not take this request again
+ * (`failure.retryable: false`, any error code). Prod 2026-12-26 21:39
+ * Rdyq9Ow2UPI3SSu_: NanoGPT answered a GLM 5.3 Abliterated turn three times
+ * with `internal_error` / "Unable to authenticate" and `retryable: false`.
+ * The SDK resent it anyway (a bare 503 counts as retryable) and the turn
+ * ended, although the model has other hosts. The next host takes it first;
+ * with no other host the SDK retries as before.
+ */
+const hostDeclinedRetryErrorSchema = z.object({
+  failure: z.object({ retryable: z.literal(false) }),
+});
+
+/**
  * A 400 that names nothing about our request. A 400 that names a parameter,
  * a code (context length, tool schema, unsupported input) is the request
  * itself being invalid for every host and stays a final answer.
@@ -276,6 +289,12 @@ export function classifyRouteRefusal(
         unavailable.success &&
         (!error.isRetryable ||
           unavailable.data.error.code === "all_fallbacks_failed")
+      ) {
+        return "upstream-overloaded";
+      }
+      if (
+        hostDeclinedRetryErrorSchema.safeParse(JSON.parse(error.responseBody))
+          .success
       ) {
         return "upstream-overloaded";
       }

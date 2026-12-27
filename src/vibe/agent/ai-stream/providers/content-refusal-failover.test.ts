@@ -396,6 +396,25 @@ describe("content-policy failover", () => {
     expect(failovers).toBe(1);
   });
 
+  it("sends a 503 that declares itself not retryable to the next host", async () => {
+    // Prod 2026-12-26 Rdyq9Ow2UPI3SSu_: internal_error, failure.retryable false.
+    const declined = apiError(
+      503,
+      JSON.stringify({
+        error: { code: "internal_error", status: 503 },
+        failure: { code: "service_error", retryable: false },
+      }),
+    );
+    const nano = fakeModel("nano", [declined]);
+    const model = withContentRefusalFailover(nano, async () => ({
+      model: fakeModel("alt", []),
+      onFailover: (): void => undefined,
+    }));
+    expect(await readParts(model)).toEqual([
+      { type: "text-delta", id: "alt", delta: "alt" },
+    ]);
+  });
+
   it("keeps every other error on the route (the SDK retries it there)", async () => {
     const busy = apiError(503, JSON.stringify({ error: { code: "busy" } }));
     const nano = fakeModel("nano", [busy]);
