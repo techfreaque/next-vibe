@@ -17,6 +17,7 @@ import type {
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { HTTP_CALLER_ADDRESS_HEADER } from "next-vibe/logger/http-client-address";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { cliEnv } from "next-vibe/platforms/cli/env";
 import { serverSystemEnv } from "next-vibe/platforms/web/env";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import {
@@ -37,7 +38,8 @@ import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/s
 
 import { contacts } from "./db";
 import definition, { type ContactRequest } from "./definition";
-import { adminContactFormEmailTemplate } from "./email";
+import { CONTACT_NOTIFICATION_RECIPIENTS } from "./constants";
+import { adminContactFormEmailTemplate, contactFormEmailTemplate } from "./email";
 import { ContactPriority, ContactSubject } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { consumePublicContactQuota } from "./intake-rate-limit";
@@ -74,32 +76,78 @@ describe("contact mail", () => {
   it.each(localizedSubjects)(
     "renders a localized subject, message and locale display name in %s",
     async (locale, subject, localeLabel) => {
+      const originalLocale = cliEnv.VIBE_CLI_LOCALE;
+      cliEnv.VIBE_CLI_LOCALE = locale;
+      try {
+        const { t } = scopedTranslation.scopedT(locale);
+        const result = await adminContactFormEmailTemplate.render({
+          requestData,
+          responseData: {
+            success: t("response.success"),
+          },
+          urlPathParams: undefined,
+          user,
+          t,
+          locale,
+          logger: createEndpointLogger(false, locale),
+          tracking: createTrackingContext(locale),
+        });
+        expect(result.success).toBe(true);
+        if (!result.success || "skip" in result.data) {
+          return expect.fail("Expected a rendered contact notification");
+        }
+        expect(result.data.toEmail).toBe(CONTACT_NOTIFICATION_RECIPIENTS[0]);
+        expect(result.data.mailLocale).toBe(locale);
+        expect(result.data.subject).toContain(subject);
+        const html = await render(result.data.jsx);
+        expect(html).toContain(subject);
+        expect(html).toContain(localeLabel);
+        expect(html).not.toContain(`>${locale}<`);
+        expect(html).toContain(requestData.message);
+        expect(html).not.toContain(ContactSubject.BUG_REPORT);
+      } finally {
+        cliEnv.VIBE_CLI_LOCALE = originalLocale;
+      }
+    },
+  );
+
+  it("uses the operator locale for staff and the request locale for the customer", async () => {
+    const operatorLocale = "en-US";
+    const locale = "de-DE";
+    const previousLocale = cliEnv.VIBE_CLI_LOCALE;
+    cliEnv.VIBE_CLI_LOCALE = operatorLocale;
+    try {
       const { t } = scopedTranslation.scopedT(locale);
-      const result = await adminContactFormEmailTemplate.render({
+      const params = {
         requestData,
-        responseData: {
-          success: t("response.success"),
-        },
+        responseData: { success: t("response.success") },
         urlPathParams: undefined,
         user,
         t,
         locale,
         logger: createEndpointLogger(false, locale),
         tracking: createTrackingContext(locale),
-      });
-      expect(result.success).toBe(true);
-      if (!result.success || "skip" in result.data) {
-        return expect.fail("Expected a rendered contact notification");
+      };
+      const staff = await adminContactFormEmailTemplate.render(params);
+      const customer = await contactFormEmailTemplate.render(params);
+      if (!staff.success || "skip" in staff.data ||
+          !customer.success || "skip" in customer.data) {
+        return expect.fail("Expected both contact messages");
       }
-      expect(result.data.subject).toContain(subject);
-      const html = await render(result.data.jsx);
-      expect(html).toContain(subject);
-      expect(html).toContain(localeLabel);
-      expect(html).not.toContain(`>${locale}<`);
-      expect(html).toContain(requestData.message);
-      expect(html).not.toContain(ContactSubject.BUG_REPORT);
-    },
-  );
+
+      expect(staff.data.toEmail).toBe(CONTACT_NOTIFICATION_RECIPIENTS[0]);
+      expect(staff.data.mailLocale).toBe(operatorLocale);
+      expect(staff.data.subject).toContain("Bug Report");
+      expect(await render(staff.data.jsx)).toContain("German (Germany)");
+
+      expect(customer.data.toEmail).toBe(requestData.email);
+      expect(customer.data.mailLocale).toBeUndefined();
+      expect(customer.data.subject).toBe(t("email.user_confirmation.subject", { tag: "" }));
+      expect(await render(customer.data.jsx)).toContain('lang="de"');
+    } finally {
+      cliEnv.VIBE_CLI_LOCALE = previousLocale;
+    }
+  });
 
   it("formats GLOBAL and unknown locale codes in the admin contact mail", async () => {
     const enT = scopedTranslation.scopedT("en-GLOBAL").t;
