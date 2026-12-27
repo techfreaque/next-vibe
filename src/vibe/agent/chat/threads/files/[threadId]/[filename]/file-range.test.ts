@@ -1322,3 +1322,73 @@ test("counts an in-process tool lookup for an unknown file in a healthy caller-o
     error.mockRestore();
   }
 });
+
+test("never lets a user's code file run on our origin, whatever type it came with", async () => {
+  const { getStorageAdapter } = await import("../../../../storage/index");
+  const { withDeclaredFileType } = await import(
+    "../../../../incognito/file-type-from-name"
+  );
+  const { isAllowedFileType } = await import("../../../../incognito/file-utils");
+  const { wrapNextApiRoute } = await import(
+    "next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper"
+  );
+  const handlers = wrapNextApiRoute(() => import("./route"));
+  const script = "<script>alert(document.cookie)</script>";
+  const serve = async (
+    name: string,
+    mimeType: string,
+  ): Promise<{ type: string; sniff: string | null; policy: string | null }> => {
+    const stored = await getStorageAdapter().uploadFile(Buffer.from(script), {
+      threadId,
+      filename: name,
+      mimeType,
+      leadId,
+    });
+    const response = await handlers.GET?.({
+      request: new Request(`http://localhost${stored.url}`, {
+        headers: { "X-Fixture-Lead": leadId },
+      }),
+      params: {
+        locale: defaultLocale,
+        threadId,
+        filename: stored.metadata.filename,
+      },
+    });
+    expect(response?.status).toBe(200);
+    expect(await response?.text()).toBe(script);
+    return {
+      type: response?.headers.get("Content-Type") ?? "",
+      sniff: response?.headers.get("X-Content-Type-Options") ?? null,
+      policy: response?.headers.get("Content-Security-Policy") ?? null,
+    };
+  };
+
+  const form = new FormData();
+  for (const name of ["a.php", "a.js", "a.ts", "a.xml", "a.json", "a.svg"]) {
+    form.append("file", new File([script], name));
+  }
+  // The type is the one Bun's upload parser guessed, corrected by our rule.
+  for (const entry of (await new Response(form).formData()).getAll("file")) {
+    const file = entry instanceof File ? withDeclaredFileType(entry) : undefined;
+    expect(file && isAllowedFileType(file.type)).toBe(true);
+    const served = await serve(file?.name ?? "", file?.type ?? "");
+    expect(served.sniff).toBe("nosniff");
+    if (file?.name === "a.svg") {
+      expect(served.policy).toBe("sandbox");
+    } else {
+      expect(served.type).toMatch(/^text\/plain\b/);
+    }
+  }
+  // A page or script type that reaches storage some other way runs nothing.
+  for (const type of ["text/html", "application/xhtml+xml", "text/javascript"]) {
+    expect(await serve("page.html", type)).toMatchObject({
+      sniff: "nosniff",
+      policy: "sandbox",
+    });
+  }
+  // .html itself is not a chat attachment.
+  const page = withDeclaredFileType(
+    new File([script], "a.html", { type: "text/html" }),
+  );
+  expect(page && isAllowedFileType(page.type)).toBe(false);
+});

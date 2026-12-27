@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { decodeAttachmentText } from "../../ai-stream/repository/context/attachment-text";
 import { isAllowedFileType } from "./file-utils";
 import {
   fileExtensionFromName,
@@ -50,6 +51,19 @@ describe("withDeclaredFileType", () => {
     // A type nothing accepts and no extension explains stays, and is refused.
     const icon = new File(["x"], "a.ico", { type: "image/x-icon" });
     expect(withDeclaredFileType(icon)).toBe(icon);
+  });
+
+  it("takes a program named .txt as text only, and refuses it under its own name", () => {
+    const program = Buffer.from([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 0x1b, 0x41]);
+    const type = "application/x-msdownload";
+    const own = withDeclaredFileType(new File([program], "a.exe", { type }));
+    expect(own && isAllowedFileType(own.type)).toBe(false);
+
+    const renamed = withDeclaredFileType(new File([program], "a.txt", { type }));
+    expect(renamed?.type).toMatch(/^text\/plain\b/);
+    const { text } = decodeAttachmentText(program);
+    // oxlint-disable-next-line no-control-regex -- control characters are the subject
+    expect(text).not.toMatch(/[\u0000-\u0008\u000E-\u001F]/);
   });
 
   it("only names types the server accepts", () => {
