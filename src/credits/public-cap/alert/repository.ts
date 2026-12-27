@@ -1,8 +1,7 @@
 import "server-only";
 
 import { and, eq, lt, lte, sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
+import { coreEnv } from "next-vibe/core/env";
 import {
   ErrorResponseTypes,
   fail,
@@ -19,16 +18,10 @@ import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
-import {
-  CREDIT_VALUE_USD,
-  FREE_TIER_STANDARD_MARKUP_PERCENTAGE,
-} from "@/products/constants";
 
 import { creditTransactions } from "../../db";
 import { CreditTransactionType } from "../../enum";
-import { scopedTranslation as creditsTranslation } from "../../i18n";
 import { notSignupCarryover } from "../../usage-filter";
-import { SLOT_RELEASE_STEPS } from "../constants";
 import {
   publicCapEvents,
   publicCapSpenders,
@@ -38,7 +31,9 @@ import { poolExhausted } from "../pacing";
 import { publicCapAlertState, publicCapHourlyAlertState } from "./db";
 import type { PublicCapAlertResponse } from "./definition";
 import { isTheaQuotaAlertEnabled } from "./environment";
-import { type PublicCapAlertT, scopedTranslation } from "./i18n";
+import type { PublicCapAlertT } from "./i18n";
+import { buildDailyFreeTierMail, buildHourlyFreeTierMail } from "./mail";
+import { loadFreeTierMailBreakdown } from "./mail-breakdown";
 
 export class PublicCapAlertRepository {
   private static readonly detailSchema = z.array(
@@ -114,127 +109,25 @@ export class PublicCapAlertRepository {
     return BigInt(Math.max(0, value).toFixed(6).replace(".", ""));
   }
 
-  private static buildBody(
-    spend: number,
-    cap: number,
-    start: Date,
-    now: Date,
-    details: z.infer<typeof PublicCapAlertRepository.detailSchema>,
-    locale: CountryLanguage,
-  ): string {
-    const total = details.find((row) => row.kind === "total");
-    // The cap counter follows the ledger commit. Keep recorded provider costs
-    // intact and estimate the part that has no recorded price.
-    const creditsToPrice = Math.max(spend, total?.credits ?? 0);
-    const priced = total?.priced_credits ?? 0;
-    // Free credits keep the free-tier price through the paid price ramp.
-    const usdPerCredit =
-      CREDIT_VALUE_USD / (1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE);
-    const usedUsd =
-      (total?.provider_usd ?? 0) + (creditsToPrice - priced) * usdPerCredit;
-    const { t } = scopedTranslation.scopedT(locale);
-    const intl = toIntlLocale(locale);
-    const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 6 });
-    const usd = new Intl.NumberFormat(intl, {
-      style: "currency",
-      currency: "USD",
-    });
-    const percent = new Intl.NumberFormat(intl, {
-      style: "percent",
-      maximumFractionDigits: 1,
-    });
-    const date = new Intl.DateTimeFormat(intl, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    const reset = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-    const remaining = Math.max(
-      0,
-      Math.ceil((reset.getTime() - now.getTime()) / 60_000),
-    );
-    const remainingHours = new Intl.NumberFormat(intl, {
-      style: "unit",
-      unit: "hour",
-      unitDisplay: "short",
-    });
-    const remainingMinutes = new Intl.NumberFormat(intl, {
-      style: "unit",
-      unit: "minute",
-      unitDisplay: "short",
-    });
-    const untilReset = [
-      ...(remaining >= 60
-        ? [remainingHours.format(Math.floor(remaining / 60))]
-        : []),
-      remainingMinutes.format(remaining % 60),
-    ].join(" ");
-    const suggestedCap = Math.ceil(cap * 1.5);
-    const lines = [
-      t("mail.checked", { time: date.format(now) }),
-      t("mail.usage", {
-        used: number.format(spend),
-        cap: number.format(cap),
-        percent: percent.format(cap > 0 ? spend / cap : 0),
-      }),
-      `${t("mail.reset", { time: date.format(reset) })} (${untilReset})`,
-      t("mail.cost", {
-        used: usd.format(usedUsd),
-        cap: usd.format(cap * usdPerCredit),
-      }),
-      t("mail.coverage", {
-        priced: number.format(priced),
-        total: number.format(creditsToPrice),
-      }),
-      t("mail.raise", {
-        command: `vibe credits_public-cap_POST --capAmount=${suggestedCap}`,
-      }),
-      "",
-      t("mail.top"),
-    ];
-    for (const [kind, label] of [
-      ["pool", t("mail.pools")],
-      ["user", t("mail.users")],
-      ["lead", t("mail.leads")],
-    ]) {
-      const top = details.filter((row) => row.kind === kind);
-      lines.push(
-        t("mail.consumers", {
-          group: label,
-          count: number.format(top[0]?.consumers ?? 0),
-        }),
-      );
-      lines.push(
-        ...top.map((row) => `  ${row.id}: ${number.format(row.credits)}`),
-      );
-    }
-    lines.push("", t("mail.effect"), t("mail.early"));
-    return lines.join("\n");
-  }
-
   private static async sendHourlyAlert(
     cap: { amount: number; spend: number },
     utcDay: string,
     start: Date,
     now: Date,
     digestHours: number,
+    exhausted: boolean,
     logger: EndpointLogger,
   ): Promise<"sent" | "skipped" | "failed"> {
-    // Per UTC hour: when the slot was full (crossing, else first refusal),
-    // real refusals after that, and the waits that are not refusals of a
-    // full slot: a used-up release step (it reopens minutes later) and
-    // callers held until their reopen minute after a full previous hour.
+    // Count each recorded attempt once and distinct identified visitors
+    // separately. An attempt can wait through several checks before succeeding.
     const { rows } = await db.execute(sql`
       SELECT
         extract(hour FROM created_at) AS utc_hour,
-        floor(extract(epoch FROM coalesce(
-          min(created_at) FILTER (WHERE kind = 'stage-slot-full'),
-          min(created_at) FILTER (WHERE kind = 'slot-full')
-        ) - date_trunc('hour', min(created_at))) / 60) AS minute,
         bool_or(kind = 'stage-slot-full') AS recorded_crossing,
         coalesce(sum(hits) FILTER (WHERE kind = 'slot-full'), 0) AS refusals,
         coalesce(sum(hits) FILTER (WHERE kind = 'slot-step-full'), 0) AS step_waits,
-        coalesce(sum(hits) FILTER (WHERE kind = 'slot-reopen-wait'), 0) AS reopen_waits
+        coalesce(sum(hits) FILTER (WHERE kind = 'slot-reopen-wait'), 0) AS reopen_waits,
+        count(DISTINCT lead_id) FILTER (WHERE kind IN ('slot-full', 'slot-step-full', 'slot-reopen-wait')) AS delayed_leads
       FROM ${publicCapEvents}
       WHERE created_at >= ${start.toISOString()}
         AND created_at <= ${now.toISOString()}
@@ -246,65 +139,20 @@ export class PublicCapAlertRepository {
       .array(
         z.object({
           utc_hour: z.coerce.number(),
-          minute: z.coerce.number().nullable(),
           refusals: z.coerce.number(),
           step_waits: z.coerce.number(),
           reopen_waits: z.coerce.number(),
           recorded_crossing: z.boolean(),
+          delayed_leads: z.coerce.number(),
         }),
       )
       .parse(rows);
-    // Minute each release step first refused (the step was used up then).
-    const stepMinutes = 60 / Math.max(1, Math.floor(SLOT_RELEASE_STEPS));
-    const { rows: stepRows } = await db.execute(sql`
-      SELECT
-        extract(hour FROM created_at) AS utc_hour,
-        floor(min(extract(epoch FROM created_at - date_trunc('hour', created_at))) / 60) AS minute
-      FROM ${publicCapEvents}
-      WHERE created_at >= ${start.toISOString()}
-        AND created_at <= ${now.toISOString()}
-        AND kind = 'slot-step-full'
-      GROUP BY 1, floor(extract(minute FROM created_at) / ${sql.raw(String(stepMinutes))})
-      ORDER BY 1, 2
-    `);
-    const stepFullMinutes = new Map<number, number[]>();
-    for (const row of z
-      .array(
-        z.object({ utc_hour: z.coerce.number(), minute: z.coerce.number() }),
-      )
-      .parse(stepRows)) {
-      stepFullMinutes.set(row.utc_hour, [
-        ...(stepFullMinutes.get(row.utc_hour) ?? []),
-        row.minute,
-      ]);
-    }
     const latest = hours.at(-1);
     if (!latest) {
       return "skipped";
     }
 
     const locale = getInternalMailLocale();
-    const { t } = scopedTranslation.scopedT(locale);
-    const intl = toIntlLocale(locale);
-    const number = new Intl.NumberFormat(intl, { maximumFractionDigits: 6 });
-    const percent = new Intl.NumberFormat(intl, {
-      style: "percent",
-      maximumFractionDigits: 1,
-    });
-    const time = new Intl.DateTimeFormat(intl, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    const trigger = t(
-      latest.recorded_crossing
-        ? "mail.full"
-        : latest.refusals > 0
-          ? "mail.refused"
-          : latest.step_waits > 0
-            ? "mail.step"
-            : "mail.reopen",
-    );
     const cutoff = new Date(now.getTime() - digestHours * 3_600_000);
     // Claim before mail delivery, as with daily alerts. The conflict predicate
     // uses the winning row, so concurrent cron and spend checks share one claim.
@@ -324,46 +172,18 @@ export class PublicCapAlertRepository {
       return "skipped";
     }
 
-    const text = [
-      `${trigger} · ${time.format(new Date(start.getTime() + latest.utc_hour * 3_600_000))} UTC`,
-      t("mail.usage", {
-        used: number.format(cap.spend),
-        cap: number.format(cap.amount),
-        percent: percent.format(cap.amount > 0 ? cap.spend / cap.amount : 0),
-      }),
-      "",
-      t("mail.slots", { steps: number.format(SLOT_RELEASE_STEPS) }),
-      ...hours.map(
-        ({
-          utc_hour: hour,
-          minute,
-          refusals,
-          step_waits: stepWaits,
-          reopen_waits: reopenWaits,
-        }) =>
-          [
-            `${String(hour).padStart(2, "0")}:00`,
-            minute === null
-              ? ""
-              : t("mail.elapsed", { minutes: number.format(minute) }),
-            refusals ? `${t("mail.refusals")}: ${number.format(refusals)}` : "",
-            stepWaits
-              ? `${t("mail.stepWait")}: ${number.format(stepWaits)} (${(stepFullMinutes.get(hour) ?? []).map((m) => `:${String(m).padStart(2, "0")}`).join(" ")})`
-              : "",
-            reopenWaits
-              ? `${t("mail.reopenWait")}: ${number.format(reopenWaits)}`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" · "),
-      ),
-    ].join("\n");
+    const mail = buildHourlyFreeTierMail(
+      { ...cap, start, now, exhausted },
+      latest,
+      hours,
+      locale,
+      `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/free-allowance`,
+    );
     const sent = await sendViaPlatformMailer(
       {
         to: PLATFORM_SENDER,
         ccEmail: "thea@unbottled.ai",
-        subject: `[unbottled] ${t("mail.hourly", { trigger })}`,
-        text,
+        ...mail,
       },
       logger,
       locale,
@@ -408,6 +228,14 @@ export class PublicCapAlertRepository {
         return success({ alertsSent: 0 });
       }
 
+      // The pool is used up once spend reaches the cap, once the leftover is
+      // too small to ever serve a request, or once a request was refused for
+      // lack of pool (prod 2026-12-14: 2.38 of 22,000 left, spend never
+      // reached the cap, so the 100% mail never fired).
+      const exhausted =
+        options.poolRefusing === true ||
+        poolExhausted(cap.amount, cap.spend, cap.pacing.exhaustedPercent);
+
       const hourly = cap.alerts.hourlyAlertEnabled
         ? await this.sendHourlyAlert(
             cap,
@@ -415,6 +243,7 @@ export class PublicCapAlertRepository {
             start,
             now,
             cap.alerts.hourlyDigestHours,
+            exhausted,
             logger,
           )
         : "skipped";
@@ -423,13 +252,6 @@ export class PublicCapAlertRepository {
       // so an exact crossing of a fractional cap cannot round off the threshold.
       const spend = this.toMicrocredits(cap.spend);
       const limit = this.toMicrocredits(cap.amount);
-      // The pool is used up once spend reaches the cap, once the leftover is
-      // too small to ever serve a request, or once a request was refused for
-      // lack of pool (prod 2026-12-14: 2.38 of 22,000 left, spend never
-      // reached the cap, so the 100% mail never fired).
-      const exhausted =
-        options.poolRefusing === true ||
-        poolExhausted(cap.amount, cap.spend, cap.pacing.exhaustedPercent);
       const reached = cap.alerts.dailyThresholds.filter(
         (threshold) =>
           spend * BigInt(100) >= limit * BigInt(threshold) ||
@@ -451,27 +273,12 @@ export class PublicCapAlertRepository {
           ),
       );
       const locale = getInternalMailLocale();
-      const { t: mailT } = scopedTranslation.scopedT(locale);
-      const intl = toIntlLocale(locale);
-      const percent = new Intl.NumberFormat(intl, { style: "percent" });
-      const capLabel = creditsTranslation
-        .scopedT(locale)
-        .t("get.balance.credits", {
-          count: new Intl.NumberFormat(intl, {
-            maximumFractionDigits: 6,
-          }).format(cap.amount),
-        });
-      const body =
-        unclaimed.length === 0
-          ? ""
-          : this.buildBody(
-              cap.spend,
-              cap.amount,
-              start,
-              now,
-              await this.loadDetails(utcDay, start, now),
-              locale,
-            );
+      const [details, breakdown] = unclaimed.length > 0
+        ? await Promise.all([
+            this.loadDetails(utcDay, start, now),
+            loadFreeTierMailBreakdown(start, now, locale, logger),
+          ])
+        : [[], undefined];
       let alertsSent = hourly === "sent" ? 1 : 0;
       let failed = hourly === "failed";
       for (const threshold of unclaimed) {
@@ -486,12 +293,18 @@ export class PublicCapAlertRepository {
           continue;
         }
 
+        const mail = buildDailyFreeTierMail(
+          { ...cap, start, now, threshold: claim.threshold, exhausted },
+          details,
+          breakdown,
+          locale,
+          `${coreEnv.NEXT_PUBLIC_APP_URL}/${locale}/ops/free-allowance`,
+        );
         const sent = await sendViaPlatformMailer(
           {
             to: PLATFORM_SENDER,
             ccEmail: "thea@unbottled.ai",
-            subject: `[unbottled] ${mailT("mail.subject", { percent: percent.format(threshold / 100) })} (${capLabel})`,
-            text: body,
+            ...mail,
           },
           logger,
           locale,
