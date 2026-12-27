@@ -1072,6 +1072,36 @@ describe("RouteFailoverAttempts receipts", () => {
     });
   });
 
+  it("stores the host OpenUncensored names on the failover charge", async () => {
+    if (!OU_ROUTE) {
+      expect.unreachable("GLM 5.3 Uncensored needs an OpenUncensored route");
+    }
+    const logger = createEndpointLogger(false, defaultLocale);
+    spyOn(logger, "info").mockImplementation(() => undefined);
+    const body = `${sse(
+      { choices: [{ index: 0, delta: { content: "Done" } }] },
+      {
+        choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+        usage: { prompt_tokens: 40, completion_tokens: 5, cost: 0.001 },
+        ou: { provider: "entrim", request_id: "ou_fixture" },
+      },
+    )}data: [DONE]\n\n`;
+    const attempts = new RouteFailoverAttempts(
+      OU_ROUTE,
+      async () => new Response(body),
+      logger,
+    );
+    const response = await attempts.start(
+      JSON.stringify({ model: "x", stream: true }),
+      undefined,
+    );
+    await response.text();
+    expect(attempts.take("chat-turn")[0]?.upstreamCost).toMatchObject({
+      upstreamProvider: "entrim",
+      providerRequests: [{ host: "entrim" }],
+    });
+  });
+
   it("sums every upstream receipt of one failover request", async () => {
     if (!NANO_ROUTE) {
       expect.unreachable("GLM 5.3 Uncensored needs a NanoGPT route");

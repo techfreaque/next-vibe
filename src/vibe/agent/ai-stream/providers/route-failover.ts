@@ -80,6 +80,8 @@ interface FailoverAttempt {
   endedAt: number | null;
   status: number | null;
   requestId: string | null;
+  /** The host behind the route, when the route names it (OpenUncensored). */
+  servingHost: string | null;
   endedBy: UsageProviderRequest["endedBy"] | null;
   estimatedInputTokens: number;
   wireBytes: number;
@@ -209,6 +211,7 @@ function observeChunk(
       ? readOpenUncensoredReceipt(chunk)
       : undefined;
   attempt.requestId ??= ouReceipt?.requestId ?? null;
+  attempt.servingHost = ouReceipt?.host ?? attempt.servingHost;
   const receiptId = readNanoGptStreamReceiptId(chunk);
   if (receiptId !== undefined) {
     if (attempt.requestId !== null && receiptId !== attempt.requestId) {
@@ -374,6 +377,7 @@ export class RouteFailoverAttempts {
       endedAt: null,
       status: null,
       requestId: null,
+      servingHost: null,
       endedBy: null,
       // Same heuristic as the stalled-stream prompt estimate (chars / 3.5).
       estimatedInputTokens: Math.max(1, Math.ceil(text.length / 3.5)),
@@ -476,6 +480,7 @@ export class RouteFailoverAttempts {
       apiProvider: route.apiProvider,
       providerModel: route.providerModel,
       providerRequestId: attempt.requestId,
+      servingHost: attempt.servingHost,
       status: attempt.status,
       endedBy: attempt.endedBy ?? "settlement",
       wireBytes: attempt.wireBytes,
@@ -527,7 +532,7 @@ export class RouteFailoverAttempts {
         : listedCostToCredits(listedUsd, route);
     const receipt: UsageProviderRequest = {
       id: attempt.requestId,
-      host: route.apiProvider,
+      host: attempt.servingHost ?? route.apiProvider,
       usd: gab ? 0 : (reported ?? listedUsd),
       attempt: 1,
       billingBasis: gab
@@ -642,7 +647,7 @@ export class RouteFailoverAttempts {
         ...(totals.gabQuotaCredits?.length
           ? { gabQuotaCredits: totals.gabQuotaCredits }
           : {}),
-        upstreamProvider: route.apiProvider,
+        upstreamProvider: attempt.servingHost ?? route.apiProvider,
         billingBasis: reported !== null ? "upstream_cost" : "token_price",
         requestType: operation,
         providerRequests: [receipt],
