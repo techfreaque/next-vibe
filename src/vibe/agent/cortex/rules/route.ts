@@ -12,7 +12,6 @@ export const { GET, tools } = endpointsHandler({
       CortexRulesRepository.activeRules({
         userId: user.id,
         threadId: data.threadId,
-        answerRecord: data.answerRecord,
         locale,
         logger,
         t,

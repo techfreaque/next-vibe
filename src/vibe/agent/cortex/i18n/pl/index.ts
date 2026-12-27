@@ -4,13 +4,6 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
-  receipt: {
-    read: "Przeczytane pliki: {{read}} z {{total}}",
-    changed: "Zmienione: {{count}}",
-    rules: "Aktywne zasady: {{count}}",
-    title:
-      "Co ten czat przeczytał w Twoim Cortex, co zmieniła ta odpowiedź i które przypięte pliki obowiązują",
-  },
   pin: {
     loaded: "Reguła: ten plik jest wczytywany w każdej rozmowie.",
     notLoaded:

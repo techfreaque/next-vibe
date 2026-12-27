@@ -38,7 +38,7 @@ import auditEndpoint, {
 import treeEndpoint from "../tree/definition";
 import writeEndpoint from "../write/definition";
 import { isFullyRead, readPageForModel, recordCortexRead } from "./read-ledger";
-import { renderCortexReceipt } from "./turn-receipt";
+import { renderTurnCounts } from "./turn-counts";
 
 const FOLDER = "/documents/audit";
 const FILES = 30;
@@ -355,20 +355,20 @@ describe("coverage of an AI run", () => {
 
   it("states what the run read and changed, from the store", async () => {
     const context = run();
-    const receipt = (): Promise<string | null> =>
-      renderCortexReceipt({
+    const counts = (): Promise<string | null> =>
+      renderTurnCounts({
         context,
         user,
         locale: "en-GLOBAL",
         logger: createEndpointLogger(false, "en-GLOBAL"),
       });
-    expect(await receipt()).toBeNull();
+    expect(await counts()).toBeNull();
     await read(context, file(7));
-    expect(await receipt()).toContain("changed no files");
+    expect(await counts()).toContain("changed no files");
     // Its own whole rewrite is a text the model knows.
     await write(context, file(7), "# Note 7\nrewritten");
     await write(context, `${FOLDER}/new.md`, "fresh");
-    const text = await receipt();
+    const text = await counts();
     expect(text).toMatch(/has read 2 of \d+ files completely/);
     expect(text).toContain(
       `This turn changed 2 files: ${file(7)}, ${FOLDER}/new.md.`,
@@ -403,7 +403,7 @@ describe("coverage of an AI run", () => {
   }, 60_000);
 
   const prompt = (context: ToolExecutionContext): Promise<string | null> =>
-    renderCortexReceipt({
+    renderTurnCounts({
       context,
       user,
       locale: "en-GLOBAL",

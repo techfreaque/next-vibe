@@ -289,13 +289,7 @@ export async function buildSystemPrompt(
   const serverParams: SystemPromptServerParams = {
     recordCarriedRules: recordCarriedRules
       ? (rules): void => {
-          const activeCount = rules.filter(({ shown }) => shown !== "").length;
-          params.toolExecutionContext.cortexRuleRecord = recordCarriedRules(
-            rules,
-          ).then((id) => ({
-            id,
-            activeCount,
-          }));
+          void recordCarriedRules(rules);
         }
       : undefined,
     toolExecutionContext: params.toolExecutionContext,

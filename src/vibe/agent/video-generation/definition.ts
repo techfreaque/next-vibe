@@ -77,6 +77,9 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  resultSummary: ({ response }) => ({
+    videos: [response.videoUrl ?? undefined],
+  }),
   dynamicCredits: ({ request, response }) => {
     if (typeof response?.creditCost === "number") {
       return response.creditCost;

@@ -251,14 +251,6 @@ export type MessageMetadata = {
     turnCreditLimit: number | null;
     includesEarlierTurns?: true;
   };
-  /** Cortex files read so far and changed in this turn, rules carried. */
-  cortexReceipt?: {
-    filesRead: number;
-    filesTotal: number;
-    filesChanged: number;
-    rules: number;
-    ruleRecordId: string | null;
-  };
   creditCost?: number;
   usageChannel?: typeof CreditUsageChannelValue;
   usageMeter?: UsageMeterMetadata;

@@ -60,6 +60,7 @@ const { POST } = createEndpoint({
       color: "bg-green-500/10 text-green-500",
     },
   },
+  resultSummary: ({ response }) => ({ moved: response.nodesAffected ?? 0 }),
   category: "cortex",
   tags: ["post.tags.cortex" as const],
   defaultExpanded: false,

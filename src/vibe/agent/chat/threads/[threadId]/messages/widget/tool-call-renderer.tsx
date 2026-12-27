@@ -90,7 +90,11 @@ import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-place
 import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import { readImageToolRefusal } from "./image-tool-refusal";
 import { ToolCallErrorKeyContext } from "./tool-call-outcome-context";
-import { isToolCallDone, unwrapDirectToolResult } from "./tool-call-result";
+import {
+  isToolCallDone,
+  resolveInnerCall,
+  unwrapDirectToolResult,
+} from "./tool-call-result";
 import { toolNeedsUncensoredConsent } from "./tool-consent";
 import { getDefinitionOpenState } from "./tool-open-state";
 
@@ -402,90 +406,14 @@ export function ToolCallRenderer({
     definition?.aliases?.includes(AWAIT_TASK_ALIAS),
   );
 
-  const executeToolArgs = isExecuteTool ? toolArgs : undefined;
-  const executeToolResult = isExecuteTool
-    ? readResourceRecord(toolCall.result)
-    : undefined;
-
-  // When the outer tool is await-task, the inner tool name comes from the response.
-  const awaitTaskResult = isAwaitTaskOuter
-    ? readResourceRecord(toolCall.result)
-    : undefined;
-
-  // For execute-tool wrapping await-task, inspect the task's result envelope.
-  const executeAwaitTaskInner =
-    executeToolArgs?.toolName === AWAIT_TASK_ALIAS
-      ? readResourceRecord(executeToolResult?.result)
-      : undefined;
-  // Resolve final inner tool name, preferring the deepest real tool
-  const innerToolName: string | undefined = (() => {
-    // execute-tool wrapping await-task: use the original tool from await-task's result
-    if (typeof executeAwaitTaskInner?.originalToolName === "string") {
-      return executeAwaitTaskInner.originalToolName;
-    }
-    // execute-tool directly: use toolName from args (may still be await-task if no result yet)
-    if (typeof executeToolArgs?.toolName === "string") {
-      return executeToolArgs.toolName;
-    }
-    // await-task outer: use originalToolName from response
-    if (typeof awaitTaskResult?.originalToolName === "string") {
-      return awaitTaskResult.originalToolName;
-    }
-    return undefined;
-  })();
-
-  // Compute the request/response to pass to inner tool's dynamicTitle
-  // so it receives the actual tool's args/result, not the wrapper's
-  const innerToolRequest: WidgetData | undefined = (() => {
-    if (executeAwaitTaskInner) {
-      // execute-tool → await-task → real tool: inner args are in result.originalArgs
-      const inner = executeAwaitTaskInner;
-      return inner?.originalArgs && typeof inner.originalArgs === "object"
-        ? inner.originalArgs
-        : undefined;
-    }
-    if (isExecuteTool) {
-      // execute-tool directly: inner args are in args.input
-      return executeToolArgs?.input && typeof executeToolArgs.input === "object"
-        ? executeToolArgs.input
-        : undefined;
-    }
-    if (isAwaitTaskOuter) {
-      // await-task outer: inner args are in result.originalArgs
-      return awaitTaskResult?.originalArgs &&
-        typeof awaitTaskResult.originalArgs === "object"
-        ? awaitTaskResult.originalArgs
-        : undefined;
-    }
-    return undefined;
-  })();
-
-  const innerToolResponse: WidgetData | undefined = (() => {
-    if (executeAwaitTaskInner) {
-      // execute-tool → await-task → real tool: inner result is in result.result
-      const inner = executeAwaitTaskInner;
-      return inner?.result && typeof inner.result === "object"
-        ? inner.result
-        : undefined;
-    }
-    if (isExecuteTool) {
-      // Confirmed calls may store the endpoint's result directly.
-      const nestedResult = executeToolResult?.result;
-      return nestedResult && typeof nestedResult === "object"
-        ? nestedResult
-        : toolCall.isConfirmed
-          ? executeToolResult
-          : undefined;
-    }
-    if (isAwaitTaskOuter) {
-      // await-task outer: inner result is in result.result
-      return awaitTaskResult?.result &&
-        typeof awaitTaskResult.result === "object"
-        ? awaitTaskResult.result
-        : undefined;
-    }
-    return undefined;
-  })();
+  const innerCall = resolveInnerCall(toolCall, {
+    isExecuteTool,
+    isAwaitTaskOuter,
+  });
+  const innerToolName = innerCall?.name;
+  // The actual tool's args and result, not the wrapper's.
+  const innerToolRequest = innerCall?.request;
+  const innerToolResponse = innerCall?.response;
 
   const mediaModelName = getMediaModelName(
     readStoredChatMediaResult(toolCall)?.model,
@@ -508,10 +436,10 @@ export function ToolCallRenderer({
     if (innerToolDefinition) {
       return () => undefined;
     }
-    let cancelled = false;
+    const abort = new AbortController();
     const load = async (): Promise<void> => {
       const result = await tryLoadIdentifier(innerToolName);
-      if (!cancelled && result.success) {
+      if (!abort.signal.aborted && result.success) {
         setLoadedInnerTool({ name: innerToolName, definition: result.data });
         // Same rule as the outer definition: a waiting call stays open.
         const openState = getDefinitionOpenState(result.data.defaultExpanded, {
@@ -538,7 +466,7 @@ export function ToolCallRenderer({
     };
     void load();
     return () => {
-      cancelled = true;
+      abort.abort();
     };
   }, [
     innerToolName,

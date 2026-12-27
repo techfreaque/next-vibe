@@ -7,8 +7,12 @@
  * Used by the Compact (beta) details display only.
  */
 
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { definitionLoader } from "next-vibe/core/definition/loader";
+import { mergeResultSummaries } from "next-vibe/core/definition/result-summary";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { AWAIT_TASK_ALIAS } from "next-vibe/execute-tool/await-task/constants";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -23,6 +27,7 @@ import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { Wrench } from "next-vibe/ui/components/icons/Wrench";
 import { Span } from "next-vibe/ui/components/span";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { readResourceRecord } from "next-vibe/unified-ui/templates/collection/projection";
 import { type JSX, memo, type ReactNode, useEffect, useState } from "react";
 
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
@@ -33,11 +38,17 @@ import { scopedTranslation } from "../i18n";
 import {
   getLiveStep,
   isToolFailed,
+  isToolRunning,
   splitDuration,
   summarizeSteps,
   type TurnSegment,
   type TurnStep,
 } from "./details-display";
+import {
+  type InnerCall,
+  resolveInnerCall,
+  unwrapDirectToolResult,
+} from "./tool-call-result";
 import { ToolDisplay } from "./tool-display";
 
 type StepsSegment = Extract<TurnSegment<ChatMessage>, { kind: "steps" }>;
@@ -51,23 +62,25 @@ function humanizeToolName(name: string): string {
   return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : name;
 }
 
-/** The tool the call really runs: execute-tool shows the tool it wraps. */
+const toolAliases = new Map<string, string>(Object.entries(pathToAliasMap));
+
+/** The tool's own name, without the instance it ran on. */
+function toolIdentifier(name: string): string {
+  const own = name.includes("__") ? name.slice(name.indexOf("__") + 2) : name;
+  return toolAliases.get(own) ?? own;
+}
+
+/** What a wrapper (execute-tool, await-task) ran; undefined for other tools. */
+function getInnerCall(toolCall: ToolCall): InnerCall | undefined {
+  const outer = toolIdentifier(toolCall.toolName);
+  return resolveInnerCall(toolCall, {
+    isExecuteTool: outer === EXECUTE_TOOL_ALIAS,
+    isAwaitTaskOuter: outer === AWAIT_TASK_ALIAS,
+  });
+}
+
 function getEffectiveToolName(toolCall: ToolCall): string {
-  const stripped = toolCall.toolName.includes("__")
-    ? toolCall.toolName.slice(toolCall.toolName.indexOf("__") + 2)
-    : toolCall.toolName;
-  const args = toolCall.args;
-  if (
-    stripped === EXECUTE_TOOL_ALIAS &&
-    args &&
-    typeof args === "object" &&
-    !Array.isArray(args) &&
-    !(args instanceof Date) &&
-    typeof args.toolName === "string"
-  ) {
-    return args.toolName;
-  }
-  return stripped;
+  return toolIdentifier(getInnerCall(toolCall)?.name ?? toolCall.toolName);
 }
 
 /** Localized tool title from its definition, humanized name until it loads. */
@@ -86,9 +99,8 @@ function useToolTitle(
       return undefined;
     }
     const request = { cancelled: false };
-    const identifier = (pathToAliasMap as Record<string, string>)[name] ?? name;
     void definitionLoader
-      .load({ identifier, platform, user, logger, locale })
+      .load({ identifier: name, platform, user, logger, locale })
       .then((result) => {
         if (request.cancelled || !result.success || !result.data.title) {
           return undefined;
@@ -113,6 +125,97 @@ function useToolTitle(
 // ============================================================================
 // Summary label
 // ============================================================================
+
+/**
+ * What the finished calls of a run did, added up from what each tool's own
+ * definition counts. Empty until the definitions are there, and for tools that
+ * count nothing: the row then says how many tools ran.
+ */
+function useResultSummary(
+  steps: readonly TurnStep<ChatMessage>[],
+  finished: boolean,
+  locale: CountryLanguage,
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  platform: Platform,
+): string {
+  const [definitions, setDefinitions] = useState<
+    ReadonlyMap<string, CreateApiEndpointAny>
+  >(() => new Map());
+  const calls = finished
+    ? steps.flatMap((step) =>
+        step.kind === "tool" &&
+        !isToolFailed(step.toolCall) &&
+        !isToolRunning(step.toolCall)
+          ? [step.toolCall]
+          : [],
+      )
+    : [];
+  const names = [...new Set(calls.map(getEffectiveToolName))]
+    .filter((name) => !definitions.has(name))
+    .toSorted()
+    .join("\n");
+
+  useEffect(() => {
+    if (!names) {
+      return undefined;
+    }
+    const request = { cancelled: false };
+    void Promise.all(
+      names.split("\n").map(async (name) => {
+        const result = await definitionLoader.load({
+          identifier: name,
+          platform,
+          user,
+          logger,
+          locale,
+        });
+        return result.success ? ([[name, result.data]] as const) : [];
+      }),
+    ).then((loaded) => {
+      const found = loaded.flat();
+      if (!request.cancelled && found.length > 0) {
+        setDefinitions((known) => new Map([...known, ...found]));
+      }
+      return undefined;
+    });
+    return (): void => {
+      request.cancelled = true;
+    };
+  }, [names, platform, user, logger, locale]);
+
+  const { t } = scopedTranslation.scopedT(locale);
+  const plural = new Intl.PluralRules(getLanguageFromLocale(locale));
+  return mergeResultSummaries(
+    calls.map((toolCall) => {
+      const definition = definitions.get(getEffectiveToolName(toolCall));
+      const inner = getInnerCall(toolCall);
+      const response = inner
+        ? inner.response
+        : unwrapDirectToolResult(toolCall.result, definition, {
+            isExecuteTool: false,
+            isAwaitTaskOuter: false,
+          });
+      return response
+        ? definition?.resultSummary?.({
+            request: inner ? inner.request : readResourceRecord(toolCall.args),
+            response,
+          })
+        : undefined;
+    }),
+  )
+    .map(({ kind, count }) =>
+      t(`widget.steps.results.${kind}.${pluralForm(plural.select(count))}`, {
+        count,
+      }),
+    )
+    .join(", ");
+}
+
+/** Whole numbers need three forms: Polish and Slovak have "few". */
+function pluralForm(rule: Intl.LDMLPluralRule): "one" | "few" | "other" {
+  return rule === "one" || rule === "few" ? rule : "other";
+}
 
 function useDurationLabel(locale: CountryLanguage): (ms: number) => string {
   const { t } = scopedTranslation.scopedT(locale);
@@ -304,6 +407,14 @@ export const StepsGroup = memo(function StepsGroup({
     logger,
     platformOverride ?? Platform.NEXT_PAGE,
   );
+  const results = useResultSummary(
+    segment.steps,
+    !active,
+    locale,
+    user,
+    logger,
+    platformOverride ?? Platform.NEXT_PAGE,
+  );
   const firstMessage = segment.steps[0]?.message;
   // Only a live stream ticks: a tool left running by an interrupted turn
   // keeps its spinner but must not count up forever.
@@ -353,6 +464,12 @@ export const StepsGroup = memo(function StepsGroup({
           });
   }
 
+  // What was done comes first, how many tools it took follows.
+  if (results) {
+    detail = label;
+    label = results;
+  }
+
   const LeadIcon = summary.toolCount > 0 ? Wrench : Brain;
 
   return (
@@ -377,14 +494,20 @@ export const StepsGroup = memo(function StepsGroup({
         )}
         <Span
           className={cn(
-            "shrink-0 font-medium",
+            "font-medium",
+            results ? "min-w-0" : "shrink-0",
             active && "animate-pulse text-foreground/80",
           )}
         >
           {label}
         </Span>
         {detail ? (
-          <Span className="min-w-0 truncate text-muted-foreground/80">
+          <Span
+            className={cn(
+              "text-muted-foreground/80",
+              results ? "shrink-0" : "min-w-0 truncate",
+            )}
+          >
             {detail}
           </Span>
         ) : null}

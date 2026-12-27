@@ -623,6 +623,69 @@ export const translations = {
       usedToolsIn_other: "Used {{count}} tools in {{duration}}",
       failed_one: "{{count}} failed",
       failed_other: "{{count}} failed",
+      // What a run of tool calls did, by kind and plural form.
+      results: {
+        filesChecked: {
+          one: "{{count}} file checked",
+          few: "{{count}} files checked",
+          other: "{{count}} files checked",
+        },
+        findings: {
+          one: "{{count}} finding",
+          few: "{{count}} findings",
+          other: "{{count}} findings",
+        },
+        filesChanged: {
+          one: "{{count}} file changed",
+          few: "{{count}} files changed",
+          other: "{{count}} files changed",
+        },
+        deleted: {
+          one: "{{count}} item deleted",
+          few: "{{count}} items deleted",
+          other: "{{count}} items deleted",
+        },
+        moved: {
+          one: "{{count}} item moved",
+          few: "{{count}} items moved",
+          other: "{{count}} items moved",
+        },
+        images: {
+          one: "{{count}} image",
+          few: "{{count}} images",
+          other: "{{count}} images",
+        },
+        videos: {
+          one: "{{count}} video",
+          few: "{{count}} videos",
+          other: "{{count}} videos",
+        },
+        tracks: {
+          one: "{{count}} track",
+          few: "{{count}} tracks",
+          other: "{{count}} tracks",
+        },
+        filesRead: {
+          one: "{{count}} file read",
+          few: "{{count}} files read",
+          other: "{{count}} files read",
+        },
+        pagesRead: {
+          one: "{{count}} page read",
+          few: "{{count}} pages read",
+          other: "{{count}} pages read",
+        },
+        searches: {
+          one: "{{count}} search",
+          few: "{{count}} searches",
+          other: "{{count}} searches",
+        },
+        codeRuns: {
+          one: "{{count}} code run",
+          few: "{{count}} code runs",
+          other: "{{count}} code runs",
+        },
+      },
       done: "Done",
       show: "Show steps",
       hide: "Hide steps",

@@ -623,6 +623,69 @@ export const translations: typeof enTranslations = {
       usedToolsIn_other: "{{duration}} में {{count}} टूल इस्तेमाल किए",
       failed_one: "{{count}} विफल",
       failed_other: "{{count}} विफल",
+      // What a run of tool calls did, by kind and plural form.
+      results: {
+        filesChecked: {
+          one: "{{count}} फ़ाइल जाँची",
+          few: "{{count}} फ़ाइलें जाँचीं",
+          other: "{{count}} फ़ाइलें जाँचीं",
+        },
+        findings: {
+          one: "{{count}} बात मिली",
+          few: "{{count}} बातें मिलीं",
+          other: "{{count}} बातें मिलीं",
+        },
+        filesChanged: {
+          one: "{{count}} फ़ाइल बदली",
+          few: "{{count}} फ़ाइलें बदलीं",
+          other: "{{count}} फ़ाइलें बदलीं",
+        },
+        deleted: {
+          one: "{{count}} चीज़ हटाई",
+          few: "{{count}} चीज़ें हटाईं",
+          other: "{{count}} चीज़ें हटाईं",
+        },
+        moved: {
+          one: "{{count}} चीज़ दूसरी जगह रखी",
+          few: "{{count}} चीज़ें दूसरी जगह रखीं",
+          other: "{{count}} चीज़ें दूसरी जगह रखीं",
+        },
+        images: {
+          one: "{{count}} इमेज",
+          few: "{{count}} इमेज",
+          other: "{{count}} इमेज",
+        },
+        videos: {
+          one: "{{count}} वीडियो",
+          few: "{{count}} वीडियो",
+          other: "{{count}} वीडियो",
+        },
+        tracks: {
+          one: "{{count}} म्यूज़िक ट्रैक",
+          few: "{{count}} म्यूज़िक ट्रैक",
+          other: "{{count}} म्यूज़िक ट्रैक",
+        },
+        filesRead: {
+          one: "{{count}} फ़ाइल पढ़ी",
+          few: "{{count}} फ़ाइलें पढ़ीं",
+          other: "{{count}} फ़ाइलें पढ़ीं",
+        },
+        pagesRead: {
+          one: "{{count}} पेज पढ़ा",
+          few: "{{count}} पेज पढ़े",
+          other: "{{count}} पेज पढ़े",
+        },
+        searches: {
+          one: "{{count}} बार खोजा",
+          few: "{{count}} बार खोजा",
+          other: "{{count}} बार खोजा",
+        },
+        codeRuns: {
+          one: "{{count}} बार कोड चलाया",
+          few: "{{count}} बार कोड चलाया",
+          other: "{{count}} बार कोड चलाया",
+        },
+      },
       done: "हो गया",
       show: "स्टेप दिखाएं",
       hide: "स्टेप छिपाएं",

@@ -6,13 +6,6 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
-  receipt: {
-    read: "{{read}} dari {{total}} file dibaca",
-    changed: "{{count}} diubah",
-    rules: "{{count}} aturan aktif",
-    title:
-      "Yang dibaca chat ini di Cortex Anda, yang diubah jawaban ini, dan file tersemat yang berlaku",
-  },
   pin: {
     loaded: "Aturan: file ini dimuat di setiap percakapan.",
     notLoaded:

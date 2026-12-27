@@ -67,7 +67,6 @@ import { showsOwnerMetering, showsTurnCost } from "../usage-visibility";
 import { AssistantMessageActions } from "./assistant-message-actions";
 import { RemovedAttachments } from "./attachment-moderation";
 import { CompactingMessage } from "./compacting-message";
-import { CortexReceipt } from "./cortex-receipt";
 import {
   buildTurnSegments,
   isCompactDisplay,
@@ -1490,14 +1489,6 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
             />
           )}
         </Div>
-
-        {!isGroupStreaming && (
-          <CortexReceipt
-            messages={allMessages}
-            threadId={primary.threadId}
-            locale={locale}
-          />
-        )}
 
         {/* Read-only demos render no action row, so the receipt stands
             alone, inset like the message text. Everywhere else it is part of

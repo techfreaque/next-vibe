@@ -63,6 +63,8 @@ const { GET } = createEndpoint({
       color: "bg-green-500/10 text-green-500",
     },
   },
+  resultSummary: ({ response }) =>
+    response.results ? { searches: 1 } : undefined,
   category: "cortex",
   tags: ["get.tags.cortex" as const],
   defaultExpanded: true,

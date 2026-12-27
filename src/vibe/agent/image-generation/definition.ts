@@ -76,6 +76,9 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  resultSummary: ({ response }) => ({
+    images: [response.imageUrl ?? undefined],
+  }),
   dynamicCredits: ({ response }) => response?.creditCost,
 
   fields: customWidgetObject({

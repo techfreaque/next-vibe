@@ -106,14 +106,10 @@ async function recorded(count: number): Promise<void> {
   expect(await records()).toHaveLength(count);
 }
 
-async function active(
-  id?: string,
-  answerRecord?: string,
-): Promise<CortexRulesResponseOutput> {
+async function active(id?: string): Promise<CortexRulesResponseOutput> {
   const result = await CortexRulesRepository.activeRules({
     userId: user.id,
     threadId: id,
-    answerRecord,
     locale: defaultLocale,
     logger,
     t: scopedTranslation.scopedT(defaultLocale).t,
@@ -125,7 +121,9 @@ async function active(
 }
 
 beforeAll(async () => {
-  const created = await createTestUser(`cortex-rules-${Date.now()}@example.com`);
+  const created = await createTestUser(
+    `cortex-rules-${Date.now()}@example.com`,
+  );
   expect(created.success, created.message).toBe(true);
   if (created.success) {
     user = created.data.user;
@@ -190,14 +188,6 @@ describe("the active rules of a chat", () => {
       });
       await prompt(true);
       await recorded(3);
-      expect(await active(threadId, oldRecord?.id)).toMatchObject({
-        fromRecord: true,
-        rules: [{ path: PATH, changed: true }],
-      });
-      expect(await active(threadId, "none")).toMatchObject({
-        fromRecord: true,
-        rules: [],
-      });
       expect(await active(threadId)).toMatchObject({
         fromRecord: true,
         changed: false,

@@ -1248,6 +1248,18 @@ Tool titles appear in the web and chat directories, CLI output, and MCP tool lis
 | Action    | `{Verb} {Entity}`                        | "Generate Image", "Send Email" |
 | Settings  | `{Module} Settings` or `Settings`        | "Chat Settings"                |
 
+### What a call did: `resultSummary`
+
+The chat folds several tool calls into one row and says there what they did ("30 files checked, 2 findings"). Each tool counts its own result through one field; the row adds them up and knows no tool by name:
+
+```typescript
+resultSummary: ({ response }) => ({ filesChanged: [response.responsePath] }),
+```
+
+- A list of names counts each name once over all calls, a number adds up.
+- The kinds are fixed in `core/definition/result-summary.ts`. A new kind needs its texts in the chat messages i18n (`widget.steps.results`, forms `one`, `few`, `other`).
+- Count from the response: a call that only started in the background must count nothing.
+
 ### Module Verification Checklist
 
 When building or auditing a module, verify these in order:

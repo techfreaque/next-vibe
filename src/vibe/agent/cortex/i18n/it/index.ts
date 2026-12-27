@@ -6,13 +6,6 @@ export const translations: typeof enTranslations = {
     cortex: "Cortex",
   },
   category: "Cortex",
-  receipt: {
-    read: "{{read}} file letti su {{total}}",
-    changed: "Modificati: {{count}}",
-    rules: "Regole attive: {{count}}",
-    title:
-      "Cosa ha letto questa chat nel tuo Cortex, cosa ha modificato questa risposta e quali file fissati valgono",
-  },
   pin: {
     loaded: "Regola: questo file viene caricato in ogni conversazione.",
     notLoaded:

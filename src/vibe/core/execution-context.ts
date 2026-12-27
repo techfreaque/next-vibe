@@ -434,8 +434,6 @@ export interface ToolExecutionContext {
   executedToolsInTurn?: Set<string>;
   /** Set by the AI loop for its run; absent for every other caller. */
   cortexLedger?: CortexLedger;
-  /** The stored rule record selected while assembling this turn's prompt. */
-  cortexRuleRecord?: Promise<{ id: string | null; activeCount: number }>;
   /**
    * Set by tool-confirmation-handler before re-executing a confirmed tool.
    * Signals that the execute-tool requiresConfirmation gate should be bypassed.

@@ -838,6 +838,7 @@ export function documentsDemo({
     uploadedByUserId: null,
     isEvidence: false,
     deletedAt: null,
+    canDelete: false,
   };
   const attachments: AttachmentListResponseOutput["attachments"] = [
     {

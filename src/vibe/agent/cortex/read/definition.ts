@@ -62,6 +62,7 @@ const { GET } = createEndpoint({
   },
   icon: "file-text",
   dynamicIcon: ({ request }) => resolveCortexIcon(request?.path),
+  resultSummary: ({ response }) => ({ filesRead: [response.responsePath] }),
   category: "cortex",
   tags: ["get.tags.cortex" as const],
   cli: {

@@ -69,6 +69,20 @@ const { POST } = createEndpoint({
     },
   },
   icon: "check-circle",
+  // Every batch counts the files it brought, so the batches add up to the check.
+  resultSummary: ({ request, response }) => {
+    const refused = new Set(response.rejected?.map(({ path }) => path));
+    const kept =
+      response.filesDone === undefined
+        ? []
+        : (request?.findings ?? []).filter(({ path }) => !refused.has(path));
+    return {
+      filesChecked: kept.map(({ path }) => path),
+      findings: kept.flatMap(({ path, status }) =>
+        status === "finding" ? [path] : [],
+      ),
+    };
+  },
   category: "cortex",
   tags: ["post.tags.cortex" as const],
 

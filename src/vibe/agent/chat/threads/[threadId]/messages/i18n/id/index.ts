@@ -625,6 +625,69 @@ export const translations: typeof enTranslations = {
       usedToolsIn_other: "Memakai {{count}} alat dalam {{duration}}",
       failed_one: "{{count}} gagal",
       failed_other: "{{count}} gagal",
+      // What a run of tool calls did, by kind and plural form.
+      results: {
+        filesChecked: {
+          one: "{{count}} file diperiksa",
+          few: "{{count}} file diperiksa",
+          other: "{{count}} file diperiksa",
+        },
+        findings: {
+          one: "{{count}} temuan",
+          few: "{{count}} temuan",
+          other: "{{count}} temuan",
+        },
+        filesChanged: {
+          one: "{{count}} file diubah",
+          few: "{{count}} file diubah",
+          other: "{{count}} file diubah",
+        },
+        deleted: {
+          one: "{{count}} item dihapus",
+          few: "{{count}} item dihapus",
+          other: "{{count}} item dihapus",
+        },
+        moved: {
+          one: "{{count}} item dipindahkan",
+          few: "{{count}} item dipindahkan",
+          other: "{{count}} item dipindahkan",
+        },
+        images: {
+          one: "{{count}} gambar",
+          few: "{{count}} gambar",
+          other: "{{count}} gambar",
+        },
+        videos: {
+          one: "{{count}} video",
+          few: "{{count}} video",
+          other: "{{count}} video",
+        },
+        tracks: {
+          one: "{{count}} lagu",
+          few: "{{count}} lagu",
+          other: "{{count}} lagu",
+        },
+        filesRead: {
+          one: "{{count}} file dibaca",
+          few: "{{count}} file dibaca",
+          other: "{{count}} file dibaca",
+        },
+        pagesRead: {
+          one: "{{count}} halaman dibaca",
+          few: "{{count}} halaman dibaca",
+          other: "{{count}} halaman dibaca",
+        },
+        searches: {
+          one: "{{count}} pencarian",
+          few: "{{count}} pencarian",
+          other: "{{count}} pencarian",
+        },
+        codeRuns: {
+          one: "{{count}} kali menjalankan kode",
+          few: "{{count}} kali menjalankan kode",
+          other: "{{count}} kali menjalankan kode",
+        },
+      },
       done: "Selesai",
       show: "Tampilkan langkah",
       hide: "Sembunyikan langkah",

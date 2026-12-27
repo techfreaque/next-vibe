@@ -67,6 +67,8 @@ const { GET } = createEndpoint({
     }
     return undefined;
   },
+  resultSummary: ({ response }) =>
+    response.results ? { searches: 1 } : undefined,
   category: "ai",
   subCategory: "Search",
   tags: ["tags.search" as const, "tags.web" as const, "tags.internet" as const],

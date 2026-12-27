@@ -74,6 +74,9 @@ const { POST } = createEndpoint({
   },
 
   defaultExpanded: true,
+  resultSummary: ({ response }) => ({
+    tracks: [response.audioUrl ?? undefined],
+  }),
   dynamicCredits: ({ response }) => response?.creditCost,
 
   fields: customWidgetObject({

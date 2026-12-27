@@ -628,6 +628,69 @@ export const translations: typeof enTranslations = {
       usedToolsIn_other: "Použité nástroje: {{count}} za {{duration}}",
       failed_one: "neúspešné: {{count}}",
       failed_other: "neúspešné: {{count}}",
+      // What a run of tool calls did, by kind and plural form.
+      results: {
+        filesChecked: {
+          one: "{{count}} súbor skontrolovaný",
+          few: "{{count}} súbory skontrolované",
+          other: "{{count}} súborov skontrolovaných",
+        },
+        findings: {
+          one: "{{count}} nález",
+          few: "{{count}} nálezy",
+          other: "{{count}} nálezov",
+        },
+        filesChanged: {
+          one: "{{count}} súbor zmenený",
+          few: "{{count}} súbory zmenené",
+          other: "{{count}} súborov zmenených",
+        },
+        deleted: {
+          one: "{{count}} položka zmazaná",
+          few: "{{count}} položky zmazané",
+          other: "{{count}} položiek zmazaných",
+        },
+        moved: {
+          one: "{{count}} položka presunutá",
+          few: "{{count}} položky presunuté",
+          other: "{{count}} položiek presunutých",
+        },
+        images: {
+          one: "{{count}} obrázok",
+          few: "{{count}} obrázky",
+          other: "{{count}} obrázkov",
+        },
+        videos: {
+          one: "{{count}} video",
+          few: "{{count}} videá",
+          other: "{{count}} videí",
+        },
+        tracks: {
+          one: "{{count}} skladba",
+          few: "{{count}} skladby",
+          other: "{{count}} skladieb",
+        },
+        filesRead: {
+          one: "{{count}} súbor prečítaný",
+          few: "{{count}} súbory prečítané",
+          other: "{{count}} súborov prečítaných",
+        },
+        pagesRead: {
+          one: "{{count}} stránka prečítaná",
+          few: "{{count}} stránky prečítané",
+          other: "{{count}} stránok prečítaných",
+        },
+        searches: {
+          one: "{{count}} vyhľadávanie",
+          few: "{{count}} vyhľadávania",
+          other: "{{count}} vyhľadávaní",
+        },
+        codeRuns: {
+          one: "{{count}} spustenie kódu",
+          few: "{{count}} spustenia kódu",
+          other: "{{count}} spustení kódu",
+        },
+      },
       done: "Hotovo",
       show: "Zobraziť kroky",
       hide: "Skryť kroky",

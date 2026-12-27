@@ -2,20 +2,15 @@ import "server-only";
 
 /**
  * What an AI turn read, changed and checked, as the platform counted it: in
- * front of the model before it writes its answer, and under the answer for the
- * user.
+ * front of the model before it writes its answer.
  */
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import type {
-  JwtPayloadType,
-  JwtPrivatePayloadType,
-} from "next-vibe/identity/auth/types";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { MessageMetadata } from "../../chat/db";
 import { checkState, latestCheck } from "../audit/state";
 import { CORTEX_AUDIT_ALIAS } from "../constants";
 import { cortexCoverage } from "./read-ledger";
@@ -55,7 +50,7 @@ async function renderOpenCheck({
  * The true numbers of this run, in front of the model before it writes its
  * answer. Null until the run has read, changed or checked something.
  */
-export async function renderCortexReceipt(params: {
+export async function renderTurnCounts(params: {
   context: ToolExecutionContext | undefined;
   user: JwtPrivatePayloadType;
   locale: CountryLanguage;
@@ -98,58 +93,4 @@ export async function renderCortexReceipt(params: {
   ]
     .filter(Boolean)
     .join(" ");
-}
-
-/**
- * The line under an answer: what the chat has read, what this turn changed and
- * how many rules it carried. Counts only: a shared chat shows no paths.
- */
-export async function cortexTurnReceipt({
-  context,
-  promptContext,
-  user,
-  locale,
-  logger,
-}: {
-  context: ToolExecutionContext;
-  promptContext: ToolExecutionContext | undefined;
-  user: JwtPayloadType;
-  locale: CountryLanguage;
-  logger: EndpointLogger;
-}): Promise<MessageMetadata["cortexReceipt"]> {
-  const { cortexLedger: ledger, threadId } = context;
-  if (
-    !ledger ||
-    !threadId ||
-    user.isPublic ||
-    (!ledger.earlier && ledger.files.size === 0 && ledger.changes.size === 0)
-  ) {
-    return undefined;
-  }
-  try {
-    const [coverage, record] = await Promise.all([
-      cortexCoverage({
-        context,
-        user,
-        folder: "/",
-        locale,
-        logger,
-        nameUnread: false,
-      }),
-      promptContext?.cortexRuleRecord,
-    ]);
-    if (!coverage || (record && record.activeCount > 0 && !record.id)) {
-      return undefined;
-    }
-    return {
-      filesRead: coverage.filesRead,
-      filesTotal: coverage.filesTotal,
-      filesChanged: ledger.changes.size,
-      rules: record?.activeCount ?? 0,
-      ruleRecordId: record?.id ?? null,
-    };
-  } catch (error) {
-    logger.error("Cortex receipt of a turn failed", parseError(error));
-    return undefined;
-  }
 }

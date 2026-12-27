@@ -60,6 +60,7 @@ const { DELETE } = createEndpoint({
     return undefined;
   },
   dynamicIcon: ({ request }) => resolveCortexIcon(request?.path),
+  resultSummary: ({ response }) => ({ deleted: response.nodesDeleted ?? 0 }),
   category: "cortex",
   tags: ["delete.tags.cortex" as const],
   defaultExpanded: false,

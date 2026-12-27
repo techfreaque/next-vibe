@@ -4,13 +4,6 @@ export const translations = {
     cortex: "Cortex",
   },
   category: "Cortex",
-  receipt: {
-    read: "{{read}} of {{total}} files read",
-    changed: "changed: {{count}}",
-    rules: "active rules: {{count}}",
-    title:
-      "What this chat read in your Cortex, what this answer changed, and the pinned files it follows",
-  },
   pin: {
     loaded: "Rule: this file is loaded in every chat.",
     notLoaded:

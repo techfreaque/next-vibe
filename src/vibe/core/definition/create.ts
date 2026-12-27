@@ -71,6 +71,7 @@ import type { EndpointErrorTypes, Methods } from "./enums";
 import type { FieldUsage } from "./enums";
 import type { RecordStatusConfig } from "./record-status";
 import type { LocalResourceView, ResourceViewConfig } from "./resource-view";
+import type { ResultSummary } from "./result-summary";
 import type { EndpointUiMeta } from "./ui-metadata";
 
 /**
@@ -304,6 +305,18 @@ export interface ApiEndpoint<
         messageParams?: TParams;
       }
     | undefined;
+
+  /**
+   * What one successful call did, in countable kinds ("3 files changed").
+   * A group of folded tool calls adds these up into its one line, for every
+   * tool the same way. Return undefined when there is nothing to count.
+   * A background start or a result of an older release reaches it too: count
+   * from the response and treat every field as optional.
+   */
+  readonly resultSummary?: (data: {
+    request?: Partial<InferRequestInput<TFields>>;
+    response: Partial<InferResponseInput<TFields>>;
+  }) => ResultSummary | undefined;
 
   /**
    * Optional status badge config for AI tool call display.
@@ -895,6 +908,7 @@ export function buildEndpoint<
     titleShort: config.titleShort,
     description: config.description,
     dynamicTitle: config.dynamicTitle,
+    resultSummary: config.resultSummary,
     category: config.category,
     subCategory: config.subCategory,
     tags: config.tags,

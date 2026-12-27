@@ -629,6 +629,69 @@ export const translations: typeof enTranslations = {
       usedToolsIn_other: "{{count}} outils utilisés en {{duration}}",
       failed_one: "{{count}} en échec",
       failed_other: "{{count}} en échec",
+      // What a run of tool calls did, by kind and plural form.
+      results: {
+        filesChecked: {
+          one: "{{count}} fichier vérifié",
+          few: "{{count}} fichiers vérifiés",
+          other: "{{count}} fichiers vérifiés",
+        },
+        findings: {
+          one: "{{count}} point relevé",
+          few: "{{count}} points relevés",
+          other: "{{count}} points relevés",
+        },
+        filesChanged: {
+          one: "{{count}} fichier modifié",
+          few: "{{count}} fichiers modifiés",
+          other: "{{count}} fichiers modifiés",
+        },
+        deleted: {
+          one: "{{count}} élément supprimé",
+          few: "{{count}} éléments supprimés",
+          other: "{{count}} éléments supprimés",
+        },
+        moved: {
+          one: "{{count}} élément déplacé",
+          few: "{{count}} éléments déplacés",
+          other: "{{count}} éléments déplacés",
+        },
+        images: {
+          one: "{{count}} image",
+          few: "{{count}} images",
+          other: "{{count}} images",
+        },
+        videos: {
+          one: "{{count}} vidéo",
+          few: "{{count}} vidéos",
+          other: "{{count}} vidéos",
+        },
+        tracks: {
+          one: "{{count}} morceau",
+          few: "{{count}} morceaux",
+          other: "{{count}} morceaux",
+        },
+        filesRead: {
+          one: "{{count}} fichier lu",
+          few: "{{count}} fichiers lus",
+          other: "{{count}} fichiers lus",
+        },
+        pagesRead: {
+          one: "{{count}} page lue",
+          few: "{{count}} pages lues",
+          other: "{{count}} pages lues",
+        },
+        searches: {
+          one: "{{count}} recherche",
+          few: "{{count}} recherches",
+          other: "{{count}} recherches",
+        },
+        codeRuns: {
+          one: "{{count}} exécution de code",
+          few: "{{count}} exécutions de code",
+          other: "{{count}} exécutions de code",
+        },
+      },
       done: "Terminé",
       show: "Afficher les étapes",
       hide: "Masquer les étapes",

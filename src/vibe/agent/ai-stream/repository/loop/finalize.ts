@@ -19,7 +19,6 @@ import type { UsageUpstreamCost } from "@/credits/db";
 import { toLedgerCredits } from "@/credits/precision";
 import { formatCreditAmount } from "@/products/credit-money";
 
-import { cortexTurnReceipt } from "../../../cortex/_shared/turn-receipt";
 import {
   repairGarbledStorageThreadIdsInText,
   repairMangledStorageUrlsInText,
@@ -468,22 +467,13 @@ export async function billCompletedSteps(
       cacheWriteTokens: tokens.cacheWriteTokens,
       creditCost: turnCreditCost,
     };
-    const cortexReceipt = await cortexTurnReceipt({
-      context: state.p.toolExecutionContext,
-      promptContext: state.p.systemPromptParams?.toolExecutionContext,
-      user: state.p.user,
-      locale: state.p.locale,
-      logger: state.p.logger,
-    });
     await ctx.dbWriter.writeTokenMetadataOnly(messageId, {
-      cortexReceipt,
       ...metadata,
       turnTiming: state.p.timing?.snapshot(),
       turnMeter,
     });
     ctx.dbWriter.emitTokensUpdated({
       ...metadata,
-      cortexReceipt,
       turnMeter,
       messageId,
       totalTokens: tokens.inputTokens + tokens.outputTokens,
@@ -1245,15 +1235,7 @@ export async function complete(
     // Write token metadata to DB. This is a no-op if finalizeAssistantMessage already wrote
     // it via writeContentAndTokens, but is essential when finalization was skipped (the common
     // case for multi-step streams where content was flushed via throttled writes).
-    const cortexReceipt = await cortexTurnReceipt({
-      context: state.p.toolExecutionContext,
-      promptContext: state.p.systemPromptParams?.toolExecutionContext,
-      user: state.p.user,
-      locale: state.p.locale,
-      logger: state.p.logger,
-    });
     await ctx.dbWriter.writeTokenMetadataOnly(messageIdForTokens, {
-      cortexReceipt,
       turnTiming: state.p.timing?.snapshot(),
       turnMeter,
       promptTokens: usage.inputTokens,
@@ -1268,7 +1250,6 @@ export async function complete(
 
     ctx.dbWriter.emitTokensUpdated({
       messageId: messageIdForTokens,
-      cortexReceipt,
       turnMeter,
       promptTokens: usage.inputTokens,
       completionTokens: usage.outputTokens,

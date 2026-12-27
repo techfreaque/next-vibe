@@ -27,7 +27,7 @@ import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatte
 import { PINNED_RULES_FILE_CHARS } from "./_shared/pin-note";
 import { loadPinnedRules } from "./_shared/pinned-rules";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
-import { renderCortexReceipt } from "./_shared/turn-receipt";
+import { renderTurnCounts } from "./_shared/turn-counts";
 import { cosineSimilarity } from "./_shared/vector-utils";
 import {
   CORTEX_AUDIT_ALIAS,
@@ -208,14 +208,14 @@ export const cortexPinnedRulesFragment: SystemPromptFragment = {
  * What this run has read and changed, as the server counted it. The trailing
  * part is rebuilt before each step, so it stands before the final answer.
  */
-export const cortexReceiptFragment: SystemPromptFragment = {
-  id: "cortex-receipt",
+export const cortexCountsFragment: SystemPromptFragment = {
+  id: "cortex-counts",
   placement: "trailing",
   priority: 195,
   build: async ({ toolExecutionContext, user, locale, logger }) =>
     user.isPublic
       ? null
-      : await renderCortexReceipt({
+      : await renderTurnCounts({
           context: toolExecutionContext,
           user,
           locale,
