@@ -8,9 +8,7 @@ import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 
 import { scopedTranslation as reportsTranslation } from "@/chart-of-accounts/i18n";
-import {
-  prepareAtlasCompany,
-} from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import { prepareAtlasCompany } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import leadCreateDefinition from "@/leads/create/definition";
 import { scopedTranslation as leadCreateTranslation } from "@/leads/create/i18n";
 import exportDefinition from "@/leads/export/definition";
@@ -72,10 +70,16 @@ describe("Accessible administration form fields", () => {
   e2e.it(
     "focuses the first editable field when a company tax-rate form is blocked",
     async (fixtures) => {
-      const { companyId } = await prepareAtlasCompany(fixtures, "Accessible Tax Form");
+      const { companyId } = await prepareAtlasCompany(
+        fixtures,
+        "Accessible Tax Form",
+      );
       const { page } = fixtures;
       const { t } = taxTranslation.scopedT(E2E_LOCALE);
-      const name = page.getByRole("textbox", { name: t("rate.create.name.label"), exact: true });
+      const name = page.getByRole("textbox", {
+        name: t("rate.create.name.label"),
+        exact: true,
+      });
       await fixtures.open(taxRateCreateDefinition.POST, {
         query: { "arg.companyId": companyId },
         ready: () => name.waitFor(),
@@ -137,14 +141,18 @@ describe("Accessible administration form fields", () => {
         `/tools/coa-receivables-aging?${reportQuery}`,
         () => reportSwitcher.waitFor(),
       );
-      await page.getByRole("combobox", {
-        name: reportT("reports.widget.quickDates"),
-        exact: true,
-      }).click();
-      await page.getByRole("option", {
-        name: reportT("reports.widget.customPeriod"),
-        exact: true,
-      }).click();
+      await page
+        .getByRole("combobox", {
+          name: reportT("reports.widget.quickDates"),
+          exact: true,
+        })
+        .click();
+      await page
+        .getByRole("option", {
+          name: reportT("reports.widget.customPeriod"),
+          exact: true,
+        })
+        .click();
       await reportFilter.waitFor();
       const dateId = await labelTarget(reportFilter);
       await page.locator(`label[for="${dateId}"]`).click();

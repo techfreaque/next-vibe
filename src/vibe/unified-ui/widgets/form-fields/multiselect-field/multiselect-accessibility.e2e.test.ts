@@ -70,19 +70,27 @@ describe("Shared multiselect accessibility", () => {
         const { t: uiT } = uiTranslation.scopedT(locale);
         const { t: leadT } = leadTranslation.scopedT(locale);
         const website = leadT(LeadSource.WEBSITE);
-        const query = new URLSearchParams({ "arg.statusFilters.search": email });
+        const query = new URLSearchParams({
+          "arg.statusFilters.search": email,
+        });
         await page.setViewportSize({ width: 390, height: 844 });
         await gotoReady(
           `/tools/leads-list?${query}`,
-          () => page.getByText(businessName, { exact: true })
-            .filter({ visible: true }).first().waitFor(),
+          () =>
+            page
+              .getByText(businessName, { exact: true })
+              .filter({ visible: true })
+              .first()
+              .waitFor(),
           locale,
         );
 
-        await page.getByRole("button", {
-          name: panelTranslation.scopedT(locale).t("toggleSearchPanel"),
-          exact: true,
-        }).click();
+        await page
+          .getByRole("button", {
+            name: panelTranslation.scopedT(locale).t("toggleSearchPanel"),
+            exact: true,
+          })
+          .click();
         const source = page.getByRole("combobox", {
           name: listT("filters.source.label"),
           exact: true,

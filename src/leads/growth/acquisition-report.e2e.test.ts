@@ -46,10 +46,12 @@ describe("Lead acquisition reports", () => {
         .filter({ visible: true })
         .waitFor();
 
-      await page.getByRole("button", {
-        name: panelT("toggleSearchPanel"),
-        exact: true,
-      }).click();
+      await page
+        .getByRole("button", {
+          name: panelT("toggleSearchPanel"),
+          exact: true,
+        })
+        .click();
       const referrer = page.getByRole("textbox", {
         name: segmentT("leadAnalytics.filters.referrerHost.label"),
         exact: true,
@@ -57,11 +59,14 @@ describe("Lead acquisition reports", () => {
       const host = "referrer.example.invalid";
       await referrer.fill(host);
       const [filtered] = await Promise.all([
-        page.waitForResponse((response) =>
-          new URL(response.url()).pathname.endsWith("/leads/list") &&
-          readFields(response.request()).get("referrerHost") === host,
+        page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname.endsWith("/leads/list") &&
+            readFields(response.request()).get("referrerHost") === host,
         ),
-        page.getByRole("button", { name: panelT("applyFilters"), exact: true }).click(),
+        page
+          .getByRole("button", { name: panelT("applyFilters"), exact: true })
+          .click(),
       ]);
       expect(filtered.ok()).toBe(true);
 

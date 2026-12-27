@@ -47,10 +47,8 @@ describe("E2E: analytics report periods", () => {
                   url.origin === new URL(baseUrl).origin &&
                   url.pathname === api &&
                   endpointMethod(response.request()) === "GET" &&
-                  readFields(response.request()).get("from") ===
-                    period.from &&
-                  readFields(response.request()).get("to") ===
-                    period.to
+                  readFields(response.request()).get("from") === period.from &&
+                  readFields(response.request()).get("to") === period.to
                 );
               },
               { timeout: 45_000 },
@@ -59,7 +57,11 @@ describe("E2E: analytics report periods", () => {
           const isRevenue = report.view === "revenue-report";
           await authAtlas(fixture, await resolveTestAdminUser());
           const [initial] = await Promise.all([
-            waitForReport(isRevenue ? rollingRevenueDays(30, now) : monthBounds("thisMonth", now)),
+            waitForReport(
+              isRevenue
+                ? rollingRevenueDays(30, now)
+                : monthBounds("thisMonth", now),
+            ),
             fixture.goto(`/tools/${report.view}`, locale),
           ]);
           expect(initial.ok()).toBe(true);
@@ -84,17 +86,23 @@ describe("E2E: analytics report periods", () => {
                 .count(),
             ).toBe(0);
           }
-          const nextPeriod = isRevenue ? page.getByRole("button", {
-            name: revenueTranslation.scopedT(locale).t("widget.preset7d"),
-            exact: true,
-          }) : page.getByRole("radio", {
-            name: t("reports.widget.previousMonth"),
-            exact: true,
-          });
+          const nextPeriod = isRevenue
+            ? page.getByRole("button", {
+                name: revenueTranslation.scopedT(locale).t("widget.preset7d"),
+                exact: true,
+              })
+            : page.getByRole("radio", {
+                name: t("reports.widget.previousMonth"),
+                exact: true,
+              });
           await nextPeriod.waitFor();
           await saveAdminReviewScreenshots(page, report.view, locale);
           const [changed] = await Promise.all([
-            waitForReport(isRevenue ? rollingRevenueDays(7, now) : monthBounds("lastMonth", now)),
+            waitForReport(
+              isRevenue
+                ? rollingRevenueDays(7, now)
+                : monthBounds("lastMonth", now),
+            ),
             nextPeriod.click(),
           ]);
           expect(changed.ok()).toBe(true);

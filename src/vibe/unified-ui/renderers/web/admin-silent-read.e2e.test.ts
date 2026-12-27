@@ -167,9 +167,12 @@ describe("E2E: silent authenticated admin GET feedback", () => {
       activeRoute = "/payment/invoice/list";
       injectFailure = true;
       const alias = endpointToUrlSegment(invoiceDefinition.GET);
-      await page.goto(`${baseUrl}/${E2E_LOCALE}/tools/${alias}?arg.companyId=${companyId}`, {
-        waitUntil: "domcontentloaded",
-      });
+      await page.goto(
+        `${baseUrl}/${E2E_LOCALE}/tools/${alias}?arg.companyId=${companyId}`,
+        {
+          waitUntil: "domcontentloaded",
+        },
+      );
       const pane = page.locator(`[id="admin-tool-${alias}"]`);
       await pane.getByText(stateT("failed"), { exact: true }).waitFor();
       expect(

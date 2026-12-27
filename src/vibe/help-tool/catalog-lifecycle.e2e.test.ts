@@ -105,7 +105,10 @@ describe("E2E: dynamic help catalog definition lifecycle", () => {
             base,
             fixtureCatalog(definitions, admin, previewRole, query),
           );
-          await route.fulfill({ response: live, json: { success: true, data } });
+          await route.fulfill({
+            response: live,
+            json: { success: true, data },
+          });
         },
       );
 
@@ -117,7 +120,10 @@ describe("E2E: dynamic help catalog definition lifecycle", () => {
         .last();
       const result = page.getByText(proofTitle, { exact: true });
       const performSearch = async (): Promise<void> => {
-        const filters = new URLSearchParams({ catalog: "all", sf: "webPinned" });
+        const filters = new URLSearchParams({
+          catalog: "all",
+          sf: "webPinned",
+        });
         if (previewRole) filters.set("view", previewRole);
         await gotoReady(`/tools?${filters}`, () =>
           page
