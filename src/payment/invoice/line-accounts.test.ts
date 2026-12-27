@@ -21,6 +21,9 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 import { BillStatus, InvoiceStatus } from "../enum";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { paymentInvoices } from "@/payment/db";
+import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -64,16 +67,7 @@ beforeAll(async () => {
       recurring_invoices_enabled boolean NOT NULL DEFAULT false, updated_by_user_id uuid,
       updated_at timestamp NOT NULL DEFAULT now()
     );
-    CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, company_id uuid,
-      invoice_date date DEFAULT CURRENT_DATE,
-      provider_invoice_id text, invoice_number text, invoice_sequence_number int,
-      amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
-      due_date timestamp, paid_at timestamp, callback_token text, notes text,
-      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp,
-      partner_id uuid,
-      payment_terms_id uuid
-    );
+    ${looseTable(paymentInvoices)}
     CREATE TABLE payment_invoice_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid, description text,
       product_id uuid, quantity numeric(12,4), unit_price numeric(12,4), tax_rate numeric(12,4),
@@ -98,7 +92,7 @@ beforeAll(async () => {
       vendor_id uuid, purchase_order_id uuid
     );
     CREATE TABLE accounting_import_applications (company_id uuid, bill_id uuid);
-    CREATE TABLE bill_mailbox_review (company_id uuid, bill_id uuid);
+    ${looseTable(billMailboxReview)}
     CREATE TABLE payment_bill_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bill_id uuid, description text,
       product_id uuid, expense_account_id uuid, quantity numeric(12,4),

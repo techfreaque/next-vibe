@@ -6,6 +6,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { InvoiceStatus } from "../../../enum";
 import { generateInvoiceViewToken } from "../../token";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { paymentInvoices } from "@/payment/db";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -18,7 +20,7 @@ beforeAll(async () => {
   await pg.exec(`
  create table companies(id uuid primary key,name text,email text,country text);
  create table company_payment_settings(company_id uuid primary key,bank_account_holder text,bank_iban text,bank_bic text);
- create table payment_invoices(id uuid primary key default gen_random_uuid(),partner_id uuid,payment_terms_id uuid,user_id uuid,company_id uuid,provider_invoice_id text,invoice_number text,invoice_sequence_number int,amount numeric(10,2),currency text,status text,invoice_url text,invoice_pdf text,due_date timestamp,paid_at timestamp,callback_token text,notes text,journal_entry_id uuid,metadata jsonb,created_at timestamp default now(),updated_at timestamp);
+ ${looseTable(paymentInvoices)}
  create table payment_invoice_lines(id uuid default gen_random_uuid(),invoice_id uuid,description text,product_id uuid,revenue_account_id uuid,dimension_id uuid,quantity numeric(12,4),unit_price numeric(12,4),tax_rate numeric(12,4),tax_amount numeric(12,4),line_total numeric(12,4),sort_order int,created_at timestamp,updated_at timestamp);
  insert into companies values ('${company}','Seller GmbH','billing@seller.example.com','DE');
  insert into company_payment_settings values ('${company}','Seller GmbH','DE89370400440532013000','COBADEFFXXX');

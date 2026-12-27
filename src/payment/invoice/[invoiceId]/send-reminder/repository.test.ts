@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { CompanyMemberRole } from "@/companies/enum";
+import { bankStatementLineSplits, bankStatementLines } from "@/finance/bank/db";
 import {
   AccountSubtype,
   JournalSourceType,
@@ -11,6 +12,8 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { InvoiceStatus } from "../../../enum";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { paymentInvoices } from "@/payment/db";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -29,7 +32,9 @@ beforeAll(async () => {
  create table companies(id uuid primary key,name text,currency text,country text default 'DE',is_active boolean);
  create table company_members(id uuid,company_id uuid,user_id uuid,role text,is_active boolean);
  create table users(id uuid primary key);
- create table payment_invoices(id uuid primary key,user_id uuid,company_id uuid,provider_invoice_id text,invoice_number text,invoice_sequence_number int,amount numeric,currency text,status text,invoice_url text,invoice_pdf text,due_date timestamp,paid_at timestamp,callback_token text,notes text,journal_entry_id uuid,metadata jsonb,created_at timestamp default now(),updated_at timestamp);
+ ${looseTable(paymentInvoices)}
+ ${looseTable(bankStatementLineSplits)}
+ ${looseTable(bankStatementLines)}
  create table account_nodes(id uuid primary key,company_id uuid,subtype text);
  create table journal_entries(id uuid,company_id uuid,source_id uuid,source_type text,status text,reversal_of_id uuid,reversed_by_id uuid);
  create table journal_entry_lines(journal_entry_id uuid,account_id uuid,type text,currency text,amount numeric);
@@ -82,23 +87,17 @@ test("captures only the outstanding balance after receipts and credits and safel
   expect((await prepare(owner, invoice)).success).toBe(false);
 });
 
-test("legacy owner can prepare a personal reminder and today's due date and paid balances are excluded", async () => {
+test("personal invoices are read-only and company reminders require an overdue open balance", async () => {
   expect((await prepare(accountant, personal)).success).toBe(false);
-  const ok = await prepare(owner, personal);
-  expect(ok.success && ok.data.draft).toMatchObject({
-    invoiceNumber: "Legacy-1",
-    amount: "45.00",
-    currency: "USD",
-    issuerName: null,
-  });
+  expect((await prepare(owner, personal)).success).toBe(false);
   await pg.query(
     "update payment_invoices set due_date=current_date where id=$1",
-    [personal],
+    [invoice],
   );
-  expect((await prepare(owner, personal)).success).toBe(false);
+  expect((await prepare(accountant, invoice)).success).toBe(false);
   await pg.query(
     "update payment_invoices set status=$1,due_date=current_date-2 where id=$2",
-    [InvoiceStatus.PAID, personal],
+    [InvoiceStatus.PAID, invoice],
   );
-  expect((await prepare(owner, personal)).success).toBe(false);
+  expect((await prepare(accountant, invoice)).success).toBe(false);
 });

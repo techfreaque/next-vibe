@@ -18,6 +18,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { serializeGetQuery } from "next-vibe/unified-ui/hooks/call-api";
 
 import { CompanyMemberRole } from "@/companies/enum";
+import { messengerAccounts } from "@/messenger/accounts/db";
 import {
   companyPaymentSettings,
   paymentInvoiceLines,
@@ -33,6 +34,7 @@ import { CompanyTaxRegime } from "@/tax/regime/enum";
 
 import definitions, { type InvoiceEInvoiceResponseOutput } from "./definition";
 import { SandboxStatus } from "./enum";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -128,7 +130,8 @@ beforeAll(async () => {
       created_at timestamp default now(), updated_at timestamp default now()
     );
     create table company_members(company_id uuid, user_id uuid, role text, is_active boolean);
-    create table payment_invoices(id uuid primary key, user_id uuid, company_id uuid, provider_invoice_id text, invoice_number text, invoice_sequence_number int, amount numeric, currency text, status text, invoice_url text, invoice_pdf text, invoice_date date not null default current_date, due_date timestamp, paid_at timestamp, callback_token text, notes text, journal_entry_id uuid, partner_id uuid, payment_terms_id uuid, metadata jsonb, created_at timestamp default now(), updated_at timestamp default now());
+    ${looseTable(paymentInvoices)}
+    ${looseTable(messengerAccounts)}
     create table payment_invoice_lines(id uuid primary key default gen_random_uuid(), invoice_id uuid, description text, product_id uuid, revenue_account_id uuid, dimension_id uuid, quantity numeric, unit_price numeric, tax_rate numeric, tax_amount numeric, line_total numeric, sort_order integer default 0, created_at timestamp default now(), updated_at timestamp default now());
     create table company_payment_settings(company_id uuid primary key, bank_account_holder text, bank_iban text, bank_bic text, stripe_enabled boolean default false, stripe_account_label text, stripe_clearing_account_id uuid, auto_book_stripe_payments boolean default true, recurring_invoices_enabled boolean default false, updated_by_user_id uuid, updated_at timestamp default now());
   `);

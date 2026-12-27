@@ -19,6 +19,7 @@ import { CompanyMemberRole } from "@/companies/enum";
 
 import { paymentInvoiceReceipts, paymentInvoices } from "../../../db";
 import { InvoiceStatus, ManualPaymentMethod } from "../../../enum";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -69,15 +70,7 @@ beforeAll(async () => {
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
       created_at timestamp, updated_at timestamp
     );
-    CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, company_id uuid,
-      provider_invoice_id text, invoice_number text, invoice_sequence_number int,
-      amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
-      due_date timestamp, paid_at timestamp, callback_token text, notes text,
-      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now(),
-      partner_id uuid,
-      payment_terms_id uuid
-    );
+    ${looseTable(paymentInvoices)}
     CREATE TABLE payment_bills (id uuid PRIMARY KEY, company_id uuid, vendor_id uuid, purchase_order_id uuid);
     CREATE TABLE pos_terminals (id uuid PRIMARY KEY, company_id uuid);
     CREATE TABLE pos_sessions (id uuid PRIMARY KEY, terminal_id uuid);

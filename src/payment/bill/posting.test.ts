@@ -20,6 +20,8 @@ import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 
 import { BillStatus } from "../enum";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { billMailboxReview } from "@/messenger/system-mailbox/bills/db";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({
@@ -58,7 +60,7 @@ beforeAll(async () => {
       purchase_order_id uuid
     );
     CREATE TABLE accounting_import_applications (company_id uuid, bill_id uuid);
-    CREATE TABLE bill_mailbox_review (company_id uuid, bill_id uuid);
+    ${looseTable(billMailboxReview)}
     CREATE TABLE payment_bill_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bill_id uuid, description text,
       product_id uuid, expense_account_id uuid, quantity numeric(12,4),

@@ -32,6 +32,8 @@ import {
 import { CompanyMemberRole } from "@/companies/enum";
 import { BANK_SPLIT_LEDGER_TEST_DDL } from "@/finance/bank/tests/split-ledger-ddl";
 import { BillStatus, InvoiceStatus, ManualPaymentMethod } from "@/payment/enum";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
+import { paymentInvoices } from "@/payment/db";
 
 const pg = new PGlite();
 mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
@@ -67,14 +69,7 @@ beforeAll(async () => {
       role text, is_active boolean, invited_by_user_id uuid, joined_at timestamp,
       created_at timestamp, updated_at timestamp
     );
-    CREATE TABLE payment_invoices (
-      id uuid PRIMARY KEY, user_id uuid, company_id uuid,
-      provider_invoice_id text, invoice_number text, invoice_sequence_number int,
-      amount numeric(10,2), currency text, status text, invoice_url text, invoice_pdf text,
-      invoice_date timestamp, due_date timestamp, paid_at timestamp, callback_token text, notes text,
-      journal_entry_id uuid, metadata jsonb, created_at timestamp DEFAULT now(), updated_at timestamp,
-      partner_id uuid, payment_terms_id uuid
-    );
+    ${looseTable(paymentInvoices)}
     CREATE TABLE payment_invoice_lines (invoice_id uuid, tax_amount numeric(12,4), line_total numeric(12,4));
     CREATE TABLE payment_invoice_receipts (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), invoice_id uuid NOT NULL REFERENCES payment_invoices(id),
