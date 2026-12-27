@@ -1,6 +1,6 @@
 /**
- * E2E: put one incognito chat with a stored image into a browser. Such chats
- * live only in the browser, so the legacy localStorage store is seeded, which
+ * E2E: put incognito chats, each with a stored image, into a browser. Such
+ * chats live only in the browser, so the legacy localStorage store is seeded, which
  * largeStorage migrates into IndexedDB on first read.
  */
 
@@ -23,15 +23,64 @@ export interface SeededIncognitoChat {
   removeFile: () => Promise<void>;
 }
 
+interface IncognitoChatSeed {
+  title: string;
+  /** Guest id the image is stored under. */
+  leadId: string;
+  /** Account that made the chat while signed in. */
+  accountId?: string;
+}
+
+type StoreEntry = { [field: string]: StoreValue };
+type StoreValue = string | number | boolean | null | StoreEntry | string[];
+
 export async function seedIncognitoChat(
+  browser: { context: BrowserContext; baseUrl: string },
+  seed: IncognitoChatSeed,
+): Promise<SeededIncognitoChat> {
+  const [chat] = await seedIncognitoChats(browser, [seed]);
+  if (!chat) {
+    // eslint-disable-next-line restricted/restricted-syntax -- test setup failure
+    throw new Error("[e2e] incognito chat not seeded");
+  }
+  return chat;
+}
+
+/** Replaces whatever incognito chats the browser had. */
+export async function seedIncognitoChats(
   { context, baseUrl }: { context: BrowserContext; baseUrl: string },
-  options: {
-    title: string;
-    /** Guest id the image is stored under. */
-    leadId: string;
-    /** Account that made the chat while signed in. */
-    accountId?: string;
-  },
+  seeds: readonly IncognitoChatSeed[],
+): Promise<SeededIncognitoChat[]> {
+  const threads: StoreEntry = {};
+  const messages: StoreEntry = {};
+  const owners: StoreEntry = {};
+  const chats: SeededIncognitoChat[] = [];
+  for (const seed of seeds) {
+    chats.push(await seedOne(seed, { threads, messages, owners }));
+  }
+  // A bare same-origin page: no app code runs before the chats are in place.
+  const blank = await context.newPage();
+  await blank.goto(`${baseUrl}/robots.txt`);
+  await blank.evaluate(
+    (entries) => {
+      for (const [key, value] of Object.entries(entries)) {
+        // eslint-disable-next-line restricted/no-browser-globals -- runs inside the page
+        localStorage.setItem(key, value);
+      }
+    },
+    {
+      incognito_threads: JSON.stringify(threads),
+      incognito_messages: JSON.stringify(messages),
+      incognito_owners: JSON.stringify(owners),
+    },
+  );
+  await blank.close();
+  return chats;
+}
+
+async function seedOne(
+  options: IncognitoChatSeed,
+  store: { threads: StoreEntry; messages: StoreEntry; owners: StoreEntry },
 ): Promise<SeededIncognitoChat> {
   const threadId = crypto.randomUUID();
   const storage = getStorageAdapter();
@@ -42,7 +91,7 @@ export async function seedIncognitoChat(
     leadId: options.leadId,
   });
   const at = new Date().toISOString();
-  const thread = {
+  store.threads[threadId] = {
     id: threadId,
     userId: "incognito",
     leadId: null,
@@ -61,8 +110,9 @@ export async function seedIncognitoChat(
     createdAt: at,
     updatedAt: at,
   };
-  const message = {
-    id: crypto.randomUUID(),
+  const messageId = crypto.randomUUID();
+  store.messages[messageId] = {
+    id: messageId,
     threadId,
     role: "assistant",
     content: `${TEXT}\n\n![photo](${stored.url})`,
@@ -82,23 +132,9 @@ export async function seedIncognitoChat(
     createdAt: at,
     updatedAt: at,
   };
-  const items = {
-    incognito_threads: JSON.stringify({ [threadId]: thread }),
-    incognito_messages: JSON.stringify({ [message.id]: message }),
-    ...(options.accountId
-      ? { incognito_owners: JSON.stringify({ [threadId]: options.accountId }) }
-      : {}),
-  };
-  // A bare same-origin page: no app code runs before the chat is in place.
-  const blank = await context.newPage();
-  await blank.goto(`${baseUrl}/robots.txt`);
-  await blank.evaluate((entries) => {
-    for (const [key, value] of Object.entries(entries)) {
-      // eslint-disable-next-line restricted/no-browser-globals -- runs inside the page
-      localStorage.setItem(key, value);
-    }
-  }, items);
-  await blank.close();
+  if (options.accountId) {
+    store.owners[threadId] = options.accountId;
+  }
   return {
     path: `/threads/${DefaultFolderId.INCOGNITO}/${threadId}`,
     fileId: stored.fileId,
