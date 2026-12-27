@@ -25,6 +25,7 @@ import { FavoritesCreateRepository } from "./create/repository";
 import { chatFavorites } from "./db";
 import type { VariantsModeValue } from "./enum";
 import { VariantsMode } from "./enum";
+import { publishFavoritesListChange } from "./list-invalidation";
 
 /**
  * Reconcile `variantsMode` for one (user, companion) and auto-complete variants
@@ -89,7 +90,7 @@ export async function reconcileVariantsMode(params: {
     const skillSlug = FavoritesCreateRepository.resolveSkillSlug(skillId);
 
     try {
-      await db.transaction(async (tx) => {
+      const added = await db.transaction(async (tx) => {
         // Lazy reconciliation can run concurrently in several readers.
         await tx
           .select({ id: users.id })
@@ -113,6 +114,7 @@ export async function reconcileVariantsMode(params: {
         );
         const existingSlugs = favorites.map((favorite) => favorite.slug);
         let nextPosition = (favorites.at(-1)?.position ?? -1) + 1;
+        let insertedVariant = false;
 
         for (const [index, variantId] of variantIds.entries()) {
           if (
@@ -155,6 +157,7 @@ export async function reconcileVariantsMode(params: {
             continue;
           }
 
+          insertedVariant = true;
           existingSlugs.push(slug);
           nextPosition += 1;
           if (successor) {
@@ -178,7 +181,11 @@ export async function reconcileVariantsMode(params: {
             }
           }
         }
+        return insertedVariant;
       });
+      if (added) {
+        publishFavoritesListChange(userId, logger);
+      }
     } catch (error) {
       logger.error("Failed to auto-complete variants for favorite", {
         userId,
@@ -189,7 +196,7 @@ export async function reconcileVariantsMode(params: {
   }
 
   // Mirror the resolved mode onto every row of this companion that disagrees.
-  await db
+  const updated = await db
     .update(chatFavorites)
     .set({ variantsMode: targetMode, updatedAt: new Date() })
     .where(
@@ -198,7 +205,11 @@ export async function reconcileVariantsMode(params: {
         eq(chatFavorites.skillId, skillId),
         sql`${chatFavorites.variantsMode} <> ${targetMode}`,
       ),
-    );
+    )
+    .returning({ id: chatFavorites.id });
+  if (updated.length > 0) {
+    publishFavoritesListChange(userId, logger);
+  }
 }
 
 /**

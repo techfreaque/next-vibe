@@ -124,6 +124,7 @@ import {
   type SkillTrustLevelValue,
 } from "./enum";
 import { chatFavorites } from "./favorites/db";
+import { publishFavoritesListChange } from "./favorites/list-invalidation";
 import { hasGuardrails, refuseLoosenedGuardrails } from "./guardrail-changes";
 import type { SkillsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
@@ -2207,8 +2208,8 @@ export class SkillsRepository {
         existingSkill.slug,
       );
 
-      const result = await db.transaction(async (tx) => {
-        await tx
+      const { result, removedFavorites } = await db.transaction(async (tx) => {
+        const favorites = await tx
           .delete(chatFavorites)
           .where(
             and(
@@ -2217,9 +2218,10 @@ export class SkillsRepository {
                 ? eq(chatFavorites.skillId, skillReferenceIds[0])
                 : inArray(chatFavorites.skillId, skillReferenceIds),
             ),
-          );
+          )
+          .returning({ id: chatFavorites.id });
 
-        return tx
+        const skills = await tx
           .delete(customSkills)
           .where(
             and(
@@ -2228,8 +2230,12 @@ export class SkillsRepository {
             ),
           )
           .returning();
+        return { result: skills, removedFavorites: favorites };
       });
 
+      if (removedFavorites.length > 0) {
+        publishFavoritesListChange(userId, logger);
+      }
       if (result.length === 0) {
         return fail({
           message: t("id.delete.errors.notFound.title"),

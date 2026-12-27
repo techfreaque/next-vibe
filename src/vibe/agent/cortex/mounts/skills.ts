@@ -19,6 +19,7 @@ import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { db, trackPendingDbWork } from "next-vibe/database";
 
 import { formatSkillId, SKILL_VARIANT_SEPARATOR } from "../../chat/slugify";
+import { publishFavoritesListChange } from "../../skills/favorites/list-invalidation";
 import { refuseLoosenedGuardrails } from "../../skills/guardrail-changes";
 import { publishSkillListChange } from "../../skills/list-invalidation";
 import type {
@@ -517,20 +518,25 @@ export async function deleteSkillPath(
       ? [target.slug, target.id]
       : [target.id];
   const targetId = target.id;
-  const [deleted] = await db.transaction(async (tx) => {
-    await tx
+  const { deleted, removedFavorites } = await db.transaction(async (tx) => {
+    const favorites = await tx
       .delete(chatFavorites)
       .where(
         and(
           eq(chatFavorites.userId, ctx.userId),
           inArray(chatFavorites.skillId, referenceIds),
         ),
-      );
-    return tx
+      )
+      .returning({ id: chatFavorites.id });
+    const [skill] = await tx
       .delete(customSkills)
       .where(eq(customSkills.id, targetId))
       .returning();
+    return { deleted: skill, removedFavorites: favorites };
   });
+  if (removedFavorites.length > 0) {
+    publishFavoritesListChange(ctx.userId, ctx.logger);
+  }
   if (deleted) {
     publishSkillListChange(deleted, ctx.logger);
   }

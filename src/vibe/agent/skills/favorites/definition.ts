@@ -30,7 +30,7 @@ import { ChatModelId } from "../../ai-stream/models";
 import { parseSkillId } from "../../chat/slugify";
 import { DEFAULT_TTS_VOICE_ID } from "../../text-to-speech/constants";
 import { TtsModelId } from "../../text-to-speech/models";
-import { FAVORITES_LIST_ALIAS } from "./constants";
+import { FAVORITES_COLLECTION, FAVORITES_LIST_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const FavoritesListContainer = lazyWidget(() =>
@@ -108,6 +108,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "skills", "favorites"],
+  options: { accountCollection: FAVORITES_COLLECTION },
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   allowedClientRoles: [UserRole.PUBLIC] as const, // Allow public users to use client route
   defaultWebPinned: [UserRole.CUSTOMER, UserRole.ADMIN] as const,

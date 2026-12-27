@@ -60,6 +60,7 @@ import { isSkillVisibleToUser } from "../resolver";
 import { chatFavorites } from "./db";
 import type { VariantsModeValue } from "./enum";
 import { VariantsModeDB } from "./enum";
+import { publishFavoritesListChange } from "./list-invalidation";
 
 // ─── Wire schema (the full favorite row for cross-instance remote events) ──────
 
@@ -290,6 +291,7 @@ export const favoritesSyncProvider: SyncProvider = {
 
     // New rows are collected and inserted in batches after the loop
     const insertRows: (typeof chatFavorites.$inferInsert)[] = [];
+    let changed = false;
 
     for (const remoteFav of remoteFavorites) {
       try {
@@ -308,7 +310,7 @@ export const favoritesSyncProvider: SyncProvider = {
         if (existing) {
           // Last-writer-wins; tie → remote wins
           if (remoteTime >= existing.updatedAt.getTime()) {
-            await db
+            const updated = await db
               .update(chatFavorites)
               .set({
                 slug: remoteFav.slug,
@@ -335,7 +337,9 @@ export const favoritesSyncProvider: SyncProvider = {
                 subAgentFavoriteId: remoteFav.subAgentFavoriteId,
                 updatedAt: new Date(remoteFav.updatedAt),
               })
-              .where(eq(chatFavorites.id, existing.id));
+              .where(eq(chatFavorites.id, existing.id))
+              .returning({ id: chatFavorites.id });
+            changed ||= updated.length > 0;
           }
         } else {
           // skillId is peer-controlled: only accept a pointer to a skill this
@@ -395,12 +399,20 @@ export const favoritesSyncProvider: SyncProvider = {
     for (let i = 0; i < insertRows.length; i += 1000) {
       const batch = insertRows.slice(i, i + 1000);
       try {
-        await db.insert(chatFavorites).values(batch).onConflictDoNothing();
+        const inserted = await db
+          .insert(chatFavorites)
+          .values(batch)
+          .onConflictDoNothing()
+          .returning({ id: chatFavorites.id });
+        changed ||= inserted.length > 0;
       } catch (error) {
         logger.error("Failed to upsert synced favorite", parseError(error));
       }
     }
 
+    if (changed) {
+      publishFavoritesListChange(userId, logger);
+    }
     return synced;
   },
 };

@@ -72,6 +72,7 @@ import {
   FAVORITE_DELETE_ALIAS,
   FAVORITE_GET_ALIAS,
   FAVORITE_UPDATE_ALIAS,
+  FAVORITES_COLLECTION,
 } from "../constants";
 import { scopedTranslation } from "./i18n";
 
@@ -1040,6 +1041,7 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "agent", "skills", "favorites", "[id]"],
+  options: { accountCollection: FAVORITES_COLLECTION },
   allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
   allowedClientRoles: [UserRole.PUBLIC] as const, // Allow public users to use client route
 

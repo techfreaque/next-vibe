@@ -36,6 +36,7 @@ import { pickSkillVariant } from "../../pick-variant";
 import { SkillsRepository } from "../../repository";
 import { chatFavorites } from "../db";
 import { isCompanionSkillId } from "../default-companion";
+import { publishFavoritesListChange } from "../list-invalidation";
 import { reconcileVariantsMode } from "../variants-mode";
 import createDefinitions, {
   type FavoriteCreateRequestOutput,
@@ -377,6 +378,8 @@ export class FavoritesCreateRepository {
           logger,
         });
       }
+
+      publishFavoritesListChange(userId, logger);
 
       // Emit `favorite-created` on both endpoints:
       //  1. POST — triggers cross-instance relay (remoteEvent:true); the peer's

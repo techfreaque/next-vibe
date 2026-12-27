@@ -24,6 +24,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import type { CortexOrigin } from "../../../cortex/store";
 import { SingleFavoriteRepository } from "../[id]/repository";
 import { chatFavorites } from "../db";
+import { publishFavoritesListChange } from "../list-invalidation";
 import { markCompanionsSubset } from "../variants-mode";
 import deleteBatchDefinitions, {
   type FavoritesDeleteBatchRequestOutput,
@@ -86,6 +87,9 @@ export class FavoritesDeleteBatchRepository {
       // Partial removal = explicit subset; keeps the ALL reconcile from
       // re-adding the variants just removed.
       await markCompanionsSubset({ userId, skillIds: removedSkillIds });
+      if (removedSkillIds.length > 0) {
+        publishFavoritesListChange(userId, logger);
+      }
 
       logger.info("Favorites batch-deleted successfully", {
         userId,
@@ -136,6 +140,9 @@ export class FavoritesDeleteBatchRepository {
         removedSkillIds.push(...removed.map((r) => r.skillId));
       }
       await markCompanionsSubset({ userId, skillIds: removedSkillIds });
+      if (removedSkillIds.length > 0) {
+        publishFavoritesListChange(userId, logger);
+      }
       createEndpointEmitter(deleteBatchDefinitions.POST, logger, user, {
         fanOut: false,
       })("favorites-deleted-batch", {

@@ -44,6 +44,7 @@ import { resolveSkillGuardrails } from "../../resolver";
 import { storedTools } from "../../stored-tools";
 import { FavoritesCreateRepository } from "../create/repository";
 import { chatFavorites } from "../db";
+import { publishFavoritesListChange } from "../list-invalidation";
 import { ChatFavoritesRepository } from "../repository";
 import { markCompanionsSubset, reconcileVariantsMode } from "../variants-mode";
 import favoriteByIdDefinitions, {
@@ -413,6 +414,8 @@ export class SingleFavoriteRepository {
         });
       }
 
+      publishFavoritesListChange(userId, logger);
+
       // Fetch character data for response
       const updatedSkillResult = await SkillsRepository.getSkillById(
         { id: updated.skillId },
@@ -611,6 +614,7 @@ export class SingleFavoriteRepository {
       // Partial removal = explicit subset; keeps the ALL reconcile from
       // re-adding the variant just removed.
       await markCompanionsSubset({ userId, skillIds: [deleted.skillId] });
+      publishFavoritesListChange(userId, logger);
 
       // This op owns its `favorite-deleted` event, carrying the deleted id:
       //  1. DELETE — cross-instance relay (remoteEvent); the peer's onRemoteEvent

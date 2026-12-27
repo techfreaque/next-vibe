@@ -20,6 +20,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { isUuid } from "../../../chat/slugify";
 import { chatFavorites } from "../db";
+import { publishFavoritesListChange } from "../list-invalidation";
 import reorderDefinitions, {
   type FavoritesReorderRequestOutput,
   type FavoritesReorderResponseOutput,
@@ -70,6 +71,9 @@ export class FavoritesReorderRepository {
         }
       });
 
+      if (requestData.positions.length > 0) {
+        publishFavoritesListChange(userId, logger);
+      }
       logger.info("Favorites reordered successfully", { userId });
 
       // This op owns its `favorites-reordered` event: the client onEvent patches

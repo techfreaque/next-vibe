@@ -53,6 +53,7 @@ import {
 import type { FavoriteCard, FavoritesListResponseOutput } from "./definition";
 import type { FavoriteSummaryItem } from "./favorites-formatter";
 import type { FavoritesT } from "./i18n";
+import { publishFavoritesListChange } from "./list-invalidation";
 import reorderDefinitions from "./reorder/definition";
 import { ChatFavoritesRepositoryClient } from "./repository-client";
 import {
@@ -565,6 +566,9 @@ export class ChatFavoritesRepository {
             ),
           );
       }
+      if (requestData.positions.length > 0) {
+        publishFavoritesListChange(userId, logger);
+      }
       createEndpointEmitter(reorderDefinitions.POST, logger, user, {
         fanOut: false,
       })("favorites-reordered", {
@@ -604,6 +608,9 @@ export class ChatFavoritesRepository {
         removedSkillIds.push(...removed.map((r) => r.skillId));
       }
       await markCompanionsSubset({ userId, skillIds: removedSkillIds });
+      if (removedSkillIds.length > 0) {
+        publishFavoritesListChange(userId, logger);
+      }
     } catch (error) {
       logger.error("Failed to apply remote favorite delete", parseError(error));
     }
