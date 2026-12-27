@@ -917,6 +917,48 @@ describe.skipIf(!secret)("held Whop payments", () => {
     });
   });
 
+  it("recovers a void completed remotely before the local review could finish", async () => {
+    await withHeldPack(async ({ userId, checkoutId, paymentId, held }) => {
+      const checkout = await checkoutOf(checkoutId);
+      expect(checkout).toBeDefined();
+      if (!checkout) {
+        return;
+      }
+      await db.insert(paymentHoldReviews).values({
+        providerPaymentId: paymentId,
+        paymentTransactionId: checkout.id,
+        userId,
+        decision: HoldDecision.VOID,
+        reason: HoldReason.SCORE,
+        level: PaymentRiskLevel.CLEAR,
+        outcome: HoldOutcome.PENDING,
+      });
+      answers.list = (): Response => Response.json({
+        data: [],
+        page_info: { end_cursor: null, has_next_page: false },
+      });
+      answers.get = (): Response => new Response("temporarily unavailable", { status: 502 });
+      const { t } = sweepTranslation.scopedT("en-US");
+      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(false);
+      expect(await reviewOf(paymentId)).toMatchObject({ outcome: HoldOutcome.PENDING });
+
+      // The next node sees a terminal payment that a held-only page cannot list.
+      answers.get = (): Response =>
+        Response.json({ ...held, status: "void", substatus: "canceled" });
+      expect(await sweepWhopHolds(false, logger, "en-US", t)).toMatchObject({
+        success: true,
+        data: { matched: 1, handled: 1, overdue: 0 },
+      });
+      expect(await reviewOf(paymentId)).toMatchObject({ outcome: HoldOutcome.VOIDED });
+      expect(holdState(await checkoutOf(checkoutId))).toBe(RiskHoldState.VOIDED);
+      expect(await packsFor(checkoutId)).toEqual([]);
+      expect((await sweepWhopHolds(false, logger, "en-US", t)).success).toBe(true);
+      expect(calls.filter(({ method }) => method === "POST")).toHaveLength(0);
+      expect(scoringCalls).toBe(0);
+      expect(mails).toHaveLength(1);
+    });
+  });
+
   it.each(["apple_pay", "google_pay"])(
     "captures an unclear %s hold and fulfills on the signed success",
     async (method) => {

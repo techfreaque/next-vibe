@@ -1,5 +1,6 @@
 import "server-only";
 
+import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -7,6 +8,8 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { AlertSeverity, FinanceAlertType } from "@/finance/enum";
@@ -20,7 +23,9 @@ import {
   listWhopPayments,
 } from "../../../providers/whop/api";
 import { paymentEvidenceDate } from "../../provider-evidence";
-import { decideWhopHold } from "../decide";
+import { paymentHoldReviews } from "../db";
+import { decideWhopHold, reconcileSettledWhopHold } from "../decide";
+import { HoldOutcome } from "../enum";
 import type { WhopHoldSweepResponse } from "./definition";
 import type { WhopHoldSweepT } from "./i18n";
 
@@ -90,7 +95,27 @@ export async function sweepWhopHolds(
     }
   } while (cursor);
 
+  // A node can stop after Whop settles a payment but before it finalizes
+  // the local review. That payment is no longer in the held-only inventory.
   let failed = false;
+  const pending = dryRun
+    ? []
+    : await db
+        .select({ paymentId: paymentHoldReviews.providerPaymentId })
+        .from(paymentHoldReviews)
+        .where(eq(paymentHoldReviews.outcome, HoldOutcome.PENDING))
+        .catch((error) => {
+          logger.error(
+            "Could not load pending Whop hold decisions for recovery",
+            parseError(error),
+          );
+          failed = true;
+          return [];
+        });
+  const pendingIds = new Set(pending.map(({ paymentId }) => paymentId));
+  for (const paymentId of pendingIds) {
+    paymentIds.add(paymentId);
+  }
   const alerts: AlertCandidate[] = [];
   for (const paymentId of paymentIds) {
     if (signal?.aborted) {
@@ -106,11 +131,26 @@ export async function sweepWhopHolds(
       continue;
     }
     const payment = lookup.data;
-    const autoCapture = paymentEvidenceDate(payment.auto_capture_at);
     if (
       payment.id !== paymentId ||
-      (payment.account_id && payment.account_id !== account.data) ||
-      !isWhopPaymentHeld(payment) ||
+      (payment.account_id && payment.account_id !== account.data)
+    ) {
+      continue;
+    }
+    if (!isWhopPaymentHeld(payment)) {
+      if (pendingIds.has(paymentId)) {
+        const reconciled = await reconcileSettledWhopHold(payment, logger, now);
+        if (!reconciled.success) {
+          failed = true;
+        } else if (reconciled.data.outcome !== HoldOutcome.HELD) {
+          totals.matched += 1;
+          totals.handled += 1;
+        }
+      }
+      continue;
+    }
+    const autoCapture = paymentEvidenceDate(payment.auto_capture_at);
+    if (
       !payment.payment_rule_matches?.some(
         ({ action }) => action === "review",
       ) ||

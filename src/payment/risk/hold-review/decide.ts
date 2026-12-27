@@ -520,6 +520,15 @@ async function scoreHold(
   };
 }
 
+async function loadReview(paymentId: string): Promise<Review | undefined> {
+  const [review] = await db
+    .select()
+    .from(paymentHoldReviews)
+    .where(eq(paymentHoldReviews.providerPaymentId, paymentId))
+    .limit(1);
+  return review;
+}
+
 /** Record the decision once; a racing delivery reads the first one. */
 async function claimReview(
   event: HeldPaymentEvent,
@@ -527,11 +536,7 @@ async function claimReview(
   observedAt: Date,
   scheduled: boolean,
 ): Promise<{ review: Review; row: Payment | undefined }> {
-  const [existing] = await db
-    .select()
-    .from(paymentHoldReviews)
-    .where(eq(paymentHoldReviews.providerPaymentId, event.paymentId))
-    .limit(1);
+  const existing = await loadReview(event.paymentId);
   const row = await findCheckoutRow(event);
   if (existing) {
     if (scheduled) {
@@ -614,8 +619,37 @@ type Execution =
   | { ok: true; outcome: typeof HoldOutcomeValue; payment: WhopPayment | null }
   | { ok: false; message: string };
 
+function settledExecution(
+  payment: WhopPayment,
+  voiding: boolean,
+): Execution | undefined {
+  if (isPaid(payment)) {
+    return {
+      ok: true,
+      outcome: voiding
+        ? HoldOutcome.CAPTURED_BEFORE_VOID
+        : HoldOutcome.CAPTURED,
+      payment,
+    };
+  }
+  if (isReleased(payment)) {
+    return {
+      ok: true,
+      outcome: voiding
+        ? HoldOutcome.VOIDED
+        : HoldOutcome.RELEASED_BEFORE_CAPTURE,
+      payment,
+    };
+  }
+  return undefined;
+}
+
 /** Call Whop; on an error, read the payment to settle races with Whop itself. */
-async function execute(review: Review, scheduled: boolean): Promise<Execution> {
+async function execute(
+  review: Review,
+  scheduled: boolean,
+  settledPayment?: WhopPayment,
+): Promise<Execution> {
   const paymentId = review.providerPaymentId;
   // The persisted score is authoritative even if an older delivery wrote
   // an inconsistent decision.
@@ -624,6 +658,14 @@ async function execute(review: Review, scheduled: boolean): Promise<Execution> {
     (scheduled && review.decision === HoldDecision.REVIEW)
       ? holdDecisionForLevel(review.level, scheduled)
       : review.decision;
+  if (settledPayment) {
+    return (
+      settledExecution(settledPayment, decision === HoldDecision.VOID) ?? {
+        ok: false,
+        message: "Whop payment is not settled",
+      }
+    );
+  }
   if (decision === HoldDecision.REVIEW) {
     return { ok: true, outcome: HoldOutcome.HELD, payment: null };
   }
@@ -646,28 +688,12 @@ async function execute(review: Review, scheduled: boolean): Promise<Execution> {
       message: `${result.status}: ${result.message.slice(0, 200)} / lookup ${current.status}`,
     };
   }
-  if (isPaid(current.data)) {
-    return {
-      ok: true,
-      outcome: voiding
-        ? HoldOutcome.CAPTURED_BEFORE_VOID
-        : HoldOutcome.CAPTURED,
-      payment: current.data,
-    };
-  }
-  if (isReleased(current.data)) {
-    return {
-      ok: true,
-      outcome: voiding
-        ? HoldOutcome.VOIDED
-        : HoldOutcome.RELEASED_BEFORE_CAPTURE,
-      payment: current.data,
-    };
-  }
-  return {
-    ok: false,
-    message: `${result.status}: ${result.message.slice(0, 200)} (payment ${current.data.status ?? "?"}/${current.data.substatus ?? "?"})`,
-  };
+  return (
+    settledExecution(current.data, voiding) ?? {
+      ok: false,
+      message: `${result.status}: ${result.message.slice(0, 200)} (payment ${current.data.status ?? "?"}/${current.data.substatus ?? "?"})`,
+    }
+  );
 }
 
 async function sendVoidNotice(
@@ -751,10 +777,41 @@ async function sendVoidNotice(
  * first delivery records the decision, retries only finish executing it.
  * A failed Whop call returns an error so Whop redelivers the event.
  */
-export async function decideWhopHold(
+export function decideWhopHold(
   event: HeldPaymentEvent,
   logger: EndpointLogger,
   observedAt = new Date(),
+): Promise<ResponseType<{ outcome: typeof HoldOutcomeValue }>> {
+  return completeWhopHold(event, logger, observedAt);
+}
+
+/** Settle a pending local decision from a confirmed provider state, without
+ * creating a decision or calling capture or void again. */
+export function reconcileSettledWhopHold(
+  payment: WhopPayment,
+  logger: EndpointLogger,
+  observedAt: Date,
+): Promise<ResponseType<{ outcome: typeof HoldOutcomeValue }>> {
+  if (!isPaid(payment) && !isReleased(payment)) {
+    return Promise.resolve(success({ outcome: HoldOutcome.HELD }));
+  }
+  return completeWhopHold(
+    {
+      paymentId: payment.id,
+      checkoutSessionId: payment.checkout_configuration_id ?? undefined,
+      payment,
+    },
+    logger,
+    observedAt,
+    payment,
+  );
+}
+
+async function completeWhopHold(
+  event: HeldPaymentEvent,
+  logger: EndpointLogger,
+  observedAt: Date,
+  settledPayment?: WhopPayment,
 ): Promise<ResponseType<{ outcome: typeof HoldOutcomeValue }>> {
   try {
     const signed = whopPaymentSchema.safeParse(readHeldPayment(event));
@@ -762,9 +819,10 @@ export async function decideWhopHold(
     const needsLookup =
       knownSchedule === undefined ||
       (knownSchedule !== null && !signed.data?.payment_rule_matches);
-    const refreshed = needsLookup
-      ? await getWhopPayment(event.paymentId)
-      : null;
+    const refreshed =
+      needsLookup && !settledPayment
+        ? await getWhopPayment(event.paymentId)
+        : null;
     if (refreshed && !refreshed.ok) {
       logger.error("Could not determine Whop capture schedule", {
         paymentId: event.paymentId,
@@ -777,9 +835,10 @@ export async function decideWhopHold(
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    const payment = refreshed?.data ?? signed.data;
+    const payment = settledPayment ?? refreshed?.data ?? signed.data;
     const scheduled = typeof payment?.auto_capture_at === "string";
     if (
+      !settledPayment &&
       scheduled &&
       !payment?.payment_rule_matches?.some(({ action }) => action === "review")
     ) {
@@ -789,11 +848,19 @@ export async function decideWhopHold(
     const attemptedAt = paymentEvidenceDate(payment?.last_payment_attempt_at);
     const cutoff =
       attemptedAt && attemptedAt < observedAt ? attemptedAt : observedAt;
-    const { review, row } = await claimReview(event, logger, cutoff, scheduled);
+    const { review, row } = settledPayment
+      ? {
+          review: await loadReview(event.paymentId),
+          row: await findCheckoutRow(event),
+        }
+      : await claimReview(event, logger, cutoff, scheduled);
+    if (!review) {
+      return success({ outcome: HoldOutcome.HELD });
+    }
     if (review.outcome !== HoldOutcome.PENDING) {
       return success({ outcome: review.outcome });
     }
-    const executed = await execute(review, scheduled);
+    const executed = await execute(review, scheduled, settledPayment);
     if (!executed.ok) {
       await db
         .update(paymentHoldReviews)
@@ -836,10 +903,6 @@ export async function decideWhopHold(
         }
       }
     }
-    await db
-      .update(paymentHoldReviews)
-      .set({ outcome, completedAt: new Date(), providerError: null })
-      .where(eq(paymentHoldReviews.id, review.id));
     const voided = outcome === HoldOutcome.VOIDED;
     if (row && outcome !== HoldOutcome.HELD) {
       await markCheckout(
@@ -856,16 +919,32 @@ export async function decideWhopHold(
         transactionId: row?.id ?? null,
       });
     }
+    if (voided && review.userId && review.level === PaymentRiskLevel.CLEAR) {
+      await setCardPaymentsBlock({
+        userId: review.userId,
+        blocked: true,
+        reason: cardPaymentBlockReasons.riskHoldVoid,
+        actorUserId: null,
+        sourceId: review.id,
+      });
+    }
+    // Leave the review recoverable until checkout state and the card block
+    // are durable. Both writes use the same payment/review identity on retry.
+    const [completed] = await db
+      .update(paymentHoldReviews)
+      .set({ outcome, completedAt: new Date(), providerError: null })
+      .where(
+        and(
+          eq(paymentHoldReviews.id, review.id),
+          eq(paymentHoldReviews.outcome, HoldOutcome.PENDING),
+        ),
+      )
+      .returning({ id: paymentHoldReviews.id });
+    if (!completed) {
+      const current = await loadReview(review.providerPaymentId);
+      return success({ outcome: current?.outcome ?? outcome });
+    }
     if (voided) {
-      if (review.userId && review.level === PaymentRiskLevel.CLEAR) {
-        await setCardPaymentsBlock({
-          userId: review.userId,
-          blocked: true,
-          reason: cardPaymentBlockReasons.riskHoldVoid,
-          actorUserId: null,
-          sourceId: review.id,
-        });
-      }
       await sendVoidNotice(
         review,
         buyerAmount(signed.success ? signed.data : executed.payment),
