@@ -793,7 +793,7 @@ class WsConnection {
         await import("../../remote-connection/repository");
       const {
         normalizePeerCapabilities,
-        peerCapabilitiesJsonb,
+        bindPeerCapabilities,
         readCapabilitiesForPeer,
       } = await import("../../remote-connection/sync/capabilities-payload");
 
@@ -1006,7 +1006,7 @@ class WsConnection {
 
       const caps = data.capabilities
         ? await normalizePeerCapabilities(data.capabilities)
-        : null;
+        : [];
 
       // Advance stored syncCursors from remoteCursors so next pull sends newer
       // cursors. The endpoint types remoteCursors as WidgetData; re-parse to the
@@ -1038,9 +1038,7 @@ class WsConnection {
         }
       }
 
-      await db
-        .update(remoteConnections)
-        .set({
+      const synced = {
           lastSyncedAt: new Date(),
           updatedAt: new Date(),
           syncCursors: updatedCursors,
@@ -1049,13 +1047,27 @@ class WsConnection {
           ...(sendCapabilities
             ? { sentCapabilitiesVersion: capabilityVersion }
             : {}),
-          // The PEER's snapshot version — gates future returns of its caps.
-          ...(caps && data.remoteCapabilitiesVersion
-            ? { capabilitiesVersion: data.remoteCapabilitiesVersion }
-            : {}),
-          ...(caps ? { capabilities: peerCapabilitiesJsonb(caps) } : {}),
-        })
-        .where(eq(remoteConnections.id, conn.id));
+      };
+      if (caps.length === 0) {
+        await db
+          .update(remoteConnections)
+          .set(synced)
+          .where(eq(remoteConnections.id, conn.id));
+      } else {
+        await db.transaction(async (tx) => {
+          await tx
+            .update(remoteConnections)
+            .set({
+              ...synced,
+              capabilities: await bindPeerCapabilities(tx, caps),
+              // The PEER's snapshot version — gates future returns of its caps.
+              ...(data.remoteCapabilitiesVersion
+                ? { capabilitiesVersion: data.remoteCapabilitiesVersion }
+                : {}),
+            })
+            .where(eq(remoteConnections.id, conn.id));
+        });
+      }
 
       this.logger.info("[WsConnection] pull-on-connect complete", {
         instanceId: this.instanceId,

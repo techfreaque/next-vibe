@@ -1,6 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pg-proxy";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 
 import type { SyncCursor } from "../../remote-connection/db";
 import { parseWsClientMessage, type WsWireMessage } from "../core/types";
@@ -49,7 +50,12 @@ it("reconnects after a failed credentials read and links back to the dropped soc
     }
     return pg.query(query, params, { rowMode: "array" });
   });
-  void mock.module("../../database", () => ({ db: testDb }));
+  // The proxy driver intercepts queries but has no transactions.
+  const transactions = drizzlePglite(pg);
+  const db = Object.assign(testDb, {
+    transaction: transactions.transaction.bind(transactions),
+  });
+  void mock.module("../../database", () => ({ db }));
   void mock.module("../../remote-connection/sync/provider", () => ({
     buildSyncPayloads: () =>
       Promise.resolve({
@@ -71,6 +77,18 @@ it("reconnects after a failed credentials read and links back to the dropped soc
   ).mockResolvedValue("local-fixture");
   const { acquireConnection, closeConnection, getWsConnection } =
     await import("./connector");
+  // Large enough to travel in several pieces.
+  const peerCapabilities = JSON.stringify(
+    Array.from({ length: 40 }, (_, index) => ({
+      toolName: `fixture-${String(index)}`,
+      title: "Größe 🙂",
+      description: "🙂".repeat(8_000),
+      fields: { value: "quote '" },
+      executionMode: "via-execute-route",
+      isAsync: true,
+      instanceId: "peer",
+    })),
+  );
   const server = Bun.serve<number>({
     hostname: "127.0.0.1",
     port: 0,
@@ -85,7 +103,7 @@ it("reconnects after a failed credentials read and links back to the dropped soc
             remoteCursors: { memories: newCursor },
             syncCounts: { memories: 1 },
             remoteCapabilitiesVersion: "fixture-version",
-            capabilities: null,
+            capabilities: peerCapabilities,
             serverTime: new Date().toISOString(),
           },
         });
@@ -165,9 +183,13 @@ it("reconnects after a failed credentials read and links back to the dropped soc
         is_inference_provider boolean NOT NULL DEFAULT false,
         force_system_provider boolean NOT NULL DEFAULT false, sync_scope jsonb,
         last_synced_at timestamp, ws_connected_at timestamp, last_transport_used text,
-        last_transport_used_at timestamp, capabilities_version text,
+        last_transport_used_at timestamp, capabilities jsonb, capabilities_version text,
         sent_capabilities_version text, sync_cursors jsonb, push_cursors jsonb,
         created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
+      );
+      CREATE TABLE installation_module_settings (
+        singleton boolean PRIMARY KEY DEFAULT true, disabled text[] NOT NULL,
+        revision uuid NOT NULL DEFAULT gen_random_uuid()
       )
     `);
     // Connections of a suspended or banned owner are not served.
@@ -231,8 +253,17 @@ it("reconnects after a failed credentials read and links back to the dropped soc
     });
     const { rows } = await pg.query<{
       sync_cursors: Record<string, SyncCursor>;
-    }>("SELECT sync_cursors FROM remote_connections");
-    expect(rows[0]?.sync_cursors).toEqual({ memories: newCursor });
+      capabilities_version: string;
+      same_capabilities: boolean;
+    }>(
+      "SELECT sync_cursors, capabilities_version, capabilities = $1::jsonb AS same_capabilities FROM remote_connections",
+      [peerCapabilities],
+    );
+    expect(rows[0]).toEqual({
+      sync_cursors: { memories: newCursor },
+      capabilities_version: "fixture-version",
+      same_capabilities: true,
+    });
     expect(getWsConnection(instanceId, ownerId)?.isConnected()).toBe(true);
     expect(reconnectLookups).toEqual([
       [true, instanceId, ownerId],

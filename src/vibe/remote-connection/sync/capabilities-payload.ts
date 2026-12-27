@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { getVibeDir } from "@/env/paths";
 
+import type { DbTransaction } from "../../database/utils/repository-helpers";
 import type { InstallationModuleId } from "../../core/installation-modules/catalog";
 import { readInstallationModulePolicy } from "../../core/installation-modules/store.server";
 import type { SyncRequestOutput } from "./definition";
@@ -18,6 +19,11 @@ const payloadSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), payload: z.string().nullable() }),
   z.object({ ok: z.literal(false) }),
 ]);
+const pieceSchema = z.object({ ok: z.literal(true), piece: z.string() });
+
+/** Transaction-local PostgreSQL setting that collects a snapshot's pieces. */
+const SNAPSHOT_SETTING = "vibe.peer_capabilities";
+
 const snapshots = new Map<
   CapabilityRole,
   { version: string; payload: Promise<string | null> }
@@ -33,6 +39,7 @@ function runCapabilitiesWorker(
         disabledModules?: readonly InstallationModuleId[];
       }
     | { kind: "peer"; snapshot: SyncRequestOutput["capabilitiesJson"] },
+  onPiece?: (piece: string) => void,
 ): Promise<string | null> {
   return new Promise<string | null>((resolve, reject) => {
     const worker = new Worker(
@@ -42,7 +49,12 @@ function runCapabilitiesWorker(
       ),
       { workerData: request, env: {} },
     );
-    worker.once("message", (value: z.infer<typeof payloadSchema>) => {
+    worker.on("message", (value: z.infer<typeof payloadSchema>) => {
+      const piece = pieceSchema.safeParse(value);
+      if (piece.success) {
+        onPiece?.(piece.data.piece);
+        return;
+      }
       const parsed = payloadSchema.safeParse(value);
       if (!parsed.success) {
         reject(parsed.error);
@@ -63,16 +75,35 @@ function runCapabilitiesWorker(
   });
 }
 
-/** Validate and encode a peer's snapshot outside the renderer thread. */
-export function normalizePeerCapabilities(
+/** Validate and encode a peer's snapshot outside the renderer thread, in pieces. */
+export async function normalizePeerCapabilities(
   snapshot: SyncRequestOutput["capabilitiesJson"],
-): Promise<string | null> {
-  return runCapabilitiesWorker({ kind: "peer", snapshot });
+): Promise<string[]> {
+  const pieces: string[] = [];
+  await runCapabilitiesWorker({ kind: "peer", snapshot }, (piece) => {
+    pieces.push(piece);
+  });
+  return pieces;
 }
 
-/** Bind validated JSON as a string, without invoking the column's encoder. */
-export function peerCapabilitiesJsonb(snapshot: string): SQL {
-  return sql`${snapshot}::jsonb`;
+/**
+ * Hand a validated snapshot to PostgreSQL piece by piece and return the value
+ * for the column. One parameter of 20 MB is copied and sent in one block of
+ * the renderer thread; here the thread is free between two pieces. The value
+ * is only readable in the same transaction.
+ */
+export async function bindPeerCapabilities(
+  tx: DbTransaction,
+  pieces: readonly string[],
+): Promise<SQL> {
+  for (const [index, piece] of pieces.entries()) {
+    await tx.execute(
+      index === 0
+        ? sql`select set_config(${SNAPSHOT_SETTING}, ${piece}, true) is null`
+        : sql`select set_config(${SNAPSHOT_SETTING}, current_setting(${SNAPSHOT_SETTING}) || ${piece}, true) is null`,
+    );
+  }
+  return sql`current_setting(${SNAPSHOT_SETTING})::jsonb`;
 }
 
 export async function getInstalledCapabilityPolicy(): Promise<{

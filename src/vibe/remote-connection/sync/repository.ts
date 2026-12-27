@@ -208,7 +208,7 @@ export class TaskSyncRepository {
     // ── 1. Process incoming capability snapshot ─────────────────────────────
     let capabilityOpts:
       | {
-          capabilitiesJson: string;
+          capabilityPieces: string[];
           capabilitiesVersion?: string;
         }
       | undefined;
@@ -221,12 +221,12 @@ export class TaskSyncRepository {
     const capsUnchanged = connRow?.capabilitiesVersion === incomingCapsVersion;
     if (data.capabilitiesJson && !capsUnchanged) {
       try {
-        const capabilitiesJson = await normalizePeerCapabilities(
+        const capabilityPieces = await normalizePeerCapabilities(
           data.capabilitiesJson,
         );
-        if (capabilitiesJson !== null) {
+        if (capabilityPieces.length > 0) {
           capabilityOpts = {
-            capabilitiesJson,
+            capabilityPieces,
             capabilitiesVersion: incomingCapsVersion,
           };
         }
@@ -354,7 +354,10 @@ export class TaskSyncRepository {
         instanceId,
         totalPhaseMs,
         phaseMs,
-        validatedCapabilityChars: capabilityOpts?.capabilitiesJson.length,
+        validatedCapabilityChars: capabilityOpts?.capabilityPieces.reduce(
+          (chars, piece) => chars + piece.length,
+          0,
+        ),
       });
     }
     const serverTime = new Date();

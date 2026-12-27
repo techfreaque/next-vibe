@@ -2,21 +2,23 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "bun:test";
+import { sql } from "drizzle-orm";
+import { db } from "next-vibe/database";
 import { z } from "zod";
 
 import { GENERATED_DIR } from "@/env/paths";
 
 import { RemoteToolCapabilitySchema } from "../db";
 import {
+  bindPeerCapabilities,
   normalizePeerCapabilities,
-  peerCapabilitiesJsonb,
   readCapabilitiesForPeer,
   readCapabilitiesPayload,
 } from "./capabilities-payload";
-import { PgDialect } from "drizzle-orm/pg-core";
+import { CAPABILITY_PIECE_CHARS } from "./capability-pieces";
 
 describe("sync capability payload", () => {
-  it("binds validated peer JSON as text for PostgreSQL, including legacy arrays", async () => {
+  it("validates peer JSON, including legacy arrays", async () => {
     const snapshot = [{
       toolName: "fixture",
       title: "Test request",
@@ -29,12 +31,38 @@ describe("sync capability payload", () => {
     }];
     const validated = JSON.stringify(z.array(RemoteToolCapabilitySchema).parse(snapshot));
     for (const payload of [snapshot, JSON.stringify(snapshot)]) {
-      expect(await normalizePeerCapabilities(payload)).toBe(validated);
+      expect((await normalizePeerCapabilities(payload)).join("")).toBe(validated);
     }
-    const query = new PgDialect().sqlToQuery(peerCapabilitiesJsonb(validated));
-    expect(query.sql).toBe("$1::jsonb");
-    expect(query.params).toEqual([validated]);
     await expect(normalizePeerCapabilities("[null]")).rejects.toThrow();
+  });
+
+  it("stores a large snapshot from small pieces, unchanged, and leaves nothing on the connection", async () => {
+    const snapshot = Array.from({ length: 400 }, (_, index) => ({
+      toolName: `fixture-${String(index)}`,
+      title: "Größe 図 🙂",
+      description: "🙂".repeat(4_000),
+      fields: { value: "quote ' and newline\n" },
+      executionMode: "via-execute-route",
+      isAsync: true,
+      instanceId: "test-peer",
+    }));
+    const pieces = await normalizePeerCapabilities(JSON.stringify(snapshot));
+    expect(pieces.length).toBeGreaterThan(10);
+    expect(Math.max(...pieces.map(({ length }) => length))).toBeLessThanOrEqual(CAPABILITY_PIECE_CHARS);
+    const expected = JSON.stringify(z.array(RemoteToolCapabilitySchema).parse(snapshot));
+    expect(pieces.join("")).toBe(expected);
+    const same = await db.transaction(async (tx) => {
+      const value = await bindPeerCapabilities(tx, pieces);
+      const [row] = (await tx.execute<{ same: boolean }>(
+        sql`select ${value} = ${expected}::jsonb as same`,
+      )).rows;
+      return row?.same;
+    });
+    expect(same).toBe(true);
+    const [after] = (await db.execute<{ empty: boolean }>(
+      sql`select coalesce(current_setting('vibe.peer_capabilities', true), '') = '' as empty`,
+    )).rows;
+    expect(after?.empty).toBe(true);
   });
 
   it("prepares sender instance IDs without modifying the role snapshot", async () => {

@@ -114,10 +114,15 @@ beforeAll(async () => {
   // Ensure sufficient credits for AI stream calls during this test suite
   const creditsDefinition = (await import("@/credits/admin-add/definition"))
     .default;
+  const { CreditGrantReason } = await import("@/credits/enum");
   await sendTestRequest({
     toolExecutionContext: undefined,
     endpoint: creditsDefinition.POST,
-    data: { targetUserId: user.id, amount: 100 },
+    data: {
+      targetUserId: user.id,
+      amount: 100,
+      reason: CreditGrantReason.TESTER,
+    },
     user,
   });
 

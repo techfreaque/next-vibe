@@ -437,42 +437,40 @@ export class RemoteConnectionRepository {
    * capability snapshot in the same write.
    *
    * Called after a successful sync exchange. The peer capability snapshot was
-   * already validated and encoded in a worker. Bind it as text and let
-   * PostgreSQL convert it to jsonb without invoking Drizzle's JSON serializer
-   * on the renderer thread.
+   * already validated and encoded in a worker. PostgreSQL collects its pieces
+   * and converts them to jsonb, so the renderer thread never holds or encodes
+   * the whole value.
    */
   static async touchLastSynced(
     userId: string,
     instanceId: string,
     capabilityOpts?: {
-      capabilitiesJson: string;
+      capabilityPieces: readonly string[];
       capabilitiesVersion?: string;
     },
   ): Promise<void> {
-    const { peerCapabilitiesJsonb } =
+    const synced = { lastSyncedAt: new Date(), updatedAt: new Date() };
+    const connection = and(
+      eq(remoteConnections.userId, userId),
+      eq(remoteConnections.instanceId, instanceId),
+    );
+    if (!capabilityOpts) {
+      await db.update(remoteConnections).set(synced).where(connection);
+      return;
+    }
+    const { capabilityPieces, capabilitiesVersion } = capabilityOpts;
+    const { bindPeerCapabilities } =
       await import("./sync/capabilities-payload");
-    await db
-      .update(remoteConnections)
-      .set({
-        lastSyncedAt: new Date(),
-        updatedAt: new Date(),
-        ...(capabilityOpts
-          ? {
-              capabilities: peerCapabilitiesJsonb(
-                capabilityOpts.capabilitiesJson,
-              ),
-              ...(capabilityOpts.capabilitiesVersion
-                ? { capabilitiesVersion: capabilityOpts.capabilitiesVersion }
-                : {}),
-            }
-          : {}),
-      })
-      .where(
-        and(
-          eq(remoteConnections.userId, userId),
-          eq(remoteConnections.instanceId, instanceId),
-        ),
-      );
+    await db.transaction(async (tx) => {
+      await tx
+        .update(remoteConnections)
+        .set({
+          ...synced,
+          capabilities: await bindPeerCapabilities(tx, capabilityPieces),
+          ...(capabilitiesVersion ? { capabilitiesVersion } : {}),
+        })
+        .where(connection);
+    });
   }
 
   /**

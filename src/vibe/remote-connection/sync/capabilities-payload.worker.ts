@@ -9,6 +9,7 @@ import { GENERATED_DIR } from "@/env/paths";
 import { installationModuleIds } from "../../core/installation-modules/catalog";
 import { permissionsRegistry } from "../../core/permissions/registry";
 import { RemoteToolCapabilitySchema } from "../db";
+import { capabilityPieces } from "./capability-pieces";
 
 const jobSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -76,8 +77,14 @@ async function prepareSnapshot(): Promise<void> {
                   instanceId,
                 })),
           );
+    const inPieces = job.kind === "peer";
+    for (const piece of inPieces ? capabilityPieces(payload ?? "") : []) {
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads MessagePort.
+      parentPort?.postMessage({ ok: true, piece });
+    }
+    const last = { ok: true, payload: inPieces ? null : payload };
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads MessagePort.
-    parentPort?.postMessage({ ok: true, payload });
+    parentPort?.postMessage(last);
   } catch {
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- This is a node:worker_threads MessagePort.
     parentPort?.postMessage({ ok: false });
