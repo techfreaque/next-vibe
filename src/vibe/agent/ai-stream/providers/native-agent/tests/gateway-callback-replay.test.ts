@@ -45,6 +45,7 @@ import { CronTaskStatus } from "next-vibe/tasks/enum";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import { z } from "zod";
 
+import { toLedgerCredits } from "@/credits/precision";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
 import { chatMessages, chatThreads } from "../../../../chat/db";
@@ -63,6 +64,7 @@ import { buildFavoriteConfig } from "../../../../skills/favorites/repository";
 import {
   calculateTokenCostUsd,
   listedCostToCredits,
+  getFreeTierCreditRatio,
 } from "../../../../models/models";
 import cancel from "../../../cancel/definition";
 import { ChatModelId, getChatModelById } from "../../../models";
@@ -1084,7 +1086,11 @@ for (const remote of [false, true]) {
         const peerAfter = (await peer?.read())?.wallet;
         const ownerUsage = await readOwnerUsage(run.user);
         const modelConfig = getChatModelById(model);
-        const toolCost = FEATURE_COSTS.FETCH_URL_CONTENT;
+        // The peer's caller holds free credits: they keep the price from before
+        // the paid price ramp.
+        const toolCost = toLedgerCredits(
+          FEATURE_COSTS.FETCH_URL_CONTENT * getFreeTierCreditRatio(),
+        );
         const toolDebit = expect.objectContaining({
           feature: FETCH_URL_ALIAS,
           amount: expect.closeTo(-toolCost, 6),
@@ -1113,12 +1119,12 @@ for (const remote of [false, true]) {
             (peerBefore?.spendable ?? 0) - toolCost,
             6,
           );
-          expect(wire.deliveries).toContainEqual(
-            expect.objectContaining({
-              destination: "peer",
-              tool: FETCH_URL_ALIAS,
-            }),
-          );
+          // Fetch URL has no time limit of its own (timeoutMs: 0): such a call
+          // travels as events, a direct POST would be cut off.
+          expect(wire.deliveries.map(({ destination, event }) => [destination, event])).toEqual([
+            ["peer", "tool-execute-request"],
+            ["caller", "tool-execute-result"],
+          ]);
         } else {
           expect(fetch).toHaveBeenCalledTimes(1);
           expect(ownerToolRows[0]?.listValueUsd).toBeGreaterThan(0);

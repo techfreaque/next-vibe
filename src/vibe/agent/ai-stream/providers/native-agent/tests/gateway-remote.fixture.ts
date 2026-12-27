@@ -263,7 +263,13 @@ export async function connectGatewayFixture(opts: {
     ReturnType<typeof Promise.withResolvers<PeerSnapshot>>
   >();
   const child = Bun.spawn(
-    [process.execPath, join(import.meta.dir, "gateway-remote-peer.fixture.ts")],
+    [
+      process.execPath,
+      // The peer is a test process too: it needs the same request guard.
+      "--preload",
+      join(import.meta.dir, "../../../testing/setup-tests.ts"),
+      join(import.meta.dir, "gateway-remote-peer.fixture.ts"),
+    ],
     {
       env: {
         ...process.env,
