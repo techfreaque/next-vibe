@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { describe, expect } from "vitest";
 
 import { prepareAtlasCompany } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
@@ -147,7 +148,7 @@ describe("E-invoice exports on Atlas", () => {
           const url = new URL(reply.url());
           return (
             url.pathname.endsWith(`/${invoiceId}/e-invoice`) &&
-            url.searchParams.get("buyerReference") === buyerReference
+            readFields(reply.request()).get("buyerReference") === buyerReference
           );
         }),
         view
@@ -177,7 +178,7 @@ describe("E-invoice exports on Atlas", () => {
           const url = new URL(reply.url());
           return (
             url.pathname.endsWith(`/${invoiceId}/e-invoice`) &&
-            url.searchParams.get("sandbox") === "true"
+            readFields(reply.request()).get("sandbox") === "true"
           );
         }),
         view
@@ -199,8 +200,8 @@ describe("E-invoice exports on Atlas", () => {
           const url = new URL(reply.url());
           return (
             url.pathname.endsWith(`/${invoiceId}/e-invoice`) &&
-            url.searchParams.get("sandbox") === "true" &&
-            url.searchParams.get("buyerReference") === ""
+            readFields(reply.request()).get("sandbox") === "true" &&
+            readFields(reply.request()).get("buyerReference") === ""
           );
         }),
         view

@@ -108,10 +108,7 @@ describe("Accessible administration form fields", () => {
       await page.route(
         "**/api/**/chart-of-accounts/reports/receivables-aging**",
         async (route) => {
-          if (
-            new URL(route.request().url()).searchParams.get("companyId") !==
-            companyId
-          ) {
+          if (readFields(route.request()).get("companyId") !== companyId) {
             await route.abort();
             return;
           }
@@ -150,8 +147,8 @@ describe("Accessible administration form fields", () => {
         const url = new URL(request.url());
         return (
           url.pathname.endsWith("/reports/receivables-aging") &&
-          url.searchParams.get("asOfDate") === asOfDate &&
-          url.searchParams.get("companyId") === companyId
+          readFields(request).get("asOfDate") === asOfDate &&
+          readFields(request).get("companyId") === companyId
         );
       });
       await reportFilter.fill(asOfDate);
@@ -162,9 +159,7 @@ describe("Accessible administration form fields", () => {
           exact: true,
         })
         .click();
-      expect(
-        new URL((await reportRequest).url()).searchParams.get("asOfDate"),
-      ).toBe(asOfDate);
+      expect(readFields(await reportRequest).get("asOfDate")).toBe(asOfDate);
 
       await page.setViewportSize({ width: 390, height: 844 });
       const format = page.getByRole("combobox", {

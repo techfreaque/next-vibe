@@ -13,7 +13,10 @@ import { CRON_GET_ALIAS } from "next-vibe/tasks/cron/[id]/constants";
 import { scopedTranslation as cronCopy } from "next-vibe/tasks/cron/[id]/i18n";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskPriority, TaskCategory } from "next-vibe/tasks/enum";
-import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import {
+  endpointMethod,
+  readFields,
+} from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { describe, expect } from "vitest";
@@ -129,6 +132,7 @@ describe("E2E: accessible admin controls", () => {
       let blockedTaskWrites = 0;
       await page.route("**/api/**", async (route) => {
         const request = route.request();
+        const fields = readFields(request);
         const url = new URL(request.url());
         if (url.origin !== origin) {
           await route.abort();
@@ -151,9 +155,9 @@ describe("E2E: accessible admin controls", () => {
         }
         if (
           url.pathname.endsWith("/leads/list") &&
-          (url.searchParams.get("statusFilters.search") !== prefix ||
-            url.searchParams.getAll("paginationInfo.limit").length !== 1 ||
-            url.searchParams.get("paginationInfo.limit") !== "1")
+          (fields.get("statusFilters.search") !== prefix ||
+            fields.getAll("paginationInfo.limit").length !== 1 ||
+            fields.get("paginationInfo.limit") !== "1")
         ) {
           await route.abort();
           return;
@@ -212,9 +216,11 @@ describe("E2E: accessible admin controls", () => {
             return (
               response.ok() &&
               url.pathname.endsWith("/leads/list") &&
-              url.searchParams.get("statusFilters.search") === prefix &&
-              url.searchParams.getAll("paginationInfo.page").at(-1) ===
-                pageNumber
+              readFields(response.request()).get("statusFilters.search") ===
+                prefix &&
+              readFields(response.request())
+                .getAll("paginationInfo.page")
+                .at(-1) === pageNumber
             );
           });
         await Promise.all([leadPageResponse("2"), next.press("Enter")]);

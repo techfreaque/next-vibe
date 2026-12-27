@@ -9,6 +9,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import {
   createTestUser,
   deleteTestUser,
@@ -315,9 +316,7 @@ describe("Ledger report company selection", () => {
           let unavailable = isTax;
           if (isTax) {
             await page.route(api, async (route) => {
-              const company = new URL(route.request().url()).searchParams.get(
-                "companyId",
-              );
+              const company = readFields(route.request()).get("companyId");
               if (company === companyId && holdNext) {
                 holdNext = false;
                 held.resolve(route);
@@ -365,7 +364,7 @@ describe("Ledger report company selection", () => {
                 return (
                   reply.ok() &&
                   url.pathname.endsWith(endpointPath) &&
-                  url.searchParams.get("companyId") === companyId
+                  readFields(reply.request()).get("companyId") === companyId
                 );
               },
               { timeout: 60_000 },
@@ -545,11 +544,12 @@ describe("Ledger report company selection", () => {
                     url.pathname.endsWith(
                       "/chart-of-accounts/reports/profit-loss",
                     ) &&
-                    url.searchParams.get("companyId") === companyId &&
-                    url.searchParams
+                    readFields(reply.request()).get("companyId") ===
+                      companyId &&
+                    readFields(reply.request())
                       .get("from")
                       ?.includes(reportDay(month.from)) === true &&
-                    url.searchParams
+                    readFields(reply.request())
                       .get("to")
                       ?.includes(reportDay(month.to)) === true
                   );

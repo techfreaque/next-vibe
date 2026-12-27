@@ -1,4 +1,7 @@
-import { endpointMethod } from "next-vibe/tooling/testing/e2e/endpoint-form";
+import {
+  endpointMethod,
+  readFields,
+} from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
@@ -38,8 +41,10 @@ describe("E2E: analytics report periods", () => {
                   url.origin === new URL(baseUrl).origin &&
                   url.pathname === api &&
                   endpointMethod(response.request()) === "GET" &&
-                  url.searchParams.get("from") === reportDay(period.from) &&
-                  url.searchParams.get("to") === reportDay(period.to)
+                  readFields(response.request()).get("from") ===
+                    reportDay(period.from) &&
+                  readFields(response.request()).get("to") ===
+                    reportDay(period.to)
                 );
               },
               { timeout: 45_000 },

@@ -7,6 +7,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadTranslation } from "next-vibe/identity/lead/i18n";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { Page } from "playwright";
 import { describe, expect } from "vitest";
@@ -56,8 +57,7 @@ describe("Shared multiselect accessibility", () => {
       });
       await authAtlas(fixtures, await resolveTestAdminUser());
       await page.route("**/api/**/leads/list**", async (route) => {
-        const url = new URL(route.request().url());
-        if (url.searchParams.get("statusFilters.search") !== email) {
+        if (readFields(route.request()).get("statusFilters.search") !== email) {
           await route.abort();
           return;
         }

@@ -6,6 +6,8 @@ import { pathToFileURL } from "node:url";
 
 import { isAdminToolConfigured } from "next-vibe/core/definition/admin-availability.server";
 import type { EndpointMeta } from "next-vibe/core/definition/endpoints-meta";
+import { resolveEffectiveDatabaseUrl } from "next-vibe/database/effective-url";
+import { databaseEnv } from "next-vibe/database/env";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
@@ -91,8 +93,13 @@ export async function generatedSnapshot(
       project,
     ],
     cwd,
+    // The worker runs outside the project, so a relative path has no root there.
+    env: {
+      ...process.env,
+      DATABASE_URL: resolveEffectiveDatabaseUrl(databaseEnv.DATABASE_URL),
+    },
     stdout: "ignore",
-    stderr: "ignore",
+    stderr: "inherit",
   });
   if ((await worker.exited) !== 0) {
     return undefined;

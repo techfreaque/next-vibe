@@ -1,4 +1,5 @@
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import type { Locator, Page } from "playwright";
@@ -181,9 +182,10 @@ describe("E2E: /tools tool browser", () => {
           const url = new URL(response.url());
           return (
             url.pathname.endsWith("/chart-of-accounts/reports/profit-loss") &&
-            url.searchParams.get("companyId") === company.companyId &&
-            url.searchParams.get("from") === "2026-01-01" &&
-            url.searchParams.get("to") === "2026-11-30"
+            readFields(response.request()).get("companyId") ===
+              company.companyId &&
+            readFields(response.request()).get("from") === "2026-01-01" &&
+            readFields(response.request()).get("to") === "2026-11-30"
           );
         }),
         gotoReady(
@@ -268,7 +270,10 @@ describe("E2E: /tools tool browser", () => {
       );
       await page.setViewportSize({ width: 390, height: 844 });
       await gotoReady(TOOLS_PAGE, () =>
-        page.locator("[data-tools-launcher] [data-tools-app]").first().waitFor(),
+        page
+          .locator("[data-tools-launcher] [data-tools-app]")
+          .first()
+          .waitFor(),
       );
       // A retired Library job link opens the app that owns the job's tools.
       await gotoReady(`${TOOLS_PAGE}?shell=library&job=close-month`, () =>
@@ -310,7 +315,10 @@ describe("E2E: /tools tool browser", () => {
       expect(new URL(page.url()).searchParams.has("job")).toBe(false);
       await page.goBack();
       await page.waitForURL((url) => url.pathname.endsWith(TOOLS_PAGE));
-      await page.locator("[data-tools-launcher] [data-tools-app]").first().waitFor();
+      await page
+        .locator("[data-tools-launcher] [data-tools-app]")
+        .first()
+        .waitFor();
       expect(new URL(page.url()).searchParams.has("job")).toBe(false);
       for (const route of [
         "grant-credits",

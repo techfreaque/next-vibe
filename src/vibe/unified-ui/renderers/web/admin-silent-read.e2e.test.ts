@@ -15,10 +15,10 @@ import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
+import { scopedTranslation as stateCopy } from "next-vibe/unified-ui/templates/states/i18n";
 import { describe, expect } from "vitest";
 
 import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
-import { scopedTranslation as documentCopy } from "@/finance/i18n";
 import invoiceDefinition from "@/payment/invoice/list/definition";
 import subscriptionDefinition from "@/subscription/definition";
 import { scopedTranslation as subscriptionCopy } from "@/subscription/i18n";
@@ -48,8 +48,9 @@ describe("E2E: silent authenticated admin GET feedback", () => {
       const { page, baseUrl } = fixtures;
       const { t } = helpCopy.scopedT(E2E_LOCALE);
       const { t: tSub } = subscriptionCopy.scopedT(E2E_LOCALE);
-      const retryLabel = t("catalog.retry");
-      const loadingLabel = t("aiTools.modal.loading");
+      const { t: stateT } = stateCopy.scopedT(E2E_LOCALE);
+      const retryLabel = stateT("retry");
+      const loadingLabel = stateT("loading");
       const browseLabel = t("catalog.browse");
       const outage = t("catalog.toolNotFound");
       const recovery = [
@@ -128,7 +129,9 @@ describe("E2E: silent authenticated admin GET feedback", () => {
         await loading.waitFor();
         expect(requests).toBeGreaterThan(0);
         release?.();
-        const error = pane.getByRole("alert").filter({ hasText: outage });
+        const error = pane
+          .getByRole("alert")
+          .filter({ hasText: stateT("failed") });
         await error.waitFor();
         const retry = error.getByRole("button", {
           name: retryLabel,
@@ -157,7 +160,6 @@ describe("E2E: silent authenticated admin GET feedback", () => {
           .waitFor();
       }
 
-      const { t: tDocuments } = documentCopy.scopedT(E2E_LOCALE);
       activeRoute = "/payment/invoice/list";
       injectFailure = true;
       const alias = endpointToUrlSegment(invoiceDefinition.GET);
@@ -165,13 +167,11 @@ describe("E2E: silent authenticated admin GET feedback", () => {
         waitUntil: "domcontentloaded",
       });
       const pane = page.locator(`[id="admin-tool-${alias}"]`);
-      await pane
-        .getByText(tDocuments("documents.loadFailed"), { exact: true })
-        .waitFor();
+      await pane.getByText(stateT("failed"), { exact: true }).waitFor();
       expect(
         await pane
           .getByRole("button", {
-            name: tDocuments("documents.retry"),
+            name: stateT("retry"),
             exact: true,
           })
           .count(),

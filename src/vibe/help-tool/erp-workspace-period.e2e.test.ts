@@ -3,6 +3,7 @@ import { db } from "next-vibe/database";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles } from "next-vibe/identity/user/db";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import { readFields } from "next-vibe/tooling/testing/e2e/endpoint-form";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import {
   createTestUser,
@@ -133,9 +134,11 @@ describe("ERP workspace controls", () => {
               const url = new URL(response.url());
               return (
                 url.pathname.endsWith("/finance/monthly-profit") &&
-                url.searchParams.get("companyId") === companyId &&
-                url.searchParams.get("from") === reportDay(expected.from) &&
-                url.searchParams.get("to") === reportDay(expected.to)
+                readFields(response.request()).get("companyId") === companyId &&
+                readFields(response.request()).get("from") ===
+                  reportDay(expected.from) &&
+                readFields(response.request()).get("to") ===
+                  reportDay(expected.to)
               );
             });
             await lastMonth.click();
