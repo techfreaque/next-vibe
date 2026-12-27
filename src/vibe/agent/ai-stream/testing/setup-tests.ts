@@ -43,10 +43,16 @@ for (const setting of ["PCV_AGY_BIN", "PCV_CODEX_BIN"]) {
   process.env[setting] = "/no-coding-agent-in-tests";
 }
 // Claude Code and OpenCode are started by name: stubs that refuse come first.
-process.env["PATH"] = [
-  resolve(import.meta.dir, "../../../tooling/testing/no-coding-agents"),
-  process.env["PATH"],
-].join(delimiter);
+// A test's own bun processes inherit them; a second copy in front would also
+// hide the fake that test put on the PATH.
+const agentStubs = resolve(
+  import.meta.dir,
+  "../../../tooling/testing/no-coding-agents",
+);
+const searchPath = (process.env["PATH"] ?? "").split(delimiter);
+if (!searchPath.includes(agentStubs)) {
+  process.env["PATH"] = [agentStubs, ...searchPath].join(delimiter);
+}
 
 // No fixture-mode env flag exists anymore: fixture record/replay activates
 // solely when a `fixtures` table row exists for the stream's threadId (seeded

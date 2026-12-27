@@ -18,7 +18,7 @@ import type { NativeWalletRunKey } from "@/credits/native-wallet/identity";
 import { CreditRepository } from "@/credits/repository";
 
 import { createMessagesEmitter } from "../../../../chat/threads/[threadId]/messages/emitter";
-import { ApiProvider } from "../../../../models/models";
+import { ApiProvider, getFreeTierCreditRatio } from "../../../../models/models";
 import { ChatModelId, type ChatModelOption } from "../../../models";
 import {
   type NativeWorkerTarget,
@@ -148,6 +148,33 @@ export async function settleLiveWalletFixture(
   expect(writer.totalCreditsDeducted).toBeCloseTo(charge.credits, 6);
 }
 
+/**
+ * The debits pay exactly this many list-price credits. Free credits buy them at
+ * the price from before the paid price steps, so they are debited less.
+ */
+function expectDebitsPay(
+  debits: Pick<
+    typeof creditTransactions.$inferSelect,
+    "amount" | "metadata"
+  >[],
+  listed: number,
+): void {
+  const debited = (free: boolean): number =>
+    debits
+      .filter(
+        ({ metadata }) =>
+          (metadata !== null &&
+            "freeCreditsUsed" in metadata &&
+            (metadata.freeCreditsUsed ?? 0) > 0) === free,
+      )
+      .reduce((total, debit) => total - debit.amount, 0);
+  expect(debited(true)).toBeCloseTo(
+    (listed - debited(false)) *
+      getFreeTierCreditRatio(ApiProvider.NATIVE_AGENT),
+    6,
+  );
+}
+
 export async function verifyWalletFixture(
   user: JwtPrivatePayloadType,
   runId: string,
@@ -167,6 +194,7 @@ export async function verifyWalletFixture(
   const debits = await db
     .select({
       amount: creditTransactions.amount,
+      metadata: creditTransactions.metadata,
       messageId: creditTransactions.messageId,
     })
     .from(creditTransactions)
@@ -182,10 +210,7 @@ export async function verifyWalletFixture(
     );
   expect(debits.length).toBeGreaterThan(0);
   expect(debits.every((debit) => debit.messageId === runId)).toBe(true);
-  expect(debits.reduce((total, debit) => total - debit.amount, 0)).toBeCloseTo(
-    Number(receipt?.deducted),
-    6,
-  );
+  expectDebitsPay(debits, Number(receipt?.deducted));
   expect(
     await db
       .select()
@@ -325,11 +350,10 @@ export async function verifyWalletReceiptCases(
     .from(creditTransactions)
     .where(eq(creditTransactions.messageId, emptyId));
   expect(Number(emptyShortfall?.uncollected)).toBeCloseTo(2, 6);
-  expect(
-    transactions
-      .filter((row) => row.messageId === partialId)
-      .reduce((sum, row) => sum - row.amount, 0),
-  ).toBeCloseTo(collected, 6);
+  expectDebitsPay(
+    transactions.filter((row) => row.messageId === partialId),
+    collected,
+  );
   expect(
     transactions
       .filter((row) => row.messageId === fullId)
