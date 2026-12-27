@@ -331,6 +331,31 @@ describe("Describe Video encoder cancellation", () => {
     expect(await next).toBe("next");
   });
 
+  it("holds the server limit for all users and lets a second user past six queued videos", async () => {
+    let running = 0;
+    let peak = 0;
+    const started: string[] = [];
+    const encode = (name: string, signal: AbortSignal): Promise<void> =>
+      ffmpeg.withFfmpegWorkspace(
+        logger,
+        async () => {
+          started.push(name);
+          running++;
+          peak = Math.max(peak, running);
+          await Bun.sleep(20);
+          running--;
+        },
+        { signal, cancelled: () => undefined },
+      );
+    const first = new AbortController().signal;
+    const second = new AbortController().signal;
+    const six = Array.from({ length: 6 }, (_, i) => encode(`a${String(i)}`, first));
+    await Promise.all([...six, encode("b", second)]);
+    expect(peak).toBe(ffmpeg.FFMPEG_MAX_PARALLEL);
+    // The first slot to come free goes to the second user.
+    expect(started).toEqual(["a0", "a1", "b", "a2", "a3", "a4", "a5"]);
+  });
+
   it("stops a running ffmpeg child and cleans up its workspace", async () => {
     const controller = new AbortController();
     const started = Promise.withResolvers<string>();

@@ -7,7 +7,7 @@
  * Every job works in its own temp folder, removed afterwards. At most
  * FFMPEG_MAX_PARALLEL jobs encode at once (each capped to FFMPEG_THREADS
  * threads), so a burst of requests cannot take every core from the web
- * server; later jobs wait their turn.
+ * server; later jobs wait, and a free slot goes to whoever runs the fewest.
  */
 
 import "server-only";
@@ -23,7 +23,7 @@ import { z } from "zod";
 
 import { describeAudioContainer } from "../speech-to-text/audio-container";
 
-/** Encoding jobs running at once on one server. */
+/** Encoding jobs running at once on one server, for all users together. */
 export const FFMPEG_MAX_PARALLEL = 2;
 
 /** Threads one ffmpeg job may use. */
@@ -171,8 +171,71 @@ function runBinary(
 
 // ─── Concurrency gate ────────────────────────────────────────────────────────
 
-let running = 0;
-const waiting: Array<() => void> = [];
+/** The turn or call a job belongs to: its stop signal, or the job itself. */
+type EncodeOwner = AbortSignal | symbol;
+
+interface EncodeGate {
+  /** Running jobs per owner. */
+  running: Map<EncodeOwner, number>;
+  /** Jobs waiting for a slot, oldest first. */
+  waiting: Array<{ owner: EncodeOwner; grant: () => void }>;
+}
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __vibeEncodeGate: EncodeGate | undefined;
+}
+
+/**
+ * One gate per server process: the production build evaluates this module once
+ * per bundle, and a gate in each would let every copy run its own jobs.
+ */
+const gate: EncodeGate = (globalThis.__vibeEncodeGate ??= {
+  running: new Map(),
+  waiting: [],
+});
+
+function runningJobs(): number {
+  let total = 0;
+  for (const count of gate.running.values()) {
+    total += count;
+  }
+  return total;
+}
+
+function occupySlot(owner: EncodeOwner): void {
+  gate.running.set(owner, (gate.running.get(owner) ?? 0) + 1);
+}
+
+/**
+ * Frees a slot and hands it to the waiting job whose owner runs the fewest
+ * jobs, the oldest first among equals: a message with six videos takes the
+ * slots nobody else wants, and never makes the next person wait for all six.
+ */
+function releaseSlot(owner: EncodeOwner): void {
+  const left = (gate.running.get(owner) ?? 1) - 1;
+  if (left > 0) {
+    gate.running.set(owner, left);
+  } else {
+    gate.running.delete(owner);
+  }
+  let next = gate.waiting[0];
+  for (const candidate of gate.waiting) {
+    if (
+      next &&
+      (gate.running.get(candidate.owner) ?? 0) <
+        (gate.running.get(next.owner) ?? 0)
+    ) {
+      next = candidate;
+    }
+  }
+  if (next) {
+    gate.waiting.splice(gate.waiting.indexOf(next), 1);
+    // Reserve it here, before another caller can claim it.
+    occupySlot(next.owner);
+    next.grant();
+  }
+}
 
 interface EncodeCancellation<T> {
   signal: AbortSignal | undefined;
@@ -187,27 +250,31 @@ async function withEncodeSlot<T>(
   if (signal?.aborted && cancellation) {
     return cancellation.cancelled();
   }
-  if (running >= FFMPEG_MAX_PARALLEL) {
+  const owner: EncodeOwner = signal ?? Symbol("encode");
+  if (runningJobs() >= FFMPEG_MAX_PARALLEL) {
     const granted = await new Promise<boolean>((resolve) => {
-      const grant = (): void => {
-        signal?.removeEventListener("abort", cancel);
-        resolve(true);
+      const entry = {
+        owner,
+        grant: (): void => {
+          signal?.removeEventListener("abort", cancel);
+          resolve(true);
+        },
       };
       const cancel = (): void => {
-        const index = waiting.indexOf(grant);
+        const index = gate.waiting.indexOf(entry);
         if (index >= 0) {
-          waiting.splice(index, 1);
+          gate.waiting.splice(index, 1);
         }
         resolve(false);
       };
-      waiting.push(grant);
+      gate.waiting.push(entry);
       signal?.addEventListener("abort", cancel, { once: true });
     });
     if (!granted && cancellation) {
       return cancellation.cancelled();
     }
   } else {
-    running++;
+    occupySlot(owner);
   }
   try {
     if (signal?.aborted && cancellation) {
@@ -215,13 +282,7 @@ async function withEncodeSlot<T>(
     }
     return await job();
   } finally {
-    // Transfer the existing reservation before another caller can claim it.
-    const next = waiting.shift();
-    if (next) {
-      next();
-    } else {
-      running--;
-    }
+    releaseSlot(owner);
   }
 }
 

@@ -28,7 +28,7 @@ import {
 } from "../../system-prompt/builder";
 import { fetchAncestorBranch } from "../core/tree-walk";
 import { stripAttachmentsFromMessages } from "./attachments";
-import { toAiSdkMessages } from "./convert";
+import { type MediaPreparation, toAiSdkMessages } from "./convert";
 import {
   failedAttemptNote,
   fetchFailedAttemptCalls,
@@ -180,6 +180,8 @@ export type HistoryPreparationTiming = {
   attachmentReadCount?: number;
   conversionMs: number;
   convertedMessageCount: number;
+  /** Pictures and videos the conversion got ready, when there were any. */
+  media?: MediaPreparation[];
 };
 
 interface BuildMessageContextParams {
@@ -444,6 +446,7 @@ export async function buildMessageContext(
     }
   }
 
+  const media: MediaPreparation[] = [];
   const conversionStartedAt = performance.now();
   const messages =
     contextMessages.length > 0
@@ -456,6 +459,8 @@ export async function buildMessageContext(
           params.operation === "wakeup-resume",
           params.toolExecutionContext,
           params.locale,
+          "inline",
+          (preparation) => media.push(preparation),
         )
       : [];
   params.reportHistoryPreparation?.({
@@ -466,6 +471,7 @@ export async function buildMessageContext(
     attachmentReadCount,
     conversionMs: Math.round(performance.now() - conversionStartedAt),
     convertedMessageCount: contextMessages.length,
+    ...(media.length > 0 && { media }),
   });
 
   params.logger.debug("[BuildMessageContext] Converted to AI SDK format", {

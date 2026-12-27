@@ -13,9 +13,18 @@ import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,
 } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
-import { ChatModelId, chatModelOptionsPool } from "../../models";
+import type { FfmpegWorkspace } from "../../../shared/ffmpeg";
+import {
+  ChatModelId,
+  type ChatModelOption,
+  chatModelOptionsPool,
+} from "../../models";
 import { estimateModelMessageTokens } from "../core/token-estimator";
-import { toAiSdkMessage, toAiSdkMessages } from "./convert";
+import {
+  type MediaPreparation,
+  toAiSdkMessage,
+  toAiSdkMessages,
+} from "./convert";
 
 const threadId = "00000000-0000-4000-8000-000000000001";
 let seq = 0;
@@ -651,6 +660,204 @@ it("counts stored media for a token estimate without reading it", async () => {
   expect(partTypes).toContain("image");
   expect(partTypes).toContain("file");
   expect(estimateModelMessageTokens(messages)).toBeGreaterThanOrEqual(700);
+});
+
+describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () => {
+  const video = (id: string, fill: string): string =>
+    Buffer.alloc(1_500_000, `${id}${fill}`).toString("base64");
+  const withVideos = (): ChatMessage => ({
+    ...chatMessage(ChatMessageRole.USER, "compare these"),
+    metadata: {
+      attachments: ["one", "two"].map((id) => ({
+        id,
+        url: "",
+        filename: `${id}.mp4`,
+        mimeType: "video/mp4",
+        size: 1_500_000,
+        data: video(id, "x"),
+      })),
+    },
+  });
+  const modelWith = (takesVideo: boolean): ChatModelOption | undefined =>
+    chatModelOptionsPool.find(
+      (option) => option.inputs?.includes("video") === takesVideo,
+    );
+
+  it("encodes them side by side, keeps their order and stops with the turn", async () => {
+    const compactVideo = await import("../../../describe-video/compact-video");
+    const bothStarted = Promise.withResolvers<void>();
+    const signals: Array<AbortSignal | undefined> = [];
+    const encodeSpy = spyOn(
+      compactVideo,
+      "compactVideoForVision",
+    ).mockImplementation(async (bytes, _mimeType, _logger, signal) => {
+      signals.push(signal);
+      if (signals.length === 2) {
+        bothStarted.resolve();
+      }
+      // One after the other would wait here for ever.
+      await bothStarted.promise;
+      return {
+        bytes: bytes.subarray(0, 3),
+        mimeType: "video/mp4",
+        compacted: true,
+        transcodeMs: 40,
+        workspaceWaitMs: 10,
+      };
+    });
+    const context = rootlessToolExecutionContext();
+    const prepared: MediaPreparation[] = [];
+    const messages = await toAiSdkMessages(
+      [withVideos()],
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      modelWith(true),
+      undefined,
+      context,
+      defaultLocale,
+      "inline",
+      (preparation) => prepared.push(preparation),
+    );
+    encodeSpy.mockRestore();
+    const user = messages.find((message) => message.role === "user");
+    const files = Array.isArray(user?.content)
+      ? user.content.flatMap((part) => (part.type === "file" ? [part.data] : []))
+      : [];
+    expect(files).toEqual([
+      Buffer.from("one").toString("base64"),
+      Buffer.from("two").toString("base64"),
+    ]);
+    expect(signals).toEqual([context.abortSignal, context.abortSignal]);
+    expect(prepared).toEqual(
+      ["one", "two"].map(() => ({
+        kind: "video",
+        inputBytes: 1_500_000,
+        outputBytes: 3,
+        encodeMs: 40,
+        encoderWaitMs: 10,
+      })),
+    );
+  });
+
+  it("six videos and a second user's one stay within the server's encoder limit", async () => {
+    const ffmpeg = await import("../../../shared/ffmpeg");
+    const logger = createEndpointLogger(false, defaultLocale);
+    const clip = await ffmpeg.withFfmpegWorkspace(logger, async (workspace) => {
+      const target = workspace.file("clip.mp4");
+      const run = await workspace.ffmpeg([
+        "-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1", target,
+      ]);
+      expect(run.ok).toBe(true);
+      return workspace.readOutput("clip.mp4");
+    });
+    const turn = (videos: number, owner: string): ReturnType<typeof toAiSdkMessages> =>
+      toAiSdkMessages(
+        [
+          {
+            ...chatMessage(ChatMessageRole.USER, "watch"),
+            metadata: {
+              attachments: Array.from({ length: videos }, (_, i) => ({
+                id: `${owner}${String(i)}`,
+                url: "",
+                filename: `${owner}${String(i)}.mov`,
+                // Not a web format: always encoded.
+                mimeType: "video/quicktime",
+                size: clip.byteLength,
+                // Trailing bytes make each file its own content.
+                data: Buffer.concat([
+                  clip,
+                  Buffer.from(`${owner}${String(i)}`),
+                ]).toString("base64"),
+              })),
+            },
+          },
+        ],
+        logger,
+        "UTC",
+        DefaultFolderId.PRIVATE,
+        // No model: a route's own video cap would bridge most of the six.
+        undefined,
+        undefined,
+        {
+          ...rootlessToolExecutionContext(),
+          abortSignal: new AbortController().signal,
+        },
+      );
+
+    let running = 0;
+    let peak = 0;
+    const started: string[] = [];
+    const slotsTaken = Promise.withResolvers<void>();
+    const secondWaits = Promise.withResolvers<void>();
+    const original = ffmpeg.withFfmpegWorkspace;
+    let requested = 0;
+    const gateSpy = spyOn(ffmpeg, "withFfmpegWorkspace").mockImplementation(
+      function <T>(
+        jobLogger: Parameters<typeof original>[0],
+        job: (workspace: FfmpegWorkspace) => Promise<T>,
+        cancellation?: { signal: AbortSignal | undefined; cancelled: () => T },
+      ): Promise<T> {
+        requested++;
+        const encoded = original(
+          jobLogger,
+          async (workspace) => {
+            running++;
+            peak = Math.max(peak, running);
+            if (running === ffmpeg.FFMPEG_MAX_PARALLEL) {
+              slotsTaken.resolve();
+            }
+            await secondWaits.promise;
+            const result = await job({
+              ...workspace,
+              writeInput: (name, bytes) => {
+                started.push(bytes.subarray(-2).toString());
+                return workspace.writeInput(name, bytes);
+              },
+            });
+            running--;
+            return result;
+          },
+          cancellation,
+        );
+        if (requested === ffmpeg.FFMPEG_MAX_PARALLEL + 1) {
+          secondWaits.resolve();
+        }
+        return encoded;
+      },
+    );
+    const finished: string[] = [];
+    const first = turn(6, "a").then(() => finished.push("first"));
+    await slotsTaken.promise;
+    const second = turn(1, "b").then(() => finished.push("second"));
+    await Promise.all([first, second]);
+    gateSpy.mockRestore();
+    expect(peak).toBe(ffmpeg.FFMPEG_MAX_PARALLEL);
+    expect(started).toHaveLength(7);
+    expect(started.indexOf("b0")).toBe(ffmpeg.FFMPEG_MAX_PARALLEL);
+    expect(finished).toEqual(["second", "first"]);
+  });
+
+  it("leaves a video the model cannot watch to the bridge", async () => {
+    const compactVideo = await import("../../../describe-video/compact-video");
+    const encodeSpy = spyOn(compactVideo, "compactVideoForVision");
+    const messages = await toAiSdkMessages(
+      [withVideos()],
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      modelWith(false),
+      undefined,
+      rootlessToolExecutionContext(),
+    );
+    expect(encodeSpy).not.toHaveBeenCalled();
+    encodeSpy.mockRestore();
+    const user = messages.find((message) => message.role === "user");
+    const files = Array.isArray(user?.content)
+      ? user.content.flatMap((part) => (part.type === "file" ? [part.data] : []))
+      : [];
+    expect(files).toEqual([video("one", "x"), video("two", "x")]);
+  });
 });
 
 describe("toAiSdkMessages Gemini thought signatures", () => {

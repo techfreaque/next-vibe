@@ -12,6 +12,7 @@ import {
   defaultLocale,
 } from "next-vibe/core/i18n/core/config";
 import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
+import { mapWithConcurrency } from "next-vibe/core/utils/concurrency";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { fetchPublicUrl } from "next-vibe/core/utils/ssrf-guard";
@@ -47,6 +48,7 @@ import {
   compactImageForVision,
   VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
 } from "../../../shared/compact-vision-image";
+import { FFMPEG_MAX_PARALLEL } from "../../../shared/ffmpeg";
 import type { ChatModelOption } from "../../models";
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
 import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-signature";
@@ -102,6 +104,23 @@ const storedErrorMessage: z.ZodType<StoredErrorMessage> = z.lazy(() =>
 
 /** "inline" sends media bytes; "estimate" only counts tokens (no reads). */
 export type ConversionMediaMode = "inline" | "estimate";
+
+/** What getting one attached picture or video ready for the model took. */
+export type MediaPreparation = {
+  readonly kind: "image" | "video";
+  readonly inputBytes: number;
+  readonly outputBytes: number;
+  /** Encoding, or waiting for the same encode another turn runs. */
+  readonly encodeMs: number;
+  /** The part of `encodeMs` spent waiting for a free encoder. */
+  readonly encoderWaitMs: number;
+};
+
+export interface MediaPreparationOptions {
+  /** Ends a running encode when the turn is stopped. */
+  readonly signal?: AbortSignal;
+  readonly onPrepared?: (preparation: MediaPreparation) => void;
+}
 
 function isBinaryMedia(mimeType: string): boolean {
   return (
@@ -378,6 +397,7 @@ export async function toAiSdkMessage(
   overNativeCapIds: ReadonlySet<string> = new Set(),
   locale: CountryLanguage = defaultLocale,
   mediaMode: ConversionMediaMode = "inline",
+  mediaPreparation: MediaPreparationOptions = {},
 ): Promise<ModelMessage | ModelMessage[] | null> {
   const content =
     "metadata" in message
@@ -435,6 +455,10 @@ export async function toAiSdkMessage(
           (!supportsAttachmentNatively(attachment, modelConfig) ||
             overNativeCapIds.has(attachment.id));
         const bridgeableCount = attachments.filter(needsBridge).length;
+
+        // Videos are encoded once every file is read, as many at a time as the
+        // server encodes at all: more would only hold their bytes in memory.
+        const encodes: Array<() => Promise<void>> = [];
 
         // Add attachments
         for (const attachment of attachments) {
@@ -622,6 +646,7 @@ export async function toAiSdkMessage(
                   ...partOptions,
                 });
               } else {
+                const startedAt = performance.now();
                 const inlineImage = await compactInlineImageBase64(
                   base64Data,
                   attachment.mimeType,
@@ -631,6 +656,16 @@ export async function toAiSdkMessage(
                   type: "image",
                   image: `data:${inlineImage.mediaType};base64,${inlineImage.base64Data}`,
                   ...partOptions,
+                });
+                mediaPreparation.onPrepared?.({
+                  kind: "image",
+                  inputBytes: Buffer.byteLength(base64Data, "base64"),
+                  outputBytes: Buffer.byteLength(
+                    inlineImage.base64Data,
+                    "base64",
+                  ),
+                  encodeMs: Math.round(performance.now() - startedAt),
+                  encoderWaitMs: 0,
                 });
               }
             } else if (
@@ -681,29 +716,43 @@ export async function toAiSdkMessage(
               // provider code, skipping the buggy re-encode entirely.
               // Downscale oversized inline videos and normalize non-MP4/WebM
               // containers to H.264 MP4 before sending to video-capable models.
-              let videoData = base64Data;
-              let mediaType = attachment.mimeType;
+              // A file the model gets as a description stays as uploaded: the
+              // bridge prepares it for the model that watches it.
+              const original = base64Data;
+              const part = {
+                type: "file" as const,
+                data: original,
+                mediaType: attachment.mimeType,
+                ...partOptions,
+              };
+              contentParts.push(part);
               if (
+                !bridgeLabels &&
                 attachment.mimeType.startsWith("video/") &&
                 (!isNativeWebVideoMime(attachment.mimeType) ||
-                  base64Data.length >= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES)
+                  original.length >= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES)
               ) {
-                const compacted = await compactVideoForVision(
-                  Buffer.from(base64Data, "base64"),
-                  attachment.mimeType,
-                  logger,
-                );
-                if (compacted.compacted) {
-                  videoData = compacted.bytes.toString("base64");
-                  mediaType = compacted.mimeType;
-                }
+                encodes.push(async (): Promise<void> => {
+                    const bytes = Buffer.from(original, "base64");
+                    const compacted = await compactVideoForVision(
+                      bytes,
+                      attachment.mimeType,
+                      logger,
+                      mediaPreparation.signal,
+                    );
+                    if (compacted.compacted) {
+                      part.data = compacted.bytes.toString("base64");
+                      part.mediaType = compacted.mimeType;
+                    }
+                    mediaPreparation.onPrepared?.({
+                      kind: "video",
+                      inputBytes: bytes.byteLength,
+                      outputBytes: compacted.bytes.byteLength,
+                      encodeMs: compacted.transcodeMs,
+                      encoderWaitMs: compacted.workspaceWaitMs ?? 0,
+                    });
+                });
               }
-              contentParts.push({
-                type: "file",
-                data: videoData,
-                mediaType,
-                ...partOptions,
-              });
             } else if (isDocumentMimeType(attachment.mimeType)) {
               // Documents (PDF, DOCX, XLSX): Extract text content
               try {
@@ -754,6 +803,9 @@ export async function toAiSdkMessage(
             }
           }
         }
+        await mapWithConcurrency(encodes, FFMPEG_MAX_PARALLEL, (encode) =>
+          encode(),
+        );
       }
 
       // Return array format (even for text-only messages for consistency)
@@ -1045,6 +1097,7 @@ export async function toAiSdkMessages(
    * the first token).
    */
   mediaMode: ConversionMediaMode = "inline",
+  onMediaPrepared?: (preparation: MediaPreparation) => void,
 ): Promise<ModelMessage[]> {
   // One fixture-aware fetch per conversion pass (attachment/media downloads).
   const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -1414,6 +1467,10 @@ export async function toAiSdkMessages(
       overNativeCapIds,
       locale,
       mediaMode,
+      {
+        signal: toolExecutionContext.abortSignal,
+        onPrepared: onMediaPrepared,
+      },
     );
     if (converted === null) {
       // Message was filtered (e.g. empty assistant) - skip metadata injection too
