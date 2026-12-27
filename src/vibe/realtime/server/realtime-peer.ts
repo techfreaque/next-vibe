@@ -14,6 +14,8 @@ export interface WsConnectionDataWithProxy extends WsConnectionData {
   socketAuthSource?: NonNullable<
     Awaited<ReturnType<typeof authenticateWsRequest>>
   >["source"];
+  /** The session behind the connection; rechecked on every heartbeat. */
+  sessionId?: string;
   guestIdentityRefreshSent?: boolean;
   securityIp?: string | null;
   browserHandshake?: boolean;

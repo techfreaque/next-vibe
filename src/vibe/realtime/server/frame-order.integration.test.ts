@@ -7,13 +7,16 @@
 import { createServer } from "node:net";
 
 import { spyOn } from "bun:test";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { defaultLocale } from "../../core/i18n/core/config";
+import { db } from "../../database";
 import * as wsAuth from "../../identity/auth/ws-auth";
+import { sessions } from "../../identity/session/db";
 import { createEndpointLogger } from "../../logger/server";
 import { createTestSessionToken } from "../../tooling/testing/e2e/auth";
 import { resolveTestAdminUser } from "../../tooling/testing/testing-suite/resolve-test-user";
@@ -101,10 +104,11 @@ describe("WS frame order", () => {
     server?.stop();
   });
 
-  async function connect(signedIn: boolean): Promise<TestSocket> {
-    const session = signedIn
-      ? `; ${AUTH_TOKEN_COOKIE_NAME}=${sessionToken}`
-      : "";
+  async function connect(
+    signedIn: boolean,
+    token = sessionToken,
+  ): Promise<TestSocket> {
+    const session = signedIn ? `; ${AUTH_TOKEN_COOKIE_NAME}=${token}` : "";
     const options: Bun.WebSocketOptions = {
       headers: { Cookie: `${LEAD_ID_COOKIE_NAME}=${leadId}${session}` },
     };
@@ -360,6 +364,34 @@ describe("WS frame order", () => {
       expect(await closed.promise).toBe(1008);
     } finally {
       active.mockRestore();
+    }
+  }, 90_000);
+
+  it("closes only the connections of a session that ended elsewhere", async () => {
+    const kept = await connect(true);
+    const otherSession = await createTestSessionToken(
+      await resolveTestAdminUser(),
+    );
+    expect(otherSession.success).toBe(true);
+    if (!otherSession.success) {
+      return;
+    }
+    const ended = await connect(true, otherSession.data);
+    const closed = Promise.withResolvers<number>();
+    ended.ws.addEventListener("close", (event) => closed.resolve(event.code));
+    let keptClosed = false;
+    kept.ws.addEventListener("close", () => {
+      keptClosed = true;
+    });
+    try {
+      expect(ended.ws.readyState).toBe(WebSocket.OPEN);
+      await db.delete(sessions).where(eq(sessions.token, otherSession.data));
+      expect(await closed.promise).toBe(1008);
+      await delay(100);
+      expect(keptClosed).toBe(false);
+    } finally {
+      kept.ws.close();
+      ended.ws.close();
     }
   }, 90_000);
 });

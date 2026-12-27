@@ -49,6 +49,16 @@ describe("ws upgrade ticket", () => {
     expect(await redeemWsTicket(ticket)).toEqual({ ok: true, user: member });
   });
 
+  it("carries the session the socket has to end with", async () => {
+    const sessionId = crypto.randomUUID();
+    const { ticket } = await signWsTicket(member, Date.now(), sessionId);
+    expect(await redeemWsTicket(ticket)).toEqual({
+      ok: true,
+      user: member,
+      sessionId,
+    });
+  });
+
   it("expires after the TTL", async () => {
     const issuedAt = Date.now();
     const { ticket } = await signWsTicket(guest, issuedAt);

@@ -318,6 +318,8 @@ export async function authenticateWsRequest(
   },
 ): Promise<{
   user: JwtPayloadType;
+  /** Set when a session row backs the connection; it ends with the session. */
+  sessionId?: string;
   source:
     | "browser-session"
     | "cookie-jwt"
@@ -366,7 +368,11 @@ export async function authenticateWsRequest(
         logger,
       );
       if (accountAccess === "active") {
-        return { user: redeemed.user, source: "ticket" };
+        return {
+          user: redeemed.user,
+          source: "ticket",
+          sessionId: redeemed.sessionId,
+        };
       }
       if (accountAccess === "inactive") {
         logger.warn("[WS] Upgrade ticket of an inactive account refused");
@@ -422,7 +428,7 @@ export async function authenticateWsRequest(
             logger,
           );
           if (session) {
-            return { user: session, source: "query-token" };
+            return { ...session, source: "query-token" };
           }
           logger.warn(
             "[WS] Query token without a live session - connecting as guest",
@@ -451,7 +457,7 @@ export async function authenticateWsRequest(
           logger,
         );
         if (session) {
-          return { user: session, source: "browser-session" };
+          return { ...session, source: "browser-session" };
         }
         logger.debug("[WS] Cookie JWT has no live session - socket is public", {
           userId: result.data.id,

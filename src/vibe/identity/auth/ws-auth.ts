@@ -145,12 +145,48 @@ export async function activeWsAccounts(
   return new Set(rows.map(({ id }) => id));
 }
 
+/** Which of these sessions still exist and have not expired. */
+export async function liveWsSessions(
+  sessionIds: string[],
+): Promise<Set<string>> {
+  if (sessionIds.length === 0) {
+    return new Set();
+  }
+  const rows = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(
+      and(inArray(sessions.id, sessionIds), gt(sessions.expiresAt, new Date())),
+    );
+  return new Set(rows.map(({ id }) => id));
+}
+
+/** The live session behind a token, for a socket opened with a ticket. */
+export async function findWsSessionId(
+  token: string,
+  userId: string,
+): Promise<string | undefined> {
+  const [row] = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.token, token),
+        eq(sessions.userId, userId),
+        gt(sessions.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  return row?.id;
+}
+
+/** The session's account, plus its id so an open socket can be rechecked. */
 export async function validateWsSession(
   token: string,
   userId: string,
   locale: CountryLanguage,
   logger: EndpointLogger,
-): Promise<JwtPrivatePayloadType | null> {
+): Promise<{ user: JwtPrivatePayloadType; sessionId: string } | null> {
   try {
     const [userRow] = await db
       .select({
@@ -209,12 +245,13 @@ export async function validateWsSession(
     if (!userLeadLink) {
       // Rare fallback: account has no linked lead yet; delegate provisioning.
       const { AuthRepository } = await import("./repository");
-      return await AuthRepository.validateSession(
+      const user = await AuthRepository.validateSession(
         token,
         userId,
         locale,
         logger,
       );
+      return user ? { user, sessionId: sessionRow.id } : null;
     }
 
     const dbRoleRows = await retryPgliteOperation(
@@ -241,10 +278,13 @@ export async function validateWsSession(
     }
 
     return {
-      isPublic: false,
-      id: userId,
-      leadId: userLeadLink.leadId,
-      roles: filterUserPermissionRoles(roles),
+      user: {
+        isPublic: false,
+        id: userId,
+        leadId: userLeadLink.leadId,
+        roles: filterUserPermissionRoles(roles),
+      },
+      sessionId: sessionRow.id,
     };
   } catch (error) {
     logger.error("Error validating user session", parseError(error));

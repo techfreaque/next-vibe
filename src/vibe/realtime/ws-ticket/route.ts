@@ -8,7 +8,10 @@ import { WsTicketRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.POST]: {
-    handler: ({ data, user, logger, locale }) =>
-      WsTicketRepository.issue(data, user, logger, locale),
+    handler: ({ data, user, logger, locale, platform, request }) =>
+      WsTicketRepository.issue(data, user, logger, locale, {
+        platform,
+        request,
+      }),
   },
 });

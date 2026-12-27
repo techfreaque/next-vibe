@@ -27,6 +27,7 @@ export const WS_TICKET_TTL_SECONDS = 60;
 const ticketClaimsSchema = z.object({
   leadId: z.uuid(),
   userId: z.uuid().nullable(),
+  sessionId: z.uuid().optional(),
   roles: z.array(z.string()),
 });
 
@@ -37,10 +38,12 @@ function secretKey(): Uint8Array {
 export async function signWsTicket(
   user: JwtPayloadType,
   now: number = Date.now(),
+  sessionId?: string,
 ): Promise<{ ticket: string; expiresInSeconds: number }> {
   const ticket = await new SignJWT({
     leadId: user.leadId,
     userId: user.isPublic ? null : user.id,
+    sessionId,
     roles: user.roles,
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -60,7 +63,7 @@ export function resetRedeemedWsTicketsForTest(): void {
 }
 
 export type WsTicketRedemption =
-  | { ok: true; user: JwtPayloadType }
+  | { ok: true; user: JwtPayloadType; sessionId?: string }
   | { ok: false; reason: "invalid" | "expired" | "replayed" };
 
 export async function redeemWsTicket(
@@ -113,6 +116,6 @@ export async function redeemWsTicket(
     roles: claims.data.roles,
   });
   return user.success
-    ? { ok: true, user: user.data }
+    ? { ok: true, user: user.data, sessionId: claims.data.sessionId }
     : { ok: false, reason: "invalid" };
 }

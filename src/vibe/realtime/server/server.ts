@@ -676,8 +676,9 @@ function unsubscribeFromAll(ws: RealtimePeer): void {
  *
  * The account is not looked up per frame. It is checked when the connection
  * opens (session and account) and again for every open connection on each
- * WS_PING_INTERVAL_MS tick, which closes a banned, deactivated or deleted
- * account's connections. A sign-out in the browser replaces its socket.
+ * WS_PING_INTERVAL_MS tick, which closes the connections of a banned,
+ * deactivated or deleted account and of a session that has ended (a sign-out
+ * on any device).
  */
 async function handleClientFrame(
   ws: RealtimePeer,
@@ -1099,6 +1100,7 @@ async function openEventStream(
   const peerData: EventStreamPeer["data"] = {
     user: auth.user,
     socketAuthSource: auth.source,
+    sessionId: auth.sessionId,
     channels: new Set<string>(),
     connectedAt,
     lastInboundAt: connectedAt,
@@ -1125,7 +1127,9 @@ async function openEventStream(
     code: number,
     reason: string,
   ): void => {
-    eventStreams.delete(closed.streamId);
+    if (closed instanceof EventStreamPeer) {
+      eventStreams.delete(closed.streamId);
+    }
     wsClients.delete(closed);
     const channelCount = closed.data.channels.size;
     unsubscribeFromAll(closed);
@@ -1145,6 +1149,7 @@ async function openEventStream(
       holdMs: LONG_POLL_HOLD_MS,
       idleMs: LONG_POLL_IDLE_MS,
       onClosed,
+      onReleased: ({ streamId: released }) => eventStreams.delete(released),
     });
     eventStreams.set(streamId, pollPeer);
     wsClients.add(pollPeer);
@@ -1852,6 +1857,7 @@ export function startWebSocketServer(
           data: {
             user,
             socketAuthSource,
+            sessionId: auth.sessionId,
             channels: new Set(channel ? [channel] : []),
             connectedAt,
             lastInboundAt: connectedAt,
@@ -2394,12 +2400,23 @@ export function startWebSocketServer(
       if (ids.length > 0) {
         void (async (): Promise<void> => {
           try {
-            const { activeWsAccounts } =
+            const { activeWsAccounts, liveWsSessions } =
               await import("../../identity/auth/ws-auth");
-            const active = await activeWsAccounts(ids);
+            const sessionIds = [
+              ...new Set(
+                signedSockets.flatMap(({ data }) => data.sessionId ?? []),
+              ),
+            ];
+            const [active, liveSessions] = await Promise.all([
+              activeWsAccounts(ids),
+              liveWsSessions(sessionIds),
+            ]);
             for (const ws of signedSockets) {
-              if (!ws.data.user.isPublic && !active.has(ws.data.user.id)) {
+              const { user, sessionId } = ws.data;
+              if (!user.isPublic && !active.has(user.id)) {
                 ws.close(1008, "Account access revoked");
+              } else if (sessionId && !liveSessions.has(sessionId)) {
+                ws.close(1008, "Session ended");
               }
             }
           } catch (error) {

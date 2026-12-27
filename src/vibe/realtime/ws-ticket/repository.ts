@@ -8,7 +8,10 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
+import type { AuthContext } from "../../identity/auth/base-auth-handler";
+import { AuthRepository } from "../../identity/auth/repository";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { findWsSessionId } from "../../identity/auth/ws-auth";
 import type { EndpointLogger } from "../../logger/types";
 import { signWsTicket } from "../server/ws-ticket";
 import type {
@@ -24,9 +27,21 @@ export class WsTicketRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    context: Pick<AuthContext, "platform" | "request">,
   ): Promise<ResponseType<WsTicketResponseOutput>> {
     try {
-      const issued = await signWsTicket(user);
+      // The socket opened with this ticket ends with the session behind it.
+      const token = user.isPublic
+        ? undefined
+        : await AuthRepository.getRequestAuthToken(
+            { ...context, locale },
+            logger,
+          );
+      const sessionId =
+        token && !user.isPublic
+          ? await findWsSessionId(token, user.id)
+          : undefined;
+      const issued = await signWsTicket(user, Date.now(), sessionId);
       logger.info("[WS] Upgrade ticket issued", { reason: data.reason });
       return success(issued);
     } catch (error) {

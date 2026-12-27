@@ -7,7 +7,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
@@ -93,7 +101,10 @@ const guest: JWTPublicPayloadType = {
 
 it("allows only session-backed peers to register as connectors", () => {
   expect(
-    canRegisterConnectorSocket({ user: loggedIn, source: "query-token" }, false),
+    canRegisterConnectorSocket(
+      { user: loggedIn, source: "query-token" },
+      false,
+    ),
   ).toBe(true);
   expect(
     canRegisterConnectorSocket({ user: loggedIn, source: "query-token" }, true),
@@ -104,11 +115,14 @@ it("allows only session-backed peers to register as connectors", () => {
       false,
     ),
   ).toBe(false);
-  expect(canRegisterConnectorSocket({ user: guest, source: "guest" }, false)).toBe(
-    false,
-  );
   expect(
-    canRegisterConnectorSocket({ user: guest, source: "rejected-query" }, false),
+    canRegisterConnectorSocket({ user: guest, source: "guest" }, false),
+  ).toBe(false);
+  expect(
+    canRegisterConnectorSocket(
+      { user: guest, source: "rejected-query" },
+      false,
+    ),
   ).toBe(false);
 });
 
@@ -130,7 +144,9 @@ describe("WebSocket upgrade origin evidence", () => {
       originHostMatchesUpgradeHost: true,
     });
     headers.set("origin", app);
-    expect(describeWsUpgradeOrigin(headers, backend, app).originRelation).toBe("public-app");
+    expect(describeWsUpgradeOrigin(headers, backend, app).originRelation).toBe(
+      "public-app",
+    );
   });
 
   it("retains absent and opaque origins without inferring a host", () => {
@@ -138,7 +154,9 @@ describe("WebSocket upgrade origin evidence", () => {
       originRelation: "absent",
       originHostMatchesUpgradeHost: null,
     });
-    expect(describeWsUpgradeOrigin(new Headers({ origin: "null" }), backend, app)).toEqual({
+    expect(
+      describeWsUpgradeOrigin(new Headers({ origin: "null" }), backend, app),
+    ).toEqual({
       originRelation: "opaque",
       originHostMatchesUpgradeHost: null,
     });
@@ -159,11 +177,12 @@ describe("describeCookieNames", () => {
 describe("isCrawlerPageUpgradeWithoutLead", () => {
   // Prod Kbwum2 (2026-12-09): HeadlessChrome page, served without a guest
   // lead, retried its socket with only the theme and locale cookies.
-  const crawlerUpgrade: Parameters<typeof isCrawlerPageUpgradeWithoutLead>[0] = {
-    crawler: true,
-    leadCookieState: "absent",
-    searchParams: new URLSearchParams("retry=1"),
-  };
+  const crawlerUpgrade: Parameters<typeof isCrawlerPageUpgradeWithoutLead>[0] =
+    {
+      crawler: true,
+      leadCookieState: "absent",
+      searchParams: new URLSearchParams("retry=1"),
+    };
   it("names a crawler page that never had a guest lead", () => {
     expect(isCrawlerPageUpgradeWithoutLead(crawlerUpgrade)).toBe(true);
   });
@@ -207,7 +226,10 @@ describe("isUnstampedCookielessUpgrade", () => {
       }),
     ).toBe(false);
     expect(
-      isUnstampedCookielessUpgrade({ ...script, cookieHeader: "theme_v2=dark" }),
+      isUnstampedCookielessUpgrade({
+        ...script,
+        cookieHeader: "theme_v2=dark",
+      }),
     ).toBe(false);
     expect(
       isUnstampedCookielessUpgrade({ ...script, browserHandshake: false }),
@@ -446,7 +468,11 @@ describe("WebSocket browser session authorization", () => {
     });
 
     const roleless = await authenticateWsRequest(request, logger);
-    expect(roleless).toEqual({ user: loggedIn, source: "browser-session" });
+    expect(roleless).toEqual({
+      user: loggedIn,
+      source: "browser-session",
+      sessionId: expect.any(String),
+    });
     if (!roleless) {
       return;
     }
@@ -573,7 +599,11 @@ describe("WebSocket browser session authorization", () => {
 
     // Self-hub query token: signed in-process without a session row, so
     // only the account gate applies, and only to this host's own socket.
-    const selfSigned = await AuthRepository.signJwt(loggedIn, logger, defaultLocale);
+    const selfSigned = await AuthRepository.signJwt(
+      loggedIn,
+      logger,
+      defaultLocale,
+    );
     expect(selfSigned.success).toBe(true);
     if (!selfSigned.success) {
       return;
@@ -597,6 +627,7 @@ describe("WebSocket browser session authorization", () => {
     expect(await authenticateWsRequest(connectorRequest, logger)).toEqual({
       user: partner.user,
       source: "query-token",
+      sessionId: expect.any(String),
     });
 
     await db.update(users).set({ isBanned: true }).where(eq(users.id, USER));
@@ -628,7 +659,8 @@ describe("WebSocket browser session authorization", () => {
   });
 
   it("distinguishes a failed account lookup from an inactive account", async () => {
-    const { checkWsAccountAccess } = await import("../../identity/auth/ws-auth");
+    const { checkWsAccountAccess } =
+      await import("../../identity/auth/ws-auth");
     const query = spyOn(pg, "query").mockRejectedValueOnce(
       new Error("Connection terminated due to connection timeout"),
     );
@@ -684,7 +716,13 @@ describe("WebSocket browser session authorization", () => {
         defaultLocale,
       ),
       authorizeWsChannel(guest, ownerChannel, undefined, logger, defaultLocale),
-      authorizeWsChannel(guest, guestChannel, descriptor, logger, defaultLocale),
+      authorizeWsChannel(
+        guest,
+        guestChannel,
+        descriptor,
+        logger,
+        defaultLocale,
+      ),
       authorizeWsChannel(
         loggedIn,
         guestChannel,
@@ -807,7 +845,13 @@ describe("WebSocket browser session authorization", () => {
 
   it("authorizes a legacy background root through the normal permission gate", async () => {
     const params = { rootFolderId: DefaultFolderId.BACKGROUND };
-    const ownRoot = buildUserWsChannel(endpoint, USER, params, rootRequestData, logger);
+    const ownRoot = buildUserWsChannel(
+      endpoint,
+      USER,
+      params,
+      rootRequestData,
+      logger,
+    );
     const cases = [
       { user: loggedIn, channel: ownRoot, expected: { allowed: true } },
       {
@@ -822,19 +866,35 @@ describe("WebSocket browser session authorization", () => {
       },
       {
         user: guest,
-        channel: buildUserWsChannel(endpoint, LEAD, params, rootRequestData, logger),
+        channel: buildUserWsChannel(
+          endpoint,
+          LEAD,
+          params,
+          rootRequestData,
+          logger,
+        ),
         expected: { allowed: false, reason: "sign-in-required" },
       },
       {
         // Only flat id records are read back; anything else stays denied.
         user: loggedIn,
-        channel: ownRoot.replace('{"rootFolderId":"cron"}', '{"rootFolderId":{"x":1}}'),
+        channel: ownRoot.replace(
+          '{"rootFolderId":"cron"}',
+          '{"rootFolderId":{"x":1}}',
+        ),
         expected: { allowed: false, reason: "descriptor-missing" },
       },
     ];
     for (const { user, channel, expected } of cases) {
-      expect(await authorizeWsChannel(user, channel, undefined, logger, defaultLocale))
-        .toMatchObject(expected);
+      expect(
+        await authorizeWsChannel(
+          user,
+          channel,
+          undefined,
+          logger,
+          defaultLocale,
+        ),
+      ).toMatchObject(expected);
     }
   });
 
@@ -845,30 +905,67 @@ describe("WebSocket browser session authorization", () => {
     const publicThread = "8e2f4b61-3c9a-4d7e-b1f0-6a5c2d8e9f13";
     await pg.query(
       "INSERT INTO chat_threads (id, user_id, root_folder_id, moderation_status) VALUES ($1, $2, $3, $4)",
-      [publicThread, OTHER, DefaultFolderId.PUBLIC, ThreadModerationStatus.VISIBLE],
+      [
+        publicThread,
+        OTHER,
+        DefaultFolderId.PUBLIC,
+        ThreadModerationStatus.VISIBLE,
+      ],
     );
-    const threadChannel = (uid: string, rootFolderId: DefaultFolderId): string =>
-      buildUserWsChannel(messages, uid, { threadId: publicThread }, { rootFolderId }, logger);
+    const threadChannel = (
+      uid: string,
+      rootFolderId: DefaultFolderId,
+    ): string =>
+      buildUserWsChannel(
+        messages,
+        uid,
+        { threadId: publicThread },
+        { rootFolderId },
+        logger,
+      );
     expect(
-      await authorizeWsChannel(loggedIn, threadChannel(USER, DefaultFolderId.PUBLIC), undefined, logger, defaultLocale),
+      await authorizeWsChannel(
+        loggedIn,
+        threadChannel(USER, DefaultFolderId.PUBLIC),
+        undefined,
+        logger,
+        defaultLocale,
+      ),
     ).toEqual({ allowed: true, publicFolderRestricted: true });
     // OTHER's private thread: the resolver refuses like with a descriptor.
     const privateThread = "5d1c7a52-0d7e-4f8e-9a8c-3b6f1e2d4c71";
     await pg.query(
       "INSERT INTO chat_threads (id, user_id, root_folder_id, moderation_status) VALUES ($1, $2, $3, $4)",
-      [privateThread, OTHER, DefaultFolderId.PRIVATE, ThreadModerationStatus.VISIBLE],
+      [
+        privateThread,
+        OTHER,
+        DefaultFolderId.PRIVATE,
+        ThreadModerationStatus.VISIBLE,
+      ],
     );
     expect(
       await authorizeWsChannel(
         loggedIn,
-        buildUserWsChannel(messages, USER, { threadId: privateThread }, { rootFolderId: DefaultFolderId.PRIVATE }, logger),
+        buildUserWsChannel(
+          messages,
+          USER,
+          { threadId: privateThread },
+          { rootFolderId: DefaultFolderId.PRIVATE },
+          logger,
+        ),
         undefined,
         logger,
         defaultLocale,
       ),
     ).toMatchObject({ allowed: false, reason: "resource-denied" });
     expect(
-      await authorizeWsChannel(loggedIn, threadChannel(OTHER, DefaultFolderId.PUBLIC), undefined, logger, defaultLocale),
+      await authorizeWsChannel(
+        loggedIn,
+        threadChannel(OTHER, DefaultFolderId.PUBLIC),
+        undefined,
+        logger,
+        defaultLocale,
+      ),
     ).toMatchObject({ allowed: false, reason: "identity-mismatch" });
     // A guest's own incognito thread (no row): its own user channel (prod
     // IQqW81xYcQVhBa8J, 02:11Z 12-18, tab rendered on 4202cdb89b).
@@ -936,7 +1033,12 @@ describe("WebSocket browser session authorization", () => {
     const threadId = crypto.randomUUID();
     await pg.query(
       "INSERT INTO chat_threads (id, user_id, root_folder_id, moderation_status) VALUES ($1, $2, $3, $4)",
-      [threadId, OTHER, DefaultFolderId.PRIVATE, ThreadModerationStatus.VISIBLE],
+      [
+        threadId,
+        OTHER,
+        DefaultFolderId.PRIVATE,
+        ThreadModerationStatus.VISIBLE,
+      ],
     );
     const messageEndpoint = messagesEndpoints.GET;
     const params = { threadId };
@@ -1022,28 +1124,95 @@ describe("WebSocket browser session authorization", () => {
 
 describe("describeSubscribeIdentity", () => {
   it("identifies denied subscriptions to the socket's own namespace", () => {
-    expect(describeSubscribeIdentity(loggedIn, `user/${USER}/ws-credits-GET`))
-      .toEqual({ requestedUid: USER, socketUid: USER });
-    expect(describeSubscribeIdentity(guest, `user/${LEAD}/ws-credits-GET`))
-      .toEqual({ requestedUid: LEAD, socketUid: LEAD });
+    expect(
+      describeSubscribeIdentity(loggedIn, `user/${USER}/ws-credits-GET`),
+    ).toEqual({ requestedUid: USER, socketUid: USER });
+    expect(
+      describeSubscribeIdentity(guest, `user/${LEAD}/ws-credits-GET`),
+    ).toEqual({ requestedUid: LEAD, socketUid: LEAD });
   });
 
   it("refreshes a stale guest page against a signed-in browser socket", () => {
-    const stale = describeSubscribeIdentity(loggedIn, `user/${LEAD}/ws-credits-GET`);
-    const foreign = describeSubscribeIdentity(loggedIn, `user/${OTHER}/ws-credits-GET`);
-    expect(shouldRefreshSignedInSocketPage("browser-session", stale.identityMismatch, true, false)).toBe(true);
-    expect(shouldRefreshSignedInSocketPage("browser-session", stale.identityMismatch, false, true)).toBe(true);
-    expect(shouldRefreshSignedInSocketPage("browser-session", stale.identityMismatch, false, false)).toBe(false);
-    expect(shouldRefreshSignedInSocketPage("query-token", stale.identityMismatch, true, true)).toBe(false);
-    expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, true, false)).toBe(false);
-    expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, false, true)).toBe(false);
-    expect(shouldRefreshSignedInSocketPage("query-token", foreign.identityMismatch, true, true)).toBe(false);
+    const stale = describeSubscribeIdentity(
+      loggedIn,
+      `user/${LEAD}/ws-credits-GET`,
+    );
+    const foreign = describeSubscribeIdentity(
+      loggedIn,
+      `user/${OTHER}/ws-credits-GET`,
+    );
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "browser-session",
+        stale.identityMismatch,
+        true,
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "browser-session",
+        stale.identityMismatch,
+        false,
+        true,
+      ),
+    ).toBe(true);
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "browser-session",
+        stale.identityMismatch,
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "query-token",
+        stale.identityMismatch,
+        true,
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "browser-session",
+        foreign.identityMismatch,
+        true,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "browser-session",
+        foreign.identityMismatch,
+        false,
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "query-token",
+        foreign.identityMismatch,
+        true,
+        true,
+      ),
+    ).toBe(false);
   });
 
   it("refreshes a page rendered for another account after an account switch", () => {
-    const foreign = describeSubscribeIdentity(loggedIn, `user/${OTHER}/ws-credits-GET`);
+    const foreign = describeSubscribeIdentity(
+      loggedIn,
+      `user/${OTHER}/ws-credits-GET`,
+    );
     expect(foreign.identityMismatch).toBe("foreign");
-    expect(shouldRefreshSignedInSocketPage("browser-session", foreign.identityMismatch, true, true)).toBe(true);
+    expect(
+      shouldRefreshSignedInSocketPage(
+        "browser-session",
+        foreign.identityMismatch,
+        true,
+        true,
+      ),
+    ).toBe(true);
   });
 
   it("classifies a signed-in guest page whose refresh notice was delivered as an operational outcome", () => {
