@@ -19,6 +19,7 @@ import type {
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 import { leads } from "next-vibe/identity/lead/db";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 
 export class QueryLeadsCreatedRepository {
   static async queryLeadsCreated(data: {
@@ -41,6 +42,7 @@ export class QueryLeadsCreatedRepository {
       .where(
         and(
           eq(leads.isBot, false),
+          isFirstVisitor,
           gte(leads.createdAt, range.from),
           lte(leads.createdAt, range.to),
         ),

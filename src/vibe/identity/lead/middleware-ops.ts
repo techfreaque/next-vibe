@@ -30,7 +30,7 @@ const pendingLeadLookups = new Map<
   { deadlineMs: number; result: Promise<boolean> }
 >();
 
-interface ClientInfo {
+export interface ClientInfo {
   /** Browser documents without a cookie need a separate visitor record. */
   browserSession?: boolean;
   userAgent?: string;
@@ -236,8 +236,8 @@ async function findReusableGuest(
   return existingLead?.id;
 }
 
-async function provisionAnonymousLead(
-  connection: typeof db,
+export async function provisionAnonymousLead(
+  connection: Pick<typeof db, "insert">,
   clientInfo: ClientInfo,
   locale: CountryLanguage,
   logger: EndpointLogger,

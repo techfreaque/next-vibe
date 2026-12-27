@@ -1,3 +1,5 @@
+import { leads } from "next-vibe/identity/lead/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -122,11 +124,7 @@ describe("resolveServerExperiment", () => {
     }
 
     await pg.exec(`
-      CREATE TABLE leads (
-        id uuid PRIMARY KEY,
-        is_bot boolean NOT NULL DEFAULT false,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb
-      );
+      ${looseTable(leads)}
       CREATE TABLE lead_engagements (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         lead_id uuid NOT NULL,

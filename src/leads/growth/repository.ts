@@ -8,13 +8,15 @@
 
 import "server-only";
 
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { coreEnv } from "next-vibe/core/env";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import type { DeviceType } from "next-vibe/identity/lead/enum";
+import { firstVisitorOf } from "next-vibe/identity/lead/first-visitor";
+import { hasVisitObjection } from "next-vibe/identity/lead/visit-objection";
 import { parseLeadUserAgent } from "next-vibe/identity/lead/user-agent";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { NextRequest } from "next-vibe/ui/lib/request";
@@ -83,27 +85,6 @@ function inheritedAttribution(
 }
 
 export class GrowthJourneyRepository {
-  private static readonly visitOptOutKey = "visitMeasurementOptOut";
-
-  static async isVisitMeasurementOff(leadId: string): Promise<boolean> {
-    const [lead] = await db
-      .select({ metadata: leads.metadata })
-      .from(leads)
-      .where(eq(leads.id, leadId));
-    return lead?.metadata[GrowthJourneyRepository.visitOptOutKey] === true;
-  }
-
-  static async stopVisitMeasurement(leadId: string): Promise<boolean> {
-    const [updated] = await db
-      .update(leads)
-      .set({
-        metadata: sql`${leads.metadata} || jsonb_build_object(${GrowthJourneyRepository.visitOptOutKey}::text, true)`,
-      })
-      .where(eq(leads.id, leadId))
-      .returning({ id: leads.id });
-    return updated !== undefined;
-  }
-
   /**
    * Same-site page an API call was made from (its Referer), sanitized, no
    * query string. Null for server-side calls, CLI, MCP or foreign origins.
@@ -153,13 +134,14 @@ export class GrowthJourneyRepository {
    * the touch carries UTM / ref / link id.
    */
   static async recordTouch(
-    leadId: string,
+    visitorId: string,
     touch: Touch,
     logger: EndpointLogger,
     geoCountry: string | null = null,
     client: TouchClient | null = null,
   ): Promise<void> {
     try {
+      const leadId = await firstVisitorOf(visitorId);
       const linkId = await GrowthJourneyRepository.resolveLinkId(touch.linkId);
       const t = deriveChannel({ ...touch, linkId });
       const now = new Date();
@@ -182,7 +164,6 @@ export class GrowthJourneyRepository {
         // Serialize visit writes with an objection on the same visitor record.
         const [lead] = await tx
           .select({
-            metadata: leads.metadata,
             isBot: leads.isBot,
             deviceType: leads.deviceType,
           })
@@ -192,7 +173,7 @@ export class GrowthJourneyRepository {
         if (
           !lead ||
           lead.isBot ||
-          lead.metadata[GrowthJourneyRepository.visitOptOutKey] === true
+          (await hasVisitObjection([visitorId], tx))
         ) {
           return;
         }
@@ -330,7 +311,7 @@ export class GrowthJourneyRepository {
       });
     } catch (error) {
       logger.error("Failed to record growth touch", parseError(error), {
-        leadId,
+        leadId: visitorId,
       });
     }
   }
@@ -344,13 +325,14 @@ export class GrowthJourneyRepository {
    * referrer). Never overwrites a recorded first page, never after signup.
    */
   static async recordFirstTouchIfMissing(
-    leadId: string,
+    visitorId: string,
     touch: Touch,
     logger: EndpointLogger,
     resolveGeo: () => Promise<string | null>,
     client: TouchClient | null = null,
   ): Promise<void> {
     try {
+      const leadId = await firstVisitorOf(visitorId);
       const [existing] = await db
         .select({
           firstLandingPath: growthJourneys.firstLandingPath,
@@ -367,7 +349,7 @@ export class GrowthJourneyRepository {
         return;
       }
       await GrowthJourneyRepository.recordTouch(
-        leadId,
+        visitorId,
         touch,
         logger,
         await resolveGeo(),
@@ -375,7 +357,7 @@ export class GrowthJourneyRepository {
       );
     } catch (error) {
       logger.error("Failed to record first page", parseError(error), {
-        leadId,
+        leadId: visitorId,
       });
     }
   }
@@ -387,7 +369,9 @@ export class GrowthJourneyRepository {
    * `inheritFromLeadId`: the browser's lead when the account got a separate
    * lead (the visitor lead already belonged to another account). The new
    * journey copies that lead's first/last touch instead of starting as an
-   * unexplained direct visit. `geoCountry` (resolved from the signup IP) fills
+   * unexplained direct visit. A visitor that continues another one (signed
+   * out before) inherits the same way and from now on is a person of its own.
+   * `geoCountry` (resolved from the signup IP) fills
    * the country when the visit never recorded one.
    */
   static async attachUser(
@@ -402,14 +386,21 @@ export class GrowthJourneyRepository {
   ): Promise<void> {
     try {
       const now = new Date();
+      const inheritFrom = await firstVisitorOf(
+        options.inheritFromLeadId ?? leadId,
+      );
       const [source] =
-        options.inheritFromLeadId && options.inheritFromLeadId !== leadId
-          ? await db
+        inheritFrom === leadId
+          ? []
+          : await db
               .select()
               .from(growthJourneys)
-              .where(eq(growthJourneys.leadId, options.inheritFromLeadId))
-              .limit(1)
-          : [];
+              .where(eq(growthJourneys.leadId, inheritFrom))
+              .limit(1);
+      await db
+        .update(leads)
+        .set({ continuesLeadId: null })
+        .where(and(eq(leads.id, leadId), isNotNull(leads.continuesLeadId)));
       const attribution = source ? inheritedAttribution(source) : null;
       let resolvedDeviceType =
         attribution?.firstDeviceType ?? options.deviceType ?? null;
@@ -505,7 +496,7 @@ export class GrowthJourneyRepository {
    * Moves with each visit until the signup completes (frozen afterwards).
    */
   static async recordSignupEntry(
-    leadId: string,
+    visitorId: string,
     entryPath: string,
     logger: EndpointLogger,
   ): Promise<void> {
@@ -518,6 +509,7 @@ export class GrowthJourneyRepository {
       if (!path) {
         return;
       }
+      const leadId = await firstVisitorOf(visitorId);
       await db
         .update(growthJourneys)
         .set({ signupPath: path, signupFlow: flow, updatedAt: new Date() })
@@ -529,7 +521,7 @@ export class GrowthJourneyRepository {
         );
     } catch (error) {
       logger.error("Failed to record signup entry page", parseError(error), {
-        leadId,
+        leadId: visitorId,
       });
     }
   }
@@ -540,12 +532,13 @@ export class GrowthJourneyRepository {
    * Frozen once the signup completes.
    */
   static async recordSignupAttempt(
-    leadId: string,
+    visitorId: string,
     pages: { formPath: string | null; callbackPath: string | null },
     logger: EndpointLogger,
     deviceType: (typeof DeviceType)[keyof typeof DeviceType] | null = null,
   ): Promise<void> {
     try {
+      const leadId = await firstVisitorOf(visitorId);
       const [journey] = await db
         .select({ signupPath: growthJourneys.signupPath })
         .from(growthJourneys)
@@ -596,7 +589,7 @@ export class GrowthJourneyRepository {
         });
     } catch (error) {
       logger.error("Failed to record signup page", parseError(error), {
-        leadId,
+        leadId: visitorId,
       });
     }
   }
@@ -628,7 +621,7 @@ export class GrowthJourneyRepository {
         await db
           .update(growthJourneys)
           .set(set)
-          .where(eq(growthJourneys.leadId, ids.leadId));
+          .where(eq(growthJourneys.leadId, await firstVisitorOf(ids.leadId)));
       }
     } catch (error) {
       logger.error("Failed to record checkout page", parseError(error), {
@@ -703,7 +696,7 @@ export class GrowthJourneyRepository {
         await db
           .update(growthJourneys)
           .set(set)
-          .where(eq(growthJourneys.leadId, ids.leadId));
+          .where(eq(growthJourneys.leadId, await firstVisitorOf(ids.leadId)));
       }
     } catch (error) {
       logger.error("Failed to mark growth funnel step", parseError(error), {

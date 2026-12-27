@@ -94,6 +94,8 @@ export const LEAD_ID_COOKIE_NAME = `lead_id${PORT_SUFFIX}`;
  * a label that also appears in links; this cookie proves the visitor.
  */
 export const VISITOR_PASS_COOKIE_NAME = `visitor_pass${PORT_SUFFIX}`;
+/** The visitor this browser was before it signed out, kept for 30 days. */
+export const PREVIOUS_LEAD_ID_COOKIE_NAME = `previous_lead_id${PORT_SUFFIX}`;
 
 export const AUTH_TOKEN_COOKIE_MAX_AGE_DAYS = 36500; // 100 years - sessions never expire
 export const AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS =

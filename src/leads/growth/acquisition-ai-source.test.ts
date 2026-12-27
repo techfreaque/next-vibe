@@ -1,3 +1,5 @@
+import { leads } from "next-vibe/identity/lead/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -19,11 +21,7 @@ const range = {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY, created_at timestamp, signed_up_at timestamp,
-      converted_user_id uuid, referral_code text, metadata jsonb,
-      is_bot boolean NOT NULL DEFAULT false
-    );
+    ${looseTable(leads)}
     CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, creator_slug text);
     CREATE TABLE growth_journeys (
       lead_id uuid PRIMARY KEY, user_id uuid, first_chat_at timestamp,

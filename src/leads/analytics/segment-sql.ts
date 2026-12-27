@@ -136,7 +136,8 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
   // 10.9 s per lead and 2.9 s per agent). The per-lead activity evidence and
   // the persisted bot flag are applied below.
   const agentCtes = sql`WITH lead_agents AS MATERIALIZED (
-      SELECT l.id, ${leadUserAgentSql()} AS ua FROM leads l WHERE ${leadCondition}
+      SELECT l.id, ${leadUserAgentSql()} AS ua FROM leads l
+      WHERE (${leadCondition}) AND l.continues_lead_id IS NULL
     ), distinct_agents AS MATERIALIZED (
       SELECT DISTINCT ua FROM lead_agents WHERE ua IS NOT NULL
     ), agent_shapes AS MATERIALIZED (
@@ -231,7 +232,8 @@ export function humanLeadCreationsSql(leadCondition: SQL): SQL {
       FROM leads l
       CROSS JOIN LATERAL (SELECT ${leadUserAgentSql("l")} AS ua) ident
       LEFT JOIN growth_journeys j ON j.lead_id = l.id
-      WHERE (${leadCondition}) AND NOT l.is_bot AND ident.ua IS NOT NULL
+      WHERE (${leadCondition}) AND l.continues_lead_id IS NULL
+        AND NOT l.is_bot AND ident.ua IS NOT NULL
     ), agents AS MATERIALIZED (
       SELECT DISTINCT ua FROM cohort
     ), agent_shapes AS MATERIALIZED (

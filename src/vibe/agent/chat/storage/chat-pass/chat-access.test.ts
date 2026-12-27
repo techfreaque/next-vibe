@@ -16,6 +16,9 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { NextRequest } from "next-vibe/ui/lib/request";
+
+import { PREVIOUS_LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { storedAttachmentRefusal } from "../../../ai-stream/repository/intake/stored-attachments";
 import { readOwnStorageFile } from "../../../fetch-url-content/own-storage-file";
@@ -203,8 +206,27 @@ describe("chat kept in the browser", () => {
       ownPass(file, guest),
       ownPass(file, account.user),
     ]);
-    // Signed out: the browser keeps its guest cookie.
+    // The session ran out: the browser keeps its guest cookie.
     expect(await opens(file, guest)).toBe(true);
+    // Signed out: a new visitor, whose browser names the one it was before.
+    const after = await newGuest();
+    expect(await opens(file, after)).toBe(false);
+    const opened = await SignedChatFileUrlsRepository.sign(
+      {
+        paths: [file.url],
+        openIncognitoChat: { threadId: file.threadId, passes: [] },
+      },
+      after,
+      logger,
+      defaultLocale,
+      new NextRequest("https://example.test/api/files", {
+        headers: {
+          cookie: `${PREVIOUS_LEAD_ID_COOKIE_NAME}=${guest.leadId ?? ""}`,
+        },
+      }),
+    );
+    expect(opened.success && opened.data.urls.length).toBe(1);
+    expect(await opens(file, after)).toBe(true);
   });
 
   it("opens under a new guest id only after the chat's pass was presented", async () => {

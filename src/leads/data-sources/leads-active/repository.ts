@@ -18,6 +18,7 @@ import type {
 } from "next-vibe/dataflow/shared/fields";
 import { queryCumulativeBucketCounts } from "next-vibe/dataflow/shared/query-utils";
 import { leads } from "next-vibe/identity/lead/db";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 
 export class QueryLeadsActiveRepository {
@@ -39,6 +40,7 @@ export class QueryLeadsActiveRepository {
       range,
       where: and(
         eq(leads.isBot, false),
+          isFirstVisitor,
         notInArray(leads.status, [
           LeadStatus.BOUNCED,
           LeadStatus.UNSUBSCRIBED,

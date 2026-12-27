@@ -7,7 +7,7 @@
  *   cookies, no localStorage, no sessionStorage, no client analytics beacon).
  * - Deterministic SHA-256 hash of `(experiment, leadId)` guarantees orthogonal
  *   50/50 splits across experiments with zero arm crossovers.
- * - Honors `leads.metadata.visitMeasurementOptOut` (Article 21 objection) and
+ * - Honors `visit-objection.ts` (Article 21 objection) and
  *   `leads.isBot`: objected visitors and bots always receive `control` and
  *   never write an exposure row.
  * - First exposure per `(leadId, experiment)` is logged atomically in
@@ -26,6 +26,8 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leadEngagements, leads } from "next-vibe/identity/lead/db";
 import { DeviceType, EngagementTypes } from "next-vibe/identity/lead/enum";
+import { firstVisitorOf } from "next-vibe/identity/lead/first-visitor";
+import { hasVisitObjection } from "next-vibe/identity/lead/visit-objection";
 import { parseLeadUserAgent } from "next-vibe/identity/lead/user-agent";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -43,7 +45,6 @@ import {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const VISIT_OPT_OUT_KEY = "visitMeasurementOptOut";
 const UINT32_RANGE = 0x1_0000_0000;
 const BASIS_POINTS_SCALE = 10_000;
 
@@ -208,8 +209,8 @@ export async function resolveServerExperiment(
     };
   }
 
-  const leadId = input.leadId?.trim() ?? "";
-  if (!UUID_REGEX.test(leadId)) {
+  const visitorId = input.leadId?.trim() ?? "";
+  if (!UUID_REGEX.test(visitorId)) {
     return {
       variant: "control",
       enrolled: false,
@@ -218,14 +219,15 @@ export async function resolveServerExperiment(
     };
   }
 
-  const variant = assignExperimentVariant(input.experiment, leadId);
+  let variant: ReturnType<typeof assignExperimentVariant> = "control";
 
   try {
+    const leadId = await firstVisitorOf(visitorId);
+    variant = assignExperimentVariant(input.experiment, leadId);
     // Fast lock-free check for repeat visits: 1 indexed read, 0 locks/writes.
     const [lead] = await db
       .select({
         isBot: leads.isBot,
-        metadata: leads.metadata,
         alreadyExposed: sql<boolean>`EXISTS (
           SELECT 1 FROM ${leadEngagements}
           WHERE ${hasExposurePredicate(leadId, input.experiment)}
@@ -253,7 +255,7 @@ export async function resolveServerExperiment(
       };
     }
 
-    if (lead.metadata[VISIT_OPT_OUT_KEY] === true) {
+    if (await hasVisitObjection([visitorId])) {
       return {
         variant: "control",
         enrolled: false,
@@ -275,7 +277,7 @@ export async function resolveServerExperiment(
     // via a row lock on `leads`, matching GrowthJourneyRepository.recordTouch.
     return await db.transaction(async (tx) => {
       const [lockedLead] = await tx
-        .select({ isBot: leads.isBot, metadata: leads.metadata })
+        .select({ isBot: leads.isBot })
         .from(leads)
         .where(eq(leads.id, leadId))
         .for("no key update");
@@ -298,7 +300,7 @@ export async function resolveServerExperiment(
         };
       }
 
-      if (lockedLead.metadata[VISIT_OPT_OUT_KEY] === true) {
+      if (await hasVisitObjection([visitorId], tx)) {
         return {
           variant: "control",
           enrolled: false,
@@ -339,7 +341,7 @@ export async function resolveServerExperiment(
     logger.error("Server experiment assignment failed", parseError(error), {
       experiment: input.experiment,
       surface: input.surface,
-      leadId,
+      leadId: visitorId,
     });
     return {
       variant: "control",

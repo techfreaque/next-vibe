@@ -3,6 +3,8 @@
  * delivery lost its response in transit) leaves one row and moves nothing twice.
  */
 
+import { leads } from "next-vibe/identity/lead/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -20,13 +22,7 @@ const otherLeadId = "00000000-0000-4000-9000-000000000002";
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY,
-      last_engagement_at timestamp,
-      updated_at timestamp,
-      emails_opened integer NOT NULL DEFAULT 0,
-      emails_clicked integer NOT NULL DEFAULT 0
-    );
+    ${looseTable(leads)}
     CREATE TABLE lead_engagements (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       lead_id uuid NOT NULL REFERENCES leads(id),

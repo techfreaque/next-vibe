@@ -31,6 +31,7 @@ import {
   mapStatusFilter,
   SortOrder,
 } from "next-vibe/identity/lead/enum";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
@@ -169,6 +170,10 @@ export class LeadsListRepository {
         requestsBotTraffic(data);
       if (!showBots) {
         base.push(eq(leads.isBot, false));
+      }
+      // Signed out and still the same person; a search finds the record.
+      if (!search) {
+        base.push(isFirstVisitor);
       }
       if (stages.length > 0) {
         base.push(inArray(leads.currentCampaignStage, stages));

@@ -1,3 +1,5 @@
+import { leads } from "next-vibe/identity/lead/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -44,14 +46,7 @@ const acquisitionActor = {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY, created_at timestamp, country text, email text, business_name text,
-      device_type text, browser text, os text, ip_address text, user_agent text,
-      referral_code text, converted_user_id uuid, signed_up_at timestamp,
-      geo_country text, accept_language text, accept_languages text, last_engagement_at timestamp,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      is_bot boolean NOT NULL DEFAULT false
-    );
+    ${looseTable(leads)}
     CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, email_verified boolean, email text);
     CREATE TABLE growth_journeys (
       lead_id uuid PRIMARY KEY, user_id uuid, first_channel text, first_channel_type text,
@@ -85,7 +80,8 @@ beforeAll(async () => {
   // 15: Meta crawler, 16: no UA, 17: Googlebot (old, previous window)
   await pg.exec(`
     INSERT INTO users VALUES ('${id(901)}', '${day}', true);
-    INSERT INTO leads VALUES
+    INSERT INTO leads (id, created_at, country, email, business_name, device_type, browser, os,
+      ip_address, user_agent, referral_code, converted_user_id, signed_up_at) VALUES
       ('${id(1)}', '${day}', 'DE', 'a@x.test', 'a', 'enums.deviceType.desktop', 'Chrome', 'Windows', '81.2.3.4',
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0 Safari/537.36', NULL, '${id(901)}', '${day}'),
       ('${id(2)}', '${day}', 'US', NULL, 'b', 'enums.deviceType.mobile', 'Safari', 'iOS', '2001:db8:42:1::5',

@@ -27,7 +27,6 @@ import {
 } from "@/leads/growth/chrome-131-crawler";
 import { recordVerifiedCrawlerVisit } from "@/leads/growth/crawler-visits";
 
-import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "../../../core/i18n/core/language-utils";
 import { scopedTranslation as sharedTranslation } from "../../../core/i18n/shared";
@@ -37,7 +36,6 @@ import { db } from "../../../database";
 import { pool } from "../../../database/client";
 import { databaseFailureDiagnostics } from "../../../database/error-diagnostics";
 import { describePgPoolCheckouts } from "../../../database/pool";
-import { Environment } from "../../../env/env-util";
 import { OperationalOutcome } from "../../../logger/operational-outcomes";
 import { sanitizeRoutePath } from "../../../logger/request-diagnostics";
 import { createEndpointLogger } from "../../../logger/server";
@@ -77,6 +75,7 @@ import {
   createAnonymousLead,
   validateLeadIdExists,
 } from "../../lead/middleware-ops";
+import { setVisitorCookies } from "../../lead/visitor-cookies";
 import { FIRST_PASS_VERSION, signVisitorPass } from "../../lead/visitor-pass";
 import {
   describeDeclaredCrawlerRequest,
@@ -232,30 +231,15 @@ function leadlessPublicDocument(): NextResponse {
  * that is proven to be this browser's.
  */
 export function leadCookieResponse(
+  request: NextRequest,
   leadId: string,
   pass?: string | null,
 ): NextResponse {
   const response = NextResponseClass.next();
-  const options = {
-    httpOnly: true,
-    path: "/",
-    secure:
-      coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE,
-    sameSite: "lax" as const,
-    maxAge: 365 * 24 * 60 * 60 * 10, // 10 years (effectively permanent)
-  };
-  response.cookies.set({
-    name: LEAD_ID_COOKIE_NAME,
-    value: leadId,
-    ...options,
+  setVisitorCookies(response.cookies, leadId, {
+    pass,
+    held: request.cookies.get(VISITOR_PASS_COOKIE_NAME)?.value,
   });
-  if (pass) {
-    response.cookies.set({
-      name: VISITOR_PASS_COOKIE_NAME,
-      value: pass,
-      ...options,
-    });
-  }
   return response;
 }
 
@@ -740,6 +724,7 @@ export async function createLeadId(
   // A browser document always gets a record of its own. Other callers can get
   // one that a similar caller already uses, which proves nothing.
   const response = leadCookieResponse(
+    request,
     leadId,
     browserSession
       ? signVisitorPass({ leadId, version: FIRST_PASS_VERSION })

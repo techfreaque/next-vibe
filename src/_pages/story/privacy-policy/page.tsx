@@ -81,10 +81,9 @@ export async function tanstackLoader({
   const leadId = (await cookies()).get(LEAD_ID_COOKIE_NAME)?.value;
   if (leadId) {
     try {
-      const { GrowthJourneyRepository } =
-        await import("@/leads/growth/repository");
-      visitMeasurementOff =
-        await GrowthJourneyRepository.isVisitMeasurementOff(leadId);
+      const { hasVisitObjection } =
+        await import("next-vibe/identity/lead/visit-objection");
+      visitMeasurementOff = await hasVisitObjection([leadId]);
     } catch (error) {
       createEndpointLogger(false, locale).error(
         "Could not read the visit measurement preference",

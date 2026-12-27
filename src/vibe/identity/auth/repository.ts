@@ -15,7 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { Environment, VibeMode } from "next-vibe/env/env-util";
+import { VibeMode } from "next-vibe/env/env-util";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
 import { parseAcceptLanguage } from "next-vibe/identity/lead/accept-language";
@@ -31,6 +31,7 @@ import {
   validateLeadIdExists,
 } from "next-vibe/identity/lead/middleware-ops";
 import { findRotatedLead } from "next-vibe/identity/lead/rotated-lead";
+import { setVisitorCookies } from "next-vibe/identity/lead/visitor-cookies";
 import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import { cookies, headers } from "next-vibe/ui/lib/headers";
 
@@ -39,6 +40,7 @@ import {
   AUTH_TOKEN_COOKIE_NAME,
   BEARER_LEAD_ID_SEPARATOR,
   LEAD_ID_COOKIE_NAME,
+  VISITOR_PASS_COOKIE_NAME,
 } from "@/env/constants";
 
 import { coreEnv } from "../../core/env";
@@ -202,16 +204,8 @@ export class AuthRepository {
 
     try {
       const cookieStore = await cookies();
-      cookieStore.set({
-        name: LEAD_ID_COOKIE_NAME,
-        value: leadId,
-        httpOnly: true,
-        path: "/",
-        secure:
-          coreEnv.NODE_ENV === Environment.PRODUCTION &&
-          !coreEnv.IS_PREVIEW_MODE,
-        sameSite: "lax" as const,
-        maxAge: 365 * 24 * 60 * 60 * 10, // 10 years (effectively permanent)
+      setVisitorCookies(cookieStore, leadId, {
+        held: cookieStore.get(VISITOR_PASS_COOKIE_NAME)?.value,
       });
 
       logger.debug("Updated lead ID cookie after creating new lead", {
@@ -649,7 +643,8 @@ export class AuthRepository {
    * Client identity of the current request for lead provisioning. Null outside
    * a request, or when it has neither an IP nor a user agent.
    */
-  private static async requestClientInfo(): Promise<{
+  /** Who sends the current request, null outside of one. */
+  static async requestClientInfo(): Promise<{
     ipAddress: string | undefined;
     userAgent: string | undefined;
     referer: string | undefined;

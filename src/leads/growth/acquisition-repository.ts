@@ -133,10 +133,11 @@ function leadSources(
     ? sql`least(j.first_chat_at, account_chat.first_chat_at, guest_chat.first_chat_at)`
     : sql`j.first_chat_at`;
   const hasCondition = leadCondition.queryChunks.length > 0;
+  const counted = sql`l.is_bot = false AND l.continues_lead_id IS NULL`;
   const whereClause = excludeFlaggedBots
     ? hasCondition
-      ? sql`${leadCondition} AND l.is_bot = false`
-      : sql`WHERE l.is_bot = false`
+      ? sql`${leadCondition} AND ${counted}`
+      : sql`WHERE ${counted}`
     : leadCondition;
   return sql`
     SELECT a.*, ${sourceType(sql`a.observed`)} AS source_type, c.code AS ref_code

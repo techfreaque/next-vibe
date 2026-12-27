@@ -15,14 +15,31 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { visitorAfterSignOut } from "next-vibe/identity/lead/sign-out";
+import {
+  setVisitorCookies,
+  visitorCookie,
+} from "next-vibe/identity/lead/visitor-cookies";
+import { readVisitorPass } from "next-vibe/identity/lead/visitor-pass";
 import { scopedTranslation as sessionScopedTranslation } from "next-vibe/identity/session/i18n";
 import { SessionRepository } from "next-vibe/identity/session/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
+import { FRAME_LEAD_ID_COOKIE_NAME } from "next-vibe/platforms/vibe-frame/frame-identity";
+import { cookies } from "next-vibe/ui/lib/headers";
 import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  LEAD_ID_COOKIE_NAME,
+  PREVIOUS_LEAD_ID_COOKIE_NAME,
+  VISITOR_PASS_COOKIE_NAME,
+} from "@/env/constants";
 
 import type { LogoutPostResponseOutput } from "./definition";
 import type { LogoutT } from "./i18n";
+
+const PREVIOUS_LEAD_ID_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
 /**
  * Logout Repository - Static class pattern
@@ -101,6 +118,14 @@ export class LogoutRepository {
         // Continue even if token deletion fails
       }
 
+      await LogoutRepository.replaceVisitor(
+        user,
+        sessionToken,
+        locale,
+        request,
+        logger,
+      );
+
       // Return success with proper response structure
       return success({
         success: true,
@@ -115,6 +140,68 @@ export class LogoutRepository {
         }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    }
+  }
+
+  /**
+   * The browser goes on as a new visitor. Only for a browser that signed in
+   * with its own cookies: apps keep their visitor themselves, and a frame has
+   * the one its host page gave it. A failure never undoes the sign-out.
+   */
+  private static async replaceVisitor(
+    user: JwtPrivatePayloadType,
+    sessionToken: string | undefined,
+    locale: CountryLanguage,
+    request: NextRequest | undefined,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const sent = request?.cookies;
+    const cookieLeadId = sent?.get(LEAD_ID_COOKIE_NAME)?.value;
+    if (
+      !sent ||
+      !sessionToken ||
+      sent.get(AUTH_TOKEN_COOKIE_NAME)?.value !== sessionToken ||
+      (cookieLeadId !== undefined &&
+        sent.get(FRAME_LEAD_ID_COOKIE_NAME)?.value === cookieLeadId)
+    ) {
+      return;
+    }
+    try {
+      const held = sent.get(VISITOR_PASS_COOKIE_NAME)?.value;
+      const passLeadId = readVisitorPass(held)?.leadId;
+      const next = await visitorAfterSignOut(
+        {
+          userId: user.id,
+          heldLeadIds: [user.leadId, cookieLeadId, passLeadId].filter(
+            (id) => id !== undefined,
+          ),
+          client: (await AuthRepository.requestClientInfo()) ?? {},
+          locale,
+        },
+        logger,
+      );
+      if (!next) {
+        logger.error("Signed out without a visitor to continue", {
+          userId: user.id,
+        });
+        return;
+      }
+      const jar = await cookies();
+      setVisitorCookies(jar, next.leadId, { pass: next.pass, held });
+      // Opens the files of guest chats this browser still keeps.
+      jar.set(
+        visitorCookie(
+          PREVIOUS_LEAD_ID_COOKIE_NAME,
+          (cookieLeadId ?? user.leadId).toLowerCase(),
+          PREVIOUS_LEAD_ID_MAX_AGE_SECONDS,
+        ),
+      );
+    } catch (error) {
+      logger.error(
+        "Signed out, but the browser keeps its visitor",
+        parseError(error),
+        { userId: user.id },
+      );
     }
   }
 }

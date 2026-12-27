@@ -81,6 +81,7 @@ import {
   MimeType,
   SortOrder,
 } from "./enum";
+import { firstVisitorOf } from "./first-visitor";
 import type { LeadsT } from "./i18n";
 import { scopedTranslation } from "./i18n";
 import { mayLinkByIp } from "./ip-link-eligibility";
@@ -1421,7 +1422,7 @@ export class LeadsRepository {
    * Used by internal services like tracking
    */
   static async recordEngagementInternal(
-    data: {
+    event: {
       leadId: string;
       engagementType: typeof EngagementTypesValue;
       campaignId?: string;
@@ -1435,6 +1436,7 @@ export class LeadsRepository {
     t: LeadsT,
   ): Promise<ResponseType<LeadEngagementResponseOutput>> {
     try {
+      const data = { ...event, leadId: await firstVisitorOf(event.leadId) };
       logger.debug("Recording lead engagement", {
         leadId: data.leadId,
         engagementType: data.engagementType,
@@ -1590,7 +1592,7 @@ export class LeadsRepository {
         error instanceof Error ? leadEmailUniqueViolation(error) : undefined;
       if (leadEmailConflict) {
         const peerEvidence = await db
-          .execute<{ hasPeer: boolean }>(leadEmailPeerQuery(data.leadId))
+          .execute<{ hasPeer: boolean }>(leadEmailPeerQuery(event.leadId))
           .then(
             ({ rows }) => (rows[0]?.hasPeer ? "confirmed" : "no-peer"),
             () => "lookup-failed",
@@ -1600,7 +1602,7 @@ export class LeadsRepository {
           {
             ...leadEmailConflict,
             peerEvidence,
-            engagementType: data.engagementType,
+            engagementType: event.engagementType,
             transactionCommitted: false,
           },
         );

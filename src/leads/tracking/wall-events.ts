@@ -12,6 +12,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leadEngagements } from "next-vibe/identity/lead/db";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
+import { firstVisitorOf } from "next-vibe/identity/lead/first-visitor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { WALL_META } from "./wall-meta";
@@ -28,7 +29,7 @@ export async function recordServerCreditWall(
 ): Promise<void> {
   try {
     await db.insert(leadEngagements).values({
-      leadId: event.leadId,
+      leadId: await firstVisitorOf(event.leadId),
       engagementType: EngagementTypes.CREDIT_WALL,
       metadata: {
         [WALL_META.model]: event.model,
@@ -72,7 +73,7 @@ export async function recordServerConsentEvent(
 ): Promise<void> {
   try {
     await db.insert(leadEngagements).values({
-      leadId: event.leadId,
+      leadId: await firstVisitorOf(event.leadId),
       engagementType: CONSENT_EVENT_TYPE[event.kind],
       metadata: {
         ...(event.model ? { [WALL_META.model]: event.model } : {}),

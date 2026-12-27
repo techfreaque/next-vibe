@@ -79,6 +79,19 @@ async function authCookie(context: BrowserContext): Promise<string | undefined> 
   return cookie && cookie.value.length > 20 ? cookie.value : undefined;
 }
 
+async function visitorCookies(
+  context: BrowserContext,
+): Promise<Record<"leadId" | "pass" | "previous", string | undefined>> {
+  const cookies = await context.cookies();
+  const value = (name: string): string | undefined =>
+    cookies.find((cookie) => cookie.name.startsWith(name))?.value;
+  return {
+    leadId: value("lead_id"),
+    pass: value("visitor_pass"),
+    previous: value("previous_lead_id"),
+  };
+}
+
 describe("E2E: account round trip", () => {
   const e2e = useE2E("user/private/logout");
 
@@ -111,6 +124,10 @@ describe("E2E: account round trip", () => {
         .locator('button[aria-haspopup="menu"]')
         .filter({ has: page.locator("span.bg-primary") });
       await gotoReady(NAV_PAGE, () => accountMenu.first().waitFor());
+      const before = await visitorCookies(context);
+      expect(before.leadId).toBeDefined();
+      const secondTab = await context.newPage();
+      await secondTab.goto(page.url());
       const logoutItem = page.getByRole("menuitem", { name: tNav("nav.logout") });
       const loggedOut = await capture(logoutEndpoints.POST, async () => {
         // The navbar is SSR'd: a click before hydration opens nothing, so
@@ -137,6 +154,17 @@ describe("E2E: account round trip", () => {
       // token is dead, not just forgotten by this browser.
       expect(await authCookie(context)).toBeUndefined();
       expect(await sessionCount(userId)).toBe(0);
+
+      // The browser goes on as a new visitor with its own pass, and the other
+      // open tab does not bring the old one back.
+      const after = await visitorCookies(context);
+      expect(after.leadId).toBeDefined();
+      expect(after.leadId).not.toBe(before.leadId);
+      expect(after.pass?.split(".")[0]).toBe(after.leadId);
+      expect(after.previous).toBe(before.leadId);
+      await secondTab.reload();
+      expect(await visitorCookies(context)).toEqual(after);
+      await secondTab.close();
 
       // The navbar is back to the guest view
       await gotoReady(NAV_PAGE, () =>

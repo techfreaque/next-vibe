@@ -40,6 +40,7 @@ import {
   CountryFilter,
   LanguageFilter,
 } from "next-vibe/identity/lead/enum";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import {
   ActivityType,
   EmailCampaignStageFilter,
@@ -245,7 +246,7 @@ export class LeadStatsRepository {
     dateFrom: Date,
     dateTo: Date,
   ): SQL | undefined {
-    const conditions: SQL[] = [eq(leads.isBot, false)];
+    const conditions: SQL[] = [eq(leads.isBot, false), isFirstVisitor];
 
     // Date range filter
     conditions.push(gte(leads.createdAt, dateFrom));
@@ -1823,7 +1824,7 @@ export class LeadStatsRepository {
   private static buildNonDateConditions(
     filters: LeadsStatsRequestOutput,
   ): SQL[] {
-    const conditions: SQL[] = [eq(leads.isBot, false)];
+    const conditions: SQL[] = [eq(leads.isBot, false), isFirstVisitor];
 
     // Add status filter if specified (single value, not array)
     if (filters.status && filters.status !== LeadStatusFilter.ALL) {

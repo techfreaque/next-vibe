@@ -6,8 +6,8 @@ import {
   AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS,
   AUTH_TOKEN_COOKIE_NAME,
   BEARER_LEAD_ID_SEPARATOR,
-  LEAD_ID_COOKIE_NAME,
   SESSION_HINT_COOKIE_NAME,
+  VISITOR_PASS_COOKIE_NAME,
 } from "@/env/constants";
 
 import { coreEnv } from "../../core/env";
@@ -23,6 +23,7 @@ import { Environment } from "../../env/env-util";
 import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation as cliScopedTranslation } from "../../platforms/cli/i18n";
 import { sessionHintCookie } from "../../platforms/web/middleware/document-hints";
+import { setVisitorCookies } from "../lead/visitor-cookies";
 import { type AuthContext, BaseAuthHandler } from "./base-auth-handler";
 
 /**
@@ -126,16 +127,8 @@ export class WebAuthHandler extends BaseAuthHandler {
       // This cookie is readable by client (httpOnly: false) for analytics/tracking
       // IMPORTANT: Lead ID cookie NEVER expires - it persists across all sessions
       // This is critical for tracking user behavior across sessions and after DB resets
-      cookieStore.set({
-        name: LEAD_ID_COOKIE_NAME,
-        value: leadId,
-        httpOnly: true,
-        path: "/",
-        secure:
-          coreEnv.NODE_ENV === Environment.PRODUCTION &&
-          !coreEnv.IS_PREVIEW_MODE,
-        sameSite: "lax" as const,
-        maxAge: 365 * 24 * 60 * 60 * 10, // 10 years (effectively permanent)
+      setVisitorCookies(cookieStore, leadId, {
+        held: cookieStore.get(VISITOR_PASS_COOKIE_NAME)?.value,
       });
 
       logger.debug("Auth token and lead ID stored in cookies", {
@@ -157,7 +150,7 @@ export class WebAuthHandler extends BaseAuthHandler {
   /**
    * Clear authentication token by deleting cookies
    * Called on explicit logout or when an API request confirms a stale session.
-   * Lead ID cookie is NEVER deleted - it persists across all sessions
+   * The visitor's cookies are never deleted here
    */
   async clearAuthToken(
     logger: EndpointLogger,
@@ -169,9 +162,8 @@ export class WebAuthHandler extends BaseAuthHandler {
         const cookieStore = await cookies();
         cookieStore.delete(AUTH_TOKEN_COOKIE_NAME);
         cookieStore.delete(SESSION_HINT_COOKIE_NAME);
-        // CRITICAL: We NEVER delete LEAD_ID_COOKIE_NAME
-        // Lead ID persists across sessions for tracking purposes
-        // Even after logout, the lead ID should remain for analytics
+        // The visitor stays: signing out replaces it (user/private/logout),
+        // a session that ran out keeps it.
         logger.debug("Auth token cleared, lead ID preserved");
       } catch (error) {
         // fails on page.tsx

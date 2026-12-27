@@ -1,3 +1,5 @@
+import { leads } from "next-vibe/identity/lead/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -18,14 +20,7 @@ beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, email_verified boolean);
     CREATE TABLE user_lead_links (lead_id uuid, user_id uuid, link_reason text, created_at timestamp);
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY, created_at timestamp, country text, email text, business_name text,
-      device_type text, browser text, os text, ip_address text, user_agent text,
-      referral_code text, converted_user_id uuid, signed_up_at timestamp,
-      geo_country text, accept_language text, accept_languages text, last_engagement_at timestamp,
-      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
-      is_bot boolean NOT NULL DEFAULT false
-    );
+    ${looseTable(leads)}
     CREATE TABLE growth_journeys (
       lead_id uuid PRIMARY KEY, user_id uuid, first_channel text, first_channel_type text,
       first_source text, first_medium text, first_campaign text, first_referrer_host text,

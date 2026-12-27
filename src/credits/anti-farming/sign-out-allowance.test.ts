@@ -13,12 +13,14 @@ import type {
   JwtPrivatePayloadType,
   JWTPublicPayloadType,
 } from "next-vibe/identity/auth/types";
-import {
-  leadLeadLinks,
-  leads,
-  userLeadLinks,
-} from "next-vibe/identity/lead/db";
+import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
+import { scopedTranslation as leadsTranslation } from "next-vibe/identity/lead/i18n";
+import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
+import { REFUSED_VISITOR_ID_METADATA_KEY } from "next-vibe/identity/lead/ip-link-eligibility";
+import { ensureGuestIpLinks } from "next-vibe/identity/lead/middleware-ops";
+import { LeadsRepository } from "next-vibe/identity/lead/repository";
+import { visitorAfterSignOut } from "next-vibe/identity/lead/sign-out";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { sessions } from "next-vibe/identity/session/db";
 import { users } from "next-vibe/identity/user/db";
@@ -35,6 +37,7 @@ import { freePoolClaims } from "./db";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
+const { t: leadsT } = leadsTranslation.scopedT(defaultLocale);
 const leadIds: string[] = [];
 const userIds: string[] = [];
 
@@ -64,7 +67,10 @@ function browser(): { ip: string; ua: string } {
   };
 }
 
-async function visitor({ ip, ua }: { ip: string; ua: string }) {
+async function visitor(
+  { ip, ua }: { ip: string; ua: string },
+  metadata: Record<string, boolean> = {},
+) {
   const [lead] = await db
     .insert(leads)
     .values({
@@ -75,7 +81,8 @@ async function visitor({ ip, ua }: { ip: string; ua: string }) {
       businessName: "",
       country: "GLOBAL",
       language: "en",
-          })
+      metadata: { ...metadata, ipAddress: ip, ipKey: ipPoolKey(ip) },
+    })
     .returning({ id: leads.id });
   leadIds.push(lead.id);
   return lead.id;
@@ -148,18 +155,25 @@ async function mayStart(leadId: string, cost: number): Promise<boolean> {
   return check.success && check.data.canUseModel;
 }
 
-/** What signing out does to the visitor: a new one with a device link. */
+/** The visitor this browser goes on as after signing out. */
 async function signOut(
   device: { ip: string; ua: string },
-  accountVisitor: string,
+  userId: string,
 ): Promise<string> {
-  const next = await visitor(device);
-  await db.insert(leadLeadLinks).values({
-    leadId1: accountVisitor,
-    leadId2: next,
-    linkReason: "track_page",
-  });
-  return next;
+  const next = await visitorAfterSignOut(
+    {
+      userId,
+      heldLeadIds: [],
+      client: { ipAddress: device.ip, userAgent: device.ua },
+      locale: defaultLocale,
+    },
+    logger,
+  );
+  if (!next) {
+    return expect.unreachable("Expected a new visitor");
+  }
+  leadIds.push(next.leadId);
+  return next.leadId;
 }
 
 it("ten sign-outs in a row add no credit, and what a guest uses counts for the account", async () => {
@@ -173,7 +187,7 @@ it("ten sign-outs in a row add no credit, and what a guest uses counts for the a
   await spend(owner, 2);
   let expected = allowance - 2;
   for (let round = 0; round < 10; round++) {
-    const next = guest(await signOut(device, first));
+    const next = guest(await signOut(device, userId));
     expect(await left(next)).toBeCloseTo(expected, 5);
     // The check before a request reads the same rest, no more and no less.
     const listed = expected / getFreeTierCreditRatio();
@@ -184,6 +198,64 @@ it("ten sign-outs in a row add no credit, and what a guest uses counts for the a
     expect(await left(next)).toBeCloseTo(expected, 5);
     expect(await left(owner)).toBeCloseTo(expected, 5);
   }
+}, 120_000);
+
+/** A visitor made because its old id was refused, on this network. */
+async function refusedVisitor(device: {
+  ip: string;
+  ua: string;
+}): Promise<string> {
+  const leadId = await visitor(device, {
+    [REFUSED_VISITOR_ID_METADATA_KEY]: true,
+  });
+  await ensureGuestIpLinks(leadId, logger);
+  return leadId;
+}
+
+it("a visitor whose old id was refused gets nothing until it signs in", async () => {
+  vi.spyOn(PublicCapRepository, "incrementSpend").mockResolvedValue(undefined);
+  const device = browser();
+  const first = await visitor(device);
+  const userId = await account(first);
+  const owner = signedIn(userId, first);
+  await spend(owner, 2);
+  const after = await signOut(device, userId);
+  const refused = await refusedVisitor(device);
+  const rest = await left(owner);
+  expect(await left(guest(refused))).toBe(0);
+  expect(await mayStart(refused, 1)).toBe(false);
+  // Its network and the visitor it named keep theirs.
+  expect(await left(guest(after))).toBeCloseTo(rest, 5);
+  expect(await mayStart(after, 1)).toBe(true);
+  // Signing in is the way on: the account's own rest.
+  await db
+    .insert(userLeadLinks)
+    .values({ userId, leadId: refused, linkReason: "login" });
+  expect(await left(signedIn(userId, refused))).toBeCloseTo(rest, 5);
+}, 120_000);
+
+it("a refused visitor neither takes from nor uses the guests on its network", async () => {
+  const device = browser();
+  const refused = await refusedVisitor(device);
+  expect(await left(guest(refused))).toBe(0);
+  const neighbour = await visitor({ ...device, ua: crypto.randomUUID() });
+  await ensureGuestIpLinks(neighbour, logger);
+  const own = await left(guest(neighbour));
+  expect(own).toBeGreaterThan(0);
+  const secondRefused = await refusedVisitor(device);
+  expect(await left(guest(secondRefused))).toBe(0);
+  expect(await mayStart(secondRefused, 1)).toBe(false);
+  expect(await left(guest(neighbour))).toBeCloseTo(own, 5);
+  // The nightly pass over the network leaves them apart as well.
+  const pairs = await LeadsRepository.findLeadPairsByIp(1, logger, leadsT);
+  if (!pairs.success) {
+    return expect.unreachable("Expected the pairs of the network");
+  }
+  const paired = new Set(
+    pairs.data.flatMap(({ leadId1, leadId2 }) => [leadId1, leadId2]),
+  );
+  expect(paired.has(refused)).toBe(false);
+  expect(paired.has(secondRefused)).toBe(false);
 }, 120_000);
 
 it("a signed-out visitor is shown and charged free credits only", async () => {
@@ -212,7 +284,7 @@ it("a signed-out visitor is shown and charged free credits only", async () => {
     5,
   );
 
-  const next = guest(await signOut(device, first));
+  const next = guest(await signOut(device, userId));
   const listed = free / getFreeTierCreditRatio();
   const identity = await db
     .select({ email: users.email, name: users.publicName })
@@ -366,4 +438,44 @@ it("every signed-in caller uses the account's paid credits, also after its sessi
     expected -= 10;
     expect(await paidLeft()).toBeCloseTo(expected, 5);
   }
+}, 120_000);
+
+it("a second account in the same browser never sees or uses the first one's paid credits", async () => {
+  const device = browser();
+  const first = await visitor(device);
+  const userId = await account(first);
+  await left(signedIn(userId, first));
+  const [wallet] = await db
+    .update(creditWallets)
+    .set({ balance: 500 })
+    .where(eq(creditWallets.userId, userId))
+    .returning({ id: creditWallets.id });
+  await db.insert(creditPacks).values({
+    walletId: wallet.id,
+    originalAmount: 500,
+    remaining: 500,
+    type: CreditPackType.PERMANENT,
+  });
+  const next = await signOut(device, userId);
+  const second = signedIn(await account(next), next);
+  const balance = await CreditRepository.getBalance(
+    second,
+    logger,
+    t,
+    defaultLocale,
+  );
+  expect(balance.success && balance.data.permanent).toBe(0);
+  await CreditRepository.deductCreditsForModelUsage(
+    second,
+    400,
+    ChatModelId.GPT_5_MINI,
+    logger,
+    t,
+    defaultLocale,
+  );
+  const [pack] = await db
+    .select({ left: creditPacks.remaining })
+    .from(creditPacks)
+    .where(eq(creditPacks.walletId, wallet.id));
+  expect(pack.left).toBe(500);
 }, 120_000);

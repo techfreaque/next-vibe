@@ -14,6 +14,7 @@ import {
   CSRF_TOKEN_HEADER_NAME,
   LEAD_ID_COOKIE_NAME,
   REQUEST_ID_HEADER_NAME,
+  VISITOR_PASS_COOKIE_NAME,
 } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
@@ -62,6 +63,7 @@ import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
 import { parseLeadUserAgent } from "../../../identity/lead/user-agent";
+import { setVisitorCookies } from "../../../identity/lead/visitor-cookies";
 import { isGoogleUserTriggeredFetcher } from "../../../identity/middleware/lead-id/crawler-ranges";
 import {
   checkLeadId,
@@ -721,9 +723,9 @@ export async function middleware(
     const leadId = getLeadIdFromRequest(request);
     if (leadIdCheck === LeadIdCheckResult.VALID && leadId) {
       try {
-        const { GrowthJourneyRepository } =
-          await import("@/leads/growth/repository");
-        if (await GrowthJourneyRepository.stopVisitMeasurement(leadId)) {
+        const { objectToVisitMeasurement } =
+          await import("../../../identity/lead/visit-objection");
+        if (await objectToVisitMeasurement(leadId)) {
           const response = NextResponseClass.redirect(
             new URL(`${path}#visit-measurement`, publicOrigin),
             303,
@@ -945,16 +947,9 @@ export async function middleware(
         const newLeadId = newLead.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
         const loginResp = NextResponseClass.next();
         if (newLeadId) {
-          loginResp.cookies.set({
-            name: LEAD_ID_COOKIE_NAME,
-            value: newLeadId,
-            httpOnly: true,
-            path: "/",
-            secure:
-              coreEnv.NODE_ENV === Environment.PRODUCTION &&
-              !coreEnv.IS_PREVIEW_MODE,
-            sameSite: "lax" as const,
-            maxAge: 365 * 24 * 60 * 60 * 10,
+          setVisitorCookies(loginResp.cookies, newLeadId, {
+            pass: newLead.cookies.get(VISITOR_PASS_COOKIE_NAME)?.value,
+            held: request.cookies.get(VISITOR_PASS_COOKIE_NAME)?.value,
           });
         }
         stampCsrfCookie(request, loginResp);
@@ -2213,7 +2208,7 @@ export async function middleware(
           )
         : null;
     const leadIdResp = sessionLeadId
-      ? leadCookieResponse(sessionLeadId)
+      ? leadCookieResponse(request, sessionLeadId)
       : await createLeadId(request, locale, deadlineMs);
     const newLeadId = leadIdResp.cookies.get(LEAD_ID_COOKIE_NAME)?.value;
     if (

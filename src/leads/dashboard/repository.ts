@@ -16,6 +16,7 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { serializeWindow } from "next-vibe/unified-ui/analytics/window";
@@ -52,7 +53,7 @@ export class LeadsDashboardRepository {
         LeadStatus.IN_CONTACT,
       ] as const;
 
-      const notBot = eq(leads.isBot, false);
+      const notBot = and(eq(leads.isBot, false), isFirstVisitor);
 
       const [activeRow] = await db
         .select({ cnt: count() })

@@ -128,7 +128,8 @@ describe("resolveBillingLowCreditPackNudge", () => {
       CREATE TABLE leads (
         id uuid PRIMARY KEY,
         is_bot boolean NOT NULL DEFAULT false,
-        metadata jsonb NOT NULL DEFAULT '{}'::jsonb
+        metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+        continues_lead_id uuid
       );
       CREATE TABLE lead_engagements (
         id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

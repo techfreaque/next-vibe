@@ -19,6 +19,7 @@ import type {
 import { resolutionBucketExpr } from "next-vibe/dataflow/shared/query-utils";
 import { fillGaps } from "next-vibe/dataflow/shared/range";
 import { leads } from "next-vibe/identity/lead/db";
+import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 
 export class QueryLeadsConvertedRepository {
@@ -44,6 +45,7 @@ export class QueryLeadsConvertedRepository {
       .where(
         and(
           eq(leads.isBot, false),
+          isFirstVisitor,
           gte(leads.convertedAt, range.from),
           lte(leads.convertedAt, range.to),
           eq(leads.status, LeadStatus.SIGNED_UP),

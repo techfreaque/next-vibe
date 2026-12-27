@@ -58,7 +58,10 @@ it("gives no pass for a record two callers can share", async () => {
 });
 
 it("sets no pass unless the caller proved the visitor", () => {
-  const response = leadCookieResponse(crypto.randomUUID());
+  const response = leadCookieResponse(
+    new NextRequest("https://example.test/"),
+    crypto.randomUUID(),
+  );
   expect(response.cookies.get(LEAD_ID_COOKIE_NAME)).toBeDefined();
   expect(response.cookies.get(VISITOR_PASS_COOKIE_NAME)).toBeUndefined();
 });

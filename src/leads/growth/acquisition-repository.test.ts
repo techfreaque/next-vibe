@@ -1,3 +1,5 @@
+import { leads } from "next-vibe/identity/lead/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
@@ -23,11 +25,7 @@ const range = {
 
 beforeAll(async () => {
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY, created_at timestamp, signed_up_at timestamp,
-      converted_user_id uuid, referral_code text, metadata jsonb,
-      is_bot boolean NOT NULL DEFAULT false
-    );
+    ${looseTable(leads)}
     CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, creator_slug text);
     CREATE TABLE growth_journeys (
       lead_id uuid PRIMARY KEY, user_id uuid, first_chat_at timestamp,
@@ -46,11 +44,16 @@ beforeAll(async () => {
     CREATE TABLE payment_transactions (user_id uuid, currency text, amount numeric, status text, created_at timestamp);
   `);
   await pg.query(`
-    INSERT INTO leads VALUES
+    INSERT INTO leads (id, created_at, signed_up_at, converted_user_id, referral_code, metadata) VALUES
       ($1, '2026-11-10', null, null, null, null),
       ($2, '2026-11-10', '2026-11-11', $4, null, null),
       ($3, '2026-11-10', null, null, null, '{"createdFromTracking":true,"referer":"https://www.google.at/search?q=private","userAgent":"Mozilla/5.0"}');
   `, [visitor, converted, search, account]);
+  // Signed out and still the same person: no figure counts it.
+  await pg.query(
+    `INSERT INTO leads (id, created_at, continues_lead_id) VALUES (gen_random_uuid(), '2026-11-11', $1)`,
+    [converted],
+  );
   await pg.query(`
     INSERT INTO users VALUES ($1, '2026-11-11', null), ($2, '2026-10-01', 'sample-creator')
   `, [account, owner]);

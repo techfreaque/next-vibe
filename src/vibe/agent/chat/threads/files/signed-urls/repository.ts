@@ -16,6 +16,9 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import { PREVIOUS_LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
 import { incognitoVideoFilePrefix } from "../../../../video-generation/incognito-video-file";
 import { type FileMetadata, getStorageAdapter } from "../../../storage";
@@ -60,7 +63,7 @@ export class SignedChatFileUrlsRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    request: Request | undefined,
+    request: NextRequest | undefined,
   ): Promise<ResponseType<SignedChatFileUrlsResponseOutput>> {
     const urls: SignedChatFileUrlsResponseOutput["urls"] = [];
     const missingReasons: Record<string, number> = {};
@@ -73,6 +76,10 @@ export class SignedChatFileUrlsRepository {
         opened = await openIncognitoChats(
           [...(collecting ?? []), ...(opening ? [opening] : [])],
           user,
+          {
+            previousLeadId: request?.cookies.get(PREVIOUS_LEAD_ID_COOKIE_NAME)
+              ?.value,
+          },
         );
       } catch (error) {
         logger.error("Incognito chat could not be opened", parseError(error));

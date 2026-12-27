@@ -8,7 +8,9 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { leads } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import type { GrowthJourneyRepository as GrowthJourneyRepositoryType } from "./repository";
 
@@ -45,6 +47,7 @@ async function journey(
 beforeAll(async () => {
   ({ GrowthJourneyRepository } = await import("./repository"));
   await pg.exec(`
+    ${looseTable(leads)}
     CREATE TABLE growth_journeys (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       lead_id uuid NOT NULL UNIQUE, user_id uuid UNIQUE,

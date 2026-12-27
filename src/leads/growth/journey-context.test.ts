@@ -5,6 +5,8 @@
  * every checkout. PGlite, no server.
  */
 
+import { leads } from "next-vibe/identity/lead/db";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 import { ok } from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
@@ -54,10 +56,7 @@ async function journeyOf(
 beforeAll(async () => {
   ({ GrowthJourneyRepository } = await import("./repository"));
   await pg.exec(`
-    CREATE TABLE leads (
-      id uuid PRIMARY KEY, geo_country text, accept_language text, accept_languages text,
-      device_type text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb, is_bot boolean NOT NULL DEFAULT false
-    );
+    ${looseTable(leads)}
     CREATE TABLE growth_campaign_links (id uuid PRIMARY KEY, visits integer NOT NULL DEFAULT 0);
     CREATE TABLE growth_visits (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid NOT NULL,
