@@ -9,6 +9,7 @@ import { BillingInterval, SubscriptionPlan } from "../../subscription/enum";
 import { PaymentProvider, PaymentStatus, type PaymentStatusValue } from "../enum";
 import { declineReason } from "./decline-reason";
 import {
+  HIGH_RISK_PRE_PAYMENT_FAILURE_CODE,
   RISK_HOLD_METADATA_KEY,
   RISK_HOLD_PAYMENT_ID_KEY,
   RISK_HOLD_VOID_FAILURE_CODE,
@@ -48,6 +49,26 @@ describe("toUnpaidCheckout", () => {
       quantity: undefined,
       failureCode: "insufficient_funds",
       createdAt: minutesAgo(5).toISOString(),
+    });
+  });
+
+  it("keeps a Whop subscription paid once after the bank check expired", () => {
+    expect(
+      toUnpaidCheckout(
+        {
+          status: PaymentStatus.FAILED,
+          provider: PaymentProvider.WHOP,
+          metadata: { ...planMetadata, payOnce: "true" },
+          failureCode: "three_d_secure_timeout",
+          createdAt: minutesAgo(5),
+        },
+        now,
+      ),
+    ).toMatchObject({
+      kind: "subscription",
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      billingInterval: BillingInterval.MONTHLY,
+      payOnce: true,
     });
   });
 
@@ -171,6 +192,9 @@ describe("declineReason", () => {
     expect(declineReason("do_not_honor")).toBe("bankDeclined");
     expect(declineReason("transaction_not_permitted")).toBe("notAllowed");
     expect(declineReason("suspected_fraud")).toBe("security");
+    expect(declineReason("three_d_secure_failed")).toBe("verificationFailed");
+    expect(declineReason("three_d_secure_timeout")).toBe("verificationExpired");
+    expect(declineReason(HIGH_RISK_PRE_PAYMENT_FAILURE_CODE)).toBe("reviewVoided");
     expect(declineReason("invalid_cvc")).toBe("cardDetails");
     expect(declineReason("INSUFFICIENT_FUNDS")).toBe("funds");
     expect(declineReason("something_new")).toBe("other");

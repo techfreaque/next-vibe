@@ -291,8 +291,12 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Los datos de la tarjeta no pasaron. Revisa el número, la fecha de caducidad y el CVC.",
       other: "El pago fue rechazado.",
+      verificationFailed: "La verificación con tu banco quedó sin completar.",
+      verificationExpired: "El plazo para verificar el pago con tu banco venció.",
       reviewVoided: "Nuestro control de seguridad frenó este pago.",
     },
+    resumeCheckout: "Volver al pago",
+    resumeCheckoutHint: "Conservamos tu selección. En la página de pago verás los métodos disponibles.",
     retryCard: "Reintentar con tarjeta",
     retryCardHint: "Otra tarjeta funciona en la misma página.",
     payCrypto: "Pagar con cripto",

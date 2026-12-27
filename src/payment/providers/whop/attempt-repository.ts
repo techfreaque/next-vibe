@@ -7,6 +7,7 @@ import { users } from "next-vibe/identity/user/db";
 import { z } from "zod";
 
 import { subscriptions } from "../../../subscription/db";
+import { PAY_ONCE_METADATA_KEY } from "../../../subscription/one-time-plan";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
 import { paymentTransactions, paymentWebhooks } from "../../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
@@ -42,6 +43,7 @@ const safeCheckoutMetadata = z.object({
   productId: z.string().optional().catch(undefined),
   subscriptionPlanId: z.string().optional().catch(undefined),
   quantity: z.string().optional().catch(undefined),
+  [PAY_ONCE_METADATA_KEY]: z.literal("true").optional().catch(undefined),
   totalCredits: z.string().optional().catch(undefined),
 });
 

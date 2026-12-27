@@ -7,7 +7,10 @@
  * our risk check (nothing charged).
  */
 
-import { RISK_HOLD_VOID_FAILURE_CODE } from "./risk-hold";
+import {
+  HIGH_RISK_PRE_PAYMENT_FAILURE_CODE,
+  RISK_HOLD_VOID_FAILURE_CODE,
+} from "./risk-hold";
 
 export const DECLINE_REASONS = [
   "funds",
@@ -15,6 +18,8 @@ export const DECLINE_REASONS = [
   "notAllowed",
   "security",
   "cardDetails",
+  "verificationFailed",
+  "verificationExpired",
   "reviewVoided",
   "other",
 ] as const;
@@ -53,7 +58,9 @@ const REASON_BY_CODE: Readonly<Record<string, DeclineReason>> = {
   lost_card: "security",
   stolen_card: "security",
   pickup_card: "security",
-  authentication_required: "security",
+  authentication_required: "verificationFailed",
+  three_d_secure_failed: "verificationFailed",
+  three_d_secure_timeout: "verificationExpired",
   security_violation: "security",
 
   expired_card: "cardDetails",
@@ -74,6 +81,7 @@ const REASON_BY_CODE: Readonly<Record<string, DeclineReason>> = {
   pin_try_exceeded: "cardDetails",
 
   [RISK_HOLD_VOID_FAILURE_CODE]: "reviewVoided",
+  [HIGH_RISK_PRE_PAYMENT_FAILURE_CODE]: "reviewVoided",
 };
 
 export function declineReason(code: string | null | undefined): DeclineReason {

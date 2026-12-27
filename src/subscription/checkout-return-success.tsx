@@ -9,7 +9,7 @@
 
 import type { ReactNode } from "react";
 
-import { RISK_HOLD_VOID_FAILURE_CODE } from "@/payment/checkout/risk-hold";
+import { declineReason } from "@/payment/checkout/decline-reason";
 import { PaymentProvider } from "@/payment/enum";
 
 import {
@@ -74,10 +74,13 @@ export function CheckoutReturnSuccess({
   if (unpaid?.status === "confirming" && samePayment) {
     return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
   }
+  const reason = declineReason(unpaid?.failureCode);
+  const failedVerification =
+    paymentId !== null && paymentId === unpaid?.paymentId &&
+    (reason === "verificationFailed" || reason === "verificationExpired");
   if (
     unpaid?.status === "failed" &&
-    (unpaid.failureCode === RISK_HOLD_VOID_FAILURE_CODE ||
-      unpaid.bankDebit !== undefined) &&
+    (reason === "reviewVoided" || unpaid.bankDebit !== undefined || failedVerification) &&
     samePayment
   ) {
     return <CheckoutRetry locale={locale} user={user} logger={logger} />;

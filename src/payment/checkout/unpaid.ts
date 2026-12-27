@@ -31,6 +31,7 @@ import {
   SubscriptionPlanDB,
   type SubscriptionPlanValue,
 } from "../../subscription/enum";
+import { PAY_ONCE_METADATA_KEY } from "../../subscription/one-time-plan";
 import { paymentTransactions } from "../db";
 import {
   CheckoutMode,
@@ -58,8 +59,9 @@ export interface UnpaidCheckout {
   planId?: typeof SubscriptionPlanValue;
   billingInterval?: typeof BillingIntervalValue;
   quantity?: number;
+  payOnce?: boolean;
   failureCode?: string;
-  /** Provider payment id of a risk-held or delayed payment (Whop `pay_...`). */
+  /** Whop payment ID (`pay_...`), when linked to this checkout. */
   paymentId?: string;
   bankDebit?: boolean;
   createdAt: string;
@@ -68,7 +70,7 @@ export interface UnpaidCheckout {
 type CheckoutRow = Pick<
   typeof paymentTransactions.$inferSelect,
   "status" | "provider" | "metadata" | "failureCode" | "createdAt"
->;
+> & Partial<Pick<typeof paymentTransactions.$inferSelect, "providerPaymentIntentId">>;
 
 /** The checkout metadata fields the retry screen needs. */
 const checkoutMetadataSchema = z.object({
@@ -76,6 +78,7 @@ const checkoutMetadataSchema = z.object({
   planId: z.string().optional(),
   billingInterval: z.string().optional(),
   quantity: z.coerce.string().optional(),
+  [PAY_ONCE_METADATA_KEY]: z.literal("true").optional().catch(undefined),
   [RISK_HOLD_METADATA_KEY]: z.string().optional().catch(undefined),
   [RISK_HOLD_PAYMENT_ID_KEY]: z.string().optional().catch(undefined),
 });
@@ -112,7 +115,10 @@ export function toUnpaidCheckout(
     row,
     metadata,
     confirming ? "confirming" : failed ? "failed" : "pending",
-    metadata[RISK_HOLD_PAYMENT_ID_KEY],
+    metadata[RISK_HOLD_PAYMENT_ID_KEY] ??
+      (row.provider === PaymentProvider.WHOP
+        ? row.providerPaymentIntentId ?? undefined
+        : undefined),
   );
 }
 
@@ -138,6 +144,7 @@ function checkoutNotice(
     planId,
     billingInterval,
     quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : undefined,
+    payOnce: metadata[PAY_ONCE_METADATA_KEY] === "true" || undefined,
     failureCode: row.failureCode ?? undefined,
     paymentId,
     createdAt: row.createdAt.toISOString(),
@@ -196,6 +203,7 @@ export async function findUnpaidCheckout(
   const [latest] = await db
     .select({
       status: paymentTransactions.status,
+      providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
       provider: paymentTransactions.provider,
       metadata: paymentTransactions.metadata,
       failureCode: paymentTransactions.failureCode,

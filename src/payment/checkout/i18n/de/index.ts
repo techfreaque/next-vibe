@@ -295,8 +295,12 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Die Kartendaten wurden nicht akzeptiert. Prüf Nummer, Ablaufdatum und CVC.",
       other: "Die Zahlung wurde abgelehnt.",
+      verificationFailed: "Die Bestätigung bei deiner Bank wurde nicht abgeschlossen.",
+      verificationExpired: "Die Zeit für die Bestätigung bei deiner Bank ist abgelaufen.",
       reviewVoided: "Unsere Sicherheitsprüfung hat diese Zahlung gestoppt.",
     },
+    resumeCheckout: "Zurück zur Kasse",
+    resumeCheckoutHint: "Deine Auswahl bleibt erhalten. An der Kasse siehst du die verfügbaren Zahlungsarten.",
     retryCard: "Erneut mit Karte zahlen",
     retryCardHint: "Eine andere Karte geht auf derselben Seite.",
     payCrypto: "Mit Krypto zahlen",

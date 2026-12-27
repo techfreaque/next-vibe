@@ -278,8 +278,12 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "कार्ड की जानकारी स्वीकार नहीं हुई। नंबर, एक्सपायरी डेट और CVC जांचें।",
       other: "पेमेंट रिजेक्ट हो गया।",
+      verificationFailed: "आपके बैंक में भुगतान की पुष्टि पूरी नहीं हुई।",
+      verificationExpired: "आपके बैंक में भुगतान की पुष्टि करने का समय खत्म हो गया।",
       reviewVoided: "हमारी सुरक्षा जांच ने यह पेमेंट रोक दिया।",
     },
+    resumeCheckout: "चेकआउट पर वापस जाएँ",
+    resumeCheckoutHint: "आपकी पसंद बनी रहेगी। चेकआउट पर पेमेंट के उपलब्ध तरीके देखें।",
     retryCard: "कार्ड से फिर कोशिश करें",
     retryCardHint: "उसी पेज पर दूसरा कार्ड भी चलता है।",
     payCrypto: "क्रिप्टो से पे करें",

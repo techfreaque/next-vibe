@@ -152,6 +152,7 @@ function PaymentResultBanner({
             : null
         }
         returnKind={paymentType}
+        returnPaymentId={providerPaymentId}
       />
     );
   }

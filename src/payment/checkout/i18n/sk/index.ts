@@ -290,8 +290,12 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Údaje karty neprešli. Skontroluj číslo, dátum platnosti a CVC.",
       other: "Platba bola zamietnutá.",
+      verificationFailed: "Overenie platby v tvojej banke sa nedokončilo.",
+      verificationExpired: "Čas na overenie platby v tvojej banke vypršal.",
       reviewVoided: "Naša bezpečnostná kontrola túto platbu zastavila.",
     },
+    resumeCheckout: "Späť k platbe",
+    resumeCheckoutHint: "Tvoj výber zostane uložený. Dostupné spôsoby platby uvidíš pri platbe.",
     retryCard: "Skúsiť znova kartou",
     retryCardHint: "Iná karta funguje na tej istej stránke.",
     payCrypto: "Zaplatiť kryptom",

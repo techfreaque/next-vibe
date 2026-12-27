@@ -286,8 +286,12 @@ export const translations = {
       cardDetails:
         "The card details did not go through. Check the number, expiry date and CVC.",
       other: "The payment was declined.",
+      verificationFailed: "The bank verification wasn’t completed.",
+      verificationExpired: "The bank verification expired.",
       reviewVoided: "Our security check stopped this payment.",
     },
+    resumeCheckout: "Back to checkout",
+    resumeCheckoutHint: "Your selection is kept. See available payment methods at checkout.",
     retryCard: "Try again by card",
     retryCardHint: "Another card works on the same page.",
     payCrypto: "Pay with crypto",

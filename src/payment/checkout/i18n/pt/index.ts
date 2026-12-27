@@ -294,8 +294,12 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Não foi possível validar os dados do cartão. Confira o número, a validade e o CVC.",
       other: "O pagamento foi recusado.",
+      verificationFailed: "A verificação do pagamento no seu banco não foi concluída.",
+      verificationExpired: "O prazo para verificar o pagamento no seu banco terminou.",
       reviewVoided: "Nossa verificação de segurança barrou este pagamento.",
     },
+    resumeCheckout: "Voltar ao pagamento",
+    resumeCheckoutHint: "Sua escolha será mantida. Veja as formas disponíveis na página de pagamento.",
     retryCard: "Tentar de novo com cartão",
     retryCardHint: "Você pode usar outro cartão na mesma página.",
     payCrypto: "Pagar com criptomoedas",

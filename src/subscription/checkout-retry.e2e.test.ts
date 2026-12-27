@@ -56,7 +56,18 @@ describe("E2E: checkout retry screen", () => {
           ? route.fulfill({
               json: {
                 success: true,
-                data: { hasSubscription: false, checkoutProviders: [provider] },
+                data: {
+                  hasSubscription: false,
+                  checkoutProviders: [provider],
+                  unpaidCheckout: {
+                    status: "failed",
+                    kind: "credits",
+                    provider,
+                    quantity: 3,
+                    failureCode: "three_d_secure_failed",
+                    createdAt: new Date().toISOString(),
+                  },
+                },
               },
             })
           : route.fallback(),

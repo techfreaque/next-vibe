@@ -196,6 +196,7 @@ const { GET } = createEndpoint({
             planId: z.enum(SubscriptionPlanDB).optional(),
             billingInterval: z.enum(BillingIntervalDB).optional(),
             quantity: z.number().optional(),
+            payOnce: z.boolean().optional(),
             failureCode: z.string().optional(),
             paymentId: z.string().optional(),
             bankDebit: z.boolean().optional(),

@@ -6,9 +6,9 @@
  * when a provider sent them back with a failed/canceled status. Says why
  * (decline reason from the provider's code), then offers the two ways out
  * side by side: card again (same provider page, other card) and crypto
- * (NOWPayments). Whop pack retries explain the methods observed on Whop.
+ * (NOWPayments). Whop retries reopen checkout with the same selection.
  * A payment still held in our risk review shows the calm confirming state
- * instead; one the review voided offers crypto and an ID check.
+ * instead. When a review refuses a payment, the buyer can ask for an ID check.
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -64,6 +64,8 @@ interface CheckoutRetryProps {
   returnStatus?: CheckoutReturnStatus | null;
   /** What the returning checkout was for (URL `type`). */
   returnKind?: CheckoutRetryKind;
+  /** Whop payment reference, if present on an explicit return. */
+  returnPaymentId?: string | null;
 }
 
 export function CheckoutRetry({
@@ -72,13 +74,19 @@ export function CheckoutRetry({
   logger,
   returnStatus = null,
   returnKind = "subscription",
+  returnPaymentId = null,
 }: CheckoutRetryProps): JSX.Element | null {
   const { t } = checkoutScopedTranslation.scopedT(locale);
   const [dismissed, setDismissed] = useState(false);
 
   const subscription = useSubscription(logger, user);
   const data = subscription.read?.data;
-  const unpaid = data?.unpaidCheckout;
+  const latest = data?.unpaidCheckout;
+  const unpaid = returnStatus && latest &&
+    (latest.kind !== returnKind ||
+      (returnPaymentId && latest.paymentId && latest.paymentId !== returnPaymentId))
+    ? undefined
+    : latest;
 
   const packEndpoint = useEndpoint(purchaseDefinitions, {}, logger, user);
   const planEndpoint = useEndpoint(
@@ -138,32 +146,41 @@ export function CheckoutRetry({
     return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
   }
 
-  const failed = unpaid
-    ? unpaid.status === "failed"
-    : returnStatus === "failed";
+  const failed = unpaid?.status === "failed" || returnStatus === "failed";
   const kind: CheckoutRetryKind = unpaid?.kind ?? returnKind;
   const quantity = unpaid?.quantity ?? 1;
   const planId = unpaid?.planId;
   const interval = unpaid?.billingInterval ?? BillingInterval.MONTHLY;
   const tierProductId = planId ? getTierProductForPlan(planId) : null;
-  // A plan retry needs the plan it was for; without it the buttons go to
-  // the buy page instead.
-  const canResubmit = kind === "credits" || Boolean(planId && tierProductId);
+  // Never start checkout with a guessed pack size, plan or interval.
+  const canResubmit =
+    kind === "credits"
+      ? unpaid?.quantity !== undefined
+      : Boolean(planId && tierProductId && unpaid?.billingInterval);
+  const reason = declineReason(unpaid?.failureCode);
+  const riskRefused = reason === "reviewVoided";
   const cardPaymentsBlocked =
     packBlockedError || planBlockedError || data?.cardPaymentsBlocked === true;
   const visibility = resolveCheckoutMethodVisibility({
     checkoutProviders: data?.checkoutProviders,
     nowPaymentsAcceptsCards: data?.nowPaymentsAcceptsCards === true,
-    cardPaymentsBlocked,
+    cardPaymentsBlocked: cardPaymentsBlocked || riskRefused,
   });
   const showUpi =
     visibility.showWhopOption &&
     data?.upiAvailable === true &&
     kind === "subscription" &&
     interval === BillingInterval.MONTHLY;
-  const reason = declineReason(unpaid?.failureCode);
-  const cardProvider = visibility.cardProvider;
-  const methodsKey = checkoutRetryMethodsKey(kind, visibility);
+  const cardProvider =
+    visibility.showWhopOption && unpaid?.provider === PaymentProvider.WHOP
+      ? PaymentProvider.WHOP
+      : unpaid?.payOnce
+        ? null
+        : visibility.cardProvider;
+  const resumesWhop = cardProvider === PaymentProvider.WHOP;
+  const methodsKey = canResubmit
+    ? checkoutRetryMethodsKey(kind, { ...visibility, cardProvider })
+    : null;
   const amountUsd =
     kind === "credits"
       ? cryptoAmountUsd(ProductIds.CREDIT_PACK, "one_time") * quantity
@@ -177,7 +194,7 @@ export function CheckoutRetry({
   const startCheckout = (
     provider: typeof PaymentProviderValue,
     prefillPaymentEmail: boolean,
-    payOnce = false,
+    payOnce = provider === PaymentProvider.WHOP && unpaid?.payOnce === true,
   ): void => {
     if (kind === "credits") {
       const form = packEndpoint.create?.form;
@@ -221,10 +238,10 @@ export function CheckoutRetry({
             {failed
               ? unpaid?.bankDebit !== undefined
                 ? t("processing.failed")
-                : `${t(`retry.reason.${reason}`)} ${t("retry.nothingCharged")}`
+                : `${t(`retry.reason.${riskRefused || reason === "security" ? "other" : reason}`)} ${t("retry.nothingCharged")}`
               : `${t("retry.nothingCharged")} ${t("retry.pendingBody")}`}
           </Span>
-          {failed && reason === "reviewVoided" && !cardPaymentsBlocked && (
+          {failed && riskRefused && (
             <Link
               href={buildCardPaymentAppealPath(locale)}
               className="w-fit text-sm font-medium text-primary underline underline-offset-4 hover:text-primary/80"
@@ -236,14 +253,14 @@ export function CheckoutRetry({
         </Div>
       </Div>
 
-      {cardPaymentsBlocked && (
+      {cardPaymentsBlocked && !riskRefused && (
         <CardPaymentsBlockedNotice
           locale={locale}
           cryptoAvailable={visibility.showCryptoOption}
         />
       )}
 
-      {canResubmit ? (
+      {riskRefused ? null : canResubmit ? (
         (cardProvider !== null || visibility.showCryptoOption) && (
           <Div className="grid gap-3 sm:grid-cols-2">
             {showUpi && (
@@ -284,10 +301,12 @@ export function CheckoutRetry({
                 )}
                 <Div className="min-w-0 text-left">
                   <Div className="font-semibold">
-                    {submitting ? t("retry.opening") : t("retry.retryCard")}
+                    {submitting
+                      ? t("retry.opening")
+                      : t(resumesWhop ? "retry.resumeCheckout" : "retry.retryCard")}
                   </Div>
                   <Div className="text-sm text-muted-foreground">
-                    {t("retry.retryCardHint")}
+                    {t(resumesWhop ? "retry.resumeCheckoutHint" : "retry.retryCardHint")}
                   </Div>
                 </Div>
               </Button>
@@ -314,7 +333,7 @@ export function CheckoutRetry({
           className="w-fit text-sm font-medium underline"
           data-testid="checkout-retry-buy-link"
         >
-          {t("retry.seePlans")}
+          {t(kind === "credits" ? "retry.seePacks" : "retry.seePlans")}
         </Link>
       ) : null}
 

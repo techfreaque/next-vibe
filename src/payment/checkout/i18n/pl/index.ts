@@ -292,8 +292,12 @@ export const translations: typeof enTranslations = {
       cardDetails:
         "Dane karty nie przeszły. Sprawdź numer, datę ważności i CVC.",
       other: "Płatność została odrzucona.",
+      verificationFailed: "Weryfikacja płatności w Twoim banku nie została ukończona.",
+      verificationExpired: "Czas na weryfikację płatności w Twoim banku upłynął.",
       reviewVoided: "Nasza kontrola bezpieczeństwa zatrzymała tę płatność.",
     },
+    resumeCheckout: "Wróć do płatności",
+    resumeCheckoutHint: "Twój wybór zostanie zachowany. Dostępne metody zobaczysz na stronie płatności.",
     retryCard: "Spróbuj ponownie kartą",
     retryCardHint: "Inna karta działa na tej samej stronie.",
     payCrypto: "Zapłać krypto",
