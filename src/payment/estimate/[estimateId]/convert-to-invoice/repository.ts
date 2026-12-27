@@ -24,7 +24,12 @@ import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
 import { salesOrders } from "@/sales/db";
-import { SalesOrderStatus } from "@/sales/enum";
+import {
+  SalesInvoiceMode,
+  SalesInvoiceStatus,
+  SalesOrderStatus,
+} from "@/sales/enum";
+import { SalesOrderInvoiceRepository } from "@/sales/order/[orderId]/invoice/repository";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import {
@@ -63,6 +68,28 @@ export class EstimateConvertToInvoiceRepository {
         });
       }
 
+      // An accepted quote is a sales order. Its invoice comes from the order,
+      // which knows what was billed before, so nothing is billed twice.
+      const [order] = await db
+        .select({ id: salesOrders.id, orderNumber: salesOrders.orderNumber })
+        .from(salesOrders)
+        .where(
+          and(
+            eq(salesOrders.estimateId, estimate.id),
+            ne(salesOrders.status, SalesOrderStatus.CANCELLED),
+          ),
+        )
+        .limit(1);
+      if (order) {
+        return await EstimateConvertToInvoiceRepository.invoiceOrder(
+          userId,
+          estimate,
+          order,
+          logger,
+          locale,
+        );
+      }
+
       return await db.transaction(async (tx) => {
         await lockLedgerCompany(tx, estimate.companyId);
         const access = await getDocumentAccess(
@@ -99,9 +126,8 @@ export class EstimateConvertToInvoiceRepository {
           });
         }
 
-        // A quote that became a sales order is invoiced from the order;
-        // converting it too would bill the customer twice.
-        const [order] = await tx
+        // Accepted since the check above: the order bills it, not this copy.
+        const [lateOrder] = await tx
           .select({ orderNumber: salesOrders.orderNumber })
           .from(salesOrders)
           .where(
@@ -111,10 +137,10 @@ export class EstimateConvertToInvoiceRepository {
             ),
           )
           .limit(1);
-        if (order) {
+        if (lateOrder) {
           return fail({
             message: t("post.errors.orderExists", {
-              orderNumber: order.orderNumber,
+              orderNumber: lateOrder.orderNumber,
             }),
             errorType: ErrorResponseTypes.CONFLICT,
           });
@@ -273,5 +299,56 @@ export class EstimateConvertToInvoiceRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Invoice what is due on the quote's order; the last one closes the quote. */
+  private static async invoiceOrder(
+    userId: string,
+    estimate: typeof paymentEstimates.$inferSelect,
+    order: { id: string; orderNumber: string },
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<EstimateConvertToInvoiceResponseOutput>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const result = await SalesOrderInvoiceRepository.invoice(
+      order.id,
+      userId,
+      { mode: SalesInvoiceMode.DELIVERED },
+      logger,
+      locale,
+    );
+    if (!result.success) {
+      return result.errorType === ErrorResponseTypes.CONFLICT
+        ? fail({
+            message: t("post.errors.orderExists", {
+              orderNumber: order.orderNumber,
+            }),
+            errorType: ErrorResponseTypes.CONFLICT,
+          })
+        : result;
+    }
+    const { invoiceId, invoiceStatus } = result.data.invoice;
+    if (invoiceStatus === SalesInvoiceStatus.INVOICED) {
+      await db
+        .update(paymentEstimates)
+        .set({
+          status: EstimateStatus.CONVERTED,
+          invoiceId,
+          updatedAt: new Date(),
+        })
+        .where(eq(paymentEstimates.id, estimate.id));
+    }
+    const [invoice] = await db
+      .select({ sequence: paymentInvoices.invoiceSequenceNumber })
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.id, invoiceId))
+      .limit(1);
+    return success({
+      success: true,
+      message: null,
+      invoiceSequenceNumber: invoice?.sequence ?? undefined,
+      estimateNumber: estimate.estimateNumber,
+      invoiceId,
+    });
   }
 }

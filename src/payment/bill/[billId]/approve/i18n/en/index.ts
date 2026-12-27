@@ -85,8 +85,8 @@ export const translations = {
     },
   },
   post: {
-    title: "Review bill status",
-    titleShort: "Review bill status",
+    title: "Approve bill",
+    titleShort: "Approve bill",
     description: "Updates the status of a draft or received supplier bill.",
     billId: { label: "Bill ID", description: "The bill to approve" },
     errors: {
@@ -138,11 +138,13 @@ export const translations = {
       journalEntryId: "Journal entry ID",
     },
     widget: {
+      receiveDescription:
+        "Notes that the bill arrived. Nothing is booked until you approve it.",
       back: "Back",
-      submit: "Confirm status change",
+      submit: "Approve bill",
       confirmTitle: "Approve this bill?",
       confirmDescription:
-        "A draft moves to Received. Approving a received bill posts a journal entry.",
+        "The bill is booked as a cost and is then ready to pay. No money is sent.",
       confirmButton: "Yes, Approve",
       cancelButton: "Cancel",
       approved: "Bill status updated",

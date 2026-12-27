@@ -455,48 +455,58 @@ export function InvoiceRecordPaymentWidget({
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent className="grid grid-cols-1 gap-3 px-4 pb-4 @md:grid-cols-2">
-          <TextFieldWidget
-            fieldName="paymentCurrency"
-            field={withValue(field.children.paymentCurrency, undefined, null)}
-          />
-          {fx.foreign && (
-            <>
-              <NumberFieldWidget
-                fieldName="paymentAmount"
-                presentation="money"
-                currency={fx.paymentCurrency}
-                field={withValue(field.children.paymentAmount, undefined, null)}
-              />
-              <NumberFieldWidget
-                fieldName="exchangeRate"
-                presentation="quantity"
-                field={withValue(field.children.exchangeRate, undefined, null)}
-              />
-            </>
-          )}
-          {fx.foreign && currency && fx.paymentCurrency && (
-            <Div className="col-span-full flex flex-col gap-1 text-sm">
-              {fx.rate !== null && (
-                <Span className="text-muted-foreground">
-                  {t("widget.rateHint", {
-                    from: fx.paymentCurrency,
-                    rate: String(fx.rate),
-                    to: currency,
-                  })}
-                </Span>
-              )}
-              {fx.rateMissing && fx.rate === null && (
-                <Span className="text-warning">{t("widget.rateMissing")}</Span>
-              )}
-              {fx.convertedAmount !== null && (
-                <Span className="font-medium">
-                  {t("widget.convertedAmount", {
-                    amount: formatMoney(fx.convertedAmount, currency, locale),
-                  })}
-                </Span>
-              )}
-            </Div>
-          )}
+            <TextFieldWidget
+              fieldName="paymentCurrency"
+              field={withValue(field.children.paymentCurrency, undefined, null)}
+            />
+            {fx.foreign && (
+              <>
+                <NumberFieldWidget
+                  fieldName="paymentAmount"
+                  presentation="money"
+                  currency={fx.paymentCurrency}
+                  field={withValue(
+                    field.children.paymentAmount,
+                    undefined,
+                    null,
+                  )}
+                />
+                <NumberFieldWidget
+                  fieldName="exchangeRate"
+                  presentation="quantity"
+                  field={withValue(
+                    field.children.exchangeRate,
+                    undefined,
+                    null,
+                  )}
+                />
+              </>
+            )}
+            {fx.foreign && currency && fx.paymentCurrency && (
+              <Div className="col-span-full flex flex-col gap-1 text-sm">
+                {fx.rate !== null && (
+                  <Span className="text-muted-foreground">
+                    {t("widget.rateHint", {
+                      from: fx.paymentCurrency,
+                      rate: String(fx.rate),
+                      to: currency,
+                    })}
+                  </Span>
+                )}
+                {fx.rateMissing && fx.rate === null && (
+                  <Span className="text-warning">
+                    {t("widget.rateMissing")}
+                  </Span>
+                )}
+                {fx.convertedAmount !== null && (
+                  <Span className="font-medium">
+                    {t("widget.convertedAmount", {
+                      amount: formatMoney(fx.convertedAmount, currency, locale),
+                    })}
+                  </Span>
+                )}
+              </Div>
+            )}
           </CollapsibleContent>
         </Collapsible>
       )}

@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -24,6 +24,8 @@ import {
   canManageCompanyDocuments,
   getDocumentCompanies,
 } from "@/finance/document-company-scope";
+import { salesOrders } from "@/sales/db";
+import { SalesOrderStatus } from "@/sales/enum";
 import { getLineSettlementPolicy } from "@/tax/line-settlement";
 
 import { paymentEstimateLines, paymentEstimates } from "../../../db";
@@ -86,7 +88,10 @@ export class EstimateGetRepository {
 
       const [partner] = estimate.partnerId
         ? await db
-            .select({ name: contactPartners.name })
+            .select({
+              name: contactPartners.name,
+              email: contactPartners.email,
+            })
             .from(contactPartners)
             .where(
               and(
@@ -96,6 +101,17 @@ export class EstimateGetRepository {
             )
             .limit(1)
         : [];
+
+      const [order] = await db
+        .select({ id: salesOrders.id })
+        .from(salesOrders)
+        .where(
+          and(
+            eq(salesOrders.estimateId, estimate.id),
+            ne(salesOrders.status, SalesOrderStatus.CANCELLED),
+          ),
+        )
+        .limit(1);
 
       const canManage = canManageCompanyDocuments(authResult.data.role);
       const portal = readPortalState(estimate.metadata);
@@ -108,8 +124,9 @@ export class EstimateGetRepository {
         estimateNumber: estimate.estimateNumber,
         status: estimate.status,
         customerId: estimate.customerId ?? null,
-        customerEmail: estimate.customerEmail ?? null,
+        customerEmail: estimate.customerEmail ?? partner?.email ?? null,
         partnerId: estimate.partnerId,
+        orderId: order?.id ?? null,
         customerName: partner?.name ?? estimate.customerName ?? null,
         currency: estimate.currency,
         lineSettlement: getLineSettlementPolicy(

@@ -91,6 +91,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Płatność z {{date}}",
+    approveNext: "Po zatwierdzeniu można ją opłacić.",
+    draftNext: "Porównaj z oryginałem i potwierdź, że wpłynęła.",
+    stillOpen: "Do zapłaty pozostało {{amount}}.",
+    overdueSince: "{{amount}} po terminie od {{date}}.",
+    stillOpenDue: "Do zapłaty pozostało {{amount}}, termin {{date}}.",
     existingBooking: {
       linked:
         "Opłacona {{date}} ({{amount}}). Ta płatność była już zaksięgowana, więc faktura jest do niej dowodem. Nic nie zaksięgowano podwójnie.",
@@ -144,7 +150,7 @@ export const translations: typeof enTranslations = {
     settlementJournal: "Zaksięgowanie płatności",
     payments: "Płatności",
     reversePayment: "Cofnij płatność",
-    paymentReversed: "cofnięta",
+    paymentReversed: "Cofnięta",
     applyAdvance: "Rozlicz zaliczkę",
     voidBill: "Anuluj fakturę",
     approveConfirmTitle: "Zatwierdzić fakturę?",

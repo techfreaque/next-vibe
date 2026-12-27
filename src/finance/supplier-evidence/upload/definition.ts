@@ -69,7 +69,7 @@ const { POST } = createEndpoint({
     UserRole.PARTNER_ADMIN,
     UserRole.PARTNER_EMPLOYEE,
   ],
-  ui: { kind: "action", scope: "company" },
+  ui: { kind: "action", recordOf: "bill", scope: "company" },
   options: { formOptions: { persistForm: false } },
   fields: customWidgetObject({
     render: UploadWidget,

@@ -80,8 +80,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "बिल की स्थिति की समीक्षा करें",
-    titleShort: "बिल की स्थिति की समीक्षा करें",
+    title: "बिल मंज़ूर करें",
+    titleShort: "बिल मंज़ूर करें",
     description: "ड्राफ़्ट या प्राप्त सप्लायर बिल की स्थिति अपडेट करता है।",
     billId: { label: "बिल ID", description: "मंज़ूर किया जाने वाला बिल" },
     errors: {
@@ -131,11 +131,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "जर्नल एंट्री ID",
     },
     widget: {
+      receiveDescription:
+        "दर्ज करता है कि बिल मिल गया है। मंज़ूरी से पहले कुछ भी बही में नहीं जाता।",
       back: "वापस",
-      submit: "स्थिति बदलने की पुष्टि करें",
+      submit: "बिल मंज़ूर करें",
       confirmTitle: "यह बिल मंज़ूर करें?",
       confirmDescription:
-        "ड्राफ़्ट प्राप्त में बदलता है। प्राप्त बिल को मंज़ूर करने पर जर्नल एंट्री पोस्ट होती है।",
+        "बिल खर्च के रूप में दर्ज होगा और फिर भुगतान के लिए तैयार रहेगा। कोई पैसा नहीं भेजा जाता।",
       confirmButton: "हाँ, मंज़ूर करें",
       cancelButton: "रद्द करें",
       approved: "बिल की स्थिति अपडेट हुई",

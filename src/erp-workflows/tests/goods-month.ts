@@ -423,6 +423,7 @@ export async function runGoodsMonth(
       endpoint: estimateSendDefinition.POST,
       user,
       urlPathParams: { estimateId },
+      data: {},
     }),
   );
   const accepted = await ok(
@@ -484,6 +485,7 @@ export async function runGoodsMonth(
       endpoint: invoiceSendDefinition.POST,
       user,
       urlPathParams: { invoiceId: saleInvoiceId },
+      data: {},
     }),
   );
   await hooks.afterInvoiceSent?.(month);

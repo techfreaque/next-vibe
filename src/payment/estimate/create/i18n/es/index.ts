@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
     ar: "contabilidad-receptible",
   },
   post: {
-    title: "Estimación",
-    titleShort: "Estimación",
+    title: "Nuevo presupuesto",
+    titleShort: "Nuevo presupuesto",
     description:
-      "Crear una nueva estimación de ventas o cotización en el estado del proyecto",
+      "Qué ofreces y a qué precio. Queda como borrador hasta que lo envíes.",
     form: {
       title: "Nueva estimación",
       description: "Rellene los detalles estimados",
@@ -85,6 +85,9 @@ export const translations: typeof enTranslations = {
       description: "Estimación creada en el proyecto de estatuto",
     },
     widget: {
+      send: "Enviar al cliente",
+      more: "Notas y condiciones",
+      linePlaceholder: "¿Qué ofreces?",
       otherRate: "Otro tipo",
       item: "Descripción",
       quantity: "Cantidad",
@@ -96,8 +99,8 @@ export const translations: typeof enTranslations = {
       summary: "Resumen",
 
       back: "Atrás",
-      submit: "Estimación",
-      viewButton: "Estimación",
+      submit: "Guardar presupuesto",
+      viewButton: "Ver presupuesto",
     },
   },
   companyId: {

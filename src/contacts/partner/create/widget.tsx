@@ -5,6 +5,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
+import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetForm,
   useWidgetNavigation,
@@ -25,7 +26,7 @@ import { TagsFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/tags-f
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
 import type definition from "./definition";
 
@@ -41,6 +42,21 @@ export function PartnerCreateWidget({
   // People and extra addresses only need the fields that matter for them.
   const isChild = Boolean(form?.watch("parentId"));
   const pickCompanyId = form?.watch("companyId");
+
+  // Opened from a document's customer field: hand the new contact back.
+  const onPick = usePickerCallback<{
+    id: string;
+    name: string;
+    email: string | null;
+  }>();
+  const created = data?.partner;
+  const handedBack = useRef(false);
+  useEffect(() => {
+    if (created && onPick && !handedBack.current) {
+      handedBack.current = true;
+      onPick({ id: created.id, name: created.name, email: created.email });
+    }
+  }, [created, onPick]);
 
   const openPartner = (): void => {
     const id = data?.partner.id;
@@ -59,18 +75,19 @@ export function PartnerCreateWidget({
     );
   };
 
-  const backButton = navigation.canGoBack ? (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={() => navigation.pop()}
-      className="-ml-1 gap-1.5 self-start"
-    >
-      <ChevronLeft className="h-4 w-4" />
-      {t("widget.back")}
-    </Button>
-  ) : undefined;
+  const backButton =
+    navigation.canGoBack && !onPick ? (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => navigation.pop()}
+        className="-ml-1 gap-1.5 self-start"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        {t("widget.back")}
+      </Button>
+    ) : undefined;
 
   if (data !== undefined) {
     return (
@@ -96,6 +113,58 @@ export function PartnerCreateWidget({
           title={t("create.success.title")}
           message={t("create.success.description")}
         />
+      </AdminForm>
+    );
+  }
+
+  // Added while writing a document: only what the document needs.
+  if (onPick) {
+    return (
+      <AdminForm
+        title={t("create.title")}
+        backButton={backButton}
+        primaryAction={
+          <SubmitButtonWidget<typeof definition.POST>
+            field={{ text: "widget.save" }}
+          />
+        }
+      >
+        <Div className="grid min-w-0 gap-4 @lg:grid-cols-2">
+          <Div className="@lg:col-span-2">
+            <TextFieldWidget
+              fieldName="name"
+              field={withValue(field.children.name, undefined, null)}
+            />
+          </Div>
+          <Div className="@lg:col-span-2">
+            <EmailFieldWidget
+              fieldName="email"
+              field={withValue(field.children.email, undefined, null)}
+            />
+          </Div>
+          <Div className="@lg:col-span-2">
+            <TextFieldWidget
+              fieldName="addressLine1"
+              field={withValue(field.children.addressLine1, undefined, null)}
+            />
+          </Div>
+          <TextFieldWidget
+            fieldName="postalCode"
+            field={withValue(field.children.postalCode, undefined, null)}
+          />
+          <TextFieldWidget
+            fieldName="city"
+            field={withValue(field.children.city, undefined, null)}
+          />
+          <TextFieldWidget
+            fieldName="country"
+            field={withValue(field.children.country, undefined, null)}
+          />
+          <TextFieldWidget
+            fieldName="vatNumber"
+            field={withValue(field.children.vatNumber, undefined, null)}
+          />
+        </Div>
       </AdminForm>
     );
   }

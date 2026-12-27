@@ -82,6 +82,9 @@ export const translations: typeof enTranslations = {
       description: "Lieferantenrechnung erfolgreich gespeichert",
     },
     widget: {
+      more: "Bestellung, USt-IdNr. und Notizen",
+      linePlaceholder: "Was haben Sie gekauft?",
+      supplierMissing: "Wählen Sie, von wem die Rechnung kommt.",
       supplier: "Lieferant",
       dates: "Rechnungsdaten und Währung",
       items: "Positionen",

@@ -52,7 +52,11 @@ export function DocumentVatPicker({
             }
           }}
         >
-          <SelectTrigger aria-label={label} aria-invalid={invalid}>
+          <SelectTrigger
+            className="h-10"
+            aria-label={label}
+            aria-invalid={invalid}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -61,7 +65,9 @@ export function DocumentVatPicker({
             )}
             {rates.map((rate) => (
               <SelectItem key={rate.rate} value={String(rate.rate)}>
-                {rate.name} ({formatPercent(rate.rate, locale)})
+                {/\d\s*%/u.test(rate.name)
+                  ? rate.name
+                  : `${rate.name} (${formatPercent(rate.rate, locale)})`}
               </SelectItem>
             ))}
             <SelectItem value="manual">{manualLabel}</SelectItem>
@@ -77,6 +83,7 @@ export function DocumentVatPicker({
           locale={locale}
           suffix="%"
           value={value}
+          className="h-10"
           onChange={(rate) => {
             setManualSelected(true);
             onChange(rate);

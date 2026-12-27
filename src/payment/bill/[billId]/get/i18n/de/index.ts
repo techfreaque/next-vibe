@@ -91,6 +91,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Zahlung vom {{date}}",
+    approveNext: "Nach der Freigabe kann sie bezahlt werden.",
+    draftNext: "Mit dem Original vergleichen, dann den Eingang bestätigen.",
+    stillOpen: "{{amount}} sind noch zu zahlen.",
+    overdueSince: "{{amount}} sind seit {{date}} überfällig.",
+    stillOpenDue: "{{amount}} sind noch zu zahlen, fällig am {{date}}.",
     existingBooking: {
       linked:
         "Am {{date}} bezahlt ({{amount}}). Die Bankzahlung war schon gebucht, die Rechnung hängt dort als Beleg. Nichts wurde doppelt gebucht.",
@@ -143,8 +149,8 @@ export const translations: typeof enTranslations = {
     approvalJournal: "Rechnungsbuchung",
     settlementJournal: "Zahlungsbuchung",
     payments: "Zahlungen",
-    reversePayment: "Zahlung stornieren",
-    paymentReversed: "storniert",
+    reversePayment: "Zahlung zurücknehmen",
+    paymentReversed: "Zurückgenommen",
     applyAdvance: "Anzahlung verrechnen",
     voidBill: "Rechnung stornieren",
     approveConfirmTitle: "Rechnung genehmigen?",

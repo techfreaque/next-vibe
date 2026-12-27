@@ -1,8 +1,8 @@
 export const translations = {
   title: "Upload supplier invoice",
-  titleShort: "Upload bill PDF",
+  titleShort: "Upload bill",
   description:
-    "Upload a supplier's PDF invoice. It is read, saved as a draft bill and matched to the bank payment that settled it.",
+    "Choose a PDF or a photo of the bill. Review the details before saving a draft.",
   tags: {
     finance: "finance",
     suppliers: "suppliers",
@@ -21,8 +21,9 @@ export const translations = {
       description: "The supplier who sent the invoice.",
     },
     file: {
-      label: "Invoice PDF",
-      description: "The supplier's invoice as a PDF, up to 2 MB.",
+      label: "Bill file",
+      description:
+        "PDF, JPG or PNG. PDFs with text can fill in some fields. Enter the details from a photo yourself.",
     },
     filename: {
       label: "File name",
@@ -86,7 +87,7 @@ export const translations = {
       missingFields: "Not every field could be read. Fill in the rest.",
       conflictingDocuments:
         "The PDF holds conflicting amounts or more than one document.",
-      unreadable: "The file is not a readable PDF.",
+      unreadable: "Enter or check the details against the original.",
       incomplete: "The PDF has more than five pages. Check the amounts.",
     },
     missing: {
@@ -104,7 +105,11 @@ export const translations = {
     },
   },
   widget: {
-    submitPreview: "Read invoice",
+    dropHint:
+      "Drop a PDF, JPG or PNG here. Dates and amounts are read from PDFs with text. From a photo, you type them in.",
+    otherFile: "Choose another file",
+    choose: "Choose the bill",
+    submitPreview: "Read the bill",
     submitSave: "Save draft bill",
     noMatches:
       "No open bank payment of this supplier fits the amount and date yet.",
@@ -157,7 +162,7 @@ export const translations = {
       description:
         "A bill with this number already exists with other amounts, or a payment from the bank waits for it. Pick that payment.",
     },
-    notPdf: "Upload the invoice as a PDF.",
+    notPdf: "Choose a PDF, JPG or PNG of the bill.",
     tooLarge: "The PDF is larger than 2 MB.",
     vendorNotFound:
       "This supplier does not exist or belongs to another company.",

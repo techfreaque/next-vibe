@@ -77,6 +77,17 @@ export const translations: typeof enTranslations = {
       description: "Faktura utworzona w trybie szkicu",
     },
     widget: {
+      linePlaceholder: "Za co wystawiasz fakturę?",
+      sendNow: "Wyślij do klienta",
+      customerMissing: "Wybierz, kto dostanie tę fakturę.",
+      closeDefaults: "Gotowe",
+      changeDefaults: "Zmień",
+      suppliedOn: "dostarczono {{date}}",
+      suppliedToday: "dostarczono dziś",
+      ownDate: "Własna data",
+      termsCustomerNamed: "Ustalone z klientem: {{name}}",
+      termsCustomer: "Ustalone z klientem: {{days}} dni",
+      termsStandard: "{{days}} dni",
       draftSaved: "Zapisano wersję roboczą faktury",
       draftSavedNumber: "Zapisano wersję roboczą faktury nr {{number}}",
       details: "Dane faktury",
@@ -134,7 +145,8 @@ export const translations: typeof enTranslations = {
   },
   dueDate: {
     label: "Termin płatności",
-    description: "Zostaw puste, a zadziałają warunki płatności klienta. Jeśli ich nie ma, 30 dni.",
+    description:
+      "Zostaw puste, a zadziałają warunki płatności klienta. Jeśli ich nie ma, 30 dni.",
     placeholder: "Wybierz datę",
   },
   currency: {

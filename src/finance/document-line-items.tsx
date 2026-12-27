@@ -29,6 +29,7 @@ export function DocumentLineItems({
   labels,
   money,
   action,
+  sums,
 }: {
   title: string;
   lines: DocumentLineItem[];
@@ -41,6 +42,13 @@ export function DocumentLineItems({
   };
   money: (amount: number) => string;
   action?: { label: string; render: (line: DocumentLineItem) => ReactNode };
+  /** The calculation below the lines: net, VAT, total, paid, still open. */
+  sums?: readonly {
+    key: string;
+    label: string;
+    value: string;
+    strong?: boolean;
+  }[];
 }): JSX.Element {
   const locale = useWidgetLocale();
   const columns: RecordTableProps["columns"] = [
@@ -56,6 +64,7 @@ export function DocumentLineItems({
     <SectionGroup title={title}>
       <RecordTable
         label={title}
+        plain
         columns={columns}
         rows={lines.map((line) => {
           const description = (
@@ -122,6 +131,27 @@ export function DocumentLineItems({
           </Div>
         }
       />
+      {!!sums?.length && (
+        <Div className="flex w-full flex-col gap-2 pt-1 text-sm @md:ml-auto @md:max-w-xs">
+          {sums.map((sum) => (
+            <Div
+              key={sum.key}
+              className={
+                sum.strong
+                  ? "flex justify-between gap-4 border-t pt-2 text-base font-semibold"
+                  : "flex justify-between gap-4"
+              }
+            >
+              <Span className={sum.strong ? "" : "text-muted-foreground"}>
+                {sum.label}
+              </Span>
+              <Span className="whitespace-nowrap tabular-nums">
+                {sum.value}
+              </Span>
+            </Div>
+          ))}
+        </Div>
+      )}
     </SectionGroup>
   );
 }

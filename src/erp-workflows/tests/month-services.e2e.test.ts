@@ -198,6 +198,7 @@ describe("a month of a service company (XX)", () => {
         endpoint: invoiceSendDefinition.POST,
         user: company.admin,
         urlPathParams: { invoiceId: created.invoice.id },
+        data: {},
       }),
     );
     return created.invoice.id;
@@ -304,6 +305,7 @@ describe("a month of a service company (XX)", () => {
           endpoint: estimateSendDefinition.POST,
           user: company.admin,
           urlPathParams: { estimateId },
+          data: {},
         }),
       );
       const accepted = await ok(
@@ -337,6 +339,7 @@ describe("a month of a service company (XX)", () => {
           endpoint: invoiceSendDefinition.POST,
           user: company.admin,
           urlPathParams: { invoiceId: inv1 },
+          data: {},
         }),
       );
 

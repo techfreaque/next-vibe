@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Oferty",
   tags: { payment: "płatność", estimate: "oferta" },
   post: {
-    title: "Oznacz ofertę jako wysłaną",
-    titleShort: "Oznacz ofertę jako wysłaną",
-    description: "Oznacz ofertę jako wysłaną do klienta",
+    title: "Wyślij ofertę",
+    titleShort: "Wyślij ofertę",
+    description:
+      "Wyślij ofertę klientowi e-mailem albo zaznacz, że już ją wysłano.",
     form: {
-      title: "Oznacz ofertę jako wysłaną",
-      description: "Oznacz ofertę jako wysłaną do klienta",
+      title: "Wyślij ofertę",
+      description:
+        "Wyślij ofertę klientowi e-mailem albo zaznacz, że już ją wysłano.",
     },
     response: { success: "Sukces", message: "Komunikat statusu" },
     errors: {
@@ -42,8 +44,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Sukces",
-      description: "Oznacz ofertę jako wysłaną do klienta",
+      title: "Oferta wysłana",
+      description: "Oferta wysłana",
     },
   },
   estimateId: {
@@ -51,18 +53,23 @@ export const translations: typeof enTranslations = {
     description: "Oferta, na której wykonywana jest akcja",
   },
   widget: {
+    markOnly: "Oznacz jako wysłaną, bez e-maila",
     back: "Wróć",
-    submit: "Oznacz jako wysłaną",
-    sent: "Oferta oznaczona jako wysłana do klienta.",
-    sendNote: "Potwierdź wysłanie oferty do klienta.",
+    submit: "Wyślij e-mailem",
+    sent: "Oferta wysłana",
+    sendNote:
+      "Klient dostaje link, pod którym przeczyta ofertę i przyjmie ją albo odrzuci online. Potem nie można jej już zmienić.",
   },
   share: {
+    emailFailed:
+      "Oferta jest oznaczona jako wysłana, ale e-mail nie wyszedł. Skopiuj link i wyślij go samodzielnie.",
+    emailTo: "Wyślij na adres",
     viewUrl: "Link dla klienta",
     emailedTo: "Wysłano do",
     emailed:
       "Oferta wysłana na {{email}} z linkiem do akceptacji lub odrzucenia online.",
     noEmail:
-      "Brak adresu e-mail klienta. Skopiuj link i wyślij go klientowi samodzielnie.",
+      "Żaden e-mail nie wyszedł. Skopiuj link, jeśli klient ma odpowiedzieć online.",
     copyLink: "Kopiuj link dla klienta",
     linkCopied: "Link skopiowany",
   },

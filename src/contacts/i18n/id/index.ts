@@ -396,6 +396,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickSupplier: "Pilih atau tambah pemasok",
+    pickChange: "Ubah",
+    pickNewNamed: "Tambahkan “{{name}}” sebagai kontak baru",
+    pickSearch: "Nama, email, atau NPWP",
+    pickCustomer: "Pilih atau tambah pelanggan",
     openBalance: "Saldo faktur terbuka",
     noOpenBalance: "Tidak ada saldo tertunggak",
     orders: "Pesanan",

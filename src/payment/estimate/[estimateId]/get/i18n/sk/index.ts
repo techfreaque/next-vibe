@@ -61,11 +61,12 @@ export const translations: typeof enTranslations = {
     description: "Cenová ponuka, ktorej sa úkon týka",
   },
   widget: {
+    openOrder: "Otvoriť objednávku",
     itemColumn: "Položka",
     lineActions: "Akcie",
     removeLine: "Odstrániť",
     removeLineNamed: "Odstrániť položku {{description}}",
-    send: "Označiť ako odoslanú",
+    send: "Poslať zákazníkovi",
     terms: "Podmienky",
     noItems: "Táto cenová ponuka neobsahuje žiadne položky.",
     addLine: "Pridať položku",

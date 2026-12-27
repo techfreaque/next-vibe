@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   lineRounding: "Pembulatan per baris",
   category: "Penawaran",
-  tags: { payment: "payment", estimate: "estimate" },
+  tags: { payment: "payment", estimate: "quote" },
   post: {
     title: "Lihat penawaran",
     titleShort: "Lihat penawaran",
@@ -58,11 +58,12 @@ export const translations: typeof enTranslations = {
     description: "Penawaran yang ingin diproses",
   },
   widget: {
+    openOrder: "Buka pesanan",
     itemColumn: "Item",
     lineActions: "Tindakan",
     removeLine: "Hapus",
     removeLineNamed: "Hapus baris {{description}}",
-    send: "Tandai sudah dikirim",
+    send: "Kirim ke pelanggan",
     terms: "Ketentuan",
     noItems: "Penawaran ini belum berisi item.",
     addLine: "Tambah baris",
@@ -84,7 +85,7 @@ export const translations: typeof enTranslations = {
     sendEstimate: "Kirim",
     acceptEstimate: "Terima",
     declineEstimate: "Tolak",
-    convertToInvoice: "Ubah menjadi faktur",
+    convertToInvoice: "Buat faktur",
     duplicate: "Duplikat",
     status: {
       draft: "Draf",

@@ -100,9 +100,19 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    customerMissing:
+      "Diese Rechnung hat keinen Kunden, also kann sie niemand bekommen. Legen Sie sie mit einem Kunden neu an.",
+    emailFailed:
+      "Die Rechnung ist ausgestellt, aber die E-Mail ging nicht raus: {{reason}}",
+    sentTo: "An {{email}} gesendet.",
+    emailTo: "Senden an",
+    explain:
+      "Der Kunde bekommt die Rechnung als PDF. Danach lässt sie sich nicht mehr ändern.",
+    issueOnly: "Nur ausstellen",
+    issueAndSend: "Ausstellen und senden",
     back: "Zurück",
     submit: "Rechnung ausstellen",
-    sent: "Schicke sie jetzt dem Kunden.",
+    sent: "Senden Sie sie jetzt an den Kunden.",
     copy: "Kundenlink kopieren",
     copied: "Link kopiert",
     copyError:

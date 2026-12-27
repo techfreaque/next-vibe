@@ -35,7 +35,13 @@ export const { GET, POST, PATCH, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     email: undefined,
-    handler: ({ urlPathParams, user, logger, locale }) =>
-      InvoiceSendRepository.sendInvoice(user.id, urlPathParams, logger, locale),
+    handler: ({ data, urlPathParams, user, logger, locale }) =>
+      InvoiceSendRepository.issueAndSend(
+        user.id,
+        urlPathParams,
+        data.emailTo,
+        logger,
+        locale,
+      ),
   },
 });

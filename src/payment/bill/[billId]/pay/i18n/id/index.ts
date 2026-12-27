@@ -92,6 +92,11 @@ export const translations: typeof enTranslations = {
       paidAt: "Dibayar pada",
     },
     widget: {
+      pickAccount: "Pilih rekening",
+      special: "Membayar jumlah atau mata uang lain?",
+      reviewPayment: "Bayar tagihan",
+      bookingSummary:
+        "Pembayaran sebesar {{amount}} akan dicatat untuk {{bill}}.",
       fxSection: "Mata uang lain",
       fxHint:
         "Isi hanya jika Anda membayar dalam mata uang selain mata uang tagihan.",

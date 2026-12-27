@@ -7,12 +7,15 @@ import {
   useWidgetLocale,
   useWidgetTranslation,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
 
 import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";
-import { useDocumentVatRates } from "@/finance/document-vat-rates";
+import {
+  newLineVatRate,
+  useDocumentVatRates,
+} from "@/finance/document-vat-rates";
 import type { LINE_SETTLEMENT_V1 } from "@/tax/line-settlement";
 
 import { calculateBillLine } from "./amounts";
@@ -28,7 +31,7 @@ export function BillLineEditor({
   const form = useWidgetForm<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
   const disabled = useWidgetDisabled();
-  const { fields, append, remove } = useFieldArray({
+  const { fields, append, remove, replace } = useFieldArray({
     control: form.control,
     name: "lineItems",
   });
@@ -38,14 +41,41 @@ export function BillLineEditor({
   const vatRates = useDocumentVatRates(companyId, interactive && !disabled);
   const lines = useWatch({ control: form.control, name: "lineItems" }) ?? [];
 
+  // The bill opens with one empty line, ready to type.
+  const usualRate = newLineVatRate(vatRates, lines);
+  const lineRemoved = useRef(false);
+  useEffect(() => {
+    if (interactive && fields.length === 0 && !lineRemoved.current) {
+      replace([
+        { description: "", quantity: 1, unitPrice: 0, taxRate: usualRate },
+      ]);
+    }
+  }, [fields.length, interactive, replace, usualRate]);
+  const firstRate = useRef(false);
+  const ratesReady = vatRates.length > 0;
+  useEffect(() => {
+    if (!interactive || !ratesReady || firstRate.current) {
+      return;
+    }
+    firstRate.current = true;
+    const usual = newLineVatRate(vatRates, []);
+    (form.getValues("lineItems") ?? []).forEach((line, index) => {
+      if (!line.description && !line.taxRate) {
+        form.setValue(`lineItems.${index}.taxRate`, usual);
+      }
+    });
+  }, [form, interactive, ratesReady, vatRates]);
+
   return (
     <DocumentDraftLines
       locale={locale}
       disabled={disabled}
       maxLines={100}
+      framed={false}
       labels={{
         title: t("post.widget.items"),
         description: t("post.widget.item"),
+        descriptionPlaceholder: t("post.widget.linePlaceholder"),
         quantity: t("post.widget.quantity"),
         unitPrice: t("post.widget.unitPrice"),
         taxRate: t("post.widget.taxRate"),
@@ -96,9 +126,17 @@ export function BillLineEditor({
         form.setValue(`lineItems.${index}.${key}`, value, { shouldDirty: true })
       }
       onAdd={() =>
-        append({ description: "", quantity: 1, unitPrice: 0, taxRate: 0 })
+        append({
+          description: "",
+          quantity: 1,
+          unitPrice: 0,
+          taxRate: usualRate,
+        })
       }
-      onRemove={(index) => remove(index)}
+      onRemove={(index) => {
+        lineRemoved.current = true;
+        remove(index);
+      }}
     />
   );
 }

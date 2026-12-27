@@ -88,14 +88,18 @@ export const translations: typeof enTranslations = {
       sent: "Relance envoyée",
       sentHint: "Elle est partie à {{email}}.",
       failed: "La relance n'est pas partie",
-      changed: "La facture ou le client a changé depuis votre lecture. Relisez le message avant de l'envoyer.",
+      changed:
+        "La facture ou le client a changé depuis votre lecture. Relisez le message avant de l'envoyer.",
       showAgain: "Revoir le message",
       allSent: "La dernière relance est déjà partie",
-      nothing: "Cette facture a déjà fait l'objet de trois relances. Appelez le client ou convenez d'une nouvelle date.",
+      nothing:
+        "Cette facture a déjà fait l'objet de trois relances. Appelez le client ou convenez d'une nouvelle date.",
       notNeeded: "Aucune relance nécessaire",
-      noEmail: "Ce client n'a pas d'adresse e-mail. Ajoutez-la à sa fiche, puis revenez ici.",
+      noEmail:
+        "Ce client n'a pas d'adresse e-mail. Ajoutez-la à sa fiche, puis revenez ici.",
       disputed: "Cette facture est contestée. Réglez d'abord ce point.",
-      excluded: "Ce client ou cette facture est exclu des relances. Vous pouvez le modifier dans les règles de relance.",
+      excluded:
+        "Ce client ou cette facture est exclu des relances. Vous pouvez le modifier dans les règles de relance.",
       paid: "Cette facture est déjà payée.",
       cancelled: "Cette facture a été annulée.",
     },

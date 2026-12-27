@@ -69,6 +69,9 @@ export const translations: typeof enTranslations = {
       description: "Factura de proveedor registrada con éxito",
     },
     widget: {
+      more: "Pedido, NIF-IVA y notas",
+      linePlaceholder: "¿Qué compraste?",
+      supplierMissing: "Elige quién te envió esta factura.",
       supplier: "Proveedor",
       dates: "Fechas y moneda",
       items: "Líneas de factura",

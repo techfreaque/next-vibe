@@ -64,6 +64,9 @@ export const translations: typeof enTranslations = {
       description: "सप्लायर बिल दर्ज हो गया",
     },
     widget: {
+      more: "खरीद ऑर्डर, VAT ID और नोट",
+      linePlaceholder: "आपने क्या खरीदा?",
+      supplierMissing: "चुनें कि यह बिल किसने भेजा।",
       supplier: "सप्लायर",
       dates: "तारीखें और करेंसी",
       items: "बिल लाइनें",

@@ -77,6 +77,17 @@ export const translations: typeof enTranslations = {
       description: "Rechnung im Entwurfsstatus erstellt",
     },
     widget: {
+      linePlaceholder: "Was stellen Sie in Rechnung?",
+      sendNow: "An den Kunden senden",
+      customerMissing: "Wählen Sie, wer die Rechnung bekommt.",
+      closeDefaults: "Fertig",
+      changeDefaults: "Ändern",
+      suppliedOn: "geliefert am {{date}}",
+      suppliedToday: "heute geliefert",
+      ownDate: "Eigenes Datum",
+      termsCustomerNamed: "Mit dem Kunden vereinbart: {{name}}",
+      termsCustomer: "Mit dem Kunden vereinbart: {{days}} Tage",
+      termsStandard: "{{days}} Tage",
       draftSaved: "Rechnungsentwurf gespeichert",
       draftSavedNumber: "Rechnungsentwurf Nr. {{number}} gespeichert",
       details: "Rechnungsdetails",
@@ -138,7 +149,8 @@ export const translations: typeof enTranslations = {
   },
   dueDate: {
     label: "Fälligkeitsdatum",
-    description: "Leer lassen: Dann gelten die Zahlungsbedingungen des Kunden, sonst 30 Tage.",
+    description:
+      "Leer lassen: Dann gelten die Zahlungsbedingungen des Kunden, sonst 30 Tage.",
     placeholder: "Datum auswählen",
   },
   currency: {

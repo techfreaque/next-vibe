@@ -386,6 +386,11 @@ export const translations = {
     },
   },
   widget: {
+    pickSupplier: "Choose or add a supplier",
+    pickChange: "Change",
+    pickNewNamed: "Add “{{name}}” as a new contact",
+    pickSearch: "Name, email or VAT ID",
+    pickCustomer: "Choose or add a customer",
     openBalance: "Open invoice balance",
     noOpenBalance: "No open balance",
     orders: "Orders",

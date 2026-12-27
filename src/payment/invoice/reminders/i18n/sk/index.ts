@@ -86,14 +86,18 @@ export const translations: typeof enTranslations = {
       sent: "Upomienka odoslaná",
       sentHint: "Odišla na adresu {{email}}.",
       failed: "Upomienka sa neodoslala",
-      changed: "Faktúra alebo údaje zákazníka sa medzitým zmenili. Pred odoslaním si správu prečítajte znova.",
+      changed:
+        "Faktúra alebo údaje zákazníka sa medzitým zmenili. Pred odoslaním si správu prečítajte znova.",
       showAgain: "Zobraziť správu znova",
       allSent: "Posledná upomienka už odišla",
-      nothing: "K tejto faktúre odišli už všetky tri upomienky. Zavolajte zákazníkovi alebo dohodnite nový termín.",
+      nothing:
+        "K tejto faktúre odišli už všetky tri upomienky. Zavolajte zákazníkovi alebo dohodnite nový termín.",
       notNeeded: "Táto faktúra nepotrebuje upomienku",
-      noEmail: "Zákazník nemá e-mailovú adresu. Doplňte ju v jeho údajoch a vráťte sa sem.",
+      noEmail:
+        "Zákazník nemá e-mailovú adresu. Doplňte ju v jeho údajoch a vráťte sa sem.",
       disputed: "Táto faktúra je sporná. Najprv vyriešte spor.",
-      excluded: "Tento zákazník alebo faktúra je z upomienok vylúčená. Zmeníte to v pravidlách upomienok.",
+      excluded:
+        "Tento zákazník alebo faktúra je z upomienok vylúčená. Zmeníte to v pravidlách upomienok.",
       paid: "Táto faktúra je už uhradená.",
       cancelled: "Táto faktúra bola stornovaná.",
     },

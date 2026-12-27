@@ -82,6 +82,10 @@ export const translations = {
       paidAt: "Paid at",
     },
     widget: {
+      pickAccount: "Choose an account",
+      special: "Paid a different amount or in another currency?",
+      reviewPayment: "Pay bill",
+      bookingSummary: "This records a payment of {{amount}} against {{bill}}.",
       fxSection: "Other currency",
       fxHint: "Only when you paid in another currency than the bill.",
       convertedAmount: "Settles {{amount}} of the bill",

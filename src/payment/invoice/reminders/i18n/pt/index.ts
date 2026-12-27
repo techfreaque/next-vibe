@@ -87,14 +87,18 @@ export const translations: typeof enTranslations = {
       sent: "Lembrete enviado",
       sentHint: "Foi enviado para {{email}}.",
       failed: "O lembrete não foi enviado",
-      changed: "A fatura ou o cliente mudou desde que você leu a mensagem. Leia de novo antes de enviar.",
+      changed:
+        "A fatura ou o cliente mudou desde que você leu a mensagem. Leia de novo antes de enviar.",
       showAgain: "Mostrar a mensagem de novo",
       allSent: "O último lembrete já foi enviado",
-      nothing: "Esta fatura já teve os três lembretes. Ligue para o cliente ou combine uma nova data.",
+      nothing:
+        "Esta fatura já teve os três lembretes. Ligue para o cliente ou combine uma nova data.",
       notNeeded: "Esta fatura não precisa de lembrete",
-      noEmail: "O cliente não tem e-mail. Adicione no cadastro dele e volte aqui.",
+      noEmail:
+        "O cliente não tem e-mail. Adicione no cadastro dele e volte aqui.",
       disputed: "Esta fatura está em disputa. Resolva isso primeiro.",
-      excluded: "Este cliente ou esta fatura está fora dos lembretes. Você pode mudar isso na política de lembretes.",
+      excluded:
+        "Este cliente ou esta fatura está fora dos lembretes. Você pode mudar isso na política de lembretes.",
       paid: "Esta fatura já está paga.",
       cancelled: "Esta fatura foi cancelada.",
     },

@@ -88,14 +88,18 @@ export const translations: typeof enTranslations = {
       sent: "Recordatorio enviado",
       sentHint: "Se envió a {{email}}.",
       failed: "El recordatorio no se envió",
-      changed: "La factura o el cliente han cambiado desde que leíste el mensaje. Vuelve a leerlo antes de enviarlo.",
+      changed:
+        "La factura o el cliente han cambiado desde que leíste el mensaje. Vuelve a leerlo antes de enviarlo.",
       showAgain: "Ver el mensaje de nuevo",
       allSent: "Ya se envió el último recordatorio",
-      nothing: "Esta factura ya ha tenido los tres recordatorios. Llama al cliente o acuerda otra fecha.",
+      nothing:
+        "Esta factura ya ha tenido los tres recordatorios. Llama al cliente o acuerda otra fecha.",
       notNeeded: "Esta factura no necesita recordatorio",
-      noEmail: "El cliente no tiene correo electrónico. Añádelo en su ficha y vuelve aquí.",
+      noEmail:
+        "El cliente no tiene correo electrónico. Añádelo en su ficha y vuelve aquí.",
       disputed: "Esta factura está en disputa. Resuélvelo primero.",
-      excluded: "Este cliente o esta factura no recibe recordatorios. Puedes cambiarlo en la política de recordatorios.",
+      excluded:
+        "Este cliente o esta factura no recibe recordatorios. Puedes cambiarlo en la política de recordatorios.",
       paid: "Esta factura ya está pagada.",
       cancelled: "Esta factura está anulada.",
     },

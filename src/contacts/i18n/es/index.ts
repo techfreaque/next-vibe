@@ -400,6 +400,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickSupplier: "Elige o añade un proveedor",
+    pickChange: "Cambiar",
+    pickNewNamed: "Añadir «{{name}}» como contacto",
+    pickSearch: "Nombre, correo o NIF-IVA",
+    pickCustomer: "Elige o añade un cliente",
     openBalance: "Saldo pendiente de facturas",
     noOpenBalance: "Sin saldo pendiente",
     orders: "Pedidos",

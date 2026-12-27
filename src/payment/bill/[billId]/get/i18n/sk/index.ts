@@ -97,6 +97,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Platba z {{date}}",
+    approveNext: "Po schválení ju možno zaplatiť.",
+    draftNext: "Porovnajte ju s originálom a potvrďte, že prišla.",
+    stillOpen: "Ešte treba zaplatiť {{amount}}.",
+    overdueSince: "{{amount}} po splatnosti od {{date}}.",
+    stillOpenDue: "Ešte treba zaplatiť {{amount}}, splatnosť {{date}}.",
     existingBooking: {
       linked:
         "Zaplatená {{date}} ({{amount}}). Platba už bola zaúčtovaná, faktúra je k nej pripojená ako doklad. Nič sa nezaúčtovalo dvakrát.",
@@ -149,8 +155,8 @@ export const translations: typeof enTranslations = {
     approvalJournal: "Zaúčtovanie faktúry",
     settlementJournal: "Zaúčtovanie úhrady",
     payments: "Platby",
-    reversePayment: "Stornovať platbu",
-    paymentReversed: "stornovaná",
+    reversePayment: "Zrušiť platbu",
+    paymentReversed: "Zrušená",
     applyAdvance: "Zúčtovať preddavok",
     voidBill: "Stornovať faktúru",
     approveConfirmTitle: "Schváliť túto dodávateľskú faktúru?",

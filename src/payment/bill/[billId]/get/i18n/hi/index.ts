@@ -82,6 +82,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "{{date}} का भुगतान",
+    approveNext: "मंज़ूरी के बाद इसका भुगतान हो सकता है।",
+    draftNext: "मूल बिल से मिलाएं, फिर मिलने की पुष्टि करें।",
+    stillOpen: "{{amount}} चुकाना बाकी है।",
+    overdueSince: "{{amount}} {{date}} से बकाया है।",
+    stillOpenDue: "{{amount}} चुकाना बाकी है, देय तिथि {{date}}।",
     existingBooking: {
       linked:
         "{{date}} को भुगतान हुआ ({{amount}})। वह बैंक भुगतान पहले से दर्ज था, इसलिए यह इनवॉइस उसका सबूत है। कुछ भी दो बार दर्ज नहीं हुआ।",
@@ -134,8 +140,8 @@ export const translations: typeof enTranslations = {
     approvalJournal: "बिल मंज़ूरी",
     settlementJournal: "पेमेंट पोस्टिंग",
     payments: "भुगतान",
-    reversePayment: "भुगतान रिवर्स करें",
-    paymentReversed: "रिवर्स हुआ",
+    reversePayment: "भुगतान रद्द करें",
+    paymentReversed: "रद्द",
     applyAdvance: "सप्लायर एडवांस लगाएं",
     voidBill: "बिल रद्द करें",
     approveConfirmTitle: "यह बिल मंज़ूर करें?",

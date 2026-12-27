@@ -100,6 +100,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    customerMissing:
+      "Faktur ini tidak punya pelanggan, jadi tidak ada penerimanya. Buat lagi dan pilih pelanggan.",
+    emailFailed: "Faktur sudah terbit, tetapi email tidak terkirim: {{reason}}",
+    sentTo: "Terkirim ke {{email}}.",
+    emailTo: "Kirim ke",
+    explain:
+      "Pelanggan menerima faktur dalam bentuk PDF. Setelah itu faktur tidak bisa diubah.",
+    issueOnly: "Terbitkan tanpa mengirim",
+    issueAndSend: "Terbitkan dan kirim",
     back: "Kembali",
     submit: "Terbitkan faktur",
     sent: "Sekarang kirim ke pelanggan.",

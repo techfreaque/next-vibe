@@ -19,8 +19,8 @@ import { describe, expect } from "vitest";
 import { saveAdminViewMatrix } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { companies, companyMembers } from "@/companies/db";
 import { CompanyMemberRole, CompanyType } from "@/companies/enum";
-import { scopedTranslation as financeCopy } from "@/finance/i18n";
-import { scopedTranslation as userListCopy } from "@/users/list/i18n";
+import { contactPartners } from "@/contacts/db";
+import { scopedTranslation as contactCopy } from "@/contacts/i18n";
 
 import { paymentInvoiceLines, paymentInvoices } from "../../db";
 import { InvoiceStatus } from "../../enum";
@@ -59,7 +59,7 @@ describe("E2E: invoice draft save and retry", () => {
         const companyName = `${company} ${marker}`;
         const customerName = `${customer} ${marker}`;
         let ownerId: string | undefined;
-        let customerId: string | undefined;
+        const partnerId = crypto.randomUUID();
         cleanup(async () => {
           // Deleting drafts cascades to their lines.
           await db
@@ -68,8 +68,10 @@ describe("E2E: invoice draft save and retry", () => {
           await db
             .delete(companyMembers)
             .where(eq(companyMembers.companyId, companyId));
+          await db
+            .delete(contactPartners)
+            .where(eq(contactPartners.companyId, companyId));
           await db.delete(companies).where(eq(companies.id, companyId));
-          if (customerId) await deleteTestUser(customerId);
           if (ownerId) await deleteTestUser(ownerId);
         });
 
@@ -77,13 +79,6 @@ describe("E2E: invoice draft save and retry", () => {
         expect(owner.success).toBe(true);
         if (!owner.success) return;
         ownerId = owner.data.user.id;
-        const buyer = await createTestUser(
-          uniqueEmail("invoice-draft-buyer"),
-          customerName,
-        );
-        expect(buyer.success).toBe(true);
-        if (!buyer.success) return;
-        customerId = buyer.data.user.id;
         await db
           .insert(userRoles)
           .values({ userId: ownerId, role: UserRole.ADMIN });
@@ -108,9 +103,15 @@ describe("E2E: invoice draft save and retry", () => {
           role: CompanyMemberRole.OWNER,
         });
 
+        await db.insert(contactPartners).values({
+          id: partnerId,
+          companyId,
+          name: customerName,
+          isCustomer: true,
+        });
+
         const { t } = scopedTranslation.scopedT(locale);
-        const { t: tFinance } = financeCopy.scopedT(locale);
-        const { t: tUsers } = userListCopy.scopedT(locale);
+        const { t: tContacts } = contactCopy.scopedT(locale);
         const createPath = `/api/${locale}/payment/invoice/create`;
         let releaseFailure: (() => void) | undefined;
         const firstSave = new Promise<void>((resolve) => {
@@ -160,27 +161,16 @@ describe("E2E: invoice draft save and retry", () => {
         await switcher.click();
         await page.getByRole("menuitemradio").filter({ hasText: companyName }).click();
         await page
-          .getByRole("button", {
-            name: tFinance("documents.chooseCustomer"),
-            exact: true,
-          })
+          .getByRole("button", { name: tContacts("widget.pickCustomer") })
           .click();
         await page
-          .getByRole("dialog")
-          .getByRole("textbox", {
-            name: tUsers("get.fields.search.label"),
-            exact: true,
-          })
+          .getByPlaceholder(tContacts("widget.pickSearch"), { exact: true })
           .fill(customerName);
         await page
-          .getByRole("dialog")
-          .getByText(customerName, { exact: true })
-          .filter({ visible: true })
+          .getByRole("option", { name: customerName, exact: true })
+          .first()
           .click();
-
-        await page
-          .getByRole("button", { name: t("post.widget.addItem"), exact: true })
-          .click();
+        // The form opens with one empty line.
         const description = page.getByRole("textbox", {
           name: t("post.widget.item"),
           exact: true,
@@ -193,9 +183,6 @@ describe("E2E: invoice draft save and retry", () => {
           .getByLabel(t("post.widget.unitPrice"), { exact: true })
           .fill("45");
         await description.focus();
-        const summary = page.getByText(t("post.widget.summary"), {
-          exact: true,
-        });
         const total = page
           .getByText(formatMoney(90, "EUR", locale), { exact: true })
           .last();
@@ -214,7 +201,6 @@ describe("E2E: invoice draft save and retry", () => {
               path: `${output}/${locale}-${state}-phone-${colorScheme}.png`,
               fullPage: true,
             });
-            await summary.scrollIntoViewIfNeeded();
             await total.scrollIntoViewIfNeeded();
             await page.screenshot({
               path: `${output}/${locale}-${state}-phone-totals-${colorScheme}.png`,
@@ -275,7 +261,7 @@ describe("E2E: invoice draft save and retry", () => {
           amount: "90.00",
           currency: "EUR",
           status: InvoiceStatus.DRAFT,
-          metadata: { customerId },
+          partnerId,
         });
         const lines = await db
           .select()

@@ -67,6 +67,9 @@ export const translations: typeof enTranslations = {
       description: "Facture fournisseur enregistrée",
     },
     widget: {
+      more: "Commande, n° de TVA et notes",
+      linePlaceholder: "Qu'avez-vous acheté ?",
+      supplierMissing: "Choisissez qui vous a envoyé cette facture.",
       supplier: "Fournisseur",
       dates: "Dates et devise",
       items: "Lignes de facture",

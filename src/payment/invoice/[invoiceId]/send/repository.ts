@@ -16,6 +16,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import {
   AccountSubtype,
@@ -60,6 +61,45 @@ export class InvoiceSendRepository {
     InvoiceDeliveryRepository.share(...args);
   static emailInvoice: typeof InvoiceDeliveryRepository.send = (...args) =>
     InvoiceDeliveryRepository.send(...args);
+
+  /** Issue the invoice and, with an address, email the PDF right away. */
+  static async issueAndSend(
+    userId: string,
+    urlPathParams: InvoiceSendUrlPathParams,
+    emailTo: string | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage = defaultLocale,
+  ): Promise<ResponseType<InvoiceSendResponseOutput>> {
+    const issued = await InvoiceSendRepository.sendInvoice(
+      userId,
+      urlPathParams,
+      logger,
+      locale,
+    );
+    if (!issued.success || !emailTo) {
+      return issued;
+    }
+    const { DocumentDeliveryService } =
+      await import("../../../document-delivery/service");
+    const mail = await DocumentDeliveryService.sendDocumentEmail({
+      documentType: "invoice",
+      documentId: urlPathParams.invoiceId,
+      recipientEmail: emailTo,
+      isResend: false,
+      userId,
+      locale,
+      logger,
+    });
+    const { t } = scopedTranslation.scopedT(locale);
+    // The invoice is issued either way: a failed email is said, not hidden.
+    return success({
+      ...issued.data,
+      emailedTo: mail.success ? emailTo : null,
+      message: mail.success
+        ? null
+        : t("widget.emailFailed", { reason: mail.message }),
+    });
+  }
 
   static async sendInvoice(
     userId: string,
@@ -124,6 +164,26 @@ export class InvoiceSendRepository {
             return fail({
               message: t("post.errors.conflict.title"),
               errorType: ErrorResponseTypes.CONFLICT,
+            });
+          }
+
+          const recipient = z
+            .object({
+              customerId: z.string().min(1).optional(),
+              customerName: z.string().trim().min(1).optional(),
+              partnerId: z.string().min(1).optional(),
+            })
+            .safeParse(invoice.metadata ?? {});
+          if (
+            !invoice.partnerId &&
+            !(
+              recipient.success &&
+              Object.values(recipient.data).some((value) => value !== undefined)
+            )
+          ) {
+            return fail({
+              message: t("widget.customerMissing"),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
             });
           }
 

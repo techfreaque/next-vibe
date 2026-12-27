@@ -406,6 +406,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickSupplier: "Lieferanten auswählen oder neu anlegen",
+    pickChange: "Ändern",
+    pickNewNamed: "„{{name}}“ neu anlegen",
+    pickSearch: "Name, E-Mail oder USt-IdNr.",
+    pickCustomer: "Kunden auswählen oder neu anlegen",
     openBalance: "Offener Rechnungsbetrag",
     noOpenBalance: "Kein offener Betrag",
     orders: "Aufträge",

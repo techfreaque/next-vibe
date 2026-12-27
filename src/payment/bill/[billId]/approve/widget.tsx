@@ -106,7 +106,13 @@ export function BillApproveWidget({
 
   return (
     <AdminForm
-      title={t(reviewingVat ? "vatReview.action" : "post.title")}
+      title={t(
+        reviewingVat
+          ? "vatReview.action"
+          : expectedStatus === BillStatus.DRAFT
+            ? "receiveBill"
+            : "post.title",
+      )}
       description={
         bill
           ? `${bill.supplierName} · ${bill.billNumber}`
@@ -130,7 +136,11 @@ export function BillApproveWidget({
       {data?.status !== undefined ? (
         <ResultBanner
           variant="success"
-          title={t("post.success.title")}
+          title={t(
+            data.status === BillStatus.RECEIVED
+              ? data.status
+              : "post.success.title",
+          )}
           message={
             data.usesSupplierVat !== undefined
               ? t("vatReview.saved")
@@ -140,7 +150,9 @@ export function BillApproveWidget({
                     "existingBooking.linkedResult",
                     paymentLabel(data.existingBooking),
                   )
-                : t(data.status)
+                : data.status === BillStatus.RECEIVED
+                  ? undefined
+                  : t(data.status)
           }
         >
           {navigation.canGoBack && (
@@ -183,11 +195,13 @@ export function BillApproveWidget({
               />
             </>
           ) : (
-            <Div className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3">
-              <P className="text-sm text-warning">
-                {t("post.widget.confirmDescription")}
-              </P>
-            </Div>
+            <P className="text-sm text-muted-foreground">
+              {t(
+                expectedStatus === BillStatus.DRAFT
+                  ? "post.widget.receiveDescription"
+                  : "post.widget.confirmDescription",
+              )}
+            </P>
           )}
 
           {expectedStatus === BillStatus.RECEIVED &&
@@ -249,10 +263,12 @@ export function BillApproveWidget({
                     ))}
                   </Div>
                 )}
-                <BooleanFieldWidget
-                  fieldName="acceptPriceDifference"
-                  field={field.children.acceptPriceDifference}
-                />
+                {bill.purchaseOrderId && (
+                  <BooleanFieldWidget
+                    fieldName="acceptPriceDifference"
+                    field={field.children.acceptPriceDifference}
+                  />
+                )}
               </Div>
             )}
 

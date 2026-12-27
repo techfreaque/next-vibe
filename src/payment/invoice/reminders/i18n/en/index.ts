@@ -84,14 +84,18 @@ export const translations = {
       sent: "Reminder sent",
       sentHint: "It went to {{email}}.",
       failed: "The reminder was not sent",
-      changed: "The invoice or the customer changed since you read the message. Read it again before you send it.",
+      changed:
+        "The invoice or the customer changed since you read the message. Read it again before you send it.",
       showAgain: "Show message again",
       allSent: "The last reminder was already sent",
-      nothing: "This invoice has had all three reminders. Call the customer or agree on a new date.",
+      nothing:
+        "This invoice has had all three reminders. Call the customer or agree on a new date.",
       notNeeded: "This invoice needs no reminder",
-      noEmail: "The customer has no email address. Add one to the customer, then come back.",
+      noEmail:
+        "The customer has no email address. Add one to the customer, then come back.",
       disputed: "This invoice is marked as disputed. Settle that first.",
-      excluded: "This customer or invoice is excluded from reminders. You can change that in the reminder policy.",
+      excluded:
+        "This customer or invoice is excluded from reminders. You can change that in the reminder policy.",
       paid: "This invoice is already paid.",
       cancelled: "This invoice was cancelled.",
     },

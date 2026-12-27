@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Stime",
   tags: { payment: "pagamento", estimate: "Grafico" },
   post: {
-    title: "Segna il preventivo come inviato",
-    titleShort: "Segna il preventivo come inviato",
-    description: "Valuta di marca come inviato al cliente",
+    title: "Invia il preventivo",
+    titleShort: "Invia il preventivo",
+    description:
+      "Invii il preventivo al cliente per email, o annoti di averlo già inviato.",
     form: {
-      title: "Segna il preventivo come inviato",
-      description: "Valuta di marca come inviato al cliente",
+      title: "Invia il preventivo",
+      description:
+        "Invii il preventivo al cliente per email, o annoti di averlo già inviato.",
     },
     response: { success: "Operazione riuscita", message: "Messaggio di stato" },
     errors: {
@@ -45,24 +47,29 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Operazione riuscita",
-      description: "Valuta di marca come inviato al cliente",
+      title: "Preventivo inviato",
+      description: "Preventivo inviato",
     },
   },
   estimateId: { label: "Stima ID", description: "La stima di agire su" },
   widget: {
+    markOnly: "Segna come inviato, senza email",
     back: "Indietro",
-    submit: "Segna come inviato",
-    sent: "Stime contrassegnate come inviate al cliente.",
-    sendNote: "Conferma di aver inviato il preventivo al cliente.",
+    submit: "Invia per email",
+    sent: "Preventivo inviato",
+    sendNote:
+      "Il cliente riceve un link per leggere il preventivo e accettarlo o rifiutarlo online. Dopo non si può più modificare.",
   },
   share: {
+    emailFailed:
+      "Il preventivo risulta inviato, ma l'email non è partita. Copi il link e lo invii Lei.",
+    emailTo: "Invia a",
     viewUrl: "Link per il cliente",
     emailedTo: "Inviato a",
     emailed:
       "Preventivo inviato a {{email}} con un link per accettarlo o rifiutarlo online.",
     noEmail:
-      "Nessuna e-mail del cliente in archivio. Copia il link e invialo tu al cliente.",
+      "Nessuna email è partita. Copi il link se il cliente deve rispondere online.",
     copyLink: "Copia link per il cliente",
     linkCopied: "Link copiato",
   },

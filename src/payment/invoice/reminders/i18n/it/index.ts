@@ -88,14 +88,18 @@ export const translations: typeof enTranslations = {
       sent: "Sollecito inviato",
       sentHint: "È stato inviato a {{email}}.",
       failed: "Il sollecito non è partito",
-      changed: "La fattura o il cliente sono cambiati da quando hai letto il messaggio. Rileggilo prima di inviarlo.",
+      changed:
+        "La fattura o il cliente sono cambiati da quando hai letto il messaggio. Rileggilo prima di inviarlo.",
       showAgain: "Mostra di nuovo il messaggio",
       allSent: "L'ultimo sollecito è già partito",
-      nothing: "Per questa fattura sono già partiti tutti e tre i solleciti. Chiama il cliente o concorda una nuova data.",
+      nothing:
+        "Per questa fattura sono già partiti tutti e tre i solleciti. Chiama il cliente o concorda una nuova data.",
       notNeeded: "Nessun sollecito necessario",
-      noEmail: "Il cliente non ha un indirizzo email. Aggiungilo alla sua scheda, poi torna qui.",
+      noEmail:
+        "Il cliente non ha un indirizzo email. Aggiungilo alla sua scheda, poi torna qui.",
       disputed: "Questa fattura è contestata. Prima risolvi la contestazione.",
-      excluded: "Questo cliente o questa fattura è escluso dai solleciti. Puoi cambiarlo nelle regole dei solleciti.",
+      excluded:
+        "Questo cliente o questa fattura è escluso dai solleciti. Puoi cambiarlo nelle regole dei solleciti.",
       paid: "Questa fattura è già pagata.",
       cancelled: "Questa fattura è stata annullata.",
     },

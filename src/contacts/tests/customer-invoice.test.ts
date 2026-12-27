@@ -267,6 +267,7 @@ describe("Customer contact to issued invoice", () => {
         user: admin,
         toolExecutionContext: undefined,
         urlPathParams: { invoiceId },
+        data: {},
       });
       expect(sent.success).toBe(true);
 

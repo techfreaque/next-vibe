@@ -8,10 +8,10 @@ export const translations: typeof enTranslations = {
     ar: "contabilizzazione",
   },
   post: {
-    title: "Crea il preventivo",
-    titleShort: "Crea il preventivo",
+    title: "Nuovo preventivo",
+    titleShort: "Nuovo preventivo",
     description:
-      "Creare una nuova stima delle vendite o un preventivo nel progetto di stato",
+      "Cosa offri e a che prezzo. Resta una bozza finché non lo invii.",
     form: {
       title: "Nuova stima",
       description: "Compilare i dettagli di stima",
@@ -86,6 +86,9 @@ export const translations: typeof enTranslations = {
       description: "Stime create in progetto di stato",
     },
     widget: {
+      send: "Invia al cliente",
+      more: "Note e condizioni",
+      linePlaceholder: "Cosa offri?",
       otherRate: "Altra aliquota",
       item: "Descrizione",
       quantity: "Quantità",
@@ -97,8 +100,8 @@ export const translations: typeof enTranslations = {
       summary: "Riepilogo",
 
       back: "Indietro",
-      submit: "Crea il preventivo",
-      viewButton: "Visualizza il preventivo",
+      submit: "Salva preventivo",
+      viewButton: "Vedi preventivo",
     },
   },
   companyId: {

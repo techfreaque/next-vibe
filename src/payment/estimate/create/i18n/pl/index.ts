@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
     ar: "należności",
   },
   post: {
-    title: "Utwórz ofertę",
-    titleShort: "Utwórz wycenę",
-    description: "Utwórz nową ofertę handlową w stanie roboczym",
+    title: "Nowa oferta",
+    titleShort: "Nowa oferta",
+    description: "Co oferujesz i za ile. Do wysłania pozostaje szkicem.",
     form: {
       title: "Nowa oferta",
       description: "Wypełnij szczegóły oferty",
@@ -84,6 +84,9 @@ export const translations: typeof enTranslations = {
       description: "Oferta utworzona jako szkic",
     },
     widget: {
+      send: "Wyślij do klienta",
+      more: "Uwagi i warunki",
+      linePlaceholder: "Co oferujesz?",
       otherRate: "Inna stawka",
       item: "Opis",
       quantity: "Ilość",
@@ -95,7 +98,7 @@ export const translations: typeof enTranslations = {
       summary: "Podsumowanie",
 
       back: "Wróć",
-      submit: "Utwórz ofertę",
+      submit: "Zapisz ofertę",
       viewButton: "Zobacz ofertę",
     },
   },

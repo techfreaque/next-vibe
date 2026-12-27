@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Ce devis est devenu la commande {{orderNumber}}. Facturez depuis la commande pour ne rien facturer deux fois.",
+        "Rien à facturer sur la commande {{orderNumber}} : les articles sont facturés après livraison. Ouvrez la commande pour voir ce qui reste.",
       reconcile:
         "La somme des lignes diffère du total du devis. Dupliquez le devis pour vérifier et corriger le brouillon.",
       unauthorized: {

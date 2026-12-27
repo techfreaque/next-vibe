@@ -1,13 +1,13 @@
 export const translations = {
-  category: "Estimates",
-  tags: { payment: "payment", estimate: "estimate" },
+  category: "Quotes",
+  tags: { payment: "payment", estimate: "quote" },
   post: {
-    title: "Decline estimate",
+    title: "Decline quote",
     titleShort: "Mark as declined",
-    description: "Mark estimate as declined by customer",
+    description: "Mark quote as declined by customer",
     form: {
-      title: "Decline estimate",
-      description: "Mark estimate as declined by customer",
+      title: "Decline quote",
+      description: "Mark quote as declined by customer",
     },
     response: { success: "Success", message: "Status message" },
     errors: {
@@ -29,7 +29,7 @@ export const translations = {
         description: "Network error occurred",
       },
       forbidden: { title: "Forbidden", description: "Access denied" },
-      notFound: { title: "Not found", description: "Estimate not found" },
+      notFound: { title: "Not found", description: "Quote not found" },
       conflict: {
         title: "Conflict",
         description: "Cannot perform action in current status",
@@ -41,20 +41,20 @@ export const translations = {
     },
     success: {
       title: "Success",
-      description: "Mark estimate as declined by customer",
+      description: "Mark quote as declined by customer",
     },
   },
-  estimateId: { label: "Estimate ID", description: "The estimate to act on" },
+  estimateId: { label: "Quote ID", description: "The quote to act on" },
   widget: {
-    loading: "Loading estimate",
-    unavailable: "Only sent estimates can be declined.",
+    loading: "Loading quote",
+    unavailable: "Only sent quotes can be declined.",
     total: "Total",
     back: "Back",
-    submit: "Decline estimate",
-    declined: "Estimate marked as declined.",
-    confirmTitle: "Decline this estimate?",
+    submit: "Decline quote",
+    declined: "Quote marked as declined.",
+    confirmTitle: "Decline this quote?",
     confirmDescription:
-      "This will mark the estimate as declined. This action cannot be undone.",
+      "This will mark the quote as declined. This action cannot be undone.",
     confirmButton: "Decline",
     cancelButton: "Cancel",
   },

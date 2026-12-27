@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     placeholder: "कंपनी ID डालें",
   },
   widget: {
+    allBills: "सप्लायर बिल",
+    validUntilLabel: "कब तक मान्य",
+    quoteSend: "भेजें",
+    quoteMakeInvoice: "बिल बनाएं",
+    noCustomer: "कोई ग्राहक नहीं",
     creditNote: "क्रेडिट नोट",
     documentCountOne: "1 दस्तावेज़",
     estimateDraftOne: "1 ड्राफ़्ट",

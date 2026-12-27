@@ -102,6 +102,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    customerMissing:
+      "Esta fatura não tem cliente, então ninguém pode recebê-la. Crie de novo e escolha um cliente.",
+    emailFailed: "A fatura foi emitida, mas o e-mail não saiu: {{reason}}",
+    sentTo: "Enviada para {{email}}.",
+    emailTo: "Enviar para",
+    explain:
+      "O cliente recebe a fatura em PDF. Depois disso ela não pode mais ser alterada.",
+    issueOnly: "Emitir sem enviar",
+    issueAndSend: "Emitir e enviar",
     back: "Voltar",
     submit: "Emitir fatura",
     sent: "Agora envie ao cliente.",

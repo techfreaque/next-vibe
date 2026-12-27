@@ -356,7 +356,9 @@ export class BillListRepository {
               : null,
           billTotal: Number(totalExact),
           openAmount:
-            row.status === BillStatus.APPROVED || row.status === BillStatus.PAID
+            row.status === BillStatus.RECEIVED ||
+            row.status === BillStatus.APPROVED ||
+            row.status === BillStatus.PAID
               ? Math.max(
                   0,
                   Math.round(Number(totalExact) * 10_000) -

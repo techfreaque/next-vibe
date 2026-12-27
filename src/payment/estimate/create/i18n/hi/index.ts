@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
     ar: "प्राप्य खाते",
   },
   post: {
-    title: "कोटेशन बनाएँ",
-    titleShort: "कोटेशन बनाएँ",
-    description: "ड्राफ़्ट स्टेटस में नया सेल्स कोटेशन बनाएँ",
+    title: "नया कोटेशन",
+    titleShort: "नया कोटेशन",
+    description: "आप क्या दे रहे हैं और किस कीमत पर। भेजने तक यह ड्राफ़्ट रहता है।",
     form: {
       title: "नया कोटेशन",
       description: "कोटेशन का ब्योरा भरें",
@@ -84,6 +84,9 @@ export const translations: typeof enTranslations = {
       description: "कोटेशन ड्राफ़्ट स्टेटस में बना",
     },
     widget: {
+      send: "ग्राहक को भेजें",
+      more: "नोट और शर्तें",
+      linePlaceholder: "आप क्या दे रहे हैं?",
       otherRate: "अन्य दर",
       item: "विवरण",
       quantity: "मात्रा",
@@ -94,7 +97,7 @@ export const translations: typeof enTranslations = {
       empty: "जिन सामान या सेवाओं का कोटेशन दे रहे हैं उन्हें जोड़ें।",
       summary: "सारांश",
       back: "वापस",
-      submit: "कोटेशन बनाएँ",
+      submit: "कोटेशन सहेजें",
       viewButton: "कोटेशन देखें",
     },
   },

@@ -2,14 +2,14 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "एस्टिमेट",
-  tags: { payment: "payment", estimate: "estimate" },
+  tags: { payment: "payment", estimate: "quote" },
   post: {
-    title: "एस्टिमेट को भेजा हुआ चिह्नित करें",
-    titleShort: "एस्टिमेट को भेजा हुआ चिह्नित करें",
-    description: "एस्टिमेट को ग्राहक को भेजा हुआ चिह्नित करें",
+    title: "कोटेशन भेजें",
+    titleShort: "कोटेशन भेजें",
+    description: "कोटेशन ग्राहक को ईमेल करें, या दर्ज करें कि आपने इसे खुद भेज दिया है।",
     form: {
-      title: "एस्टिमेट को भेजा हुआ चिह्नित करें",
-      description: "एस्टिमेट को ग्राहक को भेजा हुआ चिह्नित करें",
+      title: "कोटेशन भेजें",
+      description: "कोटेशन ग्राहक को ईमेल करें, या दर्ज करें कि आपने इसे खुद भेज दिया है।",
     },
     response: { success: "सफल", message: "स्थिति का संदेश" },
     errors: {
@@ -42,8 +42,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "सफल",
-      description: "एस्टिमेट को ग्राहक को भेजा हुआ चिह्नित करें",
+      title: "कोटेशन भेजा गया",
+      description: "कोटेशन भेजा गया",
     },
   },
   estimateId: {
@@ -51,17 +51,21 @@ export const translations: typeof enTranslations = {
     description: "जिस एस्टिमेट पर कार्रवाई करनी है",
   },
   widget: {
+    markOnly: "भेजा हुआ चिह्नित करें, बिना ईमेल",
     back: "वापस",
-    submit: "भेजा हुआ चिह्नित करें",
-    sent: "एस्टिमेट ग्राहक को भेजा हुआ चिह्नित हुआ।",
-    sendNote: "पुष्टि करें कि आपने यह एस्टिमेट ग्राहक को भेज दिया है।",
+    submit: "ईमेल से भेजें",
+    sent: "कोटेशन भेजा गया",
+    sendNote:
+      "ग्राहक को एक लिंक मिलता है, जिससे वह कोटेशन पढ़कर ऑनलाइन स्वीकार या अस्वीकार कर सकता है। इसके बाद इसे बदला नहीं जा सकता।",
   },
   share: {
+    emailFailed: "कोटेशन भेजा हुआ चिह्नित है, लेकिन ईमेल नहीं गया। लिंक कॉपी करके खुद भेजें।",
+    emailTo: "किसे भेजें",
     viewUrl: "ग्राहक लिंक",
     emailedTo: "भेजा गया",
     emailed:
       "कोटेशन {{email}} पर भेजा गया, ऑनलाइन स्वीकार या अस्वीकार करने के लिंक के साथ।",
-    noEmail: "ग्राहक का ईमेल दर्ज नहीं है। लिंक कॉपी करके ग्राहक को खुद भेजें।",
+    noEmail: "कोई ईमेल नहीं गया। ग्राहक को ऑनलाइन जवाब देना हो तो लिंक कॉपी करें।",
     copyLink: "ग्राहक लिंक कॉपी करें",
     linkCopied: "लिंक कॉपी हुआ",
   },

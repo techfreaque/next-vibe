@@ -90,8 +90,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Controlla lo stato della fattura",
-    titleShort: "Controlla lo stato della fattura",
+    title: "Approva fattura",
+    titleShort: "Approva fattura",
     description:
       "Aggiorna lo stato di una fattura fornitore in bozza o ricevuta.",
     billId: {
@@ -153,11 +153,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Entrata di giornale ID",
     },
     widget: {
+      receiveDescription:
+        "Segnala che la fattura è arrivata. Nulla viene registrato prima dell’approvazione.",
       back: "Indietro",
-      submit: "Confermare il cambiamento di stato",
-      confirmTitle: "Approva questo disegno di legge?",
+      submit: "Approva fattura",
+      confirmTitle: "Approvare questa fattura?",
       confirmDescription:
-        "Una bozza passa allo stato Ricevuta. L’approvazione di una fattura ricevuta genera una scrittura contabile.",
+        "La fattura viene registrata come costo ed è poi pronta da pagare. Non viene inviato denaro.",
       confirmButton: "Sì, Approvo",
       cancelButton: "Annulla",
       approved: "Stato di fattura aggiornato",

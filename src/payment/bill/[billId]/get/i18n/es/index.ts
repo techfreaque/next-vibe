@@ -92,6 +92,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Pago del {{date}}",
+    approveNext: "Una vez aprobada, se puede pagar.",
+    draftNext: "Compárala con el original y confirma que llegó.",
+    stillOpen: "Quedan {{amount}} por pagar.",
+    overdueSince: "{{amount}} vencidos desde el {{date}}.",
+    stillOpenDue: "Quedan {{amount}} por pagar, con vencimiento el {{date}}.",
     existingBooking: {
       linked:
         "Pagada el {{date}} ({{amount}}). Ese pago ya estaba contabilizado y la factura queda como su justificante. Nada se contabilizó dos veces.",
@@ -144,8 +150,8 @@ export const translations: typeof enTranslations = {
     approvalJournal: "Contabilización de la factura",
     settlementJournal: "Contabilización del pago",
     payments: "Pagos",
-    reversePayment: "Revertir pago",
-    paymentReversed: "revertido",
+    reversePayment: "Anular el pago",
+    paymentReversed: "Anulado",
     applyAdvance: "Aplicar anticipo",
     voidBill: "Anular factura",
     approveConfirmTitle: "¿Aprobar este proyecto de ley?",

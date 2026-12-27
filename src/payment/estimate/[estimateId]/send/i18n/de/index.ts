@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Angebote",
   tags: { payment: "zahlung", estimate: "angebot" },
   post: {
-    title: "Angebot als versendet markieren",
-    titleShort: "Angebot als versendet markieren",
-    description: "Angebot als an Kunden versendet markieren",
+    title: "Angebot senden",
+    titleShort: "Angebot senden",
+    description:
+      "Das Angebot per E-Mail an den Kunden schicken oder festhalten, dass Sie es selbst geschickt haben.",
     form: {
-      title: "Angebot als versendet markieren",
-      description: "Angebot als an Kunden versendet markieren",
+      title: "Angebot senden",
+      description:
+        "Das Angebot per E-Mail an den Kunden schicken oder festhalten, dass Sie es selbst geschickt haben.",
     },
     response: { success: "Erfolgreich", message: "Statusmeldung" },
     errors: {
@@ -45,8 +47,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Erfolgreich",
-      description: "Angebot als an Kunden versendet markieren",
+      title: "Angebot gesendet",
+      description: "Angebot gesendet",
     },
   },
   estimateId: {
@@ -54,19 +56,23 @@ export const translations: typeof enTranslations = {
     description: "Das Angebot, auf das die Aktion angewendet wird",
   },
   widget: {
+    markOnly: "Als gesendet markieren, ohne E-Mail",
     back: "Zurück",
-    submit: "Als versendet markieren",
-    sent: "Angebot als an den Kunden versendet markiert.",
+    submit: "Per E-Mail senden",
+    sent: "Angebot gesendet",
     sendNote:
-      "Erfassen Sie, dass Sie das Angebot an den Kunden versendet haben.",
+      "Der Kunde bekommt einen Link, über den er das Angebot lesen und online annehmen oder ablehnen kann. Danach lässt es sich nicht mehr ändern.",
   },
   share: {
+    emailFailed:
+      "Das Angebot ist als gesendet markiert, aber die E-Mail ging nicht raus. Kopieren Sie den Link und schicken Sie ihn selbst.",
+    emailTo: "Senden an",
     viewUrl: "Kundenlink",
     emailedTo: "Gesendet an",
     emailed:
       "Angebot an {{email}} gesendet, mit Link zum Annehmen oder Ablehnen.",
     noEmail:
-      "Keine Kunden-E-Mail hinterlegt. Link kopieren und selbst an den Kunden schicken.",
+      "Es ging keine E-Mail raus. Kopieren Sie den Link, wenn der Kunde online antworten soll.",
     copyLink: "Kundenlink kopieren",
     linkCopied: "Link kopiert",
   },

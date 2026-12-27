@@ -8,9 +8,10 @@ export const translations: typeof enTranslations = {
     ar: "piutang usaha",
   },
   post: {
-    title: "Buat penawaran harga",
-    titleShort: "Buat penawaran harga",
-    description: "Buat draf penawaran harga penjualan baru",
+    title: "Penawaran harga baru",
+    titleShort: "Penawaran harga baru",
+    description:
+      "Apa yang Anda tawarkan dan berapa harganya. Tetap draf sampai dikirim.",
     form: {
       title: "Buat penawaran harga",
       description: "Isi rincian penawaran harga",
@@ -84,6 +85,9 @@ export const translations: typeof enTranslations = {
       description: "Draf penawaran harga berhasil dibuat",
     },
     widget: {
+      send: "Kirim ke pelanggan",
+      more: "Catatan dan ketentuan",
+      linePlaceholder: "Apa yang ditawarkan?",
       otherRate: "Tarif lain",
       item: "Deskripsi",
       quantity: "Jumlah",
@@ -95,8 +99,8 @@ export const translations: typeof enTranslations = {
       summary: "Ringkasan",
 
       back: "Kembali",
-      submit: "Buat penawaran harga",
-      viewButton: "Lihat penawaran harga",
+      submit: "Simpan penawaran",
+      viewButton: "Lihat penawaran",
     },
   },
   companyId: {

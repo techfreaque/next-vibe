@@ -78,6 +78,17 @@ export const translations: typeof enTranslations = {
       description: "Facture créée à l'état de brouillon",
     },
     widget: {
+      linePlaceholder: "Que facturez-vous ?",
+      sendNow: "Envoyer au client",
+      customerMissing: "Choisissez qui reçoit cette facture.",
+      closeDefaults: "Terminé",
+      changeDefaults: "Modifier",
+      suppliedOn: "livré le {{date}}",
+      suppliedToday: "livré aujourd'hui",
+      ownDate: "Date libre",
+      termsCustomerNamed: "Convenu avec le client : {{name}}",
+      termsCustomer: "Convenu avec le client : {{days}} jours",
+      termsStandard: "{{days}} jours",
       draftSaved: "Brouillon de facture enregistré",
       draftSavedNumber: "Brouillon de facture nº {{number}} enregistré",
       details: "Détails de la facture",
@@ -139,7 +150,8 @@ export const translations: typeof enTranslations = {
   },
   dueDate: {
     label: "Échéance",
-    description: "Laissez vide pour appliquer les conditions du client, ou 30 jours s'il n'en a pas.",
+    description:
+      "Laissez vide pour appliquer les conditions du client, ou 30 jours s'il n'en a pas.",
     placeholder: "Choisir l'échéance",
   },
   currency: {

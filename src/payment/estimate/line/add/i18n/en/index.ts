@@ -1,13 +1,13 @@
 export const translations = {
-  category: "Estimates",
-  tags: { payment: "payment", estimate: "estimate", lines: "lines" },
+  category: "Quotes",
+  tags: { payment: "payment", estimate: "quote", lines: "lines" },
   post: {
-    title: "Add estimate line",
+    title: "Add quote line",
     titleShort: "Add line",
-    description: "Add a line item to an estimate",
+    description: "Add a line item to a quote",
     form: {
-      title: "Add estimate line",
-      description: "Add a product or service to this estimate",
+      title: "Add quote line",
+      description: "Add a product or service to this quote",
     },
     response: {
       success: "Success",
@@ -17,7 +17,7 @@ export const translations = {
         title: "Line item",
         subtitle: "Added line details",
         id: "Line ID",
-        estimateId: "Estimate ID",
+        estimateId: "Quote ID",
         lineDescription: "Description",
         productId: "Product ID",
         quantity: "Quantity",
@@ -49,10 +49,10 @@ export const translations = {
         description: "Network error occurred",
       },
       forbidden: { title: "Forbidden", description: "Access denied" },
-      notFound: { title: "Not found", description: "Estimate not found" },
+      notFound: { title: "Not found", description: "Quote not found" },
       conflict: {
         title: "Conflict",
-        description: "Estimate must be in DRAFT status to add lines",
+        description: "Quote must be in DRAFT status to add lines",
       },
       unsavedChanges: {
         title: "Unsaved changes",
@@ -61,13 +61,13 @@ export const translations = {
     },
     success: {
       title: "Line added",
-      description: "Line item added to the estimate",
+      description: "Line item added to the quote",
     },
   },
   estimateId: {
-    label: "Estimate ID",
-    description: "The estimate to add a line to",
-    placeholder: "Estimate UUID",
+    label: "Quote ID",
+    description: "The quote to add a line to",
+    placeholder: "Quote UUID",
   },
   description: {
     label: "Description",
@@ -106,7 +106,7 @@ export const translations = {
     taxLabel: "tax",
     linePreview: "Line total",
     addAnotherLine: "Add another line",
-    viewEstimate: "Back to estimate",
+    viewEstimate: "Back to quote",
     submit: "Add line",
   },
 };

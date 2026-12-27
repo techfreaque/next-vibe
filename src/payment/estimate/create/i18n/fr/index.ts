@@ -8,9 +8,10 @@ export const translations: typeof enTranslations = {
     ar: "comptabilité-clients",
   },
   post: {
-    title: "Créer un devis",
-    titleShort: "Créer un devis",
-    description: "Créer un nouveau devis commercial au statut brouillon",
+    title: "Nouveau devis",
+    titleShort: "Nouveau devis",
+    description:
+      "Ce que vous proposez et à quel prix. Il reste en brouillon jusqu'à l'envoi.",
     form: {
       title: "Nouveau devis",
       description: "Renseignez les informations du devis",
@@ -84,6 +85,9 @@ export const translations: typeof enTranslations = {
       description: "Devis créé au statut brouillon",
     },
     widget: {
+      send: "Envoyer au client",
+      more: "Notes et conditions",
+      linePlaceholder: "Que proposez-vous ?",
       otherRate: "Autre taux",
       item: "Désignation",
       quantity: "Quantité",
@@ -95,7 +99,7 @@ export const translations: typeof enTranslations = {
       summary: "Récapitulatif",
 
       back: "Retour",
-      submit: "Créer le devis",
+      submit: "Enregistrer le devis",
       viewButton: "Voir le devis",
     },
   },

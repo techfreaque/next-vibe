@@ -80,6 +80,11 @@ export const translations = {
     placeholder: "Enter company ID",
   },
   widget: {
+    allBills: "Supplier bills",
+    validUntilLabel: "Valid until",
+    quoteSend: "Send",
+    quoteMakeInvoice: "Make invoice",
+    noCustomer: "No customer",
     creditNote: "Credit note",
     documentCountOne: "1 document",
     estimateDraftOne: "1 draft",

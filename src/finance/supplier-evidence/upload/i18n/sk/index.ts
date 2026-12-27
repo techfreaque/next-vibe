@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Nahrať faktúru dodávateľa",
-  titleShort: "Nahrať faktúru v PDF",
+  titleShort: "Nahrať faktúru",
   description:
-    "Nahrajte PDF faktúru dodávateľa. Prečíta sa, uloží ako koncept a spáruje s bankovou platbou, ktorou bola uhradená.",
+    "Vyberte PDF alebo fotografiu faktúry. Pred uložením konceptu skontrolujte údaje.",
   tags: {
     finance: "financie",
     suppliers: "dodávatelia",
@@ -23,8 +23,9 @@ export const translations: typeof enTranslations = {
       description: "Dodávateľ, ktorý faktúru vystavil.",
     },
     file: {
-      label: "Faktúra v PDF",
-      description: "Faktúra dodávateľa v PDF, najviac 2 MB.",
+      label: "Súbor faktúry",
+      description:
+        "PDF, JPG alebo PNG. Pri PDF s textom sa niektoré polia môžu vyplniť automaticky. Údaje z fotografie zadajte ručne.",
     },
     filename: {
       label: "Názov súboru",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
       missingFields: "Nie všetko sa dalo prečítať. Doplňte zvyšok.",
       conflictingDocuments:
         "PDF obsahuje protichodné sumy alebo viac dokladov.",
-      unreadable: "Súbor nie je čitateľné PDF.",
+      unreadable: "Zadajte alebo skontrolujte údaje podľa originálu.",
       incomplete: "PDF má viac ako päť strán. Skontrolujte sumy.",
     },
     missing: {
@@ -106,6 +107,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    dropHint:
+      "Presuňte sem PDF, JPG alebo PNG. Dátumy a sumy sa načítajú z PDF s textom, z fotky ich zadáte ručne.",
+    otherFile: "Vybrať iný súbor",
+    choose: "Vybrať faktúru",
     submitPreview: "Prečítať faktúru",
     submitSave: "Uložiť koncept",
     noMatches:
@@ -158,7 +163,7 @@ export const translations: typeof enTranslations = {
       description:
         "Faktúra s týmto číslom už existuje s inými sumami, alebo na ňu čaká banková platba. Vyberte túto platbu.",
     },
-    notPdf: "Nahrajte faktúru ako PDF.",
+    notPdf: "Vyberte súbor faktúry vo formáte PDF, JPG alebo PNG.",
     tooLarge: "PDF má viac ako 2 MB.",
     vendorNotFound: "Tento dodávateľ neexistuje alebo patrí inej firme.",
     accountUnusable:

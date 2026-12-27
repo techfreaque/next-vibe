@@ -69,6 +69,9 @@ export const translations: typeof enTranslations = {
       description: "A conta do fornecedor está registrada",
     },
     widget: {
+      more: "Pedido de compra, NIF e observações",
+      linePlaceholder: "O que você comprou?",
+      supplierMissing: "Escolha quem enviou esta conta.",
       supplier: "Fornecedor",
       dates: "Datas e moeda",
       items: "Itens da fatura",

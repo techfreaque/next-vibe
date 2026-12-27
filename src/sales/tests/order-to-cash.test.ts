@@ -128,6 +128,7 @@ describe("order to cash", () => {
       endpoint: sendDefinition.POST,
       urlPathParams: { invoiceId },
       user: admin,
+      data: {},
     });
     expect(sent.success ? true : sent.message).toBe(true);
   };
@@ -148,7 +149,7 @@ describe("order to cash", () => {
     });
 
   it(
-    "accepting the quote opens a confirmed order and blocks a direct invoice",
+    "accepting the quote opens a confirmed order and bills only what is due",
     async () => {
       const accepted = await sendTestRequest({
         toolExecutionContext: undefined,
@@ -190,9 +191,42 @@ describe("order to cash", () => {
         urlPathParams: { estimateId },
         user: admin,
       });
-      expect(!converted.success && converted.errorType).toBe(
+      // The quote bills through its order: before any delivery that is the
+      // service alone, never the undelivered goods.
+      expect(converted.success ? true : converted.message).toBe(true);
+      if (!converted.success) {
+        return;
+      }
+      const [due] = await db
+        .select({ id: paymentInvoices.id, amount: paymentInvoices.amount })
+        .from(paymentInvoices)
+        .innerJoin(
+          paymentInvoiceLines,
+          eq(paymentInvoiceLines.invoiceId, paymentInvoices.id),
+        )
+        .where(eq(paymentInvoices.companyId, fixture.companyId));
+      expect(Number(due?.amount)).toBe(107);
+
+      // Nothing is left to bill, so a second click makes no second invoice.
+      const again = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: convertDefinition.POST,
+        urlPathParams: { estimateId },
+        user: admin,
+      });
+      expect(!again.success && again.errorType).toBe(
         ErrorResponseTypes.CONFLICT,
       );
+
+      const { InvoiceVoidRepository } = await import(
+        "@/payment/invoice/[invoiceId]/void/repository"
+      );
+      const voided = await InvoiceVoidRepository.voidInvoice(
+        admin.id,
+        { invoiceId: due?.id ?? "" },
+        fixtureLogger,
+      );
+      expect(voided.success ? true : voided.message).toBe(true);
     },
     TIMEOUT,
   );
@@ -418,8 +452,8 @@ describe("order to cash", () => {
         [10, 10],
         [1, 1],
       ]);
-      // Down payment, the voided first draft and the final invoice.
-      expect(order.data.invoices).toHaveLength(3);
+      // Two voided drafts, the down payment and the final invoice.
+      expect(order.data.invoices).toHaveLength(4);
 
       await sendInvoice(invoiceId);
     },

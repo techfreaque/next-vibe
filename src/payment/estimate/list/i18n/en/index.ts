@@ -1,22 +1,22 @@
 export const translations = {
-  category: "Estimates",
+  category: "Quotes",
   tags: {
     payment: "payment",
-    estimate: "estimate",
+    estimate: "quote",
     list: "list",
   },
   get: {
     title: "Quotes",
     titleShort: "Quotes",
     description:
-      "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
+      "Search quotes by reference, customer, email, title or quote ID, and filter by company or status.",
     form: {
-      title: "Estimate filters",
-      description: "Filter and paginate estimates",
+      title: "Quote filters",
+      description: "Filter and paginate quotes",
     },
     response: {
       totalCount: "Total count",
-      id: "Estimate ID",
+      id: "Quote ID",
       estimateNumber: "Quote number",
       status: "Status",
       customerId: "Customer ID",
@@ -56,7 +56,7 @@ export const translations = {
     },
     success: {
       title: "Success",
-      description: "Estimates retrieved",
+      description: "Quotes retrieved",
     },
   },
   enums: {
@@ -77,7 +77,7 @@ export const translations = {
   search: {
     label: "Search documents",
     description:
-      "Search estimates by reference, customer, email, title or estimate ID, and filter by company or status.",
+      "Search quotes by reference, customer, email, title or quote ID, and filter by company or status.",
     placeholder: "Quote number, customer or title",
   },
   status: {
@@ -109,14 +109,14 @@ export const translations = {
     pageCount: "Total pages",
     back: "Back",
     title: "Quotes",
-    newEstimate: "New estimate",
-    loading: "Loading estimates...",
-    noEstimates: "No estimates yet.",
-    noEstimatesHint: "Create your first estimate to get started.",
+    newEstimate: "New quote",
+    loading: "Loading quotes...",
+    noEstimates: "No quotes yet.",
+    noEstimatesHint: "Create your first quote to get started.",
     empty: {
       title: "No quotes yet.",
       hint: "Create your first quote to get started.",
-      cta: "New estimate",
+      cta: "New quote",
     },
     valid: "Valid",
     lines: "lines",

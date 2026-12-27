@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Z tej oferty powstało zamówienie {{orderNumber}}. Wystaw fakturę z zamówienia, aby nic nie zostało zafakturowane dwa razy.",
+        "W zamówieniu {{orderNumber}} nie ma teraz nic do zafakturowania: towar fakturuje się po dostawie. Otwórz zamówienie, aby zobaczyć, co zostało.",
       reconcile:
         "Suma pozycji różni się od kwoty oferty. Powiel ofertę i sprawdź nowy szkic.",
       unauthorized: {

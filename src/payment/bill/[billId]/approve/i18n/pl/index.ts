@@ -88,8 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Sprawdź status faktury",
-    titleShort: "Sprawdź status faktury",
+    title: "Zatwierdź fakturę",
+    titleShort: "Zatwierdź fakturę",
     description:
       "Zmienia status wersji roboczej lub otrzymanej faktury od dostawcy.",
     billId: { label: "ID faktury", description: "Faktura do zatwierdzenia" },
@@ -145,11 +145,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID zapisu księgowego",
     },
     widget: {
+      receiveDescription:
+        "Odnotowuje, że faktura dotarła. Księgowanie następuje dopiero po zatwierdzeniu.",
       back: "Wróć",
-      submit: "Potwierdź zmianę statusu",
+      submit: "Zatwierdź fakturę",
       confirmTitle: "Zatwierdzić tę fakturę?",
       confirmDescription:
-        "Szkic otrzyma status Otrzymana. Zatwierdzenie otrzymanej faktury tworzy zapis księgowy.",
+        "Faktura zostanie zaksięgowana jako koszt i będzie gotowa do zapłaty. Żadne pieniądze nie zostaną wysłane.",
       confirmButton: "Tak, zatwierdź",
       cancelButton: "Anuluj",
       approved: "Status faktury zmieniony",

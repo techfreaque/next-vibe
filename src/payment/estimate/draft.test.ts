@@ -145,6 +145,7 @@ test("rejects foreign products, rolls back a failed line insert and serializes s
   const sent = await EstimateSendRepository.sendEstimate(
     user,
     { estimateId },
+    undefined,
     logger,
   );
   expect(sent.success).toBe(true);
@@ -182,7 +183,12 @@ test("converts a quoted recipient without a user account and rejects a mismatche
   expect(result.success).toBe(true);
   if (!result.success) return;
   const estimateId = result.data.estimate.id;
-  await EstimateSendRepository.sendEstimate(user, { estimateId }, logger);
+  await EstimateSendRepository.sendEstimate(
+    user,
+    { estimateId },
+    undefined,
+    logger,
+  );
   // An accepted legacy quote predates per-line settlement. Its four-place
   // lines and original cent conversion must survive a retry.
   await pg.query(

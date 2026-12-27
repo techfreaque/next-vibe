@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Aus diesem Angebot ist Auftrag {{orderNumber}} entstanden. Rechnen Sie über den Auftrag ab, damit nichts doppelt berechnet wird.",
+        "Zu Auftrag {{orderNumber}} lässt sich gerade nichts abrechnen: Waren werden erst nach der Lieferung berechnet. Im Auftrag sehen Sie, was noch offen ist.",
       reconcile:
         "Die Positionen stimmen nicht mit der Angebotssumme überein. Duplizieren Sie das Angebot und prüfen Sie den neuen Entwurf.",
       unauthorized: {

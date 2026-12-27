@@ -87,8 +87,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Tinjau status tagihan",
-    titleShort: "Tinjau status tagihan",
+    title: "Setujui tagihan",
+    titleShort: "Setujui tagihan",
     description:
       "Memperbarui status tagihan pemasok yang masih draf atau sudah diterima.",
     billId: { label: "ID tagihan", description: "Tagihan yang akan disetujui" },
@@ -147,11 +147,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID entri jurnal",
     },
     widget: {
+      receiveDescription:
+        "Mencatat bahwa tagihan sudah tiba. Belum ada yang dibukukan sebelum Anda menyetujuinya.",
       back: "Kembali",
-      submit: "Konfirmasi perubahan status",
+      submit: "Setujui tagihan",
       confirmTitle: "Setujui tagihan ini?",
       confirmDescription:
-        "Draf akan berpindah ke Diterima. Menyetujui tagihan yang sudah diterima akan memposting entri jurnal.",
+        "Tagihan dicatat sebagai biaya, lalu siap dibayar. Tidak ada uang yang dikirim.",
       confirmButton: "Ya, setujui",
       cancelButton: "Batal",
       approved: "Status tagihan diperbarui",

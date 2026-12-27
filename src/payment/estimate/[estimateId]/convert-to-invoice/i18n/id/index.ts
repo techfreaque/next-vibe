@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Penawaran ini sudah menjadi pesanan {{orderNumber}}. Buat faktur dari pesanan agar tidak ada tagihan ganda.",
+        "Belum ada yang bisa ditagih dari pesanan {{orderNumber}}: barang ditagih setelah dikirim. Buka pesanan untuk melihat sisanya.",
       reconcile:
         "Jumlah item tersimpan tidak cocok dengan total penawaran. Duplikat penawaran untuk memeriksa dan memperbaiki drafnya.",
       unauthorized: {

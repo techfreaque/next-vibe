@@ -14,6 +14,7 @@ import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
 import {
+  requestField,
   requestUrlPathParamsField,
   responseField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
@@ -55,7 +56,7 @@ const { POST } = createEndpoint({
 
   fields: customWidgetObject({
     render: EstimateSendWidgetLazy,
-    usage: { request: "urlPathParams", response: true },
+    usage: { request: "data&urlPathParams", response: true },
     children: {
       estimateId: requestUrlPathParamsField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -69,6 +70,14 @@ const { POST } = createEndpoint({
         listEndpoint: async (): Promise<CreateApiEndpointAny> =>
           (await import("../../list/definition")).default.GET,
         labelField: "estimateNumber",
+      }),
+
+      // Only a given address gets an email; without one it is just marked.
+      emailTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.EMAIL,
+        label: "share.emailTo" as const,
+        schema: z.email().optional(),
       }),
 
       success: responseField(scopedTranslation, {
@@ -140,6 +149,7 @@ const { POST } = createEndpoint({
     urlPathParams: {
       default: { estimateId: "456e7890-e89b-12d3-a456-426614174000" },
     },
+    requests: { default: { emailTo: "buyer@example.com" } },
     responses: {
       default: {
         success: true,

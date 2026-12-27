@@ -1,16 +1,16 @@
 export const translations = {
-  category: "Estimates",
-  tags: { payment: "payment", estimate: "estimate", lines: "lines" },
+  category: "Quotes",
+  tags: { payment: "payment", estimate: "quote", lines: "lines" },
   post: {
-    title: "Remove estimate line",
+    title: "Remove quote line",
     titleShort: "Remove line",
-    description: "Remove a line item from a draft estimate",
+    description: "Remove a line item from a draft quote",
     form: {
-      title: "Remove estimate line",
-      description: "Remove this line item from the estimate",
+      title: "Remove quote line",
+      description: "Remove this line item from the quote",
     },
     response: {
-      estimateId: "Estimate",
+      estimateId: "Quote",
       success: "Success",
       message: "Status message",
     },
@@ -36,7 +36,7 @@ export const translations = {
       notFound: { title: "Not found", description: "Line item not found" },
       conflict: {
         title: "Conflict",
-        description: "Estimate must be in DRAFT status to remove lines",
+        description: "Quote must be in DRAFT status to remove lines",
       },
       unsavedChanges: {
         title: "Unsaved changes",
@@ -45,7 +45,7 @@ export const translations = {
     },
     success: {
       title: "Line removed",
-      description: "Line item removed from the estimate",
+      description: "Line item removed from the quote",
     },
   },
   lineId: { label: "Line ID", description: "The line item to remove" },
@@ -53,10 +53,10 @@ export const translations = {
     lineTotal: "Line total",
     back: "Back",
     submit: "Remove line",
-    removed: "Line item removed from estimate.",
+    removed: "Line item removed from quote.",
     confirmTitle: "Remove this line item?",
     confirmDescription:
-      "This will permanently remove the line item from the estimate. Totals will be recalculated.",
+      "This will permanently remove the line item from the quote. Totals will be recalculated.",
     confirmButton: "Remove",
     cancelButton: "Cancel",
   },

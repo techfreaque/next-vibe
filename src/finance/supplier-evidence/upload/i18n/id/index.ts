@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Unggah tagihan pemasok",
-  titleShort: "Unggah PDF tagihan",
+  titleShort: "Unggah tagihan",
   description:
-    "Unggah tagihan PDF dari pemasok. Tagihan dibaca, disimpan sebagai draf, dan dicocokkan dengan pembayaran bank yang melunasinya.",
+    "Pilih PDF atau foto tagihan. Periksa rinciannya sebelum menyimpan draf.",
   tags: {
     finance: "keuangan",
     suppliers: "pemasok",
@@ -23,8 +23,9 @@ export const translations: typeof enTranslations = {
       description: "Pemasok yang mengirim tagihan.",
     },
     file: {
-      label: "PDF tagihan",
-      description: "Tagihan pemasok dalam PDF, maksimal 2 MB.",
+      label: "File tagihan",
+      description:
+        "PDF, JPG, atau PNG. PDF yang berisi teks dapat mengisi beberapa kolom. Masukkan rincian dari foto secara manual.",
     },
     filename: {
       label: "Nama file",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
       missingFields: "Tidak semua bisa dibaca. Lengkapi sisanya.",
       conflictingDocuments:
         "PDF berisi jumlah yang bertentangan atau lebih dari satu dokumen.",
-      unreadable: "File bukan PDF yang bisa dibaca.",
+      unreadable: "Isi atau periksa rinciannya sambil melihat dokumen asli.",
       incomplete: "PDF lebih dari lima halaman. Periksa jumlahnya.",
     },
     missing: {
@@ -106,6 +107,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    dropHint:
+      "Letakkan PDF, JPG, atau PNG di sini. Tanggal dan jumlah dibaca dari PDF yang berisi teks. Untuk foto, isi sendiri.",
+    otherFile: "Pilih file lain",
+    choose: "Pilih tagihan",
     submitPreview: "Baca tagihan",
     submitSave: "Simpan draf tagihan",
     noMatches:
@@ -158,7 +163,7 @@ export const translations: typeof enTranslations = {
       description:
         "Tagihan bernomor ini sudah ada dengan jumlah lain, atau ada pembayaran bank yang menunggunya. Pilih pembayaran itu.",
     },
-    notPdf: "Unggah tagihan dalam format PDF.",
+    notPdf: "Pilih tagihan dalam format PDF, JPG, atau PNG.",
     tooLarge: "PDF lebih dari 2 MB.",
     vendorNotFound: "Pemasok ini tidak ada atau milik perusahaan lain.",
     accountUnusable:

@@ -491,6 +491,7 @@ export class BillGetRepository {
         bankSupplierDocument,
         bankBookedDate: bankStatement?.bookedDate,
         possibleBankDuplicate,
+        purchaseOrderId: bill.purchaseOrderId,
         bankVendorId: canManage ? bankOrigin?.vendorId : undefined,
         bankExpenseAccountId: canManage
           ? bankOrigin?.expenseAccountId

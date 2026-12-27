@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Enviar fatura de fornecedor",
-  titleShort: "Enviar conta em PDF",
+  titleShort: "Carregar fatura",
   description:
-    "Envie a fatura em PDF de um fornecedor. Ela é lida, salva como rascunho e ligada ao pagamento bancário que a quitou.",
+    "Escolha um PDF ou uma foto da fatura. Confira os dados antes de salvar o rascunho.",
   tags: {
     finance: "finanças",
     suppliers: "fornecedores",
@@ -23,8 +23,9 @@ export const translations: typeof enTranslations = {
       description: "O fornecedor que emitiu a fatura.",
     },
     file: {
-      label: "Fatura em PDF",
-      description: "A fatura do fornecedor em PDF, até 2 MB.",
+      label: "Arquivo da fatura",
+      description:
+        "PDF, JPG ou PNG. PDFs com texto podem preencher alguns campos. Se usar uma foto, digite os dados manualmente.",
     },
     filename: {
       label: "Nome do arquivo",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
       missingFields: "Nem tudo pôde ser lido. Preencha o resto.",
       conflictingDocuments:
         "O PDF tem valores contraditórios ou mais de um documento.",
-      unreadable: "O arquivo não é um PDF legível.",
+      unreadable: "Preencha ou confira os dados consultando o original.",
       incomplete: "O PDF tem mais de cinco páginas. Confira os valores.",
     },
     missing: {
@@ -106,7 +107,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    submitPreview: "Ler fatura",
+    dropHint:
+      "Solte um PDF, JPG ou PNG aqui. Datas e valores são lidos de PDFs com texto. De uma foto, você digita.",
+    otherFile: "Escolher outro arquivo",
+    choose: "Escolher a conta",
+    submitPreview: "Ler a conta",
     submitSave: "Salvar rascunho",
     noMatches:
       "Ainda nenhum pagamento bancário em aberto deste fornecedor bate com valor e data.",
@@ -159,7 +164,7 @@ export const translations: typeof enTranslations = {
       description:
         "Já existe uma fatura com este número e outros valores, ou um pagamento bancário aguarda por ela. Escolha esse pagamento.",
     },
-    notPdf: "Envie a fatura em PDF.",
+    notPdf: "Escolha um PDF, JPG ou PNG da fatura.",
     tooLarge: "O PDF passa de 2 MB.",
     vendorNotFound: "Este fornecedor não existe ou pertence a outra empresa.",
     accountUnusable:

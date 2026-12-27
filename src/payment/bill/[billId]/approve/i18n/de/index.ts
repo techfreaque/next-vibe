@@ -89,8 +89,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Rechnungsstatus prüfen",
-    titleShort: "Rechnungsstatus prüfen",
+    title: "Rechnung freigeben",
+    titleShort: "Rechnung freigeben",
     description:
       "Ändert den Status einer Eingangsrechnung im Entwurf oder mit Status Erhalten.",
     billId: {
@@ -149,11 +149,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Buchungssatz-ID",
     },
     widget: {
+      receiveDescription:
+        "Hält fest, dass die Rechnung da ist. Gebucht wird erst mit der Freigabe.",
       back: "Zurück",
-      submit: "Statusänderung bestätigen",
-      confirmTitle: "Rechnung genehmigen?",
+      submit: "Rechnung freigeben",
+      confirmTitle: "Rechnung freigeben?",
       confirmDescription:
-        "Ein Entwurf wechselt auf Eingegangen. Bei der Freigabe einer eingegangenen Rechnung wird die Buchung erstellt.",
+        "Die Rechnung wird als Kosten gebucht und kann danach bezahlt werden. Es wird kein Geld überwiesen.",
       confirmButton: "Ja, genehmigen",
       cancelButton: "Abbrechen",
       approved: "Rechnungsstatus aktualisiert",

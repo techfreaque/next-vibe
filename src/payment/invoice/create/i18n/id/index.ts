@@ -78,6 +78,17 @@ export const translations: typeof enTranslations = {
       description: "Faktur dibuat sebagai draf",
     },
     widget: {
+      linePlaceholder: "Apa yang ditagihkan?",
+      sendNow: "Kirim ke pelanggan",
+      customerMissing: "Pilih siapa yang menerima faktur ini.",
+      closeDefaults: "Selesai",
+      changeDefaults: "Ubah",
+      suppliedOn: "diserahkan {{date}}",
+      suppliedToday: "diserahkan hari ini",
+      ownDate: "Tanggal sendiri",
+      termsCustomerNamed: "Sesuai kesepakatan pelanggan: {{name}}",
+      termsCustomer: "Sesuai kesepakatan pelanggan: {{days}} hari",
+      termsStandard: "{{days}} hari",
       draftSaved: "Draf faktur tersimpan",
       draftSavedNumber: "Draf faktur #{{number}} tersimpan",
       details: "Rincian faktur",
@@ -138,7 +149,8 @@ export const translations: typeof enTranslations = {
   },
   dueDate: {
     label: "Jatuh tempo",
-    description: "Kosongkan untuk memakai syarat pembayaran pelanggan, atau 30 hari jika belum ada.",
+    description:
+      "Kosongkan untuk memakai syarat pembayaran pelanggan, atau 30 hari jika belum ada.",
     placeholder: "Pilih tanggal jatuh tempo",
   },
   currency: {

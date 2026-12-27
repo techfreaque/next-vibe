@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Orçamentos",
   tags: { payment: "pagamento", estimate: "Orçamento" },
   post: {
-    title: "Marcar orçamento como enviado",
-    titleShort: "Marcar orçamento como enviado",
-    description: "Registre o envio do orçamento ao cliente",
+    title: "Enviar orçamento",
+    titleShort: "Enviar orçamento",
+    description:
+      "Envie o orçamento ao cliente por e-mail ou registre que você já o enviou.",
     form: {
-      title: "Marcar orçamento como enviado",
-      description: "Registre o envio do orçamento ao cliente",
+      title: "Enviar orçamento",
+      description:
+        "Envie o orçamento ao cliente por e-mail ou registre que você já o enviou.",
     },
     response: { success: "Sucesso", message: "Mensagem de status" },
     errors: {
@@ -48,8 +50,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Sucesso",
-      description: "O envio do orçamento ao cliente foi registrado",
+      title: "Orçamento enviado",
+      description: "Orçamento enviado",
     },
   },
   estimateId: {
@@ -57,18 +59,23 @@ export const translations: typeof enTranslations = {
     description: "Orçamento que você quer marcar como enviado",
   },
   widget: {
+    markOnly: "Marcar como enviado, sem e-mail",
     back: "Voltar",
-    submit: "Marcar como enviado",
-    sent: "Orçamento marcado como enviado ao cliente.",
-    sendNote: "Confirme que você enviou este orçamento ao cliente.",
+    submit: "Enviar por e-mail",
+    sent: "Orçamento enviado",
+    sendNote:
+      "O cliente recebe um link para ler o orçamento e aceitá-lo ou recusá-lo online. Depois disso ele não pode mais ser alterado.",
   },
   share: {
+    emailFailed:
+      "O orçamento está marcado como enviado, mas o e-mail não saiu. Copie o link e envie você mesmo.",
+    emailTo: "Enviar para",
     viewUrl: "Link do cliente",
     emailedTo: "Enviado para",
     emailed:
       "Orçamento enviado para {{email}} com um link para aceitar ou recusar online.",
     noEmail:
-      "Nenhum e-mail do cliente cadastrado. Copie o link e envie você mesmo ao cliente.",
+      "Nenhum e-mail foi enviado. Copie o link se o cliente for responder online.",
     copyLink: "Copiar link do cliente",
     linkCopied: "Link copiado",
   },

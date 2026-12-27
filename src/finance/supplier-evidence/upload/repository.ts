@@ -143,14 +143,15 @@ export class SupplierInvoiceUploadRepository {
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
-      if (original.extension !== "pdf") {
+      if (original.extension === "xml") {
         return fail({
           message: t("errors.notPdf"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
 
-      const pdf = await readPdfText(original.bytes);
+      const pdf =
+        original.extension === "pdf" ? await readPdfText(original.bytes) : null;
       const extraction = pdf ? extractSupplierDocument([pdf.text]) : null;
       const read = extraction?.document ?? extraction?.receipt ?? null;
       const issue: typeof UploadIssueValue | null = !pdf

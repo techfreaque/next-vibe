@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
     ar: "pohľadávky",
   },
   post: {
-    title: "Vytvoriť cenovú ponuku",
-    titleShort: "Vytvoriť cenovú ponuku",
-    description: "Vytvoriť nový koncept cenovej ponuky",
+    title: "Nová cenová ponuka",
+    titleShort: "Nová cenová ponuka",
+    description: "Čo ponúkate a za koľko. Do odoslania zostáva konceptom.",
     form: {
       title: "Nová cenová ponuka",
       description: "Vyplňte údaje cenovej ponuky",
@@ -85,6 +85,9 @@ export const translations: typeof enTranslations = {
       description: "Cenová ponuka bola vytvorená ako koncept",
     },
     widget: {
+      send: "Poslať zákazníkovi",
+      more: "Poznámky a podmienky",
+      linePlaceholder: "Čo ponúkate?",
       otherRate: "Iná sadzba",
       item: "Opis",
       quantity: "Množstvo",
@@ -96,8 +99,8 @@ export const translations: typeof enTranslations = {
       summary: "Súhrn",
 
       back: "Späť",
-      submit: "Vytvoriť cenovú ponuku",
-      viewButton: "Zobraziť cenovú ponuku",
+      submit: "Uložiť ponuku",
+      viewButton: "Zobraziť ponuku",
     },
   },
   companyId: {

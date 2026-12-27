@@ -91,6 +91,11 @@ export const translations: typeof enTranslations = {
       paidAt: "Dátum úhrady",
     },
     widget: {
+      pickAccount: "Vyberte účet",
+      special: "Iná suma alebo iná mena?",
+      reviewPayment: "Zaplatiť faktúru",
+      bookingSummary:
+        "K dokladu {{bill}} sa zaúčtuje platba vo výške {{amount}}.",
       fxSection: "Iná mena",
       fxHint: "Len ak ste platili v inej mene ako faktúra.",
       convertedAmount: "Uhrádza {{amount}} faktúry",

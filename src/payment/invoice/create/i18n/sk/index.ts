@@ -78,6 +78,17 @@ export const translations: typeof enTranslations = {
       description: "Faktúra bola uložená ako koncept.",
     },
     widget: {
+      linePlaceholder: "Čo fakturujete?",
+      sendNow: "Poslať zákazníkovi",
+      customerMissing: "Vyberte, kto dostane túto faktúru.",
+      closeDefaults: "Hotovo",
+      changeDefaults: "Zmeniť",
+      suppliedOn: "dodané {{date}}",
+      suppliedToday: "dodané dnes",
+      ownDate: "Vlastný dátum",
+      termsCustomerNamed: "Dohodnuté so zákazníkom: {{name}}",
+      termsCustomer: "Dohodnuté so zákazníkom: {{days}} dní",
+      termsStandard: "{{days}} dní",
       draftSaved: "Koncept faktúry bol uložený",
       draftSavedNumber: "Koncept faktúry č. {{number}} bol uložený",
       details: "Údaje faktúry",
@@ -138,7 +149,8 @@ export const translations: typeof enTranslations = {
   },
   dueDate: {
     label: "Dátum splatnosti",
-    description: "Nechajte prázdne a platia platobné podmienky zákazníka, inak 30 dní.",
+    description:
+      "Nechajte prázdne a platia platobné podmienky zákazníka, inak 30 dní.",
     placeholder: "Vyberte dátum splatnosti",
   },
   currency: {

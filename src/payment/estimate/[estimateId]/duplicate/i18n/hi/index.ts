@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "एस्टिमेट",
-  tags: { payment: "payment", estimate: "estimate" },
+  tags: { payment: "payment", estimate: "quote" },
   post: {
     title: "एस्टिमेट की कॉपी बनाएँ",
     titleShort: "एस्टिमेट की कॉपी बनाएँ",

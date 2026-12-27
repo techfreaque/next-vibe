@@ -400,6 +400,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickSupplier: "Scegli o aggiungi un fornitore",
+    pickChange: "Cambia",
+    pickNewNamed: "Aggiungi «{{name}}» come nuovo contatto",
+    pickSearch: "Nome, email o partita IVA",
+    pickCustomer: "Scegli o aggiungi un cliente",
     openBalance: "Saldo delle fatture aperte",
     noOpenBalance: "Nessun saldo aperto",
     orders: "Ordini",

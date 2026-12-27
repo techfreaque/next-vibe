@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Déposer une facture fournisseur",
-  titleShort: "Importer une facture PDF",
+  titleShort: "Importer une facture",
   description:
-    "Déposez la facture PDF d'un fournisseur. Elle est lue, enregistrée en brouillon et rapprochée du paiement bancaire qui l'a réglée.",
+    "Choisissez un PDF ou une photo de la facture. Vérifiez les données avant d’enregistrer le brouillon.",
   tags: {
     finance: "finance",
     suppliers: "fournisseurs",
@@ -23,8 +23,9 @@ export const translations: typeof enTranslations = {
       description: "Le fournisseur qui a émis la facture.",
     },
     file: {
-      label: "Facture PDF",
-      description: "La facture du fournisseur en PDF, 2 Mo au plus.",
+      label: "Fichier de facture",
+      description:
+        "PDF, JPG ou PNG. Un PDF contenant du texte peut remplir certains champs. Pour une photo, saisissez les données à la main.",
     },
     filename: {
       label: "Nom du fichier",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
       missingFields: "Tout n'a pas pu être lu. Complétez le reste.",
       conflictingDocuments:
         "Le PDF contient des montants contradictoires ou plusieurs pièces.",
-      unreadable: "Le fichier n'est pas un PDF lisible.",
+      unreadable: "Saisissez ou vérifiez les données en consultant l’original.",
       incomplete: "Le PDF dépasse cinq pages. Vérifiez les montants.",
     },
     missing: {
@@ -106,6 +107,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    dropHint:
+      "Déposez ici un PDF, JPG ou PNG. Dates et montants sont lus dans les PDF avec texte ; pour une photo, saisissez-les.",
+    otherFile: "Choisir un autre fichier",
+    choose: "Choisir la facture",
     submitPreview: "Lire la facture",
     submitSave: "Enregistrer le brouillon",
     noMatches:
@@ -159,7 +164,7 @@ export const translations: typeof enTranslations = {
       description:
         "Une facture porte déjà ce numéro avec d'autres montants, ou un paiement bancaire l'attend. Choisissez ce paiement.",
     },
-    notPdf: "Déposez la facture en PDF.",
+    notPdf: "Choisissez un fichier PDF, JPG ou PNG de la facture.",
     tooLarge: "Le PDF dépasse 2 Mo.",
     vendorNotFound:
       "Ce fournisseur n'existe pas ou appartient à une autre entreprise.",

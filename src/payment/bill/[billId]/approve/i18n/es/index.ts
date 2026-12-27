@@ -86,8 +86,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Revisar el estado de la factura",
-    titleShort: "Revisar el estado de la factura",
+    title: "Aprobar factura",
+    titleShort: "Aprobar factura",
     description:
       "Actualiza el estado de una factura de proveedor en borrador o recibida.",
     billId: {
@@ -146,11 +146,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "Journal Entry ID",
     },
     widget: {
+      receiveDescription:
+        "Deja constancia de que la factura llegó. No se contabiliza nada hasta aprobarla.",
       back: "Atrás",
-      submit: "Confirmación del cambio de estado",
-      confirmTitle: "¿Aprobar este proyecto de ley?",
+      submit: "Aprobar factura",
+      confirmTitle: "¿Aprobar esta factura?",
       confirmDescription:
-        "Un borrador pasa a Recibida. Al aprobar una factura recibida se genera un asiento contable.",
+        "La factura se contabiliza como gasto y queda lista para pagar. No se envía dinero.",
       confirmButton: "Sí, aprobar",
       cancelButton: "Cancelar",
       approved: "Actualización de la situación de los proyectos",

@@ -98,6 +98,7 @@ describe("quote to order via the customer link", () => {
       const sent = await EstimateSendRepository.sendEstimate(
         admin.id,
         { estimateId },
+        "workflow-buyer@example.com",
         logger,
         "en-US",
         (payload) => {
@@ -186,6 +187,7 @@ describe("quote to order via the customer link", () => {
       const sent = await EstimateSendRepository.sendEstimate(
         admin.id,
         { estimateId },
+        undefined,
         createEndpointLogger(false, "en-US"),
         "en-US",
         (payload) => {

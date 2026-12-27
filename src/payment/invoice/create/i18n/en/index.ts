@@ -75,6 +75,17 @@ export const translations = {
       description: "Invoice created in draft status",
     },
     widget: {
+      linePlaceholder: "What do you charge for?",
+      sendNow: "Send to customer",
+      customerMissing: "Choose who gets this invoice.",
+      closeDefaults: "Done",
+      changeDefaults: "Change",
+      suppliedOn: "supplied {{date}}",
+      suppliedToday: "supplied today",
+      ownDate: "Own date",
+      termsCustomerNamed: "As agreed with the customer: {{name}}",
+      termsCustomer: "As agreed with the customer: {{days}} days",
+      termsStandard: "{{days}} days",
       draftSaved: "Draft invoice saved",
       draftSavedNumber: "Draft invoice #{{number}} saved",
       details: "Invoice details",
@@ -134,7 +145,8 @@ export const translations = {
   },
   dueDate: {
     label: "Due date",
-    description: "Leave empty to use the customer's payment terms, or 30 days if there are none.",
+    description:
+      "Leave empty to use the customer's payment terms, or 30 days if there are none.",
     placeholder: "Select due date",
   },
   currency: {

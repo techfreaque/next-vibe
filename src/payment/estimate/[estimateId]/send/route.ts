@@ -14,10 +14,11 @@ export const { POST, tools } = endpointsHandler({
   endpoint: estimateDefinitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ urlPathParams, user, logger, locale }) =>
+    handler: ({ data, urlPathParams, user, logger, locale }) =>
       EstimateSendRepository.sendEstimate(
         user.id,
         urlPathParams,
+        data.emailTo,
         logger,
         locale,
       ),

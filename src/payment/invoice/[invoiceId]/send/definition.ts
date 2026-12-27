@@ -96,7 +96,7 @@ const { POST } = createEndpoint({
 
   fields: customWidgetObject({
     render: InvoiceSendWidgetLazy,
-    usage: { request: "urlPathParams", response: true },
+    usage: { request: "data&urlPathParams", response: true },
     children: {
       // URL PATH PARAMS
       invoiceId: requestUrlPathParamsField(scopedTranslation, {
@@ -111,7 +111,21 @@ const { POST } = createEndpoint({
         labelField: "invoiceSequenceNumber",
       }),
 
+      // Issuing and emailing the PDF is one step when an address is given.
+      emailTo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.EMAIL,
+        label: "widget.emailTo" as const,
+        schema: z.email().optional(),
+      }),
+
       // RESPONSE FIELDS
+      emailedTo: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.emailTo" as const,
+        schema: z.string().nullable().optional(),
+      }),
+
       success: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.success" as const,
@@ -140,6 +154,7 @@ const { POST } = createEndpoint({
         invoiceId: "456e7890-e89b-12d3-a456-426614174000",
       },
     },
+    requests: { default: { emailTo: "billing@example.com" } },
     responses: {
       default: {
         success: true,

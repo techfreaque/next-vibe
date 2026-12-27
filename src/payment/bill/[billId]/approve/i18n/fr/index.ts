@@ -92,8 +92,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Vérifier le statut de la facture",
-    titleShort: "Vérifier le statut de la facture",
+    title: "Valider la facture",
+    titleShort: "Valider la facture",
     description:
       "Met à jour le statut d’une facture fournisseur en brouillon ou reçue.",
     billId: {
@@ -155,11 +155,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID de l'écriture comptable",
     },
     widget: {
+      receiveDescription:
+        "Indique que la facture est arrivée. Rien n’est comptabilisé avant sa validation.",
       back: "Retour",
-      submit: "Confirmer le changement de statut",
-      confirmTitle: "Approuver cette facture ?",
+      submit: "Valider la facture",
+      confirmTitle: "Valider cette facture ?",
       confirmDescription:
-        "Un brouillon passe à l’état Reçue. Valider une facture reçue crée une écriture comptable.",
+        "La facture est comptabilisée en charge, puis elle est prête à payer. Aucun argent n’est envoyé.",
       confirmButton: "Oui, approuver",
       cancelButton: "Annuler",
       approved: "Statut de la facture mis à jour",

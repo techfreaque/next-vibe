@@ -26,6 +26,7 @@ import { z } from "zod";
 import { companyAllowedRoles } from "@/companies/allowed-roles";
 
 import { EstimateStatus, InvoiceStatusDB } from "../enum";
+import { invoiceDisplayStatusSchema } from "../invoice/list/display-status";
 import { scopedTranslation } from "./i18n";
 
 const PaymentDashboardWidget = lazyWidget(() =>
@@ -214,6 +215,12 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.recentInvoices" as const,
               schema: z.enum(InvoiceStatusDB),
+            }),
+            // The same status the invoice list shows, partly paid included.
+            displayStatus: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "get.response.recentInvoices" as const,
+              schema: invoiceDisplayStatusSchema.optional(),
             }),
             amount: responseField(scopedTranslation, {
               type: WidgetType.TEXT,

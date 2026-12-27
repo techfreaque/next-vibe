@@ -1,13 +1,15 @@
 export const translations = {
-  category: "Estimates",
-  tags: { payment: "payment", estimate: "estimate" },
+  category: "Quotes",
+  tags: { payment: "payment", estimate: "quote" },
   post: {
-    title: "Mark estimate as sent",
-    titleShort: "Mark as sent",
-    description: "Mark estimate as sent to customer",
+    title: "Send quote",
+    titleShort: "Send quote",
+    description:
+      "Email the quote to the customer, or note that you sent it yourself.",
     form: {
-      title: "Mark estimate as sent",
-      description: "Mark estimate as sent to customer",
+      title: "Send quote",
+      description:
+        "Email the quote to the customer, or note that you sent it yourself.",
     },
     response: { success: "Success", message: "Status message" },
     errors: {
@@ -29,7 +31,7 @@ export const translations = {
         description: "Network error occurred",
       },
       forbidden: { title: "Forbidden", description: "Access denied" },
-      notFound: { title: "Not found", description: "Estimate not found" },
+      notFound: { title: "Not found", description: "Quote not found" },
       conflict: {
         title: "Conflict",
         description: "Cannot perform action in current status",
@@ -40,24 +42,29 @@ export const translations = {
       },
     },
     success: {
-      title: "Success",
-      description: "Mark estimate as sent to customer",
+      title: "Quote sent",
+      description: "Quote sent",
     },
   },
-  estimateId: { label: "Estimate ID", description: "The estimate to act on" },
+  estimateId: { label: "Quote ID", description: "The quote to act on" },
   widget: {
+    markOnly: "Mark as sent, no email",
     back: "Back",
-    submit: "Mark as sent",
-    sent: "Estimate marked as sent to customer.",
-    sendNote: "Confirm that you have sent this estimate to the customer.",
+    submit: "Send by email",
+    sent: "Quote sent",
+    sendNote:
+      "The customer gets a link to read the quote and accept or decline it online. After that you can no longer change it.",
   },
   share: {
+    emailFailed:
+      "The quote is marked as sent, but the email did not go out. Copy the link and send it yourself.",
+    emailTo: "Send to",
     viewUrl: "Customer link",
     emailedTo: "Emailed to",
     emailed:
       "Quote emailed to {{email}} with a link to accept or decline online.",
     noEmail:
-      "No customer email on file. Copy the link and send it to the customer yourself.",
+      "No email went out. Copy the link if the customer should answer online.",
     copyLink: "Copy customer link",
     linkCopied: "Link copied",
   },

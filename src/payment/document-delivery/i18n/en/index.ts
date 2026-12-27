@@ -8,8 +8,8 @@ export const translations = {
     invoiceTitle: "Invoice PDF",
     invoiceDescription:
       "Download the branded PDF/A-3 invoice with legal fields, payment QR code and embedded ZUGFeRD XML.",
-    estimateTitle: "Estimate PDF",
-    estimateDescription: "Download the branded PDF estimate.",
+    estimateTitle: "Quote PDF",
+    estimateDescription: "Download the branded PDF quote.",
     success: "PDF generated",
     downloadAction: "Download PDF",
     zugferdBadge: "ZUGFeRD / Factur-X EN 16931 embedded",
@@ -46,7 +46,7 @@ export const translations = {
     resendBadge: "Resent",
     subjectInvoice: "Invoice {{number}} from {{company}}",
     subjectCreditNote: "Credit note {{number}} from {{company}}",
-    subjectEstimate: "Estimate {{number}} from {{company}}",
+    subjectEstimate: "Quote {{number}} from {{company}}",
     bodyIntro: "Please find {{document}} attached as a PDF.",
     bodyPayOnline: "Pay online:",
     bodyViewLink: "View document:",
@@ -62,7 +62,7 @@ export const translations = {
   },
   fields: {
     invoiceId: "Invoice",
-    estimateId: "Estimate",
+    estimateId: "Quote",
     documentType: "Document type",
     pdfBase64: "PDF data",
     contentType: "Content type",
@@ -93,7 +93,7 @@ export const translations = {
     notFound: {
       title: "Document not found",
       description:
-        "The requested invoice, credit note or estimate does not exist.",
+        "The requested invoice, credit note or quote does not exist.",
     },
     server: {
       title: "Document delivery failed",

@@ -13,24 +13,28 @@ import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
-  useWidgetLocale,
+  useWidgetIsSubmitting,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useState } from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
-import { scopedTranslation as deliveryTranslation } from "../../../document-delivery/i18n";
+import deliverDefinition from "../deliver/definition";
 import definition from "./definition";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function InvoiceSendWidget(_props: {
+export function InvoiceSendWidget({
+  field: { children },
+}: {
   field: (typeof definition.POST)["fields"];
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
@@ -38,9 +42,30 @@ export function InvoiceSendWidget(_props: {
   const t = useWidgetTranslation<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
   const invoiceId = form.watch("invoiceId");
+  const emailTo = form.watch("emailTo");
   const interactive = useWidgetIsInteractive();
-  const { t: deliveryT } = deliveryTranslation.scopedT(useWidgetLocale());
+  const submitting = useWidgetIsSubmitting();
+  const onSubmit = useWidgetOnSubmit();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
   const sent = data?.success === true;
+
+  // The customer's saved address stands ready; a typed one stays.
+  const saved = useApiQuery({
+    endpoint: deliverDefinition.GET,
+    urlPathParams: { invoiceId: invoiceId ?? "" },
+    options: { enabled: interactive && !sent && Boolean(invoiceId) },
+    logger,
+    user,
+  }).data;
+  const savedEmail = saved?.defaultRecipientEmail ?? undefined;
+  const filled = useRef(false);
+  useEffect(() => {
+    if (savedEmail && !filled.current && !form.getValues("emailTo")) {
+      filled.current = true;
+      form.setValue("emailTo", savedEmail);
+    }
+  }, [form, savedEmail]);
 
   const backButton = navigation.canGoBack ? (
     <Button
@@ -53,6 +78,15 @@ export function InvoiceSendWidget(_props: {
       {t("widget.back")}
     </Button>
   ) : undefined;
+  const openEmail = (): void => {
+    void import("../deliver/definition").then((deliver) =>
+      navigation.replace(deliver.default.POST, {
+        urlPathParams: { invoiceId },
+        data: { isResend: false },
+        renderInModal: true,
+      }),
+    );
+  };
 
   return (
     <AdminForm
@@ -61,33 +95,43 @@ export function InvoiceSendWidget(_props: {
       primaryAction={
         sent ? null : (
           <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "widget.submit" }}
+            field={{
+              text: emailTo ? "widget.issueAndSend" : "widget.issueOnly",
+            }}
           />
         )
+      }
+      secondaryActions={
+        !sent && interactive && emailTo ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => {
+              form.setValue("emailTo", undefined, { shouldValidate: true });
+              onSubmit?.();
+            }}
+          >
+            {t("widget.issueOnly")}
+          </Button>
+        ) : undefined
       }
     >
       {sent ? (
         <ResultBanner
-          variant="success"
+          variant={data.message ? "warning" : "success"}
           title={t("post.success.title")}
-          message={t("widget.sent")}
+          message={
+            data.message ??
+            (data.emailedTo
+              ? t("widget.sentTo", { email: data.emailedTo })
+              : t("widget.sent"))
+          }
         >
           <Div className="flex flex-wrap items-end gap-2">
-            {interactive && invoiceId && (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() =>
-                  void import("../deliver/definition").then((deliver) =>
-                    navigation.replace(deliver.default.POST, {
-                      urlPathParams: { invoiceId },
-                      data: { isResend: false },
-                      renderInModal: true,
-                    }),
-                  )
-                }
-              >
-                {deliveryT("deliver.sendAction")}
+            {interactive && invoiceId && !data.emailedTo && (
+              <Button type="button" size="sm" onClick={openEmail}>
+                {t("delivery.send")}
               </Button>
             )}
             {data.viewUrl && (
@@ -96,7 +140,10 @@ export function InvoiceSendWidget(_props: {
           </Div>
         </ResultBanner>
       ) : (
-        <P className="text-sm">{t("post.description")}</P>
+        <Div className="flex flex-col gap-4">
+          <EmailFieldWidget fieldName="emailTo" field={children.emailTo} />
+          <P className="text-sm text-muted-foreground">{t("widget.explain")}</P>
+        </Div>
       )}
     </AdminForm>
   );

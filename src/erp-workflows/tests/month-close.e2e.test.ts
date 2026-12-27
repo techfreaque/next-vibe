@@ -168,6 +168,7 @@ describe("month end close of the trading company (DE)", () => {
         endpoint: invoiceSendDefinition.POST,
         user: company.admin,
         urlPathParams: { invoiceId: draft.invoice.id },
+        data: {},
       });
       expect(sent.success ? "invoice posted into a closed period" : "refused").toBe(
         "refused",

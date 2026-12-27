@@ -101,6 +101,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Paiement du {{date}}",
+    approveNext: "Une fois approuvée, elle peut être payée.",
+    draftNext: "Comparez-la avec l'original, puis confirmez la réception.",
+    stillOpen: "Il reste {{amount}} à payer.",
+    overdueSince: "{{amount}} en retard depuis le {{date}}.",
+    stillOpenDue: "Il reste {{amount}} à payer, échéance le {{date}}.",
     existingBooking: {
       linked:
         "Payée le {{date}} ({{amount}}). Ce paiement était déjà comptabilisé, la facture lui sert de justificatif. Rien n'a été comptabilisé deux fois.",
@@ -153,8 +159,8 @@ export const translations: typeof enTranslations = {
     approvalJournal: "Comptabilisation de la facture",
     settlementJournal: "Comptabilisation du paiement",
     payments: "Paiements",
-    reversePayment: "Extourner le paiement",
-    paymentReversed: "extourné",
+    reversePayment: "Annuler le paiement",
+    paymentReversed: "Annulé",
     applyAdvance: "Imputer l'avance",
     voidBill: "Annuler la facture",
     approveConfirmTitle: "Approuver cette facture ?",

@@ -74,6 +74,9 @@ export const translations: typeof enTranslations = {
       description: "Faktura dostawcy zapisana pomyślnie",
     },
     widget: {
+      more: "Zamówienie, NIP i uwagi",
+      linePlaceholder: "Co zostało kupione?",
+      supplierMissing: "Wybierz, od kogo jest ta faktura.",
       supplier: "Dostawca",
       dates: "Daty i waluta",
       items: "Pozycje faktury",

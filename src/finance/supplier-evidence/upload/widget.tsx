@@ -3,8 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Iframe } from "next-vibe/ui/components/iframe";
-import { Input } from "next-vibe/ui/components/input";
-import { Label } from "next-vibe/ui/components/label";
+import { Image } from "next-vibe/ui/components/image";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
@@ -32,8 +31,14 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useRef, useState } from "react";
 
+import {
+  CustomerPicker,
+  type PickedCustomer,
+} from "@/contacts/partner/customer-picker";
 import { scopedTranslation as archiveTranslation } from "@/finance/document-archive/i18n";
 import { MAX_ORIGINAL_BYTES } from "@/finance/document-archive/limits";
+import { DocumentField } from "@/finance/document-form";
+import { FileDropArea } from "@/finance/file-drop-area";
 
 import type definitions from "./definition";
 import type { SupplierInvoiceUploadOutput } from "./definition";
@@ -64,15 +69,21 @@ export function SupplierInvoiceUploadWidget({
   ]);
   const reader = useRef<FileReader | null>(null);
   const [pending, setPending] = useState(false);
+  const [supplier, setSupplier] = useState<PickedCustomer>();
   const [fileError, setFileError] = useState(false);
-  const [pickedPdf, setPickedPdf] = useState<File>();
+  const [pickedFile, setPickedFile] = useState<File>();
   const [hasPickedFile, setHasPickedFile] = useState(false);
   const [submittedFile, setSubmittedFile] = useState<File>();
   const result =
-    !interactive || !hasPickedFile || (pickedPdf && submittedFile === pickedPdf)
+    !interactive ||
+    !hasPickedFile ||
+    (pickedFile && submittedFile === pickedFile)
       ? response
       : undefined;
-  const [pdfUrl, setPdfUrl] = useState<string>();
+  const [documentPreview, setDocumentPreview] = useState<{
+    url: string;
+    mimeType: string;
+  }>();
   const previewUrl = useRef<string | undefined>(undefined);
   useEffect(
     () => (): void => {
@@ -123,12 +134,12 @@ export function SupplierInvoiceUploadWidget({
     const previousReader = reader.current;
     reader.current = null;
     previousReader?.abort();
-    setPickedPdf(undefined);
+    setPickedFile(undefined);
     if (previewUrl.current) {
       URL.revokeObjectURL(previewUrl.current);
       previewUrl.current = undefined;
     }
-    setPdfUrl(undefined);
+    setDocumentPreview(undefined);
     form.setValue("file", "", { shouldDirty: true });
     form.setValue("filename", undefined, { shouldDirty: true });
     for (const name of [
@@ -166,17 +177,27 @@ export function SupplierInvoiceUploadWidget({
           ? nextReader.result.split(",")[1]
           : undefined;
       setPending(false);
-      if (!contents || !atob(contents.slice(0, 8)).startsWith("%PDF-")) {
+      if (!contents) {
         setFileError(true);
         return;
       }
-      setPickedPdf(file);
+      const signature = atob(contents.slice(0, 12));
+      const mimeType = signature.startsWith("%PDF-")
+        ? "application/pdf"
+        : signature.startsWith("\x89PNG\r\n\x1a\n")
+          ? "image/png"
+          : signature.startsWith("\xff\xd8\xff")
+            ? "image/jpeg"
+            : undefined;
+      if (!mimeType) {
+        setFileError(true);
+        return;
+      }
+      setPickedFile(file);
       if (supportsTextFileDownload) {
-        const url = URL.createObjectURL(
-          new Blob([file], { type: "application/pdf" }),
-        );
+        const url = URL.createObjectURL(new Blob([file], { type: mimeType }));
         previewUrl.current = url;
-        setPdfUrl(url);
+        setDocumentPreview({ url, mimeType });
       }
       form.setValue("file", contents, { shouldDirty: true });
       form.setValue("filename", file.name, { shouldDirty: true });
@@ -185,7 +206,7 @@ export function SupplierInvoiceUploadWidget({
   };
 
   const run = (dryRun: boolean): void => {
-    setSubmittedFile(pickedPdf);
+    setSubmittedFile(pickedFile);
     form.setValue("dryRun", dryRun, { shouldDirty: true });
     onSubmit?.();
   };
@@ -220,52 +241,43 @@ export function SupplierInvoiceUploadWidget({
       <FormAlertWidget field={{}} />
 
       {interactive && !saved && (
-        <Div className="flex flex-col gap-3">
+        <Div className="flex flex-col gap-5">
           {!companyId && (
             <EntityPickerFieldWidget
               fieldName="companyId"
               field={field.children.companyId}
             />
           )}
-          {!vendorId && (
-            <EntityPickerFieldWidget
-              fieldName="vendorId"
-              field={field.children.vendorId}
-              listData={{ companyId }}
-            />
-          )}
           {supportsTextFileDownload ? (
-            <Div
-              className="flex flex-col gap-1.5 rounded-md border border-dashed p-4"
-              onDragOver={(event) => {
-                if (event.dataTransfer.types.includes("Files")) {
-                  event.preventDefault();
-                }
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                pick(event.dataTransfer.files[0]);
-              }}
-            >
-              <Label htmlFor="supplier-invoice-file">
-                {t("fields.file.label")}
-              </Label>
-              <Input
-                id="supplier-invoice-file"
-                type="file"
-                accept=".pdf,application/pdf"
-                disabled={submitting}
-                onChange={(event) => pick(event.target.files?.[0])}
-              />
-              <Span className="text-xs text-muted-foreground">
-                {t("fields.file.description")}
-              </Span>
-              {fileError && (
-                <P className="text-destructive">{t("errors.notPdf")}</P>
-              )}
-            </Div>
+            <FileDropArea
+              accept=".pdf,application/pdf,image/jpeg,image/png"
+              chooseLabel={t("widget.choose")}
+              replaceLabel={t("widget.otherFile")}
+              hint={t("widget.dropHint")}
+              fileName={pickedFile?.name}
+              error={fileError ? t("errors.notPdf") : undefined}
+              disabled={submitting}
+              onFile={pick}
+            />
           ) : (
             <P>{t("fields.file.description")}</P>
+          )}
+          {companyId && (!vendorId || supplier) && (
+            <DocumentField label={t("fields.vendorId.label")}>
+              <CustomerPicker
+                companyId={companyId}
+                partnerRole="supplier"
+                selected={supplier}
+                disabled={submitting}
+                onSelect={(next) => {
+                  setSupplier(next);
+                  form.setValue("vendorId", next.id, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+              />
+            </DocumentField>
           )}
         </Div>
       )}
@@ -309,7 +321,7 @@ export function SupplierInvoiceUploadWidget({
 
       {interactive && result && !saved && (
         <Div className="grid items-start gap-4 lg:grid-cols-2">
-          {pdfUrl && filename && (
+          {documentPreview && filename && (
             <Div className="flex min-w-0 flex-col gap-2">
               <Div className="flex flex-wrap items-center justify-between gap-2">
                 <Span className="break-all text-sm font-medium">
@@ -319,19 +331,31 @@ export function SupplierInvoiceUploadWidget({
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => downloadFromUrl(filename, pdfUrl)}
+                  onClick={() => downloadFromUrl(filename, documentPreview.url)}
                 >
                   {archiveT("actions.download")}
                 </Button>
               </Div>
-              <Iframe
-                title={filename}
-                src={pdfUrl}
-                sandbox={null}
-                width="100%"
-                height="560"
-                className="rounded-md border bg-card"
-              />
+              {documentPreview.mimeType === "application/pdf" ? (
+                <Iframe
+                  title={filename}
+                  src={documentPreview.url}
+                  sandbox={null}
+                  width="100%"
+                  height="560"
+                  className="rounded-md border bg-card"
+                />
+              ) : (
+                <Div className="relative min-h-96 w-full overflow-hidden rounded-md border">
+                  <Image
+                    alt={filename}
+                    src={documentPreview.url}
+                    fill
+                    unoptimized
+                    className="object-contain"
+                  />
+                </Div>
+              )}
             </Div>
           )}
           <Div className="flex min-w-0 flex-col gap-3">
@@ -430,7 +454,7 @@ export function SupplierInvoiceUploadWidget({
           <Button
             type="button"
             variant={result ? "outline" : "default"}
-            disabled={submitting}
+            disabled={submitting || !vendorId}
             onClick={() => run(true)}
           >
             {t("widget.submitPreview")}

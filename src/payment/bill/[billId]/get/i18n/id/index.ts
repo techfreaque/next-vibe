@@ -97,6 +97,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Pembayaran {{date}}",
+    approveNext: "Setelah disetujui, tagihan bisa dibayar.",
+    draftNext: "Bandingkan dengan aslinya, lalu konfirmasi sudah diterima.",
+    stillOpen: "{{amount}} belum dibayar.",
+    overdueSince: "{{amount}} lewat jatuh tempo sejak {{date}}.",
+    stillOpenDue: "{{amount}} belum dibayar, jatuh tempo {{date}}.",
     existingBooking: {
       linked:
         "Dibayar {{date}} ({{amount}}). Pembayaran bank itu sudah dicatat, jadi faktur ini menjadi buktinya. Tidak ada yang dicatat dua kali.",
@@ -150,7 +156,7 @@ export const translations: typeof enTranslations = {
     settlementJournal: "Pembukuan pembayaran",
     payments: "Pembayaran",
     reversePayment: "Batalkan pembayaran",
-    paymentReversed: "dibalik",
+    paymentReversed: "Dibatalkan",
     applyAdvance: "Terapkan uang muka",
     voidBill: "Batalkan tagihan",
     approveConfirmTitle: "Setujui tagihan ini?",

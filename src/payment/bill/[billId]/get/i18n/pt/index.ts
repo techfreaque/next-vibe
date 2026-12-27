@@ -94,6 +94,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Pagamento de {{date}}",
+    approveNext: "Depois de aprovada, ela pode ser paga.",
+    draftNext: "Compare com o original e confirme que chegou.",
+    stillOpen: "Faltam {{amount}} para pagar.",
+    overdueSince: "{{amount}} em atraso desde {{date}}.",
+    stillOpenDue: "Faltam {{amount}} para pagar, com vencimento em {{date}}.",
     existingBooking: {
       linked:
         "Paga em {{date}} ({{amount}}). Esse pagamento já estava lançado e a fatura é o comprovante dele. Nada foi lançado duas vezes.",
@@ -146,8 +152,8 @@ export const translations: typeof enTranslations = {
     approvalJournal: "Aprovação da conta",
     settlementJournal: "Lançamento do pagamento",
     payments: "Pagamentos",
-    reversePayment: "Estornar pagamento",
-    paymentReversed: "estornado",
+    reversePayment: "Desfazer pagamento",
+    paymentReversed: "Desfeito",
     applyAdvance: "Aplicar adiantamento",
     voidBill: "Anular fatura",
     approveConfirmTitle: "Aprovar esta conta?",

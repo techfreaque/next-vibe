@@ -22,10 +22,12 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { contactPartners } from "@/contacts/db";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 
 import { paymentBills, paymentEstimates, paymentInvoices } from "../db";
 import { BillStatus, EstimateStatus, InvoiceStatus } from "../enum";
+import { deriveInvoiceDisplayStatus } from "../invoice/list/display-status";
 import type {
   PaymentDashboardRequestOutput,
   PaymentDashboardResponseOutput,
@@ -74,8 +76,14 @@ export class PaymentDashboardRepository {
       const today = new Date();
       today.setUTCHours(0, 0, 0, 0);
 
-      const { payments, credits, paymentJoin, creditJoin, openAmount } =
-        getInvoiceOpenBalanceParts(db, data.companyId);
+      const {
+        payments,
+        credits,
+        paymentJoin,
+        creditJoin,
+        amountPaid,
+        openAmount,
+      } = getInvoiceOpenBalanceParts(db, data.companyId);
       const unpaidBillStatuses = [
         BillStatus.RECEIVED,
         BillStatus.APPROVED,
@@ -215,6 +223,7 @@ export class PaymentDashboardRepository {
           invoiceNumber: paymentInvoices.invoiceNumber,
           invoiceSequenceNumber: paymentInvoices.invoiceSequenceNumber,
           customerName: sql<string | null>`coalesce(
+            nullif(btrim(${contactPartners.name}), ''),
             nullif(btrim(${users.publicName}), ''),
             nullif(btrim(${users.privateName}), ''),
             case when jsonb_typeof(${paymentInvoices.metadata}->'customerName') = 'string'
@@ -223,6 +232,7 @@ export class PaymentDashboardRepository {
           currency: paymentInvoices.currency,
           status: paymentInvoices.status,
           amount: paymentInvoices.amount,
+          amountPaid,
           openAmount,
           dueDate: paymentInvoices.dueDate,
           createdAt: paymentInvoices.createdAt,
@@ -230,6 +240,13 @@ export class PaymentDashboardRepository {
         .from(paymentInvoices)
         .leftJoin(payments, paymentJoin)
         .leftJoin(credits, creditJoin)
+        .leftJoin(
+          contactPartners,
+          and(
+            eq(contactPartners.id, paymentInvoices.partnerId),
+            eq(contactPartners.companyId, paymentInvoices.companyId),
+          ),
+        )
         .leftJoin(users, sql`${users.id}::text = ${customerId}`)
         .where(eq(paymentInvoices.companyId, data.companyId))
         .orderBy(
@@ -238,26 +255,34 @@ export class PaymentDashboardRepository {
         )
         .limit(5);
 
-      const recentInvoices = recentRows.map((row) => ({
-        id: row.id,
-        invoiceNumber: row.invoiceNumber ?? null,
-        invoiceSequenceNumber: row.invoiceSequenceNumber ?? null,
-        customerName: row.customerName ?? null,
-        currency: row.currency,
-        status: row.status,
-        amount: row.amount,
-        amountDue:
+      const recentInvoices = recentRows.map((row) => {
+        const amountDue =
           row.status === InvoiceStatus.OPEN
             ? Math.max(0, Number(row.openAmount))
-            : 0,
-        dueDate: row.dueDate ?? null,
-        isOverdue:
-          row.status === InvoiceStatus.OPEN &&
-          Number(row.openAmount) > 0 &&
-          row.dueDate !== null &&
-          row.dueDate < today,
-        createdAt: row.createdAt,
-      }));
+            : 0;
+        const isOverdue =
+          amountDue > 0 && row.dueDate !== null && row.dueDate < today;
+        return {
+          id: row.id,
+          invoiceNumber: row.invoiceNumber ?? null,
+          invoiceSequenceNumber: row.invoiceSequenceNumber ?? null,
+          customerName: row.customerName ?? null,
+          currency: row.currency,
+          status: row.status,
+          amount: row.amount,
+          amountDue,
+          displayStatus: deriveInvoiceDisplayStatus({
+            status: row.status,
+            amount: row.amount,
+            amountPaid: Number(row.amountPaid),
+            amountDue,
+            isOverdue,
+          }),
+          dueDate: row.dueDate ?? null,
+          isOverdue,
+          createdAt: row.createdAt,
+        };
+      });
 
       return success({
         openInvoices: {

@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     placeholder: "Zadajte ID firmy",
   },
   widget: {
+    allBills: "Dodávateľské faktúry",
+    validUntilLabel: "Platí do",
+    quoteSend: "Poslať",
+    quoteMakeInvoice: "Vytvoriť faktúru",
+    noCustomer: "Bez zákazníka",
     creditNote: "Dobropis",
     documentCountOne: "1 doklad",
     estimateDraftOne: "1 koncept",

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Z tejto ponuky vznikla objednávka {{orderNumber}}. Fakturujte z objednávky, aby sa nič nefakturovalo dvakrát.",
+        "V objednávke {{orderNumber}} teraz nie je čo fakturovať: tovar sa fakturuje po dodaní. Otvorte objednávku a uvidíte, čo zostáva.",
       reconcile:
         "Uložené položky sa nezhodujú s celkovou sumou ponuky. Skopírujte ponuku a údaje v koncepte skontrolujte a opravte.",
       unauthorized: {

@@ -31,6 +31,7 @@ import { writeJournalReversal } from "@/chart-of-accounts/shared/ledger-reversal
 import {
   findOpenPeriod,
   haveCompanyAccounts,
+  type LedgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
 import { scopedTranslation as bankTranslation } from "@/finance/bank/i18n";
@@ -87,238 +88,17 @@ export class InvoiceReversePaymentRepository {
         });
       }
 
-      return await db.transaction(async (tx) => {
-        const ledgerCompany = await lockLedgerCompany(tx, companyId);
-        if (!ledgerCompany) {
-          return fail({
-            message: t("errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
-        }
-
-        const [invoice] = await tx
-          .select()
-          .from(paymentInvoices)
-          .where(
-            and(
-              eq(paymentInvoices.id, invoiceId),
-              eq(paymentInvoices.companyId, companyId),
-            ),
-          )
-          .for("update");
-        if (!(await getDocumentAccess(userId, scope, tx))?.canManage) {
-          return fail({
-            message: t("errors.forbidden.title"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
-        }
-
-        const [original] = await tx
-          .select()
-          .from(journalEntries)
-          .where(
-            and(
-              eq(journalEntries.id, data.paymentEntryId),
-              eq(journalEntries.companyId, companyId),
-              eq(journalEntries.sourceId, invoiceId),
-              eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
-            ),
-          )
-          .for("update");
-        if (!invoice || !original || original.reversalOfId) {
-          return fail({
-            message: t("invalidReceipt"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
-        }
-
-        if (original.reversedById) {
-          const [existing] = await tx
-            .select({
-              id: journalEntries.id,
-              entryNumber: journalEntries.entryNumber,
-            })
-            .from(journalEntries)
-            .where(
-              and(
-                eq(journalEntries.id, original.reversedById),
-                eq(journalEntries.reversalOfId, original.id),
-                eq(journalEntries.companyId, companyId),
-                eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
-                eq(journalEntries.status, JournalEntryStatus.POSTED),
-              ),
-            );
-          if (existing) {
-            return success({
-              reversalId: existing.id,
-              reversalEntryNumber: existing.entryNumber,
-            });
-          }
-        }
-
-        if (
-          original.status !== JournalEntryStatus.POSTED ||
-          original.reversedById ||
-          Number(invoice.amount) <= 0 ||
-          (invoice.status !== InvoiceStatus.OPEN &&
-            invoice.status !== InvoiceStatus.PAID)
-        ) {
-          return fail({
-            message: t("invalidReceipt"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
-        if (await hasMatchedBankJournalEntry(tx, companyId, original.id)) {
-          return fail({
-            message: bankTranslation.scopedT(locale).t("adjustment.release"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
-        const now = new Date();
-        const reversalDate = data.reversalDate ?? now;
-        if (
-          !Number.isFinite(reversalDate.getTime()) ||
-          accountingDay(reversalDate) < accountingDay(original.date) ||
-          accountingDay(reversalDate) > accountingDay(now)
-        ) {
-          return fail({
-            message: t("invalidDate"),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
-        }
-        const period = await findOpenPeriod(tx, companyId, reversalDate);
-        if (!period) {
-          return fail({
-            message: t("noPeriod"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
-        const lines = await tx
-          .select()
-          .from(journalEntryLines)
-          .where(eq(journalEntryLines.journalEntryId, original.id))
-          .orderBy(journalEntryLines.sortOrder);
-        // Receipts may carry a write-off, an over-payment parked as customer
-        // advance or a realized FX difference next to bank and receivable:
-        // any balanced entry that credits receivables and never debits them.
-        const subtypes = new Map(
-          (
-            await tx
-              .select({ id: accountNodes.id, subtype: accountNodes.subtype })
-              .from(accountNodes)
-              .where(
-                and(
-                  eq(accountNodes.companyId, companyId),
-                  inArray(
-                    accountNodes.id,
-                    lines.map((line) => line.accountId),
-                  ),
-                ),
-              )
-          ).map((row) => [row.id, row.subtype]),
-        );
-        const subtypeOf = (line: (typeof lines)[number]): string | undefined =>
-          subtypes.get(line.accountId);
-        if (
-          lines.length < 2 ||
-          validateJournalLines(
-            lines,
-            ledgerCompany.currency ?? invoice.currency,
-          ) ||
-          !lines.some(
-            (line) =>
-              line.type === LineType.CREDIT &&
-              subtypeOf(line) === AccountSubtype.ACCOUNTS_RECEIVABLE,
-          ) ||
-          lines.some(
-            (line) =>
-              line.type === LineType.DEBIT &&
-              subtypeOf(line) === AccountSubtype.ACCOUNTS_RECEIVABLE,
-          ) ||
-          !(await haveCompanyAccounts(
-            tx,
-            companyId,
-            lines.map((line) => line.accountId),
-            { historical: true },
-          ))
-        ) {
-          return fail({
-            message: t("invalidLines"),
-            errorType: ErrorResponseTypes.CONFLICT,
-          });
-        }
-
-        // An over-payment parked as advance may already be applied to
-        // another invoice: reversing the receipt must not take back more
-        // advance than the customer still holds.
-        const advanceByCurrency = new Map<string, number>();
-        for (const line of lines) {
-          if (subtypeOf(line) === AccountSubtype.CUSTOMER_ADVANCE) {
-            advanceByCurrency.set(
-              line.currency,
-              (advanceByCurrency.get(line.currency) ?? 0) +
-                (line.type === LineType.CREDIT ? line.amount : -line.amount),
-            );
-          }
-        }
-        const customerKey = invoiceCustomerKey(invoice);
-        for (const [currency, parked] of advanceByCurrency) {
-          if (parked <= 0 || !customerKey) {
-            continue;
-          }
-          const held = await getCustomerAdvanceBalance(
-            tx,
-            companyId,
-            customerKey,
-            currency,
-          );
-          if (Math.round(held.amount * 10_000) < Math.round(parked * 10_000)) {
-            return fail({
-              message: t("advanceUsed"),
-              errorType: ErrorResponseTypes.CONFLICT,
-            });
-          }
-        }
-
-        const reversal = await writeJournalReversal(tx, original, lines, {
-          periodId: period.id,
-          date: reversalDate,
+      return await db.transaction((tx) =>
+        InvoiceReversePaymentRepository.reverseInTransaction(tx, {
+          invoiceId,
+          companyId,
+          paymentEntryId: data.paymentEntryId,
+          reversalDate: data.reversalDate,
+          reason,
           userId,
-          memo: reason,
-        });
-        if (!reversal) {
-          return fail({
-            message: t("errors.server.title"),
-            errorType: ErrorResponseTypes.INTERNAL_ERROR,
-          });
-        }
-
-        const { payments, credits, paymentJoin, creditJoin, openAmount } =
-          getInvoiceOpenBalanceParts(tx, companyId, invoice.currency);
-        const [balance] = await tx
-          .select({ openAmount })
-          .from(paymentInvoices)
-          .leftJoin(payments, paymentJoin)
-          .leftJoin(credits, creditJoin)
-          .where(eq(paymentInvoices.id, invoice.id));
-        if (
-          invoice.status === InvoiceStatus.PAID &&
-          Number(balance?.openAmount) > 0
-        ) {
-          await tx
-            .update(paymentInvoices)
-            .set({ status: InvoiceStatus.OPEN, paidAt: null, updatedAt: now })
-            .where(eq(paymentInvoices.id, invoice.id));
-        }
-
-        return success({
-          reversalId: reversal.id,
-          reversalEntryNumber: reversal.entryNumber,
-        });
-      });
+          locale,
+        }),
+      );
     } catch (error) {
       logger.error("Failed to reverse invoice receipt", parseError(error));
       return fail({
@@ -326,5 +106,250 @@ export class InvoiceReversePaymentRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** The reversal itself, for callers that undo more in the same transaction. */
+  static async reverseInTransaction(
+    tx: LedgerTransaction,
+    params: {
+      invoiceId: string;
+      companyId: string;
+      paymentEntryId: string;
+      reversalDate?: Date | null;
+      reason: string;
+      userId: string;
+      locale: CountryLanguage;
+    },
+  ): Promise<ResponseType<InvoiceReversePaymentResponse>> {
+    const { invoiceId, companyId, reason, userId, locale } = params;
+    const { t } = scopedTranslation.scopedT(locale);
+    const scope = { companyId };
+    const ledgerCompany = await lockLedgerCompany(tx, companyId);
+    if (!ledgerCompany) {
+      return fail({
+        message: t("errors.notFound.title"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    const [invoice] = await tx
+      .select()
+      .from(paymentInvoices)
+      .where(
+        and(
+          eq(paymentInvoices.id, invoiceId),
+          eq(paymentInvoices.companyId, companyId),
+        ),
+      )
+      .for("update");
+    if (!(await getDocumentAccess(userId, scope, tx))?.canManage) {
+      return fail({
+        message: t("errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
+    const [original] = await tx
+      .select()
+      .from(journalEntries)
+      .where(
+        and(
+          eq(journalEntries.id, params.paymentEntryId),
+          eq(journalEntries.companyId, companyId),
+          eq(journalEntries.sourceId, invoiceId),
+          eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+        ),
+      )
+      .for("update");
+    if (!invoice || !original || original.reversalOfId) {
+      return fail({
+        message: t("invalidReceipt"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+
+    if (original.reversedById) {
+      const [existing] = await tx
+        .select({
+          id: journalEntries.id,
+          entryNumber: journalEntries.entryNumber,
+        })
+        .from(journalEntries)
+        .where(
+          and(
+            eq(journalEntries.id, original.reversedById),
+            eq(journalEntries.reversalOfId, original.id),
+            eq(journalEntries.companyId, companyId),
+            eq(journalEntries.sourceType, JournalSourceType.AR_PAYMENT),
+            eq(journalEntries.status, JournalEntryStatus.POSTED),
+          ),
+        );
+      if (existing) {
+        return success({
+          reversalId: existing.id,
+          reversalEntryNumber: existing.entryNumber,
+        });
+      }
+    }
+
+    if (
+      original.status !== JournalEntryStatus.POSTED ||
+      original.reversedById ||
+      Number(invoice.amount) <= 0 ||
+      (invoice.status !== InvoiceStatus.OPEN &&
+        invoice.status !== InvoiceStatus.PAID)
+    ) {
+      return fail({
+        message: t("invalidReceipt"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    if (await hasMatchedBankJournalEntry(tx, companyId, original.id)) {
+      return fail({
+        message: bankTranslation.scopedT(locale).t("adjustment.release"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    const now = new Date();
+    const reversalDate = params.reversalDate ?? now;
+    if (
+      !Number.isFinite(reversalDate.getTime()) ||
+      accountingDay(reversalDate) < accountingDay(original.date) ||
+      accountingDay(reversalDate) > accountingDay(now)
+    ) {
+      return fail({
+        message: t("invalidDate"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const period = await findOpenPeriod(tx, companyId, reversalDate);
+    if (!period) {
+      return fail({
+        message: t("noPeriod"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    const lines = await tx
+      .select()
+      .from(journalEntryLines)
+      .where(eq(journalEntryLines.journalEntryId, original.id))
+      .orderBy(journalEntryLines.sortOrder);
+    // Receipts may carry a write-off, an over-payment parked as customer
+    // advance or a realized FX difference next to bank and receivable:
+    // any balanced entry that credits receivables and never debits them.
+    const subtypes = new Map(
+      (
+        await tx
+          .select({ id: accountNodes.id, subtype: accountNodes.subtype })
+          .from(accountNodes)
+          .where(
+            and(
+              eq(accountNodes.companyId, companyId),
+              inArray(
+                accountNodes.id,
+                lines.map((line) => line.accountId),
+              ),
+            ),
+          )
+      ).map((row) => [row.id, row.subtype]),
+    );
+    const subtypeOf = (line: (typeof lines)[number]): string | undefined =>
+      subtypes.get(line.accountId);
+    if (
+      lines.length < 2 ||
+      validateJournalLines(lines, ledgerCompany.currency ?? invoice.currency) ||
+      !lines.some(
+        (line) =>
+          line.type === LineType.CREDIT &&
+          subtypeOf(line) === AccountSubtype.ACCOUNTS_RECEIVABLE,
+      ) ||
+      lines.some(
+        (line) =>
+          line.type === LineType.DEBIT &&
+          subtypeOf(line) === AccountSubtype.ACCOUNTS_RECEIVABLE,
+      ) ||
+      !(await haveCompanyAccounts(
+        tx,
+        companyId,
+        lines.map((line) => line.accountId),
+        { historical: true },
+      ))
+    ) {
+      return fail({
+        message: t("invalidLines"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+    }
+
+    // An over-payment parked as advance may already be applied to
+    // another invoice: reversing the receipt must not take back more
+    // advance than the customer still holds.
+    const advanceByCurrency = new Map<string, number>();
+    for (const line of lines) {
+      if (subtypeOf(line) === AccountSubtype.CUSTOMER_ADVANCE) {
+        advanceByCurrency.set(
+          line.currency,
+          (advanceByCurrency.get(line.currency) ?? 0) +
+            (line.type === LineType.CREDIT ? line.amount : -line.amount),
+        );
+      }
+    }
+    const customerKey = invoiceCustomerKey(invoice);
+    for (const [currency, parked] of advanceByCurrency) {
+      if (parked <= 0 || !customerKey) {
+        continue;
+      }
+      const held = await getCustomerAdvanceBalance(
+        tx,
+        companyId,
+        customerKey,
+        currency,
+      );
+      if (Math.round(held.amount * 10_000) < Math.round(parked * 10_000)) {
+        return fail({
+          message: t("advanceUsed"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
+    }
+
+    const reversal = await writeJournalReversal(tx, original, lines, {
+      periodId: period.id,
+      date: reversalDate,
+      userId,
+      memo: reason,
+    });
+    if (!reversal) {
+      return fail({
+        message: t("errors.server.title"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+
+    const { payments, credits, paymentJoin, creditJoin, openAmount } =
+      getInvoiceOpenBalanceParts(tx, companyId, invoice.currency);
+    const [balance] = await tx
+      .select({ openAmount })
+      .from(paymentInvoices)
+      .leftJoin(payments, paymentJoin)
+      .leftJoin(credits, creditJoin)
+      .where(eq(paymentInvoices.id, invoice.id));
+    if (
+      invoice.status === InvoiceStatus.PAID &&
+      Number(balance?.openAmount) > 0
+    ) {
+      await tx
+        .update(paymentInvoices)
+        .set({ status: InvoiceStatus.OPEN, paidAt: null, updatedAt: now })
+        .where(eq(paymentInvoices.id, invoice.id));
+    }
+
+    return success({
+      reversalId: reversal.id,
+      reversalEntryNumber: reversal.entryNumber,
+    });
   }
 }

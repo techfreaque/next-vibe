@@ -102,6 +102,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    paymentOn: "Pagamento del {{date}}",
+    approveNext: "Una volta approvata, si può pagare.",
+    draftNext: "Confrontala con l'originale, poi conferma che è arrivata.",
+    stillOpen: "Restano {{amount}} da pagare.",
+    overdueSince: "{{amount}} scaduti dal {{date}}.",
+    stillOpenDue: "Restano {{amount}} da pagare, scadenza {{date}}.",
     existingBooking: {
       linked:
         "Pagata il {{date}} ({{amount}}). Quel pagamento era già registrato e la fattura ne è il giustificativo. Nulla è stato registrato due volte.",
@@ -154,8 +160,8 @@ export const translations: typeof enTranslations = {
     approvalJournal: "Registrazione della fattura",
     settlementJournal: "Registrazione del pagamento",
     payments: "Pagamenti",
-    reversePayment: "Storna pagamento",
-    paymentReversed: "stornato",
+    reversePayment: "Annulla il pagamento",
+    paymentReversed: "Annullato",
     applyAdvance: "Compensa anticipo",
     voidBill: "Annulla fattura",
     approveConfirmTitle: "Approva questo disegno di legge?",

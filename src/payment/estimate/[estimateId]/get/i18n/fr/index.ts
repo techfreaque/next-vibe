@@ -52,11 +52,12 @@ export const translations: typeof enTranslations = {
   },
   estimateId: { label: "ID du devis", description: "Le devis concerné" },
   widget: {
+    openOrder: "Ouvrir la commande",
     itemColumn: "Article",
     lineActions: "Actions",
     removeLine: "Retirer",
     removeLineNamed: "Retirer la ligne {{description}}",
-    send: "Marquer comme envoyé",
+    send: "Envoyer au client",
     terms: "Conditions",
     noItems: "Ce devis ne contient aucune ligne.",
     addLine: "Ajouter une ligne",
@@ -78,7 +79,7 @@ export const translations: typeof enTranslations = {
     sendEstimate: "Envoyer",
     acceptEstimate: "Accepter",
     declineEstimate: "Refuser",
-    convertToInvoice: "Convertir en facture",
+    convertToInvoice: "Créer la facture",
     duplicate: "Dupliquer",
     status: {
       draft: "Brouillon",

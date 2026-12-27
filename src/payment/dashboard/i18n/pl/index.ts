@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     placeholder: "Wprowadź ID firmy",
   },
   widget: {
+    allBills: "Faktury od dostawców",
+    validUntilLabel: "Ważna do",
+    quoteSend: "Wyślij",
+    quoteMakeInvoice: "Wystaw fakturę",
+    noCustomer: "Brak klienta",
     creditNote: "Korekta",
     documentCountOne: "1 dokument",
     estimateDraftOne: "1 szkic",

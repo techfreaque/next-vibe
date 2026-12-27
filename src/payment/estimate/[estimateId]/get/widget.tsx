@@ -168,6 +168,16 @@ export function EstimateGetWidget({
     }
   };
 
+  const orderId = data.orderId;
+  const openOrder = (): void => {
+    if (orderId) {
+      void import("@/sales/order/[orderId]/get/definition").then((module) => {
+        navigate(module.default.GET, { urlPathParams: { orderId } });
+        return undefined;
+      });
+    }
+  };
+
   const openDuplicate = (): void => {
     void Promise.all([
       import("../duplicate/definition"),
@@ -250,6 +260,9 @@ export function EstimateGetWidget({
       : []),
     ...(isInteractive && invoiceId
       ? [action("openInvoice", t("widget.openInvoice"), openInvoice)]
+      : []),
+    ...(isInteractive && orderId
+      ? [action("openOrder", t("widget.openOrder"), openOrder)]
       : []),
     ...(isInteractive
       ? [

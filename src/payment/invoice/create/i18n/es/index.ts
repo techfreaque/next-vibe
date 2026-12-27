@@ -77,6 +77,17 @@ export const translations: typeof enTranslations = {
       description: "Factura creada en el proyecto de estatuto",
     },
     widget: {
+      linePlaceholder: "¿Qué facturas?",
+      sendNow: "Enviar al cliente",
+      customerMissing: "Elige quién recibe esta factura.",
+      closeDefaults: "Listo",
+      changeDefaults: "Cambiar",
+      suppliedOn: "entregado el {{date}}",
+      suppliedToday: "entregado hoy",
+      ownDate: "Fecha propia",
+      termsCustomerNamed: "Acordado con el cliente: {{name}}",
+      termsCustomer: "Acordado con el cliente: {{days}} días",
+      termsStandard: "{{days}} días",
       draftSaved: "Borrador de factura guardado",
       draftSavedNumber: "Borrador de factura n.º {{number}} guardado",
       details: "Datos de la factura",
@@ -137,7 +148,8 @@ export const translations: typeof enTranslations = {
   },
   dueDate: {
     label: "Fecha de vencimiento",
-    description: "Déjalo vacío para usar las condiciones de pago del cliente o, si no tiene, 30 días.",
+    description:
+      "Déjalo vacío para usar las condiciones de pago del cliente o, si no tiene, 30 días.",
     placeholder: "Fecha de vencimiento",
   },
   currency: {

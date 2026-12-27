@@ -58,11 +58,12 @@ export const translations: typeof enTranslations = {
     description: "La estimación para actuar en",
   },
   widget: {
+    openOrder: "Abrir pedido",
     itemColumn: "Concepto",
     lineActions: "Acciones",
     removeLine: "Quitar",
     removeLineNamed: "Quitar la línea {{description}}",
-    send: "Marcar como enviado",
+    send: "Enviar al cliente",
     terms: "Condiciones",
     noItems: "Este presupuesto no contiene partidas.",
     addLine: "Línea de adición",
@@ -84,7 +85,7 @@ export const translations: typeof enTranslations = {
     sendEstimate: "Enviar",
     acceptEstimate: "Aceptar",
     declineEstimate: "Declin",
-    convertToInvoice: "Convertir en Invoice",
+    convertToInvoice: "Crear factura",
     duplicate: "Duplicar",
     status: {
       draft: "Borrador",

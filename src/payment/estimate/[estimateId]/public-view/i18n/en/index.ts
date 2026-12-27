@@ -1,8 +1,8 @@
 export const translations = {
-  category: "Estimates",
+  category: "Quotes",
   tags: {
     payment: "payment",
-    estimate: "estimate",
+    estimate: "quote",
   },
   get: {
     title: "Your quote",

@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   lineRounding: "लाइन राउंडिंग",
   category: "एस्टिमेट",
-  tags: { payment: "payment", estimate: "estimate" },
+  tags: { payment: "payment", estimate: "quote" },
   post: {
     title: "एस्टिमेट देखें",
     titleShort: "एस्टिमेट देखें",
@@ -52,11 +52,12 @@ export const translations: typeof enTranslations = {
     description: "जिस एस्टिमेट पर कार्रवाई करनी है",
   },
   widget: {
+    openOrder: "ऑर्डर खोलें",
     itemColumn: "आइटम",
     lineActions: "कार्रवाइयाँ",
     removeLine: "हटाएँ",
     removeLineNamed: "लाइन {{description}} हटाएँ",
-    send: "भेजा हुआ चिह्नित करें",
+    send: "ग्राहक को भेजें",
     terms: "शर्तें",
     noItems: "इस एस्टिमेट में कोई लाइन आइटम नहीं है।",
     addLine: "लाइन जोड़ें",
@@ -78,7 +79,7 @@ export const translations: typeof enTranslations = {
     sendEstimate: "भेजें",
     acceptEstimate: "स्वीकार करें",
     declineEstimate: "अस्वीकार करें",
-    convertToInvoice: "इनवॉइस में बदलें",
+    convertToInvoice: "बिल बनाएं",
     duplicate: "डुप्लिकेट करें",
     status: {
       draft: "ड्राफ़्ट",

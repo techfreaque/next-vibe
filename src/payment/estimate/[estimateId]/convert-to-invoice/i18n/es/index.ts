@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Este presupuesto ya es el pedido {{orderNumber}}. Facture desde el pedido para no cobrar nada dos veces.",
+        "No hay nada que facturar en el pedido {{orderNumber}}: los productos se facturan una vez entregados. Abra el pedido para ver qué falta.",
       reconcile:
         "La suma de las líneas difiere del total del presupuesto. Duplica el presupuesto para revisar y corregir el borrador.",
       unauthorized: {

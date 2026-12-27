@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Cenové ponuky",
   tags: { payment: "platba", estimate: "cenová ponuka" },
   post: {
-    title: "Označiť cenovú ponuku ako odoslanú",
-    titleShort: "Označiť cenovú ponuku ako odoslanú",
-    description: "Označiť cenovú ponuku ako odoslanú zákazníkovi",
+    title: "Poslať ponuku",
+    titleShort: "Poslať ponuku",
+    description:
+      "Pošlite ponuku zákazníkovi e-mailom alebo zaznačte, že ste ju poslali sami.",
     form: {
-      title: "Označiť cenovú ponuku ako odoslanú",
-      description: "Označiť cenovú ponuku ako odoslanú zákazníkovi",
+      title: "Poslať ponuku",
+      description:
+        "Pošlite ponuku zákazníkovi e-mailom alebo zaznačte, že ste ju poslali sami.",
     },
     response: { success: "Úspech", message: "Stavová správa" },
     errors: {
@@ -48,8 +50,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Úspech",
-      description: "Označiť cenovú ponuku ako odoslanú zákazníkovi",
+      title: "Ponuka odoslaná",
+      description: "Ponuka odoslaná",
     },
   },
   estimateId: {
@@ -57,18 +59,23 @@ export const translations: typeof enTranslations = {
     description: "Cenová ponuka, ktorej sa úkon týka",
   },
   widget: {
+    markOnly: "Označiť ako odoslané, bez e-mailu",
     back: "Späť",
-    submit: "Označiť ako odoslanú",
-    sent: "Cenová ponuka bola označená ako odoslaná zákazníkovi.",
-    sendNote: "Potvrďte, že ste túto ponuku odoslali zákazníkovi.",
+    submit: "Poslať e-mailom",
+    sent: "Ponuka odoslaná",
+    sendNote:
+      "Zákazník dostane odkaz, cez ktorý si ponuku prečíta a online ju prijme alebo odmietne. Potom sa už nedá zmeniť.",
   },
   share: {
+    emailFailed:
+      "Ponuka je označená ako odoslaná, ale e-mail neodišiel. Skopírujte odkaz a pošlite ho sami.",
+    emailTo: "Poslať na",
     viewUrl: "Odkaz pre zákazníka",
     emailedTo: "Odoslané na",
     emailed:
       "Ponuka odoslaná na {{email}} s odkazom na prijatie alebo odmietnutie online.",
     noEmail:
-      "Zákazník nemá uložený e-mail. Skopírujte odkaz a pošlite mu ho sami.",
+      "Neodišiel žiadny e-mail. Skopírujte odkaz, ak má zákazník odpovedať online.",
     copyLink: "Kopírovať odkaz pre zákazníka",
     linkCopied: "Odkaz skopírovaný",
   },

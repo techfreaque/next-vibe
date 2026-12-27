@@ -126,6 +126,11 @@ const { GET } = createEndpoint({
         schema: z.boolean().optional(),
         hidden: true,
       }),
+      purchaseOrderId: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.uuid().nullable().optional(),
+      }),
       possibleBankDuplicate: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         hidden: true,

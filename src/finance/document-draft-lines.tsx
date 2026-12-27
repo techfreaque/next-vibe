@@ -28,6 +28,8 @@ interface DraftLine {
 interface DraftLineLabels {
   title: string;
   description: string;
+  /** Example text inside an empty description. */
+  descriptionPlaceholder?: string;
   quantity: string;
   unitPrice: string;
   taxRate: string;
@@ -44,6 +46,7 @@ export function DocumentDraftLines({
   locale,
   disabled = false,
   maxLines,
+  framed = true,
   onDescription,
   onNumber,
   onAdd,
@@ -54,99 +57,128 @@ export function DocumentDraftLines({
   locale: CountryLanguage;
   disabled?: boolean;
   maxLines: number;
+  /** False when the surrounding form is the only surface. */
+  framed?: boolean;
   onDescription: (index: number, text: string) => void;
   onNumber: (index: number, key: DraftNumberKey, value: number) => void;
   onAdd: () => void;
   onRemove: (index: number) => void;
 }): JSX.Element {
   const keys: readonly DraftNumberKey[] = ["quantity", "unitPrice", "taxRate"];
-  return (
-    <SectionGroup title={labels.title}>
-      <Div className="flex min-w-0 flex-col gap-3">
-        {rows.map((row, index) => (
+  // Wide: one header over plain rows. Narrow: every row carries its labels.
+  const grid =
+    "@2xl:grid-cols-[minmax(10rem,3fr)_minmax(4.5rem,0.7fr)_minmax(6.5rem,1fr)_minmax(7.5rem,1.1fr)_minmax(6rem,1fr)_2.5rem]";
+  const lines = (
+    <Div className="flex min-w-0 flex-col gap-3">
+      {rows.length > 0 && (
+        <Div className="flex min-w-0 flex-col">
           <Div
-            key={row.id}
-            className="flex min-w-0 flex-col gap-2 rounded-lg border bg-background p-3"
+            aria-hidden="true"
+            className={`hidden gap-2 border-b pb-2 text-xs font-medium text-muted-foreground @2xl:grid ${grid}`}
           >
-            <Div className="grid min-w-0 grid-cols-2 items-end gap-2 @2xl:grid-cols-[minmax(7rem,2fr)_repeat(3,minmax(3.5rem,1fr))_minmax(6rem,1fr)_2rem]">
-              <Div className="col-span-2 flex min-w-0 flex-col gap-1 @2xl:col-span-1">
-                <Span className="text-xs font-medium text-muted-foreground">
-                  {labels.description}
-                </Span>
-                <Input
-                  aria-label={labels.description}
-                  aria-invalid={Boolean(row.errors?.description)}
-                  value={row.description}
-                  disabled={disabled}
-                  onChangeText={(value) => onDescription(index, value)}
-                />
-              </Div>
-              {keys.map((key) => (
-                <Div key={key} className="flex min-w-0 flex-col gap-1">
-                  <Span className="text-xs font-medium text-muted-foreground">
-                    {labels[key]}
-                  </Span>
-                  {key === "taxRate" && row.taxControl ? (
-                    row.taxControl
-                  ) : (
-                    <DecimalInput
-                      aria-label={labels[key]}
-                      presentation={
-                        key === "taxRate"
-                          ? "percent"
-                          : key === "unitPrice"
-                            ? "money"
-                            : "quantity"
-                      }
-                      value={row[key]}
-                      locale={locale}
-                      disabled={disabled}
-                      aria-invalid={Boolean(row.errors?.[key])}
-                      onChange={(value) => onNumber(index, key, value)}
-                    />
-                  )}
-                </Div>
-              ))}
-              <Div className="flex min-w-0 flex-col gap-1">
-                <Span className="text-xs text-muted-foreground">
-                  {labels.total}
-                </Span>
-                <Span className="py-2 text-sm font-medium tabular-nums">
-                  {row.formattedTotal}
-                </Span>
-              </Div>
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label={labels.remove}
-                disabled={disabled}
-                onClick={() => onRemove(index)}
-                className="justify-self-end"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </Div>
-            {row.errors && Object.values(row.errors).some(Boolean) && (
-              <P className="text-xs text-destructive">{labels.invalid}</P>
-            )}
+            <Span>{labels.description}</Span>
+            <Span className="text-right">{labels.quantity}</Span>
+            <Span className="text-right">{labels.unitPrice}</Span>
+            <Span>{labels.taxRate}</Span>
+            <Span className="text-right">{labels.total}</Span>
+            <Span />
           </Div>
-        ))}
-        {rows.length === 0 && (
-          <P className="text-sm text-muted-foreground">{labels.empty}</P>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="self-start"
-          disabled={disabled || rows.length >= maxLines}
-          onClick={onAdd}
-        >
-          <Plus className="h-4 w-4" />
-          {labels.add}
-        </Button>
-      </Div>
-    </SectionGroup>
+          {rows.map((row, index) => (
+            <Div
+              key={row.id}
+              className="flex min-w-0 flex-col gap-1 border-b py-3 @2xl:py-2"
+            >
+              <Div
+                className={`grid min-w-0 grid-cols-2 items-start gap-2 ${grid}`}
+              >
+                <Div className="col-span-2 flex min-w-0 flex-col gap-1 @2xl:col-span-1">
+                  <Span className="text-xs font-medium text-muted-foreground @2xl:hidden">
+                    {labels.description}
+                  </Span>
+                  <Input
+                    className="h-10"
+                    aria-label={labels.description}
+                    aria-invalid={Boolean(row.errors?.description)}
+                    placeholder={labels.descriptionPlaceholder}
+                    value={row.description}
+                    disabled={disabled}
+                    onChangeText={(value) => onDescription(index, value)}
+                  />
+                </Div>
+                {keys.map((key) => (
+                  <Div key={key} className="flex min-w-0 flex-col gap-1">
+                    <Span className="text-xs font-medium text-muted-foreground @2xl:hidden">
+                      {labels[key]}
+                    </Span>
+                    {key === "taxRate" && row.taxControl ? (
+                      row.taxControl
+                    ) : (
+                      <DecimalInput
+                        className="h-10"
+                        aria-label={labels[key]}
+                        presentation={
+                          key === "taxRate"
+                            ? "percent"
+                            : key === "unitPrice"
+                              ? "money"
+                              : "quantity"
+                        }
+                        value={row[key]}
+                        locale={locale}
+                        disabled={disabled}
+                        aria-invalid={Boolean(row.errors?.[key])}
+                        onChange={(value) => onNumber(index, key, value)}
+                      />
+                    )}
+                  </Div>
+                ))}
+                <Div className="flex min-w-0 flex-col gap-1 @2xl:items-end">
+                  <Span className="text-xs font-medium text-muted-foreground @2xl:hidden">
+                    {labels.total}
+                  </Span>
+                  <Span className="flex h-10 items-center text-sm font-semibold tabular-nums">
+                    {row.formattedTotal}
+                  </Span>
+                </Div>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={labels.remove}
+                  title={labels.remove}
+                  disabled={disabled}
+                  onClick={() => onRemove(index)}
+                  className="col-span-2 -mt-12 justify-self-end text-muted-foreground @2xl:col-span-1 @2xl:mt-0"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </Div>
+              {row.errors && Object.values(row.errors).some(Boolean) && (
+                <P className="text-xs text-destructive">{labels.invalid}</P>
+              )}
+            </Div>
+          ))}
+        </Div>
+      )}
+      {rows.length === 0 && (
+        <P className="text-sm text-muted-foreground">{labels.empty}</P>
+      )}
+      <Button
+        type="button"
+        size="sm"
+        variant={framed ? "outline" : "ghost"}
+        className={framed ? "self-start" : "-ml-2 self-start text-primary"}
+        disabled={disabled || rows.length >= maxLines}
+        onClick={onAdd}
+      >
+        <Plus className="h-4 w-4" />
+        {labels.add}
+      </Button>
+    </Div>
+  );
+  return framed ? (
+    <SectionGroup title={labels.title}>{lines}</SectionGroup>
+  ) : (
+    lines
   );
 }

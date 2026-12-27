@@ -90,6 +90,10 @@ export const translations: typeof enTranslations = {
       paidAt: "Fecha de pago",
     },
     widget: {
+      pickAccount: "Elige una cuenta",
+      special: "¿Pagaste otro importe o en otra moneda?",
+      reviewPayment: "Pagar la factura",
+      bookingSummary: "Se registrará un pago de {{amount}} para {{bill}}.",
       fxSection: "Otra divisa",
       fxHint: "Solo si pagaste en una divisa distinta a la de la factura.",
       convertedAmount: "Liquida {{amount}} de la factura",

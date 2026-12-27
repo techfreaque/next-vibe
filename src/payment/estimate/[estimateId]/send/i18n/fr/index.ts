@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Devis",
   tags: { payment: "paiement", estimate: "devis" },
   post: {
-    title: "Marquer le devis comme envoyé",
-    titleShort: "Marquer le devis comme envoyé",
-    description: "Marquer le devis comme envoyé au client",
+    title: "Envoyer le devis",
+    titleShort: "Envoyer le devis",
+    description:
+      "Envoyez le devis au client par e-mail, ou notez que vous l'avez envoyé vous-même.",
     form: {
-      title: "Marquer le devis comme envoyé",
-      description: "Marquer le devis comme envoyé au client",
+      title: "Envoyer le devis",
+      description:
+        "Envoyez le devis au client par e-mail, ou notez que vous l'avez envoyé vous-même.",
     },
     response: { success: "Succès", message: "Message de statut" },
     errors: {
@@ -45,24 +47,29 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Succès",
-      description: "Devis marqué comme envoyé au client",
+      title: "Devis envoyé",
+      description: "Devis envoyé",
     },
   },
   estimateId: { label: "ID du devis", description: "Le devis concerné" },
   widget: {
+    markOnly: "Marquer comme envoyé, sans e-mail",
     back: "Retour",
-    submit: "Marquer comme envoyé",
-    sent: "Devis marqué comme envoyé au client.",
-    sendNote: "Confirmez que vous avez envoyé ce devis au client.",
+    submit: "Envoyer par e-mail",
+    sent: "Devis envoyé",
+    sendNote:
+      "Le client reçoit un lien pour lire le devis et l'accepter ou le refuser en ligne. Ensuite, il ne peut plus être modifié.",
   },
   share: {
+    emailFailed:
+      "Le devis est marqué comme envoyé, mais l'e-mail n'est pas parti. Copiez le lien et envoyez-le vous-même.",
+    emailTo: "Envoyer à",
     viewUrl: "Lien client",
     emailedTo: "Envoyé à",
     emailed:
       "Devis envoyé à {{email}} avec un lien pour l'accepter ou le refuser en ligne.",
     noEmail:
-      "Aucun e-mail client enregistré. Copiez le lien et envoyez-le vous-même au client.",
+      "Aucun e-mail n'est parti. Copiez le lien si le client doit répondre en ligne.",
     copyLink: "Copier le lien client",
     linkCopied: "Lien copié",
   },

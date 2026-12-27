@@ -68,6 +68,9 @@ export const translations: typeof enTranslations = {
       description: "Prijatá faktúra bola zaevidovaná.",
     },
     widget: {
+      more: "Objednávka, IČ DPH a poznámky",
+      linePlaceholder: "Čo ste kúpili?",
+      supplierMissing: "Vyberte, od koho je táto faktúra.",
       supplier: "Dodávateľ",
       dates: "Dátumy a mena",
       items: "Položky faktúry",

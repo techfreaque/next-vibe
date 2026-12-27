@@ -55,11 +55,12 @@ export const translations: typeof enTranslations = {
     description: "Das Angebot, auf das die Aktion angewendet wird",
   },
   widget: {
+    openOrder: "Auftrag öffnen",
     itemColumn: "Position",
     lineActions: "Aktionen",
     removeLine: "Entfernen",
     removeLineNamed: "Position {{description}} entfernen",
-    send: "Als versendet markieren",
+    send: "An den Kunden senden",
     terms: "Konditionen",
     noItems: "Dieses Angebot enthält noch keine Positionen.",
     addLine: "Position hinzufügen",
@@ -81,7 +82,7 @@ export const translations: typeof enTranslations = {
     sendEstimate: "Senden",
     acceptEstimate: "Annehmen",
     declineEstimate: "Ablehnen",
-    convertToInvoice: "In Rechnung umwandeln",
+    convertToInvoice: "Rechnung erstellen",
     duplicate: "Duplizieren",
     status: {
       draft: "Entwurf",

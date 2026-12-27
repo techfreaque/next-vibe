@@ -1,19 +1,19 @@
 export const translations = {
-  category: "Estimates",
-  tags: { payment: "payment", estimate: "estimate" },
+  category: "Quotes",
+  tags: { payment: "payment", estimate: "quote" },
   post: {
-    title: "Duplicate estimate",
+    title: "Duplicate quote",
     titleShort: "Duplicate",
-    description: "Clone this estimate to a new draft",
+    description: "Clone this quote to a new draft",
     form: {
-      title: "Duplicate estimate",
-      description: "Clone this estimate to a new draft",
+      title: "Duplicate quote",
+      description: "Clone this quote to a new draft",
     },
     response: {
       success: "Success",
       message: "Status message",
-      newEstimateId: "New estimate",
-      estimateNumber: "New estimate number",
+      newEstimateId: "New quote",
+      estimateNumber: "New quote number",
     },
     errors: {
       unauthorized: {
@@ -34,7 +34,7 @@ export const translations = {
         description: "Network error occurred",
       },
       forbidden: { title: "Forbidden", description: "Access denied" },
-      notFound: { title: "Not found", description: "Estimate not found" },
+      notFound: { title: "Not found", description: "Quote not found" },
       conflict: {
         title: "Conflict",
         description: "Cannot perform action in current status",
@@ -45,23 +45,23 @@ export const translations = {
       },
     },
     success: {
-      title: "Estimate duplicated",
-      description: "A new draft estimate has been created",
+      title: "Quote duplicated",
+      description: "A new draft quote has been created",
     },
   },
   estimateId: {
-    label: "Estimate ID",
-    description: "The estimate to duplicate",
+    label: "Quote ID",
+    description: "The quote to duplicate",
   },
   widget: {
     cancel: "Cancel",
-    loading: "Loading estimate",
+    loading: "Loading quote",
     total: "Total",
     created: "Draft {{number}} created with the same lines.",
     back: "Back",
-    submit: "Duplicate estimate",
+    submit: "Duplicate quote",
     viewDuplicate: "Open the copy",
     duplicateNote:
-      "A new draft estimate will be created with the same lines and details.",
+      "A new draft quote will be created with the same lines and details.",
   },
 };

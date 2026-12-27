@@ -8,9 +8,10 @@ export const translations: typeof enTranslations = {
     ar: "debitorenbuchhaltung",
   },
   post: {
-    title: "Angebot erstellen",
-    titleShort: "Angebot erstellen",
-    description: "Neues Angebot als Entwurf erstellen",
+    title: "Neues Angebot",
+    titleShort: "Neues Angebot",
+    description:
+      "Was Sie anbieten und zu welchem Preis. Bis zum Senden bleibt es ein Entwurf.",
     form: {
       title: "Neues Angebot",
       description: "Angebotsdetails eingeben",
@@ -84,6 +85,9 @@ export const translations: typeof enTranslations = {
       description: "Angebot als Entwurf erstellt",
     },
     widget: {
+      send: "An den Kunden senden",
+      more: "Notizen und Bedingungen",
+      linePlaceholder: "Was bieten Sie an?",
       otherRate: "Anderer Steuersatz",
       item: "Beschreibung",
       quantity: "Menge",
@@ -95,7 +99,7 @@ export const translations: typeof enTranslations = {
       summary: "Zusammenfassung",
 
       back: "Zurück",
-      submit: "Angebot erstellen",
+      submit: "Angebot speichern",
       viewButton: "Angebot ansehen",
     },
   },

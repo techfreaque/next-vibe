@@ -86,8 +86,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Skontrolovať stav faktúry",
-    titleShort: "Skontrolovať stav faktúry",
+    title: "Schváliť faktúru",
+    titleShort: "Schváliť faktúru",
     description: "Zmeňte stav konceptu alebo prijatej faktúry.",
     billId: {
       label: "ID dodávateľskej faktúry",
@@ -148,11 +148,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID účtovného zápisu",
     },
     widget: {
+      receiveDescription:
+        "Zaznamená, že faktúra prišla. Zaúčtuje sa až po schválení.",
       back: "Späť",
-      submit: "Potvrdiť zmenu stavu",
-      confirmTitle: "Schváliť túto dodávateľskú faktúru?",
+      submit: "Schváliť faktúru",
+      confirmTitle: "Schváliť túto faktúru?",
       confirmDescription:
-        "Koncept prejde do stavu Prijatá. Schválením prijatej faktúry sa zaúčtuje účtovný zápis.",
+        "Faktúra sa zaúčtuje ako náklad a potom je pripravená na úhradu. Žiadne peniaze sa neodosielajú.",
       confirmButton: "Áno, schváliť",
       cancelButton: "Zrušiť",
       approved: "Stav faktúry bol aktualizovaný.",

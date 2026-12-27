@@ -77,6 +77,17 @@ export const translations: typeof enTranslations = {
       description: "A fatura está em rascunho",
     },
     widget: {
+      linePlaceholder: "O que você está cobrando?",
+      sendNow: "Enviar ao cliente",
+      customerMissing: "Escolha quem recebe esta fatura.",
+      closeDefaults: "Pronto",
+      changeDefaults: "Alterar",
+      suppliedOn: "entregue em {{date}}",
+      suppliedToday: "entregue hoje",
+      ownDate: "Data própria",
+      termsCustomerNamed: "Combinado com o cliente: {{name}}",
+      termsCustomer: "Combinado com o cliente: {{days}} dias",
+      termsStandard: "{{days}} dias",
       draftSaved: "Rascunho da fatura salvo",
       draftSavedNumber: "Rascunho da fatura nº {{number}} salvo",
       details: "Dados da fatura",
@@ -138,7 +149,8 @@ export const translations: typeof enTranslations = {
   },
   dueDate: {
     label: "Data de vencimento",
-    description: "Deixe em branco para usar o prazo do cliente ou, se não houver, 30 dias.",
+    description:
+      "Deixe em branco para usar o prazo do cliente ou, se não houver, 30 dias.",
     placeholder: "Escolha a data de vencimento",
   },
   currency: {

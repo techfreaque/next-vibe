@@ -9,6 +9,9 @@ import { z } from "zod";
 
 import type { DocumentMetadata } from "@/tax/compliance/legal-snapshot";
 
+/** Days to pay when neither the document nor its customer names terms. */
+export const DEFAULT_PAYMENT_DAYS = 30;
+
 export interface PaymentTermLineInput {
   percent: number;
   days: number;

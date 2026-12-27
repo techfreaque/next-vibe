@@ -29,6 +29,7 @@ import {
   getDocumentAccess,
 } from "@/finance/document-company-scope";
 import { nextCompanyInvoiceSequence } from "@/finance/document-number";
+import { DEFAULT_PAYMENT_DAYS } from "@/payment/payment-terms/schedule";
 import {
   loadActiveTerm,
   scheduleForTerm,
@@ -51,9 +52,6 @@ import type {
 } from "./definition";
 import { scopedTranslation } from "./i18n";
 
-/** Used when neither the invoice nor the customer says when to pay. */
-const DEFAULT_PAYMENT_DAYS = 30;
-
 export class InvoiceCreateRepository {
   static async createInvoice(
     userId: string,
@@ -70,6 +68,15 @@ export class InvoiceCreateRepository {
         return fail({
           message: t("post.errors.forbidden.title"),
           errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+
+      // Without a customer nobody could receive it, and a draft's customer
+      // cannot be added later.
+      if (!data.partnerId && !data.customerId) {
+        return fail({
+          message: t("post.widget.customerMissing"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
       }
 

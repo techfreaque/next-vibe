@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
       paidAt: "Bezahlt am",
     },
     widget: {
+      pickAccount: "Konto auswählen",
+      special: "Anderer Betrag oder andere Währung bezahlt?",
+      reviewPayment: "Rechnung bezahlen",
+      bookingSummary: "Für {{bill}} wird eine Zahlung von {{amount}} gebucht.",
       fxSection: "Fremdwährung",
       fxHint:
         "Nur ausfüllen, wenn Sie in einer anderen Währung als die Rechnung bezahlt haben.",

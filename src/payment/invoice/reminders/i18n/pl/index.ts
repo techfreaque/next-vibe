@@ -87,14 +87,18 @@ export const translations: typeof enTranslations = {
       sent: "Przypomnienie wysłane",
       sentHint: "Poszło na adres {{email}}.",
       failed: "Przypomnienie nie zostało wysłane",
-      changed: "Od ostatniego podglądu zmieniła się faktura albo dane klienta. Przeczytaj wiadomość jeszcze raz przed wysłaniem.",
+      changed:
+        "Od ostatniego podglądu zmieniła się faktura albo dane klienta. Przeczytaj wiadomość jeszcze raz przed wysłaniem.",
       showAgain: "Pokaż wiadomość ponownie",
       allSent: "Ostatnie przypomnienie już wysłano",
-      nothing: "Do tej faktury wysłano już wszystkie trzy przypomnienia. Zadzwoń do klienta albo ustal nowy termin.",
+      nothing:
+        "Do tej faktury wysłano już wszystkie trzy przypomnienia. Zadzwoń do klienta albo ustal nowy termin.",
       notNeeded: "Ta faktura nie wymaga przypomnienia",
-      noEmail: "Klient nie ma adresu e-mail. Dodaj go w danych klienta i wróć tutaj.",
+      noEmail:
+        "Klient nie ma adresu e-mail. Dodaj go w danych klienta i wróć tutaj.",
       disputed: "Ta faktura jest sporna. Najpierw wyjaśnij spór.",
-      excluded: "Ten klient lub ta faktura są wyłączone z przypomnień. Zmienisz to w zasadach przypomnień.",
+      excluded:
+        "Ten klient lub ta faktura są wyłączone z przypomnień. Zmienisz to w zasadach przypomnień.",
       paid: "Ta faktura jest już opłacona.",
       cancelled: "Ta faktura została anulowana.",
     },

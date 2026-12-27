@@ -87,8 +87,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Revisar status da conta",
-    titleShort: "Revisar status da conta",
+    title: "Aprovar conta",
+    titleShort: "Aprovar conta",
     description:
       "Atualiza o status de uma conta de fornecedor em rascunho ou recebida.",
     billId: {
@@ -150,11 +150,13 @@ export const translations: typeof enTranslations = {
       journalEntryId: "ID do lançamento contábil",
     },
     widget: {
+      receiveDescription:
+        "Registra que a conta chegou. Nada é lançado até você aprovar.",
       back: "Voltar",
-      submit: "Confirmar mudança de status",
+      submit: "Aprovar conta",
       confirmTitle: "Aprovar esta conta?",
       confirmDescription:
-        "Um rascunho passa para Recebida. Aprovar uma conta recebida gera um lançamento contábil.",
+        "A conta é lançada como custo e fica pronta para pagar. Nenhum dinheiro é enviado.",
       confirmButton: "Sim, aprovar",
       cancelButton: "Cancelar",
       approved: "Status da conta atualizado",

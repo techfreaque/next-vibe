@@ -2,9 +2,8 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "सप्लायर का बिल अपलोड करें",
-  titleShort: "बिल की PDF अपलोड करें",
-  description:
-    "सप्लायर का PDF बिल अपलोड करें। उसे पढ़कर ड्राफ़्ट बिल के रूप में सेव किया जाता है और उस बैंक भुगतान से जोड़ा जाता है जिससे वह चुकाया गया।",
+  titleShort: "बिल अपलोड करें",
+  description: "बिल की PDF या फ़ोटो चुनें। ड्राफ़्ट सहेजने से पहले जानकारी जाँचें।",
   tags: {
     finance: "फ़ाइनेंस",
     suppliers: "सप्लायर",
@@ -23,8 +22,9 @@ export const translations: typeof enTranslations = {
       description: "वह सप्लायर जिसने बिल भेजा।",
     },
     file: {
-      label: "बिल का PDF",
-      description: "सप्लायर का बिल PDF में, ज़्यादा से ज़्यादा 2 MB।",
+      label: "बिल की फ़ाइल",
+      description:
+        "PDF, JPG या PNG। टेक्स्ट वाली PDF से कुछ फ़ील्ड भर सकते हैं। फ़ोटो की जानकारी खुद दर्ज करें।",
     },
     filename: {
       label: "फ़ाइल का नाम",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     issue: {
       missingFields: "सब कुछ पढ़ा नहीं जा सका। बाकी भरें।",
       conflictingDocuments: "PDF में आपस में टकराती रकमें या एक से ज़्यादा दस्तावेज़ हैं।",
-      unreadable: "फ़ाइल पढ़ने लायक PDF नहीं है।",
+      unreadable: "मूल दस्तावेज़ देखकर जानकारी दर्ज करें या जाँचें।",
       incomplete: "PDF में पाँच से ज़्यादा पेज हैं। रकमें जाँचें।",
     },
     missing: {
@@ -102,6 +102,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    dropHint:
+      "PDF, JPG या PNG यहाँ छोड़ें। टेक्स्ट वाले PDF से तारीख और राशि पढ़ी जाती है, फ़ोटो के लिए आप खुद लिखें।",
+    otherFile: "दूसरी फ़ाइल चुनें",
+    choose: "बिल चुनें",
     submitPreview: "बिल पढ़ें",
     submitSave: "ड्राफ़्ट बिल सेव करें",
     noMatches: "इस सप्लायर का कोई खुला बैंक भुगतान अभी रकम और तारीख से मेल नहीं खाता।",
@@ -153,7 +157,7 @@ export const translations: typeof enTranslations = {
       description:
         "इस नंबर का बिल अलग रकम के साथ पहले से है, या कोई बैंक भुगतान इसका इंतज़ार कर रहा है। वही भुगतान चुनें।",
     },
-    notPdf: "बिल PDF में अपलोड करें।",
+    notPdf: "बिल की PDF, JPG या PNG फ़ाइल चुनें।",
     tooLarge: "PDF 2 MB से बड़ा है।",
     vendorNotFound: "यह सप्लायर मौजूद नहीं है या किसी दूसरी कंपनी का है।",
     accountUnusable: "कोई सक्रिय खर्च खाता चुनें, या टॉप-अप के लिए प्रीपेड बैलेंस खाता।",

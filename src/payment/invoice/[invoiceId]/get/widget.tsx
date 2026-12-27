@@ -34,6 +34,7 @@ import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-field
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX } from "react";
+import { z } from "zod";
 
 import { documentLineContext } from "@/finance/document-action-confirm";
 import { DocumentLineItems } from "@/finance/document-line-items";
@@ -47,11 +48,11 @@ import invoicePdfDefinitions from "@/payment/invoice/[invoiceId]/pdf/definition"
 import invoiceRecordPaymentDefinitions from "@/payment/invoice/[invoiceId]/record-payment/definition";
 import invoiceReversePaymentDefinitions from "@/payment/invoice/[invoiceId]/reverse-payment/definition";
 import invoiceSendDefinitions from "@/payment/invoice/[invoiceId]/send/definition";
-import { scopedTranslation as reminderTranslation } from "@/payment/invoice/reminders/i18n";
 import invoiceSendReminderDefinitions from "@/payment/invoice/[invoiceId]/send-reminder/definition";
 import invoiceVoidDefinitions from "@/payment/invoice/[invoiceId]/void/definition";
 import invoiceLineRemoveDefinitions from "@/payment/invoice/line/[lineId]/remove/definition";
 import invoiceLineAddDefinitions from "@/payment/invoice/line/add/definition";
+import { scopedTranslation as reminderTranslation } from "@/payment/invoice/reminders/i18n";
 
 import type definition from "./definition";
 
@@ -180,12 +181,18 @@ export function InvoiceGetWidget({
       });
       return;
     }
-    void import("@/payment/invoice/reminders/run/definition").then(({ default: reminders }) => {
-      navigate(reminders.POST, {
-        data: { companyId: data.companyId ?? undefined, invoiceId: data.id, dryRun: true },
-      });
-      return undefined;
-    });
+    void import("@/payment/invoice/reminders/run/definition").then(
+      ({ default: reminders }) => {
+        navigate(reminders.POST, {
+          data: {
+            companyId: data.companyId ?? undefined,
+            invoiceId: data.id,
+            dryRun: true,
+          },
+        });
+        return undefined;
+      },
+    );
   };
 
   const handleVoid = (): void => {
@@ -442,24 +449,72 @@ export function InvoiceGetWidget({
     />
   );
   const amountLabel = t(hasBalance ? "get.response.amountDue" : "widget.total");
+  const openDetail = data.dueDate
+    ? t(isOverdue ? "widget.overdueSince" : "widget.stillOpenDue", {
+        amount: money(data.amountDue),
+        date: formatDocDate(data.dueDate, locale),
+      })
+    : t("widget.recordDue", { amount: money(data.amountDue) });
+  const credited = data.amountCredited ?? 0;
+  const settled = data.amountPaid > 0 || credited > 0;
+  const sums = [
+    { key: "net", label: t("widget.subtotal"), value: money(subtotal) },
+    { key: "vat", label: t("widget.tax"), value: money(taxTotal) },
+    {
+      key: "total",
+      label: t("widget.total"),
+      value: money(totalAmount),
+      strong: true,
+    },
+    ...(data.amountPaid > 0
+      ? [
+          {
+            key: "paid",
+            label: t("get.response.amountPaid"),
+            value: money(-data.amountPaid),
+          },
+        ]
+      : []),
+    ...(credited > 0
+      ? [
+          {
+            key: "credited",
+            label: t("get.response.amountCredited"),
+            value: money(-credited),
+          },
+        ]
+      : []),
+    ...(isOpen && settled
+      ? [
+          {
+            key: "open",
+            label: t("get.response.amountDue"),
+            value: money(data.amountDue),
+            strong: true,
+          },
+        ]
+      : []),
+  ];
   const nextAction =
     isInteractive && data.canManage && isOverdue
       ? {
           key: "reminder",
           label: t("widget.sendReminder"),
-          detail: t("widget.recordDue", { amount: money(data.amountDue) }),
+          detail: openDetail,
           onClick: handleSendReminder,
         }
       : canRecord
         ? {
             key: "payment",
             label: t("widget.recordPayment"),
+            detail: openDetail,
             onClick: handleRecordPayment,
           }
         : canIssue
           ? {
               key: "issue",
-              label: t("widget.issueInvoice"),
+              label: t("widget.sendInvoice"),
+              detail: t("widget.draftNext"),
               onClick: handleSend,
             }
           : undefined;
@@ -468,9 +523,7 @@ export function InvoiceGetWidget({
     <>
       <AdminRecordDetail
         title={data.customerName ?? documentNumber}
-        subtitle={
-          data.customerName ? documentNumber : (data.companyName ?? undefined)
-        }
+        subtitle={data.customerName ? documentNumber : t("widget.noCustomer")}
         summary={[
           {
             key: "amount",
@@ -540,20 +593,20 @@ export function InvoiceGetWidget({
               ...data.receipts.map((receipt) => {
                 const day = new Date(receipt.date);
                 return {
-                id: receipt.entryId,
-                label: t(
-                  receipt.reversed
-                    ? "widget.receiptReversed"
-                    : "widget.paymentReceived",
-                ),
-                date: new Date(
-                  day.getUTCFullYear(),
-                  day.getUTCMonth(),
-                  day.getUTCDate(),
-                ),
-                dateOnly: true,
-                detail: money(receipt.amount),
-              };
+                  id: receipt.entryId,
+                  label: t(
+                    receipt.reversed
+                      ? "widget.receiptReversed"
+                      : "widget.paymentReceived",
+                  ),
+                  date: new Date(
+                    day.getUTCFullYear(),
+                    day.getUTCMonth(),
+                    day.getUTCDate(),
+                  ),
+                  dateOnly: true,
+                  detail: money(receipt.amount),
+                };
               }),
               ...(data.sentReminders ?? []).map((reminder) => ({
                 id: reminder.id,
@@ -598,6 +651,7 @@ export function InvoiceGetWidget({
                   total: t("widget.total"),
                 }}
                 money={money}
+                sums={sums}
                 action={
                   isInteractive && isDraft && data.canManage
                     ? {
@@ -622,149 +676,68 @@ export function InvoiceGetWidget({
               />
             )}
 
-            <SectionGroup
-              title={t(
-                isVoid
-                  ? "widget.remainingBalance"
-                  : isOpen && totalAmount > 0
-                    ? "get.response.amountDue"
-                    : "widget.total",
-              )}
-            >
-              <Div className="flex min-w-0 flex-col gap-2">
-                <Span
-                  className={
-                    isOverdue
-                      ? "text-2xl font-semibold tracking-tight tabular-nums text-destructive"
-                      : "text-2xl font-semibold tracking-tight tabular-nums"
-                  }
-                >
-                  {money(
-                    isVoid || (isOpen && totalAmount > 0)
-                      ? data.amountDue
-                      : totalAmount,
-                  )}
-                </Span>
-                {isVoid && (
-                  <Div className="flex flex-col gap-3 border-t pt-3">
-                    <DetailGrid columns={2}>
+            {isVoid && (
+              <SectionGroup title={getStatusLabel(InvoiceStatus.VOID)}>
+                <Div className="flex flex-col gap-3">
+                  <DetailGrid columns={2}>
+                    <DetailField
+                      label={t("widget.originalTotal")}
+                      value={money(totalAmount)}
+                    />
+                    {data.voidReversal && (
                       <DetailField
-                        label={t("widget.originalTotal")}
-                        value={money(totalAmount)}
+                        label={t("widget.voidReversalDate")}
+                        value={formatDocDate(
+                          data.voidReversal.effectiveDate,
+                          locale,
+                        )}
                       />
-                      {data.voidReversal && (
-                        <DetailField
-                          label={t("widget.voidReversalDate")}
-                          value={formatDocDate(
-                            data.voidReversal.effectiveDate,
-                            locale,
-                          )}
-                        />
-                      )}
-                    </DetailGrid>
-                    {isInteractive &&
-                      (data.journalEntryId || data.voidReversal) && (
-                        <Div className="grid min-w-0 gap-2">
-                          {data.journalEntryId && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              type="button"
-                              className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
-                              onClick={() =>
-                                data.journalEntryId &&
-                                openJournal(data.journalEntryId)
-                              }
-                            >
-                              <Span>{t("widget.viewOriginalJournal")}</Span>
-                              {data.voidReversal?.originalEntryNumber && (
-                                <Span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                                  {data.voidReversal.originalEntryNumber}
-                                </Span>
-                              )}
-                            </Button>
-                          )}
-                          {data.voidReversal && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              type="button"
-                              className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
-                              onClick={() =>
-                                data.voidReversal &&
-                                openJournal(data.voidReversal.entryId)
-                              }
-                            >
-                              <Span>{t("widget.viewVoidReversal")}</Span>
+                    )}
+                  </DetailGrid>
+                  {isInteractive &&
+                    (data.journalEntryId || data.voidReversal) && (
+                      <Div className="grid min-w-0 gap-2">
+                        {data.journalEntryId && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            type="button"
+                            className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
+                            onClick={() =>
+                              data.journalEntryId &&
+                              openJournal(data.journalEntryId)
+                            }
+                          >
+                            <Span>{t("widget.viewOriginalJournal")}</Span>
+                            {data.voidReversal?.originalEntryNumber && (
                               <Span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-                                {data.voidReversal.entryNumber}
+                                {data.voidReversal.originalEntryNumber}
                               </Span>
-                            </Button>
-                          )}
-                        </Div>
-                      )}
-                  </Div>
-                )}
-                {data.lines.length > 0 && (
-                  <Div className="flex flex-col gap-2 border-t pt-3 text-sm">
-                    <Div className="flex justify-between gap-2">
-                      <Span className="text-muted-foreground">
-                        {t("widget.subtotal")}
-                      </Span>
-                      <Span className="whitespace-nowrap tabular-nums">
-                        {money(subtotal)}
-                      </Span>
-                    </Div>
-                    <Div className="flex justify-between gap-2">
-                      <Span className="text-muted-foreground">
-                        {t("widget.tax")}
-                      </Span>
-                      <Span className="whitespace-nowrap tabular-nums">
-                        {money(taxTotal)}
-                      </Span>
-                    </Div>
-                    {isOpen && totalAmount > 0 && (
-                      <Div className="flex justify-between gap-2">
-                        <Span className="text-muted-foreground">
-                          {t("widget.total")}
-                        </Span>
-                        <Span className="whitespace-nowrap tabular-nums">
-                          {money(totalAmount)}
-                        </Span>
+                            )}
+                          </Button>
+                        )}
+                        {data.voidReversal && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            type="button"
+                            className="h-auto min-h-10 w-full flex-wrap justify-between gap-x-2 gap-y-0.5 whitespace-normal text-start"
+                            onClick={() =>
+                              data.voidReversal &&
+                              openJournal(data.voidReversal.entryId)
+                            }
+                          >
+                            <Span>{t("widget.viewVoidReversal")}</Span>
+                            <Span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+                              {data.voidReversal.entryNumber}
+                            </Span>
+                          </Button>
+                        )}
                       </Div>
                     )}
-                  </Div>
-                )}
-                {data.amountPaid > 0 && (
-                  <Div className="flex justify-between gap-2 text-sm">
-                    <Span className="text-muted-foreground">
-                      {t("get.response.amountPaid")}
-                    </Span>
-                    <Span className="whitespace-nowrap tabular-nums text-success">
-                      {money(-data.amountPaid)}
-                    </Span>
-                  </Div>
-                )}
-                {(data.amountCredited ?? 0) > 0 && (
-                  <Div className="flex justify-between gap-2 text-sm">
-                    <Span className="text-muted-foreground">
-                      {t("get.response.amountCredited")}
-                    </Span>
-                    <Span className="whitespace-nowrap tabular-nums">
-                      {money(-(data.amountCredited ?? 0))}
-                    </Span>
-                  </Div>
-                )}
-                {isOpen && data.amountDue !== totalAmount && (
-                  <Div className="flex justify-between gap-2 border-t pt-2 text-sm font-semibold">
-                    <Span>{t("get.response.amountDue")}</Span>
-                    <Span className="whitespace-nowrap tabular-nums">
-                      {money(data.amountDue)}
-                    </Span>
-                  </Div>
-                )}
-              </Div>
-            </SectionGroup>
+                </Div>
+              </SectionGroup>
+            )}
 
             <SectionGroup title={t("widget.details")}>
               <DetailGrid columns={2}>
@@ -784,27 +757,6 @@ export function InvoiceGetWidget({
                     value={data.companyName}
                   />
                 )}
-                {data.customerName && (
-                  <DetailField
-                    label={t("widget.customer")}
-                    value={data.customerName}
-                  />
-                )}
-                {data.dueDate && (
-                  <DetailField
-                    label={t("widget.due")}
-                    value={
-                      <Span
-                        className={
-                          isOverdue ? "font-medium text-destructive" : undefined
-                        }
-                      >
-                        {formatDocDate(data.dueDate, locale)}
-                        {isOverdue && ` · ${t("widget.overdue")}`}
-                      </Span>
-                    }
-                  />
-                )}
               </DetailGrid>
               {data.notes && (
                 <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
@@ -821,54 +773,55 @@ export function InvoiceGetWidget({
                       key={receipt.entryId}
                       className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0"
                     >
-                      <Div className="flex flex-wrap items-center justify-between gap-2">
-                        <Div className="flex items-center gap-2">
-                          <Span className="text-sm font-semibold">
-                            {receipt.entryNumber}
-                          </Span>
-                          <StatusPill
-                            status={t(
-                              receipt.reversed
-                                ? "widget.receiptReversed"
-                                : "widget.receiptRecorded",
+                      <Div className="flex flex-wrap items-start justify-between gap-2">
+                        <Div className="flex min-w-0 flex-col gap-0.5">
+                          <Div className="flex flex-wrap items-center gap-2">
+                            <Span className="text-sm font-semibold">
+                              {t("widget.paymentOn", {
+                                date: formatDocDate(receipt.date, locale),
+                              })}
+                            </Span>
+                            {receipt.reversed && (
+                              <StatusPill
+                                status={t("widget.receiptReversed")}
+                                variant="muted"
+                              />
                             )}
-                            variant={receipt.reversed ? "muted" : "success"}
-                          />
+                          </Div>
+                          {receipt.reversalDate && (
+                            <Span className="text-sm text-muted-foreground">
+                              {[
+                                t("widget.undoneOn", {
+                                  date: formatDocDate(
+                                    receipt.reversalDate,
+                                    locale,
+                                  ),
+                                }),
+                                receipt.reversalReason,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Span>
+                          )}
+                          <Span className="text-xs text-muted-foreground">
+                            {[
+                              receipt.reference &&
+                              !z.uuid().safeParse(receipt.reference).success
+                                ? receipt.reference
+                                : null,
+                              receipt.entryNumber,
+                              receipt.reversalEntryNumber,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </Span>
                         </Div>
-                        <Span className="text-sm font-semibold tabular-nums">
+                        <Span
+                          className={`text-sm font-semibold tabular-nums ${receipt.reversed ? "text-muted-foreground line-through" : ""}`}
+                        >
                           {money(receipt.amount)}
                         </Span>
                       </Div>
-                      <DetailGrid columns={3}>
-                        <DetailField
-                          label={t("widget.receiptDate")}
-                          value={formatDocDate(receipt.date, locale)}
-                        />
-                        {receipt.reference && (
-                          <DetailField
-                            label={t("widget.receiptReference")}
-                            value={receipt.reference}
-                          />
-                        )}
-                        {receipt.reversalEntryNumber && (
-                          <DetailField
-                            label={t("widget.journalEntry")}
-                            value={receipt.reversalEntryNumber}
-                          />
-                        )}
-                        {receipt.reversalDate && (
-                          <DetailField
-                            label={t("widget.reversalDate")}
-                            value={formatDocDate(receipt.reversalDate, locale)}
-                          />
-                        )}
-                        {receipt.reversalReason && (
-                          <DetailField
-                            label={t("widget.reversalReason")}
-                            value={receipt.reversalReason}
-                          />
-                        )}
-                      </DetailGrid>
                       {isInteractive &&
                         data.canCreateCreditNote &&
                         !receipt.reversed &&
@@ -943,7 +896,6 @@ export function InvoiceGetWidget({
               </SectionGroup>
             )}
           </Div>
-
         </Div>
       </AdminRecordDetail>
     </>

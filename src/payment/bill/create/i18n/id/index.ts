@@ -68,6 +68,9 @@ export const translations: typeof enTranslations = {
       description: "Tagihan pemasok berhasil dicatat",
     },
     widget: {
+      more: "Pesanan pembelian, NPWP, dan catatan",
+      linePlaceholder: "Apa yang dibeli?",
+      supplierMissing: "Pilih siapa yang mengirim tagihan ini.",
       supplier: "Pemasok",
       dates: "Tanggal dan mata uang",
       items: "Rincian tagihan",

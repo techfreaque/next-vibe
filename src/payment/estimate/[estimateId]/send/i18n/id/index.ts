@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Estimasi",
   tags: { payment: "pembayaran", estimate: "estimasi" },
   post: {
-    title: "Tandai estimasi sudah dikirim",
-    titleShort: "Tandai estimasi sudah dikirim",
-    description: "Catat bahwa estimasi sudah dikirim ke pelanggan",
+    title: "Kirim penawaran",
+    titleShort: "Kirim penawaran",
+    description:
+      "Kirim penawaran ke pelanggan lewat email, atau catat bahwa Anda sudah mengirimnya sendiri.",
     form: {
-      title: "Tandai estimasi sudah dikirim",
-      description: "Catat bahwa estimasi sudah dikirim ke pelanggan",
+      title: "Kirim penawaran",
+      description:
+        "Kirim penawaran ke pelanggan lewat email, atau catat bahwa Anda sudah mengirimnya sendiri.",
     },
     response: { success: "Berhasil", message: "Pesan status" },
     errors: {
@@ -48,8 +50,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Berhasil",
-      description: "Catat bahwa estimasi sudah dikirim ke pelanggan",
+      title: "Penawaran terkirim",
+      description: "Penawaran terkirim",
     },
   },
   estimateId: {
@@ -57,18 +59,23 @@ export const translations: typeof enTranslations = {
     description: "Estimasi yang akan ditandai",
   },
   widget: {
+    markOnly: "Tandai terkirim, tanpa email",
     back: "Kembali",
-    submit: "Tandai sudah dikirim",
-    sent: "Status estimasi diperbarui menjadi sudah dikirim ke pelanggan.",
-    sendNote: "Konfirmasikan bahwa estimasi ini sudah Anda kirim ke pelanggan.",
+    submit: "Kirim lewat email",
+    sent: "Penawaran terkirim",
+    sendNote:
+      "Pelanggan menerima tautan untuk membaca penawaran dan menerima atau menolaknya secara online. Setelah itu penawaran tidak bisa diubah.",
   },
   share: {
+    emailFailed:
+      "Penawaran sudah ditandai terkirim, tetapi emailnya tidak terkirim. Salin tautannya dan kirim sendiri.",
+    emailTo: "Kirim ke",
     viewUrl: "Tautan pelanggan",
     emailedTo: "Dikirim ke",
     emailed:
       "Penawaran dikirim ke {{email}} dengan tautan untuk menerima atau menolak secara online.",
     noEmail:
-      "Email pelanggan belum ada. Salin tautan dan kirim sendiri ke pelanggan.",
+      "Tidak ada email yang dikirim. Salin tautannya jika pelanggan perlu menjawab online.",
     copyLink: "Salin tautan pelanggan",
     linkCopied: "Tautan disalin",
   },

@@ -12,6 +12,7 @@ import {
   LineType,
   PeriodStatus,
 } from "@/chart-of-accounts/enum";
+import { contactPartners } from "@/contacts/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { getInvoiceOpenBalanceParts } from "@/finance/document-balance";
 import { CompanyTaxRegime } from "@/tax/regime/enum";
@@ -33,6 +34,7 @@ const revokedCreatorId = crypto.randomUUID();
 const foreignCompanyId = crypto.randomUUID();
 const foreignAccountantId = crypto.randomUUID();
 const inactiveCompanyId = crypto.randomUUID();
+const partnerId = crypto.randomUUID();
 const receivableId = crypto.randomUUID();
 const revenueId = crypto.randomUUID();
 const vatId = crypto.randomUUID();
@@ -70,7 +72,7 @@ beforeAll(async () => {
       dimension_id uuid
     );
     CREATE TABLE users (id uuid PRIMARY KEY, public_name text, private_name text);
-    CREATE TABLE contact_partners (id uuid PRIMARY KEY, company_id uuid, name text, customer_payment_terms_id uuid, vendor_payment_terms_id uuid, pricelist_id uuid);
+    ${looseTable(contactPartners)}
     CREATE TABLE payment_invoice_receipts (
       invoice_id uuid, scope_id uuid, is_company_scope boolean, receipt_key text, journal_entry_id uuid
     );
@@ -121,6 +123,8 @@ beforeAll(async () => {
       ('${companyId}', '${revokedCreatorId}', '${CompanyMemberRole.OWNER}', false),
       ('${foreignCompanyId}', '${foreignAccountantId}', '${CompanyMemberRole.ACCOUNTANT}', true),
       ('${inactiveCompanyId}', '${accountantId}', '${CompanyMemberRole.ACCOUNTANT}', true);
+    INSERT INTO contact_partners (id, company_id, name) VALUES
+      ('${partnerId}', '${companyId}', 'Lipa Studio');
     INSERT INTO account_nodes (id, company_id, subtype, code) VALUES
       ('${receivableId}', '${companyId}', '${AccountSubtype.ACCOUNTS_RECEIVABLE}', '411'),
       ('${revenueId}', '${companyId}', '${AccountSubtype.REVENUE_SALES}', '701'),
@@ -139,8 +143,8 @@ async function insertDraft(
 ): Promise<string> {
   const invoiceId = crypto.randomUUID();
   await pg.query(
-    `INSERT INTO payment_invoices (id, user_id, company_id, amount, currency, status)
-      VALUES ($1, $2, $3, 123.01, 'EUR', $4)`,
+    `INSERT INTO payment_invoices (id, user_id, company_id, amount, currency, status, metadata)
+      VALUES ($1, $2, $3, 123.01, 'EUR', $4, '{"customerName": "Lipa Studio"}')`,
     [invoiceId, creatorId, company, InvoiceStatus.DRAFT],
   );
   await pg.query(
@@ -357,6 +361,7 @@ it("creates draft lines, totals and unique company references together", async (
       accountantId,
       {
         companyId,
+        partnerId,
         lineItems: [
           {
             description: "Planning",
@@ -543,7 +548,7 @@ it("uses active company roles for invoice reads and writes regardless of the cre
   expect(
     await InvoiceCreateRepository.createInvoice(
       accountantId,
-      { companyId: inactiveCompanyId },
+      { companyId: inactiveCompanyId, partnerId },
       logger,
     ),
   ).toMatchObject(forbidden);
@@ -776,7 +781,7 @@ it("credits two separately rounded invoice lines, and reverses full credit at th
   for (const mode of ["partial", "full"] as const) {
     const draft = await InvoiceCreateRepository.createInvoice(
       ownerId,
-      { companyId, lineItems: [line, line] },
+      { companyId, partnerId, lineItems: [line, line] },
       logger,
     );
     expect(draft.success).toBe(true);
@@ -846,6 +851,7 @@ it("carries the issued §19 notice into an exact zero-VAT full credit", async ()
       ownerId,
       {
         companyId,
+        partnerId,
         lineItems: [
           {
             description: "Catalogue page",

@@ -8,9 +8,10 @@ export const translations: typeof enTranslations = {
     ar: "Contas a receber",
   },
   post: {
-    title: "Criar orçamento",
-    titleShort: "Criar orçamento",
-    description: "Crie um rascunho de orçamento de venda.",
+    title: "Novo orçamento",
+    titleShort: "Novo orçamento",
+    description:
+      "O que você oferece e por quanto. Fica como rascunho até ser enviado.",
     form: {
       title: "Novo orçamento",
       description: "Preencha os dados do orçamento.",
@@ -85,6 +86,9 @@ export const translations: typeof enTranslations = {
       description: "O orçamento foi criado como rascunho.",
     },
     widget: {
+      send: "Enviar ao cliente",
+      more: "Observações e condições",
+      linePlaceholder: "O que você oferece?",
       otherRate: "Outra alíquota",
       item: "Descrição",
       quantity: "Quantidade",
@@ -96,7 +100,7 @@ export const translations: typeof enTranslations = {
       summary: "Resumo",
 
       back: "Voltar",
-      submit: "Criar orçamento",
+      submit: "Salvar orçamento",
       viewButton: "Ver orçamento",
     },
   },

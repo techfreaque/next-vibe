@@ -76,6 +76,10 @@ export const translations: typeof enTranslations = {
       paidAt: "चुकाने का समय",
     },
     widget: {
+      pickAccount: "खाता चुनें",
+      special: "अलग राशि या दूसरी मुद्रा में भुगतान किया?",
+      reviewPayment: "बिल चुकाएं",
+      bookingSummary: "{{bill}} के लिए {{amount}} का भुगतान दर्ज किया जाएगा।",
       fxSection: "दूसरी मुद्रा",
       fxHint: "सिर्फ तब भरें जब आपने बिल से अलग मुद्रा में भुगतान किया हो।",
       convertedAmount: "बिल के {{amount}} का निपटान",

@@ -398,6 +398,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickSupplier: "Escolha ou adicione um fornecedor",
+    pickChange: "Alterar",
+    pickNewNamed: "Adicionar “{{name}}” como novo contato",
+    pickSearch: "Nome, e-mail ou NIF",
+    pickCustomer: "Escolha ou adicione um cliente",
     openBalance: "Saldo de faturas em aberto",
     noOpenBalance: "Sem saldo em aberto",
     orders: "Pedidos",

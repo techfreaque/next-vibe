@@ -329,6 +329,7 @@ describe("a month of people work (XX): expenses, hours, CRM", () => {
           endpoint: invoiceSendDefinition.POST,
           user: company.admin,
           urlPathParams: { invoiceId },
+          data: {},
         }),
       );
       const record = await ok(

@@ -182,8 +182,8 @@ afterAll(() => pg.close());
 async function draftInvoice(): Promise<string> {
   const id = crypto.randomUUID();
   await pg.query(
-    `INSERT INTO payment_invoices (id, user_id, company_id, amount, currency, status)
-      VALUES ($1, $2, $3, 0, 'EUR', $4)`,
+    `INSERT INTO payment_invoices (id, user_id, company_id, amount, currency, status, metadata)
+      VALUES ($1, $2, $3, 0, 'EUR', $4, '{"customerName": "Lipa Studio"}')`,
     [id, ownerId, companyId, InvoiceStatus.DRAFT],
   );
   return id;

@@ -100,6 +100,15 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    customerMissing:
+      "Questa fattura non ha un cliente, quindi nessuno può riceverla. Creala di nuovo scegliendo un cliente.",
+    emailFailed: "La fattura è emessa, ma l'email non è partita: {{reason}}",
+    sentTo: "Inviata a {{email}}.",
+    emailTo: "Invia a",
+    explain:
+      "Il cliente riceve la fattura in PDF. Dopo non si può più modificare.",
+    issueOnly: "Emetti senza inviare",
+    issueAndSend: "Emetti e invia",
     back: "Indietro",
     submit: "Emetti fattura",
     sent: "Ora inviala al cliente.",

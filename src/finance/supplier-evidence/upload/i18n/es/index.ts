@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Subir factura de proveedor",
-  titleShort: "Subir factura en PDF",
+  titleShort: "Subir factura",
   description:
-    "Sube la factura en PDF de un proveedor. Se lee, se guarda como borrador y se enlaza con el pago bancario que la saldó.",
+    "Elige un PDF o una foto de la factura. Revisa los datos antes de guardar el borrador.",
   tags: {
     finance: "finanzas",
     suppliers: "proveedores",
@@ -23,8 +23,9 @@ export const translations: typeof enTranslations = {
       description: "El proveedor que emitió la factura.",
     },
     file: {
-      label: "Factura en PDF",
-      description: "La factura del proveedor en PDF, hasta 2 MB.",
+      label: "Archivo de la factura",
+      description:
+        "PDF, JPG o PNG. Un PDF con texto puede rellenar algunos campos. Si subes una foto, introduce los datos a mano.",
     },
     filename: {
       label: "Nombre del archivo",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
       missingFields: "No se pudo leer todo. Completa el resto.",
       conflictingDocuments:
         "El PDF tiene importes contradictorios o varios documentos.",
-      unreadable: "El archivo no es un PDF legible.",
+      unreadable: "Introduce o comprueba los datos con el original.",
       incomplete: "El PDF tiene más de cinco páginas. Revisa los importes.",
     },
     missing: {
@@ -106,7 +107,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
-    submitPreview: "Leer factura",
+    dropHint:
+      "Suelte aquí un PDF, JPG o PNG. De los PDF con texto se leen fechas e importes; de una foto los escribe usted.",
+    otherFile: "Elegir otro archivo",
+    choose: "Elegir la factura",
+    submitPreview: "Leer la factura",
     submitSave: "Guardar borrador",
     noMatches:
       "Aún no hay un pago bancario abierto de este proveedor que encaje en importe y fecha.",
@@ -159,7 +164,7 @@ export const translations: typeof enTranslations = {
       description:
         "Ya hay una factura con este número e importes distintos, o un pago bancario la espera. Elige ese pago.",
     },
-    notPdf: "Sube la factura en PDF.",
+    notPdf: "Elige un PDF, JPG o PNG de la factura.",
     tooLarge: "El PDF supera los 2 MB.",
     vendorNotFound: "Este proveedor no existe o pertenece a otra empresa.",
     accountUnusable:

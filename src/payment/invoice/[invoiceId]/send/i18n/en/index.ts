@@ -96,6 +96,16 @@ export const translations = {
     },
   },
   widget: {
+    customerMissing:
+      "This invoice has no customer, so nobody can receive it. Create it again and choose a customer.",
+    emailFailed:
+      "The invoice is issued, but the email did not go out: {{reason}}",
+    sentTo: "Sent to {{email}}.",
+    emailTo: "Send to",
+    explain:
+      "The customer gets the invoice as a PDF. After that it can no longer be changed.",
+    issueOnly: "Issue without sending",
+    issueAndSend: "Issue and send",
     back: "Back",
     submit: "Issue invoice",
     sent: "Now send it to the customer.",

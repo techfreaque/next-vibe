@@ -40,6 +40,11 @@ import {
   type InvoiceStatusValue,
 } from "../enum";
 import { scopedTranslation as paymentTranslation } from "../i18n";
+import {
+  deriveInvoiceDisplayStatus,
+  InvoiceDisplayStatus,
+} from "../invoice/list/display-status";
+import { scopedTranslation as invoiceListTranslation } from "../invoice/list/i18n";
 import type definition from "./definition";
 import type { PaymentDashboardResponseOutput } from "./definition";
 
@@ -47,16 +52,10 @@ type RecentInvoice = PaymentDashboardResponseOutput["recentInvoices"][number];
 type RecentEstimate =
   PaymentDashboardResponseOutput["estimates"]["recent"][number];
 
-function customerCell(row: RecentInvoice): JSX.Element {
+function quoteNumberCell(value: string): JSX.Element {
   return (
-    <Span className="block max-w-64 truncate font-semibold">
-      {row.customerName ?? "-"}
-    </Span>
+    <Span className="whitespace-nowrap text-muted-foreground">{value}</Span>
   );
-}
-
-function isCreditNote(row: RecentInvoice): boolean {
-  return Number(row.amount) < 0;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -66,6 +65,7 @@ export function PaymentDashboardWidget(_props: {
   const data = useWidgetValue<typeof definition.GET>();
   const locale = useWidgetLocale();
   const { t: tPayment } = paymentTranslation.scopedT(locale);
+  const { t: tList } = invoiceListTranslation.scopedT(locale);
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const response = useWidgetResponse();
@@ -135,6 +135,33 @@ export function PaymentDashboardWidget(_props: {
   const openEstimate = (estimateId: string): void => {
     void import("@/payment/estimate/[estimateId]/get/definition").then((def) =>
       navigation.push(def.default.GET, { urlPathParams: { estimateId } }),
+    );
+  };
+
+  const makeInvoice = (estimateId: string): void => {
+    void Promise.all([
+      import("@/payment/estimate/[estimateId]/convert-to-invoice/definition"),
+      import("@/payment/invoice/[invoiceId]/get/definition"),
+    ]).then(([convert, invoice]) =>
+      navigation.push(convert.default.POST, {
+        urlPathParams: { estimateId },
+        renderInModal: true,
+        replaceOnSuccess: {
+          endpoint: invoice.default.GET,
+          getUrlPathParams: (responseData) => ({
+            invoiceId: responseData.invoiceId,
+          }),
+        },
+      }),
+    );
+  };
+
+  const sendEstimate = (estimateId: string): void => {
+    void import("@/payment/estimate/[estimateId]/send/definition").then((def) =>
+      navigation.push(def.default.POST, {
+        urlPathParams: { estimateId },
+        renderInModal: true,
+      }),
     );
   };
 
@@ -210,24 +237,26 @@ export function PaymentDashboardWidget(_props: {
     (row.invoiceSequenceNumber === null
       ? t("widget.status.draft")
       : `#${row.invoiceSequenceNumber}`);
-  const invoiceStatus = (row: RecentInvoice): JSX.Element => (
-    <StatusPill
-      status={row.status}
-      variant={
-        row.status === InvoiceStatus.VOID
-          ? "muted"
-          : documentStatusVariant(row.status, { overdue: row.isOverdue })
-      }
-      label={
-        row.isOverdue
-          ? t("widget.overdue")
-          : isCreditNote(row) && row.status === InvoiceStatus.OPEN
-            ? t("widget.creditNote")
-            : tPayment(row.status)
-      }
-      className={`whitespace-nowrap ${row.status === InvoiceStatus.VOID ? "line-through" : ""}`}
-    />
-  );
+  const invoiceStatus = (row: RecentInvoice): JSX.Element => {
+    const shown =
+      row.displayStatus ??
+      deriveInvoiceDisplayStatus({ ...row, amountPaid: 0 });
+    return (
+      <StatusPill
+        status={shown}
+        label={tList(shown)}
+        variant={
+          row.status === InvoiceStatus.VOID
+            ? "muted"
+            : documentStatusVariant(row.status, {
+                overdue: shown === InvoiceDisplayStatus.OVERDUE,
+                partialPayment: shown === InvoiceDisplayStatus.PARTLY_PAID,
+              })
+        }
+        className={`whitespace-nowrap ${row.status === InvoiceStatus.VOID ? "line-through" : ""}`}
+      />
+    );
+  };
   const dueCell = (row: RecentInvoice): JSX.Element =>
     row.dueDate ? (
       <Span
@@ -263,36 +292,54 @@ export function PaymentDashboardWidget(_props: {
     </Span>
   );
 
-  const estimateRow = (row: RecentEstimate): JSX.Element => (
-    <ListItem
-      key={row.id}
-      className="min-h-14 rounded-none border-0 border-b last:border-b-0"
-      title={row.customerName ?? row.estimateNumber}
-      subtitle={[
-        row.customerName ? row.estimateNumber : null,
-        row.validUntil
-          ? t("widget.validUntil", {
-              date: formatDocDate(row.validUntil, locale),
-            })
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-      badges={
-        <StatusPill
-          status={row.status}
-          variant={documentStatusVariant(row.status)}
-          label={tPayment(row.status)}
-        />
-      }
-      meta={
-        <Span className="font-semibold tabular-nums text-foreground">
-          {formatMoney(row.total, row.currency, locale)}
-        </Span>
-      }
-      onClick={isInteractive ? (): void => openEstimate(row.id) : undefined}
+  const customerCell = (name: string | null): JSX.Element => (
+    <Span
+      className={`block max-w-64 truncate ${name ? "font-semibold" : "text-muted-foreground"}`}
+    >
+      {name ?? t("widget.noCustomer")}
+    </Span>
+  );
+  const estimateStatus = (row: RecentEstimate): JSX.Element => (
+    <StatusPill
+      status={row.status}
+      variant={documentStatusVariant(row.status)}
+      label={tPayment(row.status)}
+      className="whitespace-nowrap"
     />
   );
+  // The step a quote is waiting for; the others wait for the customer.
+  const estimateStep = (row: RecentEstimate): JSX.Element | null => {
+    if (!isInteractive) {
+      return null;
+    }
+    if (row.status === EstimateStatus.ACCEPTED) {
+      return (
+        <Button
+          type="button"
+          size="sm"
+          onClick={(event): void => {
+            event.stopPropagation();
+            makeInvoice(row.id);
+          }}
+        >
+          {t("widget.quoteMakeInvoice")}
+        </Button>
+      );
+    }
+    return row.status === EstimateStatus.DRAFT ? (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={(event): void => {
+          event.stopPropagation();
+          sendEstimate(row.id);
+        }}
+      >
+        {t("widget.quoteSend")}
+      </Button>
+    ) : null;
+  };
 
   return (
     <WidgetShell layout="page">
@@ -367,6 +414,33 @@ export function PaymentDashboardWidget(_props: {
           }
         />
       </KpiGrid>
+      {isInteractive && (
+        <Div className="flex flex-wrap gap-2">
+          {[
+            {
+              label: t("widget.allInvoices"),
+              open: (): void => openInvoices(),
+            },
+            {
+              label: t("widget.allEstimates"),
+              open: (): void => openEstimates(),
+            },
+            { label: t("widget.allBills"), open: openBills },
+          ].map(({ label, open }) => (
+            <Button
+              key={label}
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-10"
+              onClick={open}
+            >
+              {label}
+              <ArrowRight className="ms-1 h-3.5 w-3.5" />
+            </Button>
+          ))}
+        </Div>
+      )}
 
       <Div className="flex min-w-0 flex-col gap-6">
         <Div className="flex min-w-0 flex-col gap-3">
@@ -419,7 +493,7 @@ export function PaymentDashboardWidget(_props: {
                   ? (): void => openInvoice(row.id)
                   : undefined,
                 cells: {
-                  customer: customerCell(row),
+                  customer: customerCell(row.customerName),
                   number: numberCell(row),
                   due: dueCell(row),
                   status: invoiceStatus(row),
@@ -433,9 +507,9 @@ export function PaymentDashboardWidget(_props: {
                     <ListItem
                       key={row.id}
                       className="min-h-14 rounded-none border-0 border-b last:border-b-0"
-                      title={row.customerName ?? invoiceNumber(row)}
+                      title={row.customerName ?? t("widget.noCustomer")}
                       subtitle={[
-                        row.customerName ? invoiceNumber(row) : null,
+                        invoiceNumber(row),
                         row.dueDate
                           ? `${t("widget.due")} ${formatDocDate(row.dueDate, locale)}`
                           : null,
@@ -443,7 +517,7 @@ export function PaymentDashboardWidget(_props: {
                         .filter(Boolean)
                         .join(" · ")}
                       badges={invoiceStatus(row)}
-                      meta={
+                      trailing={
                         <Span className="font-semibold tabular-nums text-foreground">
                           {formatMoney(
                             Number(row.amount),
@@ -496,9 +570,78 @@ export function PaymentDashboardWidget(_props: {
                 }
               />
             ) : (
-              <Div className="overflow-hidden rounded-lg border bg-card">
-                {data.estimates.recent.map(estimateRow)}
-              </Div>
+              <RecordTable
+                label={t("widget.recentEstimates")}
+                columns={[
+                  { id: "customer", label: t("widget.columns.customer") },
+                  { id: "number", label: t("widget.columns.number") },
+                  { id: "until", label: t("widget.validUntilLabel") },
+                  { id: "status", label: t("widget.columns.status") },
+                  {
+                    id: "total",
+                    label: t("widget.columns.total"),
+                    numeric: true,
+                  },
+                  ...(isInteractive
+                    ? [{ id: "step", label: "", numeric: true }]
+                    : []),
+                ]}
+                rows={data.estimates.recent.map((row) => ({
+                  id: row.id,
+                  onOpen: isInteractive
+                    ? (): void => openEstimate(row.id)
+                    : undefined,
+                  cells: {
+                    customer: customerCell(row.customerName),
+                    number: quoteNumberCell(row.estimateNumber),
+                    until: row.validUntil
+                      ? formatDocDate(row.validUntil, locale)
+                      : "",
+                    status: estimateStatus(row),
+                    total: money(row.total, row.currency),
+                    step: estimateStep(row),
+                  },
+                }))}
+                compact={
+                  <Div className="overflow-hidden rounded-lg border bg-card">
+                    {data.estimates.recent.map((row) => (
+                      <Div
+                        key={row.id}
+                        className="flex flex-col border-b last:border-b-0"
+                      >
+                        <ListItem
+                          className="min-h-14 rounded-none border-0"
+                          title={row.customerName ?? t("widget.noCustomer")}
+                          subtitle={[
+                            row.estimateNumber,
+                            row.validUntil
+                              ? t("widget.validUntil", {
+                                  date: formatDocDate(row.validUntil, locale),
+                                })
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          badges={estimateStatus(row)}
+                          trailing={
+                            <Span className="font-semibold tabular-nums text-foreground">
+                              {formatMoney(row.total, row.currency, locale)}
+                            </Span>
+                          }
+                          onClick={
+                            isInteractive
+                              ? (): void => openEstimate(row.id)
+                              : undefined
+                          }
+                        />
+                        {estimateStep(row) && (
+                          <Div className="px-3 pb-3">{estimateStep(row)}</Div>
+                        )}
+                      </Div>
+                    ))}
+                  </Div>
+                }
+              />
             )}
           </Div>
         </Div>

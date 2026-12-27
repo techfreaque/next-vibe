@@ -52,11 +52,12 @@ export const translations: typeof enTranslations = {
   },
   estimateId: { label: "Stima ID", description: "La stima di agire su" },
   widget: {
+    openOrder: "Apri ordine",
     itemColumn: "Voce",
     lineActions: "Azioni",
     removeLine: "Rimuovi",
     removeLineNamed: "Rimuovi la riga {{description}}",
-    send: "Segna come inviato",
+    send: "Invia al cliente",
     terms: "Condizioni",
     noItems: "Questo preventivo non contiene voci.",
     addLine: "Aggiungere la linea",
@@ -78,7 +79,7 @@ export const translations: typeof enTranslations = {
     sendEstimate: "Invia",
     acceptEstimate: "Accettare",
     declineEstimate: "Declinazione",
-    convertToInvoice: "Converti in Fattura",
+    convertToInvoice: "Crea fattura",
     duplicate: "Duplicare",
     status: {
       draft: "Bozza",

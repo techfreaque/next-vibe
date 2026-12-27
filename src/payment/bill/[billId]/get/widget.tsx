@@ -1,16 +1,20 @@
 "use client";
 
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button, type ButtonMouseEvent } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
+import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
+import {
+  type AdminRecordAction,
+  AdminRecordDetail,
+} from "next-vibe/unified-ui/_shared/admin-record-detail";
 import {
   formatDocDate,
   formatMoney,
@@ -34,6 +38,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { BillArchiveLink } from "@/finance/document-archive/widget";
+import { BillOriginalPreview } from "@/finance/document-archive/widget-parts";
 import { refreshBillDocuments } from "@/finance/document-cache";
 import { DocumentLineItems } from "@/finance/document-line-items";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
@@ -56,7 +61,10 @@ const existingBookingMessage = {
 
 /** Wall-clock comparison kept outside render so components stay pure. */
 function isInPast(date: Date | string | number): boolean {
-  return new Date(date) < new Date();
+  // Due today is not overdue yet: same day rule as the bill list.
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  return new Date(date) < today;
 }
 
 function getStatusVariant(
@@ -129,6 +137,13 @@ export function BillGetWidget({
     data.dueDate !== null &&
     data.dueDate !== undefined &&
     isInPast(data.dueDate);
+
+  const statusPill = (
+    <StatusPill
+      status={isOverdue ? t("widget.overdue") : getStatusLabel(data.status)}
+      variant={isOverdue ? "danger" : getStatusVariant(data.status)}
+    />
+  );
 
   const handleLinkSupplierDocument = (): void => {
     void (async (): Promise<void> => {
@@ -229,8 +244,7 @@ export function BillGetWidget({
     })();
   };
 
-  const handleAddLine = (e: ButtonMouseEvent): void => {
-    e.stopPropagation();
+  const handleAddLine = (): void => {
     void (async (): Promise<void> => {
       const def = await import("@/payment/bill/line/add/definition");
       navigate(def.default.POST, {
@@ -298,23 +312,121 @@ export function BillGetWidget({
     }
   }
 
-  const title = data.billNumber
+  const title = data.supplierName;
+  const subtitle = data.billNumber
     ? `${t("widget.billNumber")} ${data.billNumber}`
     : t("widget.billNumber");
-  const subtitle = new Intl.ListFormat(stableIntlLocale(locale), {
-    style: "short",
-    type: "unit",
-  }).format(
-    data.companyName
-      ? [data.supplierName, data.companyName]
-      : [data.supplierName],
-  );
 
-  const gross = (
-    <Span className="text-xl font-semibold tabular-nums">
-      {money(data.total)}
-    </Span>
-  );
+  const open = data.openAmount ?? data.total;
+  const unpaid =
+    data.status !== BillStatus.PAID && data.status !== BillStatus.VOIDED;
+  const payDetail = data.dueDate
+    ? t(isOverdue ? "widget.overdueSince" : "widget.stillOpenDue", {
+        amount: money(open),
+        date: formatDocDate(data.dueDate, locale),
+      })
+    : t("widget.stillOpen", { amount: money(open) });
+  const settled = data.amountPaid > 0 || data.amountCredited > 0;
+  const sums = [
+    ...(data.subtotal !== null
+      ? [
+          {
+            key: "net",
+            label: t("widget.subtotal"),
+            value: money(data.subtotal),
+          },
+        ]
+      : []),
+    ...(data.taxAmount !== null && data.taxAmount > 0
+      ? [
+          {
+            key: "vat",
+            label: t(
+              data.inputVatDeductible === false
+                ? "widget.taxIncludedCost"
+                : "widget.tax",
+            ),
+            value: money(data.taxAmount),
+          },
+        ]
+      : []),
+    {
+      key: "total",
+      label: t("widget.total"),
+      value: money(data.total),
+      strong: true,
+    },
+    ...(data.amountPaid > 0
+      ? [
+          {
+            key: "paid",
+            label: t("get.response.amountPaid"),
+            value: money(-data.amountPaid),
+          },
+        ]
+      : []),
+    ...(data.amountCredited > 0
+      ? [
+          {
+            key: "credited",
+            label: creditT("bill.credited"),
+            value: money(-data.amountCredited),
+          },
+        ]
+      : []),
+    ...(settled && unpaid
+      ? [
+          {
+            key: "open",
+            label: t("get.response.openAmount"),
+            value: money(open),
+            strong: true,
+          },
+        ]
+      : []),
+  ];
+  const canManage = isInteractive && data.canManage;
+  const underReview =
+    data.status === BillStatus.DRAFT || data.status === BillStatus.RECEIVED;
+  const moreActions: AdminRecordAction[] = [
+    ...(canManage && data.status === BillStatus.APPROVED
+      ? [
+          {
+            key: "advance",
+            label: t("widget.applyAdvance"),
+            onClick: handleApplyAdvance,
+          },
+        ]
+      : []),
+    ...(canManage &&
+    (data.status === BillStatus.APPROVED || data.status === BillStatus.PAID)
+      ? [
+          {
+            key: "credit",
+            label: creditT("bill.createCreditNote"),
+            onClick: handleCreateCreditNote,
+          },
+        ]
+      : []),
+    ...(canManage && platformAdmin && data.bankSupplierDocument === "missing"
+      ? [
+          {
+            key: "bankDocument",
+            label: t("widget.linkBankDocument"),
+            onClick: handleLinkSupplierDocument,
+          },
+        ]
+      : []),
+    ...(canManage && !data.taxPending && underReview
+      ? [
+          {
+            key: "void",
+            label: t("widget.voidBill"),
+            onClick: handleVoidBill,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <>
@@ -343,13 +455,6 @@ export function BillGetWidget({
           status: getStatusLabel(data.status),
           variant: getStatusVariant(data.status),
         }}
-        titleAccessory={
-          isOverdue && (
-            <Span className="text-sm font-medium text-destructive">
-              {t("widget.overdue")}
-            </Span>
-          )
-        }
         backButton={
           canGoBack && (
             <Button
@@ -363,75 +468,91 @@ export function BillGetWidget({
             </Button>
           )
         }
+        nextAction={
+          isInteractive && data.canManage && data.status === BillStatus.APPROVED
+            ? {
+                key: "pay",
+                label: payT("post.widget.reviewPayment"),
+                detail: payDetail,
+                onClick: handlePayBill,
+              }
+            : isInteractive &&
+                data.canManage &&
+                canAdvance &&
+                (data.status === BillStatus.DRAFT ||
+                  data.status === BillStatus.RECEIVED)
+              ? {
+                  key: "review",
+                  label: t(
+                    data.status === BillStatus.DRAFT
+                      ? "widget.markReceived"
+                      : "widget.approveBill",
+                  ),
+                  detail: t(
+                    data.status === BillStatus.DRAFT
+                      ? "widget.draftNext"
+                      : "widget.approveNext",
+                  ),
+                  onClick: handleApproveBill,
+                }
+              : undefined
+        }
         actions={
           isInteractive &&
           data.canManage && (
-            <Div className="flex flex-wrap gap-2">
-              {canAdvance &&
-                (data.status === BillStatus.DRAFT ||
-                  data.status === BillStatus.RECEIVED) && (
-                  <Button type="button" size="sm" onClick={handleApproveBill}>
-                    {t(
-                      data.status === BillStatus.DRAFT
-                        ? "widget.markReceived"
-                        : "widget.approveBill",
-                    )}
-                  </Button>
-                )}
-              {data.status === BillStatus.APPROVED && (
-                <Button type="button" size="sm" onClick={handlePayBill}>
-                  {payT("post.widget.submit")}
-                </Button>
-              )}
-              <BillArchiveLink companyId={data.companyId} billId={data.id} />
-            </Div>
+            <BillArchiveLink companyId={data.companyId} billId={data.id} />
           )
         }
-        facts={[
+        inlineAction={
+          data.original &&
+          isInteractive && (
+            <BillOriginalPreview
+              key={data.original.id}
+              companyId={data.companyId}
+              billId={data.id}
+              original={data.original}
+            />
+          )
+        }
+        summary={[
           {
-            key: "gross",
-            label: t("widget.grossTotal"),
-            value: gross,
-          },
-          {
-            key: "date",
-            label: t("widget.billDate"),
-            value: formatDate(data.billDate, locale, "PP"),
+            key: "amount",
+            label: t(unpaid ? "get.response.openAmount" : "widget.grossTotal"),
+            value: money(unpaid ? open : data.total),
           },
           ...(data.dueDate
             ? [
                 {
                   key: "due",
                   label: t("widget.dueDate"),
-                  value: formatDate(data.dueDate, locale, "PP"),
+                  value: formatDocDate(data.dueDate, locale),
                 },
               ]
             : []),
-          ...(data.openAmount !== null &&
-          data.openAmount > 0 &&
-          data.openAmount !== data.total
+          {
+            key: "status",
+            label: t("get.response.status"),
+            value: statusPill,
+          },
+        ]}
+        moreActions={moreActions}
+        secondaryActions={
+          canAdvance && data.canEditLines
             ? [
                 {
-                  key: "open",
-                  label: t("get.response.openAmount"),
-                  value: money(data.openAmount),
-                },
-                {
-                  key: "amountPaid",
-                  label: t("get.response.amountPaid"),
-                  value: money(data.amountPaid),
+                  key: "line",
+                  label: t("widget.addLine"),
+                  onClick: handleAddLine,
                 },
               ]
-            : []),
-          ...(data.amountCredited > 0
-            ? [
-                {
-                  key: "credited",
-                  label: creditT("bill.credited"),
-                  value: money(data.amountCredited),
-                },
-              ]
-            : []),
+            : undefined
+        }
+        facts={[
+          {
+            key: "date",
+            label: t("widget.billDate"),
+            value: formatDate(data.billDate, locale, "PP"),
+          },
           ...(data.paidAt
             ? [
                 {
@@ -478,162 +599,6 @@ export function BillGetWidget({
               )}
             </Div>
           )}
-        {(data.approvalJournal || data.settlementJournal) && (
-          <Div className="flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-2.5">
-            <P className="text-sm font-semibold">
-              {t("widget.accountingEvidence")}
-            </P>
-            <Div className="grid min-w-0 gap-2 sm:grid-cols-2">
-              {[
-                {
-                  label: t("widget.approvalJournal"),
-                  entry: data.approvalJournal,
-                },
-                {
-                  label: t("widget.settlementJournal"),
-                  entry: data.settlementJournal,
-                },
-              ].map(
-                ({ label, entry }) =>
-                  entry && (
-                    <Div
-                      key={entry.id}
-                      className="flex min-w-0 flex-col items-start gap-0.5"
-                    >
-                      <Span className="text-sm text-muted-foreground">
-                        {label}
-                      </Span>
-                      {isInteractive ? (
-                        <Button
-                          type="button"
-                          variant="link"
-                          className="h-auto min-h-11 max-w-full gap-1.5 whitespace-normal p-0 text-left tabular-nums"
-                          aria-label={`${label} ${entry.number}`}
-                          onClick={() => handleViewJournalEntry(entry.id)}
-                        >
-                          {entry.number}
-                          <ExternalLink
-                            className="size-3.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                        </Button>
-                      ) : (
-                        <Span className="text-sm tabular-nums">
-                          {entry.number}
-                        </Span>
-                      )}
-                    </Div>
-                  ),
-              )}
-            </Div>
-          </Div>
-        )}
-        {!!data.paymentJournals?.length && (
-          <Div className="flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-2.5">
-            <P className="text-sm font-semibold">{t("widget.payments")}</P>
-            <Div className="flex min-w-0 flex-col divide-y">
-              {data.paymentJournals.map((entry) => (
-                <Div
-                  key={entry.id}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
-                >
-                  <Div className="flex min-w-0 flex-col gap-0.5">
-                    {isInteractive ? (
-                      <Button
-                        type="button"
-                        variant="link"
-                        className="h-auto max-w-full gap-1.5 p-0 text-left tabular-nums"
-                        onClick={() => handleViewJournalEntry(entry.id)}
-                      >
-                        {entry.number}
-                        <ExternalLink
-                          className="size-3.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    ) : (
-                      <Span className="text-sm tabular-nums">
-                        {entry.number}
-                      </Span>
-                    )}
-                    <Span className="text-xs text-muted-foreground">
-                      {formatDocDate(entry.date, locale)}
-                      {entry.reversed
-                        ? ` · ${t("widget.paymentReversed")}`
-                        : ""}
-                    </Span>
-                  </Div>
-                  {isInteractive && data.canManage && !entry.reversed && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleReversePayment(entry.id)}
-                    >
-                      {t("widget.reversePayment")}
-                    </Button>
-                  )}
-                </Div>
-              ))}
-            </Div>
-          </Div>
-        )}
-        {(data.creditNotes.length > 0 ||
-          (isInteractive &&
-            data.canManage &&
-            (data.status === BillStatus.APPROVED ||
-              data.status === BillStatus.PAID))) && (
-          <Div className="flex min-w-0 flex-col gap-2 rounded-lg border px-3 py-2.5">
-            <Div className="flex flex-wrap items-center justify-between gap-2">
-              <P className="text-sm font-semibold">
-                {creditT("bill.creditNotes")}
-              </P>
-              {isInteractive &&
-                data.canManage &&
-                (data.status === BillStatus.APPROVED ||
-                  data.status === BillStatus.PAID) && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleCreateCreditNote}
-                  >
-                    {creditT("bill.createCreditNote")}
-                  </Button>
-                )}
-            </Div>
-            {data.creditNotes.map((note) => (
-              <Div
-                key={note.id}
-                className="flex flex-wrap items-center justify-between gap-2 text-sm"
-              >
-                {isInteractive ? (
-                  <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto p-0 tabular-nums"
-                    onClick={() => handleOpenCreditNote(note.id)}
-                  >
-                    {note.creditNoteNumber}
-                  </Button>
-                ) : (
-                  <Span className="tabular-nums">{note.creditNoteNumber}</Span>
-                )}
-                <Span className="text-muted-foreground">
-                  {creditStatusLabel(note.status)}
-                </Span>
-                <Span className="tabular-nums">
-                  {money(note.allocated)} / {money(note.total)}
-                </Span>
-              </Div>
-            ))}
-          </Div>
-        )}
-        {data.notes && (
-          <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {data.notes}
-          </P>
-        )}
         {data.bankSupplierDocument && (
           <P className="text-sm text-muted-foreground">
             {t(
@@ -718,53 +683,6 @@ export function BillGetWidget({
             )}
           </Div>
         )}
-        {isInteractive &&
-          data.canManage &&
-          ((!data.taxPending &&
-            (data.status === BillStatus.DRAFT ||
-              data.status === BillStatus.RECEIVED)) ||
-            data.status === BillStatus.APPROVED ||
-            (platformAdmin && data.bankSupplierDocument === "missing")) && (
-            <Div className="flex flex-wrap gap-2">
-              {canAdvance && data.canEditLines && (
-                <Button type="button" variant="outline" onClick={handleAddLine}>
-                  {t("widget.addLine")}
-                </Button>
-              )}
-
-              {(data.status === BillStatus.DRAFT ||
-                data.status === BillStatus.RECEIVED) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleVoidBill}
-                >
-                  {t("widget.voidBill")}
-                </Button>
-              )}
-
-              {data.status === BillStatus.APPROVED && data.canManage && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleApplyAdvance}
-                >
-                  {t("widget.applyAdvance")}
-                </Button>
-              )}
-
-              {platformAdmin && data.bankSupplierDocument === "missing" && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={handleLinkSupplierDocument}
-                >
-                  {t("widget.linkBankDocument")}
-                </Button>
-              )}
-            </Div>
-          )}
-
         {data.lineReviewRequired && (
           <Div
             aria-live="polite"
@@ -789,12 +707,14 @@ export function BillGetWidget({
                     }),
             }))}
             labels={{
+              description: t("get.response.lineDescription"),
               quantity: t("widget.qty"),
               unitPrice: t("widget.unitPrice"),
               tax: t("widget.tax"),
               total: t("widget.total"),
             }}
             money={money}
+            sums={sums}
             action={
               isInteractive && data.canEditLines
                 ? {
@@ -819,54 +739,155 @@ export function BillGetWidget({
           />
         )}
 
-        {(data.lines.length > 0 || data.reverseCharge) && (
-          <Div className="flex justify-end">
-            <Div className="flex flex-col gap-1.5 w-full max-w-xs text-sm">
-              {data.lines.length > 0 && data.subtotal !== null && (
-                <>
-                  <Div className="flex flex-wrap justify-between gap-2">
-                    <Span className="text-muted-foreground">
-                      {t("widget.subtotal")}
+        {data.reverseCharge && (
+          <Div className="flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm">
+            <Div>
+              <P className="font-medium">{t("widget.reverseCharge")}</P>
+              <P className="text-xs text-muted-foreground">
+                {`${data.reverseCharge.eurBase === undefined ? money(data.reverseCharge.base) : formatMoney(data.reverseCharge.eurBase, "EUR", locale)} × ${formatPercent(data.reverseCharge.ratePercent / 100, locale)}`}
+              </P>
+            </Div>
+            <Span className="tabular-nums">
+              {data.reverseCharge.eurAmount === undefined
+                ? money(data.reverseCharge.amount)
+                : formatMoney(data.reverseCharge.eurAmount, "EUR", locale)}
+            </Span>
+          </Div>
+        )}
+        {data.notes && (
+          <P className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {data.notes}
+          </P>
+        )}
+        {!!data.paymentJournals?.length && (
+          <SectionGroup title={t("widget.payments")}>
+            <Div className="flex min-w-0 flex-col divide-y">
+              {data.paymentJournals.map((entry) => (
+                <Div
+                  key={entry.id}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                >
+                  <Div className="flex min-w-0 flex-col gap-0.5">
+                    <Span className="text-sm font-semibold">
+                      {t("widget.paymentOn", {
+                        date: formatDocDate(entry.date, locale),
+                      })}
+                      {entry.reversed
+                        ? ` · ${t("widget.paymentReversed")}`
+                        : ""}
                     </Span>
-                    <Span className="tabular-nums">{money(data.subtotal)}</Span>
+                    {isInteractive ? (
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto max-w-full justify-start gap-1.5 p-0 text-left text-xs tabular-nums text-muted-foreground"
+                        onClick={() => handleViewJournalEntry(entry.id)}
+                      >
+                        {entry.number}
+                        <ExternalLink
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    ) : (
+                      <Span className="text-sm tabular-nums">
+                        {entry.number}
+                      </Span>
+                    )}
                   </Div>
-                  {data.taxAmount !== null && data.taxAmount > 0 && (
-                    <Div className="flex flex-wrap justify-between gap-2">
-                      <Span className="text-muted-foreground">
-                        {t(
-                          data.inputVatDeductible === false
-                            ? "widget.taxIncludedCost"
-                            : "widget.tax",
-                        )}
-                      </Span>
-                      <Span className="tabular-nums">
-                        {money(data.taxAmount)}
-                      </Span>
-                    </Div>
+                  {isInteractive && data.canManage && !entry.reversed && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleReversePayment(entry.id)}
+                    >
+                      {t("widget.reversePayment")}
+                    </Button>
                   )}
-                </>
-              )}
-              {data.reverseCharge && (
-                <Div className="mt-2 flex flex-wrap justify-between gap-2 border-t pt-2">
-                  <Div>
-                    <P className="font-medium">{t("widget.reverseCharge")}</P>
-                    <P className="text-xs text-muted-foreground">
-                      {`${data.reverseCharge.eurBase === undefined ? money(data.reverseCharge.base) : formatMoney(data.reverseCharge.eurBase, "EUR", locale)} × ${formatPercent(data.reverseCharge.ratePercent / 100, locale)}`}
-                    </P>
-                  </Div>
-                  <Span className="tabular-nums">
-                    {data.reverseCharge.eurAmount === undefined
-                      ? money(data.reverseCharge.amount)
-                      : formatMoney(
-                          data.reverseCharge.eurAmount,
-                          "EUR",
-                          locale,
-                        )}
-                  </Span>
                 </Div>
+              ))}
+            </Div>
+          </SectionGroup>
+        )}
+        {data.creditNotes.length > 0 && (
+          <SectionGroup title={creditT("bill.creditNotes")}>
+            {data.creditNotes.map((note) => (
+              <Div
+                key={note.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+              >
+                {isInteractive ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    className="h-auto p-0 tabular-nums"
+                    onClick={() => handleOpenCreditNote(note.id)}
+                  >
+                    {note.creditNoteNumber}
+                  </Button>
+                ) : (
+                  <Span className="tabular-nums">{note.creditNoteNumber}</Span>
+                )}
+                <Span className="text-muted-foreground">
+                  {creditStatusLabel(note.status)}
+                </Span>
+                <Span className="tabular-nums">
+                  {money(note.allocated)} / {money(note.total)}
+                </Span>
+              </Div>
+            ))}
+          </SectionGroup>
+        )}
+        {(data.approvalJournal || data.settlementJournal) && (
+          <SectionGroup title={t("widget.accountingEvidence")}>
+            <Div className="grid min-w-0 gap-2 sm:grid-cols-2">
+              {[
+                {
+                  label: t("widget.approvalJournal"),
+                  entry: data.approvalJournal,
+                },
+                {
+                  label: t("widget.settlementJournal"),
+                  // The payments above already link their own entry.
+                  entry: data.paymentJournals?.length
+                    ? undefined
+                    : data.settlementJournal,
+                },
+              ].map(
+                ({ label, entry }) =>
+                  entry && (
+                    <Div
+                      key={entry.id}
+                      className="flex min-w-0 flex-col items-start gap-0.5"
+                    >
+                      <Span className="text-sm text-muted-foreground">
+                        {label}
+                      </Span>
+                      {isInteractive ? (
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="h-auto min-h-11 max-w-full gap-1.5 whitespace-normal p-0 text-left tabular-nums"
+                          aria-label={`${label} ${entry.number}`}
+                          onClick={() => handleViewJournalEntry(entry.id)}
+                        >
+                          {entry.number}
+                          <ExternalLink
+                            className="size-3.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                        </Button>
+                      ) : (
+                        <Span className="text-sm tabular-nums">
+                          {entry.number}
+                        </Span>
+                      )}
+                    </Div>
+                  ),
               )}
             </Div>
-          </Div>
+          </SectionGroup>
         )}
       </AdminRecordDetail>
     </>

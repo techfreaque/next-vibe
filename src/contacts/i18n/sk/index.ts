@@ -393,6 +393,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickSupplier: "Vyberte alebo pridajte dodávateľa",
+    pickChange: "Zmeniť",
+    pickNewNamed: "Pridať „{{name}}“ ako nový kontakt",
+    pickSearch: "Meno, e-mail alebo IČ DPH",
+    pickCustomer: "Vyberte alebo pridajte zákazníka",
     openBalance: "Zostatok otvorených faktúr",
     noOpenBalance: "Bez otvoreného zostatku",
     orders: "Objednávky",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Lieferantenrechnung hochladen",
-  titleShort: "Rechnung als PDF hochladen",
+  titleShort: "Rechnung hochladen",
   description:
-    "Lade die PDF-Rechnung eines Lieferanten hoch. Sie wird ausgelesen, als Rechnungsentwurf gespeichert und der Bankzahlung zugeordnet, mit der sie bezahlt wurde.",
+    "Wähle ein PDF oder ein Foto der Rechnung. Prüfe die Angaben, bevor du den Entwurf speicherst.",
   tags: {
     finance: "Finanzen",
     suppliers: "Lieferanten",
@@ -23,8 +23,9 @@ export const translations: typeof enTranslations = {
       description: "Der Lieferant, der die Rechnung geschickt hat.",
     },
     file: {
-      label: "Rechnungs-PDF",
-      description: "Die Rechnung des Lieferanten als PDF, höchstens 2 MB.",
+      label: "Rechnungsdatei",
+      description:
+        "PDF, JPG oder PNG. Bei PDFs mit Text werden einige Felder ausgefüllt. Übertrage die Angaben aus einem Foto selbst.",
     },
     filename: {
       label: "Dateiname",
@@ -88,7 +89,7 @@ export const translations: typeof enTranslations = {
       missingFields: "Nicht alle Angaben ließen sich lesen. Ergänze den Rest.",
       conflictingDocuments:
         "Das PDF enthält widersprüchliche Beträge oder mehrere Belege.",
-      unreadable: "Die Datei ist kein lesbares PDF.",
+      unreadable: "Übertrage oder prüfe die Angaben anhand des Originals.",
       incomplete: "Das PDF hat mehr als fünf Seiten. Prüfe die Beträge.",
     },
     missing: {
@@ -106,6 +107,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    dropHint:
+      "PDF, JPG oder PNG hier ablegen. Aus PDFs mit Text werden Datum und Beträge ausgelesen, bei Fotos tragen Sie sie selbst ein.",
+    otherFile: "Andere Datei wählen",
+    choose: "Rechnung auswählen",
     submitPreview: "Rechnung auslesen",
     submitSave: "Rechnungsentwurf speichern",
     noMatches:
@@ -161,7 +166,7 @@ export const translations: typeof enTranslations = {
       description:
         "Eine Rechnung mit dieser Nummer gibt es schon mit anderen Beträgen, oder eine Bankzahlung wartet auf sie. Wähle diese Zahlung.",
     },
-    notPdf: "Lade die Rechnung als PDF hoch.",
+    notPdf: "Wähle ein PDF, JPG oder PNG der Rechnung.",
     tooLarge: "Das PDF ist größer als 2 MB.",
     vendorNotFound:
       "Dieser Lieferant existiert nicht oder gehört zu einem anderen Unternehmen.",

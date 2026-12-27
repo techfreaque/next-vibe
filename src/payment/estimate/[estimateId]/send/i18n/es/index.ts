@@ -4,12 +4,14 @@ export const translations: typeof enTranslations = {
   category: "Estimación",
   tags: { payment: "pago", estimate: "Estimaciones" },
   post: {
-    title: "Marcar el presupuesto como enviado",
-    titleShort: "Marcar el presupuesto como enviado",
-    description: "Estimación de la marca como se envía al cliente",
+    title: "Enviar presupuesto",
+    titleShort: "Enviar presupuesto",
+    description:
+      "Envíe el presupuesto por correo al cliente o anote que ya lo envió usted.",
     form: {
-      title: "Marcar el presupuesto como enviado",
-      description: "Estimación de la marca como se envía al cliente",
+      title: "Enviar presupuesto",
+      description:
+        "Envíe el presupuesto por correo al cliente o anote que ya lo envió usted.",
     },
     response: { success: "Operación completada", message: "Mensaje de Estado" },
     errors: {
@@ -48,8 +50,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Operación completada",
-      description: "Estimación de la marca como se envía al cliente",
+      title: "Presupuesto enviado",
+      description: "Presupuesto enviado",
     },
   },
   estimateId: {
@@ -57,17 +59,23 @@ export const translations: typeof enTranslations = {
     description: "La estimación para actuar en",
   },
   widget: {
+    markOnly: "Marcar como enviado, sin correo",
     back: "Atrás",
-    submit: "Marcar como enviado",
-    sent: "Estimación marcada como enviada al cliente.",
-    sendNote: "Confirme que ha enviado este presupuesto al cliente.",
+    submit: "Enviar por correo",
+    sent: "Presupuesto enviado",
+    sendNote:
+      "El cliente recibe un enlace para leer el presupuesto y aceptarlo o rechazarlo en línea. Después ya no se puede modificar.",
   },
   share: {
+    emailFailed:
+      "El presupuesto figura como enviado, pero el correo no salió. Copie el enlace y envíelo usted.",
+    emailTo: "Enviar a",
     viewUrl: "Enlace para el cliente",
     emailedTo: "Enviado a",
     emailed:
       "Presupuesto enviado a {{email}} con un enlace para aceptarlo o rechazarlo en línea.",
-    noEmail: "No hay correo del cliente. Copia el enlace y envíaselo tú.",
+    noEmail:
+      "No se envió ningún correo. Copie el enlace si el cliente debe responder en línea.",
     copyLink: "Copiar enlace del cliente",
     linkCopied: "Enlace copiado",
   },

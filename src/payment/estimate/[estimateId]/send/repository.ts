@@ -1,7 +1,7 @@
 /**
  * Estimate Send Repository
- * Transitions estimate from DRAFT to SENT status and emails the customer the
- * quote link (/<locale>/quote/<id>?token=…) where they accept or decline.
+ * Transitions estimate from DRAFT to SENT status and, with an address, emails
+ * the quote link (/<locale>/quote/<id>?token=…) where they accept or decline.
  */
 
 import "server-only";
@@ -19,10 +19,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createElement } from "react";
-import { z } from "zod";
 
 import { companies } from "@/companies/db";
-import { contactPartners } from "@/contacts/db";
 import { getDocumentAccess } from "@/finance/document-company-scope";
 import { CampaignType } from "@/messenger/accounts/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
@@ -50,6 +48,7 @@ export class EstimateSendRepository {
   static async sendEstimate(
     userId: string,
     urlPathParams: EstimateSendUrlPathParams,
+    emailTo: string | undefined,
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
     transmit: (payload: EstimateMailPayload) => Promise<boolean> = (payload) =>
@@ -114,9 +113,8 @@ export class EstimateSendRepository {
       }
 
       const viewUrl = buildEstimateViewUrl(estimate.id, locale);
-      const recipient = await EstimateSendRepository.recipient(estimate);
       let emailedTo: string | null = null;
-      if (recipient) {
+      if (emailTo) {
         const [owner] = await db
           .select({ name: companies.name })
           .from(companies)
@@ -124,8 +122,8 @@ export class EstimateSendRepository {
           .limit(1);
         const company = owner?.name ?? "";
         const delivered = await transmit({
-          to: recipient,
-          toName: estimate.customerName ?? recipient,
+          to: emailTo,
+          toName: estimate.customerName ?? emailTo,
           senderName: company,
           subject: t("email.subject", {
             number: estimate.estimateNumber,
@@ -138,7 +136,7 @@ export class EstimateSendRepository {
           }),
         }).catch(() => false);
         if (delivered) {
-          emailedTo = recipient;
+          emailedTo = emailTo;
         } else {
           logger.warn("Quote email not delivered; staff can share the link", {
             estimateId: estimate.id,
@@ -146,7 +144,13 @@ export class EstimateSendRepository {
         }
       }
 
-      return success({ success: true, message: null, viewUrl, emailedTo });
+      return success({
+        success: true,
+        // The quote is marked either way: a failed email is said, not hidden.
+        message: emailTo && !emailedTo ? t("share.emailFailed") : null,
+        viewUrl,
+        emailedTo,
+      });
     } catch (error) {
       const parsed = parseError(error);
       logger.error("Failed to send estimate", { error: parsed.message });
@@ -155,31 +159,6 @@ export class EstimateSendRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
-  }
-
-  /** Quote email first, then the linked contact partner's email. */
-  private static async recipient(
-    estimate: typeof paymentEstimates.$inferSelect,
-  ): Promise<string | null> {
-    const direct = z.email().safeParse(estimate.customerEmail?.trim());
-    if (direct.success) {
-      return direct.data;
-    }
-    if (!estimate.partnerId) {
-      return null;
-    }
-    const [partner] = await db
-      .select({ email: contactPartners.email })
-      .from(contactPartners)
-      .where(
-        and(
-          eq(contactPartners.id, estimate.partnerId),
-          eq(contactPartners.companyId, estimate.companyId),
-        ),
-      )
-      .limit(1);
-    const email = z.email().safeParse(partner?.email?.trim());
-    return email.success ? email.data : null;
   }
 
   private static async sendViaMailer(

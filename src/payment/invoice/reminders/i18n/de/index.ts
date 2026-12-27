@@ -87,14 +87,18 @@ export const translations: typeof enTranslations = {
       sent: "Erinnerung gesendet",
       sentHint: "Sie ging an {{email}}.",
       failed: "Die Erinnerung wurde nicht gesendet",
-      changed: "Rechnung oder Kunde haben sich inzwischen geändert. Lesen Sie die Nachricht noch einmal, bevor Sie sie senden.",
+      changed:
+        "Rechnung oder Kunde haben sich inzwischen geändert. Lesen Sie die Nachricht noch einmal, bevor Sie sie senden.",
       showAgain: "Nachricht neu anzeigen",
       allSent: "Die letzte Mahnung ist schon draußen",
-      nothing: "Zu dieser Rechnung gingen bereits alle drei Erinnerungen hinaus. Rufen Sie den Kunden an oder vereinbaren Sie einen neuen Termin.",
+      nothing:
+        "Zu dieser Rechnung gingen bereits alle drei Erinnerungen hinaus. Rufen Sie den Kunden an oder vereinbaren Sie einen neuen Termin.",
       notNeeded: "Hier ist keine Erinnerung nötig",
-      noEmail: "Beim Kunden fehlt die E-Mail-Adresse. Tragen Sie sie dort ein und kommen Sie dann zurück.",
+      noEmail:
+        "Beim Kunden fehlt die E-Mail-Adresse. Tragen Sie sie dort ein und kommen Sie dann zurück.",
       disputed: "Diese Rechnung ist strittig. Klären Sie das zuerst.",
-      excluded: "Dieser Kunde oder diese Rechnung ist von Erinnerungen ausgenommen. Das ändern Sie in den Mahnregeln.",
+      excluded:
+        "Dieser Kunde oder diese Rechnung ist von Erinnerungen ausgenommen. Das ändern Sie in den Mahnregeln.",
       paid: "Diese Rechnung ist schon bezahlt.",
       cancelled: "Diese Rechnung wurde storniert.",
     },

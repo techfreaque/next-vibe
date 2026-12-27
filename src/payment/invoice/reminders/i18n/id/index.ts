@@ -87,14 +87,18 @@ export const translations: typeof enTranslations = {
       sent: "Pengingat terkirim",
       sentHint: "Dikirim ke {{email}}.",
       failed: "Pengingat tidak terkirim",
-      changed: "Faktur atau data pelanggan berubah sejak Anda membaca pesan ini. Baca lagi sebelum mengirim.",
+      changed:
+        "Faktur atau data pelanggan berubah sejak Anda membaca pesan ini. Baca lagi sebelum mengirim.",
       showAgain: "Tampilkan pesan lagi",
       allSent: "Pengingat terakhir sudah dikirim",
-      nothing: "Ketiga pengingat untuk faktur ini sudah dikirim. Telepon pelanggan atau sepakati tanggal baru.",
+      nothing:
+        "Ketiga pengingat untuk faktur ini sudah dikirim. Telepon pelanggan atau sepakati tanggal baru.",
       notNeeded: "Faktur ini tidak perlu pengingat",
-      noEmail: "Pelanggan belum punya alamat email. Tambahkan di data pelanggan, lalu kembali ke sini.",
+      noEmail:
+        "Pelanggan belum punya alamat email. Tambahkan di data pelanggan, lalu kembali ke sini.",
       disputed: "Faktur ini sedang disengketakan. Selesaikan dulu.",
-      excluded: "Pelanggan atau faktur ini dikecualikan dari pengingat. Anda bisa mengubahnya di kebijakan pengingat.",
+      excluded:
+        "Pelanggan atau faktur ini dikecualikan dari pengingat. Anda bisa mengubahnya di kebijakan pengingat.",
       paid: "Faktur ini sudah dibayar.",
       cancelled: "Faktur ini sudah dibatalkan.",
     },

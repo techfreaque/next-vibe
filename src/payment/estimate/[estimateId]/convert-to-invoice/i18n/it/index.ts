@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
     },
     errors: {
       orderExists:
-        "Da questo preventivo è nato l'ordine {{orderNumber}}. Fatturi dall'ordine, così nulla viene addebitato due volte.",
+        "Sull'ordine {{orderNumber}} non c'è nulla da fatturare: la merce si fattura dopo la consegna. Apra l'ordine per vedere cosa manca.",
       reconcile:
         "La somma delle righe non coincide con il totale del preventivo. Duplica il preventivo e verifica la bozza.",
       unauthorized: {

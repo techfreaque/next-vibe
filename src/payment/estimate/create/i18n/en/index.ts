@@ -1,27 +1,28 @@
 export const translations = {
-  category: "Estimates",
+  category: "Quotes",
   tags: {
     payment: "payment",
-    estimate: "estimate",
+    estimate: "quote",
     ar: "accounts-receivable",
   },
   post: {
-    title: "Create estimate",
+    title: "New quote",
     titleShort: "New quote",
-    description: "Create a new sales estimate or quote in draft status",
+    description:
+      "Say what you offer and at what price. It stays a draft until you send it.",
     form: {
-      title: "New estimate",
-      description: "Fill in the estimate details",
+      title: "New quote",
+      description: "Fill in the quote details",
     },
     response: {
-      success: "Estimate created",
+      success: "Quote created",
       message: "Status message",
       estimate: {
-        title: "Estimate",
-        subtitle: "Created estimate",
-        id: "Estimate ID",
+        title: "Quote",
+        subtitle: "Created quote",
+        id: "Quote ID",
         companyId: "Company ID",
-        estimateNumber: "Estimate number",
+        estimateNumber: "Quote number",
         status: "Status",
         customerId: "Customer ID",
         customerEmail: "Customer email",
@@ -46,7 +47,7 @@ export const translations = {
       },
       validation: {
         title: "Validation error",
-        description: "Invalid estimate parameters",
+        description: "Invalid quote parameters",
       },
       server: {
         title: "Server error",
@@ -79,9 +80,12 @@ export const translations = {
     },
     success: {
       title: "Success",
-      description: "Estimate created in draft status",
+      description: "Quote created in draft status",
     },
     widget: {
+      send: "Send to customer",
+      more: "Notes and terms",
+      linePlaceholder: "What do you offer?",
       otherRate: "Other rate",
       item: "Description",
       quantity: "Quantity",
@@ -94,12 +98,12 @@ export const translations = {
 
       back: "Back",
       submit: "Save quote",
-      viewButton: "View estimate",
+      viewButton: "View quote",
     },
   },
   companyId: {
     label: "Company ID",
-    description: "The company issuing this estimate",
+    description: "The company issuing this quote",
     placeholder: "Enter company ID",
   },
   partnerId: {
@@ -125,22 +129,22 @@ export const translations = {
   currency: {
     code: "{{code}}",
     label: "Currency",
-    description: "Estimate currency",
+    description: "Quote currency",
     placeholder: "Company currency",
   },
   validUntil: {
     label: "Valid until",
-    description: "Date until which this estimate is valid",
+    description: "Date until which this quote is valid",
     placeholder: "Select expiry date",
   },
   title: {
     label: "Title",
-    description: "Short title for this estimate",
-    placeholder: "e.g. Website Redesign Estimate",
+    description: "Short title for this quote",
+    placeholder: "e.g. Website redesign",
   },
   notes: {
     label: "Notes",
-    description: "Optional notes visible on the estimate",
+    description: "Optional notes visible on the quote",
     placeholder: "e.g. Prices valid for 30 days",
   },
   terms: {
@@ -150,6 +154,6 @@ export const translations = {
   },
   lines: {
     label: "Line items",
-    description: "Items included in this estimate",
+    description: "Items included in this quote",
   },
 };

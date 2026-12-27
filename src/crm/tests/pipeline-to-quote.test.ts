@@ -89,7 +89,7 @@ describe("CRM workflow: opportunity to quote to won", () => {
           opportunityId,
           kind: CrmActivityKind.MEETING,
           summary: "Kick-off meeting",
-          dueDate: new Date().toISOString().slice(0, 10),
+          dueDate: new Date(new Date().toISOString().slice(0, 10)),
         },
         user: admin,
       });

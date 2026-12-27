@@ -64,6 +64,9 @@ export const translations = {
       description: "Supplier bill recorded successfully",
     },
     widget: {
+      more: "Purchase order, VAT ID and notes",
+      linePlaceholder: "What did you buy?",
+      supplierMissing: "Choose who sent you this bill.",
       supplier: "Supplier",
       dates: "Dates and currency",
       items: "Bill lines",

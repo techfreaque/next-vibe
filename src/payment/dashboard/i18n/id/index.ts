@@ -82,6 +82,11 @@ export const translations: typeof enTranslations = {
     placeholder: "Masukkan ID perusahaan",
   },
   widget: {
+    allBills: "Tagihan pemasok",
+    validUntilLabel: "Berlaku sampai",
+    quoteSend: "Kirim",
+    quoteMakeInvoice: "Buat faktur",
+    noCustomer: "Tanpa pelanggan",
     creditNote: "Nota kredit",
     documentCountOne: "1 dokumen",
     estimateDraftOne: "1 draf",

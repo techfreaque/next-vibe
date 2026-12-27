@@ -383,6 +383,11 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    pickSupplier: "सप्लायर चुनें या जोड़ें",
+    pickChange: "बदलें",
+    pickNewNamed: "“{{name}}” को नया संपर्क बनाएं",
+    pickSearch: "नाम, ईमेल या VAT ID",
+    pickCustomer: "ग्राहक चुनें या जोड़ें",
     openBalance: "इनवॉइस की बकाया राशि",
     noOpenBalance: "कोई बकाया नहीं",
     orders: "ऑर्डर",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "Wgraj fakturę dostawcy",
-  titleShort: "Prześlij PDF faktury",
+  titleShort: "Dodaj plik faktury",
   description:
-    "Wgraj fakturę dostawcy w PDF. Zostanie odczytana, zapisana jako szkic i połączona z przelewem, którym ją opłacono.",
+    "Wybierz PDF lub zdjęcie faktury. Sprawdź dane przed zapisaniem wersji roboczej.",
   tags: {
     finance: "finanse",
     suppliers: "dostawcy",
@@ -23,8 +23,9 @@ export const translations: typeof enTranslations = {
       description: "Dostawca, który wystawił fakturę.",
     },
     file: {
-      label: "Faktura PDF",
-      description: "Faktura dostawcy w PDF, do 2 MB.",
+      label: "Plik faktury",
+      description:
+        "PDF, JPG lub PNG. Z pliku PDF zawierającego tekst można uzupełnić część pól. Dane ze zdjęcia wpisz ręcznie.",
     },
     filename: {
       label: "Nazwa pliku",
@@ -87,7 +88,7 @@ export const translations: typeof enTranslations = {
       missingFields: "Nie wszystko dało się odczytać. Uzupełnij resztę.",
       conflictingDocuments:
         "PDF zawiera sprzeczne kwoty albo kilka dokumentów.",
-      unreadable: "Plik nie jest czytelnym PDF.",
+      unreadable: "Wpisz lub sprawdź dane na podstawie oryginału.",
       incomplete: "PDF ma ponad pięć stron. Sprawdź kwoty.",
     },
     missing: {
@@ -105,6 +106,10 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    dropHint:
+      "Upuść tu plik PDF, JPG lub PNG. Daty i kwoty odczytamy z PDF z tekstem, ze zdjęcia trzeba je wpisać.",
+    otherFile: "Wybierz inny plik",
+    choose: "Wybierz fakturę",
     submitPreview: "Odczytaj fakturę",
     submitSave: "Zapisz szkic faktury",
     noMatches:
@@ -157,7 +162,7 @@ export const translations: typeof enTranslations = {
       description:
         "Faktura o tym numerze istnieje już z innymi kwotami albo czeka na nią przelew. Wybierz ten przelew.",
     },
-    notPdf: "Wgraj fakturę jako PDF.",
+    notPdf: "Wybierz plik faktury w formacie PDF, JPG lub PNG.",
     tooLarge: "PDF ma więcej niż 2 MB.",
     vendorNotFound: "Ten dostawca nie istnieje albo należy do innej firmy.",
     accountUnusable:

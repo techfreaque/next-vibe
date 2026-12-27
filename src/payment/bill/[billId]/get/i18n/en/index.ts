@@ -79,6 +79,12 @@ export const translations = {
     },
   },
   widget: {
+    paymentOn: "Payment on {{date}}",
+    approveNext: "Once it is approved, it can be paid.",
+    draftNext: "Compare it with the original, then confirm that it came in.",
+    stillOpen: "{{amount}} is still to pay.",
+    overdueSince: "{{amount}} has been overdue since {{date}}.",
+    stillOpenDue: "{{amount}} is still to pay, due {{date}}.",
     existingBooking: {
       linked:
         "Paid on {{date}} ({{amount}}). That bank payment was already booked, so this invoice sits on it as proof. Nothing was booked twice.",
@@ -131,8 +137,8 @@ export const translations = {
     approvalJournal: "Bill approval",
     settlementJournal: "Payment posting",
     payments: "Payments",
-    reversePayment: "Reverse payment",
-    paymentReversed: "reversed",
+    reversePayment: "Undo payment",
+    paymentReversed: "Undone",
     applyAdvance: "Apply supplier advance",
     voidBill: "Void bill",
     approveConfirmTitle: "Approve this bill?",
