@@ -113,8 +113,10 @@ interface ModelCreditPhaseResult {
   midStreamFailoverRoute?: ChatModelOption;
   effectiveLeadId: string;
   modelCost: number;
-  /** Spendable credits at validation time (free + paid) */
+  /** Spendable credits at validation time, in listed credits */
   balance: number;
+  /** The credits the wallet shows, for messages to the user */
+  walletBalance: number;
   dailyLimitMessage?: TranslatedKeyType;
   freeTierReservationId?: string;
 }

@@ -106,7 +106,12 @@ export class RunCodeRepository {
     if (!isOwnerMetered(user) && maxOvertime > 0) {
       const cost = RUN_CODE_COST_PER_RUN + maxOvertime;
       const reservation = await CreditRepository.reserveModelRequest(
-        { user, desired: maxOvertime, minimum: maxOvertime },
+        {
+          user,
+          apiProvider: undefined,
+          desired: maxOvertime,
+          minimum: maxOvertime,
+        },
         logger,
         tCredits,
         locale,
@@ -131,6 +136,7 @@ export class RunCodeRepository {
         locale,
         reservation.data.spendable,
         true,
+        undefined,
       ).catch((error: Error) => {
         logger.error(`${LOG_TAG} Failed to reserve CPU overtime allowance`, {
           error: error.message,

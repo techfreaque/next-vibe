@@ -143,7 +143,7 @@ async function leadBalance(leadId: string): Promise<number> {
     defaultLocale,
   );
   expect(balance.success, JSON.stringify(balance)).toBe(true);
-  return balance.success ? balance.data : Number.NaN;
+  return balance.success ? balance.data.total : Number.NaN;
 }
 
 /** The guest's uncensored-model consent, as the server gate reads it. */

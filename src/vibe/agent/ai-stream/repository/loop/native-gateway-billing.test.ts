@@ -138,7 +138,7 @@ async function runFixture() {
   });
   cleanups.push(() => holds.releaseAll());
   const probe = await CreditRepository.reserveModelRequest(
-    { user, model, desired: 0, minimum: 0 },
+    { user, apiProvider: undefined, model, desired: 0, minimum: 0 },
     logger,
     creditsT,
     defaultLocale,
@@ -367,7 +367,7 @@ describe("native gateway wallet billing", () => {
     const f = await runFixture();
     expect(await f.invoke("rejected", { reject: true })).toBe(false);
     const available = await CreditRepository.reserveModelRequest(
-      { user: f.user, model, desired: 0, minimum: 0 },
+      { user: f.user, apiProvider: undefined, model, desired: 0, minimum: 0 },
       logger,
       creditsT,
       defaultLocale,

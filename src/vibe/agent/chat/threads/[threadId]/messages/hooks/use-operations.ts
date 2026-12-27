@@ -26,6 +26,7 @@ import {
 } from "react";
 
 import { useCredits } from "@/credits/hooks";
+import { listedSpendable } from "@/credits/spendable";
 import { sendWallBeacon } from "@/leads/tracking/wall-beacon";
 import { formatCreditAmount } from "@/products/credit-money";
 import { getPricingParams } from "@/products/repository-client";
@@ -118,6 +119,8 @@ export interface MessageOperations {
   stopGeneration: () => void;
   /** Infinity while the balance is unknown (load failed) - never a fake 0 */
   creditsTotal: number;
+  /** The free credits in `creditsTotal`: they pay more than their face value */
+  creditsFree: number;
   /** Balance could not be loaded (server and client) - show retry, not "0" */
   creditsLoadFailed: boolean;
   retryCredits: () => void;
@@ -160,6 +163,7 @@ function toastNoModel(t: AiStreamT): void {
 function passesCreditGuard(
   t: AiStreamT,
   creditsTotal: number,
+  creditsFree: number,
   modelId: ChatModelId,
   user: JwtPayloadType,
   locale: CountryLanguage,
@@ -195,7 +199,11 @@ function passesCreditGuard(
       DEFAULT_INPUT_TOKENS,
       DEFAULT_OUTPUT_TOKENS,
     );
-    if (creditsTotal < modelCost) {
+    const spendable = listedSpendable(
+      { free: creditsFree, paid: creditsTotal - creditsFree },
+      modelInfo.apiProvider,
+    );
+    if (spendable < modelCost) {
       reportWall();
       toast({
         title: t("input.insufficientCredits.title", {
@@ -239,6 +247,9 @@ export function useMessageOperations(
   const creditsTotal = creditsResponse?.success
     ? creditsResponse.data.total
     : (initialCredits?.total ?? Infinity);
+  const creditsFree = creditsResponse?.success
+    ? creditsResponse.data.free
+    : (initialCredits?.free ?? 0);
   const creditsLoadFailed =
     !initialCredits &&
     creditsResponse !== undefined &&
@@ -322,6 +333,7 @@ export function useMessageOperations(
         !passesCreditGuard(
           t,
           creditsTotal,
+          creditsFree,
           d.settings.selectedModel,
           user,
           locale,
@@ -362,7 +374,7 @@ export function useMessageOperations(
       }
       return result;
     },
-    [logger, user, locale, creditsTotal, pendingSelectionSave],
+    [logger, user, locale, creditsTotal, creditsFree, pendingSelectionSave],
   );
 
   const retryMessage = useCallback(
@@ -380,6 +392,7 @@ export function useMessageOperations(
         !passesCreditGuard(
           t,
           creditsTotal,
+          creditsFree,
           d.settings.selectedModel,
           user,
           locale,
@@ -413,6 +426,7 @@ export function useMessageOperations(
       setLeafMessageId,
       locale,
       creditsTotal,
+      creditsFree,
       pendingSelectionSave,
     ],
   );
@@ -787,6 +801,7 @@ export function useMessageOperations(
       voteMessage,
       stopGeneration,
       creditsTotal,
+      creditsFree,
       creditsLoadFailed,
       retryCredits,
     }),
@@ -799,6 +814,7 @@ export function useMessageOperations(
       voteMessage,
       stopGeneration,
       creditsTotal,
+      creditsFree,
       creditsLoadFailed,
       retryCredits,
     ],

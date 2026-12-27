@@ -59,7 +59,9 @@ describe("text to speech credit hold", () => {
     const held = await CreditRepository.reserveModelRequest(
       {
         user: buyer.user,
-        desired: balance.data.total,
+        apiProvider: undefined,
+        // More than the wallet holds: the grant is everything it can pay.
+        desired: balance.data.total * 2,
         minimum: balance.data.total,
       },
       logger,

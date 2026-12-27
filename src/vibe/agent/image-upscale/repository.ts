@@ -334,7 +334,7 @@ export class ImageUpscaleRepository {
       creditCost,
       locale,
       logger,
-      model.id,
+      model,
       { reserve: true },
     );
     if (!balance.success) {

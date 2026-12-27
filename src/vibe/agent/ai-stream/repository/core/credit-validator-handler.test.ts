@@ -41,7 +41,7 @@ afterEach(() => {
 
 it("reports wallet insufficiency without changing the user-facing refusal", async () => {
   spyOn(creditValidator, "validateUserCredits").mockResolvedValue(
-    success({ hasCredits: false, cost: 1, balance: 0, canUseModel: false }),
+    success({ hasCredits: false, cost: 1, balance: 0, spendable: 0, canUseModel: false }),
   );
   spyOn(spending, "protectedBalance").mockResolvedValue(success(0));
   const onCreditRefusal = mock<(evidence: SetupCreditRefusal) => void>();
@@ -79,7 +79,7 @@ it("retains the cause of an account credit validation failure", async () => {
 
 it("preserves a failed allowance read as a server error", async () => {
   spyOn(creditValidator, "validateUserCredits").mockResolvedValue(
-    success({ hasCredits: true, cost: 1, balance: 20, canUseModel: true }),
+    success({ hasCredits: true, cost: 1, balance: 20, spendable: 20, canUseModel: true }),
   );
   spyOn(spending, "protectedBalance").mockResolvedValue(success(20));
   const failure = fail({
@@ -100,7 +100,7 @@ it("preserves a failed allowance read as a server error", async () => {
 
 it("keeps the allowance scope in both the response and the setup evidence", async () => {
   spyOn(creditValidator, "validateUserCredits").mockResolvedValue(
-    success({ hasCredits: true, cost: 1, balance: 20, canUseModel: true }),
+    success({ hasCredits: true, cost: 1, balance: 20, spendable: 20, canUseModel: true }),
   );
   spyOn(spending, "protectedBalance").mockResolvedValue(success(20));
   const refusal = fail({
@@ -139,7 +139,7 @@ it("keeps the allowance scope in both the response and the setup evidence", asyn
 
 it("identifies a protected balance refusal before evaluating the daily allowance", async () => {
   spyOn(creditValidator, "validateUserCredits").mockResolvedValue(
-    success({ hasCredits: true, cost: 1, balance: 20, canUseModel: true }),
+    success({ hasCredits: true, cost: 1, balance: 20, spendable: 20, canUseModel: true }),
   );
   const refusal = fail({
     message: t("route.errors.creditValidationFailed"),

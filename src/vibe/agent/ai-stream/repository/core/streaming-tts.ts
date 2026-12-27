@@ -356,7 +356,7 @@ export class StreamingTTSHandler {
         estimate,
         this.locale,
         this.logger,
-        model.id,
+        model,
         { reserve: estimate > 0, speech: {} },
       );
       if (balance.success) {

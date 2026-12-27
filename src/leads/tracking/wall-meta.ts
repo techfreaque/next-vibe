@@ -13,4 +13,10 @@ export const WALL_META = {
   prompt: "custom_prompt",
   /** "adult" for confirmations, "underage" in historical preview events */
   decision: "custom_decision",
+  /** server credit walls: which check refused (SetupCreditRefusal gate) */
+  gate: "custom_gate",
+  /** server credit walls: listed credits the turn needed at least */
+  required: "custom_required",
+  /** server credit walls: listed credits that check counted as available */
+  spendable: "custom_spendable",
 } as const;

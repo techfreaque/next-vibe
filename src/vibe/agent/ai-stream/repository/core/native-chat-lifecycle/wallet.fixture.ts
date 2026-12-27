@@ -62,13 +62,13 @@ export async function seedWalletFixture(
     ).success,
   ).toBe(true);
   const own = await CreditRepository.reserveModelRequest(
-    { user, model, desired: 3, minimum: 3, nativeRun: run },
+    { user, apiProvider: undefined, model, desired: 3, minimum: 3, nativeRun: run },
     logger,
     creditsT,
     defaultLocale,
   );
   const other = await CreditRepository.reserveModelRequest(
-    { user, model, desired: 1, minimum: 1 },
+    { user, apiProvider: undefined, model, desired: 1, minimum: 1 },
     logger,
     creditsT,
     defaultLocale,

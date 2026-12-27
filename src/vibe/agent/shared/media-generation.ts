@@ -51,6 +51,7 @@ import {
   usesInferenceCreditPolicy,
 } from "@/credits/usage-channel";
 import { currentCreditUsageChannel } from "@/credits/usage-channel-context";
+import { listedSpendable } from "@/credits/spendable";
 import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import {
@@ -483,7 +484,11 @@ export async function checkMediaBalance(
   creditCost: number,
   locale: CountryLanguage,
   logger: EndpointLogger,
-  model?: UsageAttribution["modelId"],
+  /** The route this work is billed on: model and provider of the charge. */
+  route?: {
+    id: UsageAttribution["modelId"];
+    apiProvider: UsageAttribution["apiProvider"];
+  },
   options?: {
     reserve?: boolean;
     speech?: {
@@ -493,6 +498,8 @@ export async function checkMediaBalance(
   },
 ): Promise<ResponseType<MediaBalanceCheckResult>> {
   const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
+  const model = route?.id;
+  const apiProvider = route?.apiProvider;
   if (isOwnerMetered(user)) {
     return success({ tCredits });
   }
@@ -530,23 +537,27 @@ export async function checkMediaBalance(
     });
   }
 
+  const { total, free } = balanceResult.data;
+  const spendable = listedSpendable({ free, paid: total - free }, apiProvider);
   const eligible = await protectedBalance(
     user.id,
     user.leadId,
     model,
-    balanceResult.data.total,
+    spendable,
     creditCost,
     tCredits,
     locale,
+    apiProvider,
   );
   if (!eligible.success) {
     return eligible;
   }
-  if (balanceResult.data.total < creditCost) {
+  if (spendable < creditCost) {
     const refusalDetail = {
       model: model ?? null,
       publicCaller: user.isPublic,
       balanceCredits: balanceResult.data.total,
+      spendableCredits: spendable,
       eligibleCredits: eligible.data,
       freeCredits: balanceResult.data.free,
       permanentCredits: balanceResult.data.permanent,
@@ -591,6 +602,7 @@ export async function checkMediaBalance(
       user,
       creditCost,
       model ?? "media-generation",
+      apiProvider,
       logger,
       tCredits,
       locale,
@@ -623,6 +635,7 @@ export async function checkMediaBalance(
       {
         user,
         model,
+        apiProvider,
         desired: creditCost,
         minimum: creditCost,
       },
@@ -668,7 +681,10 @@ export async function checkMediaBalance(
       const refusal = withRouteFailureSource(
         fail({
           message:
-            options.speech?.insufficientCredits?.(reservation.data.available) ??
+            options.speech?.insufficientCredits?.(
+              reservation.data.availableBalance ??
+                reservation.data.available,
+            ) ??
             (heldByOtherRequest
               ? publicCapTranslation
                   .scopedT(locale)
@@ -710,6 +726,7 @@ export async function checkMediaBalance(
         locale,
         reservation.data.spendable,
         true,
+        apiProvider,
       ).catch((error: Error) => {
         logger.error("[MediaGen] Failed to reserve free-tier allowance", {
           model,

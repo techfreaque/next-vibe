@@ -812,6 +812,7 @@ export async function runCompactingLLM(params: {
       {
         user,
         model,
+        apiProvider: modelConfig.apiProvider,
         desired: desiredHold,
         minimum: minimumHold,
         keepAlive: [...ctx.dbWriter.creditHoldIds],

@@ -233,7 +233,7 @@ export class V1VideosRepository {
     // not a failed job later. The tool checks again and bills on success.
     const estimate = videoClipCredits(route, seconds, resolution);
     const balance = await runWithApiKeyUsageChannel(gate.key.id, () =>
-      checkMediaBalance(gate.user, estimate, locale, logger, model.id),
+      checkMediaBalance(gate.user, estimate, locale, logger, model),
     );
     if (!balance.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(balance));

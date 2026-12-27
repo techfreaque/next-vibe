@@ -43,7 +43,7 @@ export async function readGatewayWallet(
   user: JwtPrivatePayloadType,
 ): Promise<z.infer<typeof gatewayWalletSnapshot>> {
   const pool = await CreditRepository.reserveModelRequest(
-    { user, model: ChatModelId.NATIVE_AGY_NEON, desired: 0, minimum: 0 },
+    { user, apiProvider: undefined, model: ChatModelId.NATIVE_AGY_NEON, desired: 0, minimum: 0 },
     createEndpointLogger(false, defaultLocale),
     scopedTranslation.scopedT(defaultLocale).t,
     defaultLocale,

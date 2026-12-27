@@ -249,7 +249,7 @@ export class MusicGenerationRepository {
       creditCost,
       locale,
       logger,
-      audioModel.id,
+      audioModel,
       // Hold the credits until the track is billed, so a chat turn's model
       // steps keep theirs (same rule as images, prod U72o8f8EsJhBPOsA).
       { reserve: true },

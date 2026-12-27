@@ -26,6 +26,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { listedSpendable } from "@/credits/spendable";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../ai-stream/providers/nano-gpt";
@@ -239,7 +240,7 @@ export class DescribeImageRepository {
     }
 
     // Check balance
-    let balance: number | null = null;
+    let wallet: { free: number; paid: number } | null = null;
     if (!isOwnerMetered(user)) {
       const balanceResult = await CreditRepository.getBalance(
         user,
@@ -259,8 +260,12 @@ export class DescribeImageRepository {
       }
       // Cost is only known after the call — refuse up front when the account
       // can't cover even the smallest description instead of going negative.
-      balance = balanceResult.data.total;
-      if (balance < VISION_MINIMUM_BALANCE) {
+      const { total: balance, free } = balanceResult.data;
+      wallet = { free, paid: balance - free };
+      if (
+        listedSpendable(wallet, visionModel.apiProvider) <
+        VISION_MINIMUM_BALANCE
+      ) {
         return withRouteFailureSource(
           fail({
             message: t("post.errors.insufficientCredits", {
@@ -581,16 +586,17 @@ export class DescribeImageRepository {
         readMediaDownload: () =>
           downloaded && { ...downloaded.evidence, requestedMimeType: mimeType },
         checkCredits: (model) =>
-          balance === null
+          wallet === null
             ? Promise.resolve(success(Number.POSITIVE_INFINITY))
             : protectedBalance(
                 user.id,
                 user.leadId,
                 model.id,
-                balance,
+                listedSpendable(wallet, model.apiProvider),
                 VISION_MINIMUM_BALANCE,
                 tCredits,
                 locale,
+                model.apiProvider,
               ),
         resolveFallback: (tried) =>
           ModalityResolver.nextSameModelRoute(

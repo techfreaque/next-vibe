@@ -8,6 +8,7 @@ import { and, eq } from "drizzle-orm";
  * Skips redundant API calls via content hash comparison.
  * Optionally deducts credits for user-triggered operations.
  */
+import { ApiProvider } from "next-vibe/agent/models/models";
 import { isOwnerMetered } from "next-vibe/agent/usage-meter/policy";
 import {
   rootlessToolExecutionContext,
@@ -121,6 +122,7 @@ export async function reserveEmbeddingCredits(
   const reservation = await CreditRepository.reserveModelRequest(
     {
       user: options.user,
+      apiProvider: ApiProvider.OPENROUTER,
       desired: required,
       minimum: required,
     },
@@ -142,6 +144,7 @@ export async function reserveEmbeddingCredits(
     options.locale,
     reservation.data.spendable,
     true,
+    ApiProvider.OPENROUTER,
   ).catch((error: Error) => {
     options.logger.error("Could not reserve embedding allowance", {
       error: error.message,

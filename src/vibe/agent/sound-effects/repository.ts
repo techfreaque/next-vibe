@@ -146,7 +146,7 @@ export class SoundEffectRepository {
       creditCost,
       locale,
       logger,
-      model.id,
+      model,
       { reserve: true },
     );
     if (!balance.success) {

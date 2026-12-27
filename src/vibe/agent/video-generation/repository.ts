@@ -749,7 +749,7 @@ export class VideoGenerationRepository {
       creditCost,
       locale,
       logger,
-      videoModel.id,
+      videoModel,
       { reserve: true },
     );
     if (!balanceCheck.success) {

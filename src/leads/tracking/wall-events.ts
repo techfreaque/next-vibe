@@ -21,6 +21,8 @@ export async function recordServerCreditWall(
     leadId: string;
     isPublic: boolean;
     model: string;
+    /** The check that refused and its numbers; absent = refused elsewhere */
+    refusal: { gate: string; required: number; spendable?: number } | undefined;
   },
   logger: EndpointLogger,
 ): Promise<void> {
@@ -32,6 +34,13 @@ export async function recordServerCreditWall(
         [WALL_META.model]: event.model,
         [WALL_META.who]: event.isPublic ? "guest" : "account",
         [WALL_META.via]: "server",
+        ...(event.refusal && {
+          [WALL_META.gate]: event.refusal.gate,
+          [WALL_META.required]: event.refusal.required,
+          ...(event.refusal.spendable !== undefined && {
+            [WALL_META.spendable]: event.refusal.spendable,
+          }),
+        }),
       },
     });
   } catch (error) {

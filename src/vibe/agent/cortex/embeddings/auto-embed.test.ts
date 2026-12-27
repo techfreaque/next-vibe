@@ -270,6 +270,7 @@ describe("reserveEmbeddingCredits", () => {
       expect(reserveSpy).toHaveBeenCalledTimes(2);
       expect(reserveSpy.mock.calls[0]?.[0]).toEqual({
         user,
+        apiProvider: ApiProvider.OPENROUTER,
         desired: MIN_EMBEDDING_CREDITS,
         minimum: MIN_EMBEDDING_CREDITS,
       });

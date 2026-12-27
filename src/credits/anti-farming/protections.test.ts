@@ -291,6 +291,7 @@ it("clamps expensive models to purchased packs in preflight and in the ledger, a
     4,
     pl,
     "pl-PL",
+    undefined,
   );
   expect(gate).toMatchObject({
     success: false,
@@ -305,6 +306,7 @@ it("clamps expensive models to purchased packs in preflight and in the ledger, a
       3,
       t,
       defaultLocale,
+      undefined,
     ),
   ).toMatchObject({ success: true, data: 3 });
   expect((await debit(3)).success).toBe(true);

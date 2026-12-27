@@ -82,7 +82,7 @@ it("shares the window across remote and API spending and applies the same approv
     ): ReturnType<typeof CreditRepository.reserveModelRequest> =>
       runWithCreditUsageChannel(attribution, () =>
         CreditRepository.reserveModelRequest(
-          { user, desired, minimum },
+          { user, apiProvider: undefined, desired, minimum },
           logger,
           creditT,
           locale,

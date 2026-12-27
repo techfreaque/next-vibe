@@ -25,6 +25,7 @@ import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditFundingType, CreditTransactionType } from "../enum";
 import { packFundingType, spendablePacks } from "../funding";
 import type { CreditsT } from "../i18n";
+import { listedSpendable } from "../spendable";
 import { TOOL_COST_PROVIDERS } from "../tool-cost-providers";
 import { protectionEnv } from "./env";
 
@@ -161,7 +162,8 @@ export async function deductionClusterBudget(
   }
 }
 
-/** Ceiling for pre-generation checks and output-token budgets. A settled debit
+/** Ceiling for pre-generation checks and output-token budgets, in listed
+ * credits (`balance` comes from listedSpendable). A settled debit
  * rechecks the same limits under lock because concurrent calls can spend it. */
 export async function protectedBalance(
   userId: string | undefined,
@@ -171,6 +173,7 @@ export async function protectedBalance(
   cost: number,
   t: CreditsT,
   locale: CountryLanguage,
+  apiProvider: string | undefined,
 ): Promise<ResponseType<number>> {
   const paidOnly =
     protectionEnv.FREE_MODEL_MODE === "enforce" && restrictedModel(model);
@@ -201,8 +204,10 @@ export async function protectedBalance(
   );
   const eligible = Math.min(
     balance,
-    Math.round(((budget?.remaining ?? 0) + packBalance) * 1_000_000) /
-      1_000_000,
+    listedSpendable(
+      { free: budget?.remaining ?? 0, paid: packBalance },
+      apiProvider,
+    ),
   );
   if (
     (eligible < cost && (paidOnly || eligible < balance)) ||

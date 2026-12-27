@@ -122,7 +122,7 @@ export class CreditRepository {
     _t: CreditsT,
     // oxlint-disable-next-line no-unused-vars
     _locale: CountryLanguage,
-  ): Promise<ResponseType<number>> {
+  ): Promise<ResponseType<{ total: number; free: number }>> {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("getLeadBalance is not implemented on native");
   }
@@ -136,7 +136,7 @@ export class CreditRepository {
     _logger: EndpointLogger,
     // oxlint-disable-next-line no-unused-vars -- required for type compatibility
     _t: CreditsT,
-  ): Promise<ResponseType<{ leadId: string; credits: number }>> {
+  ): Promise<ResponseType<{ leadId: string; credits: number; free: number }>> {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("getOrCreateLeadByIp is not implemented on native");
   }

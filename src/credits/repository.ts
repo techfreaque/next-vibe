@@ -92,6 +92,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { ApiUnlockHold } from "@/api-keys/unlock/enum";
 import { toLedgerCredits } from "@/credits/precision";
+import { freeCreditCost, listedSpendable } from "@/credits/spendable";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { paymentInvoices, paymentTransactions } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
@@ -274,6 +275,7 @@ import {
 import {
   type PublicCapAllowance,
   type PublicCapFreeHistory,
+  type PublicCapGateParams,
   PublicCapRepository,
 } from "./public-cap/repository";
 import {
@@ -367,9 +369,14 @@ export interface CreditHoldGrant {
   holdId: string | null;
   granted: number;
   inferenceLimited?: boolean;
-  /** Spendable credits not held by other in-flight requests of the pool. */
+  /**
+   * Spendable credits not held by other in-flight requests of the pool, in
+   * listed credits like every request cost (spendable.ts).
+   */
   available: number;
-  /** Same locked snapshot used to decide this request's grant. */
+  /** `available` as the wallet shows it, for messages to the user. */
+  availableBalance?: number;
+  /** Same locked snapshot used to decide this request's grant (listed). */
   spendable: number;
   reserved: number;
   /** Refusals only: the total live holds, including rows omitted from the sample. */
@@ -434,9 +441,15 @@ interface LedgerFilter {
   source?: typeof CreditHistorySourceValue;
 }
 
+/** A lead pool's credits: all of them, and the free ones among them. */
+interface LeadBalance {
+  total: number;
+  free: number;
+}
 interface GetOrCreateLeadByIpResult {
   leadId: string;
   credits: number;
+  free: number;
 }
 interface DeductCreditsResult {
   partial: boolean;
@@ -2528,7 +2541,7 @@ export class CreditRepository {
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
-  ): Promise<ResponseType<number>> {
+  ): Promise<ResponseType<LeadBalance>> {
     try {
       // Side effects: ensure wallets exist + monthly reset
       const poolResult = await CreditRepository.getLeadPool(
@@ -2558,7 +2571,7 @@ export class CreditRepository {
           cap,
           logger,
         );
-        return success(balance.total);
+        return success({ total: balance.total, free: balance.free });
       }
 
       // Atomic balance calc in one PG call
@@ -2566,7 +2579,7 @@ export class CreditRepository {
         { p_user_id: null, p_lead_id: leadId, p_free_cap: cap },
         logger,
       );
-      return success(result.total);
+      return success({ total: result.total, free: result.free });
     } catch (error) {
       logger.error("Failed to get lead balance", parseError(error), { leadId });
       return fail({
@@ -2762,6 +2775,7 @@ export class CreditRepository {
         return success({
           leadId: existingLead.id,
           credits: balance.total,
+          free: balance.free,
         });
       }
 
@@ -2791,7 +2805,7 @@ export class CreditRepository {
         return balance;
       }
 
-      const credits = balance.data;
+      const { total: credits, free } = balance.data;
 
       logger.debug("Created new lead with wallet", {
         leadId: newLead.id,
@@ -2802,6 +2816,7 @@ export class CreditRepository {
       return success({
         leadId: newLead.id,
         credits,
+        free,
       });
     } catch (error) {
       logger.error("Failed to get or create lead by IP", parseError(error), {
@@ -3508,7 +3523,8 @@ export class CreditRepository {
   }
 
   /**
-   * Credits the deduction walk could spend right now for `modelId`, read
+   * Credits the deduction walk could spend right now for `modelId`, as the
+   * wallet holds them (compare a cost only with listedSpendable), read
    * inside `tx`: free credits (pool allowance, shared-allowance cluster and
    * paid-only model rules as in the walk) + spendable packs on the user
    * wallet (purchased packs only for a paid-only model).
@@ -3523,7 +3539,7 @@ export class CreditRepository {
       modelId?: UsageAttribution["modelId"];
       logger: EndpointLogger;
     },
-  ): Promise<number> {
+  ): Promise<{ free: number; paid: number }> {
     const { pool, identifier, currentLeadId, freeAllowance, modelId, logger } =
       params;
     const paidOnly =
@@ -3576,7 +3592,7 @@ export class CreditRepository {
         }
       }
     }
-    return free + paid;
+    return { free, paid };
   }
 
   /** Restore the original debit to the same guest wallet and monthly pool. */
@@ -3845,6 +3861,8 @@ export class CreditRepository {
     params: {
       user: JwtPayloadType;
       model?: UsageAttribution["modelId"];
+      /** Provider the later charge names: it sets the free credits' price. */
+      apiProvider: string | undefined;
       /** Worst-case cost of the request as prepared. */
       desired: number;
       /** Smallest grant the request can still run with. */
@@ -3960,7 +3978,7 @@ export class CreditRepository {
               lt(creditHolds.expiresAt, now),
             ),
           );
-        const spendable = await CreditRepository.spendableInTx(tx, {
+        const wallet = await CreditRepository.spendableInTx(tx, {
           pool,
           identifier,
           currentLeadId,
@@ -3968,6 +3986,7 @@ export class CreditRepository {
           modelId: model,
           logger,
         });
+        const spendable = listedSpendable(wallet, params.apiProvider);
         const freshSince = new Date(
           now.getTime() + CREDIT_HOLD_TTL_MS - CREDIT_HOLD_KEEPALIVE_MS,
         );
@@ -4011,6 +4030,10 @@ export class CreditRepository {
           } as const;
         }
         const available = Math.min(walletAvailable, remoteAvailable);
+        const availableBalance = Math.min(
+          available,
+          Math.max(0, roundHoldCredits(wallet.free + wallet.paid - reserved)),
+        );
         const granted = Math.min(desired, available);
         if (desired <= 0 || granted + 1e-9 < minimum) {
           const holders =
@@ -4038,6 +4061,7 @@ export class CreditRepository {
             holdId: null,
             granted: 0,
             available,
+            availableBalance,
             spendable,
             reserved,
             activeHolderCount: held?.holderCount ?? 0,
@@ -4068,6 +4092,7 @@ export class CreditRepository {
           granted: hold ? granted : 0,
           inferenceLimited: remote !== null,
           available,
+          availableBalance,
           spendable,
           reserved,
         };
@@ -4103,6 +4128,7 @@ export class CreditRepository {
         holdId: outcome.holdId,
         granted: outcome.granted,
         available: outcome.available,
+        availableBalance: outcome.availableBalance,
         spendable: outcome.spendable,
         reserved: outcome.reserved,
         inferenceLimited: outcome.inferenceLimited,
@@ -4398,7 +4424,7 @@ export class CreditRepository {
         capIpAddress = capLead?.ipAddress ?? undefined;
       }
       if (isFreeTierPool && !allowPartial && !settlingPreReserved) {
-        const capCheck = await PublicCapRepository.gate(
+        const capCheck = await CreditRepository.gateDailyAllowance(
           {
             leadId: currentLeadId,
             ipAddress: capIpAddress,
@@ -4410,6 +4436,7 @@ export class CreditRepository {
             },
             freeHistory: freeHistoryOf(pool),
           },
+          apiProvider,
           logger,
           locale,
         );
@@ -4545,6 +4572,8 @@ export class CreditRepository {
             });
           }
         }
+        /** Credits this charge's own holds reserved for it. */
+        let ownHeld = 0;
         const settlingHoldIds = walletRun
           ? [...new Set([...walletRun.holdIds, ...(holdIds ?? [])])]
           : holdIds;
@@ -4552,9 +4581,11 @@ export class CreditRepository {
           // Same lock as reserveModelRequest: the hold disappears in the same
           // commit that debits the credits it protected.
           await CreditRepository.lockHoldRowsInOrder(tx, settlingHoldIds);
-          await tx
+          const consumed = await tx
             .delete(creditHolds)
-            .where(inArray(creditHolds.id, [...settlingHoldIds]));
+            .where(inArray(creditHolds.id, [...settlingHoldIds]))
+            .returning({ amount: creditHolds.amount });
+          ownHeld = consumed.reduce((sum, hold) => sum + hold.amount, 0);
         }
         const settleDebit = async (
           deducted: number,
@@ -4646,7 +4677,7 @@ export class CreditRepository {
           }
           chargeable = Math.min(amount, available);
         } else if (reserved > 0) {
-          const spendable = await CreditRepository.spendableInTx(tx, {
+          const wallet = await CreditRepository.spendableInTx(tx, {
             pool,
             identifier,
             currentLeadId,
@@ -4654,10 +4685,17 @@ export class CreditRepository {
             modelId,
             logger,
           });
-          chargeable = Math.min(
-            amount,
-            Math.max(0, roundHoldCredits(spendable - reserved)),
-          );
+          const unheld = listedSpendable(wallet, apiProvider) - reserved;
+          // A full-price charge is refused only when the wallet cannot pay it.
+          // A partial one pays at least what its own hold reserved; an
+          // overshoot past that hold still stops at the plain balance.
+          const limit = requiresFullAmountWithHolds
+            ? unheld
+            : Math.max(
+                wallet.free + wallet.paid - reserved,
+                Math.min(ownHeld, unheld),
+              );
+          chargeable = Math.min(amount, Math.max(0, roundHoldCredits(limit)));
           if (requiresFullAmountWithHolds && chargeable < amount) {
             return fail({
               message: t("errors.insufficientCredits", { cost: amount }),
@@ -7713,7 +7751,8 @@ export class CreditRepository {
    * Pre-generation free-tier gate for model usage. For a free pool it also
    * reserves `expectedCost` atomically (see PublicCapRepository.gate), so
    * parallel requests of one pool cannot all spend the same allowance.
-   * `spendable` = the pool's spendable free credits from the balance check.
+   * `spendable` = the pool's spendable credits from the balance check, in
+   * listed credits like `expectedCost` and the returned `remaining`.
    */
   static async gateFreeTierCap(
     user: JwtPayloadType,
@@ -7723,8 +7762,10 @@ export class CreditRepository {
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
-    spendable?: number,
-    exactReservation = false,
+    spendable: number | undefined,
+    exactReservation: boolean,
+    /** Provider the later charge names (spendable.ts). */
+    apiProvider: string | undefined,
   ): Promise<ResponseType<PublicCapAllowance | null>> {
     if (expectedCost <= 0) {
       return success(null);
@@ -7758,7 +7799,7 @@ export class CreditRepository {
         .limit(1);
       ipAddress = lead?.ipAddress ?? undefined;
     }
-    return PublicCapRepository.gate(
+    return CreditRepository.gateDailyAllowance(
       {
         leadId: user.leadId,
         ipAddress,
@@ -7775,9 +7816,64 @@ export class CreditRepository {
         },
         freeHistory: freeHistoryOf(pool),
       },
+      apiProvider,
       logger,
       locale,
     );
+  }
+
+  /**
+   * The daily free limits count free credits as they are spent, so a listed
+   * cost is measured at its free price. What the caller gets back is in listed
+   * credits again: model prices and turn budgets are compared with it.
+   */
+  private static async gateDailyAllowance(
+    params: PublicCapGateParams,
+    apiProvider: string | undefined,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<PublicCapAllowance>> {
+    const { expectedCost, reservation } = params;
+    const freeSpendable =
+      reservation?.spendable === undefined
+        ? undefined
+        : freeCreditCost(reservation.spendable, apiProvider);
+    const listed = (free: number): number =>
+      listedSpendable({ free, paid: 0 }, apiProvider);
+    const result = await PublicCapRepository.gate(
+      {
+        ...params,
+        expectedCost: freeCreditCost(expectedCost, apiProvider),
+        ...(reservation && {
+          reservation: { ...reservation, spendable: freeSpendable },
+        }),
+      },
+      logger,
+      locale,
+    );
+    if (result.success) {
+      return success({
+        ...result.data,
+        remaining:
+          reservation?.spendable !== undefined &&
+          result.data.remaining === freeSpendable
+            ? reservation.spendable
+            : listed(result.data.remaining),
+      });
+    }
+    if (!result.allowance) {
+      return result;
+    }
+    return {
+      ...result,
+      allowance: {
+        ...result.allowance,
+        remaining: listed(result.allowance.remaining),
+        ...(result.allowance.requestedCredits !== undefined && {
+          requestedCredits: expectedCost,
+        }),
+      },
+    };
   }
 
   /** Check today's free-tier ceiling before dispatching post-billed work. */
@@ -7785,6 +7881,7 @@ export class CreditRepository {
     user: JwtPayloadType,
     expectedCost: number,
     model: string,
+    apiProvider: string | undefined,
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
@@ -7820,7 +7917,7 @@ export class CreditRepository {
             .where(eq(leads.id, currentLeadId))
             .limit(1)
         : [];
-      const result = await PublicCapRepository.gate(
+      const result = await CreditRepository.gateDailyAllowance(
         {
           leadId: currentLeadId,
           ipAddress: capLead?.ipAddress ?? undefined,
@@ -7832,6 +7929,7 @@ export class CreditRepository {
           },
           freeHistory: freeHistoryOf(pool),
         },
+        apiProvider,
         logger,
         locale,
       );
@@ -7866,7 +7964,8 @@ export class CreditRepository {
     if (!balanceResult.success) {
       return false;
     }
-    return balanceResult.data.total >= required;
+    const { total, free } = balanceResult.data;
+    return listedSpendable({ free, paid: total - free }, undefined) >= required;
   }
 
   /**

@@ -710,6 +710,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
             {
               user,
               model: attribution?.modelId,
+              apiProvider: attribution?.apiProvider,
               desired: endpointCredits,
               minimum: endpointCredits,
             },
@@ -807,6 +808,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           locale,
           reservation.data.spendable,
           true,
+          attribution?.apiProvider,
         ).catch((error: Error) => {
           logger.error("Failed to reserve free-tier allowance for endpoint", {
             feature,

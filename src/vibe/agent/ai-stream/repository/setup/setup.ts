@@ -459,7 +459,7 @@ export interface StreamSetupResult {
   effectiveLeadId: string | undefined;
   isIncognito: boolean;
   modelCost: number;
-  /** Spendable credits (free + paid) at validation time */
+  /** Spendable credits at validation time, in listed credits */
   creditBalance: number;
   freeTierReservationId?: string;
   dailyLimitMessage?: TranslatedKeyType;
@@ -1204,6 +1204,7 @@ async function prepareAiStream(
     effectiveLeadId,
     modelCost,
     balance: creditBalance,
+    walletBalance,
     dailyLimitMessage,
   } = modelCreditResult.data;
   onFreeTierReservation(modelCreditResult.data.freeTierReservationId);
@@ -1941,7 +1942,7 @@ async function prepareAiStream(
         dailyLimitMessage ??
         aiStreamT("route.errors.insufficientCredits", {
           cost: formatCreditAmount(requiredCredits, locale),
-          balance: formatCreditAmount(creditBalance, locale),
+          balance: formatCreditAmount(walletBalance, locale),
         }),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     });

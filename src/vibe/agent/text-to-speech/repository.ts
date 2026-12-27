@@ -339,7 +339,7 @@ export class TextToSpeechRepository {
         calculateTtsCreditCost(model, ttsBilledCharacters(model, data.text)),
         locale,
         logger,
-        model.id,
+        model,
         {
           reserve: true,
           speech: {
@@ -715,7 +715,7 @@ export class TextToSpeechRepository {
       estimatedCredits,
       locale,
       logger,
-      PRIMARY_VOICE_CLONE_ROUTE.id,
+      PRIMARY_VOICE_CLONE_ROUTE,
       {
         reserve: true,
         speech: {

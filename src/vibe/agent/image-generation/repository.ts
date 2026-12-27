@@ -716,7 +716,7 @@ export class ImageGenerationRepository {
       creditCost,
       locale,
       logger,
-      imageModel.id,
+      imageModel,
       // Hold the credits until the image is billed: inside a chat turn the
       // turn's model steps hold theirs too, so this tool never spends what
       // they already used (prod U72o8f8EsJhBPOsA, 2026-12-06).

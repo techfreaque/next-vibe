@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { AnyModelId } from "../vibe/agent/models/models";
 import type { CreditsT } from "./i18n";
 import { CreditRepository } from "./repository";
+import { listedSpendable } from "./spendable";
 
 /**
  * Validation Result Interface
@@ -19,7 +20,10 @@ import { CreditRepository } from "./repository";
 export interface CreditValidationResult {
   hasCredits: boolean;
   cost: number;
+  /** What the wallet shows, for messages to the user. */
   balance: number;
+  /** The same credits in listed credits: compare costs with this. */
+  spendable: number;
   canUseModel: boolean;
 }
 
@@ -34,6 +38,7 @@ export interface CreditValidatorInterface {
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
+    apiProvider: string | undefined,
   ): Promise<ResponseType<CreditValidationResult>>;
 
   validateLeadCredits(
@@ -43,6 +48,7 @@ export interface CreditValidatorInterface {
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
+    apiProvider: string | undefined,
   ): Promise<ResponseType<CreditValidationResult>>;
 
   validateLeadByIp(
@@ -52,6 +58,7 @@ export interface CreditValidatorInterface {
     locale: string,
     logger: EndpointLogger,
     t: CreditsT,
+    apiProvider: string | undefined,
   ): Promise<
     ResponseType<{
       leadId: string;
@@ -71,6 +78,7 @@ class CreditValidator implements CreditValidatorInterface {
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
+    apiProvider: string | undefined,
   ): Promise<ResponseType<CreditValidationResult>> {
     try {
       const balanceResult = await CreditRepository.getBalance(
@@ -88,14 +96,19 @@ class CreditValidator implements CreditValidatorInterface {
         });
       }
 
-      const balance = balanceResult.data.total;
-      const hasCredits = balance >= modelCost;
+      const { total: balance, free } = balanceResult.data;
+      const spendable = listedSpendable(
+        { free, paid: balance - free },
+        apiProvider,
+      );
+      const hasCredits = spendable >= modelCost;
 
       logger.debug("Validated user credits", {
         userId: user.id,
         modelId,
         cost: modelCost,
         balance,
+        spendable,
         hasCredits,
       });
 
@@ -103,6 +116,7 @@ class CreditValidator implements CreditValidatorInterface {
         hasCredits,
         cost: modelCost,
         balance,
+        spendable,
         canUseModel: hasCredits || modelCost === 0,
       });
     } catch (error) {
@@ -124,6 +138,7 @@ class CreditValidator implements CreditValidatorInterface {
     logger: EndpointLogger,
     t: CreditsT,
     locale: CountryLanguage,
+    apiProvider: string | undefined,
   ): Promise<ResponseType<CreditValidationResult>> {
     try {
       const balanceResult = await CreditRepository.getLeadBalance(
@@ -140,14 +155,19 @@ class CreditValidator implements CreditValidatorInterface {
         });
       }
 
-      const balance = balanceResult.data;
-      const hasCredits = balance >= modelCost;
+      const { total: balance, free } = balanceResult.data;
+      const spendable = listedSpendable(
+        { free, paid: balance - free },
+        apiProvider,
+      );
+      const hasCredits = spendable >= modelCost;
 
       logger.debug("Validated lead credits", {
         leadId,
         modelId,
         cost: modelCost,
         balance,
+        spendable,
         hasCredits,
       });
 
@@ -155,6 +175,7 @@ class CreditValidator implements CreditValidatorInterface {
         hasCredits,
         cost: modelCost,
         balance,
+        spendable,
         canUseModel: hasCredits || modelCost === 0,
       });
     } catch (error) {
@@ -176,6 +197,7 @@ class CreditValidator implements CreditValidatorInterface {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: CreditsT,
+    apiProvider: string | undefined,
   ): Promise<
     ResponseType<{
       leadId: string;
@@ -198,8 +220,12 @@ class CreditValidator implements CreditValidatorInterface {
         });
       }
 
-      const { leadId, credits } = leadResult.data;
-      const hasCredits = credits >= modelCost;
+      const { leadId, credits, free } = leadResult.data;
+      const spendable = listedSpendable(
+        { free, paid: credits - free },
+        apiProvider,
+      );
+      const hasCredits = spendable >= modelCost;
 
       logger.debug("Validated lead by IP", {
         ipAddress,
@@ -207,6 +233,7 @@ class CreditValidator implements CreditValidatorInterface {
         modelId,
         cost: modelCost,
         balance: credits,
+        spendable,
         hasCredits,
       });
 
@@ -216,6 +243,7 @@ class CreditValidator implements CreditValidatorInterface {
           hasCredits,
           cost: modelCost,
           balance: credits,
+          spendable,
           canUseModel: hasCredits || modelCost === 0,
         },
       });

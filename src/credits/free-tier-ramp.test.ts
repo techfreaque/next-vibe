@@ -41,9 +41,15 @@ import {
 } from "./db";
 import { CreditFundingType, CreditPackType, CreditTransactionType } from "./enum";
 import { scopedTranslation } from "./i18n";
+import {
+  publicCapReservations,
+  publicCapSpenders,
+  publicFreeTierDailyCap,
+} from "./public-cap/db";
 import { scopedTranslation as publicCapTranslation } from "./public-cap/i18n";
 import { PublicCapRepository } from "./public-cap/repository";
 import { CreditRepository } from "./repository";
+import { creditValidator } from "./validator";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -328,7 +334,7 @@ describe("free tier price ramp exemption", () => {
     });
     expect(hold.minimum).toBeGreaterThan(0.1);
     const result = await CreditRepository.reserveModelRequest(
-      { user, model: model.id, ...hold },
+      { user, apiProvider: undefined, model: model.id, ...hold },
       logger,
       t,
       defaultLocale,
@@ -338,7 +344,7 @@ describe("free tier price ramp exemption", () => {
     }
     expect(result).toMatchObject({
       success: true,
-      data: { holdId: null, available: 0.1 },
+      data: { holdId: null, availableBalance: 0.1 },
     });
   }, 30_000);
 
@@ -389,6 +395,320 @@ describe("free tier price ramp exemption", () => {
         absorptionReason: "free-tier-overshoot",
         providerCostUsd: expect.closeTo(absorbed, 6),
       });
+    }
+  }, 30_000);
+});
+
+/** One ledger step: the smallest amount a check can be off by. */
+const STEP = 0.000001;
+const CHECK_MODEL = ChatModelId.GLM_5_3_UNCENSORED;
+const CHECK_PROVIDER = models.ApiProvider.OPENUNCENSORED;
+
+async function guestWithFree(free: number): ReturnType<typeof guestUser> {
+  const user = await guestUser();
+  await freeBalance(user);
+  await db
+    .update(creditWallets)
+    .set({ freeCreditsRemaining: free })
+    .where(eq(creditWallets.leadId, user.leadId));
+  return user;
+}
+
+/** Runs `body` with a signed-in account holding free and subscription credits. */
+async function withMixedAccount(
+  free: number,
+  paid: number,
+  body: (user: Extract<JwtPayloadType, { isPublic: false }>) => Promise<void>,
+): Promise<void> {
+  const account = await createTestUser(
+    `free-check-${crypto.randomUUID()}@example.com`,
+  );
+  if (!account.success) {
+    return expect.unreachable("Expected a disposable account");
+  }
+  const { user } = account.data;
+  try {
+    await freeBalance(user);
+    await db
+      .update(creditWallets)
+      .set({ freeCreditsRemaining: free })
+      .where(eq(creditWallets.leadId, user.leadId));
+    const [wallet] = await db
+      .update(creditWallets)
+      .set({ balance: paid })
+      .where(eq(creditWallets.userId, user.id))
+      .returning({ id: creditWallets.id });
+    if (!wallet) {
+      return expect.unreachable("Expected an account wallet");
+    }
+    await db.insert(creditPacks).values({
+      walletId: wallet.id,
+      originalAmount: paid,
+      remaining: paid,
+      type: CreditPackType.SUBSCRIPTION,
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
+    await body(user);
+  } finally {
+    await deleteTestUser(user.id);
+  }
+}
+
+/** Hold id of a request that needs `cost` in full, or null when refused. */
+async function hold(user: JwtPayloadType, cost: number): Promise<string | null> {
+  const result = await CreditRepository.reserveModelRequest(
+    {
+      user,
+      model: CHECK_MODEL,
+      apiProvider: CHECK_PROVIDER,
+      desired: cost,
+      minimum: cost,
+    },
+    logger,
+    t,
+    defaultLocale,
+  );
+  return result.success
+    ? result.data.holdId
+    : expect.unreachable("Expected a reservation decision");
+}
+
+async function release(holdId: string | null): Promise<void> {
+  if (holdId) {
+    await CreditRepository.releaseCreditHolds([holdId], logger);
+  }
+}
+
+describe("checks before a turn admit exactly what the charge accepts", () => {
+  it("admits a guest up to the listed value of the free credits", async () => {
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
+    try {
+      const user = await guestWithFree(8);
+      const admitted = async (cost: number): Promise<boolean> => {
+        const result = await creditValidator.validateLeadCredits(
+          user.leadId,
+          CHECK_MODEL,
+          cost,
+          logger,
+          t,
+          defaultLocale,
+          CHECK_PROVIDER,
+        );
+        return result.success && result.data.canUseModel;
+      };
+      // 8 free credits pay 10 listed ones at the pre-ramp price.
+      expect(await admitted(10)).toBe(true);
+      expect(await admitted(10 + STEP)).toBe(false);
+
+      const full = await hold(user, 10);
+      expect(full).not.toBeNull();
+      await release(full);
+      expect(await hold(user, 10 + STEP)).toBeNull();
+
+      const charged = await charge(user, 10, `free-check-${user.leadId}`);
+      expect(charged.success).toBe(true);
+      expect(await freeBalance(user)).toBe(0);
+    } finally {
+      ratio.mockRestore();
+    }
+  }, 30_000);
+
+  it("admits free and paid credits together just below the limit, not above", async () => {
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
+    try {
+      // 4 free (5 listed) + 5 paid = 10 listed.
+      await withMixedAccount(4, 5, async (user) => {
+        const admitted = async (cost: number): Promise<boolean> => {
+          const result = await creditValidator.validateUserCredits(
+            user,
+            CHECK_MODEL,
+            cost,
+            logger,
+            t,
+            defaultLocale,
+            CHECK_PROVIDER,
+          );
+          return result.success && result.data.canUseModel;
+        };
+        expect(await admitted(10)).toBe(true);
+        expect(await admitted(10 + STEP)).toBe(false);
+        const full = await hold(user, 10);
+        expect(full).not.toBeNull();
+        await release(full);
+        expect(await hold(user, 10 + STEP)).toBeNull();
+
+        const feature = `mixed-check-${user.id}`;
+        const above = await charge(user, 10 + STEP, feature);
+        expect(above.success).toBe(false);
+        const below = await charge(user, 10, feature);
+        expect(below.success).toBe(true);
+        const rows = await db
+          .select({ amount: creditTransactions.amount })
+          .from(creditTransactions)
+          .where(eq(creditTransactions.feature, feature));
+        expect(rows.map(({ amount }) => amount).toSorted()).toEqual([-4, -5]);
+      });
+    } finally {
+      ratio.mockRestore();
+    }
+  }, 30_000);
+
+  it("rounds a real price step to what the charge accepts", async () => {
+    for (const ratioValue of [0.944444, 0.961539, 0.908217, 0.896437]) {
+      const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+        ratioValue,
+      );
+      try {
+        const user = await guestWithFree(19.374219);
+        const probe = await CreditRepository.reserveModelRequest(
+          {
+            user,
+            model: CHECK_MODEL,
+            apiProvider: CHECK_PROVIDER,
+            desired: 1_000,
+            minimum: STEP,
+          },
+          logger,
+          t,
+          defaultLocale,
+        );
+        if (!probe.success || !probe.data.holdId) {
+          return expect.unreachable("Expected the whole wallet as a hold");
+        }
+        await release(probe.data.holdId);
+        const charged = await charge(
+          user,
+          probe.data.granted,
+          `free-round-${user.leadId}`,
+        );
+        expect(charged.success).toBe(true);
+        // Nothing usable is left: the check gave away no more, no less.
+        expect(await freeBalance(user)).toBeLessThanOrEqual(2 * STEP);
+      } finally {
+        ratio.mockRestore();
+      }
+    }
+  }, 60_000);
+
+  it("measures the daily free limit in the free credits a turn will spend", async () => {
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
+    const user = await guestWithFree(20);
+    const day = new Date().toISOString().slice(0, 10);
+    try {
+      const gate = (
+        cost: number,
+      ): ReturnType<typeof CreditRepository.gateFreeTierCap> =>
+        CreditRepository.gateFreeTierCap(
+          user,
+          undefined,
+          cost,
+          CHECK_MODEL,
+          logger,
+          t,
+          defaultLocale,
+          undefined,
+          true,
+          CHECK_PROVIDER,
+        );
+      const opened = await gate(1);
+      expect(opened.success).toBe(true);
+      const [reservation] = await db
+        .select({ amount: publicCapReservations.amount })
+        .from(publicCapReservations)
+        .where(eq(publicCapReservations.leadId, user.leadId));
+      expect(reservation?.amount).toBe(RAMPED_RATIO);
+      await db
+        .delete(publicCapReservations)
+        .where(eq(publicCapReservations.leadId, user.leadId));
+
+      const [cap] = await db.select().from(publicFreeTierDailyCap).limit(1);
+      if (!cap) {
+        return expect.unreachable("Expected the shared cap row");
+      }
+      // Eight free credits of this visitor's daily limit are left.
+      await db.insert(publicCapSpenders).values({
+        day,
+        kind: "lead",
+        key: user.leadId,
+        spend: cap.perLeadCap - 8,
+      });
+      const above = await gate(10.01);
+      expect(above.success).toBe(false);
+      expect((await gate(10)).success).toBe(true);
+    } finally {
+      ratio.mockRestore();
+      await db
+        .delete(publicCapReservations)
+        .where(eq(publicCapReservations.leadId, user.leadId));
+      await db
+        .delete(publicCapSpenders)
+        .where(eq(publicCapSpenders.key, user.leadId));
+    }
+  }, 30_000);
+
+  it("keeps a partial charge beside another request's hold unchanged", async () => {
+    const ratio = spyOn(models, "getFreeTierCreditRatio").mockReturnValue(
+      RAMPED_RATIO,
+    );
+    const settle = async (
+      user: JwtPayloadType,
+      amount: number,
+      holdId: string,
+    ): Promise<number> => {
+      const result = await CreditRepository.deductCreditsForModelUsage(
+        user,
+        amount,
+        CHECK_MODEL,
+        logger,
+        t,
+        defaultLocale,
+        {
+          upstreamCostUsd: 0.01,
+          fallbackCostUsd: 0,
+          upstreamProvider: "openuncensored",
+          billingBasis: "upstream_cost",
+        },
+        CHECK_PROVIDER,
+        undefined,
+        undefined,
+        [holdId],
+      );
+      if (!result.success || !result.data.messageId) {
+        return expect.unreachable("Expected a settlement");
+      }
+      settlementIds.push(result.data.messageId);
+      return result.data.deducted ?? 0;
+    };
+    try {
+      const user = await guestWithFree(20);
+      const other = await hold(user, 5);
+      const own = await hold(user, 10);
+      if (!other || !own) {
+        return expect.unreachable("Expected both holds");
+      }
+      // Overshoot past the own hold stops at 20 - 5, as before the check fix.
+      expect(await settle(user, 18, own)).toBe(15);
+      expect(await freeBalance(user)).toBeCloseTo(8, 6);
+      await release(other);
+
+      const full = await guestWithFree(20);
+      const running = await hold(full, 5);
+      const rest = await hold(full, 20);
+      if (!running || !rest) {
+        return expect.unreachable("Expected 25 listed credits to be holdable");
+      }
+      // What a request reserved is what it pays.
+      expect(await settle(full, 20, rest)).toBe(20);
+      expect(await freeBalance(full)).toBeCloseTo(4, 6);
+      await release(running);
+    } finally {
+      ratio.mockRestore();
     }
   }, 30_000);
 });

@@ -32,6 +32,8 @@ import {
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import * as models from "@/vibe/agent/models/models";
+
 import {
   creditHolds,
   creditPacks,
@@ -42,6 +44,11 @@ import { CreditFeature, CreditTransactionType } from "./enum";
 import { scopedTranslation as creditsScopedTranslation } from "./i18n";
 import { PublicCapRepository } from "./public-cap/repository";
 import { type CreditHoldGrant, CreditRepository } from "./repository";
+
+// These cases count whole credits; free credits keeping the price from before
+// the paid price ramp has its own test (free-tier-ramp.test.ts).
+const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
 const creditsT = creditsScopedTranslation.scopedT(defaultLocale).t;
@@ -63,7 +70,7 @@ describe("per-request credit holds", () => {
     minimum: number,
   ): Promise<CreditHoldGrant> {
     const result = await CreditRepository.reserveModelRequest(
-      { user: spender.user, model, desired, minimum },
+      { user: spender.user, apiProvider: undefined, model, desired, minimum },
       logger,
       creditsT,
       defaultLocale,
@@ -216,7 +223,7 @@ describe("per-request credit holds", () => {
     const error = vi.spyOn(logger, "error");
     try {
       const hold = await CreditRepository.reserveModelRequest(
-        { user, model, desired: 1, minimum: 1 },
+        { user, apiProvider: undefined, model, desired: 1, minimum: 1 },
         logger,
         creditsT,
         defaultLocale,
@@ -584,6 +591,7 @@ describe("per-request credit holds", () => {
       const reserved = await CreditRepository.reserveModelRequest(
         {
           user: freeOnly.user,
+          apiProvider: undefined,
           desired: featureCost,
           minimum: featureCost,
         },

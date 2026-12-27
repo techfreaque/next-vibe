@@ -516,7 +516,8 @@ export class TurnCreditHolds {
     cap: AffordableCap;
     budgetModel: ChatModelOption;
   }): Promise<RequestHoldOutcome> {
-    const { ctx, modelCost, model, user, locale, logger } = this.state.p;
+    const { ctx, modelConfig, modelCost, model, user, locale, logger } =
+      this.state.p;
     const { budgetModel, inputTokens } = params;
     const { desired, minimum } = requestHoldCredits({
       model: budgetModel,
@@ -537,6 +538,7 @@ export class TurnCreditHolds {
       {
         user,
         model,
+        apiProvider: modelConfig.apiProvider,
         desired,
         minimum,
         settle:
@@ -702,13 +704,14 @@ export class TurnCreditHolds {
     desired: number,
     minimum: number,
   ): Promise<NativeChunkResult> {
-    const { ctx, model, user, locale, logger } = this.state.p;
+    const { ctx, model, modelConfig, user, locale, logger } = this.state.p;
     const holds = ctx.dbWriter.creditHoldIds;
     const execution = ctx.dbWriter.toolExecutionContext;
     const result = await CreditRepository.reserveModelRequest(
       {
         user,
         model,
+        apiProvider: modelConfig.apiProvider,
         desired,
         minimum,
         keepAlive: [...holds],

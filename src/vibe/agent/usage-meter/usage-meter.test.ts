@@ -812,7 +812,7 @@ it("settles the three sources against disposable wallets across local, hosted an
         writer.lastAssistantMessageId = messageId;
         if (!cell.owner) {
           const hold = await CreditRepository.reserveModelRequest(
-            { user, model: model.id, desired: 3, minimum: 3 },
+            { user, apiProvider: undefined, model: model.id, desired: 3, minimum: 3 },
             logger,
             creditsT,
             defaultLocale,
@@ -853,7 +853,7 @@ it("settles the three sources against disposable wallets across local, hosted an
         expect(writer.billingFailed).toBe(false);
         expect(writer.totalCreditsDeducted).toBe(cell.owner ? 0 : 3);
         const settledHold = await CreditRepository.reserveModelRequest(
-          { user, desired: 0, minimum: 0 },
+          { user, apiProvider: undefined, desired: 0, minimum: 0 },
           logger,
           creditsT,
           defaultLocale,

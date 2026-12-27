@@ -56,8 +56,10 @@ export class CreditValidatorHandler {
     ResponseType<{
       effectiveLeadId: string;
       modelCost: number;
-      /** Spendable credits at validation time (free + paid) */
+      /** Spendable credits at validation time, in listed credits */
       balance: number;
+      /** The credits the wallet shows, for messages to the user */
+      walletBalance: number;
       dailyLimitMessage?: TranslatedKeyType;
       freeTierReservationId?: string;
     }>
@@ -68,7 +70,7 @@ export class CreditValidatorHandler {
     if (params.executionLoad && isOwnerMetered(user, params.executionLoad)) {
       // modelCost buys wallet admission and holds. The settlement pipeline
       // still prices model usage from the selected route and its receipts.
-      return success({ effectiveLeadId: leadId, modelCost: 0, balance: 0 });
+      return success({ effectiveLeadId: leadId, modelCost: 0, balance: 0, walletBalance: 0 });
     }
     const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
 
@@ -88,6 +90,7 @@ export class CreditValidatorHandler {
         logger,
         creditsT,
         locale,
+        modelInfo.apiProvider,
       );
     } else if (leadId) {
       validationResult = await creditValidator.validateLeadCredits(
@@ -97,6 +100,7 @@ export class CreditValidatorHandler {
         logger,
         creditsT,
         locale,
+        modelInfo.apiProvider,
       );
     } else if (ipAddress) {
       const leadByIpResult = await creditValidator.validateLeadByIp(
@@ -106,6 +110,7 @@ export class CreditValidatorHandler {
         locale,
         logger,
         creditsT,
+        modelInfo.apiProvider,
       );
 
       if (!leadByIpResult.success) {
@@ -138,10 +143,11 @@ export class CreditValidatorHandler {
       user.id,
       effectiveLeadId,
       modelInfo.id,
-      validationResult.data.balance,
+      validationResult.data.spendable,
       modelCost,
       creditsT,
       locale,
+      modelInfo.apiProvider,
     );
     if (!eligible.success) {
       onCreditRefusal?.({
@@ -188,6 +194,8 @@ export class CreditValidatorHandler {
       creditsT,
       locale,
       eligible.data,
+      false,
+      modelInfo.apiProvider,
     );
     if (!capGate.success) {
       if (
@@ -234,6 +242,7 @@ export class CreditValidatorHandler {
           eligible.data,
           capGate.data?.remaining ?? eligible.data,
         ),
+        walletBalance: validationResult.data.balance,
         dailyLimitMessage:
           capGate.data && capGate.data.remaining < eligible.data
             ? capGate.data.limitMessage

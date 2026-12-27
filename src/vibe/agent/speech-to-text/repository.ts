@@ -796,7 +796,7 @@ export class SpeechToTextRepository {
         ).credits,
         locale,
         logger,
-        model.id,
+        model,
         {
           reserve: true,
           speech: {

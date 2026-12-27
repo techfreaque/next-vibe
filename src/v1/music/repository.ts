@@ -125,7 +125,7 @@ export class V1MusicRepository {
     const duration = musicDurationFor(data.seconds);
     const estimate = calculateCreditCost(model, 0, 0);
     const balance = await runWithApiKeyUsageChannel(gate.key.id, () =>
-      checkMediaBalance(gate.user, estimate, locale, logger, model.id),
+      checkMediaBalance(gate.user, estimate, locale, logger, model),
     );
     if (!balance.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(balance));

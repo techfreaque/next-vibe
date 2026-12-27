@@ -40,7 +40,9 @@ import {
   deleteTestUser,
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import * as models from "@/vibe/agent/models/models";
 
 import {
   checkMediaBalance,
@@ -64,6 +66,11 @@ import {
 import { scopedTranslation as creditsScopedTranslation } from "./i18n";
 import { CreditRepository } from "./repository";
 import { TOOL_COST_PROVIDERS } from "./tool-cost-providers";
+
+// These cases count whole credits; free credits keeping the price from before
+// the paid price ramp has its own test (free-tier-ramp.test.ts).
+const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
 const creditsT = creditsScopedTranslation.scopedT(defaultLocale).t;

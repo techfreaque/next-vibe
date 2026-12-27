@@ -33,6 +33,7 @@ import { generateApiKey } from "@/api-keys/keys";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import * as models from "@/vibe/agent/models/models";
 
 import { scopedTranslation } from "../i18n";
 import { V1ModelsRepository } from "../models/repository";
@@ -45,6 +46,11 @@ import {
   embeddingUpstreamCostUsd,
   V1EmbeddingsRepository,
 } from "./repository";
+
+// These cases count whole credits; free credits keeping the price from before
+// the paid price ramp has its own test (free-tier-ramp.test.ts).
+const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -355,7 +361,7 @@ describe("POST /v1/embeddings", () => {
   it("refuses a concurrent spend before calling OpenRouter", async () => {
     const { t: tCredits } = creditsTranslation.scopedT(defaultLocale);
     const reservation = await CreditRepository.reserveModelRequest(
-      { user: alice.user, desired: 10_000, minimum: 1 },
+      { user: alice.user, apiProvider: undefined, desired: 10_000, minimum: 1 },
       logger,
       tCredits,
       defaultLocale,

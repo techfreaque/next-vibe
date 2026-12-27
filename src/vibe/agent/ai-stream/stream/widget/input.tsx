@@ -48,6 +48,7 @@ import type { JSX } from "react";
 import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 
 import { FreeTierPrompt } from "@/credits/public-cap/funnel/widget";
+import { listedSpendable } from "@/credits/spendable";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { isIncognitoFolder } from "../../../chat/config";
@@ -444,7 +445,15 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   // Allow typing during streaming - queued messages can be sent while AI is active
   const noCredits = messageOps.creditsTotal <= 0;
   const insufficientCredits =
-    !noCredits && modelCost > 0 && messageOps.creditsTotal < modelCost;
+    !noCredits &&
+    modelCost > 0 &&
+    listedSpendable(
+      {
+        free: messageOps.creditsFree,
+        paid: messageOps.creditsTotal - messageOps.creditsFree,
+      },
+      currentModel?.apiProvider,
+    ) < modelCost;
   const isInputDisabled = !canPost || noCredits || insufficientCredits;
   // Empty balance (or a guest who can't afford the model): the out-of-credits
   // card replaces the textarea. Members who can still afford a cheaper model

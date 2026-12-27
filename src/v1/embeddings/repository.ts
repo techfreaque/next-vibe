@@ -234,9 +234,14 @@ export class V1EmbeddingsRepository {
       ApiProvider.OPENROUTER,
     );
     const balance = await runWithApiKeyUsageChannel(gate.key.id, () =>
-      checkMediaBalance(gate.user, requiredCredits, locale, logger, model.id, {
-        reserve: true,
-      }),
+      checkMediaBalance(
+        gate.user,
+        requiredCredits,
+        locale,
+        logger,
+        { id: model.id, apiProvider: ApiProvider.OPENROUTER },
+        { reserve: true },
+      ),
     );
     if (!balance.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(balance));

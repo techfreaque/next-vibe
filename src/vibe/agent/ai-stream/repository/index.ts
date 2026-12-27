@@ -1844,7 +1844,18 @@ export class AiStreamRepository {
           const { recordServerCreditWall } =
             await import("@/leads/tracking/wall-events");
           await recordServerCreditWall(
-            { leadId, isPublic: user.isPublic, model: data.model },
+            {
+              leadId,
+              isPublic: user.isPublic,
+              model: data.model,
+              refusal: creditRefusal && {
+                gate: creditRefusal.allowanceScope
+                  ? `${creditRefusal.gate}:${creditRefusal.allowanceScope}`
+                  : creditRefusal.gate,
+                required: creditRefusal.requiredCredits,
+                spendable: creditRefusal.spendableCredits,
+              },
+            },
             logger,
           );
         })();

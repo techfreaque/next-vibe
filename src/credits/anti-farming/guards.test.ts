@@ -44,6 +44,7 @@ import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import { setMxResolverForTests } from "@/user/public/signup/disposable-mx";
+import * as models from "@/vibe/agent/models/models";
 
 import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditPackType, CreditTransactionType } from "../enum";
@@ -67,6 +68,11 @@ import {
 } from "./quota";
 import { resolveRelatedFreePool } from "./related-pool";
 import { hasRandomPlusTag, recordSignupSignals } from "./signup-signals";
+
+// These cases count whole credits; free credits keeping the price from before
+// the paid price ramp has its own test (free-tier-ramp.test.ts).
+const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -665,6 +671,7 @@ describe("related accounts", () => {
       const hold = await CreditRepository.reserveModelRequest(
         {
           user: signup,
+          apiProvider: undefined,
           model: ChatModelId.GLM_5_3_FLASH,
           desired: 6,
           minimum: 6,

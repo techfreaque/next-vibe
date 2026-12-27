@@ -13,10 +13,16 @@ import {
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 
+import { ApiProvider } from "../models/models";
+
+/** A billed route; the wallet, holds and limits around it are mocked. */
+function mediaRoute<TId>(id: TId): { id: TId; apiProvider: ApiProvider } {
+  return { id, apiProvider: ApiProvider.OPENROUTER };
+}
+
 const JPEG_DATA_URI = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 
 it("records a Venice quote as estimated upstream cost and prefers a receipt when present", async () => {
-  const { ApiProvider } = await import("../models/models");
   const { resolveMediaUpstreamCost } = await import("./media-generation");
   const quote = { quoteUsd: 2.6 };
   expect(
@@ -82,7 +88,7 @@ it("records a local media wallet refusal before generation and accepts the exact
       0.7,
       "en-GLOBAL",
       logger,
-      ImageGenModelId.FLUX_PRO,
+      mediaRoute(ImageGenModelId.FLUX_PRO),
     );
     expect(refused).toMatchObject({
       success: false,
@@ -96,6 +102,7 @@ it("records a local media wallet refusal before generation and accepts the exact
           model: ImageGenModelId.FLUX_PRO,
           publicCaller: true,
           balanceCredits: 0.5,
+          spendableCredits: expect.any(Number),
           eligibleCredits: 0.5,
           freeCredits: 0.5,
           permanentCredits: 0,
@@ -121,7 +128,7 @@ it("records a local media wallet refusal before generation and accepts the exact
       0.7,
       "en-GLOBAL",
       apiLogger,
-      ImageGenModelId.FLUX_PRO,
+      mediaRoute(ImageGenModelId.FLUX_PRO),
     );
     expect(apiRefusal.success).toBe(false);
     if (!apiRefusal.success) {
@@ -130,6 +137,7 @@ it("records a local media wallet refusal before generation and accepts the exact
         denialCode: "media-wallet-below-estimate",
         evidence: {
           balanceCredits: 0.5,
+          spendableCredits: expect.any(Number),
           requiredCredits: 0.7,
           freeCredits: 0.5,
           permanentCredits: 0,
@@ -165,7 +173,7 @@ it("records a local media wallet refusal before generation and accepts the exact
       0.7,
       "en-GLOBAL",
       studioLogger,
-      ImageGenModelId.FLUX_PRO,
+      mediaRoute(ImageGenModelId.FLUX_PRO),
     );
     expect(!studioRefused.success && hasReportedHttpRefusal(studioRefused)).toBe(
       true,
@@ -185,7 +193,7 @@ it("records a local media wallet refusal before generation and accepts the exact
       0.5,
       "en-GLOBAL",
       logger,
-      ImageGenModelId.FLUX_PRO,
+      mediaRoute(ImageGenModelId.FLUX_PRO),
     );
     expect(granted.success).toBe(true);
     expect(info).toHaveBeenCalledTimes(1);
@@ -207,7 +215,7 @@ it("records a local media wallet refusal before generation and accepts the exact
         0.5,
         "en-GLOBAL",
         logger,
-        ImageGenModelId.FLUX_PRO,
+        mediaRoute(ImageGenModelId.FLUX_PRO),
       ),
     ).toEqual(exhausted);
     cap.mockResolvedValueOnce(exhausted);
@@ -219,7 +227,7 @@ it("records a local media wallet refusal before generation and accepts the exact
       0.5,
       "en-GLOBAL",
       studioLogger,
-      ImageGenModelId.FLUX_PRO,
+      mediaRoute(ImageGenModelId.FLUX_PRO),
     );
     expect(!studioPool.success && hasReportedHttpRefusal(studioPool)).toBe(
       true,
@@ -240,7 +248,7 @@ it("records a local media wallet refusal before generation and accepts the exact
       0.5,
       "en-GLOBAL",
       studioLogger,
-      ImageGenModelId.FLUX_PRO,
+      mediaRoute(ImageGenModelId.FLUX_PRO),
     );
     expect(
       !studioNewcomers.success && hasReportedHttpRefusal(studioNewcomers),
@@ -263,7 +271,7 @@ it("records a local media wallet refusal before generation and accepts the exact
       0.5,
       "en-GLOBAL",
       studioLogger,
-      ImageGenModelId.FLUX_PRO,
+      mediaRoute(ImageGenModelId.FLUX_PRO),
     );
     expect(!studioTaper.success && hasReportedHttpRefusal(studioTaper)).toBe(
       true,
@@ -277,7 +285,7 @@ it("records a local media wallet refusal before generation and accepts the exact
         0.5,
         "en-GLOBAL",
         logger,
-        ImageGenModelId.FLUX_PRO,
+        mediaRoute(ImageGenModelId.FLUX_PRO),
       ),
     ).toMatchObject({ success: true });
     expect(cap).toHaveBeenCalledTimes(5);
@@ -564,7 +572,7 @@ describe("media credit holds", () => {
     const formatter = spyOn({ message: () => t("repository.reservedByRunningReply") }, "message");
     try {
       expect(await checkMediaBalance(
-        user, 1, "en-GLOBAL", logger, model.id,
+        user, 1, "en-GLOBAL", logger, model,
         { reserve: true, speech: { insufficientCredits: formatter } },
       )).toEqual(refusal);
       expect(release).toHaveBeenCalledWith(["speech-hold"], logger);
@@ -587,7 +595,7 @@ describe("media credit holds", () => {
         );
         setHttpSecurityContext(httpLogger, request.headers, undefined, request);
         return checkMediaBalance(
-          user, 1, "en-GLOBAL", httpLogger, model.id,
+          user, 1, "en-GLOBAL", httpLogger, model,
           { reserve: true, speech: { insufficientCredits: formatter } },
         );
       };
@@ -679,7 +687,7 @@ describe("media credit holds", () => {
         33.7,
         "en-GLOBAL",
         logger,
-        VideoGenModelId.KLING_V2_5_TURBO_T2V,
+        mediaRoute(VideoGenModelId.KLING_V2_5_TURBO_T2V),
         { reserve: true },
       );
       expect(first.success).toBe(true);
@@ -691,6 +699,7 @@ describe("media credit holds", () => {
         {
           user,
           model: VideoGenModelId.KLING_V2_5_TURBO_T2V,
+          apiProvider: ApiProvider.OPENROUTER,
           desired: 33.7,
           minimum: 33.7,
         },
@@ -707,7 +716,7 @@ describe("media credit holds", () => {
         33.7,
         "en-GLOBAL",
         logger,
-        VideoGenModelId.KLING_V2_5_TURBO_T2V,
+        mediaRoute(VideoGenModelId.KLING_V2_5_TURBO_T2V),
         { reserve: true },
       );
       expect(second).toMatchObject({
@@ -755,7 +764,7 @@ describe("media credit holds", () => {
         33.7,
         "en-GLOBAL",
         logger,
-        VideoGenModelId.KLING_V2_5_TURBO_T2V,
+        mediaRoute(VideoGenModelId.KLING_V2_5_TURBO_T2V),
         { reserve: true },
       );
       expect(sameOriginHeld).toMatchObject({
@@ -811,7 +820,7 @@ describe("media credit holds", () => {
           33.7,
           "en-GLOBAL",
           logger,
-          VideoGenModelId.KLING_V2_5_TURBO_T2V,
+          mediaRoute(VideoGenModelId.KLING_V2_5_TURBO_T2V),
           { reserve: true },
         ),
       );
@@ -871,7 +880,7 @@ describe("media credit holds", () => {
         33.7,
         "en-GLOBAL",
         logger,
-        VideoGenModelId.KLING_V2_5_TURBO_T2V,
+        mediaRoute(VideoGenModelId.KLING_V2_5_TURBO_T2V),
         { reserve: true },
       );
       expect(cancelled.success).toBe(true);

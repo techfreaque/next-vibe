@@ -598,7 +598,12 @@ export async function prepareV1Call(
     }
     const result = await runWithApiKeyUsageChannel(apiKeyId, () =>
       CreditRepository.reserveModelRequest(
-        { user: payer, model: model.id, ...holdCost },
+        {
+          user: payer,
+          model: model.id,
+          apiProvider: model.apiProvider,
+          ...holdCost,
+        },
         logger,
         creditsT,
         locale,
@@ -627,7 +632,7 @@ export async function prepareV1Call(
         ),
       };
     }
-    const { holdId, granted, available } = result.data;
+    const { holdId, granted, available, availableBalance } = result.data;
     const affordable =
       granted >= holdCost.desired
         ? outputCap
@@ -646,7 +651,7 @@ export async function prepareV1Call(
           402,
           t("openai.insufficientCredits", {
             cost: formatCreditAmount(holdCost.minimum, locale),
-            balance: formatCreditAmount(available, locale),
+            balance: formatCreditAmount(availableBalance ?? available, locale),
           }),
           "insufficient_quota",
           "insufficient_credits",
@@ -663,6 +668,7 @@ export async function prepareV1Call(
       locale,
       result.data.spendable,
       true,
+      model.apiProvider,
     ).catch((error: Error) => {
       logger.error(`[${input.logTag}] Failed to reserve free-tier allowance`, {
         model: model.id,
@@ -856,6 +862,7 @@ async function preflight(params: {
     logger,
     creditsT,
     locale,
+    model.apiProvider,
   );
   if (!validation.success) {
     // Fail closed: cannot read the balance -> do not run.
@@ -872,10 +879,11 @@ async function preflight(params: {
     user.id,
     user.leadId,
     model.id,
-    validation.data.balance,
+    validation.data.spendable,
     estimatedCost,
     creditsT,
     locale,
+    model.apiProvider,
   );
   if (!eligible.success) {
     return {

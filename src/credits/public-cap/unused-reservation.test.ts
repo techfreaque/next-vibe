@@ -106,6 +106,7 @@ it("releases only the grant issued for refused setup, even across retries and sh
       effectiveLeadId: leadId,
       modelCost: 21.84,
       balance: 30,
+      walletBalance: 30,
       freeTierReservationId: unused,
     }),
   );

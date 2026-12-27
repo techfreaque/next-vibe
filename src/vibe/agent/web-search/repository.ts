@@ -500,6 +500,7 @@ export class WebSearchRepository {
         {
           user,
           model: config.creditAttribution.modelId,
+          apiProvider: config.creditAttribution.apiProvider,
           desired: extra,
           minimum: extra,
         },
@@ -543,6 +544,7 @@ export class WebSearchRepository {
           locale,
           spendable,
           true,
+          config.creditAttribution.apiProvider,
         ).catch((error: Error) => {
           logger.error(
             "Failed to reserve free-tier allowance for search provider",

@@ -575,7 +575,13 @@ async function reserveBridgeCredits(
       // h7y3, eight and three image descriptions dispatched two at a time,
       // each later start at an earlier call's end (11-30 s queued per call).
       // The debit still settles the real cost.
-      { user, model: model.id, desired: batch ? minimum : desired, minimum },
+      {
+        user,
+        model: model.id,
+        apiProvider: model.apiProvider,
+        desired: batch ? minimum : desired,
+        minimum,
+      },
       logger,
       t,
       locale,
