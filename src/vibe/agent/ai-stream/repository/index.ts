@@ -2848,124 +2848,151 @@ export class AiStreamRepository {
                 ctx.cleanup();
                 return;
               }
-              capturedProviderErrorText =
-                compactingResult.userMessage ??
-                aiStreamT("errors.compactingStreamError");
-              // The summary's input costs more than the wallet holds: the
-              // summarizer counted COMPACTING_INPUT_UNAFFORDABLE before any
-              // provider call and the client shows the top-up card for the
-              // 402 event. The history is past the compact trigger, so the
-              // turn cannot run without that summary: stopping is the correct
-              // answer (prod 2026-12-08 COCDYk, 3.61 credits).
+              const summaryFailure = {
+                failureCause: compactingResult.failureCause,
+                apiProvider: modelConfig.apiProvider,
+                compactingMessageId: compactingResult.compactingMessageId,
+                threadId: threadResultThreadId,
+                model: data.model,
+                streamFailureEvidence: {
+                  parentAborted: streamAbortController.signal.aborted,
+                  parentAbortReason,
+                  modelContextWindow: compactingCheck.modelContextWindow,
+                  inputMessageCount: preFilledHistoryMessages?.length ?? null,
+                  latestUserTokens,
+                  availableCredits: creditBalance,
+                },
+              };
+              // Only two failures leave nothing to go on with. The wallet
+              // cannot pay the summary's input, which is the turn's own input
+              // too (prod 2026-12-08 COCDYk), or the provider paused the whole
+              // model family and no other route took it. The person reads why
+              // on a stored card: a live-only one is gone after a reload.
               const unaffordable =
                 compactingResult.failureCause === "input-unaffordable";
-              // The provider paused the model's family and no other route
-              // took the summary: the route-refusal failover logged that
-              // provider failure as an error and the user read until when.
               const routePaused =
                 compactingResult.failureCause === "route-paused";
-              logger[unaffordable || routePaused ? "info" : "error"](
-                unaffordable
-                  ? "[AI Stream] Compacting refused for credits, stopping stream"
-                  : routePaused
-                    ? "[AI Stream] Compacting model family paused, stopping stream"
-                    : "[AI Stream] Compacting failed, stopping stream",
-                {
-                  failureCause: compactingResult.failureCause,
-                  apiProvider: modelConfig.apiProvider,
-                  compactingMessageId: compactingResult.compactingMessageId,
+              const turnEnded = streamAbortController.signal.aborted;
+              if (unaffordable || routePaused || turnEnded) {
+                const message =
+                  compactingResult.userMessage ??
+                  aiStreamT("errors.compactingStreamError");
+                capturedProviderErrorText = message;
+                const errorType = unaffordable
+                  ? ErrorResponseTypes.PAYMENT_REQUIRED
+                  : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
+                await ctx.dbWriter.emitErrorMessage({
                   threadId: threadResultThreadId,
-                  model: data.model,
-                  streamFailureEvidence: {
-                    parentAborted: streamAbortController.signal.aborted,
-                    parentAbortReason,
-                    mainModelDispatched: false,
-                    modelContextWindow: compactingCheck.modelContextWindow,
-                    inputMessageCount: preFilledHistoryMessages?.length ?? null,
-                    latestUserTokens,
-                    availableCredits: creditBalance,
+                  errorType: unaffordable
+                    ? String(errorType.errorCode)
+                    : StreamErrorType.STREAM_ERROR,
+                  error: fail({ message, errorType }),
+                  content: message,
+                  parentId: ctx.lastParentId,
+                  sequenceId: ctx.lastSequenceId,
+                  user,
+                });
+                logger[unaffordable || routePaused ? "info" : "error"](
+                  unaffordable
+                    ? "[AI Stream] Compacting refused for credits, stopping stream"
+                    : routePaused
+                      ? "[AI Stream] Compacting model family paused, stopping stream"
+                      : "[AI Stream] Turn ended during its summary",
+                  summaryFailure,
+                );
+                ctx.cleanup();
+                return;
+              }
+              // Every other failure costs the person nothing but the shorter
+              // history: the turn runs on the full one, and what does not fit
+              // the window is left out below. The summary logged its failure.
+              logger.info(
+                "[AI Stream] Summary failed, the turn goes on without it",
+                summaryFailure,
+              );
+              ctx.skipNextSummary = true;
+              ctx.measuredPrompt = isIncognito
+                ? null
+                : measuredPromptOfHistory(
+                    compactingCheck.branchMessages,
+                    modelConfig.id,
+                  );
+              endCompaction();
+            } else {
+              // Refresh cortex context after compaction. The search reads this
+              // thread's stored message embeddings (written at write time) — no
+              // query is built or embedded here.
+              try {
+                const refreshedPrompt = await buildSystemPrompt({
+                  ...systemPromptParams,
+                  voiceTranscription: null,
+                });
+                trailingSystemMessage = refreshedPrompt.trailingSystemMessage;
+                logger.debug(
+                  "[Compacting] Refreshed cortex context for rebuilt history",
+                );
+              } catch (refreshError) {
+                // Non-fatal: use original trailing message if refresh fails
+                logger.warn(
+                  "[Compacting] Cortex refresh failed, using original context",
+                  {
+                    error:
+                      refreshError instanceof Error
+                        ? refreshError.message
+                        : String(refreshError),
                   },
-                },
-              );
+                );
+              }
 
-              // STOP - don't continue with broken state
-              ctx.cleanup();
-              return;
-            }
-
-            // Refresh cortex context after compaction. The search reads this
-            // thread's stored message embeddings (written at write time) — no
-            // query is built or embedded here.
-            try {
-              const refreshedPrompt = await buildSystemPrompt({
-                ...systemPromptParams,
-                voiceTranscription: null,
+              // Rebuild message history with compacted version
+              const rebuiltHistory = await rebuildWithCompactedHistory({
+                compactedSummary: compactingResult.compactedSummary,
+                compactingMessageId: compactingResult.compactingMessageId,
+                currentUserMessage: compactingCheck.currentUserMessage,
+                threadId: threadResultThreadId,
+                isIncognito,
+                messageHistory: data.messageHistory ?? undefined,
+                logger,
+                upcomingAssistantMessageId: aiMessageId,
+                upcomingAssistantMessageCreatedAt: new Date(),
+                model: data.model,
+                skill: data.skill,
+                timezone: data.timezone,
+                rootFolderId: data.rootFolderId,
+                trailingSystemMessage,
+                locale,
+                toolExecutionContext: toolExecutionContext,
               });
-              trailingSystemMessage = refreshedPrompt.trailingSystemMessage;
-              logger.debug(
-                "[Compacting] Refreshed cortex context for rebuilt history",
-              );
-            } catch (refreshError) {
-              // Non-fatal: use original trailing message if refresh fails
-              logger.warn(
-                "[Compacting] Cortex refresh failed, using original context",
-                {
-                  error:
-                    refreshError instanceof Error
-                      ? refreshError.message
-                      : String(refreshError),
-                },
-              );
+              endCompaction();
+
+              // Check if rebuilding failed
+              if (!rebuiltHistory) {
+                const error = new Error(
+                  "rebuildWithCompactedHistory returned null",
+                );
+                logger.error(
+                  "[AI Stream] Failed to rebuild history after compacting",
+                  error,
+                );
+
+                // Emit error event to frontend (noop in headless)
+                ctx.dbWriter.emitError(
+                  fail({
+                    message: aiStreamT("errors.compactingRebuildFailed"),
+                    errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+                  }),
+                  ctx.lastParentId,
+                );
+
+                // STOP - don't continue with broken state
+                ctx.cleanup();
+                return;
+              }
+
+              // Update messages array for main stream
+              messages.length = 0;
+              messages.push(...rebuiltHistory);
             }
-
-            // Rebuild message history with compacted version
-            const rebuiltHistory = await rebuildWithCompactedHistory({
-              compactedSummary: compactingResult.compactedSummary,
-              compactingMessageId: compactingResult.compactingMessageId,
-              currentUserMessage: compactingCheck.currentUserMessage,
-              threadId: threadResultThreadId,
-              isIncognito,
-              messageHistory: data.messageHistory ?? undefined,
-              logger,
-              upcomingAssistantMessageId: aiMessageId,
-              upcomingAssistantMessageCreatedAt: new Date(),
-              model: data.model,
-              skill: data.skill,
-              timezone: data.timezone,
-              rootFolderId: data.rootFolderId,
-              trailingSystemMessage,
-              locale,
-              toolExecutionContext: toolExecutionContext,
-            });
-            endCompaction();
-
-            // Check if rebuilding failed
-            if (!rebuiltHistory) {
-              const error = new Error(
-                "rebuildWithCompactedHistory returned null",
-              );
-              logger.error(
-                "[AI Stream] Failed to rebuild history after compacting",
-                error,
-              );
-
-              // Emit error event to frontend (noop in headless)
-              ctx.dbWriter.emitError(
-                fail({
-                  message: aiStreamT("errors.compactingRebuildFailed"),
-                  errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-                }),
-                ctx.lastParentId,
-              );
-
-              // STOP - don't continue with broken state
-              ctx.cleanup();
-              return;
-            }
-
-            // Update messages array for main stream
-            messages.length = 0;
-            messages.push(...rebuiltHistory);
 
             // Update ctx so the AI response has the correct parent.
             // Chain: effectiveParent → compacting → user → AI

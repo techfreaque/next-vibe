@@ -33,7 +33,10 @@ import { BranchNavigator } from "../branch-navigator";
 import { ErrorMessageBubble } from "../error-message-bubble";
 import { GroupedAssistantMessage } from "../grouped-assistant-message";
 import { MessageEditor } from "../message-editor";
-import { groupMessagesBySequence } from "../message-grouping";
+import {
+  groupMessagesBySequence,
+  isFailedSummaryOnly,
+} from "../message-grouping";
 import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
 import { UserMessageBubble } from "../user-message-bubble";
 
@@ -292,6 +295,13 @@ export const LinearMessageView = React.memo(function LinearMessageView({
         const newerAnchorId = newerMsg
           ? newerMsg.metadata?.newerAnchorId
           : null;
+        if (
+          !hasBranches &&
+          !hasNewerHistory &&
+          isFailedSummaryOnly(allGroupMessages)
+        ) {
+          return null;
+        }
 
         return (
           <React.Fragment key={message.id}>

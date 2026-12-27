@@ -25,7 +25,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
-import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
+import type { AiStreamT } from "../../stream/i18n";
 import {
   minimumOutputTokens,
   promptFitsContextWindow,
@@ -75,9 +75,9 @@ export class MidStreamCompactingHandler {
    * prepareStep to return to the AI SDK.
    *
    * Returns null in two cases:
-   * - Nothing to compact (middleTurns empty) — stream continues unchanged, no abort.
-   * - Compacting failed — the step runs on the original messages, or the stream is
-   *   aborted via streamAbortController when they do not fit.
+   * - Nothing to compact (middleTurns empty): the stream continues unchanged.
+   * - Compacting failed: the step runs on the original messages, cut to the
+   *   window by the caller. Only a paused model family ends the turn here.
    *
    * Once its row is written it is the chain tip, whatever the outcome.
    */
@@ -402,14 +402,6 @@ export class MidStreamCompactingHandler {
         messageId: compactingMessageId,
         errorMessage: message,
       });
-      streamAbortController.abort(
-        new StreamAbortError(
-          AbortReason.CONTEXT_WINDOW_GUARD,
-          undefined,
-          undefined,
-          fail({ message, errorType: ErrorResponseTypes.BAD_REQUEST }),
-        ),
-      );
       return null;
     }
 
@@ -421,17 +413,6 @@ export class MidStreamCompactingHandler {
         messageId: compactingMessageId,
         errorMessage: message,
       });
-      streamAbortController.abort(
-        new StreamAbortError(
-          AbortReason.CONTEXT_WINDOW_GUARD,
-          undefined,
-          undefined,
-          fail({
-            message,
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-        ),
-      );
       return null;
     }
 
@@ -500,12 +481,9 @@ export class MidStreamCompactingHandler {
         "[MidStreamCompacting] LLM produced no text output - treating as compacting failure",
         { ...diagnostics, ...contextFitEvidence },
       );
-      await MidStreamCompactingHandler.handleFailure({
-        compactingMessageId,
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: compactingMessageId,
         errorMessage: "Compacting LLM produced no text output",
-        ctx,
-        streamAbortController,
-        t,
       });
       return null;
     }
@@ -564,26 +542,10 @@ export class MidStreamCompactingHandler {
       logger.error("[MidStreamCompacting] Stream error part", errorObj, {
         ...streamErrorMeta,
       });
-      // Don't call handleFailure if the outer abort signal is already set —
-      // that means the main stream was cancelled by the user, not by us.
-      if (!abortSignal.aborted) {
-        await MidStreamCompactingHandler.handleFailure({
-          compactingMessageId,
-          errorMessage: errorObj.message,
-          ctx,
-          streamAbortController,
-          t,
-          messageKey:
-            upstreamReason === "errors.contextTooLong"
-              ? "errors.compactingStreamError"
-              : (upstreamReason ?? "errors.compactingException"),
-        });
-      } else {
-        await ctx.dbWriter.emitCompactingFailed({
-          messageId: compactingMessageId,
-          errorMessage: errorObj.message,
-        });
-      }
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: compactingMessageId,
+        errorMessage: errorObj.message,
+      });
       return null;
     }
 
@@ -642,12 +604,9 @@ export class MidStreamCompactingHandler {
       logger.error("[MidStreamCompacting] Compacting failed", errorObj, {
         ...failureMeta,
       });
-      await MidStreamCompactingHandler.handleFailure({
-        compactingMessageId,
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: compactingMessageId,
         errorMessage: errorObj.message,
-        ctx,
-        streamAbortController,
-        t,
       });
       return null;
     }
@@ -675,21 +634,9 @@ export class MidStreamCompactingHandler {
             ...contextFitEvidence,
           },
         );
-        if (originalContextFits) {
-          // The prompt fits without the summary: the step runs on it.
-          await ctx.dbWriter.emitCompactingFailed({
-            messageId: compactingMessageId,
-            errorMessage: "Stream ended before producing a complete summary",
-          });
-          return null;
-        }
-        await MidStreamCompactingHandler.handleFailure({
-          compactingMessageId,
+        await ctx.dbWriter.emitCompactingFailed({
+          messageId: compactingMessageId,
           errorMessage: "Stream ended before producing a complete summary",
-          ctx,
-          streamAbortController,
-          t,
-          messageKey: "errors.compactingException",
         });
         return null;
       }
@@ -757,39 +704,5 @@ export class MidStreamCompactingHandler {
       errorMessage: error.message,
     });
     return null;
-  }
-
-  private static async handleFailure(params: {
-    compactingMessageId: string;
-    errorMessage: string;
-    ctx: ToolExecutionContextImpl;
-    streamAbortController: AbortController;
-    t: AiStreamT;
-    messageKey?: AiStreamTranslationKey;
-  }): Promise<void> {
-    const { compactingMessageId, errorMessage, ctx, streamAbortController, t } =
-      params;
-
-    await ctx.dbWriter.emitCompactingFailed({
-      messageId: compactingMessageId,
-      errorMessage,
-    });
-
-    // The abort handler persists this failure as the turn's error message.
-    // A separate live-only error event here used to vanish on reload and
-    // left the generic "generation stopped, partial answer saved" as the
-    // only record (prod 2026-12-15 yBR5z1frEhiM4W69: NanoGPT reset the
-    // summary request mid-body and the user read "stopped" with no answer).
-    streamAbortController.abort(
-      new StreamAbortError(
-        AbortReason.CONTEXT_WINDOW_GUARD,
-        undefined,
-        undefined,
-        fail({
-          message: t(params.messageKey ?? "errors.compactingStreamError"),
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        }),
-      ),
-    );
   }
 }

@@ -11,7 +11,7 @@ import {
   RetryError,
   type streamText,
 } from "ai";
-import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -103,7 +103,7 @@ export class CompactingHandler {
           | "no-finish"
           | "route-paused";
         /** The text the user was shown, when it is more than the generic one. */
-        userMessage?: string;
+        userMessage?: TranslatedKeyType;
       }
   > {
     const {
@@ -202,13 +202,6 @@ export class CompactingHandler {
           messageId: compactingMessageId,
           errorMessage: message,
         });
-        ctx.dbWriter.emitError(
-          fail({
-            message,
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          ctx.lastParentId,
-        );
         return {
           success: false,
           compactingMessageId,
@@ -225,13 +218,6 @@ export class CompactingHandler {
           messageId: compactingMessageId,
           errorMessage: message,
         });
-        ctx.dbWriter.emitError(
-          fail({
-            message,
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          ctx.lastParentId,
-        );
         return {
           success: false,
           compactingMessageId,
@@ -247,10 +233,6 @@ export class CompactingHandler {
           messageId: compactingMessageId,
           errorMessage: message,
         });
-        ctx.dbWriter.emitError(
-          fail({ message, errorType: ErrorResponseTypes.BAD_REQUEST }),
-          ctx.lastParentId,
-        );
         return {
           success: false,
           compactingMessageId,
@@ -264,21 +246,15 @@ export class CompactingHandler {
           messageId: compactingMessageId,
           errorMessage: message,
         });
-        ctx.dbWriter.emitError(
-          fail({ message, errorType: ErrorResponseTypes.PAYMENT_REQUIRED }),
-          ctx.lastParentId,
-          user,
-        );
         return {
           success: false,
           compactingMessageId,
           failureCause: outcome.status,
+          userMessage: message,
         };
       }
       case "empty": {
-        // Empty summary is worse than no compacting — it would erase context.
-        // Treat it as a failure so the stream stops rather than continuing with
-        // a blank "summary" that discards the entire conversation history.
+        // Empty summary is worse than no compacting: it would erase context.
         logger.error(
           "[Compacting] LLM produced no text output - treating as compacting failure",
           {
@@ -300,13 +276,6 @@ export class CompactingHandler {
           messageId: compactingMessageId,
           errorMessage: "Compacting LLM produced no text output",
         });
-        ctx.dbWriter.emitError(
-          fail({
-            message: t("errors.compactingStreamError"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          ctx.lastParentId,
-        );
         return {
           success: false,
           compactingMessageId,
@@ -343,14 +312,6 @@ export class CompactingHandler {
             ? t("errors.compactingStreamError")
             : t(upstreamReason ?? "errors.compactingException");
 
-        ctx.dbWriter.emitError(
-          fail({
-            message: userMessage,
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          ctx.lastParentId,
-        );
-
         return {
           success: false,
           compactingMessageId,
@@ -370,14 +331,6 @@ export class CompactingHandler {
           messageId: compactingMessageId,
           errorMessage: errorObj.message,
         });
-
-        ctx.dbWriter.emitError(
-          fail({
-            message: t("errors.compactingException"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          ctx.lastParentId,
-        );
 
         return {
           success: false,
@@ -445,13 +398,6 @@ export class CompactingHandler {
               ? "Compacting summary request timed out"
               : "Stream ended before producing a complete summary",
         });
-        ctx.dbWriter.emitError(
-          fail({
-            message: t("errors.compactingException"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          }),
-          ctx.lastParentId,
-        );
         return {
           success: false,
           compactingMessageId,
@@ -591,29 +537,10 @@ export class CompactingHandler {
         success: false;
         compactingMessageId: string;
         failureCause: "snapshot-failed";
-        userMessage: string;
+        userMessage: TranslatedKeyType;
       }
   > {
     const { prepared, ctx, user } = params;
-    if (
-      params.saveCompactingState &&
-      !(await params.saveCompactingState(prepared.id, prepared.done.content))
-    ) {
-      await absorbUnusedSummary(prepared, "snapshot-failed", params.logger);
-      const message = noticeTranslation
-        .scopedT(ctx.locale)
-        .t("notice.saveFailed");
-      ctx.dbWriter.emitError(
-        fail({ message, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
-        ctx.lastParentId,
-      );
-      return {
-        success: false,
-        compactingMessageId: prepared.id,
-        failureCause: "snapshot-failed",
-        userMessage: message,
-      };
-    }
     await CompactingHandler.placeCompactingMessage({
       compactingMessageId: prepared.id,
       messagesToCompact: prepared.messagesToCompact,
@@ -630,6 +557,25 @@ export class CompactingHandler {
       createdAt: params.compactingMessageCreatedAt,
       logger: params.logger,
     });
+    if (
+      params.saveCompactingState &&
+      !(await params.saveCompactingState(prepared.id, prepared.done.content))
+    ) {
+      await absorbUnusedSummary(prepared, "snapshot-failed", params.logger);
+      const message = noticeTranslation
+        .scopedT(ctx.locale)
+        .t("notice.saveFailed");
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: prepared.id,
+        errorMessage: message,
+      });
+      return {
+        success: false,
+        compactingMessageId: prepared.id,
+        failureCause: "snapshot-failed",
+        userMessage: message,
+      };
+    }
     const published = await publishCompactedCode(
       prepared.done,
       prepared.codeBlocks ?? [],

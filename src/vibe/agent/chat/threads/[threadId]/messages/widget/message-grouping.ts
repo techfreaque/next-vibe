@@ -47,6 +47,14 @@ export interface MessageGroup {
 }
 
 /**
+ * A summary that failed leaves its row in the branch and nothing to read. Such
+ * a row takes no place in the chat, not even its author line.
+ */
+export function isFailedSummaryOnly(messages: ChatMessage[]): boolean {
+  return messages.every((message) => message.metadata?.compactingFailed);
+}
+
+/**
  * Last group built for each primary message object. Every streaming delta
  * replaces one message object, but regrouping used to create new group
  * objects for the WHOLE thread, so every memoized group row re-rendered on

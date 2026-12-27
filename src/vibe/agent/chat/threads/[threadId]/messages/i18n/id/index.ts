@@ -121,7 +121,6 @@ export const translations: typeof enTranslations = {
     title: "Riwayat diringkas",
     loading: "Meringkas riwayat...",
     summarizing: "Meringkas percakapan...",
-    failed: "Gagal meringkas riwayat",
   },
   get: {
     title: "Daftar pesan utas",

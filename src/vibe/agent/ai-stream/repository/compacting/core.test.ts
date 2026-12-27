@@ -28,9 +28,11 @@ import {
   markProviderRequestFailureLogged,
 } from "../../providers/shared/provider-failure-receipt";
 import { AbortReason, StreamAbortError } from "../core/constants";
+import { ProviderFactory } from "../core/infra";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
 import { worstCaseOutputCredits } from "../core/output-cost-cap";
 import { estimateRequestMessageTokens } from "../core/request-input";
+import * as routeFailover from "../core/route-refusal-failover";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import { TurnTiming } from "../core/turn-timing";
@@ -1826,3 +1828,129 @@ it("never cuts a summary at a partial hold and frees the hold when it fails", as
   expect(maxOutputTokens).toBeGreaterThan(SUMMARY_BUDGET_FLOOR_TOKENS);
   expect(releaseHolds).toHaveBeenCalledWith(["partial-hold"], logger);
 });
+
+// Prod 2026-12-27 0yuxcuqX48zRuLSr: "Billing status is uncertain" ended the
+// summary, and the person's turn with it, although another host could write it.
+it.each([true, false])(
+  "asks the model's next host after a failed one, which serves: %s",
+  async (nextServes) => {
+    const user: JwtPayloadType = {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const { ctx, logger } = holdTestContext();
+    const { toolExecutionContext } = ctx.dbWriter;
+    const modelConfig = chatModelOptionsPool.find(
+      (option) => option.apiProvider === ApiProvider.NANO_GPT,
+    );
+    const otherHost = chatModelOptionsPool.find(
+      (option) => option.apiProvider === ApiProvider.OPENROUTER,
+    );
+    if (!modelConfig || !otherHost) {
+      expect.unreachable("Expected two providers in the catalog");
+      return;
+    }
+    // The next route is another host of the same model.
+    const next = { ...otherHost, id: modelConfig.id };
+    const failed = (message: string): LanguageModelV4StreamResult => ({
+      stream: simulateReadableStream<LanguageModelV4StreamPart>({
+        chunks: [
+          { type: "stream-start", warnings: [] },
+          { type: "error", error: new Error(message) },
+        ],
+      }),
+    });
+    const usage = {
+      inputTokens: {
+        total: 100,
+        noCache: 100,
+        cacheRead: undefined,
+        cacheWrite: undefined,
+      },
+      outputTokens: { total: 10, text: 10, reasoning: undefined },
+    };
+    const nextModel = new MockLanguageModelV4({
+      doStream: async () =>
+        nextServes
+          ? {
+              stream: simulateReadableStream<LanguageModelV4StreamPart>({
+                chunks: [
+                  { type: "stream-start", warnings: [] },
+                  { type: "text-start", id: "s" },
+                  {
+                    type: "text-delta",
+                    id: "s",
+                    delta: "Second host summary.",
+                  },
+                  { type: "text-end", id: "s" },
+                  {
+                    type: "finish",
+                    finishReason: { unified: "stop", raw: "stop" },
+                    usage,
+                  },
+                ],
+              }),
+            }
+          : failed("Second host failed."),
+    });
+    const route = spyOn(routeFailover, "nextRouteAfter").mockResolvedValue(
+      next,
+    );
+    const provider = spyOn(
+      ProviderFactory,
+      "getProviderForModel",
+    ).mockReturnValue({ chat: () => nextModel });
+    const deduct = spyOn(
+      CreditRepository,
+      "deductCreditsForModelUsage",
+    ).mockResolvedValue(success({ deducted: 1.5, charged: 1.5 }));
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const result = await runCompactingLLM({
+        compactingMessages: [
+          { role: "user", content: "Summarize this thread." },
+        ],
+        providerModel: new MockLanguageModelV4({
+          doStream: async () =>
+            failed("Billing status is uncertain. Check the request status."),
+        }),
+        modelConfig,
+        remainingCredits: 1_000,
+        model: modelConfig.id,
+        compactingMessageId: crypto.randomUUID(),
+        threadId: crypto.randomUUID(),
+        isIncognito: true,
+        messagesToCompact: [],
+        user,
+        abortSignal: new AbortController().signal,
+        ctx,
+        logger,
+        toolExecutionContext,
+      });
+
+      expect(nextModel.doStreamCalls).toHaveLength(1);
+      expect(result.status).toBe(nextServes ? "done" : "stream-error");
+      // Only the delivered summary is charged, once and at its own host.
+      expect(deduct).toHaveBeenCalledTimes(nextServes ? 1 : 0);
+      if (nextServes) {
+        expect(deduct.mock.calls[0]).toContain(ApiProvider.OPENROUTER);
+        expect(deduct.mock.calls[0]).not.toContain(ApiProvider.NANO_GPT);
+      }
+      // The first host's failure keeps its error row, recovered or not.
+      expect(error).toHaveBeenCalledWith(
+        "[Compacting] Host failed the summary, next host asked",
+        expect.any(Error),
+        expect.objectContaining({
+          apiProvider: ApiProvider.NANO_GPT,
+          recovered: nextServes,
+        }),
+      );
+    } finally {
+      route.mockRestore();
+      provider.mockRestore();
+      deduct.mockRestore();
+      error.mockRestore();
+    }
+  },
+);

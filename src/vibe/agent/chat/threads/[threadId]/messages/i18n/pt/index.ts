@@ -121,7 +121,6 @@ export const translations: typeof enTranslations = {
     title: "Histórico compactado",
     loading: "Compactando histórico...",
     summarizing: "Resumindo conversa...",
-    failed: "Falha ao compactar",
   },
   get: {
     title: "Listar mensagens da conversa",

@@ -13,7 +13,6 @@ import { ChatMessageRole } from "../../../chat/enum";
 import { ChatModelId, getChatModelById } from "../../models";
 import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
-import { AbortReason, isStreamAbort } from "../core/constants";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import * as core from "./core";
@@ -156,9 +155,12 @@ it.each([
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
     const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const reset = markProviderFailureLogged(
-      Object.assign(new TypeError("ECONNRESET: The socket connection was closed"), {
-        code: "ECONNRESET",
-      }),
+      Object.assign(
+        new TypeError("ECONNRESET: The socket connection was closed"),
+        {
+          code: "ECONNRESET",
+        },
+      ),
     );
     const failure = new APICallError({
       message: "Failed to process successful response",
@@ -186,7 +188,9 @@ it.each([
       hardCapTokens,
       ctx,
       model: ChatModelId.META_MUSE_EMBER_1_1,
-      modelConfig: fits ? modelConfig : { ...modelConfig, contextWindow: 1_000 },
+      modelConfig: fits
+        ? modelConfig
+        : { ...modelConfig, contextWindow: 1_000 },
       remainingCredits: 1_000,
       skill: "",
       threadId: crypto.randomUUID(),
@@ -223,15 +227,8 @@ it.each([
         }),
       );
     } else {
-      // Over the cap the prompt does not fit without the summary.
-      const reason: Error | null =
-        streamAbortController.signal.reason instanceof Error
-          ? streamAbortController.signal.reason
-          : null;
-      expect(reason !== null && isStreamAbort(reason)).toBe(true);
-      expect(reason).toMatchObject({
-        reason: AbortReason.CONTEXT_WINDOW_GUARD,
-      });
+      // Over the window the caller cuts the history: the turn still goes on.
+      expect(streamAbortController.signal.aborted).toBe(false);
       expect(error).toHaveBeenCalledWith(
         "[MidStreamCompacting] Compacting failed",
         failure,
@@ -246,97 +243,102 @@ it.each([
 );
 
 // A summary that never arrived (no text output, or an interrupted stream)
-// ends the turn only when the prompt does not fit without it.
+// never ends the turn, whether the prompt fits without it or not.
 it.each([
   ["no text output", "fits", 200_000],
   ["no text output", "over the hard cap", 1_000],
   ["an interrupted summary stream", "fits", 200_000],
   ["an interrupted summary stream", "over the hard cap", 1_000],
-] as const)(
-  "%s: original context %s",
-  async (kind, _label, hardCapTokens) => {
-    const { ctx, logger, emitFailed } = setup();
-    spyOn(logger, "warn").mockImplementation(() => undefined);
-    spyOn(logger, "error").mockImplementation(() => undefined);
-    const modelConfig = getChatModelById(ChatModelId.META_MUSE_EMBER_1_1);
-    const servingModelConfig = hardCapTokens <= THRESHOLD
+] as const)("%s: original context %s", async (kind, _label, hardCapTokens) => {
+  const { ctx, logger, emitFailed } = setup();
+  spyOn(logger, "warn").mockImplementation(() => undefined);
+  spyOn(logger, "error").mockImplementation(() => undefined);
+  const modelConfig = getChatModelById(ChatModelId.META_MUSE_EMBER_1_1);
+  const servingModelConfig =
+    hardCapTokens <= THRESHOLD
       ? { ...modelConfig, contextWindow: 1_000 }
       : modelConfig;
-    spyOn(core, "runCompactingLLM").mockResolvedValue(
-      kind === "no text output"
-        ? {
-            status: "empty",
-            inputTokens: 9_000,
-            outputTokens: 0,
-            reasoningTokens: null,
-            reasoningChars: 0,
-            finishReason: "stop",
+  spyOn(core, "runCompactingLLM").mockResolvedValue(
+    kind === "no text output"
+      ? {
+          status: "empty",
+          inputTokens: 9_000,
+          outputTokens: 0,
+          reasoningTokens: null,
+          reasoningChars: 0,
+          finishReason: "stop",
+          apiProvider: modelConfig.apiProvider,
+          providerModel: modelConfig.providerModel,
+          toolCallCount: 0,
+        }
+      : {
+          status: "no-finish",
+          compactedSummary: "Partial summ",
+          interruption: "stream-abort",
+          diagnostics: {
+            model: ChatModelId.META_MUSE_EMBER_1_1,
             apiProvider: modelConfig.apiProvider,
             providerModel: modelConfig.providerModel,
-            toolCallCount: 0,
-          }
-        : {
-            status: "no-finish",
-            compactedSummary: "Partial summ",
-            interruption: "stream-abort",
-            diagnostics: {
-              model: ChatModelId.META_MUSE_EMBER_1_1,
-              apiProvider: modelConfig.apiProvider,
-              providerModel: modelConfig.providerModel,
-              streamFailureEvidence: {
-                compactingMessageId: crypto.randomUUID(),
-                elapsedMs: 900,
-                lastPartType: "abort",
-                sdkProvider: null,
-                sdkModelId: modelConfig.providerModel,
-                reasoningDeltaCount: 0,
-                reasoningChars: 0,
-                summaryChars: 12,
-                summaryShape: describeSummaryShape("Partial summ"),
-              },
+            streamFailureEvidence: {
+              compactingMessageId: crypto.randomUUID(),
+              elapsedMs: 900,
+              lastPartType: "abort",
+              sdkProvider: null,
+              sdkModelId: modelConfig.providerModel,
+              reasoningDeltaCount: 0,
+              reasoningChars: 0,
+              summaryChars: 12,
+              summaryShape: describeSummaryShape("Partial summ"),
             },
           },
-    );
-    const stepMessages = toolTurn();
-    const streamAbortController = new AbortController();
-    const result = await MidStreamCompactingHandler.compact({
-      stepMessages,
-      threshold: THRESHOLD,
-      promptTokens: estimateModelMessageTokens(stepMessages),
-      hardCapTokens,
-      ctx,
-      model: ChatModelId.META_MUSE_EMBER_1_1,
-      modelConfig: servingModelConfig,
-      remainingCredits: 1_000,
-      skill: "",
-      threadId: crypto.randomUUID(),
-      isIncognito: true,
-      userId: undefined,
-      user: {
-        isPublic: true,
-        leadId: crypto.randomUUID(),
-        roles: [UserPermissionRole.PUBLIC],
-      },
-      providerModel: new MockLanguageModelV4(),
-      abortSignal: streamAbortController.signal,
-      streamAbortController,
-      logger,
-      t: aiStreamScopedTranslation.scopedT(locale).t,
-    });
-    expect(result).toBeNull();
-    expect(emitFailed).toHaveBeenCalledTimes(1);
-    expect(streamAbortController.signal.aborted).toBe(
-      hardCapTokens <= THRESHOLD,
-    );
-  },
-);
+        },
+  );
+  const stepMessages = toolTurn();
+  const streamAbortController = new AbortController();
+  const result = await MidStreamCompactingHandler.compact({
+    stepMessages,
+    threshold: THRESHOLD,
+    promptTokens: estimateModelMessageTokens(stepMessages),
+    hardCapTokens,
+    ctx,
+    model: ChatModelId.META_MUSE_EMBER_1_1,
+    modelConfig: servingModelConfig,
+    remainingCredits: 1_000,
+    skill: "",
+    threadId: crypto.randomUUID(),
+    isIncognito: true,
+    userId: undefined,
+    user: {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    },
+    providerModel: new MockLanguageModelV4(),
+    abortSignal: streamAbortController.signal,
+    streamAbortController,
+    logger,
+    t: aiStreamScopedTranslation.scopedT(locale).t,
+  });
+  expect(result).toBeNull();
+  expect(emitFailed).toHaveBeenCalledTimes(1);
+  expect(streamAbortController.signal.aborted).toBe(false);
+});
 
 it("provides only the replaced turns for artifact retention", async () => {
   const { ctx, logger } = setup();
   const modelConfig = getChatModelById(ChatModelId.META_MUSE_EMBER_1_1);
-  const oldCode: ModelMessage = { role: "assistant", content: "```ts\nconst revision = 1;\n```" };
-  const request: ModelMessage = { role: "user", content: "Update the earlier source." };
-  const recentCode: ModelMessage = { role: "assistant", content: "```ts\nconst revision = 2;\n```" };
+  const oldCode: ModelMessage = {
+    role: "assistant",
+    content: "```ts\nconst revision = 1;\n```",
+  };
+  const request: ModelMessage = {
+    role: "user",
+    content: "Update the earlier source.",
+  };
+  const recentCode: ModelMessage = {
+    role: "assistant",
+    content: "```ts\nconst revision = 2;\n```",
+  };
   const stepMessages = [oldCode, request, ...toolTurn().slice(2), recentCode];
   const run = spyOn(core, "runCompactingLLM").mockResolvedValue({
     status: "done",

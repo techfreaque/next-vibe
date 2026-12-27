@@ -512,12 +512,10 @@ async function performMidStreamCompacting(
   }
 
   const { modelConfig, modelCost, creditBalance, tools } = state.p;
-  const remaining =
-    creditBalance -
-    ctx.dbWriter.totalCreditsDeducted -
-    accruedModelCreditsForTask(state);
-  if (!canFundCompaction(modelConfig, modelCost, remaining)) {
-    return truncateToContextWindow(
+  // Without a summary the step runs on the history it has. Only what does not
+  // fit the window is left out, oldest first.
+  const withoutSummary = (): Promise<ModelMessage[]> =>
+    truncateToContextWindow(
       stepMessages,
       modelConfig.contextWindow,
       logger,
@@ -527,6 +525,16 @@ async function performMidStreamCompacting(
       undefined,
       modelConfig,
     );
+  if (ctx.skipNextSummary) {
+    ctx.skipNextSummary = false;
+    return withoutSummary();
+  }
+  const remaining =
+    creditBalance -
+    ctx.dbWriter.totalCreditsDeducted -
+    accruedModelCreditsForTask(state);
+  if (!canFundCompaction(modelConfig, modelCost, remaining)) {
+    return withoutSummary();
   }
 
   logger.debug("[prepareStep] Mid-stream compacting threshold reached", {
@@ -561,11 +569,8 @@ async function performMidStreamCompacting(
     state.p.ctx.lastStepInputTokens = 1;
     return compactResult.messages;
   }
-  // No compacting: nothing to summarize, or the summary failed while the
-  // original prompt still fits (the step runs on it). When the prompt does
-  // not fit, MidStreamCompactingHandler aborted the stream with the
-  // compacting error and returning stepMessages is a no-op.
-  return stepMessages;
+  // Nothing to summarize, or the summary failed: the turn goes on.
+  return withoutSummary();
 }
 
 /** Narrow slice of StreamLoopState needed to dequeue and inject a queued message. */

@@ -119,7 +119,6 @@ export const translations: typeof enTranslations = {
     title: "हिस्ट्री छोटी की गई",
     loading: "हिस्ट्री छोटी हो रही है...",
     summarizing: "बातचीत का सार बन रहा है...",
-    failed: "हिस्ट्री छोटी करना नाकाम रहा",
   },
   get: {
     title: "थ्रेड के मैसेज की सूची",

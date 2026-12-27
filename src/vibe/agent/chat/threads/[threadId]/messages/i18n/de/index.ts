@@ -122,7 +122,6 @@ export const translations: typeof enTranslations = {
     title: "Verlauf komprimiert",
     loading: "Verlauf wird komprimiert...",
     summarizing: "Unterhaltung wird zusammengefasst...",
-    failed: "Komprimierung fehlgeschlagen",
   },
   get: {
     title: "List Thread Messages",

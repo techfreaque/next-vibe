@@ -122,7 +122,6 @@ export const translations: typeof enTranslations = {
     title: "História bola zhrnutá",
     loading: "Skracuje sa história...",
     summarizing: "Vytvára sa súhrn konverzácie...",
-    failed: "Históriu sa nepodarilo zhrnúť",
   },
   get: {
     title: "Zoznam správ v konverzácii",

@@ -11,7 +11,6 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
 import { ChevronUp } from "next-vibe/ui/components/icons/ChevronUp";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
@@ -43,7 +42,7 @@ export function CompactingMessage({
   completionTokens,
   creditCost,
   locale,
-}: CompactingMessageProps): JSX.Element {
+}: CompactingMessageProps): JSX.Element | null {
   const { t } = scopedTranslation.scopedT(locale);
   const [isExpanded, setIsExpanded] = useState(false);
 
@@ -55,25 +54,10 @@ export function CompactingMessage({
       : null;
   const tokenCountLabel = `${t("widget.common.assistantMessageActions.tokens")}: ${numberFormat.format(contentTokens)}`;
 
+  // A failed summary is not the person's concern: the turn goes on without it,
+  // and a turn that cannot go on stores its own error card.
   if (isFailed) {
-    return (
-      <Div className="relative border border-destructive/20 bg-gradient-to-r from-destructive/5 to-orange-500/5 rounded-lg my-2 overflow-hidden shadow-sm">
-        <Div className="flex items-center gap-2 p-3">
-          <AlertTriangle className="h-4 w-4 text-destructive flex-shrink-0" />
-          <Span className="text-sm font-medium text-destructive">
-            {t("compacting.failed")}
-          </Span>
-          {messageCountLabel !== null && (
-            <Badge
-              variant="outline"
-              className="text-xs bg-destructive/10 border-destructive/30 flex-shrink-0"
-            >
-              {messageCountLabel}
-            </Badge>
-          )}
-        </Div>
-      </Div>
-    );
+    return null;
   }
 
   return (

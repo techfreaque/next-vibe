@@ -123,7 +123,6 @@ export const translations: typeof enTranslations = {
     title: "Historique compacté",
     loading: "Compactage de l'historique...",
     summarizing: "Résumé de la conversation...",
-    failed: "Échec du compactage",
   },
   get: {
     title: "Lister les messages du fil",

@@ -312,6 +312,8 @@ export class ToolExecutionContextImpl {
    *  onStepFinish is synchronous and fires before prepareStep on the next
    *  step, so there is no race. Used for the mid-stream compacting threshold. */
   lastStepInputTokens = 0;
+  /** A summary just failed: the next step runs without trying another one. */
+  skipNextSummary = false;
   /** What the provider counted for the latest finished request of this chat
    *  next to our own estimate of it: prices a later request that is cut off. */
   measuredPrompt: MeasuredPrompt | null = null;

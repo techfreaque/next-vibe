@@ -121,7 +121,6 @@ export const translations: typeof enTranslations = {
     title: "Historia compactada",
     loading: "Historia compacta...",
     summarizing: "Resumiendo conversación...",
-    failed: "Fallo de compactación",
   },
   get: {
     title: "Lista de mensajes de pan",

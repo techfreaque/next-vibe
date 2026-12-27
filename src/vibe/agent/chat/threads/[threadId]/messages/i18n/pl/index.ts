@@ -122,7 +122,6 @@ export const translations: typeof enTranslations = {
     title: "Historia skompresowana",
     loading: "Kompresowanie historii...",
     summarizing: "Podsumowywanie rozmowy...",
-    failed: "Kompresowanie nie powiodło się",
   },
   get: {
     title: "List Thread Messages",

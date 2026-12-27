@@ -4,6 +4,7 @@ import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
 import {
   groupMessagesBySequence,
+  isFailedSummaryOnly,
   sumGroupCreditCost,
   sumGroupRunningCost,
 } from "./message-grouping";
@@ -135,4 +136,15 @@ describe("groupMessagesBySequence", () => {
     expect(replaced[0]?.continuations[0]).toBe(updatedTool);
     expect(groupMessagesBySequence([first, updatedTool])[0]).toBe(replaced[0]);
   });
+});
+
+it("hides a row that holds nothing but a failed summary", () => {
+  const failed: ChatMessage = {
+    ...msg("c1", ChatMessageRole.ASSISTANT, "seq-c"),
+    metadata: { isCompacting: true, compactingFailed: true },
+  };
+  const answer = msg("a1", ChatMessageRole.ASSISTANT, "seq-c", "Hello");
+  expect(isFailedSummaryOnly([failed])).toBe(true);
+  expect(isFailedSummaryOnly([failed, answer])).toBe(false);
+  expect(isFailedSummaryOnly([answer])).toBe(false);
 });

@@ -33,7 +33,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
-import { ModelUtility } from "../../../models/enum";
+import { type Modality, ModelUtility } from "../../../models/enum";
 import { ApiProvider } from "../../../models/models";
 import { mediaResponseReceipt } from "../../../shared/media-tool-timing";
 import {
@@ -52,6 +52,7 @@ import {
 } from "../../providers/openuncensored";
 import type { ProviderFamilyHold } from "../../providers/route-stall-breaker";
 import {
+  isProviderFailureLogged,
   isProviderRequestFailureLogged,
   markProviderFailureLogged,
 } from "../../providers/shared/provider-failure-receipt";
@@ -70,6 +71,7 @@ import {
   type InlineThinkEvent,
   InlineThinkSplitter,
 } from "../core/inline-think-splitter";
+import { ProviderFactory } from "../core/infra";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
 import {
   affordableOutputTokens,
@@ -79,6 +81,7 @@ import {
 import { estimatedContextOutputRoom } from "../core/output-token-limit";
 import { estimateRequestMessageTokens } from "../core/request-input";
 import {
+  nextRouteAfter,
   activeFamilyHoldForModel,
   withRouteRefusalFailover,
 } from "../core/route-refusal-failover";
@@ -549,7 +552,103 @@ interface RunCompactingParams {
 /** Charges of finished stages, unpaid until the final summary is written. */
 type StageCharge = Extract<DeductAndEmitCreditsParams, { type: "model" }>;
 
+/**
+ * The summary, on the model's next host when the first one failed it. Only a
+ * delivered summary is charged: what the failed host billed is absorbed
+ * (unpaid-summary.ts), so the person pays once at most.
+ */
 export async function runCompactingLLM(
+  params: RunCompactingParams,
+): Promise<CompactingLLMOutcome> {
+  const outcome = await summarizeOnRoute(params);
+  const next = await nextSummaryRoute(params, outcome);
+  if (!next) {
+    return outcome;
+  }
+  if (!params.background) {
+    params.ctx.dbWriter.emitContentReplaced(params.compactingMessageId, "");
+  }
+  const nextOutcome = await summarizeOnRoute({ ...params, ...next });
+  // The caller only sees the second outcome, so the first host's failure gets
+  // its row here, recovered or not.
+  const error = "error" in outcome ? outcome.error : null;
+  const message = "[Compacting] Host failed the summary, next host asked";
+  const evidence = {
+    apiProvider: params.modelConfig.apiProvider,
+    providerModel: params.modelConfig.providerModel,
+    failedStatus: outcome.status,
+    recovered: nextOutcome.status === "done",
+    streamFailureEvidence: {
+      threadId: params.threadId,
+      compactingMessageId: params.compactingMessageId,
+      model: params.model,
+      errorMessage: error?.message.slice(0, 300) ?? null,
+      nextProvider: next.modelConfig.apiProvider,
+      nextStatus: nextOutcome.status,
+    },
+  };
+  if (isProviderFailureLogged(error)) {
+    params.logger.info(message, { ...evidence, providerFailureLogged: true });
+  } else if (error) {
+    params.logger.error(message, error, evidence);
+  } else {
+    params.logger.error(message, evidence);
+  }
+  return nextOutcome;
+}
+
+/** Another host of the same model that may still write this summary. */
+async function nextSummaryRoute(
+  params: RunCompactingParams,
+  outcome: CompactingLLMOutcome,
+): Promise<Pick<RunCompactingParams, "modelConfig" | "providerModel"> | null> {
+  const { modelConfig, toolExecutionContext } = params;
+  const failedOn =
+    outcome.status === "empty"
+      ? outcome.apiProvider
+      : outcome.status === "stream-error" || outcome.status === "exception"
+        ? outcome.evidence?.apiProvider
+        : outcome.status === "no-finish" &&
+            (outcome.interruption !== null || !outcome.compactedSummary.trim())
+          ? outcome.diagnostics.apiProvider
+          : undefined;
+  // Another provider in the outcome: the refusal failover already moved it.
+  if (
+    failedOn !== modelConfig.apiProvider ||
+    !toolExecutionContext ||
+    params.abortSignal.aborted
+  ) {
+    return null;
+  }
+  const requiredInputs = new Set<Modality>();
+  for (const message of params.compactingMessages) {
+    for (const part of Array.isArray(message.content) ? message.content : []) {
+      if (part.type === "image") {
+        requiredInputs.add("image");
+      } else if (part.type === "file") {
+        const kind = part.mediaType.split("/", 1)[0]?.toLowerCase();
+        if (kind === "image" || kind === "audio" || kind === "video") {
+          requiredInputs.add(kind);
+        }
+      }
+    }
+  }
+  const next = await nextRouteAfter(modelConfig, params.user, params.threadId, [
+    ...requiredInputs,
+  ]);
+  return next
+    ? {
+        modelConfig: next,
+        providerModel: ProviderFactory.getProviderForModel(
+          next,
+          params.logger,
+          toolExecutionContext,
+        ).chat(next.providerModel),
+      }
+    : null;
+}
+
+async function summarizeOnRoute(
   params: RunCompactingParams,
 ): Promise<CompactingLLMOutcome> {
   const stageCharges: StageCharge[] = [];

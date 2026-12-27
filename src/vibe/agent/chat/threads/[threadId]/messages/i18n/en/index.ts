@@ -118,7 +118,6 @@ export const translations = {
     title: "History Compacted",
     loading: "Compacting history...",
     summarizing: "Summarizing conversation...",
-    failed: "Compacting failed",
   },
   get: {
     title: "List Thread Messages",

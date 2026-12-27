@@ -18,7 +18,10 @@ import React, { useCallback, useMemo, useState } from "react";
 import type { ChatMessage } from "../../../../../db";
 import { useChatNavigationStore } from "../../../../../hooks/use-chat-navigation-store";
 import { useCollapseState } from "../../hooks/use-collapse-state";
-import { groupMessagesBySequence } from "../message-grouping";
+import {
+  groupMessagesBySequence,
+  isFailedSummaryOnly,
+} from "../message-grouping";
 import { FlatMessage } from "./flat-message";
 import { MessagePreview } from "./preview";
 import { UserIdHoverCard } from "./user-id-hover-card";
@@ -169,7 +172,12 @@ export const FlatMessageView = React.memo(function FlatMessageView({
         const isContinuation = group && group.primary.id !== message.id;
 
         // Skip rendering continuation messages - they'll be rendered with their primary
-        if (isContinuation) {
+        if (
+          isContinuation ||
+          isFailedSummaryOnly(
+            group ? [group.primary, ...group.continuations] : [message],
+          )
+        ) {
           return null;
         }
 

@@ -121,7 +121,6 @@ export const translations: typeof enTranslations = {
     title: "Storia Compatta",
     loading: "Compattare la storia...",
     summarizing: "Conversazione summarizzante...",
-    failed: "Compattamento fallito",
   },
   get: {
     title: "Elenco messaggi filettati",
