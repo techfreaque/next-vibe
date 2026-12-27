@@ -228,6 +228,7 @@ describe("renderer stalls", () => {
           externalMb: expect.any(Number),
           arrayBuffersMb: expect.any(Number),
         }),
+        undefined,
       );
       // Bun emits no gc performance entries: no false "0 ms of GC".
       expect(onStall.mock.calls[0]?.[1]).not.toHaveProperty("gcMs");

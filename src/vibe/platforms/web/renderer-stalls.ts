@@ -21,6 +21,7 @@
  */
 
 import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { constants, PerformanceObserver } from "node:perf_hooks";
 
 import {
@@ -374,18 +375,6 @@ export function hostReclaimDelta(
   };
 }
 
-function readHostReclaim(): HostReclaimCounters | undefined {
-  if (process.platform !== "linux") {
-    return undefined;
-  }
-  try {
-    return parseHostReclaim(readFileSync("/proc/vmstat", "utf8"));
-  } catch {
-    // Host memory counters may be unavailable in restricted containers.
-    return undefined;
-  }
-}
-
 interface RendererStallState {
   stalls: RendererStall[];
   timer: ReturnType<typeof setInterval> | null;
@@ -476,7 +465,11 @@ export function rendererStallsBetween(
 /** Start the monitor once per process. `onStall` gets every recorded stall. */
 export function startRendererStallMonitor(
   inFlight: () => string,
-  onStall: (stall: RendererStall, cpu: RendererCpuSample) => void,
+  onStall: (
+    stall: RendererStall,
+    cpu: RendererCpuSample,
+    reclaim: Promise<ReturnType<typeof hostReclaimDelta>> | undefined,
+  ) => void,
 ): void {
   const current = state();
   if (current.timer !== null) {
@@ -488,7 +481,28 @@ export function startRendererStallMonitor(
   let previousThread = readRendererThread();
   let previousThreadCpu = process.threadCpuUsage?.();
   let previousHost = readRendererHost();
-  let previousReclaim = readHostReclaim();
+  let readingReclaim = false;
+  let lastReclaim:
+    | { tick: number; counters: HostReclaimCounters | undefined }
+    | undefined;
+  // Reading /proc/vmstat can block in the kernel. Keep one read outstanding
+  // while the stall timer and profiler keep running on the renderer thread.
+  const sampleReclaim = (
+    tick: number,
+  ): Promise<HostReclaimCounters | undefined> | undefined => {
+    if (readingReclaim || process.platform !== "linux") {
+      return undefined;
+    }
+    readingReclaim = true;
+    return readFile("/proc/vmstat", "utf8")
+      .then(parseHostReclaim, () => undefined)
+      .then((counters) => {
+        lastReclaim = { tick, counters };
+        readingReclaim = false;
+        return counters;
+      });
+  };
+  void sampleReclaim(previousTickAt);
   let previousHeapUsed = process.memoryUsage().heapUsed;
   const gcEvents: GcEvent[] = [];
   const flushGc = observeGc(gcEvents);
@@ -505,8 +519,9 @@ export function startRendererStallMonitor(
     const threadCpuBefore = previousThreadCpu;
     const host = readRendererHost();
     const hostBefore = previousHost;
-    const reclaim = readHostReclaim();
-    const reclaimBefore = previousReclaim;
+    const reclaimBefore =
+      lastReclaim?.tick === previousTickAt ? lastReclaim.counters : undefined;
+    const reclaim = sampleReclaim(now);
     const memory = process.memoryUsage();
     const heapBefore = previousHeapUsed;
     previousHeapUsed = memory.heapUsed;
@@ -517,7 +532,6 @@ export function startRendererStallMonitor(
     previousThread = thread;
     previousThreadCpu = threadCpu;
     previousHost = host;
-    previousReclaim = reclaim;
     const recorded = recordRendererTick(wallNow, elapsedMs, inFlight);
     const stall =
       recorded ?? observeShortRendererTick(wallNow, elapsedMs, inFlight);
@@ -554,7 +568,6 @@ export function startRendererStallMonitor(
         rssDeltaMb: Math.round((rssBytes - rssBefore) / 1_048_576),
         ...memoryBreakdownMb(memory),
         heapDeltaMb: Math.round((memory.heapUsed - heapBefore) / 1_048_576),
-        ...hostReclaimDelta(reclaimBefore, reclaim),
         ...(flushGc
           ? summarizeGcBetween(gcEvents, stall.startedAt, stall.endedAt)
           : {}),
@@ -562,7 +575,17 @@ export function startRendererStallMonitor(
       if (recorded) {
         recorded.cpu = cpu;
       }
-      onStall(stall, cpu);
+      onStall(
+        stall,
+        cpu,
+        reclaimBefore === undefined
+          ? undefined
+          : reclaim?.then((after) => {
+              const counters = hostReclaimDelta(reclaimBefore, after);
+              Object.assign(cpu, counters);
+              return counters;
+            }),
+      );
     }
   }, TICK_MS);
   allowProcessExit(current.timer);
@@ -579,7 +602,9 @@ function memoryBreakdownMb(
   };
 }
 
-export function allowProcessExit(handle: number | { unref?: () => void }): void {
+export function allowProcessExit(
+  handle: number | { unref?: () => void },
+): void {
   if (typeof handle === "object") {
     handle.unref?.();
   }

@@ -352,7 +352,7 @@ export async function register(): Promise<void> {
     PhaseProfiler.startContinuous(logger, { requireTimerStall: true });
     startRendererStallMonitor(
       () => inFlight.describeInFlightRequests(),
-      (stall, cpu) => {
+      (stall, cpu, reclaim) => {
         if (draining) {
           return;
         }
@@ -374,14 +374,17 @@ export async function register(): Promise<void> {
         // Close the sampling window that covers the pause, then log the row
         // with the frames that held the loop.
         void (async (): Promise<void> => {
-          const [hostContainerCpu] = await Promise.all([
+          const [hostContainerCpu, profile, hostReclaim] = await Promise.all([
             readHostContainerCpu(stall.startedAt, stall.endedAt),
-            PhaseProfiler.flush(stall.startedAt, stall.endedAt),
+            PhaseProfiler.flush(stall.startedAt, stall.endedAt).then(() =>
+              describeStallProfile(stall.stallMs, stall.startedAt),
+            ),
+            reclaim,
           ]);
-          const profile = describeStallProfile(stall.stallMs, stall.startedAt);
           const profiled = {
             ...details,
             hostContainerCpu,
+            ...hostReclaim,
             ...profile,
           };
           // Only a stall after `vibe start` opened the public proxy held user
