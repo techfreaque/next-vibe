@@ -1209,6 +1209,10 @@ https://:{h2_ingress} {{
             response, _ = request("/api/en-US/trace", headers={"X-Request-Id": api_read_id})
             api_read_status = response.status
             assert not warm.calls and not own.calls and not peer.calls
+            # Every page without a connection asks this every few seconds.
+            for _ in range(20):
+                response, _ = request("/ws/events?lp=1&streamId=line-check")
+                assert response.status == 503
             peer_drain = work / "s1"
             peer_drain.touch()
             relay = {"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"}
@@ -1370,6 +1374,9 @@ https://:{h2_ingress} {{
             )
             # One local cache hit and one relayed hit with a shared receipt ID.
             assert sorted(receipts_by_request.values()) == [1, 2], peer_asset_receipts
+            line_checks = [event for event in events if "line-check" in json.dumps(event)]
+            assert not line_checks, line_checks[:2]
+            print("PASS: pages asking whether the hub answers leave no log lines while it is down.")
             websocket_access = {
                 event["ws_request_id"]: event
                 for event in access

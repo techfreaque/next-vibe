@@ -30,3 +30,11 @@ log_append @browser_ws_trace ws_transport_peer_port {http.request.remote.port}
 	method CONNECT
 }
 log_append @ws_connect ws_connect true
+# A page without a connection asks every few seconds whether the hub answers
+# (src/vibe/realtime/client/line-check.ts). While the hub is down each of
+# these is a 5xx, and one line per page and check would bury the outage.
+@line_check {
+	path /ws/events
+	query streamId=line-check
+}
+log_skip @line_check
