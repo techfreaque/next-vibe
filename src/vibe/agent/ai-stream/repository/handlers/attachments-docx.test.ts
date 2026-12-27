@@ -1,8 +1,10 @@
 import { describe, expect, it, mock } from "bun:test";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { utils, write } from "xlsx";
 
 import { extractDocumentText } from "./attachments";
+import { closeOfficeTextWorker } from "./office-text";
 
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
@@ -101,21 +103,75 @@ function makeStoredZip(entries: Array<{ name: string; data: string }>): Buffer {
   return Buffer.concat([...localParts, centralDirectory, eocd]);
 }
 
+function docxFixture(): Buffer {
+  return makeStoredZip([
+    {
+      name: "word/document.xml",
+      data: '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello DOCX</w:t></w:r></w:p></w:body></w:document>',
+    },
+  ]);
+}
+
 describe("chat attachment DOCX extraction", () => {
   it("extracts text from a valid DOCX archive", async () => {
-    const buffer = makeStoredZip([
-      {
-        name: "word/document.xml",
-        data: '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Hello DOCX</w:t></w:r></w:p></w:body></w:document>',
-      },
-    ]);
     const { logger, info, error } = recordingLogger();
 
-    const result = await extractDocumentText(buffer, DOCX_MIME, logger);
+    const result = await extractDocumentText(docxFixture(), DOCX_MIME, logger);
 
     expect(result).toEqual({ text: "Hello DOCX" });
     expect(error).not.toHaveBeenCalled();
     expect(info).not.toHaveBeenCalled();
+  });
+
+  it("keeps overlapping DOCX and spreadsheet replies with their callers", async () => {
+    const docx = docxFixture();
+    const workbook = utils.book_new();
+    utils.book_append_sheet(
+      workbook,
+      utils.aoa_to_sheet([["Workbook text"]]),
+      "Notes",
+    );
+    const spreadsheetBytes = Buffer.from(
+      write(workbook, { type: "buffer", bookType: "xlsx" }),
+    );
+    const { logger, info, error } = recordingLogger();
+
+    const result = await Promise.all([
+      extractDocumentText(docx, DOCX_MIME, logger),
+      extractDocumentText(
+        spreadsheetBytes,
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        logger,
+      ),
+      extractDocumentText(docx, DOCX_MIME, logger),
+    ]);
+
+    expect(result).toEqual([
+      { text: "Hello DOCX" },
+      { text: "[Sheet: Notes]\nWorkbook text" },
+      { text: "Hello DOCX" },
+    ]);
+    expect(info).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("reports a stopped worker and starts a fresh worker on the next parse", async () => {
+    const { logger, info, error } = recordingLogger();
+    const pending = extractDocumentText(
+      Buffer.from("invalid"),
+      DOCX_MIME,
+      logger,
+    );
+    await closeOfficeTextWorker();
+
+    expect(await pending).toEqual({ text: null, reason: "unreadable" });
+    expect(error.mock.calls[0]?.[0]).toBe(
+      "[DocumentExtractor] DOCX extraction failed",
+    );
+    expect(info).not.toHaveBeenCalled();
+    expect(await extractDocumentText(docxFixture(), DOCX_MIME, logger)).toEqual({
+      text: "Hello DOCX",
+    });
   });
 
   it("records a renamed legacy OLE .doc / encrypted Office upload as a broken upload without logging an error", async () => {

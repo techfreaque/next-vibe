@@ -1,9 +1,4 @@
-/**
- * Turn an uploaded spreadsheet into per-sheet CSV text in a shared worker
- * thread. SheetJS parses and serializes synchronously; on the main thread a
- * large workbook stalled the server for 10 s at a time (prod [Renderer]
- * i9ZAW5Iv + _OI4Lg0R 12-19 06:06) and the node dropped out of DNS.
- */
+/** Run Office attachment parsers off the renderer in one shared worker. */
 
 import "server-only";
 
@@ -13,38 +8,35 @@ import { Worker } from "node:worker_threads";
 import { getSrcDir } from "@/env/paths";
 
 import type {
+  OfficeTextReply,
+  OfficeTextRequest,
   SpreadsheetSheetText,
-  SpreadsheetTextReply,
-  SpreadsheetTextRequest,
-} from "./spreadsheet-text-protocol";
-
-export type { SpreadsheetSheetText } from "./spreadsheet-text-protocol";
+} from "./office-text-protocol";
 
 interface PendingExtraction {
-  resolve: (reply: SpreadsheetTextReply) => void;
+  resolve: (reply: OfficeTextReply) => void;
   reject: (error: Error) => void;
 }
 
-interface SpreadsheetWorkerState {
+interface OfficeWorkerState {
   worker?: Worker;
   nextId: number;
   pending: Map<number, PendingExtraction>;
 }
 
 declare global {
-  var __vibeSpreadsheetTextWorker: SpreadsheetWorkerState | undefined;
+  var __vibeOfficeTextWorker: OfficeWorkerState | undefined;
 }
 
-const state: SpreadsheetWorkerState =
-  (globalThis.__vibeSpreadsheetTextWorker ??= {
-    nextId: 1,
-    pending: new Map(),
-  });
+const state: OfficeWorkerState = (globalThis.__vibeOfficeTextWorker ??= {
+  nextId: 1,
+  pending: new Map(),
+});
 
-export class SpreadsheetTextError extends Error {
+export class OfficeTextWorkerError extends Error {
   constructor(reason: string) {
-    super(`Spreadsheet text worker failed (${reason})`);
-    this.name = "SpreadsheetTextError";
+    super(`Office text worker failed (${reason})`);
+    this.name = "OfficeTextWorkerError";
   }
 }
 
@@ -56,21 +48,20 @@ function failAll(worker: Worker, reason: string): void {
   const pending = [...state.pending.values()];
   state.pending.clear();
   for (const extraction of pending) {
-    extraction.reject(new SpreadsheetTextError(reason));
+    extraction.reject(new OfficeTextWorkerError(reason));
   }
 }
 
 function startWorker(): Worker {
-  // The production image copies src/ next to the server output; the worker
-  // file imports only xlsx.
+  // The production image copies src/ alongside the server output.
   const worker = new Worker(
     join(
       getSrcDir(),
-      "vibe/agent/ai-stream/repository/handlers/spreadsheet-text.worker.ts",
+      "vibe/agent/ai-stream/repository/handlers/office-text.worker.ts",
     ),
     { env: {} },
   );
-  worker.on("message", (reply: SpreadsheetTextReply) => {
+  worker.on("message", (reply: OfficeTextReply) => {
     const extraction = state.pending.get(reply.id);
     if (!extraction) {
       return;
@@ -88,20 +79,16 @@ function startWorker(): Worker {
   return worker;
 }
 
-/**
- * Read a workbook off the main thread. Resolves with every sheet's CSV in
- * workbook order; rejects with SpreadsheetTextError when the worker dies, or
- * with the parser's own error when SheetJS cannot read the file.
- */
-export function extractSpreadsheetSheets(
+function extractOfficeText(
+  kind: OfficeTextRequest["kind"],
   bytes: Uint8Array,
-): Promise<SpreadsheetSheetText[]> {
+): Promise<OfficeTextReply> {
   let worker: Worker;
   try {
     worker = state.worker ??= startWorker();
   } catch (error) {
     return Promise.reject(
-      new SpreadsheetTextError(
+      new OfficeTextWorkerError(
         `start:${error instanceof Error ? error.name : "Error"}`,
       ),
     );
@@ -110,11 +97,12 @@ export function extractSpreadsheetSheets(
   // does not also pay a structured clone of the whole file.
   const own = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(own).set(bytes);
-  const request: SpreadsheetTextRequest = {
+  const request: OfficeTextRequest = {
     id: state.nextId++,
+    kind,
     bytes: new Uint8Array(own),
   };
-  return new Promise<SpreadsheetTextReply>((resolve, reject) => {
+  return new Promise<OfficeTextReply>((resolve, reject) => {
     state.pending.set(request.id, { resolve, reject });
     worker.ref();
     try {
@@ -122,24 +110,47 @@ export function extractSpreadsheetSheets(
       worker.postMessage(request, [own]);
     } catch (error) {
       state.pending.delete(request.id);
+      if (state.pending.size === 0) {
+        worker.unref();
+      }
       reject(
-        new SpreadsheetTextError(
+        new OfficeTextWorkerError(
           `post:${error instanceof Error ? error.name : "Error"}`,
         ),
       );
     }
-  }).then((reply) => {
-    if (reply.kind === "sheets") {
-      return reply.sheets;
-    }
-    const parserError = new Error(reply.message);
-    parserError.name = reply.errorName;
-    return Promise.reject(parserError);
   });
 }
 
+function extractionError(reply: OfficeTextReply): Error {
+  if (reply.kind !== "error") {
+    return new OfficeTextWorkerError(`unexpected reply:${reply.kind}`);
+  }
+  const error = new Error(reply.message);
+  error.name = reply.errorName;
+  return error;
+}
+
+export async function extractDocxTextInWorker(
+  bytes: Uint8Array,
+): Promise<string> {
+  const reply = await extractOfficeText("docx", bytes);
+  return reply.kind === "text"
+    ? reply.text
+    : Promise.reject(extractionError(reply));
+}
+
+export async function extractSpreadsheetSheets(
+  bytes: Uint8Array,
+): Promise<SpreadsheetSheetText[]> {
+  const reply = await extractOfficeText("spreadsheet", bytes);
+  return reply.kind === "sheets"
+    ? reply.sheets
+    : Promise.reject(extractionError(reply));
+}
+
 /** Stop the worker thread (tests, process shutdown). */
-export async function closeSpreadsheetTextWorker(): Promise<void> {
+export async function closeOfficeTextWorker(): Promise<void> {
   const worker = state.worker;
   if (!worker) {
     return;

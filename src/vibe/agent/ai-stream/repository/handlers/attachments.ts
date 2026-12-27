@@ -24,8 +24,12 @@ import {
   type StoredAttachment,
   toStoredAttachments,
 } from "../intake/attachment-upload";
+import {
+  extractDocxTextInWorker,
+  extractSpreadsheetSheets,
+  OfficeTextWorkerError,
+} from "./office-text";
 import { extractPdfTextInWorker } from "./pdf-text";
-import { extractSpreadsheetSheets } from "./spreadsheet-text";
 
 // ============================================================================
 // FILE-ATTACHMENT-HANDLER
@@ -337,9 +341,9 @@ async function extractDocxText(
   logger: EndpointLogger,
 ): Promise<DocumentText> {
   try {
-    const mammoth = await import("mammoth");
-    const result = await mammoth.extractRawText({ buffer });
-    return documentText(result.value);
+    // Mammoth's synchronous XML traversal can hold the renderer's event loop
+    // even though extractRawText returns a promise.
+    return documentText(await extractDocxTextInWorker(buffer));
   } catch (error) {
     const tailStart = Math.max(0, buffer.length - ZIP_EOCD_MAX_TAIL_BYTES);
     const evidence = {
@@ -366,7 +370,10 @@ async function extractDocxText(
     // there is no ZIP container to read: the upload is broken, the model tells
     // the user the file could not be read, nothing on our side failed (prod
     // 2026-12-22 EG8LpX-kIbH7t9Ot: 8 repeats on one non-ZIP .docx in a thread).
-    if (!evidence.hasEndOfCentralDirectory) {
+    if (
+      !(error instanceof OfficeTextWorkerError) &&
+      !evidence.hasEndOfCentralDirectory
+    ) {
       logger.info(OperationalOutcome.DOCX_WITHOUT_ZIP_CONTAINER, evidence);
     } else {
       logger.error("[DocumentExtractor] DOCX extraction failed", evidence);

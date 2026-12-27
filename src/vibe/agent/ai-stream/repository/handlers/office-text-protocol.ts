@@ -4,11 +4,13 @@ export interface SpreadsheetSheetText {
   csv: string;
 }
 
-export type SpreadsheetTextRequest = {
+export type OfficeTextRequest = {
   id: number;
+  kind: "docx" | "spreadsheet";
   bytes: Uint8Array;
 };
 
-export type SpreadsheetTextReply =
+export type OfficeTextReply =
+  | { id: number; kind: "text"; text: string }
   | { id: number; kind: "sheets"; sheets: SpreadsheetSheetText[] }
   | { id: number; kind: "error"; errorName: string; message: string };
