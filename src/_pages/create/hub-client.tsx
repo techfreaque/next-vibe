@@ -119,7 +119,8 @@ export function StudioHub(data: StudioHubData): JSX.Element {
             />
           ))}
         </Div>
-        {data.user.isPublic && !data.user.leadId ? (
+        {data.crawlerDocument ? null : data.user.isPublic &&
+          !data.user.leadId ? (
           <StudioSessionRetry locale={locale} />
         ) : (
           <Div className="rounded-2xl border bg-card p-4 sm:p-6">

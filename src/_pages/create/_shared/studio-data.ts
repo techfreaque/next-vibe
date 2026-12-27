@@ -17,17 +17,23 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { isVerifiedCrawlerDocument } from "next-vibe/platforms/web/middleware/public-document.server";
 
 import type { CommercialUseRow } from "./commercial-use-overview";
 import { CREATE_KINDS, type CreateKind } from "./create-kinds";
 import { HUB_HISTORY_PAGE_SIZE } from "./studio-constants";
-import { studioModelLists, studioModelRequests, studioUpscaler } from "./studio-models";
+import {
+  studioModelLists,
+  studioModelRequests,
+  studioUpscaler,
+} from "./studio-models";
 import type { StudioModel } from "./studio-types";
 
 export interface StudioPageData {
   user: JwtPayloadType;
   locale: CountryLanguage;
   platform: Platform;
+  crawlerDocument: boolean;
   /** First history page, rendered on the server; undefined if it failed. */
   history: MediaHistoryResponseOutput | undefined;
   models: StudioModel[];
@@ -86,22 +92,27 @@ export async function studioData(
   locale: CountryLanguage,
   kind?: CreateKind,
 ): Promise<StudioPageData> {
-  const { user, logger } = await loadUser(locale);
+  const [{ user, logger }, crawlerDocument] = await Promise.all([
+    loadUser(locale),
+    isVerifiedCrawlerDocument(),
+  ]);
   const { t } = historyTranslation.scopedT(locale);
   const availability = kind ? await getEnvAvailability() : undefined;
   const [history, lists, defaults] = await Promise.all([
-    MediaHistoryRepository.list(
-      {
-        kind,
-        paginationInfo: {
-          page: 1,
-          limit: kind ? MEDIA_HISTORY_PAGE_SIZE : HUB_HISTORY_PAGE_SIZE,
-        },
-      },
-      user,
-      logger,
-      t,
-    ),
+    crawlerDocument
+      ? undefined
+      : MediaHistoryRepository.list(
+          {
+            kind,
+            paginationInfo: {
+              page: 1,
+              limit: kind ? MEDIA_HISTORY_PAGE_SIZE : HUB_HISTORY_PAGE_SIZE,
+            },
+          },
+          user,
+          logger,
+          t,
+        ),
     kind ? studioModelLists(user, [kind], availability) : undefined,
     (kind === "image" || kind === "video") && !user.isPublic && user.id
       ? StudioDefaultsRepository.load(user.id, logger)
@@ -111,11 +122,14 @@ export async function studioData(
   return {
     user,
     locale,
-    history: history.success ? history.data : undefined,
+    crawlerDocument,
+    history: history?.success ? history.data : undefined,
     models,
     commercialUse: kind ? commercialUseRows(locale, kind, models) : [],
-    modelRequests: kind && availability ? studioModelRequests(kind, availability) : {},
-    upscaler: kind === "image" && availability ? studioUpscaler(availability) : null,
+    modelRequests:
+      kind && availability ? studioModelRequests(kind, availability) : {},
+    upscaler:
+      kind === "image" && availability ? studioUpscaler(availability) : null,
     defaults,
     platform: Platform.NEXT_PAGE,
   };
@@ -127,7 +141,8 @@ function summarize(kind: CreateKind, models: StudioModel[]): StudioKindSummary {
     count: models.length,
     // Sorted by rate. Same pick as the tool page's default model, so the
     // "from" price is what the page opens with.
-    cheapest: models.find((m) => !m.requiresImage && !m.requiresConsent) ?? models[0],
+    cheapest:
+      models.find((m) => !m.requiresImage && !m.requiresConsent) ?? models[0],
   };
 }
 
@@ -144,7 +159,9 @@ export async function studioHubModels(
     commercialUseRows(locale, kind, lists.get(kind) ?? []),
   );
   return {
-    summaries: CREATE_KINDS.map((kind) => summarize(kind, lists.get(kind) ?? [])),
+    summaries: CREATE_KINDS.map((kind) =>
+      summarize(kind, lists.get(kind) ?? []),
+    ),
     commercialUse: [...new Map(rows.map((row) => [row.id, row])).values()],
   };
 }

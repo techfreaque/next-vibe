@@ -6,11 +6,14 @@
  * Requires a server (Atlas dev by default): `vibe dev`.
  */
 
+import { scopedTranslation as leadTranslation } from "next-vibe/identity/middleware/lead-id/i18n";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 
+import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
+import { scopedTranslation as studioTranslation } from "@/_pages/create/i18n";
 import {
   AUTH_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
@@ -135,6 +138,61 @@ describe("E2E: cookies lost while a page is open", () => {
       ),
     ).toBe(false);
   });
+
+  e2e.it(
+    "renders every Studio form for a crawler without starting a guest session",
+    async ({ page, context, goto }) => {
+      await page.setExtraHTTPHeaders({ "user-agent": "Googlebot/2.1" });
+      const unexpectedRequests: string[] = [];
+      page.on("request", (request) => {
+        const path = new URL(request.url()).pathname;
+        if (
+          path.endsWith("/vibe/agent/media-studio/history") ||
+          (path.includes("/create") &&
+            request.resourceType() === "fetch" &&
+            request.headers()["accept"] === "text/html")
+        ) {
+          unexpectedRequests.push(path);
+        }
+      });
+      const { t } = studioTranslation.scopedT("en-US");
+      const { t: tLead } = leadTranslation.scopedT("en-US");
+      const submit = {
+        image: t("submitImage"),
+        video: t("submitVideo"),
+        music: t("submitMusic"),
+        sound: t("submitSound"),
+        speech: t("submitSpeech"),
+        transcribe: t("submitTranscribe"),
+      };
+
+      await goto("/create", "en-US");
+      for (const kind of CREATE_KINDS) {
+        expect(
+          await page.locator(`a[href="/en-US/create/${kind}"]`).count(),
+        ).toBeGreaterThan(0);
+      }
+      for (const kind of CREATE_KINDS) {
+        await goto(`/create/${kind}`, "en-US");
+        await page
+          .getByTestId("endpoint-submit")
+          .filter({ hasText: submit[kind] })
+          .waitFor();
+        expect(
+          await page.locator('meta[name="vibe-verified-crawler"]').count(),
+        ).toBe(1);
+        expect(
+          await page.getByText(tLead("toolsUnavailable.description")).count(),
+        ).toBe(0);
+      }
+      expect(unexpectedRequests).toEqual([]);
+      expect(
+        (await context.cookies()).some(
+          ({ name }) => name === LEAD_ID_COOKIE_NAME,
+        ),
+      ).toBe(false);
+    },
+  );
 
   e2e.it("shows the Studio form after a document without a guest identity", async ({
     page,

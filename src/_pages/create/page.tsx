@@ -38,7 +38,9 @@ export type StudioHubData = Omit<
   summaries: StudioKindSummary[];
 };
 
-export async function tanstackLoader({ params }: Props): Promise<StudioHubData> {
+export async function tanstackLoader({
+  params,
+}: Props): Promise<StudioHubData> {
   const { locale } = await params;
   const data = await studioData(locale);
   const { summaries, commercialUse } = await studioHubModels(data.user, locale);
@@ -47,6 +49,7 @@ export async function tanstackLoader({ params }: Props): Promise<StudioHubData> 
     locale: data.locale,
     platform: data.platform,
     history: data.history,
+    crawlerDocument: data.crawlerDocument,
     summaries,
     commercialUse,
   };
