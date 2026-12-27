@@ -21,7 +21,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { mimeTypeFromFileName } from "../incognito/file-type-from-name";
+import { attachmentMimeType } from "../incognito/file-type-from-name";
 import { isAllowedFileType } from "../incognito/file-utils";
 import { getStorageAdapter } from "../storage/index";
 import {
@@ -114,12 +114,8 @@ export class ChatUploadsRepository {
     logger: EndpointLogger,
     t: ChatUploadsT,
   ): Promise<ResponseType<ChatUploadStartResponseOutput>> {
-    const rawMediaType =
-      data.mimeType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
     const resolvedMimeType =
-      rawMediaType && rawMediaType !== "application/octet-stream"
-        ? data.mimeType
-        : (mimeTypeFromFileName(data.filename) ?? data.mimeType);
+      attachmentMimeType(data.filename, data.mimeType) ?? data.mimeType;
     if (!isAllowedFileType(resolvedMimeType)) {
       logger.info(`${LOG_TAG} Refused file type`, {
         mimeType: resolvedMimeType,

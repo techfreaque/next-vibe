@@ -34,6 +34,24 @@ describe("withDeclaredFileType", () => {
     expect(withDeclaredFileType(new File(["x"], "README"))).toBeUndefined();
   });
 
+  it("undoes the type Bun's form parser guesses from the file name", async () => {
+    const picked = ["index.php", "main.ts", "data.json", "lib.rs", "app.py"];
+    const form = new FormData();
+    for (const name of picked) {
+      form.append("file", new File(["x"], name, { type: "text/plain" }));
+    }
+    const received = (await new Response(form).formData()).getAll("file");
+    const types = received.map((file) =>
+      file instanceof File ? withDeclaredFileType(file)?.type : undefined,
+    );
+    expect(types.map((type) => type && isAllowedFileType(type))).toEqual(
+      picked.map(() => true),
+    );
+    // A type nothing accepts and no extension explains stays, and is refused.
+    const icon = new File(["x"], "a.ico", { type: "image/x-icon" });
+    expect(withDeclaredFileType(icon)).toBe(icon);
+  });
+
   it("only names types the server accepts", () => {
     for (const ext of [
       "jpg",

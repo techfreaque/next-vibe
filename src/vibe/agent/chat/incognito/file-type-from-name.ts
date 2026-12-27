@@ -1,3 +1,5 @@
+import { isAllowedFileType } from "./file-utils";
+
 /**
  * Browsers leave `File.type` empty for extensions the OS has no MIME entry
  * for (often .md, .csv on Windows, .c on most systems). The server checks the
@@ -101,17 +103,37 @@ export function mimeTypeFromFileName(name: string): string | undefined {
 }
 
 /**
- * The file itself when it declares a specific type, a typed copy when a
- * typeless or generic octet-stream file's extension names an allowlisted one,
- * undefined when neither tells what it is.
+ * The type an attachment is handled as. A type the chat accepts stays. Any
+ * other one gives way to what the file's extension names: Bun's form parser
+ * drops the type the browser sent and guesses one from the file name, so a .php
+ * file picked as text/plain arrived as application/x-httpd-php and was refused
+ * (prod 2026-12-27 2Ak4_uFoKVLHq_Vo; .ts, .json and .rs change the same way).
+ * Undefined when neither tells what the file is.
+ */
+export function attachmentMimeType(
+  name: string,
+  declared: string,
+): string | undefined {
+  if (isAllowedFileType(declared)) {
+    return declared;
+  }
+  const mediaType = declared.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return (
+    mimeTypeFromFileName(name) ??
+    (mediaType && mediaType !== "application/octet-stream"
+      ? declared
+      : undefined)
+  );
+}
+
+/**
+ * The file itself when its type stays, a typed copy when the extension names
+ * another one, undefined when neither tells what it is.
  */
 export function withDeclaredFileType(file: File): File | undefined {
-  const mediaType = file.type.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  if (mediaType && mediaType !== "application/octet-stream") {
-    return file;
+  const type = attachmentMimeType(file.name, file.type);
+  if (type === undefined || type === file.type) {
+    return type === undefined ? undefined : file;
   }
-  const type = mimeTypeFromFileName(file.name);
-  return type
-    ? new File([file], file.name, { type, lastModified: file.lastModified })
-    : undefined;
+  return new File([file], file.name, { type, lastModified: file.lastModified });
 }
