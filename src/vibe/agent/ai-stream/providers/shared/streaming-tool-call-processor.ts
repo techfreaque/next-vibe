@@ -33,7 +33,11 @@ import {
   stripEchoedToolResults,
   type ToolCallHoldKind,
 } from "./prompt-tool-call-parser";
-import { markProviderRequestFailureLogged } from "./provider-failure-receipt";
+import {
+  markProviderRequestFailureLogged,
+  markStreamFailureReceipt,
+  PROVIDER_STREAM_RECEIPT_HEADER,
+} from "./provider-failure-receipt";
 import {
   isJsonObject as isChunkObject,
   isNullishNumber,
@@ -921,6 +925,7 @@ export async function processStreamingResponseWithToolCalls(
   requestTokenLimits?: PromptRequestTokenLimits,
 ): Promise<Response> {
   const toolIndex = indexPromptTools(tools);
+  const streamReceipt = crypto.randomUUID();
   const encoder = new TextEncoder();
 
   let accumulatedContent = "";
@@ -1728,7 +1733,8 @@ export async function processStreamingResponseWithToolCalls(
             let parsingJson = true;
 
             try {
-              const parsedData = parseOpenAIStreamChunk(parseJsonData(jsonStr));
+              const rawData = parseJsonData(jsonStr);
+              const parsedData = parseOpenAIStreamChunk(rawData);
               parsingJson = false;
               if (!parsedData) {
                 logInvalidEvent(
@@ -1786,7 +1792,11 @@ export async function processStreamingResponseWithToolCalls(
                 // The SDK can handle the error before the supplier sends DONE
                 // or closes its body. Mark the receipt before exposing the frame.
                 markProviderRequestFailureLogged(readStreamTraceId(baseId));
-                controller.enqueue(encoder.encode(`data: ${jsonStr}\n\n`));
+                const errorFrame = JSON.stringify({
+                  ...(isChunkObject(rawData) ? rawData : data),
+                  ...markStreamFailureReceipt(streamReceipt),
+                });
+                controller.enqueue(encoder.encode(`data: ${errorFrame}\n\n`));
                 continue;
               }
 
@@ -2266,6 +2276,7 @@ export async function processStreamingResponseWithToolCalls(
                 markProviderRequestFailureLogged(responseId);
                 const errorChunk = JSON.stringify({
                   ...(responseId ? { id: responseId } : {}),
+                  ...markStreamFailureReceipt(streamReceipt),
                   error: {
                     message:
                       "Upstream connection closed before the completion event",
@@ -2374,6 +2385,7 @@ export async function processStreamingResponseWithToolCalls(
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
       Connection: "keep-alive",
+      [PROVIDER_STREAM_RECEIPT_HEADER]: streamReceipt,
       ...(proxyRequestId ? { "sb-request-id": proxyRequestId } : {}),
       ...(requestId ? { "x-request-id": requestId } : {}),
       ...(edgeRayId ? { "cf-ray": edgeRayId } : {}),

@@ -84,13 +84,19 @@ export function remoteInferenceRefused(
   // A plain waiting period unlocks on its own: name the date and keep the ID
   // check optional, without the photo-handling note (T-152).
   if (refusal.reason === "cap_reached" && decision.unlocksAt) {
+    const params = {
+      remaining,
+      date: formatUnlockDateUtc(decision.unlocksAt, locale),
+      url: refusal.verificationUrl,
+    };
     return fail({
-      message: t("status.widget.remoteWaitingError", {
-        days: decision.cardWaitDays,
-        remaining,
-        date: formatUnlockDateUtc(decision.unlocksAt, locale),
-        url: refusal.verificationUrl,
-      }),
+      message:
+        decision.hold === ApiUnlockHold.CARD_VERIFICATION
+          ? t("status.widget.cardVerificationError", params)
+          : t("status.widget.remoteWaitingError", {
+              ...params,
+              days: decision.cardWaitDays,
+            }),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       inferenceAccess: refusal,
       expected: true,

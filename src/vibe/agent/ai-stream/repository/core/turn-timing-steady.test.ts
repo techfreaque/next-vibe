@@ -374,6 +374,66 @@ it("names work within a slow model and credit preparation phase", () => {
   }
 });
 
+it.each(["compaction", "step-compaction"] as const)(
+  "attributes every staged request to its provider during %s",
+  (phase) => {
+    let now = 0;
+    const clock = spyOn(performance, "now").mockImplementation(() => now);
+    try {
+      const timing = new TurnTiming(now);
+      const midStream = phase === "step-compaction";
+      const prepared = midStream ? timing.stepPreparation(1, "prepareMs") : undefined;
+      const stop = midStream
+        ? timing.stepPreparationPhase(1, "compaction")
+        : timing.phase("compaction");
+      for (const [index, providerMs] of [64_000, 61_000, 33_445].entries()) {
+        now += providerMs;
+        timing.recordCompactionProvider({
+          apiProvider: "openuncensored",
+          providerModel: "fixture-model",
+          providerRequestId: `fixture-stage-${index}`,
+          estimatedInputTokens: 64_000,
+          inputMessageCount: 150,
+          requestedReasoningEffort: null,
+          elapsedMs: providerMs,
+          sdkProviderMs: providerMs,
+          summaryChars: 4_500,
+        });
+      }
+      now += 1_000;
+      stop?.();
+      prepared?.();
+      if (midStream) {
+        timing.startStep(1);
+      }
+      const warn = mock<typeof logger.warn>(() => undefined);
+      timing.log(
+        { ...logger, warn },
+        ChatModelId.GLM_5_3_UNCENSORED,
+        "openuncensored",
+        undefined,
+      );
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        "[AI Stream] Slow upstream wait: openuncensored",
+        expect.objectContaining({
+          slowPhase: phase,
+          upstreamMs: 158_445,
+          occurrenceEvidence: expect.objectContaining({
+            providerRequestId: "fixture-stage-0",
+            compactionRequestCount: 3,
+            compactionRequest1: "fixture-stage-0",
+            compactionRequest2: "fixture-stage-1",
+            compactionRequest3: "fixture-stage-2",
+          }),
+        }),
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  },
+);
+
 it("keeps receipts for repeated compactions on the same slow turn", () => {
   let now = 0;
   const clock = spyOn(performance, "now").mockImplementation(() => now);
@@ -1074,6 +1134,7 @@ it("keeps a slow image tool warning on the supplier's measured generation", () =
   recordMediaToolTiming("slow-image", {
     tool: "generate_image",
     referenceMs: 200,
+    referenceTiming: { resolveMs: 15, fetchMs: 150, normalizeMs: 35 },
     deliveryMs: 1_000,
     attempts: [{
       provider: "openrouter",
@@ -1093,6 +1154,12 @@ it("keeps a slow image tool warning on the supplier's measured generation", () =
     expect.objectContaining({
       slowPhase: "tool-execution",
       upstreamMs: 48_919,
+      occurrenceEvidence: expect.objectContaining({
+        mediaReferenceMs: 200,
+        referenceResolveMs: 15,
+        referenceFetchMs: 150,
+        referenceNormalizeMs: 35,
+      }),
       slowTurnTiming: expect.objectContaining({
         mediaTool: expect.objectContaining({ tool: "generate_image" }),
       }),

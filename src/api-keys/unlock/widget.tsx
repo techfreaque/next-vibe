@@ -230,9 +230,11 @@ function LockedStatus({ status }: { status: ApiUnlockStatus }): JSX.Element {
       ) : (
         <>
           <P className="m-0 text-sm text-muted-foreground">
-            {status.idCheckEnabled
-              ? t("status.widget.why", { days: status.waitDays })
-              : t("status.widget.whyNoId", { days: status.waitDays })}
+            {status.hold === ApiUnlockHold.CARD_VERIFICATION
+              ? t("status.widget.cardVerificationWhy")
+              : status.idCheckEnabled
+                ? t("status.widget.why", { days: status.waitDays })
+                : t("status.widget.whyNoId", { days: status.waitDays })}
           </P>
           <P className="m-0 text-sm">{t("status.widget.meanwhile", { cap })}</P>
           <Div className="flex flex-col gap-1">

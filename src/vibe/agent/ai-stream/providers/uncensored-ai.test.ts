@@ -117,7 +117,9 @@ const workerLimitRefusal = (retryAfterMs = "1"): Response =>
   );
 
 it("retries a rejected pre-stream concurrency limit and logs the recovery once", async () => {
-  const { model, send, warn, info, error } = modelWith(concurrencyRefusal());
+  const refusal = concurrencyRefusal();
+  refusal.headers.set("sb-request-id", "fixture-wrapped-concurrency");
+  const { model, send, warn, info, error } = modelWith(refusal);
   const result = streamText({ model, prompt: "offline fixture" });
   expect(await result.text).toBe("Recovered");
   expect(send).toHaveBeenCalledTimes(2);
@@ -133,6 +135,14 @@ it("retries a rejected pre-stream concurrency limit and logs the recovery once",
       waitedMs: CONCURRENCY_RETRY.minDelayMs,
       retryAfterMs: [1],
       outcome: "recovered",
+      refusals: [
+        {
+          proxyStatus: 400,
+          retryAfterMs: 1,
+          requestId: "fixture-wrapped-concurrency",
+          edgeId: null,
+        },
+      ],
     },
   );
 });
@@ -333,6 +343,14 @@ it.each([
       outcome: "exhausted",
       proxyStatus: status,
       hasRetryAfter: true,
+      refusals: Array.from({ length: CONCURRENCY_RETRY.maxAttempts }, () =>
+        expect.objectContaining({ proxyStatus: status }),
+      ),
+      occurrenceEvidence: expect.objectContaining({
+        attempts: CONCURRENCY_RETRY.maxAttempts,
+        proxyStatus: status,
+        waitedMs: expect.any(Number),
+      }),
     }),
   );
   expect(upstream?.statusCode).toBe(429);

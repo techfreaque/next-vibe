@@ -9,8 +9,10 @@
  */
 
 import { APICallError, RetryError } from "ai";
+import { z } from "zod";
 
 const receipted = new WeakSet<Error>();
+const MAX_LOGGED_REQUEST_FAILURES = 512;
 
 /**
  * Internal response header for wrappers that log an HTTP failure as its
@@ -36,6 +38,40 @@ export function markResponseFailureLogged(response: Response): Response {
   });
 }
 
+// An SSE error can arrive without a provider response ID. The SDK turns an
+// early error into an APICallError with the response headers. For a live
+// stream it forwards the raw frame before the error part. Both paths use
+// the same app receipt without inventing a provider ID for cost lookup.
+export const PROVIDER_STREAM_RECEIPT_HEADER = "x-vibe-provider-stream-receipt";
+const streamReceipts = new Set<string>();
+const streamFailureSchema = z.object({
+  vibeRecordedProviderFailure: z.string(),
+  error: z.json(),
+});
+
+export function markStreamFailureReceipt(receipt: string): {
+  vibeRecordedProviderFailure: string;
+} {
+  streamReceipts.add(receipt);
+  if (streamReceipts.size > MAX_LOGGED_REQUEST_FAILURES) {
+    const oldest = streamReceipts.values().next().value;
+    if (oldest !== undefined) {
+      streamReceipts.delete(oldest);
+    }
+  }
+  return { vibeRecordedProviderFailure: receipt };
+}
+
+export function takeStreamFailureReceipt(
+  raw: Parameters<typeof streamFailureSchema.safeParse>[0],
+): boolean {
+  const frame = streamFailureSchema.safeParse(raw).data;
+  return (
+    frame !== undefined &&
+    streamReceipts.delete(frame.vibeRecordedProviderFailure)
+  );
+}
+
 /** Records that `error`'s failure is already logged as an error row. */
 export function markProviderFailureLogged<E extends Error>(error: E): E {
   receipted.add(error);
@@ -51,10 +87,14 @@ export function isProviderFailureLogged(
 ): boolean {
   let current: Error | null | undefined = error;
   for (let depth = 0; current && depth < 6; depth += 1) {
+    const headers = APICallError.isInstance(current)
+      ? current.responseHeaders
+      : undefined;
+    const streamReceipt = headers?.[PROVIDER_STREAM_RECEIPT_HEADER];
     if (
       receipted.has(current) ||
-      (APICallError.isInstance(current) &&
-        current.responseHeaders?.[PROVIDER_FAILURE_LOGGED_HEADER] !== undefined)
+      headers?.[PROVIDER_FAILURE_LOGGED_HEADER] !== undefined ||
+      (streamReceipt !== undefined && streamReceipts.has(streamReceipt))
     ) {
       return true;
     }
@@ -76,7 +116,6 @@ export function isProviderFailureLogged(
  * group. Keep only the newest IDs in this process.
  */
 const loggedRequestFailures = new Set<string>();
-const MAX_LOGGED_REQUEST_FAILURES = 512;
 
 export function markProviderRequestFailureLogged(
   requestId: string | null | undefined,

@@ -257,6 +257,24 @@ export function apiUnlockRequiredError(
       inferenceAccess,
     };
   }
+  if (unlock.hold === ApiUnlockHold.CARD_VERIFICATION && unlock.unlocksAt) {
+    return {
+      ...v1Error(
+        402,
+        accessT("status.widget.cardVerificationError", {
+          remaining: formatCreditAmount(
+            inferenceAccess.remainingCredits,
+            locale,
+          ),
+          date: formatUnlockDateUtc(unlock.unlocksAt, locale),
+          url,
+        }),
+        "insufficient_quota",
+        "api_unlock_required",
+      ),
+      inferenceAccess,
+    };
+  }
   const config = apiUnlockConfig();
   const params = {
     cap: formatCreditAmount(config.windowCredits, locale),

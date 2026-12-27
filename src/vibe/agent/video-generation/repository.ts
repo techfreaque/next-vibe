@@ -64,13 +64,13 @@ import {
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
-import { retiredModelMessage } from "../models/retired-model-message";
 import {
   ApiProvider,
   isModelProviderAvailable,
   servableModelNames,
 } from "../models/models";
 import { formatPromptChars } from "../models/prompt-limits";
+import { retiredModelMessage } from "../models/retired-model-message";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
 import {
@@ -91,7 +91,9 @@ import { normalizeReferenceImageSource } from "../shared/media-input-normalize";
 import { providerJobFailures } from "../shared/media-route-failover";
 import {
   type MediaProviderAttempt,
+  type MediaReferenceTiming,
   recordMediaToolTiming,
+  timeMediaReference,
 } from "../shared/media-tool-timing";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { ModelSelectionType } from "../skills/enum";
@@ -771,6 +773,8 @@ export class VideoGenerationRepository {
       balanceCheck.data;
     let holdSettled = false;
     let referenceMs = 0;
+    let referenceStartedAt: number | undefined;
+    const referenceTiming: MediaReferenceTiming = {};
     let deliveryMs = 0;
     let downloadMs: number | undefined;
     let storageMs: number | undefined;
@@ -786,7 +790,9 @@ export class VideoGenerationRepository {
       // with the caller's permissions and hand providers a data URI (they have
       // no session, so a private-thread URL 404s for them). See
       // resolveMediaSource.
-      const referenceStartedAt = performance.now();
+      if (data.frameReferences?.length || seedImageUrl) {
+        referenceStartedAt = performance.now();
+      }
       // A third-party link is checked once (the seed image is usually also a
       // frame reference): an image reaches the provider as bytes, a verified
       // video/audio file stays a link, anything else is refused here.
@@ -809,15 +815,17 @@ export class VideoGenerationRepository {
         if (cached) {
           return cached;
         }
-        const prepared = prepareExternalReference({
-          url,
-          expected,
-          fetchImpl,
-          logger,
-          logTag: "VideoGen",
-          model: videoModel.id,
-          provider: videoModel.apiProvider,
-        });
+        const prepared = timeMediaReference(referenceTiming, "fetchMs", () =>
+          prepareExternalReference({
+            url,
+            expected,
+            fetchImpl,
+            logger,
+            logTag: "VideoGen",
+            model: videoModel.id,
+            provider: videoModel.apiProvider,
+          }),
+        );
         preparedLinks.set(key, prepared);
         return prepared;
       };
@@ -828,18 +836,17 @@ export class VideoGenerationRepository {
         for (const frame of data.frameReferences) {
           const frameMissing = collectMediaFailure();
           let storedFramePath: string | undefined;
-          const source = await resolveMediaSource(
-            frame.url,
-            user,
-            logger,
-            locale,
-            {
-              caller: VIDEO_GEN_ALIAS,
-              onFailure: frameMissing.onFailure,
-              onStoredFileRead: (path) => {
-                storedFramePath = path;
-              },
-            },
+          const source = await timeMediaReference(
+            referenceTiming,
+            "resolveMs",
+            () =>
+              resolveMediaSource(frame.url, user, logger, locale, {
+                caller: VIDEO_GEN_ALIAS,
+                onFailure: frameMissing.onFailure,
+                onStoredFileRead: (path) => {
+                  storedFramePath = path;
+                },
+              }),
           );
           const prepared =
             source?.kind === "remote" ? await prepareLink(source.url) : null;
@@ -848,7 +855,11 @@ export class VideoGenerationRepository {
           }
           const readySource = prepared?.source ?? source;
           const normalizedSource = readySource
-            ? (await normalizeReferenceImageSource(readySource, logger)).source
+            ? (
+                await timeMediaReference(referenceTiming, "normalizeMs", () =>
+                  normalizeReferenceImageSource(readySource, logger),
+                )
+              ).source
             : null;
           const url = normalizedSource
             ? mediaSourceUrl(normalizedSource)
@@ -887,15 +898,14 @@ export class VideoGenerationRepository {
       let resolvedSeedImageUrl: string | undefined;
       if (seedImageUrl) {
         const seedMissing = collectMediaFailure();
-        const source = await resolveMediaSource(
-          seedImageUrl,
-          user,
-          logger,
-          locale,
-          {
-            caller: VIDEO_GEN_ALIAS,
-            onFailure: seedMissing.onFailure,
-          },
+        const source = await timeMediaReference(
+          referenceTiming,
+          "resolveMs",
+          () =>
+            resolveMediaSource(seedImageUrl, user, logger, locale, {
+              caller: VIDEO_GEN_ALIAS,
+              onFailure: seedMissing.onFailure,
+            }),
         );
         const prepared =
           source?.kind === "remote" ? await prepareLink(source.url) : null;
@@ -904,7 +914,11 @@ export class VideoGenerationRepository {
         }
         const readySource = prepared?.source ?? source;
         const normalizedSource = readySource
-          ? (await normalizeReferenceImageSource(readySource, logger)).source
+          ? (
+              await timeMediaReference(referenceTiming, "normalizeMs", () =>
+                normalizeReferenceImageSource(readySource, logger),
+              )
+            ).source
           : null;
         const url = normalizedSource ? mediaSourceUrl(normalizedSource) : null;
         if (!url) {
@@ -923,8 +937,9 @@ export class VideoGenerationRepository {
         }
         resolvedSeedImageUrl = url;
       }
-      if (data.frameReferences?.length || seedImageUrl) {
+      if (referenceStartedAt !== undefined) {
         referenceMs = Math.round(performance.now() - referenceStartedAt);
+        referenceStartedAt = undefined;
       }
 
       // Same-model routes that can take over when this route's provider is
@@ -1021,6 +1036,7 @@ export class VideoGenerationRepository {
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
           tool: "generate_video",
           referenceMs,
+          referenceTiming,
           deliveryMs: 0,
           attempts: [
             ...failedProviderAttempts,
@@ -1320,6 +1336,7 @@ export class VideoGenerationRepository {
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
           tool: "generate_video",
           referenceMs,
+          referenceTiming,
           deliveryMs: 0,
           attempts: [...failedProviderAttempts],
         });
@@ -1379,6 +1396,7 @@ export class VideoGenerationRepository {
       recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
         tool: "generate_video",
         referenceMs,
+        referenceTiming,
         deliveryMs: 0,
         attempts: [...failedProviderAttempts, providerAttempt],
       });
@@ -1810,14 +1828,20 @@ export class VideoGenerationRepository {
         outputResolution: generated.outputResolution ?? routeResolution,
       });
     } finally {
-      if (providerAttempt) {
+      if (referenceStartedAt !== undefined) {
+        referenceMs = Math.round(performance.now() - referenceStartedAt);
+      }
+      if (providerAttempt || data.frameReferences?.length || seedImageUrl) {
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
           tool: "generate_video",
           referenceMs,
+          referenceTiming,
           deliveryMs,
           downloadMs,
           storageMs,
-          attempts: [...failedProviderAttempts, providerAttempt],
+          attempts: providerAttempt
+            ? [...failedProviderAttempts, providerAttempt]
+            : failedProviderAttempts,
         });
       }
       await releaseHold?.(holdSettled);

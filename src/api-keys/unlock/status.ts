@@ -52,6 +52,10 @@ import { userApiKeys } from "../db";
 import { apiKeysEnv } from "../env";
 import { spendDayOf } from "../spend";
 import {
+  CARD_PROVIDERS,
+  loadCardVerificationWindow,
+} from "./card-verification-evidence";
+import {
   API_UNLOCK_ALERT_RECIPIENTS,
   API_UNLOCK_APPEAL_COOLDOWN_DAYS,
   API_UNLOCK_CODE_PREFIX,
@@ -86,7 +90,6 @@ import {
 import type { ApiUnlockStatus } from "./schema";
 
 /** Card-capable providers: their payments can be charged back. */
-const CARD_PROVIDERS = [PaymentProvider.STRIPE, PaymentProvider.WHOP];
 const verificationDecidedAt = sql`coalesce(${apiUnlockVerifications.decidedAt}, ${apiUnlockVerifications.createdAt})`;
 
 /** Ordinary unlocks can be cached briefly. Payment risk is checked first. */
@@ -138,6 +141,7 @@ async function loadApiUnlockFacts(
   isAdmin: boolean,
   requirement: PaymentRiskRequirement,
   now: Date,
+  cardVerificationUntil: Date | null,
   reader: Pick<typeof db, "select"> = db,
 ): Promise<ApiUnlockFacts> {
   const { elevated, manualRequiredAt } = requirement;
@@ -171,6 +175,7 @@ async function loadApiUnlockFacts(
     isAdmin,
     hasElevatedPaymentRisk: elevated,
     hasPendingIdCheck,
+    cardVerificationUntil,
     firstCardPaymentAt: null,
     lastRefundOrDisputeAt: null,
     firstCardPaymentAfterRefundAt: null,
@@ -385,11 +390,16 @@ export async function getApiUnlockDecision(
   now: Date = new Date(),
   reader: Pick<typeof db, "select"> = db,
 ): Promise<{ decision: ApiUnlockDecision; facts: ApiUnlockFacts | null }> {
-  const requirement = await loadPaymentRiskRequirement(userId, reader);
+  const config = apiUnlockConfig();
+  const [requirement, cardVerificationUntil] = await Promise.all([
+    loadPaymentRiskRequirement(userId, reader),
+    loadCardVerificationWindow(userId, config.cardWaitDays, now, reader),
+  ]);
   const { elevated } = requirement;
   const cached = unlockedCache.get(userId);
   if (
     !elevated &&
+    !cardVerificationUntil &&
     cached &&
     !(await hasPendingVerification(userId, reader)) &&
     isAdmin === (cached.decision.source === ApiUnlockSource.ADMIN) &&
@@ -397,7 +407,7 @@ export async function getApiUnlockDecision(
   ) {
     return { decision: cached.decision, facts: null };
   }
-  if (elevated) {
+  if (elevated || cardVerificationUntil) {
     unlockedCache.delete(userId);
   }
   const facts = await loadApiUnlockFacts(
@@ -405,10 +415,11 @@ export async function getApiUnlockDecision(
     isAdmin,
     requirement,
     now,
+    cardVerificationUntil,
     reader,
   );
-  const decision = decideApiUnlock(facts, apiUnlockConfig(), now);
-  if (!elevated && decision.unlocked) {
+  const decision = decideApiUnlock(facts, config, now);
+  if (!elevated && !cardVerificationUntil && decision.unlocked) {
     unlockedCache.set(userId, { at: now.getTime(), decision });
   }
   return { decision, facts };
@@ -526,14 +537,18 @@ export async function getApiUnlockStatus(
   user: JwtPrivatePayloadType,
   now: Date = new Date(),
 ): Promise<ApiUnlockStatus> {
-  const requirement = await loadPaymentRiskRequirement(user.id);
+  const config = apiUnlockConfig();
+  const [requirement, cardVerificationUntil] = await Promise.all([
+    loadPaymentRiskRequirement(user.id),
+    loadCardVerificationWindow(user.id, config.cardWaitDays, now, db),
+  ]);
   const facts = await loadApiUnlockFacts(
     user.id,
     isAdminUser(user),
     requirement,
     now,
+    cardVerificationUntil,
   );
-  const config = apiUnlockConfig();
   const decision = decideApiUnlock(facts, config, now);
   const paymentRiskHold =
     !decision.unlocked && decision.hold === ApiUnlockHold.PAYMENT_RISK;
@@ -602,7 +617,9 @@ export async function getApiUnlockStatus(
             ),
           ),
     hold: decision.unlocked ? null : decision.hold,
-    waitDays: effectiveCardWaitDays(facts, config),
+    waitDays: decision.unlocked
+      ? effectiveCardWaitDays(facts, config)
+      : decision.cardWaitDays,
     windowCreditLimit: paymentRiskHold ? 0 : config.windowCredits,
     windowCreditsUsed: facts.apiSpentInWindow,
     trustedCreditsLeft: decision.unlocked ? 0 : decision.trustedCreditsLeft,

@@ -360,6 +360,11 @@ function ProgrammaticAllowance({
         data-testid="remote-inference-access"
         className="flex flex-col gap-3"
       >
+        {access.hold === ApiUnlockHold.CARD_VERIFICATION && (
+          <P className="m-0 text-sm text-muted-foreground">
+            {tUnlock("status.widget.cardVerificationWhy")}
+          </P>
+        )}
         <DetailGrid columns={2}>
           <DetailField label={t("widget.statusSection")} value={status} />
           <DetailField

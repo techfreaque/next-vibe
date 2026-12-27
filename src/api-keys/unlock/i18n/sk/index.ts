@@ -38,7 +38,8 @@ export const translations: typeof enTranslations = {
   },
   lockedOpsMail: {
     action: "Čo urobiť",
-    supportReview: "Ak sa používateľ obráti na podporu, skontrolujte platbu a limit API.",
+    supportReview:
+      "Ak sa používateľ obráti na podporu, skontrolujte platbu a limit API.",
     refundSubject: "API zablokované po vrátení platby alebo spore",
     capSubject: "Zablokovaný účet dosiahol limit API",
     insufficientSubject:
@@ -83,6 +84,7 @@ export const translations: typeof enTranslations = {
       refundAppeal: "Žiadosť o prehodnotenie vrátenej platby",
     },
     unlockHold: {
+      cardVerification: "Overenie platieb kartou",
       paymentRisk: "Platba kartou vyžaduje overenie totožnosti",
       rejectedCheck: "Overenie zamietnuté",
       awaitingCardPayment: "Po vrátení peňazí: čaká sa na novú platbu kartou",
@@ -161,6 +163,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       paymentRiskTitle: "Overte si totožnosť a získajte prístup k API",
+      cardVerificationError:
+        "Pri prvých dvoch platbách kartou banka nedokázala potvrdiť vašu fakturačnú adresu. Táto požiadavka presahuje zostávajúci limit {{remaining}} kreditov pre API. Limit vyprší {{date}} (UTC). Platba potvrdená cez 3D Secure alebo úspešné overenie totožnosti môže limit zrušiť skôr. Podrobnosti nájdete na {{url}}.",
+      cardVerificationWhy:
+        "Pri prvých dvoch platbách kartou banka nedokázala potvrdiť vašu fakturačnú adresu. Limit kreditov pre API platí do uvedeného dátumu. Môže sa zrušiť skôr, ak banka potvrdí platbu cez 3D Secure alebo ak úspešne overíme vašu totožnosť.",
       paymentRiskWhy:
         "Kým sa neoverí tvoja totožnosť, API môže čerpať iba kredity zaplatené kryptomenou. Ostatné kredity môžeš ďalej používať v čete.",
       paymentRiskError:

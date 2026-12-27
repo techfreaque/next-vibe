@@ -39,7 +39,8 @@ export const translations: typeof enTranslations = {
   },
   lockedOpsMail: {
     action: "O que fazer",
-    supportReview: "Se a pessoa contactar o suporte, verifique o pagamento e o limite da API.",
+    supportReview:
+      "Se a pessoa contactar o suporte, verifique o pagamento e o limite da API.",
     refundSubject: "API bloqueada após reembolso ou contestação",
     capSubject: "Uma conta bloqueada atingiu o limite da API",
     insufficientSubject:
@@ -85,6 +86,7 @@ export const translations: typeof enTranslations = {
       refundAppeal: "Revisão de estorno",
     },
     unlockHold: {
+      cardVerification: "Verificação de pagamentos com cartão",
       paymentRisk: "Pagamento com cartão exige verificação de identidade",
       rejectedCheck: "Verificação recusada",
       awaitingCardPayment:
@@ -165,6 +167,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       paymentRiskTitle: "Verifique sua identidade para usar a API",
+      cardVerificationError:
+        "Seu banco não conseguiu confirmar o endereço de cobrança nos dois primeiros pagamentos com cartão. Esta solicitação ultrapassa os {{remaining}} créditos ainda disponíveis para usar a API. O limite termina em {{date}} (UTC). Um pagamento verificado via 3D Secure ou a aprovação da verificação de identidade pode remover o limite antes. Confira os detalhes em {{url}}.",
+      cardVerificationWhy:
+        "Seu banco não conseguiu confirmar o endereço de cobrança nos dois primeiros pagamentos com cartão. O limite de créditos da API continua valendo até a data indicada. Ele pode ser removido antes se o banco confirmar um pagamento via 3D Secure ou se sua verificação de identidade for aprovada.",
       paymentRiskWhy:
         "Enquanto sua identidade estiver em análise, a API só pode usar créditos pagos com criptomoeda. Você pode continuar usando os outros créditos no chat.",
       paymentRiskError:

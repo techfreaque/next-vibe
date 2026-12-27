@@ -37,7 +37,7 @@ export const apiUnlockStatusSchema = z.object({
   unlocksAt: dateSchema.nullable(),
   /** Whole hours until unlocksAt (at least 1); null = no automatic unlock. */
   unlocksInHours: z.number().nullable(),
-  /** Why no waiting period runs while locked; null = it runs or unlocked. */
+  /** Reason for a restriction beyond the standard automatic waiting period. */
   hold: z.enum(ApiUnlockHoldDB).nullable(),
   /** Days a first card purchase waits before the API unlocks. */
   waitDays: z.number(),

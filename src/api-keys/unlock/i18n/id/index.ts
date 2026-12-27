@@ -39,7 +39,8 @@ export const translations: typeof enTranslations = {
   },
   lockedOpsMail: {
     action: "Yang perlu dilakukan",
-    supportReview: "Periksa pembayaran dan kuota API jika pengguna menghubungi tim dukungan.",
+    supportReview:
+      "Periksa pembayaran dan kuota API jika pengguna menghubungi tim dukungan.",
     refundSubject: "API dikunci setelah pengembalian dana atau sengketa",
     capSubject: "Akun yang dikunci mencapai batas API",
     insufficientSubject: "Permintaan API melebihi sisa kuota akun yang dikunci",
@@ -84,6 +85,7 @@ export const translations: typeof enTranslations = {
       refundAppeal: "Keberatan atas pengembalian dana",
     },
     unlockHold: {
+      cardVerification: "Verifikasi pembayaran kartu",
       paymentRisk: "Pembayaran kartu memerlukan verifikasi identitas",
       rejectedCheck: "Verifikasi ditolak",
       awaitingCardPayment: "Setelah refund: menunggu pembayaran kartu baru",
@@ -162,6 +164,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       paymentRiskTitle: "Verifikasi identitas untuk memakai API",
+      cardVerificationError:
+        "Bank Anda tidak dapat mengonfirmasi alamat penagihan pada dua pembayaran kartu pertama. Permintaan ini melebihi sisa kuota API Anda sebesar {{remaining}} kredit. Batas ini berakhir pada {{date}} (UTC). Pembayaran kartu yang diverifikasi melalui 3D Secure atau pemeriksaan identitas yang disetujui dapat menghapus batas ini lebih awal. Lihat {{url}} untuk detailnya.",
+      cardVerificationWhy:
+        "Bank Anda tidak dapat mengonfirmasi alamat penagihan pada dua pembayaran kartu pertama. Batas kredit API tetap berlaku hingga tanggal yang ditampilkan. Batas ini dapat dicabut lebih awal jika bank memverifikasi pembayaran kartu melalui 3D Secure atau jika pemeriksaan identitas Anda disetujui.",
       paymentRiskWhy:
         "Selama verifikasi identitas belum selesai, API hanya dapat memakai kredit yang dibayar dengan kripto. Kredit lainnya tetap bisa Anda gunakan di chat.",
       paymentRiskError:

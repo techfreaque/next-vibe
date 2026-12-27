@@ -1403,6 +1403,11 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       headers: {
         "x-request-id": "retry-generation",
         "cf-ray": "a1b2c3d4e5f67890-FRA",
+        "retry-after": "5",
+        "x-vibe-provider-failure": JSON.stringify({
+          code: "all_fallbacks_failed",
+          type: "server_error",
+        }),
       },
     });
 
@@ -1420,6 +1425,14 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           providerRequestId: "original-generation",
         }),
         recovered: false,
+        occurrenceEvidence: expect.objectContaining({
+          retryStatus: 503,
+          retryAfterMs: 5000,
+          retryUpstreamStatus: null,
+          retryUpstreamCode: "all_fallbacks_failed",
+          retryUpstreamType: "server_error",
+          retryOpenMs: expect.any(Number),
+        }),
         streamFailureEvidence: expect.objectContaining({
           retryOpenMs: expect.any(Number),
           retryRequestId: "retry-generation",

@@ -77,6 +77,29 @@ export function mediaResponseReceipt(
   };
 }
 
+export type MediaReferenceTiming = {
+  resolveMs?: number;
+  fetchMs?: number;
+  normalizeMs?: number;
+  validateMs?: number;
+};
+
+export async function timeMediaReference<T>(
+  timing: MediaReferenceTiming | undefined,
+  stage: keyof MediaReferenceTiming,
+  run: () => Promise<T>,
+): Promise<T> {
+  const startedAt = performance.now();
+  try {
+    return await run();
+  } finally {
+    if (timing) {
+      timing[stage] =
+        (timing[stage] ?? 0) + Math.round(performance.now() - startedAt);
+    }
+  }
+}
+
 export type MediaToolTiming =
   | {
       tool: "concat_video";
@@ -165,6 +188,7 @@ export type MediaToolTiming =
   | {
       tool: "generate_image";
       referenceMs: number;
+      referenceTiming?: MediaReferenceTiming;
       deliveryMs: number;
       downloadMs?: number;
       imageProcessingMs?: number;
@@ -174,6 +198,7 @@ export type MediaToolTiming =
   | {
       tool: "generate_video";
       referenceMs: number;
+      referenceTiming?: MediaReferenceTiming;
       deliveryMs: number;
       downloadMs?: number;
       storageMs?: number;

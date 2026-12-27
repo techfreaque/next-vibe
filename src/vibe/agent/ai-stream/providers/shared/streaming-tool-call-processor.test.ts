@@ -21,7 +21,11 @@ import { readRawStreamResponseId } from "../../repository/errors/cut-off-cost";
 import { createGabAI } from "../gab-ai";
 import { createUncensoredAI } from "../uncensored-ai";
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
-import { isProviderRequestFailureLogged } from "./provider-failure-receipt";
+import {
+  isProviderFailureLogged,
+  isProviderRequestFailureLogged,
+  takeStreamFailureReceipt,
+} from "./provider-failure-receipt";
 import {
   indexPromptTools,
   maskedMarkupShape,
@@ -878,6 +882,60 @@ describe("processStreamingResponseWithToolCalls", () => {
     }
     expect(cancel).toHaveBeenCalledTimes(1);
   });
+
+  it.each([true, false])(
+    "passes an app receipt for ID-less provider errors with emitted text=%s",
+    async (emittedText) => {
+    const error = mock(() => undefined);
+    const send = mock(async () =>
+      new Response(
+        (emittedText
+          ? 'data: {"choices":[{"index":0,"delta":{"content":"Partial"}}]}\n\n'
+          : "") +
+          'data: {"error":{"message":"Upstream failure","code":"stream_inactivity_timeout"}}\n\n',
+        { headers: { "content-type": "text/event-stream" } },
+      ),
+    );
+    const provider = createPromptEngineeredProvider(
+      { ...logger, error },
+      Object.assign(send, { preconnect: fetch.preconnect }),
+      {
+        label: "Venice.ai",
+        provider: "venice-ai",
+        apiKey: "fixture",
+        logTag: "fixture",
+        url: () => "https://provider.invalid/chat/completions",
+        waitForUsage: false,
+      },
+    );
+    const result = await provider.chat("fixture").doStream({
+      prompt: [{ role: "user", content: [{ type: "text", text: "Offline fixture" }] }],
+      includeRawChunks: true,
+    }).catch((failure: Error) => failure);
+    if (!emittedText) {
+      expect(result instanceof Error && isProviderFailureLogged(result)).toBe(true);
+      expect(error).toHaveBeenCalledTimes(1);
+      return;
+    }
+    expect(result instanceof Error).toBe(false);
+    if (result instanceof Error) {
+      return;
+    }
+    let receiptSeen = false;
+    let errorCorrelated = false;
+    for await (const part of result.stream) {
+      if (part.type === "raw" && takeStreamFailureReceipt(part.rawValue)) {
+        receiptSeen = true;
+        expect(readRawStreamResponseId(part)).toBeNull();
+        expect(takeStreamFailureReceipt(part.rawValue)).toBe(false);
+      } else if (part.type === "error") {
+        errorCorrelated = receiptSeen;
+      }
+    }
+    expect(errorCorrelated).toBe(true);
+    expect(error).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("reports Gab's terminal credit authorization refusal after partial output", async () => {
     const error = mock(() => undefined);

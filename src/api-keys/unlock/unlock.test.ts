@@ -22,6 +22,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { resolveTestAdminUser } from "next-vibe/tooling/testing/testing-suite/resolve-test-user";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
@@ -38,7 +39,7 @@ import {
   runWithCreditUsageChannel,
 } from "@/credits/usage-channel-context";
 import { MAIL_SINK_DIR } from "@/messenger/providers/email/mail-sink";
-import { paymentRefunds, paymentTransactions } from "@/payment/db";
+import { paymentRefunds, paymentTransactions, paymentWebhooks } from "@/payment/db";
 import {
   CheckoutMode,
   PaymentProvider,
@@ -69,6 +70,7 @@ import { resetRateLimit } from "../keys";
 import keyReviewEndpoints from "../review/definition";
 import { recordKeySpend } from "../spend";
 import appealEndpoints from "./appeal/definition";
+import { CARD_VERIFICATION_WAIT_DAYS } from "./card-verification-window";
 import { apiUnlockCodes, apiUnlockVerifications } from "./db";
 import unlockEndpoints from "./definition";
 import {
@@ -93,6 +95,7 @@ import {
 } from "./rules";
 import {
   apiUnlockConfig,
+  getApiUnlockDecision,
   getApiUnlockStatus,
   getLiveSelfieCode,
   issueSelfieCode,
@@ -796,6 +799,103 @@ describe("unlock chain on the real DB", () => {
     expect(list.success).toBe(true);
     if (list.success) {
       expect(list.data.apiUnlock.unlocked).toBe(false);
+    }
+  });
+
+  it.each([
+    { firstBankCheck: "FAIL", extended: true },
+    { firstBankCheck: "UNCHECKED", extended: false },
+  ])("holds the original API allowance only when both payments explicitly fail the bank checks ($firstBankCheck)", async ({ firstBankCheck, extended }) => {
+    const buyer = await createE2ECreditUser("api-unlock-card-address", 0);
+    const now = new Date();
+    const config = apiUnlockConfig();
+    const planAt = new Date(now.getTime() - (config.cardWaitDays + 5) * DAY);
+    const signupAt = new Date(planAt.getTime() - 3 * 60_000);
+    const receiptIds: string[] = [];
+    async function addReceipt(
+      at: Date,
+      kind: "subscription" | "credit_pack",
+      bankCheck: string,
+      threeDsVerified = false,
+    ): Promise<void> {
+      const paymentId = `pay_${globalThis.crypto.randomUUID()}`;
+      const receiptId = `whop_payment_${paymentId}`;
+      receiptIds.push(receiptId);
+      await db.insert(paymentTransactions).values({
+        userId: buyer.user.id,
+        provider: PaymentProvider.WHOP,
+        providerPaymentIntentId: paymentId,
+        status: kind === "credit_pack" ? PaymentStatus.PROCESSING : PaymentStatus.SUCCEEDED,
+        amount: kind === "credit_pack" ? "98.00" : "20.00",
+        currency: "EUR",
+        metadata: { type: kind },
+        createdAt: at,
+        updatedAt: at,
+      });
+      await db.insert(paymentWebhooks).values({
+        providerEventId: receiptId,
+        eventType: "checkout.session.completed",
+        createdAt: at,
+        data: JSON.stringify({
+          data: {
+            paid_at: at.toISOString(),
+            payment_method_type: "card",
+            three_ds_verified: threeDsVerified,
+            verification_checks: { address_line1: bankCheck, zip_code: bankCheck },
+          },
+        }),
+      });
+    }
+
+    try {
+      await db.update(users).set({ createdAt: signupAt }).where(eq(users.id, buyer.user.id));
+      await addReceipt(planAt, "subscription", firstBankCheck);
+      const { id, key } = await createKey(buyer.user);
+      await recordKeySpend(id, config.windowCredits, logger);
+      expect((await getApiUnlockDecision(buyer.user.id, false, now)).decision.unlocked).toBe(true);
+      await addReceipt(new Date(planAt.getTime() + 7 * DAY), "credit_pack", "FAIL");
+
+      const status = await getApiUnlockStatus(buyer.user, now);
+      const gated = await keyGate(key, buyer.user, { chargeable: true });
+      if (extended) {
+        const unlocksAt = new Date(planAt.getTime() + CARD_VERIFICATION_WAIT_DAYS * DAY);
+        expect(status).toMatchObject({
+          hold: ApiUnlockHold.CARD_VERIFICATION,
+          unlocksAt,
+          windowCreditLimit: config.windowCredits,
+          windowCreditsUsed: config.windowCredits,
+        });
+        expect(gated).toMatchObject({
+          ok: false,
+          error: {
+            status: 402,
+            code: "api_unlock_required",
+            message: expect.stringContaining("3D Secure"),
+          },
+        });
+        expect((await getApiUnlockStatus(buyer.user, unlocksAt)).unlocked).toBe(true);
+        await db.insert(apiUnlockVerifications).values({
+          userId: buyer.user.id,
+          status: ApiVerificationStatus.APPROVED,
+          decidedAt: now,
+        });
+        expect(await getApiUnlockStatus(buyer.user, now)).toMatchObject({
+          unlocked: true,
+          source: ApiUnlockSource.VERIFIED,
+        });
+        await db.delete(apiUnlockVerifications).where(eq(apiUnlockVerifications.userId, buyer.user.id));
+        await addReceipt(now, "credit_pack", "FAIL", true);
+        expect(await getApiUnlockStatus(buyer.user, now)).toMatchObject({
+          unlocked: true,
+          source: ApiUnlockSource.WAITING_PERIOD,
+        });
+      } else {
+        expect(status.unlocked).toBe(true);
+        expect(gated.ok).toBe(true);
+      }
+    } finally {
+      await db.delete(paymentWebhooks).where(inArray(paymentWebhooks.providerEventId, receiptIds));
+      await buyer.remove();
     }
   });
 

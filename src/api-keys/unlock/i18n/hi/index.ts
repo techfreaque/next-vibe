@@ -39,7 +39,8 @@ export const translations: typeof enTranslations = {
   },
   lockedOpsMail: {
     action: "क्या करें",
-    supportReview: "अगर उपयोगकर्ता सहायता टीम से संपर्क करे, तो भुगतान और API की शेष सीमा जाँचें।",
+    supportReview:
+      "अगर उपयोगकर्ता सहायता टीम से संपर्क करे, तो भुगतान और API की शेष सीमा जाँचें।",
     refundSubject: "राशि लौटाने या विवाद के बाद API अवरुद्ध",
     capSubject: "अवरुद्ध खाते ने API की सीमा पूरी कर ली",
     insufficientSubject: "API अनुरोध अवरुद्ध खाते की शेष सीमा से अधिक था",
@@ -82,6 +83,7 @@ export const translations: typeof enTranslations = {
       refundAppeal: "रिफ़ंड पर अपील",
     },
     unlockHold: {
+      cardVerification: "कार्ड से किए गए भुगतान की पुष्टि",
       paymentRisk: "कार्ड से भुगतान के बाद पहचान की पुष्टि ज़रूरी है",
       rejectedCheck: "ID जाँच नामंज़ूर",
       awaitingCardPayment: "रिफ़ंड के बाद: नए कार्ड पेमेंट का इंतज़ार",
@@ -159,6 +161,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       paymentRiskTitle: "API इस्तेमाल करने के लिए अपनी पहचान की पुष्टि करें",
+      cardVerificationError:
+        "आपका बैंक कार्ड से किए गए पहले दो भुगतानों के बिलिंग पते की पुष्टि नहीं कर सका। इस अनुरोध के लिए आपके बचे हुए {{remaining}} API क्रेडिट पर्याप्त नहीं हैं। यह सीमा {{date}} (UTC) को हट जाएगी। 3D Secure से पुष्टि किया गया कार्ड भुगतान या पहचान की मंज़ूर जाँच इसे पहले हटा सकती है। जानकारी के लिए {{url}} देखें।",
+      cardVerificationWhy:
+        "आपका बैंक कार्ड से किए गए पहले दो भुगतानों के बिलिंग पते की पुष्टि नहीं कर सका। API क्रेडिट की सीमा दिखाई गई तारीख तक लागू रहेगी। अगर बैंक 3D Secure से किसी कार्ड भुगतान की पुष्टि करता है या आपकी पहचान की जाँच मंज़ूर हो जाती है, तो यह सीमा पहले हट सकती है।",
       paymentRiskWhy:
         "पहचान की पुष्टि होने तक API केवल क्रिप्टो से खरीदे गए क्रेडिट इस्तेमाल कर सकता है। बाकी क्रेडिट चैट में इस्तेमाल किए जा सकते हैं।",
       paymentRiskError:

@@ -39,7 +39,8 @@ export const translations: typeof enTranslations = {
   },
   lockedOpsMail: {
     action: "Co zrobić",
-    supportReview: "Jeśli użytkownik skontaktuje się z pomocą, sprawdź płatność i limit API.",
+    supportReview:
+      "Jeśli użytkownik skontaktuje się z pomocą, sprawdź płatność i limit API.",
     refundSubject: "Dostęp do API zablokowany po zwrocie lub sporze",
     capSubject: "Zablokowane konto osiągnęło limit API",
     insufficientSubject:
@@ -84,6 +85,7 @@ export const translations: typeof enTranslations = {
       refundAppeal: "Odwołanie od zwrotu",
     },
     unlockHold: {
+      cardVerification: "Weryfikacja płatności kartą",
       paymentRisk: "Płatność kartą wymaga potwierdzenia tożsamości",
       rejectedCheck: "Weryfikacja odrzucona",
       awaitingCardPayment: "Po zwrocie: czeka na nową płatność kartą",
@@ -165,6 +167,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       paymentRiskTitle: "Potwierdź tożsamość, by korzystać z API",
+      cardVerificationError:
+        "Bank nie mógł potwierdzić adresu rozliczeniowego przy dwóch pierwszych płatnościach kartą. To żądanie przekracza pozostały limit API wynoszący {{remaining}} kredytów. Limit wygaśnie {{date}} (UTC). Płatność potwierdzona przez 3D Secure lub pozytywna weryfikacja tożsamości może go znieść wcześniej. Szczegóły są dostępne pod adresem {{url}}.",
+      cardVerificationWhy:
+        "Bank nie mógł potwierdzić adresu rozliczeniowego przy dwóch pierwszych płatnościach kartą. Limit środków na API obowiązuje do podanej daty. Może zniknąć wcześniej po płatności potwierdzonej przez bank za pomocą 3D Secure lub po pozytywnej weryfikacji tożsamości.",
       paymentRiskWhy:
         "Do czasu zatwierdzenia tożsamości API może korzystać wyłącznie z kredytów opłaconych kryptowalutą. Pozostałe kredyty możesz nadal wykorzystać na czacie.",
       paymentRiskError:

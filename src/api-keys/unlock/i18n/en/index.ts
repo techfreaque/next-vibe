@@ -38,7 +38,8 @@ export const translations = {
   },
   lockedOpsMail: {
     action: "What to do",
-    supportReview: "Review the payment and API allowance if the account contacts support.",
+    supportReview:
+      "Review the payment and API allowance if the account contacts support.",
     refundSubject: "API locked after a refund or dispute",
     capSubject: "API cap reached by a locked account",
     insufficientSubject:
@@ -83,6 +84,7 @@ export const translations = {
       refundAppeal: "Refund appeal",
     },
     unlockHold: {
+      cardVerification: "Card payment verification",
       paymentRisk: "ID check required for card payment",
       rejectedCheck: "ID check rejected",
       awaitingCardPayment: "Waiting for a new card payment after a refund",
@@ -161,6 +163,10 @@ export const translations = {
     },
     widget: {
       paymentRiskTitle: "Verify your identity to use the API",
+      cardVerificationError:
+        "Your bank could not confirm the billing address on your first two card payments. This request exceeds your remaining API allowance of {{remaining}} credits. The limit ends on {{date}} (UTC). A card payment verified through 3D Secure or an approved ID check can lift it sooner. See {{url}} for details.",
+      cardVerificationWhy:
+        "Your bank could not confirm the billing address on your first two card payments. Your API credit limit stays in place until the date shown. It can end sooner after a card payment verified by your bank through 3D Secure or an approved ID check.",
       paymentRiskWhy:
         "While your ID check is outstanding, the API can spend only credits paid for with crypto. You can still use your other credits in chat.",
       paymentRiskError:

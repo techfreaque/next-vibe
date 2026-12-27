@@ -71,9 +71,9 @@ export const ApiVerificationKindDB = [
 ] as const;
 
 /**
- * Why a locked account does not unlock on its own (no waiting period runs):
+ * Why a locked account has more than the standard waiting period:
  * elevated payment risk, a rejected ID check, or a refund or dispute with
- * no card payment since.
+ * no card payment since, or a longer card verification window.
  */
 export const {
   enum: ApiUnlockHold,
@@ -81,12 +81,14 @@ export const {
   Value: ApiUnlockHoldValue,
 } = createEnumOptions(scopedTranslation, {
   PAYMENT_RISK: "enums.unlockHold.paymentRisk",
+  CARD_VERIFICATION: "enums.unlockHold.cardVerification",
   REJECTED_CHECK: "enums.unlockHold.rejectedCheck",
   AWAITING_CARD_PAYMENT: "enums.unlockHold.awaitingCardPayment",
 });
 
 export const ApiUnlockHoldDB = [
   ApiUnlockHold.PAYMENT_RISK,
+  ApiUnlockHold.CARD_VERIFICATION,
   ApiUnlockHold.REJECTED_CHECK,
   ApiUnlockHold.AWAITING_CARD_PAYMENT,
 ] as const;

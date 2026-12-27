@@ -101,6 +101,7 @@ import { readThoughtSignature } from "../../providers/shared/gemini-thought-sign
 import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
+  takeStreamFailureReceipt,
 } from "../../providers/shared/provider-failure-receipt";
 import { withSdkImageFileParts } from "../../providers/shared/sdk-image-parts";
 import {
@@ -642,6 +643,7 @@ export class StreamLoop implements StreamLoopState {
   private lastPromptStep = 0;
   private lastPromptSystem = "";
   private lastProviderHttpError: APICallError | RetryError | null = null;
+  private receivedStreamFailureReceipt = false;
 
   /** Credits left for the next step: turn-start balance minus what this turn
    *  already spent (tools + compacting are deducted as they run; model steps
@@ -2686,6 +2688,9 @@ export class StreamLoop implements StreamLoopState {
     // Raw chunks carry retry markers and the active provider receipt id.
     // They must not reach the inline-think flush below.
     if (part.type === "raw") {
+      if (takeStreamFailureReceipt(part.rawValue)) {
+        this.receivedStreamFailureReceipt = true;
+      }
       const preview = toolInputPreviewSchema.safeParse(part.rawValue);
       if (preview.success) {
         if (preview.data) {
@@ -2732,6 +2737,7 @@ export class StreamLoop implements StreamLoopState {
       return { shouldAbort: false };
     }
     if (part.type === "start-step") {
+      this.receivedStreamFailureReceipt = false;
       this.stepStart = {
         content: ctx.currentAssistantContent,
         messageId: ctx.currentAssistantMessageId,
@@ -3326,7 +3332,10 @@ export class StreamLoop implements StreamLoopState {
             this.p.modelConfig.providerModel,
           )
         : null;
+      const streamFailureRecorded = this.receivedStreamFailureReceipt;
+      this.receivedStreamFailureReceipt = false;
       if (
+        streamFailureRecorded ||
         isProviderFailureLogged(upstreamError) ||
         (!upstreamError &&
           isProviderRequestFailureLogged(errorMeta.providerRequestId)) ||

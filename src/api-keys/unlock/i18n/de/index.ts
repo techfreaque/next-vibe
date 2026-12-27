@@ -40,7 +40,8 @@ export const translations: typeof enTranslations = {
   },
   lockedOpsMail: {
     action: "Was zu tun ist",
-    supportReview: "Prüfe die Zahlung und das API-Guthaben, wenn sich die Person beim Support meldet.",
+    supportReview:
+      "Prüfe die Zahlung und das API-Guthaben, wenn sich die Person beim Support meldet.",
     refundSubject: "API nach Erstattung oder Zahlungsanfechtung gesperrt",
     capSubject: "Gesperrtes Konto hat das API-Limit erreicht",
     insufficientSubject:
@@ -86,6 +87,7 @@ export const translations: typeof enTranslations = {
       refundAppeal: "Einspruch gegen Erstattung",
     },
     unlockHold: {
+      cardVerification: "Prüfung der Kartenzahlungen",
       paymentRisk: "Identitätsprüfung nach Kartenzahlung erforderlich",
       rejectedCheck: "Ausweisprüfung abgelehnt",
       awaitingCardPayment:
@@ -170,6 +172,10 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       paymentRiskTitle: "API-Zugang per Ausweis freischalten",
+      cardVerificationError:
+        "Deine Bank konnte die Rechnungsadresse bei deinen ersten beiden Kartenzahlungen nicht bestätigen. Diese Anfrage überschreitet dein verbleibendes API-Guthaben von {{remaining}} Credits. Das Limit endet am {{date}} (UTC). Eine Kartenzahlung mit 3D Secure oder eine erfolgreiche Identitätsprüfung kann es früher aufheben. Details findest du unter {{url}}.",
+      cardVerificationWhy:
+        "Deine Bank konnte die Rechnungsadresse bei deinen ersten beiden Kartenzahlungen nicht bestätigen. Dein API-Guthabenlimit gilt bis zum angezeigten Datum. Es kann früher entfallen, wenn deine Bank eine Kartenzahlung mit 3D Secure bestätigt oder deine Identitätsprüfung erfolgreich ist.",
       paymentRiskWhy:
         "Bis zur Bestätigung deiner Identität kann die API nur mit Krypto bezahlte Credits verwenden. Deine übrigen Credits kannst du im Chat nutzen.",
       paymentRiskError:

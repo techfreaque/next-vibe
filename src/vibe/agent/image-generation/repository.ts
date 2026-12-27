@@ -63,7 +63,6 @@ import {
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
-import { retiredModelMessage } from "../models/retired-model-message";
 import {
   ApiProvider,
   isModelOptionImageBased,
@@ -73,6 +72,7 @@ import {
   servableModelNames,
 } from "../models/models";
 import { formatPromptChars } from "../models/prompt-limits";
+import { retiredModelMessage } from "../models/retired-model-message";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import { aimlapiSafetyIdentifier } from "../shared/aimlapi-safety-identifier";
 import {
@@ -100,7 +100,9 @@ import {
 import {
   isMediaFailureLogged,
   type MediaProviderAttempt,
+  type MediaReferenceTiming,
   recordMediaToolTiming,
+  timeMediaReference,
 } from "../shared/media-tool-timing";
 import { normalizeProviderJobId } from "../shared/provider-job-id";
 import { NO_SKILL_ID } from "../skills/constants";
@@ -132,8 +134,8 @@ import { type ImageDimensions, readImageDimensions } from "./image-dimensions";
 import {
   filterImageGenModels,
   getImageGenModelById,
-  getImageModelRetirement,
   getImageGenRoutes,
+  getImageModelRetirement,
   type ImageGenModelId,
   type ImageGenModelOption,
   imageGenModelsAcceptingReference,
@@ -737,6 +739,7 @@ export class ImageGenerationRepository {
       balanceCheck.data;
     let holdSettled = false;
     let referenceMs = 0;
+    const referenceTiming: MediaReferenceTiming = {};
     let deliveryMs = 0;
     let downloadMs: number | undefined;
     let imageProcessingMs: number | undefined;
@@ -763,6 +766,7 @@ export class ImageGenerationRepository {
           t,
           fetchImpl,
           imageModel,
+          referenceTiming,
         );
         referenceMs = Math.round(performance.now() - referenceStartedAt);
         if (!reference.success) {
@@ -1060,6 +1064,7 @@ export class ImageGenerationRepository {
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, () => ({
           tool: "generate_image",
           referenceMs,
+          referenceTiming,
           deliveryMs,
           attempts: [
             ...providerAttempts,
@@ -1699,6 +1704,7 @@ export class ImageGenerationRepository {
         recordMediaToolTiming(toolExecutionContext.callerToolCallId, {
           tool: "generate_image",
           referenceMs,
+          referenceTiming,
           deliveryMs,
           downloadMs,
           imageProcessingMs,
@@ -1718,6 +1724,7 @@ export class ImageGenerationRepository {
     t: ImageGenerationT,
     fetchImpl: typeof globalThis.fetch,
     model: ImageGenModelOption,
+    timing?: MediaReferenceTiming,
   ): Promise<
     ResponseType<{
       source: ResolvedMediaSource;
@@ -1727,18 +1734,14 @@ export class ImageGenerationRepository {
   > {
     let referenceFailure = "unclassified";
     let ownFilePaths: readonly string[] = [];
-    const resolved = await resolveMediaSource(
-      data.inputMediaUrl ?? "",
-      user,
-      logger,
-      locale,
-      {
+    const resolved = await timeMediaReference(timing, "resolveMs", () =>
+      resolveMediaSource(data.inputMediaUrl ?? "", user, logger, locale, {
         caller: IMAGE_GEN_ALIAS,
         onFailure: (reason, storedPaths) => {
           referenceFailure = reason;
           ownFilePaths = storedPaths ?? [];
         },
-      },
+      }),
     );
     if (resolved) {
       // Own files are bytes already; a third-party link becomes bytes here
@@ -1746,20 +1749,21 @@ export class ImageGenerationRepository {
       // refused before dispatch when it holds no image.
       const prepared: Awaited<ReturnType<typeof prepareExternalReference>> =
         resolved.kind === "remote"
-          ? await prepareExternalReference({
-              url: resolved.url,
-              expected: "image",
-              fetchImpl,
-              logger,
-              logTag: "ImageGen",
-              model: model.id,
-              provider: model.apiProvider,
-            })
+          ? await timeMediaReference(timing, "fetchMs", () =>
+              prepareExternalReference({
+                url: resolved.url,
+                expected: "image",
+                fetchImpl,
+                logger,
+                logTag: "ImageGen",
+                model: model.id,
+                provider: model.apiProvider,
+              }),
+            )
           : { usable: true, source: resolved };
       if (prepared.usable) {
-        const normalized = await normalizeReferenceImageSource(
-          prepared.source,
-          logger,
+        const normalized = await timeMediaReference(timing, "normalizeMs", () =>
+          normalizeReferenceImageSource(prepared.source, logger),
         );
         const { source } = normalized;
         const bytes =
@@ -1780,7 +1784,9 @@ export class ImageGenerationRepository {
             // Leave oversized files to the route's existing size checks.
             (!dimensions ||
               dimensions.width * dimensions.height <= IMAGE_TOOL_MAX_PIXELS) &&
-            !(await canDecodeImage(bytes))
+            !(await timeMediaReference(timing, "validateMs", () =>
+              canDecodeImage(bytes),
+            ))
           ) {
             return fail({
               message: t("post.errors.referenceUnreadable", {

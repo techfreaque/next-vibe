@@ -54,6 +54,7 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { readProviderResponseDate } from "../../../shared/provider-job-id";
+import { parseRetryAfterMs } from "../../../shared/retry-after";
 import { AbortReason, isStreamAbort } from "../../repository/core/constants";
 import {
   explicitUpstreamHttpStatus,
@@ -72,6 +73,7 @@ import {
 } from "../openrouter/replacement-attempts";
 import type { RouteStallEvidence } from "../route-stall-breaker";
 import { openCancellableStreamReader } from "./cancellable-reader";
+import { readProviderFailureDetail } from "./provider-failure-detail";
 import {
   markProviderFailureLogged,
   markProviderRequestFailureLogged,
@@ -1328,6 +1330,19 @@ async function* transformEvents(
     const retryRequestId = httpResponse
       ? (readResponseRequestId(httpResponse) ?? null)
       : null;
+    const refusal = httpResponse
+      ? readProviderFailureDetail(httpResponse.headers)
+      : undefined;
+    const retryEvidence = {
+      retryStatus: httpResponse?.status ?? null,
+      retryAfterMs: httpResponse
+        ? parseRetryAfterMs(httpResponse.headers)
+        : null,
+      retryUpstreamStatus: refusal?.upstreamStatus ?? null,
+      retryUpstreamCode: refusal?.code ?? null,
+      retryUpstreamType: refusal?.type ?? null,
+      retryOpenMs: Math.round(performance.now() - startedAt),
+    };
     opts.logger.error(`[${opts.provider}] Mid-stream retry could not start`, {
       model,
       status: httpResponse?.status ?? null,
@@ -1342,9 +1357,10 @@ async function* transformEvents(
           )?.[0] ?? null,
         retryRequestId:
           retryRequestId?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0] ?? null,
+        ...retryEvidence,
       },
       streamFailureEvidence: {
-        retryOpenMs: Math.round(performance.now() - startedAt),
+        ...retryEvidence,
         retryRequestId,
         retryEdgeId: httpResponse ? readResponseEdgeId(httpResponse) : null,
         retryResponseHasBody: Boolean(httpResponse?.body),

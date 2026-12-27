@@ -795,15 +795,15 @@ export class TurnTiming {
     number,
     readonly MediaProviderAttempt[]
   >();
-  private initialCompactionProvider?: CompactionProviderTiming;
+  private readonly initialCompactionProviders: CompactionProviderTiming[] = [];
   private historyPreparation?: HistoryPreparationTiming;
   private threadPreparation?: ThreadPreparationTiming;
   /** Longest time per stage inside the turn's system prompt build. */
   private readonly systemPromptStages = new Map<string, number>();
   private readonly attachmentBridgeCalls: AttachmentBridgeCall[] = [];
-  private readonly stepCompactionProvider = new Map<
+  private readonly stepCompactionProviders = new Map<
     number,
-    CompactionProviderTiming
+    CompactionProviderTiming[]
   >();
   private producerStep: Step | undefined;
   private consumerStep = 0;
@@ -1587,9 +1587,12 @@ export class TurnTiming {
 
   recordCompactionProvider(sample: CompactionProviderTiming): void {
     if (this.activePhases.has("compaction")) {
-      this.initialCompactionProvider = sample;
+      this.initialCompactionProviders.push(sample);
     } else if (this.nextStepPreparation) {
-      this.stepCompactionProvider.set(this.nextStepPreparation.index, sample);
+      const index = this.nextStepPreparation.index;
+      const samples = this.stepCompactionProviders.get(index) ?? [];
+      samples.push(sample);
+      this.stepCompactionProviders.set(index, samples);
     }
   }
 
@@ -1922,13 +1925,65 @@ export class TurnTiming {
     );
     const steadyGenerations: Array<SteadyGeneration | SteadyBridgeGeneration> =
       [];
-    for (const [phase, ms] of Object.entries(timing.phases)) {
-      const steady =
-        phase === "compaction" && ms !== undefined && ms >= SLOW_PHASE_MS
-          ? steadyCompaction(this.initialCompactionProvider, ms)
+    const considerCompaction = (
+      phase: "compaction" | "step-compaction",
+      elapsed: number | undefined,
+      requests: readonly CompactionProviderTiming[],
+      stepIndex?: number,
+      allowSteady = true,
+    ): void => {
+      if (elapsed === undefined || elapsed < SLOW_PHASE_MS) {
+        return;
+      }
+      if (requests.length <= 1) {
+        const sample = requests[0];
+        const steady = allowSteady
+          ? steadyCompaction(sample, elapsed)
           : undefined;
-      if (steady) {
-        steadyGenerations.push({ phase: "compaction", ...steady });
+        if (steady) {
+          steadyGenerations.push({ phase, stepIndex, ...steady });
+        } else {
+          consider(
+            phase,
+            elapsed,
+            stepIndex,
+            undefined,
+            SLOW_PHASE_MS,
+            sample?.sdkProviderMs,
+            sample?.apiProvider,
+          );
+        }
+        return;
+      }
+      // A staged summary makes sequential requests. Their combined wait
+      // belongs to the provider, even if the last stage itself was fast.
+      const waits = new Map<string, number>();
+      let providerMs = 0;
+      for (const request of requests) {
+        const wait = request.sdkProviderMs ?? 0;
+        providerMs += wait;
+        waits.set(
+          request.apiProvider,
+          (waits.get(request.apiProvider) ?? 0) + wait,
+        );
+      }
+      consider(phase, elapsed - providerMs, stepIndex);
+      for (const [vendor, wait] of waits) {
+        consider(
+          phase,
+          elapsed,
+          stepIndex,
+          undefined,
+          SLOW_PHASE_MS,
+          wait,
+          vendor,
+          false,
+        );
+      }
+    };
+    for (const [phase, ms] of Object.entries(timing.phases)) {
+      if (phase === "compaction") {
+        considerCompaction(phase, ms, this.initialCompactionProviders);
         continue;
       }
       if (phase === "attachmentBridge") {
@@ -1981,37 +2036,28 @@ export class TurnTiming {
         }
         continue;
       }
-      const compaction = this.initialCompactionProvider;
       consider(
         phase,
         ms,
         undefined,
         undefined,
         SLOW_PHASE_MS,
-        phase === "compaction"
-          ? compaction?.sdkProviderMs
-          : phase === "systemPrompt"
-            ? this.systemPromptStages.get(MESSAGE_EMBED_WAIT_STAGE)
-            : undefined,
-        phase === "compaction"
-          ? compaction?.apiProvider
-          : phase === "systemPrompt"
-            ? ApiProvider.OPENROUTER
-            : undefined,
+        phase === "systemPrompt"
+          ? this.systemPromptStages.get(MESSAGE_EMBED_WAIT_STAGE)
+          : undefined,
+        phase === "systemPrompt" ? ApiProvider.OPENROUTER : undefined,
       );
     }
     consider("ws-publish", timing.firstDeltaPublishQueueMs);
     const unsent = timing.unsentStepPreparation;
     if (unsent) {
       const compactionMs = unsent.preparationBreakdown?.compaction ?? 0;
-      consider(
+      considerCompaction(
         "step-compaction",
         compactionMs,
+        this.stepCompactionProviders.get(unsent.index) ?? [],
         unsent.index,
-        undefined,
-        SLOW_PHASE_MS,
-        this.stepCompactionProvider.get(unsent.index)?.sdkProviderMs,
-        this.stepCompactionProvider.get(unsent.index)?.apiProvider,
+        false,
       );
       consider(
         "step-preparation",
@@ -2154,30 +2200,12 @@ export class TurnTiming {
         );
       }
       const compactionMs = step.preparationBreakdown?.compaction ?? 0;
-      const steadyStepCompaction =
-        compactionMs >= SLOW_PHASE_MS
-          ? steadyCompaction(
-              this.stepCompactionProvider.get(step.index),
-              compactionMs,
-            )
-          : undefined;
-      if (steadyStepCompaction) {
-        steadyGenerations.push({
-          phase: "step-compaction",
-          stepIndex: step.index,
-          ...steadyStepCompaction,
-        });
-      } else {
-        consider(
-          "step-compaction",
-          compactionMs,
-          step.index,
-          undefined,
-          SLOW_PHASE_MS,
-          this.stepCompactionProvider.get(step.index)?.sdkProviderMs,
-          this.stepCompactionProvider.get(step.index)?.apiProvider,
-        );
-      }
+      considerCompaction(
+        "step-compaction",
+        compactionMs,
+        this.stepCompactionProviders.get(step.index) ?? [],
+        step.index,
+      );
       consider(
         "step-preparation",
         (step.prepareMs ?? 0) - compactionMs,
@@ -2772,12 +2800,25 @@ export class TurnTiming {
       });
       const isCompaction =
         slowPhase === "compaction" || slowPhase === "step-compaction";
-      const compactionProvider =
+      const compactionRequests =
         slowPhase === "compaction"
-          ? this.initialCompactionProvider
+          ? this.initialCompactionProviders
           : slowPhase === "step-compaction" && slowStepIndex !== undefined
-            ? this.stepCompactionProvider.get(slowStepIndex)
+            ? this.stepCompactionProviders.get(slowStepIndex)
             : undefined;
+      const relevantCompactionRequests = compactionRequests?.filter(
+        (sample) => vendor === undefined || vendor === sample.apiProvider,
+      );
+      const compactionProvider = relevantCompactionRequests?.reduce<
+        CompactionProviderTiming | undefined
+      >(
+        (longest, sample) =>
+          !longest ||
+          (sample.sdkProviderMs ?? 0) >= (longest.sdkProviderMs ?? 0)
+            ? sample
+            : longest,
+        undefined,
+      );
       const slowTurnTiming = {
         runId,
         slowPhaseMs,
@@ -2823,12 +2864,30 @@ export class TurnTiming {
                 .slice(0, 32)
             : undefined,
         compactionProvider,
+        compactionRequests:
+          compactionRequests && compactionRequests.length > 1
+            ? {
+                total: compactionRequests.length,
+                samples: compactionRequests
+                  .toSorted((a, b) => b.elapsedMs - a.elapsedMs)
+                  .slice(0, 5),
+              }
+            : undefined,
         stepCompactions:
           slowPhase === "step-compaction" &&
-          this.stepCompactionProvider.size > 1
+          this.stepCompactionProviders.size > 1
             ? {
-                total: this.stepCompactionProvider.size,
-                samples: [...this.stepCompactionProvider.entries()]
+                total: this.stepCompactionProviders.size,
+                samples: [...this.stepCompactionProviders.entries()]
+                  .flatMap(([stepIndex, requests]) =>
+                    requests.map(
+                      (sample) =>
+                        [stepIndex, sample] satisfies [
+                          number,
+                          CompactionProviderTiming,
+                        ],
+                    ),
+                  )
                   .toSorted(([, a], [, b]) => b.elapsedMs - a.elapsedMs)
                   .slice(0, 5)
                   .map(([stepIndex, sample]) => ({
@@ -2922,6 +2981,18 @@ export class TurnTiming {
           providerBodyWaitMs: waitedAttempt.bodyReadWaitMs,
           providerLongestReadMs: waitedAttempt.longestBodyReadWaitMs,
         }),
+        ...(slowTurnTiming.compactionRequests && {
+          compactionRequestCount: slowTurnTiming.compactionRequests.total,
+          ...Object.fromEntries(
+            slowTurnTiming.compactionRequests.samples.map<
+              [string, string | null]
+            >((sample, index) => [
+              `compactionRequest${index + 1}`,
+              sample.providerRequestId?.match(/^[a-z0-9._:-]{1,120}$/i)?.[0] ??
+                null,
+            ]),
+          ),
+        }),
         ...(mediaAttempts && {
           mediaAttemptCount: vendorAttempts?.length,
           longestMediaAttemptMs: longestMediaAttempt?.elapsedMs,
@@ -2931,6 +3002,14 @@ export class TurnTiming {
           bridgeModality: bridge.modality,
           bridgeOutcome: bridge.outcome,
           bridgeOwnMs: bridge.elapsedMs - (bridge.providerMs ?? 0),
+        }),
+        ...((media?.tool === "generate_image" ||
+          media?.tool === "generate_video") && {
+          mediaReferenceMs: media.referenceMs,
+          referenceResolveMs: media.referenceTiming?.resolveMs,
+          referenceFetchMs: media.referenceTiming?.fetchMs,
+          referenceNormalizeMs: media.referenceTiming?.normalizeMs,
+          referenceValidateMs: media.referenceTiming?.validateMs,
         }),
         ...(media?.tool === "describe_video" && {
           videoTranscodeMs: media.transcodeMs,

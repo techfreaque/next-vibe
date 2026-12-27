@@ -275,7 +275,12 @@ function waitMs(
 interface ConcurrencyRetryState {
   attempt: number;
   waitedMs: number;
-  retryAfterMs: (number | null)[];
+  refusals: Array<{
+    proxyStatus: number;
+    requestId: string | null;
+    edgeId: string | null;
+    retryAfterMs: number | null;
+  }>;
 }
 
 /**
@@ -294,7 +299,7 @@ async function retryConcurrencyRefusals<T>(
     stream: boolean;
     abortSignal: AbortSignal | undefined;
   },
-  state: ConcurrencyRetryState = { attempt: 1, waitedMs: 0, retryAfterMs: [] },
+  state: ConcurrencyRetryState = { attempt: 1, waitedMs: 0, refusals: [] },
 ): Promise<T> {
   let outcome:
     | { kind: "value"; value: T }
@@ -322,13 +327,13 @@ async function retryConcurrencyRefusals<T>(
     upstreamStatus: 429,
     attempts: state.attempt,
     waitedMs: state.waitedMs,
-    retryAfterMs: state.retryAfterMs,
+    retryAfterMs: state.refusals.map((refusal) => refusal.retryAfterMs),
   };
   if (outcome.kind === "value") {
     if (state.attempt > 1) {
       context.logger.info(
         "[UncensoredAI] Upstream concurrency limit cleared after retry",
-        { ...evidence, outcome: "recovered" },
+        { ...evidence, outcome: "recovered", refusals: state.refusals },
       );
     }
     return outcome.value;
@@ -338,18 +343,40 @@ async function retryConcurrencyRefusals<T>(
   const delay = context.abortSignal?.aborted
     ? null
     : nextConcurrencyRetryDelayMs(state.attempt, retryAfterMs, state.waitedMs);
-  const retryAfterHistory = [...state.retryAfterMs, retryAfterMs];
+  const headers = refusal.responseHeaders;
+  const proxyStatus = Number(headers?.[CONCURRENCY_REFUSAL_HEADER] ?? 0);
+  const refusals = [
+    ...state.refusals,
+    {
+      proxyStatus,
+      retryAfterMs,
+      requestId: readUncensoredTraceHeader(
+        headers?.["sb-request-id"] ?? headers?.["x-request-id"] ?? null,
+      ),
+      edgeId: readUncensoredTraceHeader(headers?.["cf-ray"] ?? null),
+    },
+  ];
   if (delay === null) {
     context.logger.error(
       "[UncensoredAI] Upstream concurrency limit persisted after retries",
       {
         ...evidence,
-        retryAfterMs: retryAfterHistory,
+        retryAfterMs: refusals.map((attempt) => attempt.retryAfterMs),
         outcome: context.abortSignal?.aborted ? "aborted" : "exhausted",
-        proxyStatus: Number(
-          refusal.responseHeaders?.[CONCURRENCY_REFUSAL_HEADER] ?? 0,
+        proxyStatus,
+        hasRetryAfter: refusals.some(
+          (attempt) => attempt.retryAfterMs !== null,
         ),
-        hasRetryAfter: retryAfterHistory.some((ms) => ms !== null),
+        refusals,
+        occurrenceEvidence: {
+          waitedMs: state.waitedMs,
+          attempts: refusals.length,
+          firstRefusalRequestId: refusals[0]?.requestId ?? null,
+          secondRefusalRequestId: refusals[1]?.requestId ?? null,
+          finalRefusalRequestId: refusals.at(-1)?.requestId ?? null,
+          proxyStatus,
+          retryAfterMs,
+        },
         nextRetryAfterMs: retryAfterMs,
         budgetMs: CONCURRENCY_RETRY.maxTotalWaitMs,
       },
@@ -382,7 +409,7 @@ async function retryConcurrencyRefusals<T>(
   return retryConcurrencyRefusals(call, context, {
     attempt: state.attempt + 1,
     waitedMs: state.waitedMs + delay,
-    retryAfterMs: retryAfterHistory,
+    refusals,
   });
 }
 

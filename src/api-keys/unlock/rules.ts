@@ -24,6 +24,7 @@
  * Pure: no DB, no clock. ./status.ts gathers the facts.
  */
 
+import { CARD_VERIFICATION_WAIT_DAYS } from "./card-verification-window";
 import {
   ApiUnlockHold,
   type ApiUnlockHoldValue,
@@ -40,6 +41,7 @@ export interface ApiUnlockFacts {
   isAdmin: boolean;
   hasElevatedPaymentRisk: boolean;
   hasPendingIdCheck?: boolean;
+  cardVerificationUntil?: Date | null;
   spendableCryptoCredits?: number;
   /** Earliest succeeded (or later refunded) card payment; null = none. */
   firstCardPaymentAt: Date | null;
@@ -97,7 +99,7 @@ export type ApiUnlockDecision =
       unlocksAt: Date | null;
       /** The account's waiting period in days (its override, else global). */
       cardWaitDays: number;
-      /** Why no waiting period runs; null = it runs (unlocksAt is set). */
+      /** Why the account is limited, when more than the standard wait applies. */
       hold: typeof ApiUnlockHoldValue | null;
       /**
        * When the hold began: the refund or dispute behind
@@ -158,10 +160,15 @@ export function decideApiUnlock(
     : start === null
       ? ApiUnlockHold.AWAITING_CARD_PAYMENT
       : null;
-  const endsAt =
+  const regularEnd =
     hold === null && start !== null
       ? waitingPeriodEndsAt(start, effectiveCardWaitDays(facts, config))
       : null;
+  const extendedEnd = facts.cardVerificationUntil;
+  const extended = Boolean(
+    regularEnd && extendedEnd && extendedEnd > regularEnd,
+  );
+  const endsAt = extended ? (extendedEnd ?? regularEnd) : regularEnd;
   if (endsAt !== null && endsAt.getTime() <= now.getTime()) {
     return { unlocked: true, source: ApiUnlockSource.WAITING_PERIOD };
   }
@@ -179,8 +186,10 @@ export function decideApiUnlock(
     unlocked: false,
     source: ApiUnlockSource.LOCKED,
     unlocksAt: endsAt,
-    cardWaitDays: effectiveCardWaitDays(facts, config),
-    hold,
+    cardWaitDays: extended
+      ? CARD_VERIFICATION_WAIT_DAYS
+      : effectiveCardWaitDays(facts, config),
+    hold: extended ? ApiUnlockHold.CARD_VERIFICATION : hold,
     holdSince:
       hold === ApiUnlockHold.AWAITING_CARD_PAYMENT
         ? facts.lastRefundOrDisputeAt
