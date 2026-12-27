@@ -358,7 +358,10 @@ export class VoicesRepository {
 
     if (measuredSeconds < VOICE_SAMPLE_MIN_SECONDS) {
       return fail({
-        message: t("errors.tooShort", { seconds: VOICE_SAMPLE_MIN_SECONDS }),
+        message: t("errors.clipTooShort", {
+          length: measuredSeconds,
+          seconds: VOICE_SAMPLE_MIN_SECONDS,
+        }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }

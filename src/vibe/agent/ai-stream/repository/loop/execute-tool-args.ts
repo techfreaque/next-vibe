@@ -103,7 +103,10 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { z } from "zod";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
-import { SUPPORT_TICKET_ALIAS } from "@/contact/tickets/constants";
+import {
+  SUPPORT_TICKET_ALIAS,
+  SUPPORT_TICKETS_ALIAS,
+} from "@/contact/tickets/constants";
 import { CREDITS_HISTORY_ALIAS } from "@/credits/history/constants";
 
 import type { ToolCall } from "../../../chat/db";
@@ -1500,6 +1503,14 @@ const ASPECT_RATIO_ALIASES: Readonly<Record<string, string>> = {
   aspect_ratio: "aspectRatio",
 };
 
+/** Other names for the one file a tool takes (describe_image { media_url },
+ * prod 2026-12-27 T_Yvv43h). */
+const FILE_URL_ALIASES: Readonly<Record<string, string>> = {
+  file_url: "fileUrl",
+  mediaUrl: "fileUrl",
+  media_url: "fileUrl",
+};
+
 const TOOL_FIELD_ALIASES: Readonly<
   Record<string, Readonly<Record<string, string>>>
 > = {
@@ -1527,23 +1538,40 @@ const TOOL_FIELD_ALIASES: Readonly<
   [IMAGE_CROP_ALIAS]: { ...ASPECT_RATIO_ALIASES, cropX: "x", cropY: "y" },
   // deepseek-1214 named the message text body (prod 2026-12-25 SY025u0C).
   [CONTACT_FORM_ALIAS]: { body: "message" },
+  // The tool has one short and one longer text (prod 2026-12-27 zijjnLxH:
+  // rename-thread { detail } from deepseek-1214 and glm-5.4).
+  [THREAD_RENAME_ALIAS]: {
+    detail: "description",
+    details: "description",
+    summary: "description",
+    preview: "description",
+    name: "title",
+    newTitle: "title",
+    threadTitle: "title",
+  },
   // The ticket's only id (prod 2026-12-23 OFQ55a32).
   [SUPPORT_TICKET_ALIAS]: { id: "ticketId" },
   // The describe tools take one file, as fileUrl: venice-uncensored sent
   // describe_video { videoUrl } (prod 2026-12-19 C9zUL1si). The media-typed
   // name and a bare url can only mean that one field.
   [DESCRIBE_IMAGE_ALIAS]: {
+    ...FILE_URL_ALIASES,
     imageUrl: "fileUrl",
+    image_url: "fileUrl",
     inputMediaUrl: "fileUrl",
     url: "fileUrl",
   },
   [DESCRIBE_VIDEO_ALIAS]: {
+    ...FILE_URL_ALIASES,
     videoUrl: "fileUrl",
+    video_url: "fileUrl",
     inputVideoUrl: "fileUrl",
     url: "fileUrl",
   },
   [DESCRIBE_AUDIO_ALIAS]: {
+    ...FILE_URL_ALIASES,
     audioUrl: "fileUrl",
+    audio_url: "fileUrl",
     inputAudioUrl: "fileUrl",
     url: "fileUrl",
   },
@@ -1611,6 +1639,10 @@ function isFetchUrlTool(toolName: string): boolean {
     toolName.endsWith("__fetch")
   );
 }
+
+/** A domain name with a letters-only ending, then nothing, a path or a query. */
+const HOST_WITHOUT_SCHEME =
+  /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}(?:[/?#]\S*)?$/i;
 
 const VIDEO_FRAME_ROLE_ALIASES: Readonly<
   Record<string, "first" | "last" | "reference">
@@ -1846,11 +1878,15 @@ export function renameToolFieldAliases(
   if (toolName === MODEL_LIST_ALIAS) {
     // The list is always complete, so a count or an order asks for nothing it
     // leaves out (deepseek-1214, prod 2026-12-25 93s-qzbQ).
-    for (const field of ["limit", "sort", "sortBy"]) {
+    // A later page stays and is refused: the answer has no second one.
+    for (const field of ["limit", "pageSize", "page_size", "sort", "sortBy"]) {
       const value = result[field];
       if (typeof value === "number" || typeof value === "string") {
         result = without(result, field);
       }
+    }
+    if (result["page"] === 1 || result["page"] === "1") {
+      result = without(result, "page");
     }
   }
   if (toolName === CREDITS_HISTORY_ALIAS) {
@@ -2024,6 +2060,24 @@ export function renameToolFieldAliases(
     // (prod 2026-12-22 LMnxsNR_uNfRB3F-). fetch-url only performs GET, so
     // drop redundant GET while preserving non-GET methods for validation.
     result = without(result, "method");
+  }
+  if (
+    toolName === SUPPORT_TICKETS_ALIAS &&
+    !schemaFields?.includes("threadId") &&
+    Object.hasOwn(result, "threadId")
+  ) {
+    // The tool lists the caller's own tickets whatever chat asks: the id of
+    // this chat narrows nothing (prod 2026-12-27 Rgfeami0).
+    result = without(result, "threadId");
+  }
+  const pageUrl = result["url"];
+  if (
+    isFetchUrlTool(toolName) &&
+    typeof pageUrl === "string" &&
+    HOST_WITHOUT_SCHEME.test(pageUrl.trim())
+  ) {
+    // "example.com/page" as every address bar reads it.
+    result = { ...result, url: `https://${pageUrl.trim()}` };
   }
   if (
     (toolName === SKILL_CREATE_ALIAS ||

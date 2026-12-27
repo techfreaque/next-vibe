@@ -68,6 +68,7 @@ import {
   filterMusicGenModels,
   getMusicGenModelById,
   type MusicGenModelSelection,
+  musicModelTakesReference,
 } from "./models";
 import { getMusicPromptLimit } from "./prompt-limits";
 import {
@@ -170,6 +171,21 @@ export class MusicGenerationRepository {
           ),
         }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+
+    if (data.inputMediaUrl && !musicModelTakesReference(audioModel)) {
+      return fail({
+        message: t("post.errors.modelNoReferenceAudio", {
+          model: audioModel.name,
+          models: servableModelNames(
+            filterMusicGenModels(null, user, environment).filter(
+              musicModelTakesReference,
+            ),
+            audioModel.id,
+          ),
+        }),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
 

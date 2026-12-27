@@ -398,6 +398,23 @@ export type MusicGenModelOption = ModelOptionAudioBased & {
   id: MusicGenModelId;
 };
 
+/**
+ * Routes whose request carries a reference recording. The others take a prompt
+ * only: with one they would make unrelated music and still cost credits.
+ */
+const REFERENCE_AUDIO_ROUTES: ReadonlySet<ApiProvider> = new Set([
+  ApiProvider.REPLICATE,
+  ApiProvider.FAL_AI,
+  ApiProvider.MODELSLAB,
+  ApiProvider.UNBOTTLED,
+]);
+
+export function musicModelTakesReference(
+  model: Pick<MusicGenModelOption, "apiProvider">,
+): boolean {
+  return REFERENCE_AUDIO_ROUTES.has(model.apiProvider);
+}
+
 function buildMusicGenOption(
   modelId: MusicGenModelId,
   def: ModelDefinition,

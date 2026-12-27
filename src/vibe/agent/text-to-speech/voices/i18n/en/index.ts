@@ -215,6 +215,8 @@ export const translations = {
     fileTooSmall: "The clip is too small to hold a voice.",
     unsupportedType:
       "This file type is not supported. Use MP3, WAV, M4A, OGG, WebM or FLAC.",
+    clipTooShort:
+      "The clip is {{length}} seconds long. A voice needs at least {{seconds}} seconds of speech. Use a longer recording of the same person.",
     tooShort: "The clip is shorter than {{seconds}} seconds.",
     tooLong: "The clip is longer than {{seconds}} seconds.",
     limitReached: "You have {{max}} voices, the maximum. Delete one first.",

@@ -58,6 +58,8 @@ export const translations: typeof enTranslations = {
     errors: {
       promptTooLong:
         "{{model}} menerima prompt hingga {{limit}} karakter. Prompt kamu berisi {{length}} karakter. Persingkat atau pilih model dengan batas lebih tinggi.",
+      modelNoReferenceAudio:
+        "{{model}} tidak menerima rekaman referensi. Hapus rekamannya atau pilih model yang bisa memakainya: {{models}}.",
       referenceUnavailable:
         "Audio referensi tidak tersedia. Audio mungkin sudah dihapus atau berasal dari chat yang tidak bisa Anda buka. Gunakan audio dari chat ini atau unggah ulang.",
       validation_failed: {

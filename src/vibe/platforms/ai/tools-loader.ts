@@ -405,6 +405,42 @@ function resolveOfferedTarget(
     : { args, candidates };
 }
 
+const schemaLookups = new WeakMap<ToolExecutionContext, Map<string, number>>();
+/** A model that keeps sending the same empty call gets the refusal again. */
+const LOOKUPS_PER_TARGET = 2;
+
+/**
+ * A call that names a tool and nothing else, for a tool that needs fields,
+ * asks what the tool takes: glm-5.3 opens a job with such calls to several
+ * tools within milliseconds (prod lx3yVHS6 and 66Xrw0M_, 330 calls to
+ * 2026-12-27). It is answered with the tool's schema instead of a refusal the
+ * next call had to guess from. Nothing of the named tool runs.
+ */
+function asSchemaLookup(
+  target: string,
+  offered: readonly CreateApiEndpointAny[],
+  context: ToolExecutionContext,
+): Record<string, WidgetData> | undefined {
+  const name = getPreferredName(target.trim());
+  const names = new Set(offered.map(getPreferredToolName));
+  if (
+    name === TOOL_HELP_ALIAS ||
+    name === EXECUTE_TOOL_ALIAS ||
+    !names.has(name) ||
+    !names.has(TOOL_HELP_ALIAS)
+  ) {
+    return undefined;
+  }
+  const lookups = schemaLookups.get(context) ?? new Map<string, number>();
+  const asked = lookups.get(name) ?? 0;
+  if (asked >= LOOKUPS_PER_TARGET) {
+    return undefined;
+  }
+  lookups.set(name, asked + 1);
+  schemaLookups.set(context, lookups);
+  return { toolName: TOOL_HELP_ALIAS, input: { toolName: name } };
+}
+
 function yieldEventLoopTurn(): Promise<void> {
   return new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
@@ -668,6 +704,20 @@ export function createToolFromEndpoint(
         : args;
     const call = await localCall(targeted);
     if (!call) {
+      const normalized = normalizeArgs(targeted);
+      const nested =
+        toolName === EXECUTE_TOOL_ALIAS && normalized["toolName"] === undefined
+          ? nestedTargetName(normalized)
+          : undefined;
+      const lookup =
+        nested !== undefined &&
+        normalized["input"] &&
+        Object.keys(normalized["input"]).length === 1
+          ? asSchemaLookup(nested, offeredTargets, context.toolExecutionContext)
+          : undefined;
+      if (lookup) {
+        return lookup;
+      }
       const remote = await remoteMediaInput(targeted);
       return remote && remote.input !== normalizeArgs(targeted).input
         ? { ...normalizeArgs(targeted), input: remote.input }
@@ -678,6 +728,24 @@ export function createToolFromEndpoint(
       call.input,
       context,
     );
+    if (
+      toolName === EXECUTE_TOOL_ALIAS &&
+      input &&
+      typeof input === "object" &&
+      Object.keys(input).length === 0 &&
+      (toolInputToJsonSchema(
+        generateInputSchema(call.target, permissionRoles),
+      ).required?.length ?? 0) > 0
+    ) {
+      const lookup = asSchemaLookup(
+        getPreferredToolName(call.target),
+        offeredTargets,
+        context.toolExecutionContext,
+      );
+      if (lookup) {
+        return lookup;
+      }
+    }
     return input === call.input ? targeted : call.withInput(input);
   };
   const argumentSchema = rawToolArgumentSchema(
@@ -1510,6 +1578,29 @@ export async function modelTargetFieldEvidence(
 }
 
 /**
+ * A sub-run that names no assistant runs on the one that starts it: its
+ * favorite, else its skill (prod 8RB0OdA0: 14 calls with a name, a prompt and
+ * a title but neither field). Same model, same price as the chat itself.
+ */
+function ownModelSource(
+  input: Record<string, WidgetData>,
+  context: ToolExecutionContext,
+): { favoriteId?: string; skill?: string } {
+  if (
+    ["skill", "favoriteId", "model"].some(
+      (field) => (input[field] ?? null) !== null && input[field] !== "",
+    )
+  ) {
+    return {};
+  }
+  return context.favoriteId
+    ? { favoriteId: context.favoriteId }
+    : context.skillId
+      ? { skill: context.skillId }
+      : {};
+}
+
+/**
  * Fill in what the turn and its chat leave only one reading for (the folder
  * of a named chat, the chat's only image). `issues` name what stays open.
  */
@@ -1547,18 +1638,20 @@ async function completeTargetInput(
   const names = chatMediaNames(context.toolExecutionContext);
   const childInput =
     name === AI_RUN_ALIAS &&
-    names &&
     normalized !== null &&
     typeof normalized === "object" &&
     !Array.isArray(normalized) &&
     !(normalized instanceof Date)
       ? {
           ...normalized,
+          ...ownModelSource(normalized, context.toolExecutionContext),
           ...(typeof normalized.prompt === "string" && {
-            prompt: names.handoffText(normalized.prompt),
+            prompt: names?.handoffText(normalized.prompt) ?? normalized.prompt,
           }),
           ...(typeof normalized.instructions === "string" && {
-            instructions: names.handoffText(normalized.instructions),
+            instructions:
+              names?.handoffText(normalized.instructions) ??
+              normalized.instructions,
           }),
         }
       : normalized;
@@ -2418,6 +2511,7 @@ function buildToolCatalog(
   selectedVideoModel: VideoGenModelOption | undefined,
   selectedImageModelId: ImageGenModelId | undefined,
   unavailableModelIds: ReadonlySet<string>,
+  incognito: boolean,
 ): string {
   const catalogCallbackModes =
     remoteEntries.length > 0
@@ -2647,7 +2741,9 @@ function buildToolCatalog(
       );
     } else if (e.preferredName === THREAD_MESSAGES_ALIAS) {
       lines.push(
-        "Read messages only from a saved chat you can access. Send its exact threadId and rootFolderId in the same call. Incognito history is stored on the device where the chat started.",
+        incognito
+          ? "This chat is incognito: all of it that exists is already in this conversation, and thread-messages cannot read it. Call it only for one of the user's other, saved chats, with that chat's exact threadId and rootFolderId."
+          : "Read messages only from a saved chat you can access. Send its exact threadId and rootFolderId in the same call. Incognito history is stored on the device where the chat started.",
       );
     } else if (e.preferredName === THREAD_EXPORT_ALIAS) {
       lines.push(
@@ -3149,6 +3245,7 @@ export async function loadTools(params: {
       selectedImageModel ??
         explicitImageModelId(undefined, params.toolExecutionContext),
       unavailableModelIds,
+      params.toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO,
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;
 

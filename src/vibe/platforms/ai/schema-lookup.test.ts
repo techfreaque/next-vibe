@@ -1,0 +1,70 @@
+import { asSchema } from "ai";
+import { expect, it } from "bun:test";
+import { makeHeadlessContext } from "next-vibe/core/execution-context";
+import type { WidgetData } from "next-vibe/core/utils/json";
+import { UserRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import generateImage from "../../agent/image-generation/definition";
+import webSearch from "../../agent/web-search/definition";
+import executeTool from "../../execute-tool/definition";
+import toolHelp from "../../help-tool/definition";
+import { createToolFromEndpoint } from "./tools-loader";
+
+type Offered = NonNullable<
+  Parameters<typeof createToolFromEndpoint>[1]["offeredTargets"]
+>;
+
+/** One turn's execute-tool; each call returns what the model is recorded as sending. */
+function turn(
+  offered: Offered,
+): (args: Record<string, WidgetData>) => Promise<{ success: boolean; value?: WidgetData }> {
+  const input = asSchema(
+    createToolFromEndpoint(executeTool.POST, {
+      user: {
+        isPublic: false,
+        id: crypto.randomUUID(),
+        leadId: crypto.randomUUID(),
+        roles: [UserRole.CUSTOMER],
+      },
+      locale: "en-GLOBAL",
+      logger: createEndpointLogger(false, "en-GLOBAL"),
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+      requiresConfirmation: false,
+      offeredTargets: offered,
+    }).inputSchema,
+  );
+  return async (args) =>
+    (await input.validate?.(args)) ?? expect.unreachable("no validator");
+}
+
+const all: Offered = [generateImage.POST, webSearch.GET, toolHelp.GET];
+const lookup = {
+  success: true,
+  value: { toolName: "tool-help", input: { toolName: "generate_image" } },
+};
+
+it("answers a call that only names a tool with what the tool takes", async () => {
+  expect(await turn(all)({ toolName: "generate_image", input: {} })).toMatchObject(lookup);
+  expect(await turn(all)({ input: { toolName: "generate_image" } })).toMatchObject(lookup);
+});
+
+it("refuses the same empty call once the schema was given twice", async () => {
+  const call = turn(all);
+  const empty = { toolName: "generate_image", input: {} };
+  await call(empty);
+  await call(empty);
+  expect(await call(empty)).toMatchObject({ success: false });
+});
+
+it("keeps the refusal when tool-help is not offered, and never touches a call with fields", async () => {
+  expect(
+    await turn([generateImage.POST])({ toolName: "generate_image", input: {} }),
+  ).toMatchObject({ success: false });
+  expect(
+    await turn(all)({ toolName: "web-search", input: { query: "train schedules" } }),
+  ).toMatchObject({ value: { toolName: "web-search" } });
+  expect(
+    await turn(all)({ toolName: "generate_image", input: { aspectRatio: "1:1" } }),
+  ).toMatchObject({ success: false });
+});

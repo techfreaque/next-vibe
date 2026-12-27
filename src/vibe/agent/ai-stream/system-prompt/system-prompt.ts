@@ -38,14 +38,10 @@ import { getEnvAvailability } from "../../env-availability";
 import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../image-audio-video/constants";
 import { IMAGE_CONCAT_ALIAS } from "../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../image-crop/constants";
-import { filterImageGenModels } from "../../image-generation/models";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import { getAvailableChatModelCount } from "../../models/all-models";
-import {
-  getModelPrice,
-  PRICE_TIER_STANDARD_MAX_CREDITS,
-} from "../../models/models";
+import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SkillCategory } from "../../skills/enum";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
@@ -57,6 +53,10 @@ import { VIDEO_CONCAT_ALIAS } from "../../video-concat/constants";
 import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
 import { VIDEO_TRIM_ALIAS } from "../../video-trim/constants";
 import { FEATURED_MODELS } from "../models";
+import {
+  cheapestImageEditModel,
+  imageEditOffer,
+} from "../repository/context/media-models-note";
 import { promptToolFilter } from "./tool-availability";
 import type {
   MediaCapabilitiesParams,
@@ -196,7 +196,9 @@ function buildPromptLimitDetail(
     maxEditChars !== undefined && maxEditChars !== maxChars
       ? ` (${String(maxEditChars)} when editing with \`inputMediaUrl\`)`
       : "";
-  return `Prompt limit: ${String(maxChars)} characters${edit}.`;
+  // A sentence, not a "Prompt limit:" label: models sent that back as a
+  // promptLimit argument (prod 2026-12-27 efLshwn8).
+  return `Write a prompt of at most ${String(maxChars)} characters${edit}.`;
 }
 
 /** Format a catalog credit estimate compactly for prompt guidance. */
@@ -236,18 +238,11 @@ async function buildImageReferenceDetail(
     return "";
   }
   const models = reference.referenceModels.join(", ");
-  const options = params.headless
-    ? []
-    : filterImageGenModels(null, params.user, await getEnvAvailability());
-  const editModel = options
-    .filter(
-      (model) =>
-        reference.referenceModels.includes(model.id) &&
-        model.inputs.includes("image"),
-    )
-    .toSorted((left, right) => getModelPrice(left) - getModelPrice(right))[0];
+  const editModel = params.headless
+    ? undefined
+    : cheapestImageEditModel(params.user, await getEnvAvailability());
   const choice = editModel
-    ? `${editModel.name} (\`${editModel.id}\`, about ${formatPromptCreditCost(getModelPrice(editModel))} credits per edit)`
+    ? imageEditOffer(editModel)
     : `an image-capable model (${models})`;
   return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For edits, offer ${choice} and ask approval before calling the tool with its ID and the exact source in \`inputMediaUrl\`. For another edit model, look up its own price with the models tool (modelType=image).`;
 }

@@ -56,6 +56,8 @@ export const translations = {
     errors: {
       promptTooLong:
         "{{model}} takes prompts up to {{limit}} characters. Yours has {{length}}. Shorten it or pick a model with a higher limit.",
+      modelNoReferenceAudio:
+        "{{model}} does not take a reference recording. Leave it out, or pick a model that takes one: {{models}}.",
       referenceUnavailable:
         "The reference audio is not available. It was deleted, or it belongs to a chat you cannot open. Use audio from this chat or upload it again.",
       validation_failed: {

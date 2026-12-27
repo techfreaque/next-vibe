@@ -57,6 +57,8 @@ export const translations: typeof enTranslations = {
     errors: {
       promptTooLong:
         "{{model}} przyjmuje prompty do {{limit}} znaków. Twój ma {{length}}. Skróć go albo wybierz model z wyższym limitem.",
+      modelNoReferenceAudio:
+        "{{model}} nie korzysta z nagrania referencyjnego. Usuń je albo wybierz model, który to potrafi: {{models}}.",
       referenceUnavailable:
         "Dźwięk referencyjny jest niedostępny. Został usunięty albo należy do czatu, do którego nie masz dostępu. Użyj dźwięku z tego czatu albo wgraj go ponownie.",
       validation_failed: {

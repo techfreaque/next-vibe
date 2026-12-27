@@ -100,6 +100,7 @@ import {
 } from "../../system-prompt/builder";
 import type { MediaCapabilitiesParams } from "../../system-prompt/types";
 import { buildMessageContext } from "../context/history";
+import { mediaModelsNote } from "../context/media-models-note";
 import {
   AbortReason,
   controlAbort,
@@ -1648,17 +1649,20 @@ async function prepareAiStream(
 
   // API clients bring their own tools; a relayed turn brings the caller's.
   const callable = resolvedToolConfig.availableTools;
-  const offersMediaTools =
-    modelConfig.supportsTools &&
-    (params.toolsOverride
-      ? params.relayReceiver === true &&
-        Object.hasOwn(params.toolsOverride, EXECUTE_TOOL_ALIAS)
-      : !callable ||
+  const ownTools = modelConfig.supportsTools && !params.toolsOverride;
+  const mayCallTool = (name: string): boolean =>
+    !resolvedToolConfig.deniedToolIds.has(name) &&
+    (!callable ||
+      callable.some(({ toolId }) => getPreferredName(toolId) === name));
+  const offersMediaTools = params.toolsOverride
+    ? modelConfig.supportsTools &&
+      params.relayReceiver === true &&
+      Object.hasOwn(params.toolsOverride, EXECUTE_TOOL_ALIAS)
+    : ownTools &&
+      (!callable ||
         callable.some(({ toolId }) => {
           const name = getPreferredName(toolId);
-          return (
-            takesChatMedia(name) && !resolvedToolConfig.deniedToolIds.has(name)
-          );
+          return takesChatMedia(name) && mayCallTool(name);
         }));
   startChatMediaNames(
     toolExecutionContext,
@@ -1666,6 +1670,17 @@ async function prepareAiStream(
     locale,
     logger,
     offersMediaTools,
+    // A relayed turn runs its tools, and so their models, at the caller.
+    ownTools
+      ? mediaModelsNote({
+          image: effectiveImageGenModel ?? undefined,
+          video: effectiveVideoGenModel ?? undefined,
+          music: effectiveMusicGenModel ?? undefined,
+          mayCall: mayCallTool,
+          user,
+          availability,
+        })
+      : "",
   );
   const endHistory = timing.phase("history");
   const messages = await buildMessageContext({

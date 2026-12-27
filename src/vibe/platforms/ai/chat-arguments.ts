@@ -31,6 +31,7 @@ import { IMAGE_CONCAT_ALIAS } from "../../agent/image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { UPSCALE_IMAGE_ALIAS } from "../../agent/image-upscale/constants";
+import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
 import {
   RUN_CODE_ALIAS,
   RUN_CODE_KEBAB_ALIAS,
@@ -97,13 +98,17 @@ const SOURCE_FIELDS: Readonly<Record<string, readonly SourceField[]>> = {
     source("audioUrl", "audio", false),
   ],
   [IMAGE_GEN_ALIAS]: [source("inputMediaUrl", "image", false)],
+  [MUSIC_GEN_ALIAS]: [source("inputMediaUrl", "audio", false)],
   [VOICE_UPLOAD_ALIAS]: [source("fileUrl", "audio", false)],
 };
 
-const LIST_SOURCE_FIELDS: Readonly<Record<string, SourceField>> = {
-  [IMAGE_CONCAT_ALIAS]: source("imageUrls", "image"),
-  [VIDEO_CONCAT_ALIAS]: source("videoUrls", "video"),
-  [AUDIO_CONCAT_ALIAS]: source("audioUrls", "audio"),
+/** `least`: the fewest files the tool joins, as in its definition. */
+const LIST_SOURCE_FIELDS: Readonly<
+  Record<string, SourceField & { least: 1 | 2 }>
+> = {
+  [IMAGE_CONCAT_ALIAS]: { ...source("imageUrls", "image"), least: 2 },
+  [VIDEO_CONCAT_ALIAS]: { ...source("videoUrls", "video"), least: 1 },
+  [AUDIO_CONCAT_ALIAS]: { ...source("audioUrls", "audio"), least: 2 },
 };
 
 const FILES_NAMED = 5;
@@ -126,7 +131,7 @@ export function takesChatMedia(toolName: string): boolean {
 }
 
 function mediaValueText(kind: MediaKind): string {
-  return `the exact name of ${A_FILE[kind]} from the list "Files in this chat" or from a tool result, "${LATEST_CHAT_MEDIA}" for the newest one, a saved file's Cortex link, or a direct public link the user wrote`;
+  return `the exact name of ${A_FILE[kind]} from the list "Files in this chat" or from a tool result, "${LATEST_CHAT_MEDIA}" for the newest one, a saved file's Cortex link, or a direct public link to the file itself that the user wrote. The address of a web page (TikTok, Instagram, Pinterest, a search result) is not a file: ask for the file instead`;
 }
 
 /**
@@ -150,8 +155,10 @@ export function chatMediaFieldTexts(
         required
           ? "If there is none, ask the user for it instead of calling this tool."
           : toolName === IMAGE_GEN_ALIAS
-            ? "Leave it out for a new picture. Only works with models that take a reference image."
-            : "Leave it out if there is none."
+            ? 'Leave it out for a new picture. Only for a model that uses an existing picture: "Media models set now" at the end of the conversation says whether the one in use does.'
+            : toolName === MUSIC_GEN_ALIAS
+              ? 'Leave it out for music from words alone. Only for a model that uses a recording: "Media models set now" at the end of the conversation says whether the one in use does.'
+              : "Leave it out if there is none."
       }`,
     );
   }
@@ -161,7 +168,7 @@ export function chatMediaFieldTexts(
   if (list) {
     texts.set(
       list.field,
-      `Existing files in the order to use them. Each entry is ${mediaValueText(list.kind)}. If files are missing, ask the user for them instead of calling this tool.`,
+      `Always send it: ${list.least === 2 ? "two or more existing files" : "the existing files"} in the order to use them. Each entry is ${mediaValueText(list.kind)}. If files are missing, ask the user for them instead of calling this tool.`,
     );
   }
   if (toolName === VIDEO_GEN_ALIAS) {
@@ -446,8 +453,32 @@ export async function resolveChatMedia(
     ? LIST_SOURCE_FIELDS[toolName]
     : undefined;
   if (listSource) {
-    const { field, kind } = listSource;
+    const { field, kind, least } = listSource;
     const entries = input[field];
+    const given = isMissing(entries)
+      ? 0
+      : Array.isArray(entries)
+        ? entries.length
+        : undefined;
+    if (given !== undefined && given < least) {
+      // Without the chat's files in the answer the next call was as empty as
+      // the first (prod 2026-12-27 o-rSQSjK, Zrn86p5K, XfHSECQk: three
+      // concat_image calls in one turn with no, no and one picture).
+      const files = await ofKind(kind);
+      return {
+        input,
+        issues: [
+          {
+            field,
+            message: `${toolName} joins ${least === 2 ? "two or more files" : "files"} and this call named ${given === 0 ? "none" : "one"}. ${filesHint(kind, files)}${
+              files.length === 1 && least === 2
+                ? " That is one file; ask the user for another."
+                : ""
+            }`,
+          },
+        ],
+      };
+    }
     if (!Array.isArray(entries)) {
       return { input, issues };
     }

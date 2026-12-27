@@ -126,7 +126,7 @@ describe("system prompt tool availability", () => {
       "For a chat attachment, use the attachment in the conversation.",
     );
     expect(systemPrompt).toContain(
-      "Prompt limit: 1500 characters (32000 when editing with `inputMediaUrl`).",
+      "Write a prompt of at most 1500 characters (32000 when editing with `inputMediaUrl`).",
     );
     expect(systemPrompt).toContain("For edits, set `inputMediaUrl`");
     expect(systemPrompt).toContain("ask before substituting a layout");
@@ -170,7 +170,10 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain(
       "The configured image model (Chroma) takes no reference image",
     );
-    expect(systemPrompt).toMatch(/flux-2-pro|qwen-edit/);
+    // One model by name, id, price and limit: an offer the user can accept.
+    expect(systemPrompt).toMatch(
+      /offer [^(]+ \(`[\w.-]+`, about [\d.]+ credits per edit, prompt of at most \d+ characters\)/,
+    );
     expect(systemPrompt).toContain("before calling the tool");
     expect(systemPrompt).not.toContain("97 credits per image");
     expect(systemPrompt).toContain("look up its own price");

@@ -273,6 +273,8 @@ export function reescapeLooseJsonObject(raw: string): string | null {
       if ((char === "}" && open !== "{") || (char === "]" && open !== "[")) {
         return null;
       }
+      // Strings are copied whole, so a comma at the end closes nothing.
+      out = out.replace(/,\s*$/, "");
       if (stack.length === 0) {
         out += char;
         at += 1;

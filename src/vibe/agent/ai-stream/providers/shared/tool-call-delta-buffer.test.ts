@@ -362,6 +362,13 @@ describe("repairToolArguments", () => {
     expect(repairToolArguments(`${call}} and more`).repair).toBe("unparsable");
   });
 
+  it("drops a comma before a closing bracket, never one inside a string", () => {
+    expect(repairToolArguments('{"a":[1,2,],"b":"x,}", }')).toEqual({
+      text: '{"a":[1,2],"b":"x,}" }',
+      repair: "trailing-comma",
+    });
+  });
+
   it("reports other broken JSON unchanged", () => {
     expect(repairToolArguments('{"a": "unterminated').repair).toBe(
       "unparsable",

@@ -341,3 +341,22 @@ describe("fields with one reading", () => {
     }
   });
 });
+
+describe("joining files", () => {
+  it("names the chat's files when a call sends too few", async () => {
+    for (const sent of [{}, { imageUrls: [] }, { imageUrls: [cat.path] }]) {
+      const { issues } = await resolveChatMedia("concat_image", sent, lists(cat, dog));
+      expect(issues[0]?.field).toBe("imageUrls");
+      expect(issues[0]?.message).toContain("joins two or more files");
+      expect(issues[0]?.message).toContain(dog.name);
+    }
+    const one = await resolveChatMedia("concat_image", {}, lists(cat));
+    expect(one.issues[0]?.message).toContain("ask the user for another");
+  });
+
+  it("lets a video join start from one clip", async () => {
+    const clip = file("clip.mp4", "video/mp4");
+    const { issues } = await resolveChatMedia("concat_video", { videoUrls: [clip.path] }, lists(clip));
+    expect(issues).toEqual([]);
+  });
+});

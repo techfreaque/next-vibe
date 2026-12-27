@@ -15,6 +15,7 @@ export type ToolArgsRepair =
   | "premature-close"
   | "repeated-object"
   | "surplus-close"
+  | "trailing-comma"
   | "unparsable"
   | "empty";
 
@@ -90,11 +91,23 @@ function withoutSurplusClosers(text: string): string | null {
 }
 
 /**
- * Repair arguments that are not one JSON value. Only three shapes are touched,
+ * `{"prompt":"...", }`: a comma with no member after it, which JSON alone
+ * forbids (glm-5.3-flash, prod 2026-12-27 8iUbp1fJ). Commas inside strings stay.
+ */
+function withoutTrailingCommas(text: string): string | null {
+  const cleaned = text.replaceAll(
+    /"(?:[^"\\]|\\[\s\S])*"|,(?=\s*[}\]])/g,
+    (part) => (part === "," ? "" : part),
+  );
+  return cleaned !== text && parsesAsJson(cleaned) ? cleaned : null;
+}
+
+/**
+ * Repair arguments that are not one JSON value. Only four shapes are touched,
  * all seen from hosts: an object closed too early whose remaining members
  * follow (`{"a":1}, "b":{...}}`), a complete object followed by another
- * complete object (the call sent twice), and a complete object followed by
- * surplus closing brackets. Anything else is returned unchanged and reported
+ * complete object (the call sent twice), a complete object followed by
+ * surplus closing brackets, and a comma before a closing bracket. Anything else is returned unchanged and reported
  * as unparsable.
  */
 export function repairToolArguments(raw: string): {
@@ -111,6 +124,10 @@ export function repairToolArguments(raw: string): {
   const closed = withoutSurplusClosers(trimmed);
   if (closed !== null) {
     return { text: closed, repair: "surplus-close" };
+  }
+  const uncommaed = withoutTrailingCommas(trimmed);
+  if (uncommaed !== null) {
+    return { text: uncommaed, repair: "trailing-comma" };
   }
   let candidates = 0;
   for (

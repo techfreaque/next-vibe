@@ -219,6 +219,8 @@ export const translations: typeof enTranslations = {
     fileTooSmall: "Le fichier est trop petit pour contenir une voix.",
     unsupportedType:
       "Ce type de fichier n'est pas pris en charge. Utilise MP3, WAV, M4A, OGG, WebM ou FLAC.",
+    clipTooShort:
+      "L'extrait dure {{length}} secondes. Il faut au moins {{seconds}} secondes de parole pour créer une voix. Utilisez un enregistrement plus long de la même personne.",
     tooShort: "L'extrait dure moins de {{seconds}} secondes.",
     tooLong: "L'extrait dure plus de {{seconds}} secondes.",
     limitReached:

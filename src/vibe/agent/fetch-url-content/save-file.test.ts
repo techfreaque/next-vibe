@@ -17,7 +17,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 
 import { getStorageAdapter } from "../chat/storage";
 import { scopedTranslation } from "./i18n";
-import { FetchUrlSaveRepository } from "./save-file";
+import { FetchUrlSaveRepository, underDocuments } from "./save-file";
 import { takeFetchUrlTurnTiming } from "./turn-timing-evidence";
 
 const SITE_MS = 120;
@@ -262,5 +262,19 @@ it("reports an empty download when the target responds with HTTP 200", async () 
       denialCode: "fetch-save-empty",
       evidence: { status: 200, bodyBytes: 0 },
     });
+  }
+});
+
+it("puts a bare name under /documents/ and leaves a named place alone", () => {
+  for (const [sent, path] of [
+    ["shops.csv", "/documents/shops.csv"],
+    ["/shops.csv", "/documents/shops.csv"],
+    ["data/shops.csv", "/documents/data/shops.csv"],
+    ["data/", "/documents/data/"],
+  ] as const) {
+    expect(underDocuments(sent, defaultLocale)).toBe(path);
+  }
+  for (const kept of ["/documents/a.csv", "documents/a.csv", "/tmp/a.csv", "/threads/a.csv", "threads/a.csv", "../a.csv", "~/a.csv", "C:/a.csv"]) {
+    expect(underDocuments(kept, defaultLocale)).toBe(kept);
   }
 });

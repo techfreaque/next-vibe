@@ -216,6 +216,8 @@ export const translations: typeof enTranslations = {
     fileTooSmall: "क्लिप इतनी छोटी है कि उसमें आवाज़ नहीं आ सकती।",
     unsupportedType:
       "यह फ़ाइल टाइप सपोर्ट नहीं है। MP3, WAV, M4A, OGG, WebM या FLAC इस्तेमाल करें।",
+    clipTooShort:
+      "क्लिप {{length}} सेकंड की है। आवाज़ बनाने के लिए कम से कम {{seconds}} सेकंड की बोली चाहिए। उसी व्यक्ति की लंबी रिकॉर्डिंग इस्तेमाल करें।",
     tooShort: "क्लिप {{seconds}} सेकंड से छोटी है।",
     tooLong: "क्लिप {{seconds}} सेकंड से लंबी है।",
     limitReached:

@@ -188,10 +188,15 @@ export function toolFieldEvidence(
   missingRequiredFields: string[];
   suppliedFields: Record<string, string>;
   unrecognizedFieldCount: number;
+  /** Name and type of fields the tool does not have, one level deep. */
+  unrecognizedFields: Record<string, string>;
 } {
   const fields = schema.properties ?? {};
   const record = isRecord(input) ? input : undefined;
   const submitted = Object.keys(record ?? {});
+  const unrecognized = submitted.filter(
+    (field) => !Object.hasOwn(fields, field),
+  );
   return {
     inputShape: input === undefined ? "missing" : toolFieldShape(input),
     missingRequiredFields: (schema.required ?? []).filter(
@@ -203,9 +208,24 @@ export function toolFieldEvidence(
         .filter((field) => Object.hasOwn(fields, field))
         .map((field) => [field, toolFieldShape(record?.[field])]),
     ),
-    unrecognizedFieldCount: submitted.filter(
-      (field) => !Object.hasOwn(fields, field),
-    ).length,
+    unrecognizedFieldCount: unrecognized.length,
+    unrecognizedFields: Object.fromEntries(
+      unrecognized.slice(0, 8).flatMap((field): [string, string][] => {
+        const value = record?.[field];
+        const name = loggedFieldName(field);
+        return [
+          [name, toolFieldShape(value)],
+          ...(isRecord(value)
+            ? Object.entries(value)
+                .slice(0, 12)
+                .map(([inner, entry]): [string, string] => [
+                  `${name}.${loggedFieldName(inner)}`,
+                  toolFieldShape(entry),
+                ])
+            : []),
+        ];
+      }),
+    ),
   };
 }
 

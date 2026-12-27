@@ -217,6 +217,8 @@ export const translations: typeof enTranslations = {
     fileTooSmall: "Klip terlalu kecil untuk memuat suara.",
     unsupportedType:
       "Jenis file ini tidak didukung. Pakai MP3, WAV, M4A, OGG, WebM atau FLAC.",
+    clipTooShort:
+      "Klip berdurasi {{length}} detik. Untuk membuat suara dibutuhkan setidaknya {{seconds}} detik ucapan. Gunakan rekaman yang lebih panjang dari orang yang sama.",
     tooShort: "Klip kurang dari {{seconds}} detik.",
     tooLong: "Klip lebih dari {{seconds}} detik.",
     limitReached:

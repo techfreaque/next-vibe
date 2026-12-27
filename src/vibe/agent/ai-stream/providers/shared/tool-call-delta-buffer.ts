@@ -1729,7 +1729,8 @@ async function* transformEvents(
       if (
         repair === "premature-close" ||
         repair === "repeated-object" ||
-        repair === "surplus-close"
+        repair === "surplus-close" ||
+        repair === "trailing-comma"
       ) {
         opts.logger.warn(
           `[${opts.provider}] Repaired streamed tool-call arguments`,

@@ -812,6 +812,17 @@ describe("normalizeExecuteToolArgs", () => {
     ).toEqual(conflicting);
   });
 
+  it("drops a page size from the model list, never a later page", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "models",
+        input: { modelType: "image", pageSize: 60, page: 1 },
+      }),
+    ).toEqual({ toolName: "models", input: { modelType: "image" } });
+    const later = { toolName: "models", input: { page: 2 } };
+    expect(normalizeExecuteToolArgs(later)).toEqual(later);
+  });
+
   it("keeps a real callbackMode sent in the wrong case", () => {
     expect(
       normalizeExecuteToolArgs({
@@ -3079,5 +3090,40 @@ describe("normalizeExecuteToolArgs: a complete call under arguments (prod 2026-1
   it("leaves a call with any other field for validation", () => {
     const args = { toolName: "execute-tool", arguments: call, note: "x" };
     expect(normalizeExecuteToolArgs(args)["toolName"]).toBe("execute-tool");
+  });
+});
+
+describe("names and spellings with one reading (prod 2026-12-27)", () => {
+  it("reads the longer text and the title of a rename", () => {
+    expect(
+      renameToolFieldAliases("rename-thread", null, { title: "A", detail: "B" }),
+    ).toEqual({ title: "A", description: "B" });
+  });
+
+  it("reads another name for the one file of a describe tool", () => {
+    expect(
+      renameToolFieldAliases("describe_image", null, { media_url: "cat.png" }),
+    ).toEqual({ fileUrl: "cat.png" });
+  });
+
+  it("completes a page address without its scheme and no other text", () => {
+    const read = (url: string): string =>
+      String(renameToolFieldAliases("fetch-url", null, { url })["url"]);
+    expect(read("example.com/a?b=c")).toBe("https://example.com/a?b=c");
+    for (const kept of ["http://example.com", "/documents/a.md", "localhost:3000", "10.0.0.1", "two words.com"]) {
+      expect(read(kept)).toBe(kept);
+    }
+  });
+
+  it("drops the comma after the last field of a text input", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: '{"aspectRatio": "1:1", "prompt": "a cat, }", }',
+      }),
+    ).toEqual({
+      toolName: "generate_image",
+      input: { aspectRatio: "1:1", prompt: "a cat, }" },
+    });
   });
 });

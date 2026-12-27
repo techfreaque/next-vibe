@@ -49,6 +49,11 @@ import {
 import {
   withMediaMarkdownLink,
 } from "../../../chat/storage/storage-url";
+import {
+  FETCH_URL_ALIAS,
+  FETCH_URL_SHORT_ALIAS,
+} from "../../../fetch-url-content/constants";
+import { fetchUrlRejection } from "../../../fetch-url-content/public-url";
 import { IMAGE_CONCAT_ALIAS } from "../../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../../image-crop/constants";
 import {
@@ -271,7 +276,12 @@ function imageAspectRatioFormat(input: WidgetData): string | undefined {
   if (IMAGE_ASPECT_RATIO_CHOICES.some((option) => option === ratio.trim())) {
     return "listed-with-whitespace";
   }
-  return parseAspectRatio(ratio) === null ? "non-ratio-text" : "unlisted-ratio";
+  // Two numbers and what stands between them hold nothing private, and they
+  // are what says which ratio is missing from the list (prod zyn4TM-q).
+  return /^\s*[\d.]{1,6}\s*[^\w\s]?\s*[\d.]{1,6}\s*$/.test(ratio) ||
+    parseAspectRatio(ratio) !== null
+    ? `unlisted-ratio ${ratio.trim().slice(0, 16)}`
+    : "non-ratio-text";
 }
 
 /** Record frame structure and registered roles without recording media URLs. */
@@ -490,6 +500,14 @@ async function logValidationFailure(
     schemaTarget === IMAGE_GEN_ALIAS
       ? imageAspectRatioFormat(targetInput)
       : undefined;
+  // Which rule the address broke, never the address (prod 76DRRjE3).
+  const fetchUrlProblem =
+    (schemaTarget === FETCH_URL_SHORT_ALIAS ||
+      schemaTarget === FETCH_URL_ALIAS) &&
+    isPlainRecord(targetInput) &&
+    typeof targetInput["url"] === "string"
+      ? (fetchUrlRejection(targetInput["url"]) ?? undefined)
+      : undefined;
   const wrappedTargetOffered = target
     ? Object.hasOwn(state.p.tools ?? {}, target)
     : null;
@@ -524,6 +542,8 @@ async function logValidationFailure(
       referenceFormat,
       aspectRatioFormat,
       unknownFieldCount: targetFields?.unrecognizedFieldCount,
+      unknownFields: targetFields?.unrecognizedFields,
+      fetchUrlProblem,
       missingRequiredCount: targetFields?.missingRequiredFields.length,
       jsonFailure,
     },
@@ -547,6 +567,10 @@ async function logValidationFailure(
       mediaRefusal:
         routeFailure?.stage === "handler-result" && routeFailure.evidence
           ? mediaRefusalEvidence.safeParse(routeFailure.evidence).data
+          : undefined,
+      saveDestination:
+        routeFailure?.denialCode === "fetch-save-destination-not-writable"
+          ? routeFailure.evidence
           : undefined,
       imageBackgroundFormat:
         schemaTarget === IMAGE_CONCAT_ALIAS || schemaTarget === IMAGE_CROP_ALIAS

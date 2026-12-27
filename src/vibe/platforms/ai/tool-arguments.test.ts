@@ -853,6 +853,7 @@ describe("model tool arguments", () => {
         title: "blank-string",
       },
       unrecognizedFieldCount: 1,
+      unrecognizedFields: { "[text as field name, 18 chars]": "number" },
     });
   });
 
@@ -2084,6 +2085,55 @@ describe("model tool arguments", () => {
     expect(result.systemPrompt).toContain(
       "Use cortex-write to create a file or replace the whole file.",
     );
+  });
+
+  // Prod 8RB0OdA0: a sub-run without a source was refused although the chat
+  // has one of its own.
+  it("runs a nested ai-run without a source on the chat's own setup", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const readInferenceState = spyOn(
+      inferenceState,
+      "getInstanceInferenceState",
+    ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const favoriteId = crypto.randomUUID();
+    const load = (
+      own: Partial<ReturnType<typeof rootlessToolExecutionContext>>,
+    ): ReturnType<typeof loadTools> =>
+      loadTools({
+        requestedTools: ["ai-run"],
+        locale: defaultLocale,
+        logger: createEndpointLogger(false, defaultLocale),
+        systemPrompt: "offline fixture",
+        toolExecutionContext: { ...rootlessToolExecutionContext(), ...own },
+        user,
+      });
+    const [bySkill, byFavorite] = await Promise.all([
+      load({ skillId: "thea" }),
+      load({ skillId: "thea", favoriteId }),
+    ]).finally(() => readInferenceState.mockRestore());
+    const run = async (
+      loaded: Awaited<ReturnType<typeof loadTools>>,
+      input: Record<string, string>,
+    ): Promise<string> =>
+      JSON.stringify(
+        await asSchema(loaded.tools?.["execute-tool"]?.inputSchema).validate?.({
+          toolName: "ai-run",
+          input: { prompt: "Delegate the offline fixture.", ...input },
+        }),
+      );
+    expect(await run(bySkill, {})).toContain('"skill":"thea"');
+    const favorite = await run(byFavorite, {});
+    expect(favorite).toContain(`"favoriteId":"${favoriteId}"`);
+    expect(favorite).not.toContain('"skill"');
+    // A source the model names always stays.
+    const named = await run(byFavorite, { skill: "fixture" });
+    expect(named).toContain('"skill":"fixture"');
+    expect(named).not.toContain(favoriteId);
   });
 
   it("requires a skill or favorite in a model's nested ai-run call", async () => {

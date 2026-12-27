@@ -218,6 +218,8 @@ export const translations: typeof enTranslations = {
     fileTooSmall: "Súbor je príliš malý na to, aby obsahoval hlas.",
     unsupportedType:
       "Tento typ súboru nie je podporovaný. Použi MP3, WAV, M4A, OGG, WebM alebo FLAC.",
+    clipTooShort:
+      "Nahrávka má {{length}} s. Na vytvorenie hlasu treba aspoň {{seconds}} s reči. Použi dlhšiu nahrávku tej istej osoby.",
     tooShort: "Nahrávka je kratšia ako {{seconds}} s.",
     tooLong: "Nahrávka je dlhšia ako {{seconds}} s.",
     limitReached: "Máš {{max}} hlasov, čo je maximum. Najprv jeden vymaž.",

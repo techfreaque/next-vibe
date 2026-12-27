@@ -256,6 +256,8 @@ export class ChatMediaNames {
     private readonly logger: EndpointLogger,
     /** The model of this turn can call a tool that takes a chat file. */
     private readonly offersMediaTools: boolean,
+    /** What the media models set for this turn take (mediaModelsNote). */
+    private readonly mediaModels = "",
   ) {}
 
   /** Attached and made files newest first, then files a listing only named. */
@@ -282,9 +284,12 @@ export class ChatMediaNames {
    * field from memory, also in chats without any file (prod 0XaqUIPLnedGMyjA).
    */
   modelNote(): string {
-    if (!this.offersMediaTools) {
-      return "";
-    }
+    return [this.offersMediaTools && this.filesNote(), this.mediaModels]
+      .filter(Boolean)
+      .join("\n\n");
+  }
+
+  private filesNote(): string {
     const files = this.files();
     if (files.length === 0) {
       return `[${CHAT_FILES_HEADING}: none. No picture, video or audio file is stored here, so there is nothing to edit, describe or cut yet. A file the user talks about but did not attach is not here either. If the request needs one and the user wrote no public link, ask them to attach it instead of calling a tool. A new picture needs only a prompt.]`;
@@ -596,10 +601,11 @@ export function startChatMediaNames(
   locale: CountryLanguage,
   logger: EndpointLogger,
   offersMediaTools = false,
+  mediaModels = "",
 ): void {
   turnNames.set(
     context,
-    new ChatMediaNames(user, locale, logger, offersMediaTools),
+    new ChatMediaNames(user, locale, logger, offersMediaTools, mediaModels),
   );
 }
 

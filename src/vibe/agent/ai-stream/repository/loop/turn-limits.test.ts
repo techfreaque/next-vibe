@@ -2096,7 +2096,7 @@ it.each([
   },
   {
     toolName: "rename-thread",
-    input: { name: "sample-secret" },
+    input: { topic: "sample-secret" },
     callbackMode: "endLoop",
   },
 ])(
@@ -2118,7 +2118,7 @@ it.each([
       ? "callbackMode"
       : "endloop" in badArgs
         ? "endloop"
-        : "name";
+        : "topic";
     expect(first?.error?.message).toContain(badKey);
     const { messages: secondPrompt } = z
       .object({ messages: z.array(z.json()) })
@@ -2249,7 +2249,7 @@ it("reports malformed wrapped JSON without storing its contents", async () => {
 });
 
 it("asks for both the target and an object when the dispatcher input is broken JSON", async () => {
-  const args = { callbackMode: "wait", input: '{"title":"broken",}' };
+  const args = { callbackMode: "wait", input: '{"title":"broken" text}' };
   const { loop, dispatch, stored, requestBodies, warnings } = makeRenameReplay([
     { answer: "Hello!", args },
     { args: rename },

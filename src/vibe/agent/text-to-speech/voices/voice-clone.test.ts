@@ -540,7 +540,7 @@ describe("My voices: clone from chat attachment + human-only consent", () => {
     );
     expect(tooShort.success).toBe(false);
     if (!tooShort.success) {
-      expect(tooShort.message).toBe(t("errors.tooShort", { seconds: 5 }));
+      expect(tooShort.message).toContain("at least 5 seconds");
     }
 
     const tooLong = await VoicesRepository.upload(

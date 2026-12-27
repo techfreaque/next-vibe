@@ -37,6 +37,7 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { resolveMediaSrc } from "../chat/storage/media-src";
+import { DOCUMENTS_PREFIX, VIRTUAL_MOUNTS } from "../cortex/_shared/roots";
 import { saveWorkspaceFile } from "../cortex/_shared/workspace-files";
 import {
   getCanonicalWritablePrefix,
@@ -179,6 +180,26 @@ function safeName(name: string): string {
 }
 
 /**
+ * A file name or a relative folder ("shops.csv", "data/shops.csv") goes into
+ * /documents/, the one place a download can be meant for. A path that names
+ * another place ("/tmp/x", "/threads/x") stays and is refused.
+ */
+export function underDocuments(saveTo: string, locale: CountryLanguage): string {
+  const target = saveTo.trim();
+  const path = normalizeToCanonicalPath(normalizePath(target), locale);
+  const root = `/${path.split("/")[1] ?? ""}`;
+  const relative = !/^[/~\\]/.test(target) && !target.includes(":");
+  const bareFile = path === root && fileExtension(path) !== undefined;
+  return !getCanonicalWritablePrefix(path, locale) &&
+    path !== "/" &&
+    !target.includes("..") &&
+    !VIRTUAL_MOUNTS.some((mount) => mount === root) &&
+    (relative || (bareFile && !/^[~\\]/.test(target)))
+    ? `${DOCUMENTS_PREFIX}${path}${target.endsWith("/") ? "/" : ""}`
+    : saveTo;
+}
+
+/**
  * Cortex path to save to. A `saveTo` ending in "/" (or without an
  * extension) is a folder: the file keeps its own name there.
  */
@@ -269,7 +290,7 @@ interface SaveDownload {
 export class FetchUrlSaveRepository {
   static async saveToFile({
     url,
-    saveTo,
+    saveTo: askedSaveTo,
     user,
     locale,
     logger,
@@ -316,6 +337,7 @@ export class FetchUrlSaveRepository {
       toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO;
 
     // Validate the destination before downloading anything.
+    const saveTo = incognito ? askedSaveTo : underDocuments(askedSaveTo, locale);
     if (!incognito) {
       const canonical = normalizeToCanonicalPath(
         normalizePath(saveTo.trim()),
@@ -332,6 +354,13 @@ export class FetchUrlSaveRepository {
           }),
           "handler-result",
           "fetch-save-destination-not-writable",
+          {
+            // Our own root names only, never a path the caller wrote.
+            root:
+              VIRTUAL_MOUNTS.find((mount) => canonical.startsWith(mount)) ??
+              "other",
+            absolute: saveTo.trim().startsWith("/"),
+          },
         );
       }
     }
