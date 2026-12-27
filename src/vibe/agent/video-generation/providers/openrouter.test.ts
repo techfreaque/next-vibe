@@ -480,6 +480,49 @@ it("keeps a Wan input moderation refusal and omits the flagged content", async (
   expect(JSON.stringify(error.mock.calls)).not.toContain("fixture[private]");
 });
 
+it("reports Hailuo's output moderation without passing the upstream charge to the wallet", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const fetchFixture = mock(async (input: RequestInfo | URL) =>
+    String(input).endsWith("/videos")
+      ? Response.json(
+          { id: "fixture-job", status: "pending" },
+          { status: 202, headers: { "x-vibe-fixture-replay": "true" } },
+        )
+      : Response.json({
+          status: "failed",
+          generation_id: "fixture-hailuo-generation",
+          error: "output new_sensitive (1027): fixture[private]",
+          usage: { cost: 0.1 },
+        }),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "minimax/hailuo-3",
+    prompt: "fixture",
+    fetchImpl: Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      policyRefused: true,
+      policySubject: "output",
+      providerJobId: "fixture-hailuo-generation",
+    },
+  });
+  if (result.success) {
+    expect(result.data).not.toHaveProperty("upstreamCostUsd");
+  }
+  expect(fetchFixture).toHaveBeenCalledTimes(2);
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Job terminal failure",
+    expect.objectContaining({ failureKind: "contentPolicy" }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("fixture[private]");
+});
+
 it("classifies Wan Green net check input refusals as policyRefused", async () => {
   const logger = createEndpointLogger(false, "en-US");
   const error = spyOn(logger, "error").mockImplementation(() => undefined);

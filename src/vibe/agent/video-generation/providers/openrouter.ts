@@ -777,8 +777,15 @@ export async function generateVideoWithOpenRouter(params: {
             reason ?? "",
           ) ||
             /\bgreen\s+net\s+check\s+rejected\b/i.test(reason ?? ""));
+        // MiniMax Hailuo labels blocked output with its own status in the
+        // failed job message (prod 2026-12-25). Keep the refusal classified
+        // without exposing the upstream diagnostic to the caller.
+        const hailuoOutputRefusal =
+          providerModel.startsWith("minimax/hailuo-") &&
+          /\boutput\s+new_sensitive\s*\(1027\)/i.test(reason ?? "");
         const moderationRefusal =
           wanInputRefusal ||
+          hailuoOutputRefusal ||
           (reason !== undefined &&
             ((providerModel.startsWith("google/veo-") &&
               /\bresponsible ai\b/i.test(reason) &&
@@ -792,9 +799,8 @@ export async function generateVideoWithOpenRouter(params: {
           moderationRefusal &&
           !statusData.unsigned_urls?.length
         ) {
-          if (wanInputRefusal) {
-            // The flagged-content suffix can include supplier details about
-            // the uploaded input. Keep the decision and job receipt only.
+          if (wanInputRefusal || hailuoOutputRefusal) {
+            // Keep the decision and job receipt without the supplier's text.
             logger.error("[OpenRouter Video] Job terminal failure", {
               failureKind: "contentPolicy",
               providerModel,
@@ -805,7 +811,11 @@ export async function generateVideoWithOpenRouter(params: {
               status: statusData.status,
             });
           }
-          let upstreamCostUsd = statusData.usage?.cost;
+          // Hailuo's failed job path did not debit the wallet. OpenRouter's
+          // attempt tracker still keeps any upstream charge on the job.
+          let upstreamCostUsd = hailuoOutputRefusal
+            ? undefined
+            : statusData.usage?.cost;
           if (
             !upstreamCostUsd &&
             providerJobId &&
@@ -849,6 +859,7 @@ export async function generateVideoWithOpenRouter(params: {
             providerJobId,
             providerRequestId: pollRequestId,
             httpStatus: statusRes.status,
+            ...(hailuoOutputRefusal && { policySubject: "output" }),
             ...(upstreamCostUsd !== undefined && { upstreamCostUsd }),
           });
         }
