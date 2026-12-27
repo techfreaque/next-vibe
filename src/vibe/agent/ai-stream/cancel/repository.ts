@@ -278,6 +278,10 @@ export class cancelRepository {
                 : ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
+        if (thread.streamingRunId) {
+          // Before the signal: a run that does not listen yet finds this.
+          await stopMessage(user, thread.streamingRunId);
+        }
         deliverStreamCancel(threadId, user, logger);
       }
 

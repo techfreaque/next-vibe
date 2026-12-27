@@ -1738,7 +1738,6 @@ export class AiStreamRepository {
           headless: awaitResult,
           cronTaskId,
           enclosingCall,
-          requestSignal: request?.signal,
           parentAbortSignal,
           maxToolCalls,
           turnStepLimit,

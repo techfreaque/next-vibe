@@ -19,7 +19,6 @@ import {
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { AcceptSignals } from "next-vibe/execute-tool/repository/accept-signals";
@@ -149,7 +148,6 @@ export interface RelayBranchParams {
   headless: boolean;
   cronTaskId?: string;
   enclosingCall?: EnclosingCall;
-  requestSignal?: AbortSignal;
   parentAbortSignal?: AbortSignal;
   turnStepLimit: number;
   turnCreditLimit: number;
@@ -213,7 +211,6 @@ export async function runRelayBranch(
     ipAddress,
     headless,
     cronTaskId,
-    requestSignal,
     parentAbortSignal,
     turnStepLimit,
     turnCreditLimit,
@@ -428,21 +425,10 @@ export async function runRelayBranch(
       StreamControl.replace(params.lease.claim, user, logger);
     }
   }
-  // The remote folder's executor owns the turn, its billing and the mirror
-  // events. Its result need not hold a dead browser POST open. An inference
-  // relay still needs the receipt here to settle the calling wallet.
-  // After the acceptance nobody waits on that POST and its end means nothing.
-  const requestGone = new AbortController();
-  const onRequestGone = (): void => requestGone.abort(requestSignal?.reason);
-  if (isRemoteFolderRelay && requestSignal) {
-    if (requestSignal.aborted) {
-      onRequestGone();
-    } else {
-      requestSignal.addEventListener("abort", onRequestGone, { once: true });
-    }
-    toolExecutionContext.abortSignal = parentAbortSignal
-      ? combineAbortSignals([parentAbortSignal, requestGone.signal])
-      : requestGone.signal;
+  // A closed page never ends the turn, sent or not (owner rule, early-stop.ts).
+  // The browser's POST ends once the other instance accepted.
+  if (isRemoteFolderRelay && parentAbortSignal) {
+    toolExecutionContext.abortSignal = parentAbortSignal;
   }
   if (toolExecutionContext.abortSignal.aborted) {
     return fail({
@@ -756,7 +742,6 @@ export async function runRelayBranch(
     // Stopped before anything left: the message stays, nothing is asked or
     // billed there, and the end of this request frees the thread.
     control.cancel();
-    requestSignal?.removeEventListener("abort", onRequestGone);
     logger.info("[Cancel] Relayed turn was stopped before it was sent", {
       threadId: localThreadId,
       runId,
@@ -823,7 +808,6 @@ export async function runRelayBranch(
   }).finally(() => {
     control.cancel();
     acceptance?.cancel();
-    requestSignal?.removeEventListener("abort", onRequestGone);
   });
   const accepted = await Promise.race([
     ...(acceptance ? [acceptance.signal] : []),
@@ -842,7 +826,6 @@ export async function runRelayBranch(
     }
   }
   if (accepted) {
-    requestSignal?.removeEventListener("abort", onRequestGone);
     if (params.lease.claim) {
       const { emitStreamingState } = await import("../core/streaming-state");
       await emitStreamingState({

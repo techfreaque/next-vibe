@@ -301,6 +301,20 @@ describe("a Stop that comes before the run listens", () => {
         .set({ streamingState: ThreadStreamingState.ABORTING })
         .where(eq(chatThreads.id, threadId));
       expect(await check()).toBe("cancel-request");
+      // Another task parked or released the thread: nobody pressed Stop.
+      for (const streamingState of [
+        ThreadStreamingState.IDLE,
+        ThreadStreamingState.WAITING,
+      ]) {
+        await db
+          .update(chatThreads)
+          .set({ streamingState })
+          .where(eq(chatThreads.id, threadId));
+        expect(await check()).toBeNull();
+      }
+      // A Stop that names only the thread still counts after its cleanup.
+      await stopMessage(user, runId);
+      expect(await check()).toBe("cancel-request");
       await db
         .update(chatThreads)
         .set({

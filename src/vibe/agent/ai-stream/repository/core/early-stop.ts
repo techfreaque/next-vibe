@@ -11,6 +11,11 @@
  * Both sides write first and read second. The Stop notes the message it stops
  * and then looks for a run; the run starts listening and then looks here. So
  * whichever comes second sees the other one, with or without the page.
+ *
+ * Only a Stop counts (owner rule, 2026-12-27): a person who leaves or closes
+ * the page keeps the answer running. ABORTING is written by the cancel request
+ * alone, for the run it read. IDLE and WAITING are not a Stop: a task that
+ * parks, detaches or revives the thread writes them too.
  */
 
 import "server-only";
@@ -30,12 +35,15 @@ import type { StreamControlSource } from "./stream-control";
 const ownerKey = (user: JwtPayloadType): string =>
   user.isPublic ? user.leadId : user.id;
 
-/** The person stopped the answer to this message, whether it runs yet or not. */
+/**
+ * The person stopped the answer to this message, whether it runs yet or not.
+ * Takes the run's id too, for a Stop that names only the thread.
+ */
 export function stopMessage(
   user: JwtPayloadType,
-  messageId: string,
+  messageOrRunId: string,
 ): Promise<void> {
-  return noteStoppedMessage(ownerKey(user), messageId);
+  return noteStoppedMessage(ownerKey(user), messageOrRunId);
 }
 
 /** Call once the run listens. Answers what ended it before that, or null. */
@@ -46,8 +54,9 @@ export async function stoppedBeforeListening(params: {
   claim: { threadId: string; runId: string } | undefined;
 }): Promise<StreamControlSource | null> {
   const { user, messageId, claim } = params;
-  const [isStopped, [thread]] = await Promise.all([
+  const [isMessageStopped, isRunStopped, [thread]] = await Promise.all([
     messageId ? wasMessageStopped(ownerKey(user), messageId) : false,
+    claim ? wasMessageStopped(ownerKey(user), claim.runId) : false,
     claim
       ? db
           .select({
@@ -61,8 +70,9 @@ export async function stoppedBeforeListening(params: {
   if (claim && thread?.runId && thread.runId !== claim.runId) {
     return "replacement";
   }
-  return isStopped ||
-    (claim && thread && thread.state !== ThreadStreamingState.STREAMING)
+  return isMessageStopped ||
+    isRunStopped ||
+    thread?.state === ThreadStreamingState.ABORTING
     ? "cancel-request"
     : null;
 }
