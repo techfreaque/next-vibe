@@ -136,7 +136,7 @@ function signalEnvelope(
  * hangs for any reason (proxy config, container DNS, network policy), this
  * subscribe() call never resolves and an abort/cancel signal delivered here
  * (e.g. stopping a running AI stream) silently never reaches it. Mirrors
- * localBroadcastUrl() below, which already does this correctly for the HTTP
+ * localHubHttpUrl() below, which already does this correctly for the HTTP
  * loopback sink used by deliver(). Port is hubBasePort()'d — see there for
  * why VIBE_DISABLE_PROXY (direct/sidecar) mode needs a different port than
  * NEXT_PUBLIC_APP_URL's.
@@ -156,14 +156,14 @@ function localHubWsUrl(): string | null {
 }
 
 /** The loopback /ws/broadcast sink URL (self). Port is hubBasePort()'d - see there. */
-function localBroadcastUrl(): string {
+export function localHubHttpUrl(path: string): string {
   const appUrl = envClient.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   try {
     const parsed = new URL(appUrl);
     const appUrlPort = parsed.port ? parseInt(parsed.port, 10) : 3000;
-    return `http://127.0.0.1:${String(hubBasePort(appUrlPort))}/ws/broadcast`;
+    return `http://127.0.0.1:${String(hubBasePort(appUrlPort))}${path}`;
   } catch {
-    return `http://127.0.0.1:${String(hubBasePort(3000))}/ws/broadcast`;
+    return `http://127.0.0.1:${String(hubBasePort(3000))}${path}`;
   }
 }
 
@@ -346,7 +346,12 @@ export const KeyedRemoteSignal = {
         if (attempt > HUB_RESUBSCRIBE_MAX) {
           logger.warn(
             "[KeyedRemoteSignal] hub subscription lost - signal can no longer arrive",
-            { channel, wsBase, why, attempts: attempt - 1 },
+            {
+              channel,
+              wsBase,
+              why,
+              attempts: attempt - 1,
+            },
           );
           reportLost({
             reason: "resubscribe-exhausted",
@@ -394,7 +399,11 @@ export const KeyedRemoteSignal = {
         if (!settled && !opened && attempt > 0) {
           logger.warn(
             "[KeyedRemoteSignal] hub subscription lost - no hub WS on re-subscribe",
-            { channel, wsBase, attempt },
+            {
+              channel,
+              wsBase,
+              attempt,
+            },
           );
           reportLost({
             reason: "resubscribe-exhausted",
@@ -603,7 +612,7 @@ export const KeyedRemoteSignal = {
       });
       getPubSubAdapter().publish(channel, ref.eventName, envelope);
     } else {
-      const broadcastUrl = localBroadcastUrl();
+      const broadcastUrl = localHubHttpUrl("/ws/broadcast");
       logger.debug("[KeyedRemoteSignal] deliver: loopback POST", {
         channel,
         event: ref.eventName,

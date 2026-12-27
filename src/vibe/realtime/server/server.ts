@@ -32,6 +32,12 @@ import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { hostingAsnFromCache } from "@/leads/geo/asn/lookup";
 
 import {
+  compactionHubRequestSchema,
+  compactionNoticeChannel,
+  COMPACTION_HUB_PATH,
+  isCompactionNoticeChannel,
+} from "../../agent/ai-stream/compaction-notice";
+import {
   DRAIN_HANDOFF_CHANNEL,
   DRAIN_HANDOFF_EVENT,
   drainHandoffSignalSchema,
@@ -113,6 +119,11 @@ import {
   recordWsSubscribe,
 } from "./activity";
 import { EventStreamPeer } from "./event-stream-peer";
+import { ChatCompaction, COMPACTION_CONTROL_CHANNEL } from "./chat-compaction";
+import {
+  acceptsCompactionRequest,
+  COMPACTION_PROOF_HEADER,
+} from "./chat-compaction-auth";
 import { handleHttpProxy } from "./http-proxy";
 import { LongPollPeer, type LongPollResult } from "./long-poll-peer";
 import {
@@ -174,6 +185,7 @@ import { writeSubscriptionReplay } from "./ws-replay-write";
 
 /** All active /ws connections, keyed by channel → set of sockets */
 const channels = new Map<string, Set<RealtimePeer>>();
+let chatCompaction: ChatCompaction | undefined;
 
 /**
  * Reverse-ws connector sockets, keyed by connectorInstanceId.
@@ -631,6 +643,12 @@ async function syncSubscription(
 // ============================================================================
 
 function subscribeToChannel(ws: RealtimePeer, channel: string): void {
+  if (
+    isCompactionNoticeChannel(channel) &&
+    (ws.data.selfHub || ws.data.connectorInstanceId)
+  ) {
+    return;
+  }
   let set = channels.get(channel);
   const isNewChannel = !set;
   if (!set) {
@@ -654,8 +672,7 @@ function subscribeToChannel(ws: RealtimePeer, channel: string): void {
 
 function unsubscribeFromChannel(ws: RealtimePeer, channel: string): void {
   const set = channels.get(channel);
-  if (set) {
-    set.delete(ws);
+  if (set?.delete(ws)) {
     if (set.size === 0) {
       channels.delete(channel);
       // Keep the replay state alive from the moment the last socket left: a
@@ -665,8 +682,13 @@ function unsubscribeFromChannel(ws: RealtimePeer, channel: string): void {
       // for a locally-delivering adapter, so don't tear one down either (it
       // could remove an unrelated server-side handler on the same channel).
       const adapter = getPubSubAdapter();
-      if (!adapter.deliversToLocalSockets) {
-        adapter.unsubscribe(channel);
+      const onUnsubscribed = isCompactionNoticeChannel(channel)
+        ? (): void => chatCompaction?.left(channel)
+        : undefined;
+      if (adapter.deliversToLocalSockets) {
+        onUnsubscribed?.();
+      } else {
+        adapter.unsubscribe(channel, onUnsubscribed);
       }
     }
   }
@@ -925,6 +947,12 @@ async function handleClientFrame(
           replayLimit: msg.replayLimit,
           pageRead: msg,
         });
+      }
+      if (
+        isCompactionNoticeChannel(msg.channel) &&
+        ws.data.channels.has(msg.channel)
+      ) {
+        chatCompaction?.joined(msg.channel);
       }
     } finally {
       endSubscribe(ws.data, msg.channel, pending);
@@ -1393,6 +1421,22 @@ export function startWebSocketServer(
     ServerWebSocket<WsConnectionDataWithProxy>
   >();
 
+  const adapter = getPubSubAdapter();
+  const compaction = new ChatCompaction(
+    async (channel) =>
+      adapter.countSubscribers
+        ? (await adapter.countSubscribers(channel)) > 0
+        : [...(channels.get(channel) ?? [])].some(
+            (peer) => peer.readyState === 1,
+          ),
+    (channel, event, data) => adapter.publish(channel, event, data),
+    logger,
+  );
+  chatCompaction = compaction;
+  adapter.subscribe(COMPACTION_CONTROL_CHANNEL, (event, data) =>
+    compaction.receive(event, data),
+  );
+
   const server = Bun.serve<WsConnectionDataWithProxy>({
     port,
     hostname,
@@ -1453,6 +1497,61 @@ export function startWebSocketServer(
           });
           return new Response("Bad Request", { status: 400 });
         }
+      }
+
+      if (url.pathname === COMPACTION_HUB_PATH && req.method === "POST") {
+        if (!isLoopbackAddress(bunServer.requestIP(req)?.address ?? "")) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        const proof = req.headers.get(COMPACTION_PROOF_HEADER);
+        if (!proof) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        const rawBody = await req.text();
+        if (!acceptsCompactionRequest(rawBody, proof)) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        const body = compactionHubRequestSchema.safeParse(JSON.parse(rawBody));
+        if (!body.success) {
+          return new Response("Invalid chat compaction request", {
+            status: 400,
+          });
+        }
+        const { userId, threadId } = body.data;
+        const channel = compactionNoticeChannel(userId, threadId);
+        if (body.data.type === "choose") {
+          compaction.choose(channel, body.data.id, body.data.choice);
+          return new Response(null, { status: 204 });
+        }
+        bunServer.timeout(req, 0);
+        const { notice } = body.data;
+        const connection = new AbortController();
+        const signal = AbortSignal.any([req.signal, connection.signal]);
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller): void {
+            controller.enqueue(encoder.encode("\n"));
+            void compaction
+              .wait(channel, notice, signal, () => {
+                if (!signal.aborted) {
+                  controller.enqueue(encoder.encode("\n"));
+                }
+              })
+              .then((choice) => {
+                if (!signal.aborted) {
+                  controller.enqueue(encoder.encode(JSON.stringify(choice)));
+                  controller.close();
+                }
+                return undefined;
+              });
+          },
+          cancel(): void {
+            connection.abort();
+          },
+        });
+        return new Response(stream, {
+          headers: { "content-type": "application/json" },
+        });
       }
 
       if (process.env["VIBE_POD"] === "true") {
@@ -2360,7 +2459,6 @@ export function startWebSocketServer(
     closeConnectorSocket,
   });
 
-  const adapter = getPubSubAdapter();
   adapter.subscribe(PUBLIC_BAN_REVOCATION_CHANNEL, (event, data) => {
     if (event !== PUBLIC_BAN_REVOCATION_EVENT) {
       return;
@@ -2423,6 +2521,7 @@ export function startWebSocketServer(
   let heartbeatLagMs = 0;
   let checkingSocketAccounts = false;
   const heartbeatTimer = setInterval(() => {
+    compaction.heartbeat();
     const tickAt = performance.now();
     heartbeatLagMs = Math.max(
       0,
@@ -2510,6 +2609,9 @@ export function startWebSocketServer(
       shuttingDown = true;
       clearInterval(replayTouchTimer);
       clearInterval(heartbeatTimer);
+      compaction.close();
+      chatCompaction = undefined;
+      adapter.unsubscribe(COMPACTION_CONTROL_CHANNEL);
       adapter.unsubscribe(PUBLIC_BAN_REVOCATION_CHANNEL);
       adapter.unsubscribe(DRAIN_HANDOFF_CHANNEL);
       clearLocalBroadcast();

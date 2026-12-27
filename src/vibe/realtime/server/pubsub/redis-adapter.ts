@@ -563,7 +563,11 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     // Never rejects: a SUBSCRIBE that fails during an outage is re-issued on
     // the next `ready` (resubscribeAll); a waiting replay just proceeds.
     const done = this.ensureConnected()
-      .then(() => this.subscriber?.subscribe(channel))
+      .then(() =>
+        this.handlers.get(channel) === handler
+          ? this.subscriber?.subscribe(channel)
+          : undefined,
+      )
       .then(
         () => undefined,
         () => undefined,
@@ -575,13 +579,26 @@ export class RedisPubSubAdapter implements PubSubAdapter {
     return this.subscribed.get(channel) ?? Promise.resolve();
   }
 
-  unsubscribe(channel: string): void {
+  unsubscribe(channel: string, onUnsubscribed?: () => void): void {
     this.handlers.delete(channel);
     this.subscribed.delete(channel);
-
     if (this.subscriber) {
-      this.subscriber.unsubscribe(channel).catch(() => undefined);
+      void this.subscriber.unsubscribe(channel).then(
+        () => onUnsubscribed?.(),
+        () => onUnsubscribed?.(),
+      );
+    } else {
+      onUnsubscribed?.();
     }
+  }
+
+  async countSubscribers(channel: string): Promise<number> {
+    const publisher = this.publisher;
+    if (publisher?.status !== "ready") {
+      return 0;
+    }
+    const [, count] = await publisher.pubsub("NUMSUB", channel);
+    return typeof count === "number" ? count : 0;
   }
 
   async prepareReplay(

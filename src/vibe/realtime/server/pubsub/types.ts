@@ -39,6 +39,9 @@ export interface PubSubAdapter {
    */
   publish(channel: string, event: string, data: AnyEndpointEventEnvelope): void;
 
+  /** Count hub subscribers on a channel reserved for live clients. */
+  countSubscribers?(channel: string): Promise<number>;
+
   /** Subscribe to a channel. Handler is called for every received message. */
   subscribe(channel: string, handler: PubSubMessageHandler): void;
 
@@ -50,7 +53,7 @@ export interface PubSubAdapter {
   whenSubscribed(channel: string): Promise<void>;
 
   /** Unsubscribe from a channel when there are no more local subscribers. */
-  unsubscribe(channel: string): void;
+  unsubscribe(channel: string, onUnsubscribed?: () => void): void;
 
   /**
    * A replay-aware client (re)subscribed: create the channel's replay state

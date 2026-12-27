@@ -98,6 +98,7 @@ import {
   compactedStoredCodeBlocks,
   publishCompactedCode,
 } from "./artifacts";
+import type { SaveCompactingState } from "./notice";
 import { compactedFileActions } from "./file-actions";
 import {
   compactedAttachmentsOf,
@@ -404,6 +405,7 @@ type CompactingFailureEvidence = {
  */
 export type CompactingLLMOutcome =
   | { status: "done"; compactedSummary: string }
+  | { status: "snapshot-failed" }
   | { status: "input-unaffordable" }
   | { status: "input-context-exceeded"; inputTokens: number }
   | {
@@ -495,6 +497,7 @@ export async function threadMediaListCallable(params: {
 }
 
 interface RunCompactingParams {
+  saveCompactingState?: SaveCompactingState;
   compactingMessages: ModelMessage[];
   providerModel: Parameters<typeof streamText>[0]["model"];
   modelConfig: ChatModelOption;
@@ -1506,6 +1509,16 @@ async function runSummary(
           });
         }
 
+        if (
+          params.saveCompactingState &&
+          !(await params.saveCompactingState(
+            compactingMessageId,
+            completedSummary(),
+          ))
+        ) {
+          return { status: "snapshot-failed" };
+        }
+
         // Full input + cached split: passing only the uncached count left
         // every cache-hit token of the compacting call unbilled.
         // Actual-cost models (OpenRouter) bill the call's real upstream cost.
@@ -1656,6 +1669,15 @@ async function runSummary(
       stage
     ) {
       return incomplete;
+    }
+    if (
+      params.saveCompactingState &&
+      !(await params.saveCompactingState(
+        compactingMessageId,
+        incomplete.compactedSummary,
+      ))
+    ) {
+      return { status: "snapshot-failed" };
     }
     await finishSummary({
       messageId: compactingMessageId,

@@ -857,6 +857,7 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
     CreditRepository,
     "deductCreditsForModelUsage",
   ).mockResolvedValue(success({ deducted: 1, charged: 1 }));
+  const queued = spyOn(ctx.dbWriter, "emitCompactingDone");
   const summary = `The user asked for a trip plan. ${"Done again. ".repeat(200)}`;
   const providerModel = new MockLanguageModelV4({
     doStream: async (): Promise<LanguageModelV4StreamResult> => ({
@@ -895,6 +896,11 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
       threadId: crypto.randomUUID(),
       isIncognito: true,
       messagesToCompact: [],
+      saveCompactingState: async (_id, content) => {
+        expect(queued).not.toHaveBeenCalled();
+        expect(content).toBe(summary);
+        return true;
+      },
       user: budgetRunUser,
       abortSignal: new AbortController().signal,
       ctx,
@@ -902,8 +908,10 @@ it("keeps and bills a summary that repeats itself as the model wrote it", async 
     });
     expect(result).toEqual({ status: "done", compactedSummary: summary });
     expect(deductSpy).toHaveBeenCalledTimes(1);
+    expect(queued).toHaveBeenCalledTimes(1);
   } finally {
     deductSpy.mockRestore();
+    queued.mockRestore();
   }
 });
 
@@ -936,11 +944,16 @@ it("keeps a slow NanoGPT summary streaming until the caller stops and does not d
       option.apiProvider === ApiProvider.NANO_GPT,
   );
   if (!modelConfig) {
-    expect.unreachable("NanoGPT DeepSeek Flash route is required by the fixture");
+    expect.unreachable(
+      "NanoGPT DeepSeek Flash route is required by the fixture",
+    );
   }
   const run = new AbortController();
   let requestAborted = false;
-  const chunks = ["This thread started with a question. ", "It continued with an example."];
+  const chunks = [
+    "This thread started with a question. ",
+    "It continued with an example.",
+  ];
   const providerModel = new MockLanguageModelV4({
     doStream: async (options): Promise<LanguageModelV4StreamResult> => ({
       stream: new ReadableStream<LanguageModelV4StreamPart>({

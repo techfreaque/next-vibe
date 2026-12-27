@@ -210,8 +210,11 @@ describe("background summary use", () => {
       compactingMessageCreatedAt: new Date(),
       logger,
     });
-    expect(result.compactingMessageId).toBe(summary.id);
-    expect(result.compactedSummary).toBe(summary.done.content);
+    expect(result).toMatchObject({
+      success: true,
+      compactingMessageId: summary.id,
+      compactedSummary: summary.done.content,
+    });
     // The shared writer settles the stored charge for the summary once.
     const charges = done.mock.calls[0]?.[0].deferredCharges;
     expect(charges).toHaveLength(1);

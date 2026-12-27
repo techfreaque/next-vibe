@@ -29,12 +29,17 @@ import { modelFamilyPausedMessage } from "../core/route-refusal-failover";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { compactedPrompt, publishCompactedCode } from "./artifacts";
-import type { PreparedSummary } from "./background-summary";
+import {
+  absorbUnusedSummary,
+  type PreparedSummary,
+} from "./background-summary";
 import {
   buildCompactingInstructions,
   runCompactingLLM,
   withCompactingPreservationRules,
 } from "./core";
+import type { SaveCompactingState } from "./notice";
+import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import { compactedUserWordsPrompt } from "./user-words";
 
 /**
@@ -46,6 +51,7 @@ export class CompactingHandler {
    * Execute compacting operation as a sub-stream
    */
   static async executeCompacting(params: {
+    saveCompactingState?: SaveCompactingState;
     messagesToCompact: ChatMessage[];
     branchMessages: ChatMessage[];
     currentUserMessage: ChatMessage | null;
@@ -84,6 +90,7 @@ export class CompactingHandler {
         success: false;
         compactingMessageId: string;
         failureCause:
+          | "snapshot-failed"
           | "input-context-exceeded"
           | "input-unaffordable"
           | "empty"
@@ -161,6 +168,7 @@ export class CompactingHandler {
     });
 
     const outcome = await runCompactingLLM({
+      saveCompactingState: params.saveCompactingState,
       compactingMessages,
       providerModel,
       modelConfig: params.modelConfig,
@@ -185,6 +193,28 @@ export class CompactingHandler {
     });
 
     switch (outcome.status) {
+      case "snapshot-failed": {
+        const message = noticeTranslation
+          .scopedT(ctx.locale)
+          .t("notice.saveFailed");
+        await ctx.dbWriter.emitCompactingFailed({
+          messageId: compactingMessageId,
+          errorMessage: message,
+        });
+        ctx.dbWriter.emitError(
+          fail({
+            message,
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          ctx.lastParentId,
+        );
+        return {
+          success: false,
+          compactingMessageId,
+          failureCause: "snapshot-failed",
+          userMessage: message,
+        };
+      }
       case "route-paused": {
         // The provider paused this model's family and no other route took
         // the summary; the route-refusal failover logged the failure. The
@@ -540,6 +570,7 @@ export class CompactingHandler {
    */
   static async applyPreparedSummary(params: {
     prepared: PreparedSummary;
+    saveCompactingState?: SaveCompactingState;
     currentUserMessage: ChatMessage | null;
     userMessageAuthor?: Pick<ChatMessage, "authorId" | "authorName">;
     threadId: string;
@@ -553,12 +584,35 @@ export class CompactingHandler {
     skill: string | null;
     compactingMessageCreatedAt: Date;
     logger: EndpointLogger;
-  }): Promise<{
-    success: true;
-    compactedSummary: string;
-    compactingMessageId: string;
-  }> {
+  }): Promise<
+    | { success: true; compactedSummary: string; compactingMessageId: string }
+    | {
+        success: false;
+        compactingMessageId: string;
+        failureCause: "snapshot-failed";
+        userMessage: string;
+      }
+  > {
     const { prepared, ctx, user } = params;
+    if (
+      params.saveCompactingState &&
+      !(await params.saveCompactingState(prepared.id, prepared.done.content))
+    ) {
+      await absorbUnusedSummary(prepared, "snapshot-failed", params.logger);
+      const message = noticeTranslation
+        .scopedT(ctx.locale)
+        .t("notice.saveFailed");
+      ctx.dbWriter.emitError(
+        fail({ message, errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR }),
+        ctx.lastParentId,
+      );
+      return {
+        success: false,
+        compactingMessageId: prepared.id,
+        failureCause: "snapshot-failed",
+        userMessage: message,
+      };
+    }
     await CompactingHandler.placeCompactingMessage({
       compactingMessageId: prepared.id,
       messagesToCompact: prepared.messagesToCompact,

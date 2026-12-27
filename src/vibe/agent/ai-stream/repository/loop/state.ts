@@ -10,6 +10,7 @@
 
 import "server-only";
 
+import type { DecideCompaction } from "../compacting/notice";
 import type { ModelMessage, streamText as aiStreamText } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
@@ -123,6 +124,7 @@ export interface StreamLoopParams {
   midStreamCompactingThreshold: number;
   /** Params forwarded to MidStreamCompactingHandler when mid-stream compacting triggers. */
   midStreamCompactingParams: {
+    decideCompaction?: DecideCompaction;
     model: ChatModelId;
     skill: string;
     threadId: string;

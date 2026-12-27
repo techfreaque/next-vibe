@@ -118,6 +118,7 @@ import {
   scheduleBackgroundSummary,
 } from "./compacting/background-summary";
 import { CompactingHandler } from "./compacting/pre-stream";
+import { createCompactionDecision } from "./compacting/notice";
 import { resolveCompactingModel } from "./compacting/summarizer-model";
 import {
   buildContextRefusal,
@@ -223,6 +224,8 @@ function noRunProgress(): void {
 }
 
 export interface CreateAiStreamParams {
+  /** App-owned browser or native chat send. Attendance is checked separately. */
+  interactiveChat?: boolean;
   /** Internal outbox handoff. The occurrence and the owned thread must match. */
   backgroundOccurrence?: { attemptId: string; messageId: string };
   /** Queue drain has already written this user message and cleared its flag. */
@@ -1176,6 +1179,7 @@ export class AiStreamRepository {
       user,
       request,
       httpReceivedAt,
+      interactiveChat,
       awaitResult = false,
       isRevival,
       relayReceiver,
@@ -2475,7 +2479,32 @@ export class AiStreamRepository {
             );
           }
 
+          const decideCompaction =
+            interactiveChat &&
+            isPersonTurn &&
+            !user.isPublic &&
+            !inboundRemoteLoad &&
+            !originInstanceId &&
+            data.rootFolderId !== DefaultFolderId.BACKGROUND &&
+            data.rootFolderId !== DefaultFolderId.REMOTE
+              ? createCompactionDecision({
+                  user,
+                  locale,
+                  logger,
+                  threadId: threadResultThreadId,
+                  signal: streamAbortController.signal,
+                  context: toolExecutionContext,
+                })
+              : undefined;
+
           if (shouldCompact) {
+            const saveCompactingState = await decideCompaction?.(
+              effectiveCompactTrigger,
+            );
+            if (streamAbortController.signal.aborted) {
+              ctx.cleanup();
+              return;
+            }
             logger.debug("[Compacting] Starting compacting operation", {
               isRetry: !!compactingCheck.failedCompactingMessage,
               failedCompactingMessageId:
@@ -2603,6 +2632,7 @@ export class AiStreamRepository {
             const compactingResult = preparedSummary
               ? await CompactingHandler.applyPreparedSummary({
                   prepared: preparedSummary,
+                  saveCompactingState,
                   currentUserMessage: compactingCheck.currentUserMessage,
                   userMessageAuthor,
                   threadId: threadResultThreadId,
@@ -2618,6 +2648,7 @@ export class AiStreamRepository {
                   logger,
                 })
               : await CompactingHandler.executeCompacting({
+                  saveCompactingState,
                   messagesToCompact: compactingCheck.messagesToCompact,
                   branchMessages: compactingCheck.branchMessages,
                   currentUserMessage: compactingCheck.currentUserMessage,
@@ -3121,6 +3152,7 @@ export class AiStreamRepository {
             midStreamCompactingThreshold:
               tools && !nativeModel ? effectiveCompactTrigger : 0,
             midStreamCompactingParams: {
+              decideCompaction,
               model: data.model,
               skill: data.skill,
               threadId: threadResultThreadId,

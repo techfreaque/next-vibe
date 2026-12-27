@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "next-vibe/ui/hooks/use-safe-area-insets";
 import type { JSX } from "react";
 
 import { ThreadSelectionProvider } from "../../../chat/settings/thread-selection-provider";
+import { ChatCompactionNotice } from "../../compaction/widget";
 import { ChatInput } from "./input";
 
 interface ChatInputContainerProps {
@@ -48,6 +49,7 @@ export function ChatInputContainer({
               : "max-w-3xl mx-auto px-3 sm:px-4 md:px-8 lg:px-10 pointer-events-auto"
           }
         >
+          <ChatCompactionNotice />
           <ThreadSelectionProvider>
             <ChatInput />
           </ThreadSelectionProvider>

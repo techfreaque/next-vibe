@@ -47,6 +47,8 @@ import {
   runCompactingLLM,
   withCompactingPreservationRules,
 } from "./core";
+import type { DecideCompaction } from "./notice";
+import { scopedTranslation as noticeTranslation } from "../../compaction/i18n";
 import { keptMessageIds } from "./kept-messages";
 import {
   buildMidStreamCompactedMessages,
@@ -80,6 +82,7 @@ export class MidStreamCompactingHandler {
    * Once its row is written it is the chain tip, whatever the outcome.
    */
   static async compact(params: {
+    decideCompaction?: DecideCompaction;
     stepMessages: ModelMessage[];
     /** The compacting trigger (tokens). Sizes the verbatim tail and the
      *  minimum a compacting must free to be worth a summarizer call. */
@@ -237,6 +240,13 @@ export class MidStreamCompactingHandler {
       return null;
     }
 
+    const saveCompactingState = await params.decideCompaction?.(
+      params.threshold,
+    );
+    if (abortSignal.aborted) {
+      return null;
+    }
+
     const compactingMessageId = uuidv4();
     const compactingSequenceId = uuidv4();
     const createdAt = new Date();
@@ -313,6 +323,7 @@ export class MidStreamCompactingHandler {
       : branch.filter((row) => !kept.ids.includes(row.id));
 
     const outcome = await runCompactingLLM({
+      saveCompactingState,
       compactingMessages,
       providerModel,
       modelConfig,
@@ -397,6 +408,28 @@ export class MidStreamCompactingHandler {
           undefined,
           undefined,
           fail({ message, errorType: ErrorResponseTypes.BAD_REQUEST }),
+        ),
+      );
+      return null;
+    }
+
+    if (outcome.status === "snapshot-failed") {
+      const message = noticeTranslation
+        .scopedT(ctx.locale)
+        .t("notice.saveFailed");
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: compactingMessageId,
+        errorMessage: message,
+      });
+      streamAbortController.abort(
+        new StreamAbortError(
+          AbortReason.CONTEXT_WINDOW_GUARD,
+          undefined,
+          undefined,
+          fail({
+            message,
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
         ),
       );
       return null;

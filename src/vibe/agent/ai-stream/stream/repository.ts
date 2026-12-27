@@ -12,7 +12,10 @@ import {
   fail,
   type ResponseType,
 } from "next-vibe/core/route/response.schema";
-import { Platform } from "next-vibe/platforms/platforms";
+import {
+  CREDIT_USAGE_NATIVE_HEADER,
+  Platform,
+} from "next-vibe/platforms/platforms";
 
 import { AiStreamRepository, type CreateAiStreamParams } from "../repository";
 import { checkStreamRootAccess } from "../repository/request-access";
@@ -66,7 +69,10 @@ export class ChatStreamRepository {
           if (answer !== null) {
             await IdempotentRequestRepository.settle(claim.id, answer, logger);
           } else {
-            await IdempotentRequestRepository.settleWithoutAnswer(claim.id, logger);
+            await IdempotentRequestRepository.settleWithoutAnswer(
+              claim.id,
+              logger,
+            );
           }
           break;
         }
@@ -152,6 +158,9 @@ export class ChatStreamRepository {
         transport.data.remoteOriginInstanceId ||
         transport.data.relayReceiver,
       ),
+      interactiveChat:
+        request?.headers.get("sec-fetch-site") === "same-origin" ||
+        request?.headers.get(CREDIT_USAGE_NATIVE_HEADER) === "react-native",
       subAgentDepth: toolExecutionContext.subAgentDepth,
       fixtureScopeId: toolExecutionContext.fixtureScopeId,
       httpReceivedAt: toolExecutionContext.httpReceivedAt,

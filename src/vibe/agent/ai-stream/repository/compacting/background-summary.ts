@@ -82,6 +82,7 @@ export type BackgroundSummaryUnusedReason =
   | "replaced"
   /** The turn waiting for the summary stopped before using it. */
   | "cancelled"
+  | "snapshot-failed"
   /** The summarizer failed; whatever it billed is absorbed. */
   | "failed";
 
