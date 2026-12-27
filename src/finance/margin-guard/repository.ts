@@ -41,7 +41,10 @@ import {
   PLATFORM_SENDER,
   sendViaPlatformMailer,
 } from "@/messenger/system-mailbox/platform-send";
-import { absorbedCostGroups } from "@/vibe/agent/ai-stream/provider-costs/absorbed";
+import {
+  absorbedCostGroups,
+  unconfirmedAttemptCost,
+} from "@/vibe/agent/ai-stream/provider-costs/absorbed";
 import { providerGenerationAttempts } from "@/vibe/agent/ai-stream/provider-costs/db";
 import { imageGenModelDefinitions } from "@/vibe/agent/image-generation/models";
 import { MEDIA_PROVIDER_REFUSAL_REASON } from "@/vibe/agent/models/media-refusal";
@@ -333,6 +336,7 @@ export class FinanceMarginGuardRepository {
           and(
             isNotNull(attempts.ledgered),
             isNotNull(attempts.providerCostUsd),
+            sql`not (${unconfirmedAttemptCost()})`,
             this.walletWindowCondition(
               sql`${attempts.apiProvider}`,
               sql`coalesce(${attempts.endedAt}, ${attempts.startedAt})`,

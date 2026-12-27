@@ -50,7 +50,7 @@ export interface AbsorbedCostGroup {
 }
 
 /** Amounts without completed delivery or provider evidence stay provisional. */
-function unconfirmedAttemptCost(): SQL {
+export function unconfirmedAttemptCost(): SQL {
   const table = providerGenerationAttempts;
   return sql`(${table.costSource} = 'estimate' and (${table.endedBy} = 'cancelled' or ${table.apiProvider} = 'uncensored-ai')) is true`;
 }

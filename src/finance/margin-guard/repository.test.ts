@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from "bun:test";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
@@ -108,6 +108,8 @@ describe("margin guard repository", () => {
     await pgliteReady;
     const measuredId = crypto.randomUUID();
     const estimatedId = crypto.randomUUID();
+    const confirmedId = crypto.randomUUID();
+    const provisionalId = crypto.randomUUID();
     try {
       await db.insert(financeProviderSnapshots).values([
         {
@@ -129,6 +131,19 @@ describe("margin guard repository", () => {
           spendEvidence: "usage-estimate",
         },
       ]);
+      const attempt = {
+        apiProvider: ApiProvider.UNCENSORED_AI,
+        modelId: ChatModelId.UNCENSORED_LM_V1_2,
+        providerCostUsd: 0.05,
+        endedBy: "http-error",
+        lookupState: "settled",
+        ledgered: false,
+        startedAt: new Date("2031-07-14T01:02:00Z"),
+      } satisfies Omit<typeof providerGenerationAttempts.$inferInsert, "id">;
+      await db.insert(providerGenerationAttempts).values([
+        { ...attempt, id: confirmedId, costSource: "catalog-price" },
+        { ...attempt, id: provisionalId, costSource: "estimate" },
+      ]);
       const { t } = scopedTranslation.scopedT(defaultLocale);
       const result = await FinanceMarginGuardRepository.check(
         { dryRun: true },
@@ -137,9 +152,12 @@ describe("margin guard repository", () => {
         new Date("2031-07-15T00:00:00Z"),
       );
       expect(result.success ? result.data.reconcile : result.message).toContain(
-        "Reconcile uncensored.ai (1 wallet hours): wallet $3.00",
+        "Reconcile uncensored.ai (1 wallet hours): wallet $3.00 = ledger $0.00 + absorbed $0.05 + unexplained $2.95",
       );
     } finally {
+      await db
+        .delete(providerGenerationAttempts)
+        .where(inArray(providerGenerationAttempts.id, [confirmedId, provisionalId]));
       await db
         .delete(financeProviderSnapshots)
         .where(eq(financeProviderSnapshots.id, measuredId));
