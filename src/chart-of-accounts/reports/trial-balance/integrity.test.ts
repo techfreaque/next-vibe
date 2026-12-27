@@ -100,7 +100,7 @@ async function addJournal({
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE companies (
-      id uuid PRIMARY KEY, name text, currency text, is_active boolean
+      id uuid PRIMARY KEY, name text, currency text, country text, is_active boolean
     );
     CREATE TABLE company_members (
       id uuid DEFAULT gen_random_uuid(), company_id uuid, user_id uuid, role text,
@@ -122,7 +122,7 @@ beforeAll(async () => {
     );
   `);
   await pg.query(
-    "INSERT INTO companies VALUES ($1, 'Our Company', 'EUR', true), ($2, 'Other Company', 'EUR', true)",
+    "INSERT INTO companies (id, name, currency, is_active) VALUES ($1, 'Our Company', 'EUR', true), ($2, 'Other Company', 'EUR', true)",
     [companyId, otherCompanyId],
   );
   await pg.query(

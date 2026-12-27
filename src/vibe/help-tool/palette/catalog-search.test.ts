@@ -158,7 +158,7 @@ const taskQueries = [
     "E-Mail-Kampagnen",
     "E-Mail-Kampagnen",
   ],
-  ["task-list", "cron tasks", "Cron tasks", "Cron-Aufgaben", "Cron-Aufgaben"],
+  ["task-list", "cron tasks", "Scheduled jobs", "Cron-Aufgaben", "Geplante Aufgaben"],
   [
     "coding-agent-list",
     "coding agents",
