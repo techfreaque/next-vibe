@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, jest, spyOn } from "bun:test";
 
-import { browserRequestAbortEvidence } from "../../logger/browser-transport-evidence";
+import {
+  browserRequestAbortEvidence,
+  browserRequestFailureEvidence,
+} from "../../logger/browser-transport-evidence";
 import { encodeEventStreamOpen } from "../core/event-stream";
 import {
   createEventStreamSocket,
@@ -451,11 +454,12 @@ describe("event stream mode", () => {
 
   it("distinguishes a rejected fetch, rejected opening body, and opening EOF", async () => {
     const originalFetch = globalThis.fetch;
+    const fetchError = new TypeError("Failed to fetch");
     try {
       const failures = [
         {
           reason: "event-stream-network:TypeError",
-          fetchResponse: () => Promise.reject(new TypeError("fetch failed")),
+          fetchResponse: () => Promise.reject(fetchError),
         },
         {
           reason: "event-stream-no-open-read-failed:AbortError",
@@ -491,6 +495,12 @@ describe("event stream mode", () => {
         );
         expect(await closed).toMatchObject({ code: 1006, reason, wasClean: false });
       }
+      expect(browserRequestFailureEvidence(fetchError)).toEqual({
+        endpoint: "/ws/events/GET",
+        requestId: "mode-test-000001",
+        phase: "fetch",
+        responseStatus: null,
+      });
     } finally {
       globalThis.fetch = originalFetch;
     }

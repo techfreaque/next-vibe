@@ -55,6 +55,14 @@ export const TRANSPORT_RACE_CLOSE_REASON = "transport-race";
  */
 export const HELD_STREAM_CLOSE_REASON = "event-stream-held";
 
+function streamRequestId(url: string): string | null {
+  try {
+    return new URL(url).searchParams.get("requestId");
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Record an intentional stream abort against the AbortSignal reason so a
  * foreign `fetch` wrapper that leaks that rejection is recognized as
@@ -76,15 +84,9 @@ function recordStreamAbort(
   ) {
     return;
   }
-  let requestId = "";
-  try {
-    requestId = new URL(url).searchParams.get("requestId") ?? "";
-  } catch {
-    requestId = "";
-  }
   recordBrowserRequestAbort(signal.reason, {
     endpoint: `${EVENT_STREAM_PATH}/GET`,
-    requestId,
+    requestId: streamRequestId(url) ?? "",
     phase,
     responseStatus,
     ...(responsePhase && { responsePhase }),
@@ -97,9 +99,7 @@ function recordStreamRequestFailure(
   method: "GET" | "POST",
   responseStatus: number | null,
 ): void {
-  const requestId = URL.canParse(url)
-    ? new URL(url).searchParams.get("requestId")
-    : null;
+  const requestId = streamRequestId(url);
   if (requestId !== null) {
     recordBrowserRequestFailure(error, {
       endpoint: `${EVENT_STREAM_PATH}/${method}`,
