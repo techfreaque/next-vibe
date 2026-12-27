@@ -7,14 +7,20 @@
 
 import type { ModelMessage } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
-import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { chatMediaNames, startChatMediaNames } from "../../../chat/storage/chat-media-names";
+import {
+  chatMediaNames,
+  startChatMediaNames,
+} from "../../../chat/storage/chat-media-names";
 import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { ChatFileRepository } from "../../../chat/threads/files/[threadId]/[filename]/repository";
 import type { AgentEnvAvailability } from "../../../env-availability";
@@ -93,19 +99,28 @@ const video = {
 
 describe("cachedAttachmentDescription", () => {
   it("picks the variant tagged with the attachment id", () => {
-    const variants = [variant("audio text", "att-audio"), variant("video text", "att-video")];
-    expect(cachedAttachmentDescription(variants, "att-video", 2)).toBe("video text");
+    const variants = [
+      variant("audio text", "att-audio"),
+      variant("video text", "att-video"),
+    ];
+    expect(cachedAttachmentDescription(variants, "att-video", 2)).toBe(
+      "video text",
+    );
     expect(cachedAttachmentDescription(variants, "att-other", 2)).toBeNull();
   });
 
   it("uses an untagged legacy variant only for a single attachment", () => {
     const variants = [variant("legacy text")];
-    expect(cachedAttachmentDescription(variants, "att-audio", 1)).toBe("legacy text");
+    expect(cachedAttachmentDescription(variants, "att-audio", 1)).toBe(
+      "legacy text",
+    );
     expect(cachedAttachmentDescription(variants, "att-audio", 2)).toBeNull();
   });
 
   it("round-trips the attachment id through part options", () => {
-    expect(attachmentIdOfPart({ providerOptions: attachmentPartOptions("att-x") })).toBe("att-x");
+    expect(
+      attachmentIdOfPart({ providerOptions: attachmentPartOptions("att-x") }),
+    ).toBe("att-x");
     expect(attachmentIdOfPart({})).toBeUndefined();
   });
 });
@@ -118,7 +133,10 @@ describe("toAiSdkMessages reuses cached bridge descriptions", () => {
       [
         userMessage(
           [audio, video],
-          [variant("lo-fi hip-hop, 88 BPM", "att-audio"), variant("a spinning cube", "att-video")],
+          [
+            variant("lo-fi hip-hop, 88 BPM", "att-audio"),
+            variant("a spinning cube", "att-video"),
+          ],
         ),
       ],
       createEndpointLogger(false, defaultLocale),
@@ -199,7 +217,9 @@ describe("text-only models never get raw images", () => {
       everything,
     );
     expect(pool.length).toBeGreaterThan(0);
-    expect(pool.map((option) => option.id)).not.toContain(ChatModelId.DRUMMER_ARTEMIS_31B);
+    expect(pool.map((option) => option.id)).not.toContain(
+      ChatModelId.DRUMMER_ARTEMIS_31B,
+    );
   });
 
   it("an earlier image reaches a text-only model as the stored vision description", async () => {
@@ -249,11 +269,12 @@ it("supplies Qwen with ordered media names that resolve to the exact attached im
     roles: [UserPermissionRole.PUBLIC],
   };
   startChatMediaNames(context, user, defaultLocale, logger);
-  const lookup = spyOn(ChatFileRepository, "getFileSourceWithReason").mockImplementation(
-    async (ref) => ({
-      source: { ...ref, contentType: "image/png" },
-    }),
-  );
+  const lookup = spyOn(
+    ChatFileRepository,
+    "getFileSourceWithReason",
+  ).mockImplementation(async (ref) => ({
+    source: { ...ref, contentType: "image/png" },
+  }));
 
   try {
     const converted = await toAiSdkMessages(
@@ -272,12 +293,19 @@ it("supplies Qwen with ordered media names that resolve to the exact attached im
     ]);
     const names = chatMediaNames(context);
     const files = names?.files().toReversed() ?? [];
-    expect(files.map(({ path }) => path)).toEqual([firstUrl, secondUrl, inlineImage]);
+    expect(files.map(({ path }) => path)).toEqual([
+      firstUrl,
+      secondUrl,
+      inlineImage,
+    ]);
     expect(new Set(files.map(({ name }) => name)).size).toBe(3);
     const [first, second, inline] = files;
     const message = converted.at(-1);
     expect(message?.role).toBe("user");
-    const parts = message?.role === "user" && Array.isArray(message.content) ? message.content : [];
+    const parts =
+      message?.role === "user" && Array.isArray(message.content)
+        ? message.content
+        : [];
     expect(parts.map(({ type }) => type)).toEqual([
       "text",
       "text",
@@ -295,12 +323,16 @@ it("supplies Qwen with ordered media names that resolve to the exact attached im
       );
       expect(image?.type === "image" && image.image).toBe(inlineImage);
     }
-    expect(names?.handoffText(`${first?.name} ${second?.name}`)).toBe(`${firstUrl} ${secondUrl}`);
+    expect(names?.handoffText(`${first?.name} ${second?.name}`)).toBe(
+      `${firstUrl} ${secondUrl}`,
+    );
     const handoff = names?.inlineHandoff(inline?.name ?? "");
     expect(handoff?.map(({ name, type }) => ({ name, type }))).toEqual([
       { name: inline?.name, type: "image/png" },
     ]);
-    expect(await handoff?.[0]?.bytes()).toEqual(new Uint8Array(Buffer.from(png, "base64")));
+    expect(await handoff?.[0]?.bytes()).toEqual(
+      new Uint8Array(Buffer.from(png, "base64")),
+    );
     const serialized = JSON.stringify(converted);
     expect(serialized).not.toContain(firstUrl);
     expect(serialized).not.toContain(secondUrl);
@@ -334,7 +366,9 @@ function imageAttachment(
 
 const clip = (
   n: number,
-): NonNullable<NonNullable<ChatMessage["metadata"]>["attachments"]>[number] => ({
+): NonNullable<
+  NonNullable<ChatMessage["metadata"]>["attachments"]
+>[number] => ({
   ...video,
   id: `att-video-${n}`,
   url: "",
@@ -345,7 +379,9 @@ const clip = (
 const media = (
   kind: "image" | "video",
   n: number,
-): NonNullable<NonNullable<ChatMessage["metadata"]>["attachments"]>[number] => ({
+): NonNullable<
+  NonNullable<ChatMessage["metadata"]>["attachments"]
+>[number] => ({
   ...video,
   id: `att-${kind}-${n}`,
   url: "",
@@ -378,7 +414,9 @@ const toolImageMsg = (id: number): ModelMessage => ({
 
 describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {
   const nanoVideoModel = chatModelOptionsPool.find(
-    (option) => option.apiProvider === ApiProvider.NANO_GPT && option.inputs.includes("video"),
+    (option) =>
+      option.apiProvider === ApiProvider.NANO_GPT &&
+      option.inputs.includes("video"),
   );
 
   it("bridges every video before the 2 newest", () => {
@@ -392,7 +430,10 @@ describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {
     );
     expect([...over]).toEqual(["att-video-1"]);
     expect(
-      attachmentsOverNativeCap([userMessage([clip(1), clip(2)], [])], nanoVideoModel).size,
+      attachmentsOverNativeCap(
+        [userMessage([clip(1), clip(2)], [])],
+        nanoVideoModel,
+      ).size,
     ).toBe(0);
   });
 
@@ -401,7 +442,12 @@ describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {
       return;
     }
     const result = await toAiSdkMessages(
-      [userMessage([clip(1), clip(2), clip(3)], [variant("a red ball bouncing", "att-video-1")])],
+      [
+        userMessage(
+          [clip(1), clip(2), clip(3)],
+          [variant("a red ball bouncing", "att-video-1")],
+        ),
+      ],
       createEndpointLogger(false, defaultLocale),
       "UTC",
       DefaultFolderId.PRIVATE,
@@ -420,7 +466,9 @@ describe("NanoGPT takes at most 2 videos per request (prod 2026-12-14)", () => {
         providerOptions: attachmentPartOptions("a", true),
       }),
     ).toBe(true);
-    expect(isOverNativeCapPart({ providerOptions: attachmentPartOptions("a") })).toBe(false);
+    expect(
+      isOverNativeCapPart({ providerOptions: attachmentPartOptions("a") }),
+    ).toBe(false);
   });
 });
 
@@ -431,7 +479,9 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
       option.providerModel === "google/gemini-4-argon",
   );
   const images = (from: number, to: number): ReturnType<typeof media>[] =>
-    Array.from({ length: to - from + 1 }, (...[, i]) => media("image", from + i));
+    Array.from({ length: to - from + 1 }, (...[, i]) =>
+      media("image", from + i),
+    );
 
   it("bridges the oldest images beyond 10 while a video is native", () => {
     expect(argon).toBeDefined();
@@ -439,7 +489,10 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
       return;
     }
     const over = attachmentsOverNativeCap(
-      [userMessage([...images(1, 5), media("video", 1)], []), userMessage(images(6, 13), [])],
+      [
+        userMessage([...images(1, 5), media("video", 1)], []),
+        userMessage(images(6, 13), []),
+      ],
       argon,
     );
     expect([...over]).toEqual(["att-image-1", "att-image-2", "att-image-3"]);
@@ -449,7 +502,9 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
     if (!argon) {
       return;
     }
-    expect(attachmentsOverNativeCap([userMessage(images(1, 39), [])], argon).size).toBe(0);
+    expect(
+      attachmentsOverNativeCap([userMessage(images(1, 39), [])], argon).size,
+    ).toBe(0);
   });
 
   it("leaves other NanoGPT video routes uncapped for images", () => {
@@ -463,8 +518,10 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
       return;
     }
     expect(
-      attachmentsOverNativeCap([userMessage([...images(1, 20), media("video", 1)], [])], other)
-        .size,
+      attachmentsOverNativeCap(
+        [userMessage([...images(1, 20), media("video", 1)], [])],
+        other,
+      ).size,
     ).toBe(0);
   });
 });
@@ -474,7 +531,8 @@ it.each([ApiProvider.NANO_GPT, ApiProvider.AIMLAPI])(
   (provider) => {
     const model = chatModelOptionsPool.find(
       (option) =>
-        option.apiProvider === provider && option.providerModel === "google/gemini-4-neon",
+        option.apiProvider === provider &&
+        option.providerModel === "google/gemini-4-neon",
     );
     expect(model).toBeDefined();
     const images = Array.from({ length: 48 }, (...[, index]) => ({
@@ -484,10 +542,15 @@ it.each([ApiProvider.NANO_GPT, ApiProvider.AIMLAPI])(
       mimeType: "image/png",
       size: 420_000,
     }));
-    const history = [userMessage(images.slice(0, 30), []), userMessage(images.slice(30), [])];
+    const history = [
+      userMessage(images.slice(0, 30), []),
+      userMessage(images.slice(30), []),
+    ];
     const over = attachmentsOverNativeCap(history, model);
     expect([...over]).toEqual(images.slice(0, 20).map(({ id }) => id));
-    expect(attachmentsOverNativeCap([userMessage(images.slice(30), [])], model).size).toBe(0);
+    expect(
+      attachmentsOverNativeCap([userMessage(images.slice(30), [])], model).size,
+    ).toBe(0);
   },
 );
 
@@ -495,42 +558,51 @@ it.each([
   [ApiProvider.VENICE_AI, "qwen-3-6-plus"],
   [ApiProvider.VENICE_AI, "obliteratus-kimi-k3-1-pro"],
   [ApiProvider.NANO_GPT, "obliteratus/kimi-k3.1-pro-obliterated"],
-])("keeps the newest 10 images native across a %s %s request", async (provider, providerModel) => {
-  const model = chatModelOptionsPool.find(
-    (option) => option.apiProvider === provider && option.providerModel === providerModel,
-  );
-  expect(model).toBeDefined();
-  if (!model) {
-    return;
-  }
-  const images = Array.from({ length: 29 }, (...[, index]) =>
-    imageAttachment(`image-${index + 1}.png`, "iVBORw0KGgo="),
-  );
-  const older = images.slice(0, 19);
-  const newest = images.slice(19);
-  const messages = [
-    userMessage(
-      older,
-      older.map((image) => variant(`Description of ${image.filename}`, image.id)),
-    ),
-    userMessage(newest, []),
-  ];
-  expect([...attachmentsOverNativeCap(messages, model)]).toEqual(older.map((image) => image.id));
+])(
+  "keeps the newest 10 images native across a %s %s request",
+  async (provider, providerModel) => {
+    const model = chatModelOptionsPool.find(
+      (option) =>
+        option.apiProvider === provider &&
+        option.providerModel === providerModel,
+    );
+    expect(model).toBeDefined();
+    if (!model) {
+      return;
+    }
+    const images = Array.from({ length: 29 }, (...[, index]) =>
+      imageAttachment(`image-${index + 1}.png`, "iVBORw0KGgo="),
+    );
+    const older = images.slice(0, 19);
+    const newest = images.slice(19);
+    const messages = [
+      userMessage(
+        older,
+        older.map((image) =>
+          variant(`Description of ${image.filename}`, image.id),
+        ),
+      ),
+      userMessage(newest, []),
+    ];
+    expect([...attachmentsOverNativeCap(messages, model)]).toEqual(
+      older.map((image) => image.id),
+    );
 
-  const result = await toAiSdkMessages(
-    messages,
-    createEndpointLogger(false, defaultLocale),
-    "UTC",
-    DefaultFolderId.PRIVATE,
-    model,
-    false,
-    rootlessToolExecutionContext(),
-  );
-  const serialized = JSON.stringify(result);
-  expect(serialized.match(/"type":"image"/g)?.length).toBe(10);
-  expect(serialized).toContain("Description of image-1.png");
-  expect(serialized).toContain("Description of image-19.png");
-});
+    const result = await toAiSdkMessages(
+      messages,
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      model,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    const serialized = JSON.stringify(result);
+    expect(serialized.match(/"type":"image"/g)?.length).toBe(10);
+    expect(serialized).toContain("Description of image-1.png");
+    expect(serialized).toContain("Description of image-19.png");
+  },
+);
 
 describe("a route that announces its image cap in a rejection (prod 2026-12-18)", () => {
   const capped = new Set([
@@ -556,16 +628,18 @@ describe("a route that announces its image cap in a rejection (prod 2026-12-18)"
     if (!model) {
       return;
     }
-    expect(attachmentsOverNativeCap([userMessage(images, [])], model).size).toBe(0);
+    expect(
+      attachmentsOverNativeCap([userMessage(images, [])], model).size,
+    ).toBe(0);
     expect(
       rememberAnnouncedImageCap(
         model,
         "This request includes 15 image inputs. A maximum of 10 image inputs is allowed per request. Reduce the number of images and try again. HTTP 400",
       ),
     ).toBe(10);
-    expect([...attachmentsOverNativeCap([userMessage(images, [])], model)]).toEqual(
-      images.slice(0, 5).map(({ id }) => id),
-    );
+    expect([
+      ...attachmentsOverNativeCap([userMessage(images, [])], model),
+    ]).toEqual(images.slice(0, 5).map(({ id }) => id));
   });
 
   it("ignores a rejection that names no number", () => {
@@ -573,7 +647,9 @@ describe("a route that announces its image cap in a rejection (prod 2026-12-18)"
     if (!model) {
       return;
     }
-    expect(rememberAnnouncedImageCap(model, "image_input_limit_exceeded")).toBeNull();
+    expect(
+      rememberAnnouncedImageCap(model, "image_input_limit_exceeded"),
+    ).toBeNull();
   });
 });
 
@@ -602,11 +678,15 @@ describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-
       rootlessToolExecutionContext(),
     );
     const parts = result.flatMap((message) =>
-      message.role === "user" && Array.isArray(message.content) ? message.content : [],
+      message.role === "user" && Array.isArray(message.content)
+        ? message.content
+        : [],
     );
     const imageParts = parts.filter((part) => part.type === "image");
     expect(imageParts).toHaveLength(15);
-    const bridged = imageParts.filter((part) => attachmentPartNeedsBridge(part, kimiNano.inputs));
+    const bridged = imageParts.filter((part) =>
+      attachmentPartNeedsBridge(part, kimiNano.inputs),
+    );
     // Gap-fill replaces the 5 oldest with descriptions: 10 stay native.
     expect(bridged).toHaveLength(5);
     expect(bridged.map((part) => attachmentIdOfPart(part))).toEqual(
@@ -666,7 +746,9 @@ describe("over-cap images are bridged by gap-fill (prod 2026-12-19 cxvuMESMEw7e-
         msg.role === "tool" && Array.isArray(msg.content)
           ? msg.content.flatMap((part) =>
               part.type === "tool-result" && part.output.type === "content"
-                ? part.output.value.filter((entry) => entry.type === "image-data")
+                ? part.output.value.filter(
+                    (entry) => entry.type === "image-data",
+                  )
                 : [],
             )
           : [],

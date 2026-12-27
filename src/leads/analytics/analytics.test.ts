@@ -32,7 +32,8 @@ await mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 const now = new Date("2026-11-21T12:00:00Z");
 const win = resolveAnalyticsWindow({ range: AnalyticsRange.LAST_7_DAYS }, now);
 
-const id = (n: number): string => `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
+const id = (n: number): string =>
+  `00000000-0000-4000-8000-${n.toString().padStart(12, "0")}`;
 
 const macUa = (major: number): string =>
   `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
@@ -40,7 +41,8 @@ const macUa = (major: number): string =>
 const chrome = (major: number): string =>
   `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 
-const minute = (m: number): string => `2027-02-10 12:${String(m).padStart(2, "0")}:00`;
+const minute = (m: number): string =>
+  `2027-02-10 12:${String(m).padStart(2, "0")}:00`;
 
 const acquisitionActor = {
   user: {
@@ -148,7 +150,9 @@ test("acquisition core counts humans, bots and funnel events in the window", asy
   expect(sum("signups")).toBe(core.kpis.signups.value);
   expect(sum("payers")).toBe(core.kpis.payers.value);
   expect(sum("visits")).toBe(core.kpis.visits.value);
-  expect(core.kpis.humanVisits.value + core.kpis.botVisits.value).toBe(core.kpis.visits.value);
+  expect(core.kpis.humanVisits.value + core.kpis.botVisits.value).toBe(
+    core.kpis.visits.value,
+  );
 
   const humans = await computeAcquisitionCore(win, {
     traffic: TrafficFilter.HUMANS,
@@ -159,15 +163,24 @@ test("acquisition core counts humans, bots and funnel events in the window", asy
 });
 
 test("breakdowns use filter-ready keys and classify bot families", async () => {
-  const { computeAcquisitionBreakdown } = await import("./acquisition/repository");
-  const channels = await computeAcquisitionBreakdown(win, {}, LeadDimension.CHANNEL_TYPE);
+  const { computeAcquisitionBreakdown } =
+    await import("./acquisition/repository");
+  const channels = await computeAcquisitionBreakdown(
+    win,
+    {},
+    LeadDimension.CHANNEL_TYPE,
+  );
   const keys = channels.map((row) => row.key);
   expect(keys).toContain(LeadChannelFilter.UNATTRIBUTED);
   expect(keys).toContain(LeadChannelFilter.ORGANIC);
   const organic = channels.find((row) => row.key === LeadChannelFilter.ORGANIC);
   expect(organic?.metrics.revenueUsd).toBe(8);
 
-  const agents = await computeAcquisitionBreakdown(win, {}, LeadDimension.BOT_FAMILY);
+  const agents = await computeAcquisitionBreakdown(
+    win,
+    {},
+    LeadDimension.BOT_FAMILY,
+  );
   const byKey = new Map(agents.map((row) => [row.key, row.metrics.leads]));
   expect(byKey.get(BotFamily.AUTOMATION)).toBe(12);
   expect(byKey.get(BotFamily.META)).toBe(1);
@@ -187,7 +200,8 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
   const { CliResultFormatter } =
     await import("next-vibe/unified-ui/renderers/cli/response/result-formatter");
   const { default: definition } = await import("./acquisition/definition");
-  const { AcquisitionReportRepository } = await import("./acquisition/repository");
+  const { AcquisitionReportRepository } =
+    await import("./acquisition/repository");
   const logger = createEndpointLogger(false, defaultLocale);
   const translation = definition.GET.scopedTranslation.scopedT(defaultLocale);
   const t = translation.t.bind(translation);
@@ -203,7 +217,9 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
     logger,
     acquisitionActor,
   );
-  expect(defaultReport.success && defaultReport.data.dimensionUsed).toBe(LeadDimension.CHANNEL);
+  expect(defaultReport.success && defaultReport.data.dimensionUsed).toBe(
+    LeadDimension.CHANNEL,
+  );
 
   const report = await AcquisitionReportRepository.getReport(
     definition.GET.requestSchema.parse({
@@ -233,7 +249,9 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
   );
   expect(agentsReport.success).toBe(true);
   if (agentsReport.success) {
-    expect(agentsReport.data.agents).toEqual(agentsReport.data.breakdown.slice(0, 20));
+    expect(agentsReport.data.agents).toEqual(
+      agentsReport.data.breakdown.slice(0, 20),
+    );
     expect(agentsReport.data.agents).toEqual(data.agents);
   }
 
@@ -246,13 +264,20 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
       { isPublic: true, leadId: id(1), roles: [] },
       platform,
     );
-    expect(output).toMatch(/Visitor country\s*\|?\s*First payments\s*\|?\s*Signups\s*\|?\s*Leads/);
+    expect(output).toMatch(
+      /Visitor country\s*\|?\s*First payments\s*\|?\s*Signups\s*\|?\s*Leads/,
+    );
   }
 });
 
 test("abuse report flags the /24 burst and non-user free-credit burn", async () => {
   const { computeFlaggedSummary } = await import("./abuse/repository");
-  const summary = await computeFlaggedSummary(win, {}, AbuseGroupBy.IP_PREFIX, 10);
+  const summary = await computeFlaggedSummary(
+    win,
+    {},
+    AbuseGroupBy.IP_PREFIX,
+    10,
+  );
   expect(summary.flaggedClusters.value).toBe(1);
   expect(summary.topKey).toBe("203.0.113.0/24");
   expect(summary.topLeads).toBe(12);
@@ -261,7 +286,9 @@ test("abuse report flags the /24 burst and non-user free-credit burn", async () 
 test("list drill-down ids match the report filters", async () => {
   const { matchingLeadIdsSql } = await import("./segment-sql");
   const { db } = await import("next-vibe/database");
-  const run = async (sqlQuery: ReturnType<typeof matchingLeadIdsSql>): Promise<number> => {
+  const run = async (
+    sqlQuery: ReturnType<typeof matchingLeadIdsSql>,
+  ): Promise<number> => {
     if (!sqlQuery) {
       return -1;
     }
@@ -295,8 +322,12 @@ test("list drill-down ids match the report filters", async () => {
       }),
     ),
   ).toBe(3);
-  expect(await run(matchingLeadIdsSql({ ipPrefix: "203.0.113.0/24" }))).toBe(12);
-  expect(await run(matchingLeadIdsSql({ ipPrefix: "2001:db8:42::/48" }))).toBe(1);
+  expect(await run(matchingLeadIdsSql({ ipPrefix: "203.0.113.0/24" }))).toBe(
+    12,
+  );
+  expect(await run(matchingLeadIdsSql({ ipPrefix: "2001:db8:42::/48" }))).toBe(
+    1,
+  );
   expect(
     await run(
       matchingLeadIdsSql({
@@ -323,14 +354,27 @@ test("list drill-down ids match the report filters", async () => {
 });
 
 test("country breakdown uses the visitor country, locale region stays its own dimension", async () => {
-  const { computeAcquisitionBreakdown } = await import("./acquisition/repository");
-  const countries = await computeAcquisitionBreakdown(win, {}, LeadDimension.COUNTRY);
-  const byCountry = new Map(countries.map((row) => [row.key, row.metrics.leads]));
+  const { computeAcquisitionBreakdown } =
+    await import("./acquisition/repository");
+  const countries = await computeAcquisitionBreakdown(
+    win,
+    {},
+    LeadDimension.COUNTRY,
+  );
+  const byCountry = new Map(
+    countries.map((row) => [row.key, row.metrics.leads]),
+  );
   expect(byCountry.get("BR")).toBe(1);
   expect(byCountry.get("ZZ")).toBe(1);
   expect(byCountry.get("DE")).toBeUndefined();
-  const locales = await computeAcquisitionBreakdown(win, {}, LeadDimension.LOCALE_COUNTRY);
-  expect(new Map(locales.map((row) => [row.key, row.metrics.leads])).get("DE")).toBe(1);
+  const locales = await computeAcquisitionBreakdown(
+    win,
+    {},
+    LeadDimension.LOCALE_COUNTRY,
+  );
+  expect(
+    new Map(locales.map((row) => [row.key, row.metrics.leads])).get("DE"),
+  ).toBe(1);
 });
 
 test("overview topSources reconcile with the overview totals", async () => {
@@ -355,7 +399,10 @@ test("overview topSources reconcile with the overview totals", async () => {
     return;
   }
   const total = (metric: string): number =>
-    result.data.topSources.reduce((sum, row) => sum + (row.metrics[metric] ?? 0), 0);
+    result.data.topSources.reduce(
+      (sum, row) => sum + (row.metrics[metric] ?? 0),
+      0,
+    );
   expect(total("leads")).toBe(core.kpis.humanLeads.value);
   expect(total("signups")).toBe(core.kpis.signups.value);
   expect(total("payers")).toBe(1);
@@ -442,14 +489,24 @@ test("metadata-only user agents: humans, bots and unknown with previous period",
   expect(core.kpis.signups.previous).toBe(0);
   expect(core.kpis.payers.value).toBe(1);
 
-  const agents = await computeAcquisitionBreakdown(octWin, {}, LeadDimension.BOT_FAMILY);
+  const agents = await computeAcquisitionBreakdown(
+    octWin,
+    {},
+    LeadDimension.BOT_FAMILY,
+  );
   const byKey = new Map(agents.map((row) => [row.key, row.metrics.leads]));
   expect(byKey.get(BotFamily.HUMAN)).toBe(5);
   expect(byKey.get(BotFamily.META)).toBe(2);
   expect(byKey.get(BotFamily.NO_UA)).toBe(1);
 
-  const devices = await computeAcquisitionBreakdown(octWin, {}, LeadDimension.DEVICE);
-  const deviceKeys = new Map(devices.map((row) => [row.key, row.metrics.leads]));
+  const devices = await computeAcquisitionBreakdown(
+    octWin,
+    {},
+    LeadDimension.DEVICE,
+  );
+  const deviceKeys = new Map(
+    devices.map((row) => [row.key, row.metrics.leads]),
+  );
   expect(deviceKeys.get("leadAnalytics.device.desktop")).toBe(5);
   expect(deviceKeys.get("leadAnalytics.device.bot")).toBe(2);
 
@@ -537,11 +594,20 @@ test("acquisition, funnel and drill-down agree on the Chrome 131 crawler", async
        VALUES ($1, $2, $3)`,
       [id(n), host, at],
     );
-    await pg.query("INSERT INTO growth_visits (lead_id, visited_at) VALUES ($1, $2)", [id(n), at]);
+    await pg.query(
+      "INSERT INTO growth_visits (lead_id, visited_at) VALUES ($1, $2)",
+      [id(n), at],
+    );
   }
-  await pg.query("INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)", [id(205), at]);
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(205), at],
+  );
   await pg.query("INSERT INTO users VALUES ($1, $2, true)", [id(906), at]);
-  await pg.query("UPDATE leads SET converted_user_id = $1 WHERE id = $2", [id(906), id(206)]);
+  await pg.query("UPDATE leads SET converted_user_id = $1 WHERE id = $2", [
+    id(906),
+    id(206),
+  ]);
 
   const params = {
     range: AnalyticsRange.CUSTOM,
@@ -550,9 +616,14 @@ test("acquisition, funnel and drill-down agree on the Chrome 131 crawler", async
   };
   const { computeAcquisitionCore } = await import("./acquisition/repository");
   const { getAcquisitionHeadline } = await import("./overview");
-  const crawlerWindow = resolveAnalyticsWindow(params, new Date("2026-11-23T12:00:00Z"));
+  const crawlerWindow = resolveAnalyticsWindow(
+    params,
+    new Date("2026-11-23T12:00:00Z"),
+  );
   const core = await computeAcquisitionCore(crawlerWindow, {});
-  expect((await getAcquisitionHeadline(crawlerWindow)).humanLeads).toEqual(core.kpis.humanLeads);
+  expect((await getAcquisitionHeadline(crawlerWindow)).humanLeads).toEqual(
+    core.kpis.humanLeads,
+  );
   expect(core.kpis.humanVisits.value).toBe(5);
   expect(core.kpis.botVisits.value).toBe(2);
 
@@ -616,7 +687,9 @@ test("a browser that names no language is automation unless it acted", async () 
         language ?? null,
         engagedAt ?? null,
         signedUpAt ?? null,
-        JSON.stringify(api ? { anonymous: true } : { anonymous: true, browserSession: true }),
+        JSON.stringify(
+          api ? { anonymous: true } : { anonymous: true, browserSession: true },
+        ),
       ],
     );
     await pg.query(
@@ -625,7 +698,10 @@ test("a browser that names no language is automation unless it acted", async () 
       [id(n), host, at],
     );
   }
-  await pg.query("INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)", [id(405), at]);
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(405), at],
+  );
   const { db } = await import("next-vibe/database");
   const { matchingLeadIdsSql } = await import("./segment-sql");
   const day = { createdFrom: "2026-12-22", createdTo: "2026-12-22" };
@@ -650,13 +726,16 @@ test("a browser that names no language is automation unless it acted", async () 
   );
   const core = await computeAcquisitionCore(window, {});
   expect(core.kpis.humanLeads.value).toBe(6);
-  expect((await getAcquisitionHeadline(window)).humanLeads).toEqual(core.kpis.humanLeads);
+  expect((await getAcquisitionHeadline(window)).humanLeads).toEqual(
+    core.kpis.humanLeads,
+  );
 });
 
 test("the shape of a user agent has the family of the agent", async () => {
   const { db } = await import("next-vibe/database");
   const { sql } = await import("drizzle-orm");
-  const { BOT_FAMILY_PATTERNS, botFamilySql, userAgentShapeSql } = await import("./bot-sql");
+  const { BOT_FAMILY_PATTERNS, botFamilySql, userAgentShapeSql } =
+    await import("./bot-sql");
   const agents = [
     CHROME_131_CRAWLER_UA,
     "Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)",
@@ -706,7 +785,10 @@ test("Mac Chrome crawler cohort is flagged only without referrer, account or cha
       [id(n), host, at],
     );
   }
-  await pg.query("INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)", [id(304), at]);
+  await pg.query(
+    "INSERT INTO chat_threads (lead_id, created_at) VALUES ($1, $2)",
+    [id(304), at],
+  );
   const { db } = await import("next-vibe/database");
   const { matchingLeadIdsSql } = await import("./segment-sql");
   const bots = matchingLeadIdsSql({
@@ -726,7 +808,8 @@ test("acquisition headline matches current, previous and all-time activity", asy
   const { getAcquisitionHeadline } = await import("./overview");
   const { computeAcquisitionCore } = await import("./acquisition/repository");
   const human = JSON.stringify({
-    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0 Safari/537.36",
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0 Safari/537.36",
   });
   await pg.exec(`
     INSERT INTO users (id, created_at) VALUES
@@ -769,8 +852,10 @@ test("acquisition headline matches current, previous and all-time activity", asy
     expect(headline).toEqual({
       humanLeads: core.kpis.humanLeads,
       signups: core.kpis.signups,
-      leadsTrend: core.trend.series.find(({ key }) => key === "humanLeads")?.values ?? [],
-      signupsTrend: core.trend.series.find(({ key }) => key === "signups")?.values ?? [],
+      leadsTrend:
+        core.trend.series.find(({ key }) => key === "humanLeads")?.values ?? [],
+      signupsTrend:
+        core.trend.series.find(({ key }) => key === "signups")?.values ?? [],
     });
   }
   const headline = await getAcquisitionHeadline(custom);
@@ -802,10 +887,9 @@ test("crawler_visits buckets count verified crawler visits as bots without creat
   expect(all.kpis.humanVisits.value).toBe(0);
   expect(all.kpis.botLeads.value).toBe(0);
   expect(all.kpis.humanLeads.value).toBe(0);
-  const botSeriesSum = (all.trend.series.find((s) => s.key === "botVisits")?.values ?? []).reduce(
-    (a, b) => a + b,
-    0,
-  );
+  const botSeriesSum = (
+    all.trend.series.find((s) => s.key === "botVisits")?.values ?? []
+  ).reduce((a, b) => a + b, 0);
   expect(botSeriesSum).toBe(57);
 
   // Bot-family filter narrows to the matching crawler family.
@@ -822,7 +906,11 @@ test("crawler_visits buckets count verified crawler visits as bots without creat
   expect(humansOnly.kpis.visits.value).toBe(0);
 
   // Agents (BOT_FAMILY) and DEVICE breakdowns include verified crawler visits.
-  const agents = await computeAcquisitionBreakdown(crawlerWin, {}, LeadDimension.BOT_FAMILY);
+  const agents = await computeAcquisitionBreakdown(
+    crawlerWin,
+    {},
+    LeadDimension.BOT_FAMILY,
+  );
   expect(
     agents.map(({ key, metrics: { visits, leads, botLeads } }) => ({
       key,
@@ -835,7 +923,11 @@ test("crawler_visits buckets count verified crawler visits as bots without creat
     { key: BotFamily.BING, visits: 15, leads: 0, botLeads: 0 },
   ]);
 
-  const devices = await computeAcquisitionBreakdown(crawlerWin, {}, LeadDimension.DEVICE);
+  const devices = await computeAcquisitionBreakdown(
+    crawlerWin,
+    {},
+    LeadDimension.DEVICE,
+  );
   expect(
     devices.map(({ key, metrics: { visits, leads } }) => ({
       key,
@@ -854,7 +946,8 @@ test("is_bot flagged crawler leads stay in SEO/crawl analytics and are excluded 
   const { computeFlaggedSummary } = await import("./abuse/repository");
   const { LeadFunnelStageRepository } =
     await import("@/leads/data-sources/leads-funnel-stage/repository");
-  const { LeadFunnelStage } = await import("@/leads/data-sources/leads-funnel-stage/enum");
+  const { LeadFunnelStage } =
+    await import("@/leads/data-sources/leads-funnel-stage/enum");
   const { GraphResolution } = await import("next-vibe/dataflow/enum");
 
   const at = "2026-07-10 10:00:00";
@@ -887,7 +980,11 @@ test("is_bot flagged crawler leads stay in SEO/crawl analytics and are excluded 
   expect(core.kpis.humanVisits.value).toBe(1);
   expect(core.kpis.botVisits.value).toBe(1);
 
-  const agents = await computeAcquisitionBreakdown(julWin, {}, LeadDimension.BOT_FAMILY);
+  const agents = await computeAcquisitionBreakdown(
+    julWin,
+    {},
+    LeadDimension.BOT_FAMILY,
+  );
   const byFamily = new Map(agents.map((row) => [row.key, row.metrics.leads]));
   expect(byFamily.get(BotFamily.HUMAN)).toBe(1);
   expect(byFamily.get(BotFamily.GOOGLE)).toBe(12);
@@ -929,7 +1026,12 @@ test("is_bot flagged crawler leads stay in SEO/crawl analytics and are excluded 
   }
 
   // Abuse report: flagged verified crawler /24 burst is excluded by default
-  const abuseDefault = await computeFlaggedSummary(julWin, {}, AbuseGroupBy.IP_PREFIX, 10);
+  const abuseDefault = await computeFlaggedSummary(
+    julWin,
+    {},
+    AbuseGroupBy.IP_PREFIX,
+    10,
+  );
   expect(abuseDefault.flaggedClusters.value).toBe(0);
   expect(abuseDefault.allLeads).toBe(1);
 
@@ -952,7 +1054,8 @@ test("primary browser languages last 30 days aggregate and regional tag filter",
   const { db } = await import("next-vibe/database");
 
   const anchor = new Date("2026-12-01T12:00:00Z");
-  const humanUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0 Safari/537.36";
+  const humanUa =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0 Safari/537.36";
 
   await pg.exec(`
     INSERT INTO leads (
@@ -981,7 +1084,9 @@ test("primary browser languages last 30 days aggregate and regional tag filter",
   ]);
 
   // browserLanguage filter matches primary subtag OR regional tag in accept_languages
-  const runIds = async (query: ReturnType<typeof matchingLeadIdsSql>): Promise<string[]> =>
+  const runIds = async (
+    query: ReturnType<typeof matchingLeadIdsSql>,
+  ): Promise<string[]> =>
     query
       ? (await db.execute(query)).rows
           .map((row) => String(row.id))
@@ -1012,7 +1117,8 @@ test("primary browser languages last 30 days aggregate and regional tag filter",
 
   // Acquisition report response includes browserLanguagesLast30Days and satisfies schema
   const logger = createEndpointLogger(false, defaultLocale);
-  const translation = acquisitionDef.GET.scopedTranslation.scopedT(defaultLocale);
+  const translation =
+    acquisitionDef.GET.scopedTranslation.scopedT(defaultLocale);
   const t = translation.t.bind(translation);
   const report = await AcquisitionReportRepository.getReport(
     acquisitionDef.GET.requestSchema.parse({
@@ -1030,11 +1136,16 @@ test("primary browser languages last 30 days aggregate and regional tag filter",
 });
 
 test("an automated signup wave is counted on its own line", async () => {
-  const signUp = async (n: number, at: string, ua: string, event = false): Promise<void> => {
-    await pg.query(`INSERT INTO users (id, created_at) VALUES ($1, $2::timestamp)`, [
-      id(n + 5000),
-      at,
-    ]);
+  const signUp = async (
+    n: number,
+    at: string,
+    ua: string,
+    event = false,
+  ): Promise<void> => {
+    await pg.query(
+      `INSERT INTO users (id, created_at) VALUES ($1, $2::timestamp)`,
+      [id(n + 5000), at],
+    );
     await pg.query(
       `INSERT INTO leads (id, created_at, user_agent, accept_language, converted_user_id, signed_up_at, last_engagement_at)
        VALUES ($1, $2::timestamp, $3, 'en', $4, $2::timestamp, $5::timestamp)`,
