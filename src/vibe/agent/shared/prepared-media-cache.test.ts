@@ -61,6 +61,23 @@ describe("PreparedMediaCache", () => {
     expect(runs).toBe(4);
   });
 
+  it("evicts metadata-only entries even when they use no encoded bytes", async () => {
+    const cache = new PreparedMediaCache<string>();
+    const metadata = async (): Promise<{ value: string; size: number }> => ({
+      value: "over limit",
+      size: 0,
+    });
+    for (let index = 0; index <= 512; index += 1) {
+      await cache.get(`video-${String(index)}`, metadata);
+    }
+    const reload = async (): Promise<{ value: string; size: number }> => ({
+      value: "reloaded",
+      size: 0,
+    });
+    expect(await cache.get("video-512", reload)).toBe("over limit");
+    expect(await cache.get("video-0", reload)).toBe("reloaded");
+  });
+
   it("keys by content and type", () => {
     const bytes = Buffer.from("x");
     expect(mediaContentKey(bytes, "image/png")).toBe(

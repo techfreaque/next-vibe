@@ -20,6 +20,8 @@ import { createHash } from "node:crypto";
 
 /** Encoded bytes kept per kind of media on one server. */
 export const PREPARED_MEDIA_CACHE_MAX_BYTES = 64 * 1024 * 1024;
+/** Video preparations can keep a key and probe metadata without encoded bytes. */
+const MAX_ENTRIES = 512;
 
 interface Prepared<T> {
   value: T;
@@ -85,7 +87,10 @@ export class PreparedMediaCache<T> {
     this.entries.set(key, prepared);
     this.totalBytes += prepared.size;
     for (const [oldKey, old] of this.entries) {
-      if (this.totalBytes <= PREPARED_MEDIA_CACHE_MAX_BYTES) {
+      if (
+        this.totalBytes <= PREPARED_MEDIA_CACHE_MAX_BYTES &&
+        this.entries.size <= MAX_ENTRIES
+      ) {
         break;
       }
       this.entries.delete(oldKey);

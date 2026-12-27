@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { LongPollPeer } from "./long-poll-peer";
 import type { WsConnectionDataWithProxy } from "./realtime-peer";
@@ -153,5 +153,32 @@ describe("LongPollPeer", () => {
     abort.abort();
     expect(await newer).toEqual({ frames: [], close: null });
     peer.close();
+  });
+
+  it("releases the request's abort listener whenever its poll is answered", async () => {
+    const { peer } = createPeer(50);
+    const { signal } = new AbortController();
+    const add = spyOn(signal, "addEventListener");
+    const remove = spyOn(signal, "removeEventListener");
+    try {
+      const superseded = peer.poll(0, signal);
+      const withFrame = peer.poll(0, signal);
+      peer.send("frame");
+      await superseded;
+      await withFrame;
+      await peer.poll(1, signal);
+      const closing = peer.poll(1, signal);
+      peer.close();
+      await closing;
+
+      expect(add).toHaveBeenCalledTimes(4);
+      expect(remove.mock.calls).toEqual(
+        add.mock.calls.map(([type, listener]) => [type, listener]),
+      );
+    } finally {
+      peer.terminate();
+      add.mockRestore();
+      remove.mockRestore();
+    }
   });
 });

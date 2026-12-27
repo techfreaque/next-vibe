@@ -44,6 +44,7 @@ export interface LongPollPeerOptions {
 
 interface Waiter {
   resolve: (result: LongPollResult) => void;
+  cleanupAbort: () => void;
   holdTimer: ReturnType<typeof setTimeout>;
   coalesceTimer: ReturnType<typeof setTimeout> | null;
 }
@@ -132,8 +133,14 @@ export class LongPollPeer implements RealtimePeer {
     }
     this.clearIdle();
     return new Promise<LongPollResult>((resolve) => {
+      const onAbort = (): void => {
+        if (this.waiter === waiter) {
+          this.answer({ frames: [], close: null });
+        }
+      };
       const waiter: Waiter = {
         resolve,
+        cleanupAbort: () => signal.removeEventListener("abort", onAbort),
         holdTimer: setTimeout(() => {
           if (this.waiter === waiter) {
             this.answer(this.pending());
@@ -142,15 +149,11 @@ export class LongPollPeer implements RealtimePeer {
         coalesceTimer: null,
       };
       this.waiter = waiter;
-      signal.addEventListener(
-        "abort",
-        () => {
-          if (this.waiter === waiter) {
-            this.answer({ frames: [], close: null });
-          }
-        },
-        { once: true },
-      );
+      if (signal.aborted) {
+        onAbort();
+      } else {
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
     });
   }
 
@@ -193,6 +196,7 @@ export class LongPollPeer implements RealtimePeer {
       return;
     }
     this.waiter = null;
+    waiter.cleanupAbort();
     clearTimeout(waiter.holdTimer);
     if (waiter.coalesceTimer !== null) {
       clearTimeout(waiter.coalesceTimer);

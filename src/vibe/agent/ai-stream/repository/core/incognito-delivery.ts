@@ -18,6 +18,8 @@
 
 import "server-only";
 
+import { clearTimeout, setTimeout } from "node:timers";
+
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { AnyEndpointEventEnvelope } from "next-vibe/realtime/core/structured-events";
 import {
@@ -48,9 +50,18 @@ export interface IncognitoDeliveryStore {
 interface LocalDeliveryEntry {
   value: string;
   expiresAt: number;
+  expiryTimer: ReturnType<typeof setTimeout>;
 }
 
 const localFallback = new Map<string, LocalDeliveryEntry>();
+
+function deleteLocal(key: string): void {
+  const entry = localFallback.get(key);
+  if (entry) {
+    clearTimeout(entry.expiryTimer);
+    localFallback.delete(key);
+  }
+}
 
 function readLocal(key: string, now: number): string | null {
   const entry = localFallback.get(key);
@@ -58,7 +69,7 @@ function readLocal(key: string, now: number): string | null {
     return null;
   }
   if (entry.expiresAt <= now) {
-    localFallback.delete(key);
+    deleteLocal(key);
     return null;
   }
   return entry.value;
@@ -70,12 +81,14 @@ function writeLocal(
   ttlMs: number,
   now: number,
 ): void {
-  localFallback.delete(key);
-  localFallback.set(key, { value, expiresAt: now + ttlMs });
+  deleteLocal(key);
+  const expiryTimer = setTimeout(() => deleteLocal(key), ttlMs);
+  expiryTimer.unref();
+  localFallback.set(key, { value, expiresAt: now + ttlMs, expiryTimer });
   if (localFallback.size > MAX_LOCAL_ENTRIES) {
     const oldest = localFallback.keys().next().value;
     if (oldest !== undefined) {
-      localFallback.delete(oldest);
+      deleteLocal(oldest);
     }
   }
 }
@@ -112,7 +125,7 @@ function createDefaultStore(
       }
     },
     async delete(key) {
-      localFallback.delete(key);
+      deleteLocal(key);
       const shared = kvProvider();
       if (shared) {
         try {
@@ -474,6 +487,8 @@ export async function acknowledgeIncognitoDelivery(
 export function resetIncognitoDeliveryStoreForTest(
   store?: IncognitoDeliveryStore,
 ): void {
-  localFallback.clear();
+  for (const key of localFallback.keys()) {
+    deleteLocal(key);
+  }
   defaultDeliveryStore = store ?? createDefaultStore();
 }
