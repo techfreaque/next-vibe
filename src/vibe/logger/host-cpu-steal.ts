@@ -3,8 +3,9 @@ import type { LoggerMetadata } from "./types";
 /**
  * Event-loop lag explained by hypervisor CPU steal: a hosting vendor problem
  * we raise with the vendor, so it stays a visible warning. Grouped per box
- * and UTC day (fingerprint-evidence.ts), the row's occurrences count the lag
- * windows and its metadata carries the latest evidence for a support ticket.
+ * (fingerprint-evidence.ts), the row's occurrences count the lag windows,
+ * error_log_daily counts them per UTC day and its metadata carries the latest
+ * evidence for a support ticket.
  */
 export const HOST_CPU_STEAL_VENDOR_WARNING =
   "[EventLoop] Lag from host CPU steal on the hosting vendor's machine";
@@ -35,7 +36,7 @@ function isPlainMeta(
 /**
  * Enrich the stored host-CPU-steal warning message with the configured hosting
  * vendor, box label, and measured steal/lag evidence from metadata so each row
- * names the vendor and cause without changing the per-(vendor, box, dayUtc)
+ * names the vendor and cause without changing the per-(vendor, box)
  * fingerprint.
  */
 export function formatHostCpuStealWarningMessage(

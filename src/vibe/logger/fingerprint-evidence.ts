@@ -427,6 +427,18 @@ function getEvidence(
         ? [slowProviderWait(phase), ...models]
         : undefined;
     }
+    if (phase === "compaction" || phase === "step-compaction") {
+      // The same summary request to the same route, sent before the turn or
+      // between two of its steps. Without this the whole timing sample made
+      // the group, chat model included (prod 2026-12-27: six groups, five
+      // routes).
+      const request = fingerprintFields([timing.get("compactionProvider")]);
+      const model = request.get("providerModel");
+      return request.get("apiProvider") === slowVendor &&
+        typeof model === "string"
+        ? ["compaction", model]
+        : undefined;
+    }
     const bridges = timing.get("attachmentBridgeCalls");
     const bridge: LoggerMetadata = Array.isArray(bridges)
       ? bridges[0]
@@ -1962,27 +1974,20 @@ function getEvidence(
     ];
   }
 
+  // One row per box for as long as the vendor's condition lasts. The UTC day
+  // used to be part of the group, so every day left a row behind that could
+  // never recur and never be closed (prod 2026-12-27: 21 open rows, two boxes).
+  // The history per day is in error_log_daily, the last windows in the
+  // occurrence evidence.
   if (isHostCpuStealVendorWarning(message)) {
-    // One row per vendor box and UTC day; occurrences count the lag windows.
-    return [field("vendor"), field("box"), field("dayUtc")];
+    return [field("vendor"), field("box")];
   }
 
   if (message === EDGE_READINESS_HOST_CPU_STEAL) {
-    // Both collectors keep the latest observation timestamp. Journal and
-    // Caddy details describe the same class and stay in the stored sample.
+    // Journal and Caddy details describe the same class and stay in the
+    // stored sample.
     const node = field("reportedBy");
-    const observedAt = field("lastSeen") ?? field("edgeWindowEndedAt");
-    if (
-      (node !== "s1" && node !== "s2") ||
-      typeof observedAt !== "string" ||
-      !observedAt.endsWith("Z")
-    ) {
-      return undefined;
-    }
-    const time = Date.parse(observedAt);
-    return Number.isFinite(time)
-      ? [node, new Date(time).toISOString().slice(0, 10)]
-      : undefined;
+    return node === "s1" || node === "s2" ? [node] : undefined;
   }
 
   if (message === CRON_PROFILE_STALL) {

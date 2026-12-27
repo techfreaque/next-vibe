@@ -195,6 +195,32 @@ it("groups one wait on a route once, whichever phase crossed the limit", () => {
   expect(fingerprint("provider-stream")).not.toBe(pause);
 });
 
+it("groups slow summary requests by their serving route, before and inside a turn", () => {
+  const fingerprint = (
+    slowPhase: string,
+    model: string,
+    providerModel: string,
+    apiProvider = "nano-gpt",
+  ) =>
+    fingerprintFromEvidence("warn", null, "[AI Stream] Slow upstream wait: nano-gpt", [
+      {
+        model,
+        slowPhase,
+        slowTurnTiming: {
+          runId: `run-${model}`,
+          compactionProvider: { apiProvider, providerModel },
+        },
+      },
+    ]);
+
+  const key = fingerprint("compaction", "chat-one", "summary-one");
+  expect(key).toBeDefined();
+  expect(fingerprint("step-compaction", "chat-two", "summary-one")).toBe(key);
+  expect(fingerprint("compaction", "chat-one", "summary-two")).not.toBe(key);
+  expect(fingerprint("provider-stream", "chat-one", "summary-one")).not.toBe(key);
+  expect(fingerprint("compaction", "chat-one", "summary-one", "venice-ai")).toBeUndefined();
+});
+
 it("groups slow image bridges by their serving model across chat models", () => {
   const message = "[AI Stream] Slow upstream wait: nano-gpt";
   const fingerprint = (model: string, bridgeModel: string, phase: string) =>

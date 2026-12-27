@@ -51,7 +51,7 @@ describe("host CPU steal vendor warning", () => {
     );
   });
 
-  it("groups one row per box and UTC day with the same fingerprint as the base message", () => {
+  it("groups one row per box across UTC days with the same fingerprint as the base message", () => {
     const first = key("node-1", "2026-12-11", 140);
     const legacy = fingerprintFromEvidence(
       "warn",
@@ -63,14 +63,14 @@ describe("host CPU steal vendor warning", () => {
     expect(first).toBe(legacy);
     expect(key("node-1", "2026-12-11", 310)).toBe(first);
     expect(key("node-2", "2026-12-11", 140)).not.toBe(first);
-    expect(key("node-1", "2026-12-12", 140)).not.toBe(first);
+    expect(key("node-1", "2026-12-12", 140)).toBe(first);
   });
 });
 
 describe("edge readiness host CPU steal warning", () => {
   const message = "[client] HA app readiness: renderer paused by host CPU steal";
 
-  it("groups journal, Caddy readiness, and peer admission reports by node and UTC day", () => {
+  it("groups journal, Caddy readiness, and peer admission reports by node across UTC days", () => {
     const journal = {
       reportedBy: "s1",
       unit: "ha-app-readiness@next-vibe-app.service",
@@ -105,15 +105,14 @@ describe("edge readiness host CPU steal warning", () => {
       { ...peer, edgeWindowEndedAt: "2026-12-21T00:00:00.000000Z" },
     ]);
     expect(otherNode).toBeDefined();
-    expect(nextDay).toBeDefined();
     expect(otherNode).not.toBe(key);
-    expect(nextDay).not.toBe(key);
+    expect(nextDay).toBe(key);
   });
 
-  it("keeps the existing fingerprint path for reports missing a usable receipt", () => {
+  it("keeps the existing fingerprint path for reports that name no node", () => {
     expect(
       fingerprintFromEvidence("warn", null, message, [
-        { reportedBy: "s1", lastSeen: "invalid" },
+        { lastSeen: "2026-12-20T03:00:02.631525Z" },
       ]),
     ).toBeUndefined();
   });
