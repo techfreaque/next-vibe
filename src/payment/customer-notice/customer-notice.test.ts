@@ -156,6 +156,8 @@ async function insertDocument(
   const [invoice] = await db
     .insert(paymentInvoices)
     .values({
+      // Keep -18 in the link so the refund assertion has to inspect the amount.
+      id: crypto.randomUUID().replace(/^(.{8})-../, "$1-18"),
       userId: customer.user.id,
       companyId,
       providerInvoiceId: accountingDocumentId(evidenceId),
@@ -280,6 +282,9 @@ describe("Billing notices (Whop)", () => {
     await db
       .delete(paymentTransactions)
       .where(eq(paymentTransactions.userId, customer.user.id));
+    await db
+      .delete(subscriptions)
+      .where(eq(subscriptions.userId, customer.user.id));
     await deleteTestUser(customer.user.id);
   });
 
@@ -332,7 +337,7 @@ describe("Billing notices (Whop)", () => {
     const html = await renderMail(0);
     expect(html).toContain("Gutschrift ansehen");
     expect(html).toContain("18,40");
-    expect(html).not.toContain("-18");
+    expect(html).not.toMatch(/[-−]18,40/);
 
     const old = await insertDocument(
       "7.40",
