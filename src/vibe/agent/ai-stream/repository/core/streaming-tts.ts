@@ -88,6 +88,32 @@ type ReserveVoiceCredits = (
   model: StreamingTtsAudio["model"],
 ) => Promise<ResponseType<MediaBalanceCheckResult>>;
 
+/** Provider calls in flight at once for the chunks of one reply. */
+const TTS_PARALLEL_CHUNKS = 3;
+
+interface SynthesizedBase {
+  chunkIdx: number;
+  cleanText: string;
+  /** The credit hold of this chunk; released by delivery unless it is billed. */
+  reservation: { current?: MediaBalanceCheckResult };
+}
+
+type SynthesizedChunk =
+  | (SynthesizedBase & { kind: "skipped" })
+  | (SynthesizedBase & { kind: "aborted" })
+  | (SynthesizedBase & {
+      kind: "synthesized";
+      signal: AbortSignal;
+      generated: StreamingTtsAudio | null;
+      audioDataUrl: string | null;
+    })
+  | (SynthesizedBase & {
+      kind: "failed";
+      signal: AbortSignal;
+      message: string;
+      stack?: string;
+    });
+
 export class StreamingTTSHandler {
   private buffer = "";
   private chunkIndex = 0;
@@ -143,6 +169,10 @@ export class StreamingTTSHandler {
    * giving exactly one chunk of look-ahead without hammering the API.
    */
   private generationChain: Promise<void> = Promise.resolve();
+  /** The first chunk's synthesis: later chunks wait for it, then run in parallel. */
+  private firstSynthesis: Promise<void> = Promise.resolve();
+  private activeSyntheses = 0;
+  private readonly synthesisWaiters: (() => void)[] = [];
   private pendingChunk: { text: string; index: number } | null = null;
 
   constructor(params: {
@@ -305,35 +335,80 @@ export class StreamingTTSHandler {
     }
     const chunk = { text, index: this.chunkIndex++ };
     this.pendingChunk = chunk;
-    this.generationChain = this.generationChain.then(() => {
-      if (this.pendingChunk === chunk) {
-        this.pendingChunk = null;
-      }
-      return this.generateAndEmitChunk(chunk.text, chunk.index);
-    });
+    const synthesis = this.synthesizeBounded(chunk);
+    if (chunk.index === 0) {
+      this.firstSynthesis = synthesis.then(() => undefined);
+    }
+    // Delivery stays in text order: audio, billing and the end of the turn
+    // follow the chain, whatever order the provider answers in.
+    this.generationChain = this.generationChain.then(async () =>
+      this.deliverChunk(await synthesis),
+    );
   }
 
   /**
-   * Generate TTS audio for a chunk and emit it over WebSocket.
-   * Runs inside `generationChain` - sequential, one at a time.
+   * Synthesizes a chunk with at most TTS_PARALLEL_CHUNKS provider calls in
+   * flight. The first chunk goes alone: it resolves the voice, the model and
+   * the fallback route that all later chunks reuse.
    */
-  private async generateAndEmitChunk(
+  private async synthesizeBounded(chunk: {
+    text: string;
+    index: number;
+  }): Promise<SynthesizedChunk> {
+    if (chunk.index > 0) {
+      await this.firstSynthesis;
+    }
+    if (this.activeSyntheses >= TTS_PARALLEL_CHUNKS) {
+      await new Promise<void>((resolve) => {
+        this.synthesisWaiters.push(resolve);
+      });
+    } else {
+      this.activeSyntheses += 1;
+    }
+    try {
+      if (this.pendingChunk === chunk) {
+        this.pendingChunk = null;
+      }
+      return await this.synthesizeChunk(chunk.text, chunk.index);
+    } finally {
+      // The slot passes to the next waiting chunk without being freed.
+      const next = this.synthesisWaiters.shift();
+      if (next) {
+        next();
+      } else {
+        this.activeSyntheses -= 1;
+      }
+    }
+  }
+
+  /**
+   * Generate TTS audio for a chunk. Runs inside `synthesizeBounded`; never
+   * throws: a failure travels in the result to `deliverChunk`.
+   */
+  private async synthesizeChunk(
     text: string,
     chunkIdx: number,
-  ): Promise<void> {
+  ): Promise<SynthesizedChunk> {
+    const reservation: { current?: MediaBalanceCheckResult } = {};
+    const skipped: SynthesizedChunk = {
+      kind: "skipped",
+      chunkIdx,
+      cleanText: "",
+      reservation,
+    };
     if (!this.isEnabled || this.isCancelled) {
-      return;
+      return skipped;
     }
 
     if (!this.messageId) {
       this.logger.warn("[Streaming TTS] No message ID set - skipping chunk");
-      return;
+      return skipped;
     }
 
     const cleanText = this.stripMarkdownForTTS(text);
     if (cleanText.trim().length === 0) {
       this.logger.debug("[Streaming TTS] Empty text after cleanup - skipping");
-      return;
+      return skipped;
     }
 
     this.logger.debug("[Streaming TTS] Generating TTS for chunk", {
@@ -344,7 +419,6 @@ export class StreamingTTSHandler {
 
     const audioSignal = this.cancellation.signal;
     const signal = combineAbortSignals([this.abortSignal, audioSignal]);
-    const reservation: { current?: MediaBalanceCheckResult } = {};
     const reserve: ReserveVoiceCredits = async (model) => {
       await reservation.current?.releaseHold?.();
       reservation.current = undefined;
@@ -365,8 +439,6 @@ export class StreamingTTSHandler {
       }
       return balance;
     };
-    let hasAudio = false;
-    let billingLater = false;
     try {
       const generated = await this.generateTTS(
         cleanText,
@@ -376,7 +448,7 @@ export class StreamingTTSHandler {
         reserve,
       );
       if (signal.aborted) {
-        return;
+        return { kind: "aborted", chunkIdx, cleanText, reservation };
       }
       const audioDataUrl = generated
         ? await toStoredAudioUrl({
@@ -391,7 +463,54 @@ export class StreamingTTSHandler {
             logger: this.logger,
           })
         : null;
+      return {
+        kind: "synthesized",
+        chunkIdx,
+        cleanText,
+        reservation,
+        signal,
+        generated,
+        audioDataUrl,
+      };
+    } catch (error) {
+      return {
+        kind: "failed",
+        chunkIdx,
+        cleanText,
+        reservation,
+        signal,
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      };
+    }
+  }
 
+  /**
+   * Emit a synthesized chunk over WebSocket and bill it. Runs inside
+   * `generationChain`, one chunk at a time, in text order.
+   */
+  private async deliverChunk(result: SynthesizedChunk): Promise<void> {
+    const { chunkIdx, cleanText, reservation } = result;
+    let hasAudio = false;
+    let billingLater = false;
+    try {
+      if (result.kind === "failed") {
+        if (result.signal.aborted) {
+          return;
+        }
+        this.reportProviderFailure();
+        this.logger.error("[Streaming TTS] Error generating TTS", {
+          error: result.message,
+          stack: result.stack,
+          chunkIndex: chunkIdx,
+          textLength: cleanText.length,
+        });
+        return;
+      }
+      if (result.kind !== "synthesized") {
+        return;
+      }
+      const { generated, audioDataUrl, signal } = result;
       if (signal.aborted) {
         return;
       }
@@ -435,9 +554,6 @@ export class StreamingTTSHandler {
         });
       }
     } catch (error) {
-      if (signal.aborted) {
-        return;
-      }
       if (!hasAudio) {
         this.reportProviderFailure();
       }
@@ -880,6 +996,7 @@ export class StreamingTTSHandler {
     this.messageId = null;
     this.cancellation = new AbortController();
     this.generationChain = Promise.resolve();
+    this.firstSynthesis = Promise.resolve();
     this.pendingChunk = null;
   }
 
