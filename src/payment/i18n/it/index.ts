@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
     unknown: "Dato non disponibile",
   },
   reviewMail: {
+    action: "Cosa fare",
+    decide: "Apri la verifica e decidi quali pagamenti mantenere e quali rimborsare.",
+    reviewList: "Pagamenti da verificare",
+    automaticRefunds: "Rimborsi automatici",
+    amount: "Importo",
     account: "Account",
     dossier: "Fascicolo",
     payment: "Pagamento",
@@ -43,7 +48,7 @@ export const translations: typeof enTranslations = {
     issuer: "Emittente della carta",
     case: "Caso del Centro risoluzioni",
     flaggedSubject: "{{source}} segnala {{id}}. Pagamenti aperti: {{count}}",
-    flaggedIntro: "{{source}} ha segnalato il pagamento {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} ha segnalato il pagamento {{id}}.",
     noReason: "Nessun motivo indicato",
     started:
       "È stato avviato un rimborso preventivo per questi pagamenti dello stesso account. Ogni rimborso confermato avrà una notifica separata.",

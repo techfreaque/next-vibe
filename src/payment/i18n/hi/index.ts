@@ -29,6 +29,11 @@ export const translations: typeof enTranslations = {
     unknown: "अज्ञात",
   },
   reviewMail: {
+    action: "क्या करें",
+    decide: "भुगतान समीक्षा खोलें और तय करें कि कौन से भुगतान रखें और कौन से वापस करें।",
+    reviewList: "समीक्षा के लिए भुगतान",
+    automaticRefunds: "अपने आप शुरू हुए रिफ़ंड",
+    amount: "राशि",
     account: "खाता",
     dossier: "खाते का विवरण",
     payment: "भुगतान",
@@ -41,7 +46,7 @@ export const translations: typeof enTranslations = {
     issuer: "कार्ड जारीकर्ता",
     case: "विवाद समाधान केंद्र का मामला",
     flaggedSubject: "{{source}} ने {{id}} चिह्नित किया। खुले भुगतान: {{count}}",
-    flaggedIntro: "{{source}} ने भुगतान {{id}} चिह्नित किया ({{reason}})।",
+    flaggedIntro: "{{source}} ने भुगतान {{id}} चिह्नित किया।",
     noReason: "कोई कारण नहीं दिया गया",
     started:
       "इसी खाते के इन भुगतानों के लिए एहतियाती रिफ़ंड शुरू हुआ है। पुष्टि होने पर हर रिफ़ंड की अलग ईमेल आएगी।",

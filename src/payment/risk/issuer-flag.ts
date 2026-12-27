@@ -337,31 +337,50 @@ export async function reviewIssuerFlag(
       input.event.type === "resolution_center_case"
         ? t("reviewMail.case")
         : t("reviewMail.issuer");
-    const describe = (row: IssuerFlagCandidate): string =>
-      `- ${row.id}: ${new Intl.NumberFormat(intl, { style: "currency", currency: row.currency }).format(Number(row.amount))} (${t("reviewMail.account")}: ${row.userId})`;
+    const describe = (row: IssuerFlagCandidate): string[] => [
+      row.id.slice(0, 8),
+      new Intl.NumberFormat(intl, { style: "currency", currency: row.currency }).format(Number(row.amount)),
+    ];
+    const number = new Intl.NumberFormat(intl);
+    const reference = flagged.id.slice(0, 8);
     await deps.alert(
       {
         paymentId: flagged.id,
         userId,
         reason: "issuerFlag",
-        subject: `[risk review] ${t("reviewMail.flaggedSubject", { source, id: flagged.id, count: new Intl.NumberFormat(intl).format(open.length) })}`,
-        lines: [
-          t("reviewMail.flaggedIntro", {
+        subject: `[risk review] ${t("reviewMail.flaggedSubject", { source, id: reference, count: number.format(open.length) })}`,
+        content: {
+          headline: t("reviewMail.flaggedIntro", {
             source,
-            id: flagged.id,
-            reason: input.reason ?? t("reviewMail.noReason"),
+            id: reference,
           }),
-          ...(decision.refund.length
-            ? [
-                started ? t("reviewMail.started") : t("reviewMail.failed"),
-                ...decision.refund.map(describe),
-              ]
-            : []),
-          ...(decision.review.length
-            ? [t("reviewMail.pending"), ...decision.review.map(describe)]
-            : []),
-          `${t("reviewMail.manual")} vibe --hermes --thea protective-refund --paymentIds=<ids>`,
-        ],
+          figures: [
+            { label: t("reviewMail.reviewList"), value: number.format(decision.review.length) },
+            { label: t("reviewMail.automaticRefunds"), value: number.format(started ? decision.refund.length : 0) },
+          ],
+          tables: [
+            {
+              title: t("reviewMail.reviewList"),
+              columns: [t("reviewMail.payment"), t("reviewMail.amount")],
+              rows: decision.review.map(describe),
+            },
+            {
+              title: t("reviewMail.automaticRefunds"),
+              columns: [t("reviewMail.payment"), t("reviewMail.amount")],
+              rows: decision.refund.map(describe),
+            },
+          ],
+          sections: [{
+            title: t("reviewMail.refund"),
+            paragraphs: [
+              ...(decision.refund.length ? [started ? t("reviewMail.started") : t("reviewMail.failed")] : []),
+              ...(decision.review.length ? [t("reviewMail.pending")] : []),
+            ],
+          }],
+        },
+        ...(decision.review.length || (decision.refund.length && !started)
+          ? { action: t("reviewMail.decide") }
+          : {}),
       },
       logger,
     );

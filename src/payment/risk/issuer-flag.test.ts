@@ -327,8 +327,11 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
     const refunds: { userId: string; paymentIds: string[] }[] = [];
     let starts = true;
     const deps: IssuerFlagDeps = {
-      alert: async ({ lines }) => {
-        alerts.push(lines.join("\n"));
+      alert: async ({ content }) => {
+        alerts.push([
+          ...(content.sections ?? []).flatMap(({ paragraphs }) => paragraphs),
+          ...(content.tables ?? []).flatMap(({ rows }) => rows.map((row) => row.join(": "))),
+        ].join("\n"));
         return true;
       },
       refund: async (request) => {
@@ -371,8 +374,8 @@ it("refunds the buyer's open payments once, never a disputed or refunded one", a
     });
     expect(refunds).toEqual([{ userId, paymentIds: [open] }]);
     expect(alerts[0]).toContain("A protective refund was started");
-    expect(alerts[0]).toContain(`${open}: $20.00`);
-    expect(alerts[0]).not.toContain(disputed);
+    expect(alerts[0]).toContain(`${open.slice(0, 8)}: $20.00`);
+    expect(alerts[0]).not.toContain(disputed.slice(0, 8));
     const [marked] = await db
       .select({ metadata: paymentTransactions.metadata })
       .from(paymentTransactions)

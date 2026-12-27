@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     unknown: "Brak danych",
   },
   reviewMail: {
+    action: "Co zrobić",
+    decide: "Otwórz przegląd płatności i zdecyduj, które płatności zatrzymać, a które zwrócić.",
+    reviewList: "Płatności do sprawdzenia",
+    automaticRefunds: "Automatyczne zwroty",
+    amount: "Kwota",
     account: "Konto",
     dossier: "Historia konta",
     payment: "Płatność",
@@ -42,7 +47,7 @@ export const translations: typeof enTranslations = {
     issuer: "Wydawca karty",
     case: "Sprawa w centrum rozstrzygania sporów",
     flaggedSubject: "{{source}} zgłasza {{id}}. Otwarte płatności: {{count}}",
-    flaggedIntro: "{{source}} zgłasza płatność {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} zgłasza płatność {{id}}.",
     noReason: "Nie podano powodu",
     started:
       "Rozpoczęto zwrot zapobiegawczy tych płatności z tego samego konta. Każdy potwierdzony zwrot zostanie zgłoszony osobno.",

@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
     unknown: "Inconnu",
   },
   reviewMail: {
+    action: "Que faire",
+    decide: "Ouvrez la page de vérification et décidez quels paiements conserver ou rembourser.",
+    reviewList: "Paiements à vérifier",
+    automaticRefunds: "Remboursements automatiques",
+    amount: "Montant",
     account: "Compte",
     dossier: "Dossier",
     payment: "Paiement",
@@ -43,7 +48,7 @@ export const translations: typeof enTranslations = {
     issuer: "Émetteur de la carte",
     case: "Dossier du Gestionnaire de litiges",
     flaggedSubject: "{{source}} signale {{id}}. Paiements ouverts : {{count}}",
-    flaggedIntro: "{{source}} a signalé le paiement {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} a signalé le paiement {{id}}.",
     noReason: "Aucun motif indiqué",
     started:
       "Un remboursement préventif a été lancé pour ces paiements du même compte. Chaque confirmation fera l’objet d’un e-mail distinct.",

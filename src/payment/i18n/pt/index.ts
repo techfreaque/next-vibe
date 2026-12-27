@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
     unknown: "Sem informação",
   },
   reviewMail: {
+    action: "O que fazer",
+    decide: "Abra a análise e decida que pagamentos manter ou reembolsar.",
+    reviewList: "Pagamentos a analisar",
+    automaticRefunds: "Reembolsos automáticos",
+    amount: "Montante",
     account: "Conta",
     dossier: "Histórico da conta",
     payment: "Pagamento",
@@ -44,7 +49,7 @@ export const translations: typeof enTranslations = {
     case: "Caso na Central de Resolução",
     flaggedSubject:
       "{{source}} sinalizou {{id}}. Pagamentos abertos: {{count}}",
-    flaggedIntro: "{{source}} sinalizou o pagamento {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} sinalizou o pagamento {{id}}.",
     noReason: "Motivo não informado",
     started:
       "Foi iniciado um reembolso preventivo para estes pagamentos da mesma conta. Cada confirmação será enviada por e-mail separadamente.",

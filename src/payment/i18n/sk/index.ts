@@ -30,6 +30,11 @@ export const translations: typeof enTranslations = {
     unknown: "Neznáme",
   },
   reviewMail: {
+    action: "Čo urobiť",
+    decide: "Otvorte kontrolu platieb a rozhodnite, ktoré platby ponechať a ktoré vrátiť.",
+    reviewList: "Platby na kontrolu",
+    automaticRefunds: "Automatické vrátenia",
+    amount: "Suma",
     account: "Účet",
     dossier: "Prehľad účtu",
     payment: "Platba",
@@ -42,7 +47,7 @@ export const translations: typeof enTranslations = {
     issuer: "Vydavateľ karty",
     case: "Prípad v centre riešenia sporov",
     flaggedSubject: "{{source}} označil {{id}}. Otvorené platby: {{count}}",
-    flaggedIntro: "{{source}} označil platbu {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} označil platbu {{id}}.",
     noReason: "Dôvod neuvedený",
     started:
       "Pri týchto platbách z rovnakého účtu sa začalo preventívne vrátenie. O každej potvrdenej platbe príde samostatný e-mail.",

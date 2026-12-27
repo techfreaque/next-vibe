@@ -58,6 +58,7 @@ import {
   PaymentRiskLevel,
   PaymentRiskSignalCode,
 } from "./enum";
+import { scopedTranslation as riskTranslation } from "./i18n";
 import {
   PRE_CAPTURE_SNAPSHOT_METADATA_KEY,
   type PreCaptureSnapshot,
@@ -79,6 +80,7 @@ import {
   emailDomainCountry,
   knownCountry,
   PAYMENT_RISK_RULES_VERSION,
+  PAYMENT_RISK_SCORE_MAX,
   type PaymentRiskAssessment,
   type PaymentRiskFacts,
   scorePaymentRisk,
@@ -669,21 +671,29 @@ export async function dispatchClearProtectiveRefund(
       const locale = getInternalMailLocale();
       const { t } = mailTranslation.scopedT(locale);
       const number = new Intl.NumberFormat(toIntlLocale(locale));
+      const { t: riskT } = riskTranslation.scopedT(locale);
+      const signals = assessment.signals
+        .filter(({ points }) => points > 0)
+        .toSorted((left, right) => right.points - left.points)
+        .slice(0, 3);
       await sendRiskReviewAlert(
         {
           paymentId,
           userId,
           reason: "clearScore",
-          subject: `[risk review] ${t("reviewMail.clearSubject", { id: paymentId })}`,
-          lines: [
-            t("reviewMail.clearIntro"),
-            `${t("reviewMail.payment")}: ${paymentId}`,
-            `${t("reviewMail.risk")} (v${PAYMENT_RISK_RULES_VERSION}): ${number.format(assessment.score)}`,
-            `${t("reviewMail.signals")}: ${assessment.signals
-              .map(({ code, points }) => `${code} (${number.format(points)})`)
-              .join(", ")}`,
-            `${t("reviewMail.refund")}: vibe --hermes --thea protective-refund --paymentIds="${paymentId}"`,
-          ],
+          subject: `[risk review] ${t("reviewMail.clearSubject", { id: paymentId.slice(0, 8) })}`,
+          content: {
+            headline: t("reviewMail.clearIntro"),
+            figures: [{
+              label: t("reviewMail.risk"),
+              value: `${number.format(assessment.score)} / ${number.format(PAYMENT_RISK_SCORE_MAX)}`,
+            }],
+            sections: [{
+              title: t("reviewMail.signals"),
+              paragraphs: signals.map(({ code }) => riskT(code)),
+            }],
+          },
+          action: t("reviewMail.decide"),
         },
         logger,
       );

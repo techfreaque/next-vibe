@@ -36,7 +36,7 @@ it("mails both ops inboxes once per payment, and again after a held mail", async
         userId,
         reason: "clearScore",
         subject: "review",
-        lines: ["Nothing was refunded."],
+        content: { headline: "No refund was issued." },
       },
       logger,
       true,
@@ -53,7 +53,7 @@ it("mails both ops inboxes once per payment, and again after a held mail", async
     expect(mail?.to).toBe(to);
     expect(mail?.ccEmail).toBe(ccEmail);
     expect(mail?.text).toContain(
-      `/tools/payment-attempt-dossier?arg.userId=${userId}`,
+      `/ops/payment-risk/${userId}`,
     );
   } finally {
     send.mockRestore();

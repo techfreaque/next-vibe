@@ -3,10 +3,12 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
+import { type InternalMailContent, renderInternalMail } from "@/messenger/internal-mail";
 import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import {
   isProductionMailer,
@@ -15,7 +17,6 @@ import {
 
 import { paymentTransactions } from "../db";
 import { scopedTranslation } from "../i18n";
-import { PAYMENT_ATTEMPT_DOSSIER_ALIAS } from "./attempt-dossier/definition";
 
 /** Why a person has to decide on a payment. One alert per payment and reason. */
 export type RiskReviewReason = "clearScore" | "issuerFlag";
@@ -31,7 +32,7 @@ export function dossierUrl(
   locale: CountryLanguage = getInternalMailLocale(),
 ): string {
   const base = coreEnv.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
-  return `${base}/${locale}/tools/${PAYMENT_ATTEMPT_DOSSIER_ALIAS}?arg.userId=${userId}`;
+  return `${base}/${locale}/ops/payment-risk/${userId}`;
 }
 
 /**
@@ -46,7 +47,8 @@ export async function sendRiskReviewAlert(
     userId: string;
     reason: RiskReviewReason;
     subject: string;
-    lines: readonly string[];
+    content: Pick<InternalMailContent, "headline" | "figures" | "tables" | "sections">;
+    action?: string;
   },
   logger: EndpointLogger,
   enabled: boolean = isProductionMailer() && !coreEnv.IS_PREVIEW_MODE,
@@ -68,7 +70,7 @@ export async function sendRiskReviewAlert(
         sql`not (coalesce(${payment.metadata}, '{}'::jsonb) ? ${key}::text)`,
       ),
     )
-    .returning({ id: payment.id });
+    .returning({ amount: payment.amount, currency: payment.currency });
   if (!claimed) {
     return false;
   }
@@ -79,11 +81,23 @@ export async function sendRiskReviewAlert(
       to,
       ccEmail,
       subject: input.subject,
-      text: [
-        ...input.lines,
-        `${t("reviewMail.account")}: ${input.userId}`,
-        `${t("reviewMail.dossier")}: ${dossierUrl(input.userId, locale)}`,
-      ].join("\n"),
+      ...renderInternalMail({
+        locale,
+        ...input.content,
+        figures: [
+          {
+            label: t("reviewMail.amount"),
+            value: new Intl.NumberFormat(toIntlLocale(locale), {
+              style: "currency",
+              currency: claimed.currency,
+            }).format(Number(claimed.amount)),
+          },
+          ...(input.content.figures ?? []),
+        ],
+        ...(input.action ? { action: { title: t("reviewMail.action"), text: input.action } } : {}),
+        buttons: [{ label: t("reviewMail.dossier"), href: dossierUrl(input.userId, locale) }],
+        details: [{ label: t("reviewMail.account"), value: input.userId.slice(0, 8) }],
+      }),
     },
     logger,
     locale,

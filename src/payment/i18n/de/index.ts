@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
     unknown: "Unbekannt",
   },
   reviewMail: {
+    action: "Was zu tun ist",
+    decide: "Öffne die Zahlungsprüfung und entscheide, welche Zahlungen bleiben und welche erstattet werden.",
+    reviewList: "Zu prüfende Zahlungen",
+    automaticRefunds: "Automatische Erstattungen",
+    amount: "Betrag",
     account: "Konto",
     dossier: "Dossier",
     payment: "Zahlung",
@@ -43,7 +48,7 @@ export const translations: typeof enTranslations = {
     issuer: "Kartenaussteller",
     case: "Fall im Konfliktlösungscenter",
     flaggedSubject: "{{source}} meldet {{id}}. Offene Zahlungen: {{count}}",
-    flaggedIntro: "{{source}} hat die Zahlung {{id}} gemeldet ({{reason}}).",
+    flaggedIntro: "{{source}} hat die Zahlung {{id}} gemeldet.",
     noReason: "Kein Grund angegeben",
     started:
       "Für diese Zahlungen desselben Kontos wurde eine vorsorgliche Rückerstattung eingeleitet. Jede bestätigte Rückerstattung wird separat per E-Mail gemeldet.",

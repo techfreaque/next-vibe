@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
     unknown: "Sin datos",
   },
   reviewMail: {
+    action: "Qué hacer",
+    decide: "Abre la revisión y decide qué pagos conservar y cuáles reembolsar.",
+    reviewList: "Pagos por revisar",
+    automaticRefunds: "Reembolsos automáticos",
+    amount: "Importe",
     account: "Cuenta",
     dossier: "Expediente",
     payment: "Pago",
@@ -43,7 +48,7 @@ export const translations: typeof enTranslations = {
     issuer: "Emisor de la tarjeta",
     case: "Caso del Centro de resoluciones",
     flaggedSubject: "{{source}} ha marcado {{id}}. Pagos abiertos: {{count}}",
-    flaggedIntro: "{{source}} ha marcado el pago {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} ha marcado el pago {{id}}.",
     noReason: "Sin motivo indicado",
     started:
       "Se ha iniciado un reembolso preventivo para estos pagos de la misma cuenta. Cada reembolso confirmado se notificará por separado.",

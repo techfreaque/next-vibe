@@ -29,6 +29,11 @@ export const translations = {
     unknown: "Unknown",
   },
   reviewMail: {
+    action: "What to do",
+    decide: "Open the payment review and decide which payments to keep or refund.",
+    reviewList: "Payments to review",
+    automaticRefunds: "Automatic refunds",
+    amount: "Amount",
     account: "Account",
     dossier: "Dossier",
     payment: "Payment",
@@ -41,7 +46,7 @@ export const translations = {
     issuer: "Card issuer",
     case: "Resolution Center case",
     flaggedSubject: "{{source}} flagged {{id}}. Open payments: {{count}}",
-    flaggedIntro: "{{source}} flagged payment {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} flagged payment {{id}}.",
     noReason: "No reason given",
     started:
       "A protective refund was started for these payments on the same account. Each confirmed refund generates its own email.",

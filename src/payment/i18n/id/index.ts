@@ -31,6 +31,11 @@ export const translations: typeof enTranslations = {
     unknown: "Tidak diketahui",
   },
   reviewMail: {
+    action: "Yang perlu dilakukan",
+    decide: "Buka peninjauan dan putuskan pembayaran mana yang akan dipertahankan atau dikembalikan.",
+    reviewList: "Pembayaran untuk ditinjau",
+    automaticRefunds: "Pengembalian dana otomatis",
+    amount: "Jumlah",
     account: "Akun",
     dossier: "Riwayat akun",
     payment: "Pembayaran",
@@ -43,7 +48,7 @@ export const translations: typeof enTranslations = {
     issuer: "Penerbit kartu",
     case: "Kasus Pusat Resolusi",
     flaggedSubject: "{{source}} menandai {{id}}. Pembayaran terbuka: {{count}}",
-    flaggedIntro: "{{source}} menandai pembayaran {{id}} ({{reason}}).",
+    flaggedIntro: "{{source}} menandai pembayaran {{id}}.",
     noReason: "Alasan tidak diberikan",
     started:
       "Pengembalian dana preventif telah dimulai untuk pembayaran dari akun yang sama ini. Setiap konfirmasi akan dikirim melalui email terpisah.",
