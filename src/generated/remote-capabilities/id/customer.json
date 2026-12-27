@@ -69749,6 +69749,288 @@
           },
           "schemaType": "primitive"
         },
+        "forecast": {
+          "type": "text",
+          "label": "Jatuh tempo dalam beberapa minggu ke depan",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "through": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "incoming": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "currency": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  "amount": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "currency": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "outgoing": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "array",
+                            "element": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "currency": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  },
+                                  "amount": {
+                                    "def": {
+                                      "type": "number",
+                                      "checks": []
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "array",
+                          "element": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "currency": {
+                                  "def": {
+                                    "type": "string"
+                                  },
+                                  "type": "string"
+                                },
+                                "amount": {
+                                  "def": {
+                                    "type": "number",
+                                    "checks": []
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "nextTaxDate": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "format": "date",
+                            "check": "string_format",
+                            "pattern": {}
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "performance": {
+          "type": "text",
+          "label": "Ringkasan usaha",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "currency": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "from": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "to": {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    "revenue": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "expenses": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "profit": {
+                      "def": {
+                        "type": "number",
+                        "checks": []
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "setup": {
+          "type": "text",
+          "label": "Langkah awal",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "customer": "customer",
+                        "invoice": "invoice",
+                        "bank": "bank"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "customer": "customer",
+                      "invoice": "invoice",
+                      "bank": "bank"
+                    },
+                    "options": ["customer", "invoice", "bank"]
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "customer": "customer",
+                      "invoice": "invoice",
+                      "bank": "bank"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "customer": "customer",
+                    "invoice": "invoice",
+                    "bank": "bank"
+                  },
+                  "options": ["customer", "invoice", "bank"]
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "items": {
           "type": "text",
           "label": "Item terbuka",
@@ -69774,7 +70056,8 @@
                           "taxFilingsDue": "taxFilingsDue",
                           "unresolvedErrors": "unresolvedErrors",
                           "openSupportTickets": "openSupportTickets",
-                          "subscriptionsCanceledToday": "subscriptionsCanceledToday"
+                          "subscriptionsCanceledToday": "subscriptionsCanceledToday",
+                          "failedPayments": "failedPayments"
                         }
                       },
                       "type": "enum",
@@ -69790,7 +70073,8 @@
                         "taxFilingsDue": "taxFilingsDue",
                         "unresolvedErrors": "unresolvedErrors",
                         "openSupportTickets": "openSupportTickets",
-                        "subscriptionsCanceledToday": "subscriptionsCanceledToday"
+                        "subscriptionsCanceledToday": "subscriptionsCanceledToday",
+                        "failedPayments": "failedPayments"
                       },
                       "options": [
                         "overdueInvoices",
@@ -69804,7 +70088,8 @@
                         "taxFilingsDue",
                         "unresolvedErrors",
                         "openSupportTickets",
-                        "subscriptionsCanceledToday"
+                        "subscriptionsCanceledToday",
+                        "failedPayments"
                       ]
                     },
                     "count": {
@@ -69882,7 +70167,8 @@
                           "tax-calendar": "tax-calendar",
                           "error-logs": "error-logs",
                           "support-tickets-admin": "support-tickets-admin",
-                          "subscription-admin-list": "subscription-admin-list"
+                          "subscription-admin-list": "subscription-admin-list",
+                          "payment-processor": "payment-processor"
                         }
                       },
                       "type": "enum",
@@ -69897,7 +70183,8 @@
                         "tax-calendar": "tax-calendar",
                         "error-logs": "error-logs",
                         "support-tickets-admin": "support-tickets-admin",
-                        "subscription-admin-list": "subscription-admin-list"
+                        "subscription-admin-list": "subscription-admin-list",
+                        "payment-processor": "payment-processor"
                       },
                       "options": [
                         "payment-invoice-list",
@@ -69910,7 +70197,8 @@
                         "tax-calendar",
                         "error-logs",
                         "support-tickets-admin",
-                        "subscription-admin-list"
+                        "subscription-admin-list",
+                        "payment-processor"
                       ]
                     },
                     "args": {
@@ -71086,7 +71374,8 @@
                         "taxFilingsDue": "taxFilingsDue",
                         "unresolvedErrors": "unresolvedErrors",
                         "openSupportTickets": "openSupportTickets",
-                        "subscriptionsCanceledToday": "subscriptionsCanceledToday"
+                        "subscriptionsCanceledToday": "subscriptionsCanceledToday",
+                        "failedPayments": "failedPayments"
                       }
                     },
                     "type": "enum",
@@ -71102,7 +71391,8 @@
                       "taxFilingsDue": "taxFilingsDue",
                       "unresolvedErrors": "unresolvedErrors",
                       "openSupportTickets": "openSupportTickets",
-                      "subscriptionsCanceledToday": "subscriptionsCanceledToday"
+                      "subscriptionsCanceledToday": "subscriptionsCanceledToday",
+                      "failedPayments": "failedPayments"
                     },
                     "options": [
                       "overdueInvoices",
@@ -71116,7 +71406,8 @@
                       "taxFilingsDue",
                       "unresolvedErrors",
                       "openSupportTickets",
-                      "subscriptionsCanceledToday"
+                      "subscriptionsCanceledToday",
+                      "failedPayments"
                     ]
                   },
                   "count": {
@@ -71194,7 +71485,8 @@
                         "tax-calendar": "tax-calendar",
                         "error-logs": "error-logs",
                         "support-tickets-admin": "support-tickets-admin",
-                        "subscription-admin-list": "subscription-admin-list"
+                        "subscription-admin-list": "subscription-admin-list",
+                        "payment-processor": "payment-processor"
                       }
                     },
                     "type": "enum",
@@ -71209,7 +71501,8 @@
                       "tax-calendar": "tax-calendar",
                       "error-logs": "error-logs",
                       "support-tickets-admin": "support-tickets-admin",
-                      "subscription-admin-list": "subscription-admin-list"
+                      "subscription-admin-list": "subscription-admin-list",
+                      "payment-processor": "payment-processor"
                     },
                     "options": [
                       "payment-invoice-list",
@@ -71222,7 +71515,8 @@
                       "tax-calendar",
                       "error-logs",
                       "support-tickets-admin",
-                      "subscription-admin-list"
+                      "subscription-admin-list",
+                      "payment-processor"
                     ]
                   },
                   "args": {
