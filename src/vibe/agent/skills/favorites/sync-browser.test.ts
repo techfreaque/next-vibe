@@ -189,7 +189,7 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
     // cleaned up before the second existed, or while its relay was still on
     // the way: hermes kept it, and the next round started with a leftover
     // (CI 2026-12-27: two failed runs synced 9 favorites here, five passes 8).
-    const CAREER_COACH_VARIANTS = ["Headhunter", "Speedy Intern"];
+    const CAREER_COACH_VARIANTS = ["Headhunter", "Speedy Intern"] as const;
 
     async function countCareerCoachInHermes(): Promise<number> {
       const counts = await Promise.all(
@@ -207,10 +207,18 @@ if (_atlasPort && _hermesPort && _hermesUrl) {
       }
     }
 
+    // The page folds a skill's further variants behind "N more models", so the
+    // second card is on the page only after opening the group like a person
+    // does. The group has that button only once the second variant arrived.
     async function waitForCareerCoachInHermes(): Promise<void> {
-      for (const name of CAREER_COACH_VARIANTS) {
-        await hermesPage.getByText(name, { exact: true }).waitFor();
-      }
+      const [first, second] = CAREER_COACH_VARIANTS;
+      const group = hermesPage.locator("div")
+        .filter({ has: hermesPage.getByText("Career Coach", { exact: true }) })
+        .filter({ has: hermesPage.getByText(first, { exact: true }) })
+        .last();
+      await group.getByRole("button", { name: /more models$/ }).click();
+      await group.getByText(second, { exact: true }).waitFor();
+      await group.getByText(first, { exact: true }).waitFor();
     }
 
     /**
