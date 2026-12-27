@@ -1607,6 +1607,7 @@ export class AiStreamRepository {
           ipAddress,
           headless: awaitResult,
           cronTaskId,
+          enclosingCall,
           requestSignal: request?.signal,
           parentAbortSignal,
           maxToolCalls,

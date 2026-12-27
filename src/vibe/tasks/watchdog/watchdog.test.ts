@@ -16,6 +16,9 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { AbortReason } from "../../agent/ai-stream/repository/core/constants";
+import { chatMessages, chatThreads } from "../../agent/chat/db";
+import { ChatMessageRole } from "../../agent/chat/enum";
+import { DefaultFolderId } from "../../core/execution-context";
 import { cronTaskExecutions, cronTasks } from "../cron/db";
 import {
   isOrphanedOnThisNode,
@@ -51,6 +54,7 @@ async function insertRunningTask(
     timeoutMs?: number;
     tags?: string[];
     runOwner?: string;
+    runOnce?: boolean;
   },
 ): Promise<string> {
   const id = `wd-test-${suffix}-${stamp}`;
@@ -69,6 +73,7 @@ async function insertRunningTask(
     lastExecutionStatus: CronTaskStatus.RUNNING,
     runStartedAt: startedAt,
     runOwner: opts.runOwner ?? null,
+    runOnce: opts.runOnce ?? false,
   });
   created.push(id);
   return id;
@@ -149,7 +154,7 @@ describe("task watchdog sweep", () => {
     const alerts: string[] = [];
     const capture = { ...logger, error: (message: string): void => { alerts.push(message); } };
     const [before, after] = await Promise.all([
-      TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1, threadId: "fixture-thread" }, capture),
+      TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1, threadId: crypto.randomUUID() }, capture),
       TaskGuard.check(taskId, capture, new Date(), "sweep"),
     ]);
     expect(before).toMatchObject({ ok: false, incidentType: TaskIncidentType.TIMEOUT });
@@ -177,13 +182,91 @@ describe("task watchdog sweep", () => {
     );
     expect(verdict).toEqual({ ok: true });
     expect(
-      await TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1, threadId: "fixture-thread" }, logger),
+      await TaskGuard.beforeModelDispatch({ taskId, accruedModelCredits: 1, threadId: crypto.randomUUID() }, logger),
     ).toEqual({ ok: true });
     expect(await incidentsFor(taskId)).toHaveLength(0);
     await db
       .update(cronTasks)
       .set({ lastExecutionStatus: CronTaskStatus.COMPLETED, runStartedAt: null })
       .where(eq(cronTasks.id, taskId));
+  });
+
+  it("keeps a task without a bill while its chat still changes, and stops it once the chat is silent", async () => {
+    const limitMs = TASK_WATCHDOG_CONFIG.maxDurationMs.default;
+    const threadId = crypto.randomUUID();
+    const messageId = crypto.randomUUID();
+    await db.insert(chatThreads).values({
+      id: threadId,
+      title: "Watchdog test",
+      rootFolderId: DefaultFolderId.BACKGROUND,
+    });
+    await db.insert(chatMessages).values({
+      id: messageId,
+      threadId,
+      role: ChatMessageRole.ASSISTANT,
+      isAI: true,
+      createdAt: new Date(Date.now() - 2 * limitMs),
+    });
+    try {
+      const id = await insertRunningTask("alive", {
+        startedMinutesAgo: (2 * limitMs) / MINUTE_MS,
+        runOnce: true,
+      });
+      await TaskGuard.nameThread(id, threadId, logger);
+      expect(await TaskGuard.check(id, logger)).toEqual({ ok: true });
+      await db
+        .update(chatMessages)
+        .set({ updatedAt: new Date(Date.now() - 2 * limitMs) })
+        .where(eq(chatMessages.id, messageId));
+      expect(await TaskGuard.check(id, logger)).toMatchObject({
+        ok: false,
+        incidentType: TaskIncidentType.TIMEOUT,
+      });
+      await db
+        .update(cronTasks)
+        .set({ lastExecutionStatus: CronTaskStatus.COMPLETED })
+        .where(eq(cronTasks.id, id));
+    } finally {
+      await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+    }
+  });
+
+  it("counts work moved out of a chat, never stops it by a limit, and finds its chat for a cancel", async () => {
+    const threadId = crypto.randomUUID();
+    const goal = TASK_WATCHDOG_CONFIG.movedFromChatGoal;
+    const tags = [
+      "wakeup",
+      "local",
+      `${TASK_WATCHDOG_CONFIG.goalTagPrefix}${goal}`,
+      `${TASK_WATCHDOG_CONFIG.threadTagPrefix}${threadId}`,
+    ];
+    const id = await insertRunningTask("moved", { startedMinutesAgo: 60, tags });
+    const before = await TaskGuard.daySpend(new Date());
+    expect(
+      await TaskGuard.afterBilledStep(
+        { taskId: id, threadId: null, kind: SpendKind.MODEL, amount: 500 },
+        logger,
+      ),
+    ).toEqual({ ok: true });
+    await addSteps(id, SpendKind.TOOL, 250, 0);
+    expect(
+      await TaskGuard.beforeModelDispatch(
+        { taskId: id, accruedModelCredits: 500, threadId },
+        logger,
+      ),
+    ).toEqual({ ok: true });
+    await TaskWatchdogRepository.sweep(user, logger);
+    expect(await statusOf(id)).toBe(CronTaskStatus.RUNNING);
+    expect(await incidentsFor(id)).toHaveLength(0);
+
+    const since = new Date(Date.now() - 2 * 60 * MINUTE_MS);
+    expect(await TaskGuard.runStats(id, since)).toMatchObject({
+      turns: 1,
+      toolCalls: 250,
+      spend: 500,
+    });
+    expect(await TaskGuard.daySpend(new Date())).toBe(before);
+    expect(await TaskGuard.taskThreadIds(id, since, tags)).toEqual([threadId]);
   });
 
   it("stops a task past its duration cap with a TIMEOUT incident", async () => {

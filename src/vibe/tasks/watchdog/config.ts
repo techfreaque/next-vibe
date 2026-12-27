@@ -71,6 +71,14 @@ export const TASK_WATCHDOG_CONFIG = {
   globalKey: "global",
   /** Tag prefix on cron_tasks.tags that groups tasks under one goal. */
   goalTagPrefix: "goal:",
+  /**
+   * Work a person started in a chat and moved to the background while it ran.
+   * It is counted under this goal and can be stopped, but no cap or run limit
+   * ends it, and its spend never uses up the scheduled tasks' day cap.
+   */
+  movedFromChatGoal: "moved-from-chat",
+  /** Tag prefix that names the chat a task streams on, for a cancel. */
+  threadTagPrefix: "thread:",
 
   /** Ledger / resolved-incident retention. */
   retentionDays: 45,

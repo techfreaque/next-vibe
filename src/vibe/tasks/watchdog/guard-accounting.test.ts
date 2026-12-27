@@ -1,14 +1,13 @@
 import { expect, mock, test } from "bun:test";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { AbortReason } from "../../agent/ai-stream/repository/core/constants";
-import { SpendKind, TaskIncidentType } from "./enum";
+import { SpendKind } from "./enum";
 
 const limit = mock<() => Promise<[]>>();
 const select = mock(() => ({
   from: () => ({ where: () => ({ limit }) }),
 }));
-const values = mock<() => Promise<void>>();
+const values = mock<(row: { amount: number }) => Promise<void>>();
 mock.module("../../database", () => ({
   db: { select, insert: () => ({ values }) },
 }));
@@ -21,7 +20,7 @@ const step = {
 };
 
 test.each(["lookup", "ledger"] as const)(
-  "stops a billed task when its accounting %s fails",
+  "keeps a working task when its accounting %s fails, and says so",
   async (failure) => {
     const { TaskGuard } = await import("./guard");
     const error = mock<EndpointLogger["error"]>();
@@ -33,6 +32,7 @@ test.each(["lookup", "ledger"] as const)(
       vibe: mock(),
       isDebugEnabled: false,
     };
+    globalThis.__vibeUnrecordedTaskSteps = undefined;
     select.mockClear();
     values.mockClear();
     limit.mockImplementation(() =>
@@ -42,13 +42,16 @@ test.each(["lookup", "ledger"] as const)(
     );
     values.mockRejectedValue(new Error("Fixture ledger failure"));
 
-    expect(await TaskGuard.afterBilledStep(step, logger)).toMatchObject({
-      ok: false,
-      abortReason: AbortReason.TASK_WATCHDOG,
-      incidentType: TaskIncidentType.WATCHDOG_CANCEL,
-    });
-    expect(select).toHaveBeenCalledTimes(1);
-    expect(values).toHaveBeenCalledTimes(failure === "ledger" ? 1 : 0);
+    expect(await TaskGuard.afterBilledStep(step, logger)).toEqual({ ok: true });
     expect(error).toHaveBeenCalledTimes(1);
+
+    // The database is back: the step it missed is written with the next one.
+    limit.mockImplementation(() => Promise.resolve([]));
+    values.mockClear();
+    values.mockResolvedValue(undefined);
+    await TaskGuard.afterBilledStep({ ...step, amount: 5 }, logger);
+    expect(
+      values.mock.calls.map(([row]) => row.amount),
+    ).toEqual([25, 5]);
   },
 );

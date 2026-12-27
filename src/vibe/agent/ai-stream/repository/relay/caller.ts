@@ -30,7 +30,11 @@ import { z } from "zod";
 import { scopedTranslation as unlockTranslation } from "@/api-keys/unlock/i18n";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
-import { DefaultFolderId } from "../../../../core/execution-context";
+import {
+  DefaultFolderId,
+  type EnclosingCall,
+  runningTaskId,
+} from "../../../../core/execution-context";
 import { getDefaultToolIdsForUser } from "../../../chat/constants";
 import {
   CHAT_MESSAGE_COLUMNS,
@@ -122,6 +126,7 @@ export interface RelayBranchParams {
   ipAddress: string | undefined;
   headless: boolean;
   cronTaskId?: string;
+  enclosingCall?: EnclosingCall;
   requestSignal?: AbortSignal;
   parentAbortSignal?: AbortSignal;
   turnStepLimit: number;
@@ -869,11 +874,14 @@ export async function runRelayBranch(
     budgetCreditsUsed = firstSettlement ? metered.data.budgetCreditsUsed : 0;
   }
 
-  if (taskGuard && cronTaskId && firstSettlement) {
+  // Asked again: the call may have moved to the background during the turn.
+  const settledTaskId = runningTaskId(params);
+  if (settledTaskId && firstSettlement) {
+    const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
     const { SpendKind } = await import("next-vibe/tasks/watchdog/enum");
-    await taskGuard.afterBilledStep(
+    await TaskGuard.afterBilledStep(
       {
-        taskId: cronTaskId,
+        taskId: settledTaskId,
         threadId: localThreadId,
         kind: SpendKind.MODEL,
         amount: budgetCreditsUsed ?? 0,

@@ -25,6 +25,7 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { AbortReason } from "../../agent/ai-stream/repository/core/constants";
+import { chatMessages } from "../../agent/chat/db";
 import { cronTasks } from "../cron/db";
 import { maxDurationFor, TASK_WATCHDOG_CONFIG } from "./config";
 import {
@@ -89,6 +90,27 @@ function guardEvaluationFailed(): GuardVerdict {
     incidentType: TaskIncidentType.WATCHDOG_CANCEL,
     reason: "Task guard could not evaluate limits",
   };
+}
+
+declare global {
+  var __vibeUnrecordedTaskSteps: Map<string, BilledStep[]> | undefined;
+}
+
+/** Billed steps the ledger did not take yet, per task, in this process. */
+function unrecordedSteps(): Map<string, BilledStep[]> {
+  globalThis.__vibeUnrecordedTaskSteps ??= new Map();
+  return globalThis.__vibeUnrecordedTaskSteps;
+}
+
+function keepUnrecordedStep(step: BilledStep): void {
+  const kept = unrecordedSteps().get(step.taskId) ?? [];
+  unrecordedSteps().set(step.taskId, [...kept, step]);
+}
+
+function takeUnrecordedSteps(taskId: string): BilledStep[] {
+  const kept = unrecordedSteps().get(taskId) ?? [];
+  unrecordedSteps().delete(taskId);
+  return kept;
 }
 
 /** Start of the current UTC day. */
@@ -268,7 +290,12 @@ export class TaskGuard {
         spend: sql<number>`coalesce(sum(${taskSpendLedger.amount}), 0)::float8`,
       })
       .from(taskSpendLedger)
-      .where(gte(taskSpendLedger.createdAt, utcDayStart(now)));
+      .where(
+        and(
+          gte(taskSpendLedger.createdAt, utcDayStart(now)),
+          sql`${taskSpendLedger.goal} is distinct from ${TASK_WATCHDOG_CONFIG.movedFromChatGoal}`,
+        ),
+      );
     return row?.spend ?? 0;
   }
 
@@ -364,6 +391,7 @@ export class TaskGuard {
       threadId?: string;
     } = {},
   ): Promise<GuardVerdict> {
+    let stepHandled = false;
     try {
       const [task] = await db
         .select({
@@ -377,21 +405,32 @@ export class TaskGuard {
         .limit(1);
       const taskName = task?.routeId ?? taskId;
       const goal = task ? goalFromTags(task.tags) : null;
+      const movedFromChat = goal === TASK_WATCHDOG_CONFIG.movedFromChatGoal;
       const since = task?.runStartedAt ?? utcDayStart(now);
+      for (const step of takeUnrecordedSteps(taskId)) {
+        if (!(await TaskGuard.recordSpend({ ...step, goal }, logger)).success) {
+          keepUnrecordedStep(step);
+        }
+      }
       if (billedStep) {
+        stepHandled = true;
         const recorded = await TaskGuard.recordSpend(
           { ...billedStep, goal },
           logger,
         );
         if (!recorded.success) {
-          // The debit has already posted. Stop the task if its spend cannot
-          // be included in this budget decision.
-          return guardEvaluationFailed();
+          // The debit has already posted. Keep the step and write it with the
+          // task's next one, so a short outage loses neither work nor count.
+          keepUnrecordedStep(billedStep);
+          return { ok: true };
         }
         if (billedStep.kind === SpendKind.MODEL && billedStep.threadId) {
           // The turn's model credits are in the ledger now.
           clearInFlightModelSpend(taskId, billedStep.threadId);
         }
+      }
+      if (movedFromChat) {
+        return { ok: true };
       }
       if (threadId !== undefined) {
         noteInFlightModelSpend({
@@ -485,7 +524,19 @@ export class TaskGuard {
         turns: stats.turns,
         toolCalls: stats.toolCalls,
       });
-      if (!limits.ok) {
+      if (
+        !limits.ok &&
+        !(
+          limits.kind === "duration" &&
+          (await TaskGuard.showsLife({
+            threadIds: [
+              ...(threadId ? [threadId] : []),
+              ...(await TaskGuard.taskThreadIds(taskId, since, task?.tags)),
+            ],
+            since: new Date(evaluatedAt.getTime() - maxDurationMs),
+          }))
+        )
+      ) {
         const type =
           limits.kind === "duration"
             ? TaskIncidentType.TIMEOUT
@@ -527,18 +578,77 @@ export class TaskGuard {
       }
       return { ok: true };
     } catch (error) {
-      // Fail closed: an unattended task must not run unmetered because the
-      // guard could not read its own tables.
+      // A failed read says nothing about the task: a short database outage
+      // must not end paid work. The next step checks again.
+      if (billedStep && !stepHandled) {
+        keepUnrecordedStep(billedStep);
+      }
       logger.error(
-        "[TaskWatchdog] Task guard could not evaluate limits - stopping task",
+        "[TaskWatchdog] Task guard could not evaluate limits - checking again at the next step",
         {
           error: parseError(error).message,
           taskId,
           checkPhase,
         },
       );
-      return guardEvaluationFailed();
+      return { ok: true };
     }
+  }
+
+  /** Name the chat a running one-off task streams on, before its first bill. */
+  static async nameThread(
+    taskId: string,
+    threadId: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    const tag = JSON.stringify([
+      `${TASK_WATCHDOG_CONFIG.threadTagPrefix}${threadId}`,
+    ]);
+    try {
+      await db
+        .update(cronTasks)
+        .set({ tags: sql`${cronTasks.tags} || ${tag}::jsonb` })
+        .where(
+          and(
+            eq(cronTasks.id, taskId),
+            eq(cronTasks.runOnce, true),
+            sql`not ${cronTasks.tags} @> ${tag}::jsonb`,
+          ),
+        );
+    } catch (error) {
+      logger.error("[TaskWatchdog] Could not name the task's chat", {
+        taskId,
+        error: parseError(error).message,
+      });
+    }
+  }
+
+  /**
+   * True when one of the chats a task streams on changed since `since`: model
+   * output and tool results are written there while a turn runs. The bill is
+   * no sign of life, a turn pays only when it ends.
+   */
+  static async showsLife(params: {
+    threadIds: readonly string[];
+    since: Date;
+  }): Promise<boolean> {
+    if (params.threadIds.length === 0) {
+      return false;
+    }
+    const [changed] = await db
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(
+          inArray(chatMessages.threadId, [...new Set(params.threadIds)]),
+          or(
+            gte(chatMessages.updatedAt, params.since),
+            gte(chatMessages.createdAt, params.since),
+          ),
+        ),
+      )
+      .limit(1);
+    return changed !== undefined;
   }
 
   /**
@@ -558,8 +668,19 @@ export class TaskGuard {
     );
   }
 
-  /** Distinct threads a task streamed on since `since` (for cancel fan-out). */
-  static async taskThreadIds(taskId: string, since: Date): Promise<string[]> {
+  /**
+   * Distinct threads a task streamed on since `since` (for cancel fan-out): the
+   * billed ones, and the one its tags name before its first bill.
+   */
+  static async taskThreadIds(
+    taskId: string,
+    since: Date,
+    tags: readonly string[] = [],
+  ): Promise<string[]> {
+    const prefix = TASK_WATCHDOG_CONFIG.threadTagPrefix;
+    const named = tags.flatMap((tag) =>
+      tag.startsWith(prefix) ? [tag.slice(prefix.length)] : [],
+    );
     const rows = await db
       .selectDistinct({ threadId: taskSpendLedger.threadId })
       .from(taskSpendLedger)
@@ -569,7 +690,12 @@ export class TaskGuard {
           gte(taskSpendLedger.createdAt, since),
         ),
       );
-    return rows.flatMap((r) => (r.threadId ? [r.threadId] : []));
+    return [
+      ...new Set([
+        ...named,
+        ...rows.flatMap((r) => (r.threadId ? [r.threadId] : [])),
+      ]),
+    ];
   }
 
   /** Spend / turns for several running tasks at once (health widget). */

@@ -82,6 +82,8 @@ export enum DefaultFolderId {
  */
 export interface EnclosingCall {
   taskId?: string;
+  /** The chat this call streams on, once its run has one. */
+  threadId?: string;
   outer?: EnclosingCall;
 }
 
@@ -99,6 +101,22 @@ export function isEnclosingTask(
     }
   }
   return false;
+}
+
+/**
+ * The background task this run belongs to right now. The nearest enclosing call
+ * that is a task wins; a call moved to the background while it already runs is
+ * found from that moment on, so its work counts and stops like any other task's.
+ */
+export function runningTaskId(
+  run: Pick<ToolExecutionContext, "cronTaskId" | "enclosingCall">,
+): string | undefined {
+  for (let call = run.enclosingCall; call; call = call.outer) {
+    if (call.taskId) {
+      return call.taskId;
+    }
+  }
+  return run.cronTaskId;
 }
 
 export interface ToolExecutionContext {

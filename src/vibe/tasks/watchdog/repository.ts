@@ -115,7 +115,11 @@ export class TaskWatchdogRepository {
     const since = row.runStartedAt ?? row.updatedAt;
     const hadLocalRun = RunningTaskRegistry.cancel(row.id, params.reason);
 
-    const threadIds = await TaskGuard.taskThreadIds(row.id, since);
+    const threadIds = await TaskGuard.taskThreadIds(
+      row.id,
+      since,
+      row.tags,
+    );
     if (threadIds.length > 0) {
       // Lazy-load StreamControl so importing task-watchdog-sweep at boot does
       // not pull in ai-stream/stream/definition + realtime/remote-event-bridge

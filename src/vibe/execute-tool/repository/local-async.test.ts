@@ -8,6 +8,7 @@ import { scopedTranslation as aiStreamTranslation } from "../../agent/ai-stream/
 import {
   type EnclosingCall,
   makeHeadlessContext,
+  runningTaskId,
 } from "../../core/execution-context";
 import {
   ErrorResponseTypes,
@@ -271,7 +272,7 @@ it("refuses to wait for the task the caller itself runs in (prod 2026-12-24)", a
   const run = Promise.withResolvers<ResponseType<WidgetData>>();
   const finished = PendingCalls.waitForTaskCompletion(taskId, 5_000);
   // The sub-agent already runs when its call becomes a background task.
-  const enclosingCall: EnclosingCall = {};
+  const enclosingCall: EnclosingCall = { threadId: crypto.randomUUID() };
   const subAgentTool = makeHeadlessContext(
     AbortSignal.timeout(1_500),
     undefined,
@@ -309,6 +310,19 @@ it("refuses to wait for the task the caller itself runs in (prod 2026-12-24)", a
       controlCallId: undefined,
     });
     expect(converted?.success).toBe(true);
+    // The run already working below the call counts for the new task.
+    expect(runningTaskId(subAgentTool)).toBe(taskId);
+    expect(runningTaskId(parent)).toBeUndefined();
+    const [moved] = await db
+      .select({ tags: cronTasks.tags })
+      .from(cronTasks)
+      .where(eq(cronTasks.id, taskId));
+    expect(moved?.tags).toEqual([
+      "wakeup",
+      "local",
+      "goal:moved-from-chat",
+      `thread:${enclosingCall.threadId}`,
+    ]);
     expect(await awaitTask(subAgentTool)).toMatchObject({
       success: false,
       errorType: ErrorResponseTypes.CONFLICT,

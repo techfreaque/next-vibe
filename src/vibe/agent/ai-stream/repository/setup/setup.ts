@@ -38,6 +38,7 @@ import {
   DefaultFolderId,
   type EnclosingCall,
   makeHeadlessContext,
+  runningTaskId,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
 import {
@@ -1546,6 +1547,19 @@ async function prepareAiStream(
     hasSkill: !!data.skill,
   });
 
+  // A cancel of the call's task must find this chat, from any process.
+  if (params.enclosingCall) {
+    params.enclosingCall.threadId = threadResult.data.threadId;
+    if (params.enclosingCall.taskId) {
+      const { TaskGuard } = await import("next-vibe/tasks/watchdog/guard");
+      await TaskGuard.nameThread(
+        params.enclosingCall.taskId,
+        threadResult.data.threadId,
+        logger,
+      );
+    }
+  }
+
   // Generate AI message ID and timestamp BEFORE building context
   // CRITICAL: Use same timestamp for metadata AND database to ensure cache stability
   const aiMessageCreatedAt = new Date();
@@ -1575,7 +1589,10 @@ async function prepareAiStream(
     // Background task runs: every billed step is recorded against this task
     // and checked against its per-run budget cap and turn ceilings
     // (db-writer/credits.ts guardTaskStep). Without it the guard never ran.
-    cronTaskId: params.cronTaskId,
+    // Read live: this run may become a background task while it streams.
+    get cronTaskId(): string | undefined {
+      return runningTaskId(params);
+    },
     enclosingCall: params.enclosingCall,
     // Voice mode on/off rides the context so a revival keeps speaking; the
     // voice itself resolves from the favorite/skill, not from here.

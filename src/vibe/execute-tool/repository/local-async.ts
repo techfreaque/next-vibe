@@ -55,6 +55,7 @@ import {
   TaskCategory,
   TaskOutputMode,
 } from "../../tasks/enum";
+import { TASK_WATCHDOG_CONFIG } from "../../tasks/watchdog/config";
 import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import {
   CallbackMode,
@@ -552,6 +553,7 @@ export class LocalExecutionAsync {
       callbackMode: mode,
       input,
       userId: taskOwnerUserId(user),
+      movedRun: { threadId: params.enclosingCall?.threadId },
     });
 
     // Background: await the EXISTING execution (no re-run), persist history, then
@@ -1079,10 +1081,20 @@ export class LocalExecutionAsync {
     callbackMode: CallbackModeValue; // DETACH or WAKE_UP
     input: Record<string, WidgetData> | undefined;
     userId: string | undefined;
+    /** Set when the call already runs: the chat its run streams on, if any. */
+    movedRun?: { threadId: string | undefined };
   }): Promise<void> {
-    const { taskId, toolName, callbackMode, input, userId } = params;
+    const { taskId, toolName, callbackMode, input, userId, movedRun } = params;
 
     const isWakeUp = callbackMode === CallbackMode.WAKE_UP;
+    const { goalTagPrefix, movedFromChatGoal, threadTagPrefix } =
+      TASK_WATCHDOG_CONFIG;
+    const tags = [
+      isWakeUp ? "wakeup" : "detach",
+      "local",
+      ...(movedRun ? [`${goalTagPrefix}${movedFromChatGoal}`] : []),
+      ...(movedRun?.threadId ? [`${threadTagPrefix}${movedRun.threadId}`] : []),
+    ];
 
     // Idempotent on the primary key. Task ids are DETERMINISTIC under fixture mode
     // (derived from the AI SDK toolCallId, no random tail) so the SAME id recurs on
@@ -1113,7 +1125,7 @@ export class LocalExecutionAsync {
         taskInput: input ?? {},
         outputMode: TaskOutputMode.STORE_ONLY,
         notificationTargets: [],
-        tags: [isWakeUp ? "wakeup" : "detach", "local"],
+        tags,
         userId,
       })
       .onConflictDoUpdate({
@@ -1126,6 +1138,7 @@ export class LocalExecutionAsync {
           enabled: false,
           timeout: null,
           taskInput: input ?? {},
+          tags,
           userId,
           updatedAt: new Date(),
         },
