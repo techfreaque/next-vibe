@@ -470,11 +470,20 @@ describe("PhaseProfiler", () => {
 
 it("names profiler window closes that overlap a stall", () => {
   globalThis.__vibeProfilerCloses = [
-    { startedAt: 1_000, resultAt: 1_070, endedAt: 1_080, traces: 9_000 },
+    {
+      startedAt: 1_000,
+      resultAt: 1_070,
+      resultThreadCpuMs: 8,
+      endedAt: 1_080,
+      traces: 9_000,
+    },
     { startedAt: 5_000, resultAt: 5_003, endedAt: 5_004, traces: 700 },
   ];
   expect(PhaseProfiler.closesDuring(1_050, 1_200)).toBe(
-    `70 ms to profile result, 10 ms to summarize 9000 traces at ${new Date(1_000).toISOString()}`,
+    `70 ms to profile result (8 ms thread CPU charged), 10 ms to summarize 9000 traces at ${new Date(1_000).toISOString()}`,
+  );
+  expect(PhaseProfiler.closesDuring(5_000, 5_004)).toBe(
+    `3 ms to profile result, 1 ms to summarize 700 traces at ${new Date(5_000).toISOString()}`,
   );
   expect(PhaseProfiler.closesDuring(2_000, 3_000)).toBeUndefined();
   globalThis.__vibeProfilerCloses = undefined;

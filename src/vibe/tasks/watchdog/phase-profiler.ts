@@ -75,6 +75,7 @@ interface ProfileSession {
   released: boolean;
   /** Wall clock of the release, to time the close (materialize + summarize) */
   releasedAt?: number;
+  releasedThreadCpu?: ReturnType<typeof process.threadCpuUsage>;
   /** Phases that overlapped the session (open ones are carried over) */
   phases: PhaseWindow[];
   startedAt: number;
@@ -128,6 +129,7 @@ declare global {
 interface ProfilerClose {
   startedAt: number;
   resultAt: number;
+  resultThreadCpuMs?: number;
   endedAt: number;
   traces: number;
 }
@@ -506,6 +508,7 @@ function startSession(
       }
       session.released = true;
       session.releasedAt = Date.now();
+      session.releasedThreadCpu = process.threadCpuUsage?.();
       globalThis.__vibeProfilerPending = done;
       resolveWindow();
     },
@@ -553,6 +556,9 @@ function startSession(
         continuous ? CONTINUOUS_SAMPLE_INTERVAL_US : SAMPLE_INTERVAL_US,
       );
       const resultAt = Date.now();
+      const resultThreadCpu = session.releasedThreadCpu
+        ? process.threadCpuUsage?.(session.releasedThreadCpu)
+        : undefined;
       const end = readClock?.();
       const stall = summarize(
         result,
@@ -569,6 +575,10 @@ function startSession(
         closes.push({
           startedAt: session.releasedAt,
           resultAt,
+          // This interval can include descheduling and other main-thread work.
+          resultThreadCpuMs: resultThreadCpu
+            ? Math.round((resultThreadCpu.user + resultThreadCpu.system) / 1000)
+            : undefined,
           endedAt: Date.now(),
           traces: result.stackTraces.traces.length,
         });
@@ -825,10 +835,13 @@ export class PhaseProfiler {
     );
     return hits.length > 0
       ? hits
-          .map(
-            (close) =>
-              `${String(close.resultAt - close.startedAt)} ms to profile result, ${String(close.endedAt - close.resultAt)} ms to summarize ${String(close.traces)} traces at ${new Date(close.startedAt).toISOString()}`,
-          )
+          .map((close) => {
+            const cpu =
+              close.resultThreadCpuMs === undefined
+                ? ""
+                : ` (${String(close.resultThreadCpuMs)} ms thread CPU charged)`;
+            return `${String(close.resultAt - close.startedAt)} ms to profile result${cpu}, ${String(close.endedAt - close.resultAt)} ms to summarize ${String(close.traces)} traces at ${new Date(close.startedAt).toISOString()}`;
+          })
           .join("; ")
       : undefined;
   }

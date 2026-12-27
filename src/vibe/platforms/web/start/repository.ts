@@ -831,6 +831,8 @@ export class ServerStartRepository {
         counters: Awaited<ReturnType<typeof readThreadSchedulerSample>>;
         /** Host /proc/stat totals used to measure steal between scheduler reads. */
         host: Awaited<ReturnType<typeof readHostCpuSample>>;
+        cgroup: Awaited<ReturnType<typeof readCgroupCpuSample>>;
+        ioPressure: Awaited<ReturnType<typeof readPressureSample>>;
         readStartedAt: number;
         readElapsedMs: number;
       }
@@ -846,12 +848,16 @@ export class ServerStartRepository {
           readThreadSchedulerSample(),
           // Per vCPU: a steal burst on one vCPU is diluted VM-wide.
           readHostCpuSample(true),
-        ]).then(([counters, host]) => {
+          readCgroupCpuSample(),
+          readPressureSample("io"),
+        ]).then(([counters, host, cgroup, ioPressure]) => {
           const readElapsedMs = performance.now() - readStartedAt;
           precedingSchedulerSample = lastSchedulerSample;
           lastSchedulerSample = {
             counters,
             host,
+            cgroup,
+            ioPressure,
             readStartedAt,
             readElapsedMs,
           };
@@ -862,6 +868,7 @@ export class ServerStartRepository {
         return schedulerRead;
       };
       let lastTickAt = performance.now();
+      let lastTickThreadCpu = process.threadCpuUsage?.();
       let maxTickerDelayMs = 0;
       let maxSchedulerSampleMs = 0;
       void sampleScheduler();
@@ -870,6 +877,7 @@ export class ServerStartRepository {
         ms: number;
         startedAt: number;
         endedAt: number;
+        tickerThreadCpuMs: number | undefined;
         scheduler: Promise<{
           counters: ReturnType<typeof threadSchedulerDelta>;
           readCoverage: ReturnType<typeof schedulerReadWindow>["coverage"];
@@ -880,6 +888,10 @@ export class ServerStartRepository {
           afterStartedAfterStall: boolean;
           stallHostCpuStealPct: number | undefined;
           stallPeakVcpuStealMs: number | undefined;
+          bracketHostCpu: ReturnType<typeof hostCpuWindow>;
+          bracketCgroupCpuMs: number | undefined;
+          bracketCpuThrottle: ReturnType<typeof cpuThrottleWindow>;
+          bracketIoPressure: ReturnType<typeof pressureWindow>;
         }>;
         runningTasks: string[];
         taskTimings: string;
@@ -895,6 +907,9 @@ export class ServerStartRepository {
         const now = performance.now();
         const stallMs = now - lastTickAt - STALL_TICK_MS;
         lastTickAt = now;
+        const tickThreadCpu = process.threadCpuUsage?.();
+        const previousTickThreadCpu = lastTickThreadCpu;
+        lastTickThreadCpu = tickThreadCpu;
         maxTickerDelayMs = Math.max(maxTickerDelayMs, stallMs);
         tickerSamples++;
         const nextSchedulerSample = sampleScheduler();
@@ -918,6 +933,18 @@ export class ServerStartRepository {
               ms: stallMs,
               startedAt,
               endedAt,
+              // The nominal tick interval precedes the stall. This charge
+              // covers both and does not depend on async procfs read timing.
+              tickerThreadCpuMs:
+                tickThreadCpu && previousTickThreadCpu
+                  ? Math.round(
+                      (tickThreadCpu.user -
+                        previousTickThreadCpu.user +
+                        tickThreadCpu.system -
+                        previousTickThreadCpu.system) /
+                        1000,
+                    )
+                  : undefined,
               scheduler: readSchedulerAfterStall(
                 nextSchedulerSample,
                 sampleScheduler,
@@ -951,6 +978,21 @@ export class ServerStartRepository {
                     : undefined,
                   stallPeakVcpuStealMs: bracketed
                     ? peakVcpuStealMs(before?.host, sample.host)
+                    : undefined,
+                  bracketHostCpu: bracketed
+                    ? hostCpuWindow(before?.host, sample.host)
+                    : undefined,
+                  bracketCgroupCpuMs: bracketed
+                    ? cgroupCpuUsageMs(before?.cgroup, sample.cgroup)
+                    : undefined,
+                  bracketCpuThrottle: bracketed
+                    ? cpuThrottleWindow(
+                        before?.cgroup?.quota,
+                        sample.cgroup?.quota,
+                      )
+                    : undefined,
+                  bracketIoPressure: bracketed
+                    ? pressureWindow(before?.ioPressure, sample.ioPressure)
                     : undefined,
                 };
               }),
@@ -1213,9 +1255,17 @@ export class ServerStartRepository {
                   stallStartedAt,
                   lagMs: Math.round(observedLagMs),
                   stallMs: stall ? Math.round(stall.ms) : undefined,
+                  tickerThreadCpuMs: stall?.tickerThreadCpuMs,
                   windowHostCpuStealPct,
                   stallHostCpuStealPct,
                   stallPeakVcpuStealMs,
+                  bracketCgroupCpuMs: scheduler?.bracketCgroupCpuMs,
+                  bracketCgroupThrottledPeriods:
+                    scheduler?.bracketCpuThrottle?.throttledPeriods,
+                  bracketHostGuestBusyPct:
+                    scheduler?.bracketHostCpu?.guestBusyPct,
+                  bracketCgroupIoSomeMs:
+                    scheduler?.bracketIoPressure?.cgroupSomeMs,
                   stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs,
                   stallRunQueueMs: scheduler?.counters?.stallRunQueueMs,
                   schedulerSampleIntervalMs: scheduler?.sampleIntervalMs,
@@ -1271,6 +1321,14 @@ export class ServerStartRepository {
             ),
             stallHostCpuStealPct,
             stallPeakVcpuStealMs,
+            // Same scheduler bracket as the thread counters, with any
+            // time outside the stall recorded in schedulerStallBounds.
+            bracketCgroupCpuMs: scheduler?.bracketCgroupCpuMs,
+            bracketCpuThrottle: scheduler?.bracketCpuThrottle,
+            bracketHostCpu: scheduler?.bracketHostCpu,
+            // PSI measures resource contention across the bracket. It
+            // cannot identify which task was blocked.
+            bracketIoPressure: scheduler?.bracketIoPressure,
             // The watchdog's own profiler close, when it fell inside the stall
             profilerCloses: stall
               ? PhaseProfiler.closesDuring(stall.startedAt, stall.endedAt)
@@ -1297,6 +1355,7 @@ export class ServerStartRepository {
                 : `${String(Math.round(((stall?.startedAt ?? windowStartedAt) - ServerStartRepository.cronWarmupFinishedAt) / 1000))}s after warmup`,
             nextRestartCount: ServerStartRepository.nextRestartCount,
             stallMs: stall ? Math.round(stall.ms) : undefined,
+            tickerThreadCpuMs: stall?.tickerThreadCpuMs,
             // Main-thread CPU and runnable wait between the delayed ticker's
             // callbacks. Process CPU below covers all threads over five seconds.
             ...scheduler?.counters,
@@ -1358,10 +1417,18 @@ export class ServerStartRepository {
             observedLagMs: Math.round(observedLagMs),
             stallStartedAt: lagContext.stallStartedAt ?? null,
             stallMs: lagContext.stallMs ?? null,
+            tickerThreadCpuMs: lagContext.tickerThreadCpuMs ?? null,
             schedulerEvidence,
             stallThreadCpuMs: scheduler?.counters?.stallThreadCpuMs ?? null,
             stallRunQueueMs: scheduler?.counters?.stallRunQueueMs ?? null,
             stallHostCpuStealPct: stallHostCpuStealPct ?? null,
+            bracketCgroupCpuMs: scheduler?.bracketCgroupCpuMs ?? null,
+            bracketCgroupThrottledPeriods:
+              scheduler?.bracketCpuThrottle?.throttledPeriods ?? null,
+            bracketHostGuestBusyPct:
+              scheduler?.bracketHostCpu?.guestBusyPct ?? null,
+            bracketCgroupIoSomeMs:
+              scheduler?.bracketIoPressure?.cgroupSomeMs ?? null,
             windowHostCpuStealPct: windowHostCpuStealPct ?? null,
             profileEvidence:
               stallProfile && "profileEvidence" in stallProfile
