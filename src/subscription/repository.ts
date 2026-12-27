@@ -2448,64 +2448,99 @@ export class SubscriptionRepository {
       const { CreditRepository } = await import("../credits/repository");
       const { scopedTranslation: creditsTranslation } =
         await import("../credits/i18n");
-      const grant = await CreditRepository.addUserCredits(
-        subscription.userId,
-        getTierCredits(tier),
-        "subscription",
-        logger,
-        creditsTranslation.scopedT(locale).t,
-        periodGrantExpiry(interval === BillingInterval.YEARLY, start, end),
-        subscriptionRenewalSessionKey(subscriptionId, end.getTime()),
-        invoice.id,
-        undefined,
-        creditGrantPayment(invoice.amount_paid, invoice.currency),
-        undefined,
-        paymentTransactionId,
+      const userId = subscription.userId;
+      const grantPayment = creditGrantPayment(
+        invoice.amount_paid,
+        invoice.currency,
       );
-      if (!grant.success) {
-        return grant;
-      }
-      if (end.getTime() > Date.now()) {
-        const paidAt = invoice.invoicePaidAt
-          ? new Date(invoice.invoicePaidAt * 1000 + 999)
-          : undefined;
-        await db
-          .update(subscriptions)
-          .set({
-            ...(invoice.billing_reason === "subscription_cycle" &&
-              price && {
-                planId: getPlanForTierProduct(tier),
-                productId: tier,
-                billingInterval: interval,
-              }),
-            currentPeriodStart: start,
-            currentPeriodEnd: end,
-            status: SubscriptionStatus.ACTIVE,
-            paymentFailedAt: null,
-            gracePeriodEndsAt: null,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(subscriptions.id, subscription.id),
-              or(
-                isNull(subscriptions.currentPeriodEnd),
-                lte(subscriptions.currentPeriodEnd, end),
+      const settled = await db.transaction(
+        async (tx): Promise<ResponseType<void>> => {
+          // Grace expiry takes this same row lock before touching the wallet.
+          // Settle against either the existing pack or the committed revocation.
+          const [current] = await tx
+            .select()
+            .from(subscriptions)
+            .where(
+              and(
+                eq(subscriptions.id, subscription.id),
+                eq(subscriptions.providerSubscriptionId, subscriptionId),
+                eq(subscriptions.userId, userId),
               ),
-              paidAt
-                ? or(
-                    isNull(subscriptions.canceledAt),
-                    lte(subscriptions.canceledAt, paidAt),
-                  )
-                : undefined,
-              paidAt
-                ? or(
-                    isNull(subscriptions.paymentFailedAt),
-                    lte(subscriptions.paymentFailedAt, paidAt),
-                  )
-                : undefined,
-            ),
+            )
+            .limit(1)
+            .for("no key update");
+          if (!current) {
+            return fail({
+              message: t("errors.database_error", {
+                error: `Missing subscription for ${invoice.id}`,
+              }),
+              errorType: ErrorResponseTypes.INTERNAL_ERROR,
+            });
+          }
+          const grant = await CreditRepository.addUserCredits(
+            userId,
+            getTierCredits(tier),
+            "subscription",
+            logger,
+            creditsTranslation.scopedT(locale).t,
+            periodGrantExpiry(interval === BillingInterval.YEARLY, start, end),
+            subscriptionRenewalSessionKey(subscriptionId, end.getTime()),
+            invoice.id,
+            undefined,
+            grantPayment,
+            tx,
+            paymentTransactionId,
           );
+          if (!grant.success) {
+            return grant;
+          }
+          if (end.getTime() > Date.now()) {
+            const paidAt = invoice.invoicePaidAt
+              ? new Date(invoice.invoicePaidAt * 1000 + 999)
+              : undefined;
+            await tx
+              .update(subscriptions)
+              .set({
+                ...(invoice.billing_reason === "subscription_cycle" &&
+                  price && {
+                    planId: getPlanForTierProduct(tier),
+                    productId: tier,
+                    billingInterval: interval,
+                  }),
+                currentPeriodStart: start,
+                currentPeriodEnd: end,
+                status: SubscriptionStatus.ACTIVE,
+                paymentFailedAt: null,
+                gracePeriodEndsAt: null,
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(subscriptions.id, current.id),
+                  or(
+                    isNull(subscriptions.currentPeriodEnd),
+                    lte(subscriptions.currentPeriodEnd, end),
+                  ),
+                  paidAt
+                    ? or(
+                        isNull(subscriptions.canceledAt),
+                        lte(subscriptions.canceledAt, paidAt),
+                      )
+                    : undefined,
+                  paidAt
+                    ? or(
+                        isNull(subscriptions.paymentFailedAt),
+                        lte(subscriptions.paymentFailedAt, paidAt),
+                      )
+                    : undefined,
+                ),
+              );
+          }
+          return success();
+        },
+      );
+      if (!settled.success) {
+        return settled;
       }
       if (invoice.billing_reason === "subscription_cycle") {
         const { GrowthJourneyRepository } =

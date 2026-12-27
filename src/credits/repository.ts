@@ -855,6 +855,7 @@ export class CreditRepository {
    */
   private static async expireExpiredCreditsForWallets(
     walletIds: string[],
+    userWallet: CreditPool["userWallet"],
     logger: EndpointLogger,
   ): Promise<void> {
     if (walletIds.length === 0) {
@@ -877,14 +878,12 @@ export class CreditRepository {
         ),
       );
 
-    if (expiredPacks.length === 0) {
-      return;
+    if (expiredPacks.length > 0) {
+      logger.info("Auto-expiring credits", {
+        packCount: expiredPacks.length,
+        totalCredits: expiredPacks.reduce((sum, p) => sum + p.remaining, 0),
+      });
     }
-
-    logger.info("Auto-expiring credits", {
-      packCount: expiredPacks.length,
-      totalCredits: expiredPacks.reduce((sum, p) => sum + p.remaining, 0),
-    });
 
     // Expire each pack in a transaction
     for (const pack of expiredPacks) {
@@ -970,23 +969,9 @@ export class CreditRepository {
       }
     }
 
-    // Check for expired grace periods and cancel subscriptions
-    // Get user IDs from wallets to check their subscriptions
-    const userWallets = await db
-      .select({ id: creditWallets.id, userId: creditWallets.userId })
-      .from(creditWallets)
-      .where(
-        and(
-          inArray(creditWallets.id, walletIds),
-          not(isNull(creditWallets.userId)),
-        ),
-      );
-
-    const userIds = userWallets
-      .map((w) => w.userId)
-      .filter((id): id is string => id !== null);
-
-    if (userIds.length > 0) {
+    // Balance reads can expire the last stale pack before this debit.
+    // The subscription's grace period remains due independently of its packs.
+    if (userWallet?.userId) {
       const GRACE_PERIOD_DAYS = 7;
 
       // Calculate cutoff date for missed webhooks (7 days ago)
@@ -994,12 +979,6 @@ export class CreditRepository {
       gracePeriodCutoff.setDate(
         gracePeriodCutoff.getDate() - GRACE_PERIOD_DAYS,
       );
-
-      logger.info("Checking for expired subscriptions", {
-        userIds,
-        userIdsCount: userIds.length,
-        gracePeriodCutoff,
-      });
 
       const graceEnded = or(
         and(
@@ -1019,137 +998,121 @@ export class CreditRepository {
       const expiredSubscriptions = await db
         .select()
         .from(subscriptions)
-        .where(and(inArray(subscriptions.userId, userIds), graceEnded));
+        .where(and(eq(subscriptions.userId, userWallet.userId), graceEnded));
 
-      logger.info("Found expired subscriptions", {
-        count: expiredSubscriptions.length,
-        subscriptions: expiredSubscriptions.map((s) => ({
-          id: s.id,
-          userId: s.userId,
-          status: s.status,
-          currentPeriodEnd: s.currentPeriodEnd,
-          gracePeriodEndsAt: s.gracePeriodEndsAt,
-        })),
-      });
+      if (expiredPacks.length > 0 || expiredSubscriptions.length > 0) {
+        logger.info("Checking for expired subscriptions", {
+          userIds: [userWallet.userId],
+          userIdsCount: 1,
+          gracePeriodCutoff,
+        });
+
+        logger.info("Found expired subscriptions", {
+          count: expiredSubscriptions.length,
+          subscriptions: expiredSubscriptions.map((s) => ({
+            id: s.id,
+            userId: s.userId,
+            status: s.status,
+            currentPeriodEnd: s.currentPeriodEnd,
+            gracePeriodEndsAt: s.gracePeriodEndsAt,
+          })),
+        });
+      }
 
       // Cancel expired subscriptions and revoke remaining subscription credits
       for (const sub of expiredSubscriptions) {
         try {
-          const [ended] = await db
-            .update(subscriptions)
-            .set({
-              status: SubscriptionStatus.CANCELED,
-              endedAt:
-                sub.endedAt ?? sub.gracePeriodEndsAt ?? sub.currentPeriodEnd,
-              updatedAt: new Date(),
-            })
-            .where(
-              and(
-                eq(subscriptions.id, sub.id),
-                eq(subscriptions.status, sub.status),
-                eq(subscriptions.provider, sub.provider),
-                graceEnded,
-              ),
-            )
-            .returning({ id: subscriptions.id });
-          if (!ended) {
+          // Paid renewal takes the subscription lock before the wallet too.
+          // Keep the canceled status, revoked packs and expiry ledger together.
+          const result = await withTransaction(logger, async (tx) => {
+            const [ended] = await tx
+              .update(subscriptions)
+              .set({
+                status: SubscriptionStatus.CANCELED,
+                endedAt:
+                  sub.endedAt ?? sub.gracePeriodEndsAt ?? sub.currentPeriodEnd,
+                updatedAt: new Date(),
+              })
+              .where(
+                and(
+                  eq(subscriptions.id, sub.id),
+                  eq(subscriptions.status, sub.status),
+                  eq(subscriptions.provider, sub.provider),
+                  graceEnded,
+                ),
+              )
+              .returning({ id: subscriptions.id });
+            if (!ended) {
+              return null;
+            }
+
+            // During the Stripe shutdown, issued packs keep their own expiry.
+            const keepIssuedCredits =
+              sub.provider === PaymentProvider.STRIPE &&
+              paymentEnv.STRIPE_CHECKOUT_PAUSED === "true";
+            if (keepIssuedCredits) {
+              return { packsRevoked: null };
+            }
+
+            const [wallet] = await tx
+              .select()
+              .from(creditWallets)
+              .where(eq(creditWallets.id, userWallet.id))
+              .for("no key update")
+              .limit(1);
+            if (!wallet) {
+              return { packsRevoked: null };
+            }
+
+            const subPacks = await tx
+              .select()
+              .from(creditPacks)
+              .where(
+                and(
+                  eq(creditPacks.walletId, wallet.id),
+                  eq(creditPacks.type, CreditPackType.SUBSCRIPTION),
+                  gt(creditPacks.remaining, 0),
+                ),
+              )
+              .for("update");
+
+            for (const pack of subPacks) {
+              const [updated] = await tx
+                .update(creditWallets)
+                .set({
+                  balance: sql`GREATEST(0, ${creditWallets.balance} - ${pack.remaining})`,
+                  updatedAt: new Date(),
+                })
+                .where(eq(creditWallets.id, wallet.id))
+                .returning({ balance: creditWallets.balance });
+
+              await tx.insert(creditTransactions).values({
+                walletId: wallet.id,
+                amount: -pack.remaining,
+                balanceAfter: updated?.balance ?? 0,
+                type: CreditTransactionType.EXPIRY,
+                packId: pack.id,
+                freePeriodId: wallet.freePeriodId,
+                metadata: {
+                  expiredPackId: pack.id,
+                  expiredAmount: pack.remaining,
+                  originalAmount: pack.originalAmount,
+                  reason: "subscription_grace_period_expired",
+                  sessionId: pack.metadata?.sessionId,
+                },
+              });
+              await tx.delete(creditPacks).where(eq(creditPacks.id, pack.id));
+            }
+            return { packsRevoked: subPacks.length };
+          });
+          if (!result) {
             continue;
           }
-
-          // Revoke any remaining subscription credit packs for this user
-          // (pre-granted credits for the period that payment failed). During
-          // the Stripe shutdown, already-issued packs keep their own expiry.
-          const keepIssuedCredits =
-            sub.provider === PaymentProvider.STRIPE &&
-            paymentEnv.STRIPE_CHECKOUT_PAUSED === "true";
-          if (sub.userId && !keepIssuedCredits) {
-            const userWallet = userWallets.find((w) => w.userId === sub.userId);
-            if (userWallet) {
-              const subPacks = await db
-                .select()
-                .from(creditPacks)
-                .where(
-                  and(
-                    eq(creditPacks.walletId, userWallet.id),
-                    eq(creditPacks.type, CreditPackType.SUBSCRIPTION),
-                  ),
-                );
-
-              let packsRevoked = 0;
-              for (const pack of subPacks) {
-                if (pack.remaining > 0) {
-                  await withTransaction(logger, async (tx) => {
-                    const [wallet] = await tx
-                      .select()
-                      .from(creditWallets)
-                      .where(eq(creditWallets.id, pack.walletId))
-                      .for("no key update")
-                      .limit(1);
-
-                    const [lockedPack] = await tx
-                      .select()
-                      .from(creditPacks)
-                      .where(eq(creditPacks.id, pack.id))
-                      .for("update")
-                      .limit(1);
-
-                    if (!lockedPack || lockedPack.remaining <= 0) {
-                      // Pack already consumed or revoked by concurrent operation
-                      if (lockedPack) {
-                        await tx
-                          .delete(creditPacks)
-                          .where(eq(creditPacks.id, pack.id));
-                      }
-                      return;
-                    }
-
-                    if (wallet) {
-                      // Atomic balance update with floor
-                      await tx
-                        .update(creditWallets)
-                        .set({
-                          balance: sql`GREATEST(0, ${creditWallets.balance} - ${lockedPack.remaining})`,
-                          updatedAt: new Date(),
-                        })
-                        .where(eq(creditWallets.id, wallet.id));
-
-                      // Re-read for accurate balanceAfter
-                      const [updated] = await tx
-                        .select({ balance: creditWallets.balance })
-                        .from(creditWallets)
-                        .where(eq(creditWallets.id, wallet.id));
-
-                      await tx.insert(creditTransactions).values({
-                        walletId: wallet.id,
-                        amount: -lockedPack.remaining,
-                        balanceAfter: updated?.balance ?? 0,
-                        type: CreditTransactionType.EXPIRY,
-                        packId: lockedPack.id,
-                        freePeriodId: wallet.freePeriodId,
-                        metadata: {
-                          expiredPackId: lockedPack.id,
-                          expiredAmount: lockedPack.remaining,
-                          originalAmount: lockedPack.originalAmount,
-                          reason: "subscription_grace_period_expired",
-                          sessionId: lockedPack.metadata?.sessionId,
-                        },
-                      });
-                    }
-
-                    await tx
-                      .delete(creditPacks)
-                      .where(eq(creditPacks.id, lockedPack.id));
-                  });
-                  packsRevoked++;
-                }
-                // Packs with remaining=0 (fully consumed) are left intact for audit trail
-              }
-
-              logger.info("Revoked subscription credits after grace period", {
-                userId: sub.userId,
-                packsRevoked,
-              });
-            }
+          if (result.packsRevoked !== null) {
+            logger.info("Revoked subscription credits after grace period", {
+              userId: sub.userId,
+              packsRevoked: result.packsRevoked,
+            });
           }
 
           logger.info("Auto-canceled subscription after grace period", {
@@ -1191,7 +1154,11 @@ export class CreditRepository {
     // AUTOMATIC EXPIRATION: Expire old credits before calculating balance.
     // Guest lead pools hold no subscription packs.
     if (pool.userWallet) {
-      await CreditRepository.expireExpiredCreditsForWallets(walletIds, logger);
+      await CreditRepository.expireExpiredCreditsForWallets(
+        walletIds,
+        pool.userWallet,
+        logger,
+      );
     }
 
     const currentWallets =
@@ -3472,7 +3439,11 @@ export class CreditRepository {
       pool.userWallet?.id,
       ...pool.leadWallets.map((w) => w.id),
     ].filter((id): id is string => id !== undefined);
-    await CreditRepository.expireExpiredCreditsForWallets(walletIds, logger);
+    await CreditRepository.expireExpiredCreditsForWallets(
+      walletIds,
+      pool.userWallet,
+      logger,
+    );
 
     // Ensure monthly credits are current for ENTIRE pool (pool-aware reset + tier top-up)
     const freeAllowance =
@@ -7603,7 +7574,9 @@ export class CreditRepository {
                 kind: ConversionKind.PACK,
                 userId,
                 offer: opsT("email.creditPack.admin.offer", {
-                  credits: totalCredits.toLocaleString(stableIntlLocale(mailLocale)),
+                  credits: totalCredits.toLocaleString(
+                    stableIntlLocale(mailLocale),
+                  ),
                 }),
                 amountMinor:
                   session.paid?.amountMinor ??

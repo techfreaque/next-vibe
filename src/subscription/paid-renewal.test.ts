@@ -219,6 +219,7 @@ describe("Stripe renewal credit settlement", () => {
       "grace",
       "paged",
       "paused",
+      "paid-first",
     ]) {
       const result = await createTestUser(`period-${tag}-${stamp}@example.com`);
       if (!result.success) {
@@ -334,7 +335,7 @@ describe("Stripe renewal credit settlement", () => {
   it("late payment restores only the unused part of a legacy grant revoked at grace expiry", async () => {
     const buyer = buyers[6];
     const key = ids("grace").key;
-    await CreditRepository.addUserCredits(
+    const advance = await CreditRepository.addUserCredits(
       buyer.user.id,
       800,
       "subscription",
@@ -343,29 +344,67 @@ describe("Stripe renewal credit settlement", () => {
       new Date(end * 1000),
       key,
     );
-    await CreditRepository.deductCreditsForModelUsage(
-      buyer.user,
-      450,
-      ChatModelId.GPT_5_MINI,
-      logger,
-      creditsT,
-      defaultLocale,
+    expect(advance).toMatchObject({ success: true, data: { granted: true } });
+    const refreshStarted = Promise.withResolvers<void>();
+    const refreshAllowed = Promise.withResolvers<void>();
+    const refreshed =
+      Promise.withResolvers<Awaited<ReturnType<typeof CreditRepository.getBalance>>>();
+    const readBalance = CreditRepository.getBalance;
+    const refresh = spyOn(CreditRepository, "getBalance").mockImplementation(
+      async (...args) => {
+        if (args[0].isPublic || args[0].id !== buyer.user.id) {
+          return readBalance(...args);
+        }
+        refreshStarted.resolve();
+        await refreshAllowed.promise;
+        const result = await readBalance(...args);
+        refreshed.resolve(result);
+        return result;
+      },
     );
+    const expiredKey = `expired_${stamp}`;
+    try {
+      const spent = await CreditRepository.deductCreditsForModelUsage(
+        buyer.user,
+        450,
+        ChatModelId.GPT_5_MINI,
+        logger,
+        creditsT,
+        defaultLocale,
+      );
+      expect(spent.success).toBe(true);
+      await refreshStarted.promise;
+      const expired = await CreditRepository.addUserCredits(
+        buyer.user.id,
+        1,
+        "subscription",
+        logger,
+        creditsT,
+        new Date(stamp - 1000),
+        expiredKey,
+      );
+      expect(expired).toMatchObject({ success: true, data: { granted: true } });
+      // The first debit's balance broadcast expires the pack before the
+      // second debit checks the subscription.
+      refreshAllowed.resolve();
+      expect((await refreshed.promise).success).toBe(true);
+    } finally {
+      refreshAllowed.resolve();
+      refresh.mockRestore();
+    }
+
+    const [expiredPack] = await db
+      .select({ remaining: creditPacks.remaining })
+      .from(creditPacks)
+      .where(sql`${creditPacks.metadata}->>'sessionId'=${expiredKey}`);
+    expect(expiredPack?.remaining).toBe(0);
     const [pack] = await db
       .select({ remaining: creditPacks.remaining })
       .from(creditPacks)
       .where(sql`${creditPacks.metadata}->>'sessionId'=${key}`);
     expect(pack.remaining).toBeGreaterThan(0);
     expect(pack.remaining).toBeLessThan(800);
-    await CreditRepository.addUserCredits(
-      buyer.user.id,
-      1,
-      "subscription",
-      logger,
-      creditsT,
-      new Date(stamp - 1000),
-      `expired_${stamp}`,
-    );
+    expect(await subscriptionStatus("grace")).toBe(SubscriptionStatus.ACTIVE);
     await db
       .update(subscriptions)
       .set({
@@ -374,7 +413,8 @@ describe("Stripe renewal credit settlement", () => {
         gracePeriodEndsAt: new Date(stamp - 86400000),
       })
       .where(eq(subscriptions.providerSubscriptionId, ids("grace").sub));
-    await CreditRepository.deductCreditsForModelUsage(
+    expect(await subscriptionStatus("grace")).toBe(SubscriptionStatus.PAST_DUE);
+    const debit = await CreditRepository.deductCreditsForModelUsage(
       buyer.user,
       0.01,
       ChatModelId.GPT_5_MINI,
@@ -382,6 +422,7 @@ describe("Stripe renewal credit settlement", () => {
       creditsT,
       defaultLocale,
     );
+    expect(debit.success).toBe(true);
     expect(await subscriptionStatus("grace")).toBe(SubscriptionStatus.CANCELED);
     expect(await deliver("grace", "invoice.paid")).toBe(true);
     expect(await deliver("grace", "invoice.payment_succeeded")).toBe(true);
@@ -390,6 +431,76 @@ describe("Stripe renewal credit settlement", () => {
       pack.remaining,
       800,
     ]);
+  });
+
+  it("keeps the paid pack when settlement has started before grace expiry", async () => {
+    const buyer = buyers[9];
+    const { sub, key } = ids("paid-first");
+    await db
+      .update(subscriptions)
+      .set({
+        status: SubscriptionStatus.PAST_DUE,
+        paymentFailedAt: new Date(stamp - 8 * 86400000),
+        gracePeriodEndsAt: new Date(stamp - 86400000),
+      })
+      .where(eq(subscriptions.providerSubscriptionId, sub));
+
+    const grantReady = Promise.withResolvers<void>();
+    const finishPayment = Promise.withResolvers<void>();
+    const add = CreditRepository.addUserCredits;
+    const grant = spyOn(CreditRepository, "addUserCredits").mockImplementation(
+      async (...args) => {
+        const result = await add(...args);
+        if (args[6] === key) {
+          grantReady.resolve();
+          await finishPayment.promise;
+        }
+        return result;
+      },
+    );
+    const payment = deliver("paid-first", "invoice.paid");
+    try {
+      const state = await Promise.race([
+        grantReady.promise.then(() => "grant-ready"),
+        payment.then(() => "payment-finished"),
+      ]);
+      expect(state).toBe("grant-ready");
+      // The update used by grace expiry cannot lock this row while the grant
+      // has been written and the paid status is still being set.
+      await expect(
+        db
+          .select({ id: subscriptions.id })
+          .from(subscriptions)
+          .where(eq(subscriptions.providerSubscriptionId, sub))
+          .for("no key update", { noWait: true })
+          .execute(),
+      ).rejects.toMatchObject({ cause: { code: "55P03" } });
+    } finally {
+      finishPayment.resolve();
+      try {
+        await payment;
+      } finally {
+        grant.mockRestore();
+      }
+    }
+    expect(await payment).toBe(true);
+    expect(await subscriptionStatus("paid-first")).toBe(SubscriptionStatus.ACTIVE);
+    const debit = await CreditRepository.deductCreditsForModelUsage(
+      buyer.user,
+      0.01,
+      ChatModelId.GPT_5_MINI,
+      logger,
+      creditsT,
+      defaultLocale,
+    );
+    expect(debit.success).toBe(true);
+    expect(await subscriptionStatus("paid-first")).toBe(SubscriptionStatus.ACTIVE);
+    const [pack] = await db
+      .select({ remaining: creditPacks.remaining })
+      .from(creditPacks)
+      .where(sql`${creditPacks.metadata}->>'sessionId'=${key}`);
+    expect(pack?.remaining).toBeGreaterThanOrEqual(799.99);
+    expect((await grants("paid-first")).map((entry) => entry.amount)).toEqual([800]);
   });
 
   it("keeps issued credits through their original expiry when paused Stripe dunning ends", async () => {
