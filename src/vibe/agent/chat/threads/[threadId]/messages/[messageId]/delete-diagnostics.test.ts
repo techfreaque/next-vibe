@@ -40,11 +40,14 @@ const select = (): { from: typeof from } => ({ from });
 void mock.module("next-vibe/database", () => ({ db: { select } }));
 // Redis as both HA nodes see it: a delete one node made is read by the other.
 const sharedKv = new Map<string, string>();
+const readSharedKv = mock((key: string) =>
+  Promise.resolve(sharedKv.get(key) ?? null),
+);
 const realCreateSharedExpiryStore = createSharedExpiryStore;
 void mock.module("next-vibe/realtime/shared-expiry-store", () => ({
   createSharedExpiryStore: realCreateSharedExpiryStore,
   realtimeRedisKv: () => ({
-    get: (key: string) => Promise.resolve(sharedKv.get(key) ?? null),
+    get: readSharedKv,
     setWithTtl: (key: string, value: string) => {
       sharedKv.set(key, value);
       return Promise.resolve();
@@ -195,6 +198,7 @@ it("distinguishes a missing thread from a missing message during delete", async 
           threadHasStreamingRun: false,
           threadUpdatedAgeMs: expect.any(Number),
           deletedAgoMs: null,
+          sharedDeleteReceiptReadFailed: false,
           reportedPageBuildId: null,
         },
         refusalDetail: params,
@@ -214,6 +218,46 @@ it("remembers which messages were deleted lately (prod D5xAQp8MUuccivAl)", async
   expect(await messageDeletedAgoMs(id, now + 54_000)).toBe(54_000);
   // Past the window the id is no longer evidence of a repeated delete.
   expect(await messageDeletedAgoMs(id, now + 16 * 60_000)).toBeNull();
+});
+
+it("keeps a failed cross-node receipt lookup distinct from an absent receipt", async () => {
+  const { MessageRepository } = await import("./repository");
+  const user: JwtPrivatePayloadType = {
+    isPublic: false,
+    id: crypto.randomUUID(),
+    leadId: crypto.randomUUID(),
+    roles: [],
+  };
+  const warn = mock<EndpointLogger["warn"]>();
+  const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  limit
+    .mockResolvedValueOnce([idleThread])
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([]);
+  readSharedKv.mockRejectedValueOnce(new Error("Fixture cross-node read failed"));
+
+  const result = await MessageRepository.deleteMessage(
+    { threadId: crypto.randomUUID(), messageId: crypto.randomUUID() },
+    user,
+    t,
+    logger,
+    defaultLocale,
+  );
+
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "[Chat] Message missing from thread during delete",
+    expect.objectContaining({
+      deleteEvidence: expect.objectContaining({
+        deletedAgoMs: null,
+        sharedDeleteReceiptReadFailed: true,
+      }),
+    }),
+  );
 });
 
 it("knows a delete the other node made (prod axGk0x5ADZWw_eIa: a resend after a lost answer)", async () => {

@@ -103,7 +103,11 @@ export function realtimeRedisKv(): SharedExpiryKv | undefined {
 
 export interface SharedExpiryStore {
   /** Epoch ms the key is valid until, or undefined when absent or expired. */
-  until(key: string, now: number): Promise<number | undefined>;
+  until(
+    key: string,
+    now: number,
+    onSharedReadFailure?: () => void,
+  ): Promise<number | undefined>;
   /** Remember the key until `until` (ignored when already past). */
   record(key: string, until: number, now: number): Promise<void>;
   /** Forget the key on every node. */
@@ -131,7 +135,7 @@ export function createSharedExpiryStore(
     }
   };
   return {
-    async until(key, now) {
+    async until(key, now, onSharedReadFailure) {
       const localUntil = local.get(key);
       if (localUntil !== undefined) {
         if (localUntil > now) {
@@ -152,6 +156,7 @@ export function createSharedExpiryStore(
         }
       } catch {
         // Redis unreachable: only this process's copy counts.
+        onSharedReadFailure?.();
       }
       return undefined;
     },

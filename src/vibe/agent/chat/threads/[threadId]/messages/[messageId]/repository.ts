@@ -114,12 +114,17 @@ export function rememberMessageDelete(messageId: string, now: number): void {
 export async function messageDeletedAgoMs(
   messageId: string,
   now: number,
+  onSharedReadFailure?: () => void,
 ): Promise<number | null> {
   const deletedAt = recentMessageDeletes.get(messageId);
   if (deletedAt !== undefined && now - deletedAt <= RECENT_DELETE_WINDOW_MS) {
     return now - deletedAt;
   }
-  const until = await sharedMessageDeletes.until(messageId, now);
+  const until = await sharedMessageDeletes.until(
+    messageId,
+    now,
+    onSharedReadFailure,
+  );
   return until === undefined
     ? null
     : Math.max(0, now - (until - RECENT_DELETE_WINDOW_MS));
@@ -552,6 +557,16 @@ export class MessageRepository {
           .from(chatMessages)
           .where(eq(chatMessages.id, urlPathParams.messageId))
           .limit(1);
+        // A missing receipt is inconclusive if we couldn't check the other
+        // node's deletes. Keep the 404 and preserve that distinction in logs.
+        let sharedDeleteReceiptReadFailed = false;
+        const deletedAgoMs = await messageDeletedAgoMs(
+          urlPathParams.messageId,
+          Date.now(),
+          () => {
+            sharedDeleteReceiptReadFailed = true;
+          },
+        );
         const deleteEvidence = {
           // The send that carried this id was refused, so its row was dropped.
           sendRefused:
@@ -560,10 +575,8 @@ export class MessageRepository {
           threadStreamingState: thread.streamingState,
           threadHasStreamingRun: thread.streamingRunId !== null,
           threadUpdatedAgeMs: Date.now() - thread.updatedAt.getTime(),
-          deletedAgoMs: await messageDeletedAgoMs(
-            urlPathParams.messageId,
-            Date.now(),
-          ),
+          deletedAgoMs,
+          sharedDeleteReceiptReadFailed,
           reportedPageBuildId: readPageBuildId(
             request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
           ),
