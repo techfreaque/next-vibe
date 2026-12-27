@@ -80,10 +80,8 @@ export async function syncVirtualNodeToEmbedding(
 }
 
 /**
- * Upsert a cortex_nodes FILE row WITHOUT queueing an embedding.
- * Used during bulk seed to avoid stampeding the embedding API with hundreds
- * of simultaneous queueEmbedding() calls. The caller is responsible for
- * scheduling a backfill after materialization is complete.
+ * Write the row of one listed file, with the vector the backfill computed for
+ * it. Nothing is queued: the backfill has its own pace and cost limit.
  *
  * Content is NOT persisted for virtual paths (resolved live from source);
  * only frontmatter/size metadata is kept on the index row.
@@ -92,28 +90,27 @@ export async function upsertVirtualNode(
   userId: string,
   path: string,
   content: string,
+  embedding?: number[],
 ): Promise<void> {
   if (!isEmbeddableMount(path)) {
     return;
   }
 
-  const size = Buffer.byteLength(content, "utf8");
-  const now = new Date();
-  const { frontmatter } = parseFrontmatter(content);
-
+  const row = {
+    content: null,
+    size: Buffer.byteLength(content, "utf8"),
+    frontmatter: parseFrontmatter(content).frontmatter,
+    ...(embedding && {
+      embedding,
+      contentHash: computeEmbeddingHash(path, content),
+    }),
+  };
   await db
     .insert(cortexNodes)
-    .values({
-      userId,
-      path,
-      nodeType: CortexNodeType.FILE,
-      content: null,
-      size,
-      frontmatter,
-    })
+    .values({ userId, path, nodeType: CortexNodeType.FILE, ...row })
     .onConflictDoUpdate({
       target: [cortexNodes.userId, cortexNodes.path],
-      set: { content: null, size, frontmatter, updatedAt: now },
+      set: { ...row, updatedAt: new Date() },
     });
   await forgetEarlierNames(userId, path);
 }

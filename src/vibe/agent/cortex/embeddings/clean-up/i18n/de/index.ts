@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       tasks: "Gelöschte Aufgaben",
       renamed: "Auf den heutigen Chatnamen umgestellt",
       earlierNames: "Doppelte unter früherem Namen",
-      unsure: "Unklar, bleibt erhalten",
+      unsure: "Bleiben: unklar oder noch gebraucht",
     },
     errors: {
       validation: {

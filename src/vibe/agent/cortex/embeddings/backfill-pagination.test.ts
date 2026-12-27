@@ -70,7 +70,7 @@ it("advances past skipped rows in both backfills with constant bind counts", asy
       backfillMessageEmbeddings(logger),
     ]),
   ).toEqual([expected, expected]);
-  expect(bindCounts.toSorted((a, b) => a - b)).toEqual([3, 3, 4, 4, 4, 4]);
+  expect(bindCounts.toSorted((a, b) => a - b)).toEqual([3, 3, 4, 4, 4]);
 }, 30_000);
 
 it("keeps an embedding committed while the backfill generated its saved vector", async () => {

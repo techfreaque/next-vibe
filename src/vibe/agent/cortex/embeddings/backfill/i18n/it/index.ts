@@ -1,36 +1,45 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  enums: {
+    action: { status: "Guarda", count: "Conta", fill: "Aggiungi", stop: "Ferma" },
+  },
   post: {
-    title: "Ricambio di riempimento",
-    titleShort: "Ricambio",
-    description:
-      "Genera embeddings per tutti i nodi della corteccia che li mancano.",
-    status: {
-      loading: "Embedding...",
-      done: "Fatto",
-    },
-    tags: {
-      cortex: "Cortex",
-    },
-    widget: {
-      hint: "Generare embeddings per tutti i nodi della corteccia che li mancano. Potrebbe volerci un po'.",
-    },
+    title: "Completa la ricerca",
+    titleShort: "Completa ricerca",
+    description: "Trova chat, file, ricerche e skill che la ricerca di Cortex non conosce ancora, dice quanto costa aggiungerli e li aggiunge.",
+    status: { loading: "In corso...", done: "Fatto" },
+    tags: { cortex: "Cortex" },
+    widget: { hint: "Prima conta. In background si aggiungono circa 100 voci al minuto; qui vedi a che punto è. Se viene interrotto, riprende da dove era." },
     fields: {
-      force: {
-        label: "Forza Reimbed",
-        description:
-          "Cancellare prima tutti gli elementi esistenti e rigenerarsi da zero (formato solo contenuto). Utilizzare quando il formato di incorporazione è cambiato.",
-      },
+      action: { label: "Cosa fare", description: "Guarda l'ultima esecuzione, conta ciò che manca, aggiungilo o ferma tutto." },
+      maxCostUsd: { label: "Limite di costo in USD", description: "Si ferma prima di spendere di più. Conta anche quanto già speso dalla stessa esecuzione." },
+      force: { label: "Ricostruisci tutto", description: "Elimina prima tutti i vettori di ricerca e li ricalcola. Solo dopo un cambio del modello di embedding." },
     },
-    submitButton: {
-      label: "Avviare il backup",
-      loadingText: "Elaborazione in corso…",
+    submitButton: { label: "Avvia", loadingText: "In corso..." },
+    state: { none: "Ancora nessuna esecuzione", running: "In corso", done: "Completato", stopped: "Fermato. Avvia di nuovo per continuare.", costLimit: "Fermato al limite di costo. Alzalo per continuare." },
+    response: {
+      state: "Fatto",
+      filled: "Aggiunto alla ricerca",
+      counted: "Contato, nulla è cambiato",
+      accounts: "Account letti",
+      accountsTotal: "Account letti",
+      chats: "Chat",
+      uploads: "File caricati",
+      searches: "Ricerche web",
+      gens: "Contenuti generati",
+      skills: "Skill",
+      tasks: "Attività",
+      vectors: "Voci senza vettore",
+      copiedText: "Voci con testo copiato",
+      failed: "Non riusciti",
+      costUsd: "Speso",
+      estimatedUsd: "Costo stimato",
+      limitUsd: "Limite",
     },
-    response: { started: "In corso in background. Il risultato finisce nel log del server." },
     errors: {
       validation: {
-        title: "Bad Input",
+        title: "Dati non validi",
         description: "Richiesta non valida",
       },
       network: {
@@ -38,8 +47,8 @@ export const translations: typeof enTranslations = {
         description: "Non riesco a raggiungere il server",
       },
       unauthorized: {
-        title: "Non è stato registrato",
-        description: "Accedi per primo",
+        title: "Accesso non effettuato",
+        description: "Accedi prima",
       },
       forbidden: {
         title: "Solo l'amministratore",
@@ -66,9 +75,6 @@ export const translations: typeof enTranslations = {
         description: "Una backfill è già in corso",
       },
     },
-    success: {
-      title: "Completo di riempimento",
-      description: "Tutte le embeddings trasformate",
-    },
+    success: { title: "Fatto", description: "Completato" },
   },
 };

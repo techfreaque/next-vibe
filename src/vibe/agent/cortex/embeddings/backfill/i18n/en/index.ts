@@ -1,30 +1,40 @@
 export const translations = {
+  enums: {
+    action: { status: "Look", count: "Count", fill: "Add", stop: "Stop" },
+  },
   post: {
-    title: "Backfill Embeddings",
-    titleShort: "Backfill",
-    description: "Generate embeddings for all cortex nodes missing them.",
-    status: {
-      loading: "Embedding...",
-      done: "Done",
-    },
-    tags: {
-      cortex: "Cortex",
-    },
-    widget: {
-      hint: "Generate embeddings for all cortex nodes that are missing them. This may take a while.",
-    },
+    title: "Fill In Missing Search Rows",
+    titleShort: "Fill In Search",
+    description: "Finds chats, files, searches and skills that Cortex search does not know yet, says what adding them costs, and adds them.",
+    status: { loading: "Working...", done: "Done" },
+    tags: { cortex: "Cortex" },
+    widget: { hint: "Count first. A run adds about 100 entries per minute in the background; look again here for its progress. A stopped run goes on where it was." },
     fields: {
-      force: {
-        label: "Force Re-embed",
-        description:
-          "Clear all existing embeddings first and regenerate from scratch (content-only format). Use when embedding format has changed.",
-      },
+      action: { label: "What to do", description: "Look at the last run, count what is missing, add it, or stop the run." },
+      maxCostUsd: { label: "Cost limit in USD", description: "The run stops before it spends more. Money already spent by the same run counts." },
+      force: { label: "Rebuild everything", description: "Drops all search vectors first and computes them again. Only after a change of the embedding model." },
     },
-    submitButton: {
-      label: "Start Backfill",
-      loadingText: "Processing...",
+    submitButton: { label: "Start", loadingText: "Working..." },
+    state: { none: "No run yet", running: "Running", done: "Finished", stopped: "Stopped. Start again to go on.", costLimit: "Stopped at the cost limit. Raise it to go on." },
+    response: {
+      state: "Done",
+      filled: "Added to the search",
+      counted: "Counted, nothing changed",
+      accounts: "Accounts read",
+      accountsTotal: "Accounts read",
+      chats: "Chats",
+      uploads: "Uploaded files",
+      searches: "Web searches",
+      gens: "Generated media",
+      skills: "Skills",
+      tasks: "Tasks",
+      vectors: "Rows without a vector",
+      copiedText: "Rows with copied text",
+      failed: "Failed",
+      costUsd: "Spent",
+      estimatedUsd: "Estimated cost",
+      limitUsd: "Limit",
     },
-    response: { started: "Running in the background. The result is written to the server log." },
     errors: {
       validation: {
         title: "Bad Input",
@@ -63,9 +73,6 @@ export const translations = {
         description: "A backfill is already in progress",
       },
     },
-    success: {
-      title: "Backfill Complete",
-      description: "All embeddings processed",
-    },
+    success: { title: "Done", description: "Finished" },
   },
 };

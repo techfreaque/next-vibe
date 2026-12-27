@@ -19,7 +19,7 @@ export const translations = {
       tasks: "Tasks deleted",
       renamed: "Given today's chat name",
       earlierNames: "Second rows under an earlier name",
-      unsure: "Unsure, kept",
+      unsure: "Kept, not certain or still needed",
     },
     errors: {
       validation: {

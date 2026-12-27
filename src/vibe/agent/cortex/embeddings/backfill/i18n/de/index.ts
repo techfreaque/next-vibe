@@ -1,31 +1,41 @@
 import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
+  enums: {
+    action: { status: "Ansehen", count: "Zählen", fill: "Nachtragen", stop: "Stoppen" },
+  },
   post: {
-    title: "Embeddings nachfüllen",
-    titleShort: "Backfill",
-    description: "Embeddings für alle Cortex-Knoten ohne Vektoren erzeugen.",
-    status: {
-      loading: "Einbetten...",
-      done: "Fertig",
-    },
-    tags: {
-      cortex: "Cortex",
-    },
-    widget: {
-      hint: "Embeddings für alle Cortex-Knoten ohne Vektoren erzeugen. Kann etwas dauern.",
-    },
+    title: "Fehlende Sucheinträge ergänzen",
+    titleShort: "Suche ergänzen",
+    description: "Findet Chats, Dateien, Suchen und Skills, die die Cortex-Suche noch nicht kennt, nennt die Kosten und trägt sie nach.",
+    status: { loading: "Läuft...", done: "Fertig" },
+    tags: { cortex: "Cortex" },
+    widget: { hint: "Erst zählen. Ein Lauf trägt im Hintergrund etwa 100 Einträge pro Minute nach; den Stand siehst du hier. Ein gestoppter Lauf macht dort weiter, wo er war." },
     fields: {
-      force: {
-        label: "Neu einbetten",
-        description:
-          "Bestehende Embeddings löschen und neu erzeugen (nur Inhalt, kein Pfad). Verwenden, wenn das Format geändert wurde.",
-      },
+      action: { label: "Was tun", description: "Letzten Lauf ansehen, Fehlendes zählen, nachtragen oder den Lauf stoppen." },
+      maxCostUsd: { label: "Kostengrenze in USD", description: "Der Lauf hält an, bevor er mehr ausgibt. Was derselbe Lauf schon ausgegeben hat, zählt mit." },
+      force: { label: "Alles neu aufbauen", description: "Löscht zuerst alle Suchvektoren und berechnet sie neu. Nur nach einem Wechsel des Embedding-Modells." },
     },
-    submitButton: {
-      label: "Starten",
-      loadingText: "Läuft...",
+    submitButton: { label: "Starten", loadingText: "Läuft..." },
+    state: { none: "Noch kein Lauf", running: "Läuft", done: "Abgeschlossen", stopped: "Gestoppt. Neu starten, um weiterzumachen.", costLimit: "An der Kostengrenze gestoppt. Grenze erhöhen, um weiterzumachen." },
+    response: {
+      state: "Fertig",
+      filled: "In die Suche aufgenommen",
+      counted: "Gezählt, nichts geändert",
+      accounts: "Gelesene Konten",
+      accountsTotal: "Gelesene Konten",
+      chats: "Chats",
+      uploads: "Hochgeladene Dateien",
+      searches: "Websuchen",
+      gens: "Erzeugte Medien",
+      skills: "Skills",
+      tasks: "Aufgaben",
+      vectors: "Einträge ohne Vektor",
+      copiedText: "Einträge mit kopiertem Text",
+      failed: "Fehlgeschlagen",
+      costUsd: "Ausgegeben",
+      estimatedUsd: "Geschätzte Kosten",
+      limitUsd: "Grenze",
     },
-    response: { started: "Läuft im Hintergrund. Das Ergebnis steht danach im Server-Log." },
     errors: {
       validation: {
         title: "Ungültige Eingabe",
@@ -64,9 +74,6 @@ export const translations: typeof enTranslations = {
         description: "Ein Backfill läuft schon",
       },
     },
-    success: {
-      title: "Backfill abgeschlossen",
-      description: "Alle Embeddings verarbeitet",
-    },
+    success: { title: "Fertig", description: "Abgeschlossen" },
   },
 };

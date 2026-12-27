@@ -1,17 +1,27 @@
 import "server-only";
 
 /**
- * Cortex Embedding Backfill
- * Step 1: Materialize virtual mounts (threads, skills, searches, gens, uploads, tasks) into cortexNodes.
- * Step 2: Find all cortex_nodes with NULL embeddings and generate them in batches.
- * Rate-limited to avoid API throttling.
+ * What the backfill works on: listed files without a search row, rows without
+ * a vector, rows that still hold copied text. ./backfill/repository.ts counts
+ * or fills them; at start-up only missing vectors are added.
  */
-import { and, asc, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import {
   DefaultFolderId,
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
-import { parseError } from "next-vibe/core/utils/parse-error";
 import {
   db,
   getLongRunningDb,
@@ -75,9 +85,9 @@ async function resolveNodeContentForEmbedding(
 
 /**
  * Get all distinct user IDs that have any cortex or chat content.
- * Used by materialization to know which users to process.
+ * Used by the backfill to know which accounts to read.
  */
-async function getAllUserIds(): Promise<string[]> {
+export async function getAllUserIds(): Promise<string[]> {
   // Users with cortex nodes
   const cortexUsers = await db
     .selectDistinct({ userId: cortexNodes.userId })
@@ -102,19 +112,26 @@ async function getAllUserIds(): Promise<string[]> {
       allIds.add(r.userId);
     }
   }
-  return [...allIds];
+  // In a fixed order, so an interrupted run goes on where it was.
+  return [...allIds].toSorted();
 }
 
+/** The mounts whose missing rows the backfill adds. */
+export type BackfillRoot =
+  | "/threads"
+  | "/skills"
+  | "/searches"
+  | "/gens"
+  | "/uploads"
+  | "/tasks";
+
 /**
- * Add the search rows that are missing for what a user's live mounts list. A
- * row that is there stays as it is: whatever changes its source writes it.
- * Uses upsertVirtualNode (no embedding API call) - embedding backfill picks
- * them up next. Returns the number of rows added.
+ * What a user's live mounts list without a search row, with its text. A row
+ * that is there stays as it is: whatever changes its source writes it.
  */
-export async function materializeVirtualMounts(
+export async function* missingRows(
   userId: string,
-): Promise<number> {
-  const { upsertVirtualNode } = await import("./sync-virtual");
+): AsyncGenerator<{ root: BackfillRoot; path: string; content: string }> {
   const { resolveVirtualRead } = await import("../mounts/resolver");
   const { indexLiveRoot } = await import("../workspace-index");
   const { defaultLocale } = await import("next-vibe/core/i18n/core/config");
@@ -126,47 +143,37 @@ export async function materializeVirtualMounts(
         .where(eq(cortexNodes.userId, userId))
     ).map((row) => row.path),
   );
-  let added = 0;
-  const add = async (path: string, content: string): Promise<void> => {
-    await upsertVirtualNode(userId, path, content);
-    present.add(path);
-    added++;
-  };
 
-  // --- Threads (thin references - title + tags + preview only) ---
-  {
-    const { chatThreads } = await import("../../chat/db");
-    const { threadFileName } = await import("../mounts/threads");
-    const { buildThinThreadContent } =
-      await import("../../ai-stream/repository/core/message-db-writer");
-
-    const threads = await db
-      .select({
-        id: chatThreads.id,
-        userId: chatThreads.userId,
-        title: chatThreads.title,
-        rootFolderId: chatThreads.rootFolderId,
-        tags: chatThreads.tags,
-        description: chatThreads.description,
-      })
-      .from(chatThreads)
-      .where(
-        and(
-          eq(chatThreads.userId, userId),
-          // Incognito chats leave no searchable trace.
-          ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
-        ),
-      );
-
-    for (const thread of threads) {
-      const path = `/threads/${thread.rootFolderId}/${threadFileName(thread)}`;
-      if (!present.has(path)) {
-        await add(path, buildThinThreadContent(thread));
-      }
+  // Chats: title, tags and preview only.
+  const { chatThreads } = await import("../../chat/db");
+  const { threadFileName } = await import("../mounts/threads");
+  const { buildThinThreadContent } =
+    await import("../../ai-stream/repository/core/message-db-writer");
+  const threads = await db
+    .select({
+      id: chatThreads.id,
+      userId: chatThreads.userId,
+      title: chatThreads.title,
+      rootFolderId: chatThreads.rootFolderId,
+      tags: chatThreads.tags,
+      description: chatThreads.description,
+    })
+    .from(chatThreads)
+    .where(
+      and(
+        eq(chatThreads.userId, userId),
+        // Incognito chats leave no searchable trace.
+        ne(chatThreads.rootFolderId, DefaultFolderId.INCOGNITO),
+      ),
+    );
+  for (const thread of threads) {
+    const path = `/threads/${thread.rootFolderId}/${threadFileName(thread)}`;
+    if (!present.has(path)) {
+      yield { root: "/threads", path, content: buildThinThreadContent(thread) };
     }
   }
 
-  // --- Everything else that is listed gets a search row ---
+  // Everything else that is listed gets a search row.
   for (const root of [
     "/skills",
     "/searches",
@@ -192,119 +199,78 @@ export async function materializeVirtualMounts(
         defaultLocale,
       );
       if (result?.content) {
-        await add(
-          entry.path.endsWith(".md") ? entry.path : `${entry.path}.md`,
-          result.content,
-        );
+        yield {
+          root,
+          path: entry.path.endsWith(".md") ? entry.path : `${entry.path}.md`,
+          content: result.content,
+        };
       }
     }
   }
-
-  return added;
 }
 
-/**
- * Reclaim duplicated content from virtual-mount index rows.
- *
- * cortex_nodes is an embedding/search INDEX: virtual mounts resolve content
- * live from their source table, so their rows must not persist content. Older
- * rows materialized before this rule still carry a content copy — NULL it out
- * (and zero size) for every non-native path. Idempotent: rows already NULL are
- * skipped by the WHERE clause. Embeddings/hashes are untouched (the embedding
- * was already computed; nulling the stored column does not invalidate it).
- *
- * Returns the number of rows cleaned.
- */
-async function reclaimVirtualMountContent(): Promise<number> {
-  // Whole-table UPDATE: may exceed the normal statement timeout.
-  const cleared = await getLongRunningDb()
-    .update(cortexNodes)
-    .set({ content: null, size: 0 })
-    .where(
-      and(
-        isNotNull(cortexNodes.content),
-        sql`${cortexNodes.path} NOT LIKE '/documents/%'`,
-        sql`${cortexNodes.path} NOT LIKE '/documents'`,
-        sql`${cortexNodes.path} NOT LIKE '/memories/%'`,
-        sql`${cortexNodes.path} NOT LIKE '/memories'`,
-      ),
-    )
-    .returning({ id: cortexNodes.id });
-  return cleared.length;
-}
+/** Rows one update changes, and the rest after it, so the standby keeps up. */
+const UPDATE_BATCH = 1000;
+const UPDATE_PAUSE_MS = 1000;
 
-/**
- * Materialize virtual mounts for all users.
- * Step 1 of backfill - populates cortexNodes rows without embeddings.
- * Fast: only DB reads + upserts, no embedding API calls.
- */
-export async function materializeAllVirtualMounts(
-  logger: EndpointLogger,
-): Promise<number> {
-  // Idempotent reclaim of content duplicated onto virtual index rows by older
-  // materialization runs (cortex = index, source owns content).
-  const reclaimed = await reclaimVirtualMountContent();
-  if (reclaimed > 0) {
-    logger.info("Cortex search rows held copied text, removed", { reclaimed });
-  }
-
-  const userIds = await getAllUserIds();
-  let total = 0;
-  for (const userId of userIds) {
-    if (isDatabaseClosing()) {
-      break;
-    }
-    try {
-      total += await materializeVirtualMounts(userId);
-    } catch (error) {
-      logger.error("Cortex search rows of an account could not be added", {
-        userId,
-        ...databaseFailureDiagnostics(parseError(error)),
-      });
-    }
-  }
-  return total;
-}
-
-/**
- * Backfill embeddings for all cortex file nodes that have NULL embedding.
- * When force=true, clears all existing embeddings first (use after format change).
- * Scans by primary key so each eligible node is visited once per run.
- * Returns the number of nodes processed.
- */
-export async function backfillEmbeddings(
-  logger: EndpointLogger,
-  force = false,
-): Promise<{
-  processed: number;
-  failed: number;
-  skipped: number;
-}> {
-  // Force mode: clear all existing embeddings so they get regenerated
-  if (force) {
-    // Whole-table UPDATE touching the vector index: may exceed the normal
-    // statement timeout.
-    await getLongRunningDb()
+async function updateInBatches(
+  set: Partial<typeof cortexNodes.$inferInsert>,
+  /** Must be false for a row that was updated, or this never ends. */
+  condition: SQL | undefined,
+  /** Whether to go on. */
+  onBatch: (updated: number) => Promise<boolean> | boolean,
+): Promise<void> {
+  while (!isDatabaseClosing()) {
+    const updated = await getLongRunningDb()
       .update(cortexNodes)
-      .set({ embedding: null, contentHash: null })
+      .set(set)
       .where(
         and(
-          eq(cortexNodes.nodeType, CortexNodeType.FILE),
-          isNotNull(cortexNodes.embedding),
+          inArray(
+            cortexNodes.id,
+            db
+              .select({ id: cortexNodes.id })
+              .from(cortexNodes)
+              .where(condition)
+              .limit(UPDATE_BATCH),
+          ),
+          condition,
         ),
-      );
+      )
+      .returning({ id: cortexNodes.id });
+    if (!(await onBatch(updated.length)) || updated.length === 0) {
+      return;
+    }
+    await sleep(UPDATE_PAUSE_MS);
   }
+}
 
-  let processed = 0;
-  let failed = 0;
-  let skipped = 0;
-  let batchCount = 0;
+/**
+ * Rows of live mounts hold no text: the mount reads it from its source. Older
+ * rows still carry a copy.
+ */
+export const HOLDS_COPIED_TEXT = and(
+  isNotNull(cortexNodes.content),
+  sql`${cortexNodes.path} NOT LIKE '/documents/%'`,
+  sql`${cortexNodes.path} NOT LIKE '/documents'`,
+  sql`${cortexNodes.path} NOT LIKE '/memories/%'`,
+  sql`${cortexNodes.path} NOT LIKE '/memories'`,
+);
 
+/** Take the copied text out. The vectors stay as they are. */
+export async function removeCopiedText(
+  onBatch: (updated: number) => Promise<boolean>,
+): Promise<void> {
+  await updateInBatches({ content: null, size: 0 }, HOLDS_COPIED_TEXT, onBatch);
+}
+
+/** Files that have a row but no vector, with the text to embed ("" = none). */
+export async function* rowsWithoutVector(): AsyncGenerator<{
+  node: { id: string; path: string; content: string | null };
+  text: string;
+}> {
   let lastId: string | undefined;
-
-  while (batchCount < MAX_BATCHES && !isDatabaseClosing()) {
-    batchCount++;
-
+  for (let batches = 0; batches < MAX_BATCHES && !isDatabaseClosing(); batches++) {
     const batch = await db
       .select({
         id: cortexNodes.id,
@@ -323,78 +289,114 @@ export async function backfillEmbeddings(
       )
       .orderBy(asc(cortexNodes.id))
       .limit(BATCH_SIZE);
-
-    if (batch.length === 0) {
-      break;
-    }
-
     for (const node of batch) {
       if (isDatabaseClosing()) {
-        break;
+        return;
       }
       lastId = node.id;
-      // Embed content only - path is for filtering/display, not semantic match.
-      // Native paths keep content in the column; virtual mounts store NULL
-      // content, so re-derive it live from the source table at embed time.
-      const textToEmbed = await resolveNodeContentForEmbedding(
-        node.userId,
-        node.path,
-        node.content,
-      );
+      // Native paths keep their text in the column; a live mount reads it
+      // from its source at this moment.
+      yield {
+        node,
+        text: await resolveNodeContentForEmbedding(
+          node.userId,
+          node.path,
+          node.content,
+        ),
+      };
+    }
+    if (batch.length < BATCH_SIZE) {
+      return;
+    }
+  }
+}
 
-      if (textToEmbed.trim().length === 0) {
-        skipped++;
-        continue;
-      }
+/** Store a vector, unless the row changed while it was computed. */
+export async function writeVector(
+  node: { id: string; path: string; content: string | null },
+  text: string,
+  embedding: number[],
+  logger: EndpointLogger,
+): Promise<boolean> {
+  const updated = await retryPgliteOperation(
+    () =>
+      db
+        .update(cortexNodes)
+        .set({ embedding, contentHash: computeEmbeddingHash(node.path, text) })
+        .where(
+          and(
+            eq(cortexNodes.id, node.id),
+            eq(cortexNodes.path, node.path),
+            eq(cortexNodes.isDeleted, false),
+            sql`${cortexNodes.content} IS NOT DISTINCT FROM ${node.content}`,
+            isNull(cortexNodes.embedding),
+          ),
+        )
+        .returning({ id: cortexNodes.id }),
+    (error) => {
+      logger.warn("[cortex] node embedding write failed. Retrying.", {
+        nodeId: node.id,
+        ...databaseFailureDiagnostics(error),
+      });
+    },
+  );
+  return updated.length > 0;
+}
 
-      // Backfill is a maintenance root (no stream) — explicit thread-less
-      // context routes embeddings live, never through a fixture.
+/** Drop every vector, so that all files are embedded again. */
+export async function clearVectors(
+  onBatch: (updated: number) => Promise<boolean> | boolean = () => true,
+): Promise<void> {
+  await updateInBatches(
+    { embedding: null, contentHash: null },
+    and(
+      eq(cortexNodes.nodeType, CortexNodeType.FILE),
+      isNotNull(cortexNodes.embedding),
+    ),
+    onBatch,
+  );
+}
+
+/**
+ * Embed every file that has no vector, at start-up. force: drop all vectors
+ * first (the embedding model changed). Each row is visited once per run.
+ */
+export async function backfillEmbeddings(
+  logger: EndpointLogger,
+  force = false,
+): Promise<{
+  processed: number;
+  failed: number;
+  skipped: number;
+}> {
+  if (force) {
+    await clearVectors();
+  }
+  const counts = { processed: 0, failed: 0, skipped: 0 };
+  let seen = 0;
+  for await (const { node, text } of rowsWithoutVector()) {
+    if (text.trim().length === 0) {
+      counts.skipped++;
+    } else {
+      // Maintenance has no stream: a thread-less context embeds live, never
+      // through a fixture.
       const embedding = await generateEmbedding(
-        textToEmbed,
-        // no user context — UTC (dates not user-facing here)
+        text,
         makeHeadlessContext(undefined, undefined, "UTC"),
       );
-
       if (!embedding) {
-        failed++;
-        continue;
+        counts.failed++;
+      } else if (await writeVector(node, text, embedding, logger)) {
+        counts.processed++;
+      } else {
+        counts.skipped++;
       }
-
-      const contentHash = computeEmbeddingHash(node.path, textToEmbed);
-
-      const updated = await retryPgliteOperation(
-        () =>
-          db
-            .update(cortexNodes)
-            .set({ embedding, contentHash })
-            .where(
-              and(
-                eq(cortexNodes.id, node.id),
-                eq(cortexNodes.path, node.path),
-                eq(cortexNodes.isDeleted, false),
-                sql`${cortexNodes.content} IS NOT DISTINCT FROM ${node.content}`,
-                isNull(cortexNodes.embedding),
-              ),
-            )
-            .returning({ id: cortexNodes.id }),
-        (error) => {
-          logger.warn("[cortex] node embedding write failed. Retrying.", {
-            nodeId: node.id,
-            ...databaseFailureDiagnostics(error),
-          });
-        },
-      );
-      processed += updated.length;
-      skipped += updated.length === 0 ? 1 : 0;
     }
-
-    // Rate limit between batches
-    if (batch.length === BATCH_SIZE) {
+    if (++seen % BATCH_SIZE === 0) {
       await sleep(BATCH_DELAY_MS);
     }
   }
-
-  return { processed, failed, skipped };
+  return counts;
 }
 
 /**

@@ -10,6 +10,8 @@ import "server-only";
  * deleted because an earlier count said so. It touches rows of live mounts
  * only, which hold no text and are rebuilt from their source.
  */
+import { setTimeout } from "node:timers/promises";
+
 import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { success, type ResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -23,8 +25,9 @@ import { cortexNodes } from "../../db";
 import { fileName } from "../sync-virtual";
 import type { CortexCleanUpResponseOutput } from "./definition";
 
-/** Rows one statement deletes. Small, so the standby keeps up. */
+/** Rows one statement deletes, and the rest after it, so the standby keeps up. */
 const BATCH = 500;
+const PAUSE_MS = 1000;
 
 const UUID = "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$";
 const path = cortexNodes.path;
@@ -56,10 +59,14 @@ const STALE = {
     SELECT 1 FROM ${chatMessages} WHERE ${chatMessages.id} = ${id}) AND NOT EXISTS (
     SELECT 1 FROM ${studioGenerations} WHERE ${studioGenerations.id} = ${id})`,
   // Copies of built-in skills under a folder no skill has any more, and skills
-  // named by an id that is gone or has a name (listings use the name, so search
-  // never showed those). A name proves nothing: a skill can be renamed.
-  skills: sql`(${under("/skills/default")} OR (${under("/skills")} AND ${id} IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM ${customSkills} WHERE ${customSkills.id} = ${id} AND ${customSkills.slug} IN ('', ${key}))))`,
+  // named by an id that is gone. Search finds a skill through a row under its
+  // id, so that row stays until one under the skill's name can be found.
+  skills: sql`(${under("/skills/default")} OR (${under("/skills")} AND ${id} IS NOT NULL AND (
+    NOT EXISTS (SELECT 1 FROM ${customSkills} WHERE ${customSkills.id} = ${id})
+    OR EXISTS (SELECT 1 FROM ${customSkills}, cortex_nodes AS named
+      WHERE ${customSkills.id} = ${id} AND ${customSkills.slug} NOT IN ('', ${key})
+        AND named.user_id = ${cortexNodes.userId} AND cortex_source_key(named.path) = ${customSkills.slug}
+        AND starts_with(named.path, '/skills/') AND named.embedding IS NOT NULL AND NOT named.is_deleted))))`,
   tasks: sql`${under("/tasks")} AND NOT EXISTS (
     SELECT 1 FROM ${cronTasks} WHERE ${cronTasks.id} = ${key})`,
   // The same chat or file has its row under today's name.
@@ -86,16 +93,16 @@ const NOT_TODAY = sql`(${under("/threads")} OR ${under("/uploads")}) AND ${path}
 
 /**
  * Stays and is only counted: an upload in a chat that still holds files, but
- * none of this name (a file can be renamed after its upload), and a skill row
- * whose name no skill has now.
+ * none of this name (a file can be renamed after its upload), a skill row
+ * whose name no skill has now, and one under the id of a named skill.
  */
 const UNSURE = sql`((${under("/uploads")} AND ${id} IS NOT NULL AND EXISTS (SELECT 1 ${chat})
   AND EXISTS (SELECT 1 FROM ${chatMessages} WHERE ${chatMessages.threadId} = ${id} AND ${files} <> '[]'::jsonb)
   AND NOT EXISTS (SELECT 1 FROM ${chatMessages}, jsonb_array_elements(${files}) AS file
     WHERE ${chatMessages.threadId} = ${id}
       AND cortex_slug(cortex_slug(COALESCE(file->>'filename', file->>'name', ''), 50), 50) = ${uploadName}))
-  OR (${under("/skills")} AND NOT ${under("/skills/default")} AND ${id} IS NULL
-    AND NOT EXISTS (SELECT 1 FROM ${customSkills} WHERE ${customSkills.slug} = ${key})))`;
+  OR (${under("/skills")} AND NOT ${under("/skills/default")} AND NOT ${STALE.skills}
+    AND NOT EXISTS (SELECT 1 FROM ${customSkills} WHERE ${customSkills.slug} = ${key} OR (${customSkills.id} = ${id} AND ${customSkills.slug} = ''))))`;
 
 async function count(condition: SQL): Promise<number> {
   return await db.$count(cortexNodes, condition);
@@ -124,6 +131,7 @@ async function removeAll(condition: SQL): Promise<number> {
     if (batch.length === 0) {
       return removed;
     }
+    await setTimeout(PAUSE_MS);
   }
 }
 
@@ -148,6 +156,7 @@ async function renameAll(condition: SQL): Promise<number> {
     if (renamed === before) {
       return renamed;
     }
+    await setTimeout(PAUSE_MS);
   }
 }
 

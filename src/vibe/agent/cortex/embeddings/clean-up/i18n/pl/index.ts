@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       tasks: "Usunięte zadania",
       renamed: "Przeniesione pod obecną nazwę czatu",
       earlierNames: "Duplikaty pod dawną nazwą",
-      unsure: "Niepewne, pozostają",
+      unsure: "Pozostają: niepewne lub nadal potrzebne",
     },
     errors: {
       validation: {

@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       tasks: "Tugas yang dihapus",
       renamed: "Diganti ke nama chat saat ini",
       earlierNames: "Entri ganda dengan nama lama",
-      unsure: "Belum pasti, dibiarkan",
+      unsure: "Dibiarkan: belum pasti atau masih diperlukan",
     },
     errors: {
       validation: {

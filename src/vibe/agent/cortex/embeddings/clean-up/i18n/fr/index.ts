@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       tasks: "Tâches supprimées",
       renamed: "Passées au nom actuel du chat",
       earlierNames: "Doublons sous un ancien nom",
-      unsure: "Incertaines, conservées",
+      unsure: "Conservées : incertaines ou encore utiles",
     },
     errors: {
       validation: {

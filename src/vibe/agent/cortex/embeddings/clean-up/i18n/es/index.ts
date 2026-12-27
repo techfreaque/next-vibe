@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       tasks: "Tareas eliminadas",
       renamed: "Pasadas al nombre actual del chat",
       earlierNames: "Duplicadas con un nombre anterior",
-      unsure: "Dudosas, se conservan",
+      unsure: "Se conservan: dudosas o aún necesarias",
     },
     errors: {
       validation: {

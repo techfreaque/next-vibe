@@ -16,6 +16,7 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { beforeAll, describe, expect, it } from "vitest";
 
 import backfillEndpoint from "./backfill/definition";
+import { CortexBackfillAction } from "./backfill/enum";
 
 let user: JwtPrivatePayloadType;
 let publicUser: JwtPayloadType;
@@ -36,7 +37,11 @@ describe("Cortex Embedding Backfill E2E", () => {
     const res = await sendTestRequest({
       toolExecutionContext: undefined,
       endpoint: backfillEndpoint.POST,
-      data: { force: false },
+      data: {
+        action: CortexBackfillAction.STATUS,
+        maxCostUsd: 0,
+        force: false,
+      },
       user: publicUser,
     });
 

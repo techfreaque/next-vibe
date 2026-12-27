@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       tasks: "Vymazané úlohy",
       renamed: "Prevedené na dnešný názov chatu",
       earlierNames: "Duplicity pod starším názvom",
-      unsure: "Neisté, zostávajú",
+      unsure: "Zostávajú: neisté alebo ešte potrebné",
     },
     errors: {
       validation: {

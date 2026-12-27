@@ -1,33 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  enums: {
+    action: { status: "Lihat", count: "Hitung", fill: "Tambahkan", stop: "Hentikan" },
+  },
   post: {
-    title: "Lengkapi embedding",
-    titleShort: "Lengkapi embedding",
-    description:
-      "Buat embedding untuk semua node Cortex yang belum memilikinya.",
-    status: {
-      loading: "Membuat embedding…",
-      done: "Selesai",
-    },
-    tags: {
-      cortex: "Cortex",
-    },
-    widget: {
-      hint: "Buat embedding untuk semua node Cortex yang belum memilikinya. Proses ini bisa memakan waktu.",
-    },
+    title: "Lengkapi pencarian",
+    titleShort: "Lengkapi pencarian",
+    description: "Menemukan chat, file, pencarian, dan skill yang belum dikenal pencarian Cortex, menyebutkan biayanya, lalu menambahkannya.",
+    status: { loading: "Berjalan...", done: "Selesai" },
+    tags: { cortex: "Cortex" },
+    widget: { hint: "Hitung dulu. Sekitar 100 entri per menit ditambahkan di latar belakang; lihat kemajuannya di sini. Proses yang dihentikan berlanjut dari posisi terakhir." },
     fields: {
-      force: {
-        label: "Paksa buat ulang embedding",
-        description:
-          "Hapus semua embedding yang ada, lalu buat lagi dari awal dengan format yang hanya berisi konten. Gunakan jika format embedding berubah.",
-      },
+      action: { label: "Tindakan", description: "Lihat proses terakhir, hitung yang belum ada, tambahkan, atau hentikan." },
+      maxCostUsd: { label: "Batas biaya dalam USD", description: "Proses berhenti sebelum melewati batas ini. Biaya yang sudah dipakai proses yang sama ikut dihitung." },
+      force: { label: "Buat ulang semuanya", description: "Menghapus semua vektor pencarian lalu menghitungnya lagi. Hanya setelah model embedding diganti." },
     },
-    submitButton: {
-      label: "Mulai lengkapi embedding",
-      loadingText: "Memproses…",
+    submitButton: { label: "Mulai", loadingText: "Berjalan..." },
+    state: { none: "Belum ada proses", running: "Berjalan", done: "Selesai", stopped: "Dihentikan. Mulai lagi untuk melanjutkan.", costLimit: "Berhenti di batas biaya. Naikkan batasnya untuk melanjutkan." },
+    response: {
+      state: "Selesai",
+      filled: "Ditambahkan ke pencarian",
+      counted: "Dihitung, tidak ada yang berubah",
+      accounts: "Akun yang dibaca",
+      accountsTotal: "Akun yang dibaca",
+      chats: "Chat",
+      uploads: "File yang diunggah",
+      searches: "Pencarian web",
+      gens: "Media yang dibuat",
+      skills: "Skill",
+      tasks: "Tugas",
+      vectors: "Entri tanpa vektor",
+      copiedText: "Entri dengan teks salinan",
+      failed: "Gagal",
+      costUsd: "Terpakai",
+      estimatedUsd: "Perkiraan biaya",
+      limitUsd: "Batas",
     },
-    response: { started: "Berjalan di latar belakang. Hasilnya dicatat di log server." },
     errors: {
       validation: {
         title: "Masukan tidak valid",
@@ -66,9 +75,6 @@ export const translations: typeof enTranslations = {
         description: "Pengisian embedding sudah berjalan",
       },
     },
-    success: {
-      title: "Pengisian embedding selesai",
-      description: "Semua embedding sudah diproses",
-    },
+    success: { title: "Selesai", description: "Selesai" },
   },
 };

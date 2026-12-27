@@ -24,13 +24,15 @@ import threadDefinitions from "../../chat/threads/[threadId]/definition";
 import { studioGenerations } from "../../media-studio/db";
 import { customSkills } from "../../skills/db";
 import { SkillCategory, SkillOwnershipType } from "../../skills/enum";
-import { cortexNodes } from "../db";
+import { cortexNodes, platformKv } from "../db";
 import { CortexNodeType } from "../enum";
 import { CortexCleanUpRepository } from "./clean-up/repository";
-import { materializeVirtualMounts } from "./backfill";
+import { type EmbedText, work } from "./backfill/repository";
+import { type BackfillRun, claimRun, readRun, stopRun } from "./backfill/state";
 import { upsertVirtualNode } from "./sync-virtual";
 
 const TIMEOUT = 60_000;
+const VECTOR = Array.from({ length: 1024 }, () => 0.03);
 const logger = createEndpointLogger(false, "en-US");
 let account: E2ECreditUser;
 
@@ -241,6 +243,8 @@ describe("a row leaves with its source", () => {
     async () => {
       const slug = `rows-${crypto.randomUUID().slice(0, 8)}`;
       const skill = await makeSkill(slug);
+    // Search finds this one through the row under its id.
+    const unnamed = await makeSkill(`${slug}-unnamed`);
       const other = await makeSkill(`${slug}-two`);
       await row(`/skills/${skill}.md`);
       await row(`/skills/${slug}.md`);
@@ -321,6 +325,8 @@ it(
     await makeMessage(emptied);
     const slug = `rows-${crypto.randomUUID().slice(0, 8)}`;
     const skill = await makeSkill(slug);
+    // Search finds this one through the row under its id.
+    const unnamed = await makeSkill(`${slug}-unnamed`);
     const video = await makeStudioVideo();
     const stay = [
       `/gens/video/2026-12/studio-${video}.md`,
@@ -329,7 +335,8 @@ it(
       // No file of that name, but the chat has files: not certain.
       `/uploads/images/today-${chat}/c-png.md`,
       `/searches/2026-12/q-${message}.md`,
-      `/skills/${slug}.md`,
+      `/skills/${slug}__default.md`,
+      `/skills/${unnamed}.md`,
     ];
     const leave = [
       `/skills/${skill}.md`,
@@ -347,6 +354,15 @@ it(
     for (const path of [...stay, ...leave, renamed]) {
       await rawRow(path);
     }
+    await db
+      .update(cortexNodes)
+      .set({ embedding: VECTOR })
+      .where(
+        and(
+          eq(cortexNodes.userId, account.user.id),
+          eq(cortexNodes.path, `/skills/${slug}__default.md`),
+        ),
+      );
     const all = await rows();
 
     const counted = await CortexCleanUpRepository.run(
@@ -375,7 +391,7 @@ it(
       tasks: 1,
       renamed: 1,
       earlierNames: 3,
-      unsure: 1,
+      unsure: 2,
     });
 
     const again = await CortexCleanUpRepository.run(
@@ -391,58 +407,132 @@ it(
       tasks: 0,
       renamed: 0,
       earlierNames: 0,
-      unsure: 1,
+      unsure: 2,
     });
   },
   TIMEOUT,
 );
 
-it(
-  "the backfill adds the rows that are missing and leaves the others alone",
-  async () => {
-    const chat = await makeChat("My Files");
-    await makeMessage(chat, ["Plan (v2).PNG", "there.png"]);
-    const hidden = await makeChat("Hidden");
-    await db
-      .update(chatThreads)
-      .set({ rootFolderId: DefaultFolderId.INCOGNITO })
-      .where(eq(chatThreads.id, hidden));
-    const present = `/uploads/images/my-files-${chat}/there-png.md`;
-    const earlier = await rows();
-    await row(present);
-    const long = new Date("2026-01-01T00:00:00Z");
-    await db
-      .update(cortexNodes)
-      .set({ updatedAt: long })
-      .where(
-        and(
-          eq(cortexNodes.userId, account.user.id),
-          eq(cortexNodes.path, present),
-        ),
-      );
+describe("the backfill", () => {
+  let before: string | undefined;
+  beforeAll(async () => {
+    const [state] = await db
+      .select({ value: platformKv.value })
+      .from(platformKv)
+      .where(eq(platformKv.key, "cortex_backfill"));
+    before = state?.value;
+    await db.delete(platformKv).where(eq(platformKv.key, "cortex_backfill"));
+  });
+  afterAll(async () => {
+    await db.delete(platformKv).where(eq(platformKv.key, "cortex_backfill"));
+    if (before !== undefined) {
+      await db
+        .insert(platformKv)
+        .values({ key: "cortex_backfill", value: before });
+    }
+  });
 
-    await materializeVirtualMounts(account.user.id);
-    const after = await rows();
-    expect(after).toEqual(
-      expect.arrayContaining([
-        ...earlier,
-        present,
-        `/threads/private/my-files-${chat}.md`,
-        `/uploads/images/my-files-${chat}/plan-v2-png.md`,
-      ]),
-    );
-    expect(after.filter((path) => path.includes(hidden))).toEqual([]);
-    const [untouched] = await db
-      .select({ updatedAt: cortexNodes.updatedAt })
-      .from(cortexNodes)
-      .where(
-        and(
-          eq(cortexNodes.userId, account.user.id),
-          eq(cortexNodes.path, present),
-        ),
+  const claim = async (fill: boolean, limitUsd = 1): Promise<BackfillRun> =>
+    (await claimRun({ fill, limitUsd, force: false })) ??
+    expect.unreachable("a run is at work");
+  const embedded: string[] = [];
+  const embed: EmbedText = async (text) => {
+    embedded.push(text);
+    return {
+      embedding: VECTOR,
+      costUsd: 0.4,
+      reportedCostUsd: 0.4,
+      fallbackCostUsd: 0,
+    };
+  };
+  const own = (): { embed: EmbedText; userIds: string[] } => ({
+    embed,
+    userIds: [account.user.id],
+  });
+
+  it(
+    "counts without changing anything, stops at the limit, goes on and is then done",
+    async () => {
+      const chat = await makeChat("My Files");
+      await makeMessage(chat, ["Plan (v2).PNG", "there.png"]);
+      const hidden = await makeChat("Hidden");
+      await db
+        .update(chatThreads)
+        .set({ rootFolderId: DefaultFolderId.INCOGNITO })
+        .where(eq(chatThreads.id, hidden));
+      const present = `/uploads/images/my-files-${chat}/there-png.md`;
+      await row(present);
+      const long = new Date("2026-01-01T00:00:00Z");
+      const isPresent = and(
+        eq(cortexNodes.userId, account.user.id),
+        eq(cortexNodes.path, present),
       );
-    expect(untouched?.updatedAt).toEqual(long);
-    expect(await materializeVirtualMounts(account.user.id)).toBe(0);
-  },
-  TIMEOUT,
-);
+      await db.update(cortexNodes).set({ updatedAt: long }).where(isPresent);
+      const earlier = await rows();
+
+      const count = await claim(false);
+      expect(await claimRun({ fill: true, limitUsd: 1, force: false })).toBe(
+        null,
+      );
+      await work(count, logger, own());
+      expect(await rows()).toEqual(earlier);
+      expect(embedded).toEqual([]);
+      const missing =
+        count.chats + count.uploads + count.gens + count.skills + count.tasks;
+      expect(missing).toBeGreaterThan(2);
+      expect(count.costUsd).toBeGreaterThan(0);
+      await stopRun();
+
+      // Two embeddings at 0.4 fit into 1 USD, a third does not.
+      const first = await claim(true, 0.8);
+      await work(first, logger, own());
+      expect(first).toMatchObject({ state: "costLimit", costUsd: 0.8 });
+      expect(await rows()).toHaveLength(earlier.length + 2);
+      await db
+        .update(platformKv)
+        .set({ value: JSON.stringify(first) })
+        .where(eq(platformKv.key, "cortex_backfill"));
+
+      const second = await claim(true, 100);
+      expect(second.costUsd).toBeCloseTo(0.8);
+      await work(second, logger, own());
+      expect(second.state).toBe("running");
+      expect(embedded).toHaveLength(missing);
+      const after = await rows();
+      expect(after).toHaveLength(earlier.length + missing);
+      expect(after).toEqual(
+        expect.arrayContaining([
+          ...earlier,
+          `/threads/private/my-files-${chat}.md`,
+          `/uploads/images/my-files-${chat}/plan-v2-png.md`,
+        ]),
+      );
+      expect(after.filter((path) => path.includes(hidden))).toEqual([]);
+      const [untouched] = await db
+        .select({ updatedAt: cortexNodes.updatedAt })
+        .from(cortexNodes)
+        .where(isPresent);
+      expect(untouched?.updatedAt).toEqual(long);
+      await stopRun();
+      expect((await readRun())?.state).toBe("stopped");
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "ends when it is stopped",
+    async () => {
+      await db
+        .delete(platformKv)
+        .where(eq(platformKv.key, "cortex_backfill"));
+      await makeChat("Never reached");
+      const run = await claim(true);
+      await stopRun();
+      const paid = embedded.length;
+      await work(run, logger, own());
+      expect(run.state).toBe("stopped");
+      expect(embedded).toHaveLength(paid);
+    },
+    TIMEOUT,
+  );
+});

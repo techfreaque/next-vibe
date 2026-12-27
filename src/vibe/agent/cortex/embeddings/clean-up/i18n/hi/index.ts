@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
       tasks: "हटाए गए कार्य",
       renamed: "चैट के आज के नाम पर लाई गईं",
       earlierNames: "पुराने नाम वाली दोहरी प्रविष्टियाँ",
-      unsure: "अनिश्चित, रखी गईं",
+      unsure: "रखी गईं: अनिश्चित या अब भी ज़रूरी",
     },
     errors: {
       validation: {

@@ -1,33 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  enums: {
+    action: { status: "Voir", count: "Compter", fill: "Ajouter", stop: "Arrêter" },
+  },
   post: {
-    title: "Compléter les embeddings",
+    title: "Compléter la recherche",
     titleShort: "Compléter",
-    description:
-      "Génère les embeddings de tous les nœuds du cortex qui n'en ont pas.",
-    status: {
-      loading: "Embedding en cours...",
-      done: "Terminé",
-    },
-    tags: {
-      cortex: "Cortex",
-    },
-    widget: {
-      hint: "Génère les embeddings de tous les nœuds du cortex qui n'en ont pas. Cela peut prendre un moment.",
-    },
+    description: "Trouve les conversations, fichiers, recherches et skills que la recherche Cortex ne connaît pas encore, indique le coût et les ajoute.",
+    status: { loading: "En cours...", done: "Terminé" },
+    tags: { cortex: "Cortex" },
+    widget: { hint: "Comptez d'abord. Environ 100 entrées par minute sont ajoutées en arrière-plan ; l'avancement s'affiche ici. Un ajout arrêté reprend là où il en était." },
     fields: {
-      force: {
-        label: "Forcer le recalcul",
-        description:
-          "Effacer d'abord tous les embeddings existants et tout régénérer (format contenu seul). À utiliser quand le format d'embedding a changé.",
-      },
+      action: { label: "Action", description: "Voir le dernier passage, compter ce qui manque, l'ajouter ou l'arrêter." },
+      maxCostUsd: { label: "Plafond de coût en USD", description: "Le passage s'arrête avant de dépenser plus. Ce qu'il a déjà dépensé compte." },
+      force: { label: "Tout recalculer", description: "Efface d'abord tous les vecteurs de recherche, puis les recalcule. Seulement après un changement de modèle d'embedding." },
     },
-    submitButton: {
-      label: "Lancer",
-      loadingText: "Traitement...",
+    submitButton: { label: "Lancer", loadingText: "En cours..." },
+    state: { none: "Aucun passage pour l'instant", running: "En cours", done: "Terminé", stopped: "Arrêté. Relancez pour continuer.", costLimit: "Arrêté au plafond de coût. Relevez-le pour continuer." },
+    response: {
+      state: "Terminé",
+      filled: "Ajouté à la recherche",
+      counted: "Compté, rien n'a changé",
+      accounts: "Comptes lus",
+      accountsTotal: "Comptes lus",
+      chats: "Conversations",
+      uploads: "Fichiers envoyés",
+      searches: "Recherches web",
+      gens: "Médias générés",
+      skills: "Skills",
+      tasks: "Tâches",
+      vectors: "Entrées sans vecteur",
+      copiedText: "Entrées avec texte copié",
+      failed: "Échecs",
+      costUsd: "Dépensé",
+      estimatedUsd: "Coût estimé",
+      limitUsd: "Plafond",
     },
-    response: { started: "En cours en arrière-plan. Le résultat s'affichera dans le journal du serveur." },
     errors: {
       validation: {
         title: "Saisie invalide",
@@ -66,9 +75,6 @@ export const translations: typeof enTranslations = {
         description: "Un remplissage est déjà en cours",
       },
     },
-    success: {
-      title: "Remplissage terminé",
-      description: "Tous les embeddings ont été traités",
-    },
+    success: { title: "Terminé", description: "Terminé" },
   },
 };

@@ -1,32 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  enums: {
+    action: { status: "Pozrieť", count: "Spočítať", fill: "Doplniť", stop: "Zastaviť" },
+  },
   post: {
-    title: "Doplniť embeddingy",
+    title: "Doplniť vyhľadávanie",
     titleShort: "Doplniť",
-    description: "Vytvorí embeddingy pre všetky uzly Cortexu, ktorým chýbajú.",
-    status: {
-      loading: "Vytvárajú sa embeddingy…",
-      done: "Hotovo",
-    },
-    tags: {
-      cortex: "Cortex",
-    },
-    widget: {
-      hint: "Vytvorí embeddingy pre všetky uzly Cortexu, ktorým chýbajú. Môže to chvíľu trvať.",
-    },
+    description: "Nájde chaty, súbory, vyhľadávania a skilly, ktoré vyhľadávanie v Cortexe ešte nepozná, povie, koľko to bude stáť, a doplní ich.",
+    status: { loading: "Prebieha...", done: "Hotovo" },
+    tags: { cortex: "Cortex" },
+    widget: { hint: "Najprv spočítaj. Na pozadí pribudne asi 100 záznamov za minútu, postup vidíš tu. Zastavený beh pokračuje tam, kde skončil." },
     fields: {
-      force: {
-        label: "Vynútiť opätovné vytvorenie",
-        description:
-          "Odstráni všetky existujúce embeddingy a vygeneruje ich znova iba z obsahu. Použi po zmene formátu embeddingov.",
-      },
+      action: { label: "Čo urobiť", description: "Pozri posledný beh, spočítaj, čo chýba, doplň to alebo beh zastav." },
+      maxCostUsd: { label: "Limit nákladov v USD", description: "Beh sa zastaví skôr, než minie viac. Počíta sa aj to, čo už minul." },
+      force: { label: "Vytvoriť všetko odznova", description: "Najprv odstráni všetky vektory vyhľadávania a potom ich vypočíta znova. Len po zmene embeddingového modelu." },
     },
-    submitButton: {
-      label: "Spustiť dopĺňanie",
-      loadingText: "Spracúva sa…",
+    submitButton: { label: "Spustiť", loadingText: "Prebieha..." },
+    state: { none: "Zatiaľ žiadny beh", running: "Prebieha", done: "Dokončené", stopped: "Zastavené. Spusti znova a bude pokračovať.", costLimit: "Zastavené na limite nákladov. Zvýš ho a bude pokračovať." },
+    response: {
+      state: "Hotovo",
+      filled: "Doplnené do vyhľadávania",
+      counted: "Spočítané, nič sa nezmenilo",
+      accounts: "Prečítané účty",
+      accountsTotal: "Prečítané účty",
+      chats: "Chaty",
+      uploads: "Nahrané súbory",
+      searches: "Webové vyhľadávania",
+      gens: "Vygenerované médiá",
+      skills: "Skilly",
+      tasks: "Úlohy",
+      vectors: "Záznamy bez vektora",
+      copiedText: "Záznamy so skopírovaným textom",
+      failed: "Zlyhalo",
+      costUsd: "Minuté",
+      estimatedUsd: "Odhadované náklady",
+      limitUsd: "Limit",
     },
-    response: { started: "Beží na pozadí. Výsledok nájdete v logu servera." },
     errors: {
       validation: {
         title: "Neplatný vstup",
@@ -65,9 +75,6 @@ export const translations: typeof enTranslations = {
         description: "Dopĺňanie embeddingov už prebieha.",
       },
     },
-    success: {
-      title: "Dopĺňanie dokončené",
-      description: "Všetky embeddingy sa spracovali",
-    },
+    success: { title: "Hotovo", description: "Dokončené" },
   },
 };

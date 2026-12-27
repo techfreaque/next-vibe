@@ -1,32 +1,42 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  enums: {
+    action: { status: "देखें", count: "गिनें", fill: "जोड़ें", stop: "रोकें" },
+  },
   post: {
-    title: "एम्बेडिंग बैकफ़िल",
-    titleShort: "बैकफ़िल",
-    description: "जिन cortex नोड्स की एम्बेडिंग नहीं है, उनकी बनाएँ।",
-    status: {
-      loading: "एम्बेड हो रहा है...",
-      done: "हो गया",
-    },
-    tags: {
-      cortex: "Cortex",
-    },
-    widget: {
-      hint: "जिन cortex नोड्स की एम्बेडिंग नहीं है, उन सबकी बनाएँ। इसमें समय लग सकता है।",
-    },
+    title: "सर्च में छूटी चीज़ें जोड़ें",
+    titleShort: "सर्च पूरी करें",
+    description: "वे चैट, फ़ाइलें, सर्च और स्किल ढूँढता है जो Cortex सर्च में अभी नहीं हैं, जोड़ने का खर्च बताता है और उन्हें जोड़ता है।",
+    status: { loading: "चल रहा है...", done: "हो गया" },
+    tags: { cortex: "Cortex" },
+    widget: { hint: "पहले गिनें। बैकग्राउंड में हर मिनट करीब 100 एंट्री जुड़ती हैं; प्रगति यहीं दिखेगी। रुका हुआ काम वहीं से आगे बढ़ता है।" },
     fields: {
-      force: {
-        label: "दोबारा एम्बेड करें",
-        description:
-          "पहले सारी मौजूदा एम्बेडिंग हटाएँ और शुरू से बनाएँ (सिर्फ़ कंटेंट फ़ॉर्मैट में)। एम्बेडिंग फ़ॉर्मैट बदलने पर इस्तेमाल करें।",
-      },
+      action: { label: "क्या करना है", description: "पिछला रन देखें, छूटी चीज़ें गिनें, जोड़ें या रन रोकें।" },
+      maxCostUsd: { label: "खर्च की सीमा (USD)", description: "इससे ज़्यादा खर्च होने से पहले रन रुक जाता है। यही रन जो पहले खर्च कर चुका है, वह भी गिना जाता है।" },
+      force: { label: "सब कुछ नए सिरे से", description: "पहले सभी सर्च वेक्टर हटाता है, फिर दोबारा बनाता है। सिर्फ़ एम्बेडिंग मॉडल बदलने के बाद।" },
     },
-    submitButton: {
-      label: "बैकफ़िल शुरू करें",
-      loadingText: "प्रोसेस हो रहा है...",
+    submitButton: { label: "शुरू करें", loadingText: "चल रहा है..." },
+    state: { none: "अभी कोई रन नहीं", running: "चल रहा है", done: "पूरा हुआ", stopped: "रुका हुआ है। आगे बढ़ाने के लिए फिर शुरू करें।", costLimit: "खर्च की सीमा पर रुका। आगे बढ़ाने के लिए सीमा बढ़ाएँ।" },
+    response: {
+      state: "हो गया",
+      filled: "सर्च में जोड़ा गया",
+      counted: "गिना गया, कुछ नहीं बदला",
+      accounts: "पढ़े गए खाते",
+      accountsTotal: "पढ़े गए खाते",
+      chats: "चैट",
+      uploads: "अपलोड की गई फ़ाइलें",
+      searches: "वेब सर्च",
+      gens: "जनरेट किया गया मीडिया",
+      skills: "स्किल",
+      tasks: "टास्क",
+      vectors: "बिना वेक्टर वाली एंट्री",
+      copiedText: "कॉपी किए टेक्स्ट वाली एंट्री",
+      failed: "नाकाम",
+      costUsd: "खर्च हुआ",
+      estimatedUsd: "अनुमानित खर्च",
+      limitUsd: "सीमा",
     },
-    response: { started: "बैकग्राउंड में चल रहा है। नतीजा सर्वर लॉग में मिलेगा।" },
     errors: {
       validation: {
         title: "गलत इनपुट",
@@ -65,9 +75,6 @@ export const translations: typeof enTranslations = {
         description: "बैकफ़िल पहले से चल रहा है",
       },
     },
-    success: {
-      title: "बैकफ़िल पूरा हुआ",
-      description: "सारी एम्बेडिंग प्रोसेस हो गईं",
-    },
+    success: { title: "हो गया", description: "पूरा हुआ" },
   },
 };
