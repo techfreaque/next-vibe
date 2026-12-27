@@ -20,6 +20,7 @@ import { ChatMessageRole } from "../../../chat/enum";
 import chatSettingsDefinition from "../../../chat/settings/definition";
 import {
   addErrorMessageToChat,
+  getCachedMessages,
   patchMessage,
   upsertMessage,
 } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
@@ -95,7 +96,9 @@ export interface MessageOperationDeps {
  * A second send that overtakes it names an id the server does not have yet:
  * the server re-parents it to the newest committed row ("parent not
  * committed") and the earlier message lands later as a queued turn, out of
- * order. Sends in one thread therefore go out one after another.
+ * order. Sends in one thread therefore go out one after another. Once the
+ * server answers a message it has it, so a retry or an edit of that message
+ * goes out at once and can end the running answer.
  */
 const userSendsInFlight = new Map<
   string,
@@ -390,7 +393,17 @@ export async function createAndSendUserMessage(
         }
         resolveOwn(started);
       };
-      if (earlierSend) {
+      // A relayed answer keeps its POST open until it is complete. The
+      // first row of that answer proves that the server has the message it answers.
+      const earlierStored =
+        earlierSend !== undefined &&
+        getCachedMessages(threadId, currentRootFolderId, logger).some(
+          (m) =>
+            m.parentId === earlierSend.messageId &&
+            m.role !== ChatMessageRole.USER &&
+            !m.metadata?.isOptimistic,
+        );
+      if (earlierSend && !earlierStored) {
         phase = "wait-earlier-send";
         const waitStartedAt = Date.now();
         const earlierStarted = await earlierSend.settled;

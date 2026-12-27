@@ -12,7 +12,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
-import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
+import {
+  getCachedMessages,
+  upsertMessage,
+} from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import type { AiStreamPostRequestOutput } from "../definition";
 import {
@@ -151,6 +154,40 @@ describe("user sends in one thread", () => {
     posts[1]?.settle(true);
     expect(await first).toBe(false);
     expect(await second).toBe(true);
+  });
+
+  it("does not hold a retry of a message that is being answered", async () => {
+    const threadId = crypto.randomUUID();
+    const { posts, deps } = harness();
+    const first = createAndSendUserMessage(
+      { content: "first", parentMessageId: null, threadId, operation: "send" },
+      deps,
+    );
+    await tick();
+    const own = getCachedMessages(threadId, DefaultFolderId.PRIVATE, logger);
+    const placeholder = own.find((m) => m.metadata?.isOptimistic);
+    if (!placeholder) {
+      expect(placeholder).toBeDefined();
+      return;
+    }
+    // The answer's first event arrives, the relayed POST stays open.
+    upsertMessage(threadId, DefaultFolderId.PRIVATE, logger, {
+      ...placeholder,
+      id: crypto.randomUUID(),
+      metadata: { isStreaming: true },
+    });
+
+    const retry = createAndSendUserMessage(
+      { content: "first", parentMessageId: null, threadId, operation: "retry" },
+      deps,
+    );
+    await tick();
+    expect(posts).toHaveLength(2);
+
+    posts[1]?.settle(true);
+    expect(await retry).toBe(true);
+    posts[0]?.settle(true);
+    expect(await first).toBe(true);
   });
 
   it("does not hold sends in different threads", async () => {
