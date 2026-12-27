@@ -46,6 +46,7 @@ import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-te
 import { z } from "zod";
 
 import { toLedgerCredits } from "@/credits/precision";
+import { listedSpendable } from "@/credits/spendable";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
 import { chatMessages, chatThreads } from "../../../../chat/db";
@@ -1102,6 +1103,7 @@ for (const remote of [false, true]) {
         expect(after.usage).toEqual([]);
         expect(after.reserved).toBe(0);
         expect(after.holderCount).toBe(0);
+        expect(after.balance).toBeCloseTo(before.balance, 6);
         expect(after.spendable).toBeCloseTo(before.spendable, 6);
         expect(
           ownerUsage.find((row) => row.model === model)?.listValueUsd,
@@ -1116,10 +1118,22 @@ for (const remote of [false, true]) {
           expect(peerAfter?.usage).toEqual([toolDebit]);
           expect(peerAfter?.reserved).toBe(0);
           expect(peerAfter?.holderCount).toBe(0);
-          expect(peerAfter?.spendable).toBeCloseTo(
-            (peerBefore?.spendable ?? 0) - toolCost,
+          expect(peerAfter?.balance).toBeCloseTo(
+            (peerBefore?.balance ?? 0) +
+              (peerAfter?.usage ?? []).reduce((total, row) => total + row.amount, 0),
             6,
           );
+          for (const snapshot of [peerBefore, peerAfter]) {
+            expect(snapshot).toBeDefined();
+            if (snapshot) {
+              expect(snapshot.spendable).toBe(
+                listedSpendable(
+                  { free: snapshot.free, paid: snapshot.balance - snapshot.free },
+                  undefined,
+                ),
+              );
+            }
+          }
           // Fetch URL has no time limit of its own (timeoutMs: 0): such a call
           // travels as events, a direct POST would be cut off.
           expect(wire.deliveries.map(({ destination, event }) => [destination, event])).toEqual([

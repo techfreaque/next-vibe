@@ -19,6 +19,8 @@ import { ChatModelId } from "../../../models";
 export const syntheticFetchUrl = "https://example.com/vibe-native-fixture";
 
 export const gatewayWalletSnapshot = z.object({
+  balance: z.number(),
+  free: z.number(),
   spendable: z.number(),
   reserved: z.number(),
   holderCount: z.number(),
@@ -42,15 +44,23 @@ export const syntheticFetchResult: typeof FetchUrlContentRepository.fetchUrl =
 export async function readGatewayWallet(
   user: JwtPrivatePayloadType,
 ): Promise<z.infer<typeof gatewayWalletSnapshot>> {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = scopedTranslation.scopedT(defaultLocale);
   const pool = await CreditRepository.reserveModelRequest(
     { user, apiProvider: undefined, model: ChatModelId.NATIVE_AGY_NEON, desired: 0, minimum: 0 },
-    createEndpointLogger(false, defaultLocale),
-    scopedTranslation.scopedT(defaultLocale).t,
+    logger,
+    t,
     defaultLocale,
   );
   if (!pool.success) {
     return Promise.reject(
       new Error("Could not read the synthetic credit pool"),
+    );
+  }
+  const balance = await CreditRepository.getBalance(user, logger, t, defaultLocale);
+  if (!balance.success) {
+    return Promise.reject(
+      new Error(`Could not read the synthetic wallet balance: ${balance.message}`),
     );
   }
   const usage = await db
@@ -71,6 +81,8 @@ export async function readGatewayWallet(
       ),
     );
   return {
+    balance: balance.data.total,
+    free: balance.data.free,
     spendable: pool.data.spendable,
     reserved: pool.data.reserved,
     holderCount: pool.data.activeHolderCount ?? 0,
