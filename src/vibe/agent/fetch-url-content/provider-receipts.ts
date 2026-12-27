@@ -12,6 +12,15 @@ export const SCRAPINGBEE_API_URL = "https://app.scrapingbee.com/api/v1";
 // Redis expires these keys in its background expiry cycle, including idle keys.
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const REQUEST_ID = /^[a-z\d._:-]{1,128}$/i;
+export function scrappeySessionAvailability(
+  sessionId: string | undefined,
+): "absent" | "returned" | "malformed" {
+  if (sessionId === undefined) {
+    return "absent";
+  }
+  return REQUEST_ID.test(sessionId) ? "returned" : "malformed";
+}
+
 const storageSchema = z.object({
   ownerType: z.enum(["user", "lead"]),
   ownerId: z.uuid(),
@@ -136,7 +145,7 @@ export function withFetchProviderReceipts(
       const requestId = response.headers.get(provider.requestIdHeader);
       const saveReceipt = async (
         id: string | null | undefined,
-        scrappeySession?: "returned" | "malformed" | "absent",
+        scrappeySession?: ReturnType<typeof scrappeySessionAvailability>,
         scrappeyBody?: ScrappeyBodyEvidence,
       ): Promise<void> => {
         if (!id || !REQUEST_ID.test(id)) {
@@ -172,17 +181,16 @@ export function withFetchProviderReceipts(
         (!requestId || !REQUEST_ID.test(requestId)) &&
         provider.name === "scrappey"
       ) {
-        pendingScrappeyReceipts.set(response, (sessionId, body) =>
-          saveReceipt(
-            sessionId ?? response.headers.get("cf-ray"),
-            sessionId === undefined
-              ? "absent"
-              : REQUEST_ID.test(sessionId)
-                ? "returned"
-                : "malformed",
+        pendingScrappeyReceipts.set(response, (sessionId, body) => {
+          const availability = scrappeySessionAvailability(sessionId);
+          return saveReceipt(
+            availability === "returned"
+              ? sessionId
+              : response.headers.get("cf-ray"),
+            availability,
             body,
-          ),
-        );
+          );
+        });
       } else {
         await saveReceipt(requestId);
       }

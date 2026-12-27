@@ -29,6 +29,7 @@ import {
   withRouteFailureSource,
 } from "next-vibe/logger/security-event";
 import type { LoggerMetadata } from "next-vibe/logger/types";
+import { normalizeChatMediaLink } from "next-vibe/platforms/ai/chat-arguments";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   INVALID_CALLBACK_MODE_HINT,
@@ -233,7 +234,9 @@ function mediaReferenceFormat(
     return "markdown-link";
   }
   if (/^[`"'(<]/.test(trimmed)) {
-    return "wrapped-text";
+    return normalizeChatMediaLink(value) === value
+      ? "wrapped-text"
+      : "wrapped-media-reference";
   }
   if (isStorageUrl(value)) {
     return "storage-file";
@@ -497,15 +500,38 @@ async function logValidationFailure(
   const wrapperInputEncoding = isExecuteWrapper
     ? describeExecuteToolInputEncoding(input)
     : undefined;
+  const referenceFormat = invalidJson
+    ? undefined
+    : (mediaReferenceFormat(targetInput, "fileUrl") ??
+      mediaReferenceFormat(targetInput, "inputMediaUrl"));
+  const wrappedTargetOffered = target
+    ? Object.hasOwn(state.p.tools ?? {}, target)
+    : null;
+  const toolName = loggedToolName(call.toolName);
+  const targetToolName = target ? loggedToolName(target) : undefined;
   const metadata = {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),
-    toolName: loggedToolName(call.toolName),
-    targetToolName: target ? loggedToolName(target) : undefined,
+    toolName,
+    targetToolName,
     issueKind,
     validationCause,
     callbackMode: call.callbackMode ?? CallbackMode.WAIT,
     args: toolArgsForLog(raw),
+    // The fingerprint covers more than one model and metadata is replaced on
+    // every hit. Retain the schema/route signals with no argument values.
+    occurrenceEvidence: {
+      model: state.p.model,
+      provider: state.p.modelConfig.apiProvider,
+      toolName,
+      targetToolName,
+      issueKind,
+      wrappedTargetOffered,
+      referenceFormat,
+      unknownFieldCount: targetFields?.unrecognizedFieldCount,
+      missingRequiredCount: targetFields?.missingRequiredFields.length,
+      jsonFailure,
+    },
     toolValidationTurnEvidence: {
       turnTag: createHash("sha256")
         .update(state.p.ctx.sequenceId)
@@ -521,16 +547,11 @@ async function logValidationFailure(
       responseErrorKey: evidence.response?.errorType.errorKey,
       causeErrorKey: evidence.response?.cause?.errorType.errorKey,
       offeredTool: Object.hasOwn(state.p.tools ?? {}, call.toolName),
-      wrappedTargetOffered: target
-        ? Object.hasOwn(state.p.tools ?? {}, target)
-        : null,
+      wrappedTargetOffered,
       wrappedTargetRemote: Boolean(normalized?.["instanceId"]),
       inspectedTargetSchema: targetFields !== undefined,
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
-      mediaReferenceFormat: invalidJson
-        ? undefined
-        : (mediaReferenceFormat(targetInput, "fileUrl") ??
-          mediaReferenceFormat(targetInput, "inputMediaUrl")),
+      mediaReferenceFormat: referenceFormat,
       mediaRefusal:
         routeFailure?.stage === "handler-result" && routeFailure.evidence
           ? mediaRefusalEvidence.safeParse(routeFailure.evidence).data

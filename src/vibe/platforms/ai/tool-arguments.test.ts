@@ -1442,7 +1442,7 @@ describe("model tool arguments", () => {
       "The dimensions already define the shape, so omit aspectRatio.",
     );
     expect(guestTools.systemPrompt).toContain(
-      "Describe the visual style in prompt.",
+      "Put the subject, visual style, and any lettering in prompt. Omit title.",
     );
     expect(guestTools.systemPrompt).toContain(
       "If the tool returns a limit, shorten the prompt to fit",
@@ -2681,6 +2681,25 @@ describe("model tool arguments", () => {
     };
     const nativeSchema = asSchema(native.inputSchema);
     const wrappedSchema = asSchema(wrapped.inputSchema);
+    expect(native.description).toContain(
+      "Leave inputMediaUrl out for a new image.",
+    );
+    const withTitle = { prompt: input.prompt, title: "Offline fixture" };
+    const missingImage = {
+      prompt: input.prompt,
+      inputMediaUrl: "<the image from earlier>",
+    };
+    for (const badInput of [withTitle, missingImage]) {
+      expect(await nativeSchema.validate?.(badInput)).toMatchObject({
+        success: false,
+      });
+      expect(
+        await wrappedSchema.validate?.({
+          toolName: IMAGE_GEN_ALIAS,
+          input: badInput,
+        }),
+      ).toMatchObject({ success: false });
+    }
     for (const [schema, args] of [
       [nativeSchema, input],
       [wrappedSchema, { toolName: IMAGE_GEN_ALIAS, input }],

@@ -60,7 +60,10 @@ import {
 } from "../../agent/fetch-url-content/constants";
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
-import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
+import {
+  IMAGE_GEN_ALIAS,
+  IMAGE_TOOL_ARGUMENT_GUIDANCE,
+} from "../../agent/image-generation/constants";
 import { scopedTranslation as imageGenTranslation } from "../../agent/image-generation/i18n";
 import {
   getBestImageGenModel,
@@ -721,7 +724,9 @@ export function createToolFromEndpoint(
     description:
       toolName === EXECUTE_TOOL_ALIAS
         ? `${description} ${dispatchHint}`
-        : description,
+        : toolName === IMAGE_GEN_ALIAS
+          ? `${description} ${IMAGE_TOOL_ARGUMENT_GUIDANCE}`
+          : description,
     inputSchema,
     execute: async (sentParams, options) => {
       const validated = validatedCalls.delete(sentParams);
@@ -2329,6 +2334,7 @@ function buildToolCatalog(
       );
       lines.push(
         "Pass a complete http:// or https:// URL reachable from the internet. Private and local addresses (such as localhost or LAN IPs) are unavailable. For Cortex files use cortex-read.",
+        "For this app, use fetch-url only for a public page without URL parameters or an exact stored file link. Use the tool for the resource to read account, chat, or API data.",
         "GET only: omit method, headers, and body. fetch-url only reads public web pages or files and cannot send custom HTTP/API requests.",
         `Omit raw. url is required to read one page; add query only to filter that page.${hasWebSearch ? " To search without a URL, use web-search." : ""}`,
         "To download a file, use saveTo under /documents/, for example /documents/data/. Treat the file as saved only after the tool returns a downloadUrl.",
@@ -2471,7 +2477,8 @@ function buildToolCatalog(
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       const textOnlyModels = textOnlyImageModelIds(unavailableModelIds);
       lines.push(
-        "Describe the visual style in prompt. Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
+        ...(e.native ? [] : [IMAGE_TOOL_ARGUMENT_GUIDANCE]),
+        "Set model to a listed image model when a specific generator is requested. Content controls follow the selected model and the user's consent. Omit style and nsfw fields.",
         "Keep prompt within the character limit for the model used for this call. If the tool returns a limit, shorten the prompt to fit while keeping the requested subject, composition, and visual details.",
         // Not with a text-only model selected: the invitation to edit
         // outweighed the notice above that it takes no reference.

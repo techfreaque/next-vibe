@@ -110,14 +110,20 @@ function isBareName(value: WidgetData): value is string {
 }
 
 const MARKDOWN_LINK = /^!?\[[^\]]*\]\(\s*<?([^\s<>()]+)>?\s*\)$/;
+const WRAPPED_LINK =
+  /^(?:`([^`\r\n]+)`|<([^<>\r\n]+)>|"([^"\r\n]+)"|'([^'\r\n]+)')$/;
 
-/** The link inside a value that is one markdown link, or padded with spaces. */
-function cleanLink(value: WidgetData): WidgetData {
+/** Remove formatting around one valid media reference before resolving it. */
+export function normalizeChatMediaLink(value: WidgetData): WidgetData {
   if (typeof value !== "string") {
     return value;
   }
   const trimmed = value.trim();
-  const link = MARKDOWN_LINK.exec(trimmed)?.[1] ?? trimmed;
+  const wrapped = WRAPPED_LINK.exec(trimmed);
+  const link =
+    MARKDOWN_LINK.exec(trimmed)?.[1] ??
+    wrapped?.slice(1).find((part) => part !== undefined) ??
+    trimmed;
   return link !== value && mediaUrlSchema.safeParse(link).success
     ? link
     : value;
@@ -185,7 +191,7 @@ export async function resolveChatMedia(
     ? (SOURCE_FIELDS[toolName] ?? [])
     : [];
   for (const { field, kind, required } of sources) {
-    const value = cleanLink(input[field]);
+    const value = normalizeChatMediaLink(input[field]);
     if (value !== input[field]) {
       filled = { ...filled, [field]: value };
     }
@@ -223,7 +229,9 @@ export async function resolveChatMedia(
     return { input, issues: [] };
   }
   const frames = sent.map((frame) => {
-    const url = isFields(frame) ? cleanLink(frame["url"]) : undefined;
+    const url = isFields(frame)
+      ? normalizeChatMediaLink(frame["url"])
+      : undefined;
     return isFields(frame) && url !== frame["url"] ? { ...frame, url } : frame;
   });
   const isBareFrame = (frame: WidgetData): frame is Fields =>

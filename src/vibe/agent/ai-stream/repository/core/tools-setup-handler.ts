@@ -212,7 +212,11 @@ export class ToolsSetupHandler {
         .filter((id) => !id.includes("__"))
         .map((id) => resolveToolIdToPreferredName(id))
         .filter((name) => name !== EXECUTE_TOOL_ALIAS);
-    } else if (modelConfig.id === ChatModelId.UNCENSORED_LM_V1_2) {
+    } else if (
+      modelConfig.id === ChatModelId.UNCENSORED_LM_V1_2 ||
+      (modelConfig.apiProvider === ApiProvider.NANO_GPT &&
+        modelConfig.id === ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED)
+    ) {
       nativeCandidates = [IMAGE_GEN_ALIAS];
     }
     // Public threads use the direct rename call described in their system prompt.

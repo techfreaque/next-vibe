@@ -96,6 +96,7 @@ import type { OwnStorageFile } from "./own-storage-file";
 import {
   recordScrappeySessionReceipt,
   SCRAPPEY_API_URL,
+  scrappeySessionAvailability,
   withFetchProviderReceipts,
 } from "./provider-receipts";
 import { proxyCountryForHost } from "./proxy-country";
@@ -189,6 +190,7 @@ interface ScrapeResponseEvidence {
   supplierRedirected?: boolean;
   supplierRequestId?: string;
   supplierEdgeRay?: string;
+  supplierSession?: ReturnType<typeof scrappeySessionAvailability>;
   proxyReportedElapsedMs?: number;
   /** Anti-bot vendor the supplier detected in front of the target. */
   supplierAntibotProvider?: string;
@@ -384,6 +386,7 @@ export interface ScrapeAttempt extends ScrapeResponseEvidence {
     supplierRedirected?: boolean;
     supplierRequestId?: string;
     supplierEdgeRay?: string;
+    supplierSession?: ReturnType<typeof scrappeySessionAvailability>;
   };
   error?: string;
 }
@@ -2576,6 +2579,9 @@ class FetchUrlService {
             ...(result.supplierEdgeRay && {
               supplierEdgeRay: result.supplierEdgeRay,
             }),
+            ...(result.supplierSession && {
+              supplierSession: result.supplierSession,
+            }),
           },
       failureStage: result.failureStage,
       headersMs: result.headersMs,
@@ -2740,6 +2746,9 @@ class FetchUrlService {
           : await decodeScrappeyBody(raw, response.ok, bodySignal);
       const envelope = decoded?.envelope;
       const page = envelope?.page;
+      evidence.supplierSession = scrappeySessionAvailability(
+        envelope?.status?.session,
+      );
       await recordScrappeySessionReceipt(response, envelope?.status?.session, {
         bodyRead: evidence.proxyBodyRead ?? "stream-error",
         bodyChars: raw?.length ?? null,
@@ -3381,6 +3390,7 @@ export class FetchUrlContentRepository {
       isOwnInstanceUrl(url, coreEnv.NEXT_PUBLIC_APP_URL) &&
       !isOwnPublicPage(url, coreEnv.NEXT_PUBLIC_APP_URL)
     ) {
+      const ownTarget = target ?? URL.parse(url, coreEnv.NEXT_PUBLIC_APP_URL);
       return withRouteFailureSource(
         fail({
           message: t("get.errors.ownInstanceUrl"),
@@ -3393,6 +3403,8 @@ export class FetchUrlContentRepository {
             url,
             coreEnv.NEXT_PUBLIC_APP_URL,
           ),
+          hasQuery: Boolean(ownTarget?.search),
+          pathDepth: ownTarget?.pathname.split("/").filter(Boolean).length,
         },
       );
     }

@@ -162,6 +162,28 @@ it("says which identifiers a Scrappey answer lacked when none can be stored", as
   expect(set).not.toHaveBeenCalled();
 });
 
+it("keeps the edge receipt when a failed Scrappey response has an invalid session", async () => {
+  const ray = "0123456789abcdef-FRA";
+  const fetchImpl = Object.assign(
+    mock(async () =>
+      Response.json(
+        { data: "error", session: "invalid session", error: "CODE-0004" },
+        { status: 500, headers: { "cf-ray": ray } },
+      ),
+    ),
+    { preconnect: globalThis.fetch.preconnect },
+  );
+  const service = FetchUrlContentRepository.getFetchUrlService();
+  await service.fetchRawHtml(
+    "https://example.test/article",
+    withFetchProviderReceipts(fetchImpl, user, logger, false),
+  );
+  expect(await findFetchProviderReceipt("scrappey", ray)).toMatchObject({
+    ownerType: "user",
+    ownerId: user.id,
+  });
+});
+
 it("says how far the read got for a 200 Scrappey answer without a session (prod Hzv3qRDTYX3_bPWC)", async () => {
   const warn = mock<EndpointLogger["warn"]>();
   const watched: EndpointLogger = { ...logger, warn };

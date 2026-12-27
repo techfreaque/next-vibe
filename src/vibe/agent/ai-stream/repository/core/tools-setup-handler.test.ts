@@ -77,3 +77,23 @@ it("keeps an explicit pin list, the permission list and denied tools", async () 
     await offered({ deniedToolIds: new Set(["run_code"]) }),
   ).not.toContain("run_code");
 });
+
+it("offers the image schema directly to NanoGPT DeepSeek when it is permitted", async () => {
+  const modelConfig: Setup["modelConfig"] = {
+    ...setup.modelConfig,
+    apiProvider: ApiProvider.NANO_GPT,
+    id: ChatModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
+  };
+  const pinnedTools = [{ toolId: "generate_image" }];
+  expect(await offered({ modelConfig, pinnedTools })).toEqual([
+    "execute-tool",
+    "generate_image",
+  ]);
+  expect(
+    await offered({
+      modelConfig,
+      pinnedTools,
+      availableTools: [{ toolId: "web-search" }],
+    }),
+  ).toEqual(["execute-tool"]);
+});

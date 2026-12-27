@@ -355,10 +355,12 @@ describe("generateToolSystemPrompt", () => {
     const wrapped = promptFor("execute-tool");
     const unrelated = promptFor("cortex-write");
 
-    const guidance = "Send one reference URL in inputMediaUrl";
+    const guidance = "Leave inputMediaUrl out for a new image.";
     expect(native).toContain(guidance);
     expect(wrapped).toContain(guidance);
     expect(unrelated).not.toContain(guidance);
+    expect(native).toContain("Call generate_image directly");
+    expect(wrapped).not.toContain("Call generate_image directly");
     // A model copies what the example shows, a made-up link included.
     expect(`${native}${wrapped}`).not.toContain("example.com/photo");
     expect(native).toContain(

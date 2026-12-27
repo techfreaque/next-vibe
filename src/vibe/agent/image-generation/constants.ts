@@ -25,3 +25,7 @@ export const DEFAULT_IMAGE_GEN_MODEL_SELECTION: ImageGenModelSelection = {
 
 /** Primary alias used to register the generate_image AI tool */
 export const IMAGE_GEN_ALIAS = "generate_image" as const;
+
+/** Instructions for the model's native and catalog tool calls. */
+export const IMAGE_TOOL_ARGUMENT_GUIDANCE =
+  "Put the subject, visual style, and any lettering in prompt. Omit title. Leave inputMediaUrl out for a new image. Include it only when the user asks to use an existing image and you have that image's exact URL or file path. If the image is missing, ask for it before calling the tool.";

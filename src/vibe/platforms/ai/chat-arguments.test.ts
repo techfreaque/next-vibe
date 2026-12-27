@@ -123,13 +123,16 @@ describe("media a tool call left out or misnamed", () => {
     expect(withoutAbsentFiles(sent, one.issues)).toBe(sent);
   });
 
-  it("takes the link out of a markdown link or padding", async () => {
+  it("takes the link out of markdown, quotes, or padding", async () => {
     for (const [sent, link] of [
       [
         "[image](https://cdn.example.test/cat.png?a=1)",
         "https://cdn.example.test/cat.png?a=1",
       ],
       [` ${cat.path} `, cat.path],
+      [`\`${cat.path}\``, cat.path],
+      [`<${cat.path}>`, cat.path],
+      [`"${cat.path}"`, cat.path],
     ]) {
       const { input, issues } = await resolveChatMedia(
         "describe_image",
