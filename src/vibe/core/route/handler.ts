@@ -598,7 +598,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         ] = await Promise.all([
           import("../../platforms/ai/tool-arguments"),
           import("../../platforms/ai/tool-json-schema"),
-          import("../../platforms/ai/tools-loader"),
+          import("../../platforms/ai/tool-input-schema"),
         ]);
         const modelSchema = generateInputSchema(endpoint, permissionRoles);
         const refusal = fail({

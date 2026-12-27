@@ -103,7 +103,7 @@ async function buildRelayToolSchemas(
         const name = getPreferredToolName(endpoint);
 
         const { generateInputSchema } =
-          await import("next-vibe/platforms/ai/tools-loader");
+          await import("next-vibe/platforms/ai/tool-input-schema");
         const zodSchema = generateInputSchema(endpoint, permissionRoles);
         // Same provider-safe conversion as local tools (recursive refs inlined)
         const parameters: JSONSchema7 =
