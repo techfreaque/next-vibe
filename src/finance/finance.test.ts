@@ -26,9 +26,12 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
-import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  createTestUser,
+  deleteTestUser,
+} from "next-vibe/tooling/testing/testing-suite/test-users";
 
 import {
   creditHolds,
@@ -1696,6 +1699,7 @@ const balanceDrainTitleCandidate = (
 setDefaultTimeout(60_000);
 
 describe("finance ingest (mocked externals)", () => {
+  let customerId: string;
   let savedStatus: (typeof financeSourceStatus.$inferSelect)[] = [];
   let savedThresholds: (typeof financeThresholds.$inferSelect)[] = [];
   // Real readings in the dev DB would be the "previous" snapshot of every
@@ -1705,6 +1709,13 @@ describe("finance ingest (mocked externals)", () => {
 
   beforeAll(async () => {
     await pgliteReady;
+    const customer = await createTestUser(
+      `finance-customer-${crypto.randomUUID()}@example.invalid`,
+    );
+    if (!customer.success) {
+      expect.unreachable(customer.message);
+    }
+    customerId = customer.data.user.id;
     FinanceRepository.deps = testDeps;
     savedStatus = await db.select().from(financeSourceStatus);
     savedThresholds = await db.select().from(financeThresholds);
@@ -1760,6 +1771,9 @@ describe("finance ingest (mocked externals)", () => {
       await db.insert(financeProviderSnapshots).values(savedSnapshots);
     }
     FinanceRepository.deps = defaultFinanceDeps;
+    if (customerId) {
+      await deleteTestUser(customerId);
+    }
   });
 
   it("counts each matching OpenRouter response receipt once in its counter window", async () => {
@@ -2545,34 +2559,30 @@ describe("finance ingest (mocked externals)", () => {
   it("counts real succeeded payments as revenue, excluding pending / failed", async () => {
     // Seed real sales in the test window: two succeeded USD charges ($25 + $50),
     // one pending ($20, must NOT count), one EUR charge (FX -> USD), one refund.
-    const [anyUser] = await db.select({ id: users.id }).from(users).limit(1);
-    if (!anyUser) {
-      return expect.unreachable("test requires at least one user");
-    }
     const day = new Date(Date.UTC(2031, 2, 3, 15));
     await insertPayment(
-      anyUser.id,
+      customerId,
       "25.00",
       "USD",
       PaymentStatus.SUCCEEDED,
       day,
     );
     const okB = await insertPayment(
-      anyUser.id,
+      customerId,
       "50.00",
       "USD",
       PaymentStatus.SUCCEEDED,
       day,
     );
-    await insertPayment(anyUser.id, "20.00", "USD", PaymentStatus.PENDING, day);
+    await insertPayment(customerId, "20.00", "USD", PaymentStatus.PENDING, day);
     await insertPayment(
-      anyUser.id,
+      customerId,
       "10.00",
       "EUR",
       PaymentStatus.SUCCEEDED,
       day,
     );
-    await insertRefund(anyUser.id, okB, "5.00", "USD", day);
+    await insertRefund(customerId, okB, "5.00", "USD", day);
 
     // Realistic prod shape: the Stripe key is set but the connected account
     // returns no charges (empty / test account), so revenue must come from our
@@ -2622,13 +2632,9 @@ describe("finance ingest (mocked externals)", () => {
 
   it("backfills a past day from the payment ledger and marks missing cost incomplete", async () => {
     // A real sale on a historical day that has NO provider cost snapshots.
-    const [anyUser] = await db.select({ id: users.id }).from(users).limit(1);
-    if (!anyUser) {
-      return expect.unreachable("test requires at least one user");
-    }
     const sale = new Date(Date.UTC(2031, 2, 2, 15)); // 2031-03-02
     await insertPayment(
-      anyUser.id,
+      customerId,
       "30.00",
       "USD",
       PaymentStatus.SUCCEEDED,
@@ -2839,13 +2845,9 @@ describe("finance ingest (mocked externals)", () => {
     // Prod regression: a backfill stored the sale under its payment_transactions
     // id, the live Stripe pull stored it again under the balance-transaction id,
     // and the day's revenue doubled. The window re-pull must replace, not add.
-    const [anyUser] = await db.select({ id: users.id }).from(users).limit(1);
-    if (!anyUser) {
-      return expect.unreachable("test requires at least one user");
-    }
     const sale = new Date(Date.UTC(2031, 2, 3, 10));
     await insertPayment(
-      anyUser.id,
+      customerId,
       "100.00",
       "USD",
       PaymentStatus.SUCCEEDED,

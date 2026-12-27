@@ -20,6 +20,7 @@ import { EXCLUDED_NAMES, EXCLUDED_TESTS } from "./excluded-tests";
 // cannot prevent them from interfering with other test files.
 const ISOLATED_DATABASE_TESTS = new Set([
   "src/credits/public-cap/repository.test.ts",
+  "src/finance/finance.test.ts",
   "src/payment/analytics/revenue/repository.test.ts",
   "src/subscription/admin/sync-stripe/sync-stripe.test.ts",
   "src/subscription/provider-reconcile/reconcile.test.ts",

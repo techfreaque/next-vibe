@@ -142,7 +142,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     files: [
       "src/credits/anti-farming/guards.test.ts",
       "src/credits/anti-farming/protections.test.ts",
-      "src/finance/finance.test.ts",
       "src/payment/risk/card-identity/network.test.ts",
       "src/payment/risk/hold-review/watchlist.test.ts",
       "src/payment/risk/issuer-flag.test.ts",
