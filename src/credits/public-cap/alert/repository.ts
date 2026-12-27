@@ -261,6 +261,14 @@ export class PublicCapAlertRepository {
       return "skipped";
     }
 
+    const trigger = latest.recorded_crossing
+      ? "Hourly allowance exhausted"
+      : latest.refusals > 0
+        ? "Hourly allowance refused requests"
+        : latest.step_waits > 0
+          ? "Release-step allowance exhausted"
+          : "Requests waited for the hourly reopen";
+    const triggerHour = String(latest.utc_hour).padStart(2, "0");
     const cutoff = new Date(now.getTime() - digestHours * 3_600_000);
     // Claim before mail delivery, as with daily alerts. The conflict predicate
     // uses the winning row, so concurrent cron and spend checks share one claim.
@@ -282,7 +290,7 @@ export class PublicCapAlertRepository {
 
     const format = (amount: number): string => this.creditFormat.format(amount);
     const text = [
-      `UTC day: ${utcDay}`,
+      `${trigger} during the ${triggerHour}:00 UTC hour on ${utcDay}.`,
       `${format(cap.spend)} of ${format(cap.amount)} shared daily credits used.`,
       "",
       `Slots so far (UTC). Each hour is released in ${SLOT_RELEASE_STEPS} steps; "full" means the whole hour was used up.`,
@@ -316,7 +324,7 @@ export class PublicCapAlertRepository {
       {
         to: PLATFORM_SENDER,
         ccEmail: "thea@unbottled.ai",
-        subject: "[unbottled] Free-tier hourly slots full",
+        subject: `[unbottled] Free tier: ${trigger}`,
         text,
       },
       logger,

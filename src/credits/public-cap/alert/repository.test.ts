@@ -438,7 +438,7 @@ it("claims one hourly alert under concurrent checks, digests new hours after the
   await Promise.all([check(now), check(now)]);
   expect(send).toHaveBeenCalledTimes(1);
   const first = send.mock.calls[0]?.[0];
-  expect(first?.subject).toBe("[unbottled] Free-tier hourly slots full");
+  expect(first?.subject).toBe("[unbottled] Free tier: Hourly allowance exhausted");
   expect(first?.text).toContain("18:00 — full after 7 min, 5 refusals");
   expect(first?.text).toContain("800 of 5,000 shared daily credits used");
   expect(first?.text).not.toContain("19:00");
@@ -479,12 +479,39 @@ it("lists release-step waits and reopen waits apart from refusals of a full hour
       ('slot-full', 6, '2026-12-02 17:58:00')
   `);
   await PublicCapAlertRepository.check(logger, t, now);
-  const text = send.mock.calls[0]?.[0].text;
+  const alert = send.mock.calls[0]?.[0];
+  expect(alert?.subject).toBe(
+    "[unbottled] Free tier: Requests waited for the hourly reopen",
+  );
+  expect(alert?.text).toContain(
+    "Requests waited for the hourly reopen during the 18:00 UTC hour",
+  );
+  const text = alert?.text;
   expect(text).toContain(
     "17:00 — full after 57 min, 6 refusals; steps used up at :08 :19 (10 waits for the next step); 4 waits for a reopen minute",
   );
   // The hour never filled: its waits are not refusals (prod 2026-12-19 13:00).
   expect(text).toContain("18:00 — not full; 14 waits for a reopen minute");
+});
+
+it("sends a release-step alert when no hourly allowance was exhausted", async () => {
+  await spend(800);
+  await pg.exec(`
+    INSERT INTO public_cap_events (kind, hits, created_at)
+    VALUES ('slot-step-full', 5, '2026-12-02 18:08:10')
+  `);
+
+  await PublicCapAlertRepository.check(logger, t, now);
+
+  expect(send).toHaveBeenCalledTimes(1);
+  const alert = send.mock.calls[0]?.[0];
+  expect(alert?.subject).toBe(
+    "[unbottled] Free tier: Release-step allowance exhausted",
+  );
+  expect(alert?.text).toContain(
+    "Release-step allowance exhausted during the 18:00 UTC hour",
+  );
+  expect(alert?.text).toContain("5 waits for the next step");
 });
 
 it("uses configured daily alerts independently of the hourly switch", async () => {
