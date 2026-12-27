@@ -304,6 +304,8 @@ it("a busy page hears the answer that waited behind its own timer", async () => 
 });
 
 it("a stream request stuck on a dead connection does not hold the page: a WebSocket is tried", async () => {
+  const reconnectJitter = spyOn(Math, "random").mockReturnValue(0);
+  restore.push(() => reconnectJitter.mockRestore());
   const { describeRealtimeTransport, registerEventStreamTransport } =
     await import("./client");
   const streams: TestSocket[] = [];
