@@ -25,6 +25,7 @@ import {
   PaymentRiskSignalCode,
 } from "../enum";
 import { describePaymentAttemptActivity, strongSignalCount } from "../signals";
+import { paymentHoldReviews } from "../hold-review/db";
 import { HoldDecision, HoldOutcome, HoldReason } from "../hold-review/enum";
 import { OversightView } from "./enum";
 import { describeOversightSignal } from "./evidence";
@@ -91,11 +92,7 @@ beforeAll(async () => {
       signals jsonb not null, attempt_activity jsonb, action text not null,
       assessed_at timestamp not null
     );
-    create table payment_hold_reviews (
-      id uuid primary key default gen_random_uuid(), provider_payment_id text not null,
-      payment_transaction_id uuid, decision text not null, reason text not null,
-      outcome text not null, decided_at timestamptz not null default now()
-    );
+    ${looseTable(paymentHoldReviews)}
     create table api_unlock_verifications (
       id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null,
       kind text not null, created_at timestamp not null, decided_at timestamp
@@ -131,9 +128,9 @@ beforeAll(async () => {
         '${JSON.stringify({ ...attemptActivity, cardholderKey: "cardholder_fixture_only" })}', '${PaymentRiskAction.NONE}', '2026-01-02'),
       ('${stripeId}', 0, '${PaymentRiskLevel.LOW}', '[]', '${JSON.stringify(attemptActivity)}', '${PaymentRiskAction.NONE}', '2026-01-01'),
       ('${oldWhopId}', 0, '${PaymentRiskLevel.LOW}', '[]', null, '${PaymentRiskAction.NONE}', '2025-12-01');
-    insert into payment_hold_reviews (provider_payment_id, payment_transaction_id, decision, reason, outcome, decided_at) values
-      ('pay_held_old', '${whopId}', '${HoldDecision.CAPTURE}', '${HoldReason.SCORING_FAILED}', '${HoldOutcome.CAPTURED}', '2026-01-01'),
-      ('pay_held_new', '${whopId}', '${HoldDecision.VOID}', '${HoldReason.SCORE}', '${HoldOutcome.VOIDED}', '2026-01-02');
+    insert into payment_hold_reviews (provider_payment_id, payment_transaction_id, decision, reason, outcome, decided_at, authorized_at) values
+      ('pay_held_old', '${whopId}', '${HoldDecision.CAPTURE}', '${HoldReason.SCORING_FAILED}', '${HoldOutcome.CAPTURED}', '2026-01-01T00:00:00Z', null),
+      ('pay_held_new', '${whopId}', '${HoldDecision.VOID}', '${HoldReason.SCORE}', '${HoldOutcome.VOIDED}', '2026-01-02T00:00:02Z', '2026-01-02T00:00:00Z');
     insert into api_unlock_verifications values
       ('${idAppealId}', '${userId}', '${ApiVerificationStatus.REJECTED}', '${ApiVerificationKind.APPEAL}', '2026-01-01', '2026-01-02'),
       ('${refundVerificationId}', '${userId}', '${ApiVerificationStatus.PENDING}', '${ApiVerificationKind.REFUND_APPEAL}', '2026-01-03', null),
@@ -225,6 +222,7 @@ it("lists scored payments and both appeal types without returning ID checks", as
   expect(scores).toMatchObject({
     success: true,
     data: {
+      holdTiming: { medianMs: 2000, slowestMs: 2000 },
       payments: [
         {
           paymentTransactionId: whopId,
@@ -237,6 +235,7 @@ it("lists scored payments and both appeal types without returning ID checks", as
             decision: HoldDecision.VOID,
             reason: HoldReason.SCORE,
             outcome: HoldOutcome.VOIDED,
+            decisionMs: 2000,
           },
         },
         {
