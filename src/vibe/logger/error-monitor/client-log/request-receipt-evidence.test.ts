@@ -260,11 +260,14 @@ describe("requestReceiptEvidence", () => {
 });
 
 describe("websocketReceiptEvidence", () => {
-  test("joins the first frame POST and its renewal independently", async () => {
+  const streamSend = { startupPostRequestIds: [ID, INGRESS_ID] };
+  test.each([streamSend, JSON.stringify(streamSend)])(
+    "joins the first frame POST and its renewal independently (%p)",
+    async (sendEvidence) => {
     const evidence = await websocketReceiptEvidence(
       [{
         reconnectRequestId: RETRY_ID,
-        streamSend: { startupPostRequestIds: [ID, INGRESS_ID] },
+        streamSend: sendEvidence,
       }],
       storeWith({
         [ID]: JSON.stringify({
@@ -279,7 +282,8 @@ describe("websocketReceiptEvidence", () => {
       { requestId: ID, outcome: "event-stream-post-returned", status: 204, elapsedMs: 52, ingressRequestId: null },
       { requestId: INGRESS_ID, outcome: "none-recorded", status: null, elapsedMs: null, ingressRequestId: null },
     ]);
-  });
+    },
+  );
 
   test("keeps hub progress separate from upgrade admission on the replacement socket", async () => {
     const progress = {

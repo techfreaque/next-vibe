@@ -215,6 +215,7 @@ describe("client logger dedup", () => {
       },
       retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
       closeObservation: { source: "native-close", token: "fixture-secret" },
+      streamSend: { startupPostRequestIds: ["fixture-first", "fixture-renewal"] },
     });
     await waitForSent(message, 1);
     const report = sent.find((entry) => entry.message === message);
@@ -234,6 +235,7 @@ describe("client logger dedup", () => {
         },
         retryHandshakes: [{ requestId: "fixture-retry", durationMs: 37 }],
         closeObservation: expect.objectContaining({ source: "native-close" }),
+        streamSend: { startupPostRequestIds: ["fixture-first", "fixture-renewal"] },
       }),
     );
     expect(JSON.stringify(report?.metadata)).not.toContain("fixture-secret");

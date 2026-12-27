@@ -67,6 +67,7 @@ const STRUCTURED_TRANSPORT_EVIDENCE: ReadonlySet<string> = new Set([
   "resourceLoadContext",
   "retryHandshakes",
   "slowestFailedHandshake",
+  "streamSend",
 ]);
 
 /** Transport reports retain structured evidence for the edge and origin join. */

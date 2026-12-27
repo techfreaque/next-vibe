@@ -7,6 +7,7 @@
 
 import "server-only";
 
+import { parseJsonData, type WidgetData } from "../../../core/utils/json";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import {
   readRequestReceipt,
@@ -285,16 +286,8 @@ export async function websocketReceiptEvidence(
         }),
       ),
     ];
-    if (ids.length > 0) {
-      const streamSend = entry["streamSend"];
-      const postIds =
-        streamSend !== null &&
-        typeof streamSend === "object" &&
-        !Array.isArray(streamSend) &&
-        !(streamSend instanceof Date) &&
-        Array.isArray(streamSend["startupPostRequestIds"])
-          ? streamSend["startupPostRequestIds"].slice(-2)
-          : [];
+    const postIds = startupFramePostIds(entry["streamSend"]);
+    if (ids.length > 0 || postIds.length > 0) {
       const [receipts, framePosts] = await Promise.all([
         Promise.all(
           ids.map(async (id): Promise<Record<string, LoggerMetadata>> => {
@@ -310,18 +303,16 @@ export async function websocketReceiptEvidence(
           }),
         ),
         Promise.all(
-          [...new Set(postIds.map(receiptId))]
-            .filter((id) => id !== null)
-            .map(async (id) => {
-              const receipt = await readRequestReceipt(id, store);
-              return {
-                requestId: id,
-                outcome: receipt?.outcome ?? "none-recorded",
-                status: receipt?.responseStatus ?? null,
-                elapsedMs: receipt?.elapsedMs ?? null,
-                ingressRequestId: receipt?.ingressRequestId ?? null,
-              };
-            }),
+          postIds.map(async (id) => {
+            const receipt = await readRequestReceipt(id, store);
+            return {
+              requestId: id,
+              outcome: receipt?.outcome ?? "none-recorded",
+              status: receipt?.responseStatus ?? null,
+              elapsedMs: receipt?.elapsedMs ?? null,
+              ingressRequestId: receipt?.ingressRequestId ?? null,
+            };
+          }),
         ),
       ]);
       const pendingReceipt = receipts.find(
@@ -351,6 +342,38 @@ export async function websocketReceiptEvidence(
     }
   }
   return null;
+}
+
+function startupFramePostIds(value: WidgetData): string[] {
+  let evidence = value;
+  if (typeof evidence === "string") {
+    // Older tabs serialized this small transport record as a string.
+    if (evidence.length > 2048) {
+      return [];
+    }
+    try {
+      evidence = parseJsonData(evidence);
+    } catch {
+      return [];
+    }
+  }
+  if (
+    !evidence ||
+    typeof evidence !== "object" ||
+    Array.isArray(evidence) ||
+    evidence instanceof Date ||
+    !Array.isArray(evidence["startupPostRequestIds"])
+  ) {
+    return [];
+  }
+  return [
+    ...new Set(
+      evidence["startupPostRequestIds"]
+        .slice(-2)
+        .map(receiptId)
+        .filter((id) => id !== null),
+    ),
+  ];
 }
 
 function handshakeRequestId(value: LoggerMetadata | undefined): string | null {
