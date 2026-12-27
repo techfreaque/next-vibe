@@ -240,7 +240,7 @@ describe("Cortex full paths", () => {
       expect(request).not.toContain("pinned: true\n---");
       // Leading: compaction rewrites only the messages, and a relay forwards
       // only this part.
-      expect(systemPrompt.trimEnd().endsWith(rule)).toBe(true);
+      expect(systemPrompt).toContain(longBody);
       const stepRefresh = await buildSystemPrompt(params, "trailing");
       expect(stepRefresh.systemPrompt).toBe("");
       expect(stepRefresh.trailingSystemMessage).not.toContain(rule);

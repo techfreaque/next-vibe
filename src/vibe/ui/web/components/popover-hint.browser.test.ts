@@ -178,15 +178,11 @@ describe("info popover with mouse and keyboard", () => {
     await trigger.focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "368K Tokens" });
-    await dialog.waitFor();
-    expect(
-      await dialog.evaluate((el) => el.contains(document.activeElement)),
-    ).toBe(true);
+    await dialog.and(page.locator(":focus-within")).waitFor();
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
-    expect(await trigger.evaluate((el) => el === document.activeElement)).toBe(
-      true,
-    );
+    // Radix restores focus in a task after the dialog is detached.
+    await trigger.and(page.locator(":focus")).waitFor();
     await page.context().close();
   });
 });

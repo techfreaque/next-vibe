@@ -145,6 +145,7 @@ export class MediaStudioRepository {
     // up as a card, and nothing has to be deleted again.
     let created = false;
     let recordedProviderJobId: string | undefined;
+    let pendingReceiptWrite = Promise.resolve();
     const save = async (values: Row): Promise<void> => {
       if (created) {
         await db
@@ -196,10 +197,8 @@ export class MediaStudioRepository {
       }
       recordedProviderJobId = trimmed;
       if (created) {
-        void db
-          .update(studioGenerations)
-          .set({ providerJobId: trimmed })
-          .where(eq(studioGenerations.id, id))
+        pendingReceiptWrite = pendingReceiptWrite
+          .then(() => save({ providerJobId: trimmed }))
           .catch((error: Error) => {
             logger.warn("Could not record Studio provider job ID", {
               id,
@@ -224,6 +223,9 @@ export class MediaStudioRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       });
+    // Finish acceptance writes before replacing the receipt with the polling
+    // ID or deleting a refused generation.
+    await pendingReceiptWrite;
     const refused = result.success
       ? result.isErrorResponse === true
       : result.errorType.errorCode ===
