@@ -13574,7 +13574,11 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         args: { section: "operations" },
         progressive: true,
       },
-      destinations: ["system-settings", "vibe_env_settings_export-env_GET"],
+      destinations: [
+        "system-settings",
+        "modules",
+        "vibe_env_settings_export-env_GET",
+      ],
       destinationDescriptions: {
         "system-settings": {
           "en-US": "Environment configuration, grouped by module.",

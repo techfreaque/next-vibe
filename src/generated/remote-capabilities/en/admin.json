@@ -523313,6 +523313,50 @@
           },
           "schemaType": "primitive"
         },
+        "holdTiming": {
+          "type": "text",
+          "label": "Time from authorization to decision",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "medianMs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "slowestMs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [{}]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "payments": {
           "type": "text",
           "label": "Scored payments",
@@ -524926,6 +524970,26 @@
                                   },
                                   "type": "transform"
                                 }
+                              },
+                              "decisionMs": {
+                                "def": {
+                                  "type": "default",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "nullable",
+                                      "innerType": {
+                                        "def": {
+                                          "type": "number",
+                                          "checks": [{}]
+                                        },
+                                        "type": "number",
+                                        "isFinite": true
+                                      }
+                                    },
+                                    "type": "nullable"
+                                  }
+                                },
+                                "type": "default"
                               }
                             }
                           },
@@ -526543,6 +526607,26 @@
                                 },
                                 "type": "transform"
                               }
+                            },
+                            "decisionMs": {
+                              "def": {
+                                "type": "default",
+                                "innerType": {
+                                  "def": {
+                                    "type": "nullable",
+                                    "innerType": {
+                                      "def": {
+                                        "type": "number",
+                                        "checks": [{}]
+                                      },
+                                      "type": "number",
+                                      "isFinite": true
+                                    }
+                                  },
+                                  "type": "nullable"
+                                }
+                              },
+                              "type": "default"
                             }
                           }
                         },
@@ -1129825,6 +1129909,28 @@
           },
           "schemaType": "primitive"
         },
+        "modulePolicy": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Usage hint",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "query": {
           "type": "form_field",
           "fieldType": "text",
@@ -1134829,6 +1134935,141 @@
             "cli",
             "cli-package"
           ],
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "disabledModules": {
+          "type": "text",
+          "label": "Usage hint",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "invoicing": "invoicing",
+                        "purchasing": "purchasing",
+                        "accounting": "accounting",
+                        "bank": "bank",
+                        "stock": "stock",
+                        "pointOfSale": "pointOfSale",
+                        "projects": "projects",
+                        "people": "people",
+                        "assets": "assets",
+                        "sales": "sales",
+                        "marketing": "marketing",
+                        "support": "support",
+                        "documents": "documents",
+                        "ai": "ai",
+                        "reports": "reports"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "invoicing": "invoicing",
+                      "purchasing": "purchasing",
+                      "accounting": "accounting",
+                      "bank": "bank",
+                      "stock": "stock",
+                      "pointOfSale": "pointOfSale",
+                      "projects": "projects",
+                      "people": "people",
+                      "assets": "assets",
+                      "sales": "sales",
+                      "marketing": "marketing",
+                      "support": "support",
+                      "documents": "documents",
+                      "ai": "ai",
+                      "reports": "reports"
+                    },
+                    "options": [
+                      "invoicing",
+                      "purchasing",
+                      "accounting",
+                      "bank",
+                      "stock",
+                      "pointOfSale",
+                      "projects",
+                      "people",
+                      "assets",
+                      "sales",
+                      "marketing",
+                      "support",
+                      "documents",
+                      "ai",
+                      "reports"
+                    ]
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "invoicing": "invoicing",
+                      "purchasing": "purchasing",
+                      "accounting": "accounting",
+                      "bank": "bank",
+                      "stock": "stock",
+                      "pointOfSale": "pointOfSale",
+                      "projects": "projects",
+                      "people": "people",
+                      "assets": "assets",
+                      "sales": "sales",
+                      "marketing": "marketing",
+                      "support": "support",
+                      "documents": "documents",
+                      "ai": "ai",
+                      "reports": "reports"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "invoicing": "invoicing",
+                    "purchasing": "purchasing",
+                    "accounting": "accounting",
+                    "bank": "bank",
+                    "stock": "stock",
+                    "pointOfSale": "pointOfSale",
+                    "projects": "projects",
+                    "people": "people",
+                    "assets": "assets",
+                    "sales": "sales",
+                    "marketing": "marketing",
+                    "support": "support",
+                    "documents": "documents",
+                    "ai": "ai",
+                    "reports": "reports"
+                  },
+                  "options": [
+                    "invoicing",
+                    "purchasing",
+                    "accounting",
+                    "bank",
+                    "stock",
+                    "pointOfSale",
+                    "projects",
+                    "people",
+                    "assets",
+                    "sales",
+                    "marketing",
+                    "support",
+                    "documents",
+                    "ai",
+                    "reports"
+                  ]
+                }
+              }
+            },
+            "type": "optional"
+          },
           "usage": {
             "response": true
           },
