@@ -68,27 +68,29 @@ async function showSlot(page: Page, slug: string): Promise<Locator> {
   return row;
 }
 
-/** Opens the slot's tool editor from the chat at `path`, override switched on. */
+/** Opens the slot's tool editor from the current chat or a freshly opened path. */
 async function openEditor(
   { page, gotoReady }: Pick<E2EFixtures, "page" | "gotoReady">,
-  path: string,
+  path: string | null,
   slug: string,
 ): Promise<Locator> {
   const open = page
     .locator(`${getTourSelector(TOUR_DATA_ATTRS.MODEL_SELECTOR)}:enabled`)
     .first();
-  // The composer's own help read is the one that used to decide the list.
-  const composerRead = page.waitForResponse((response) =>
-    new URL(response.url()).pathname.endsWith("/help-tool"),
-  );
-  await gotoReady(path, async () => {
-    await page.locator("[data-hydrated]").first().waitFor({
-      state: "attached",
-      timeout: READY_TIMEOUT_MS,
+  if (path !== null) {
+    // Prime the original shared-cache scenario only when opening a fresh chat.
+    const composerRead = page.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith("/help-tool"),
+    );
+    await gotoReady(path, async () => {
+      await page.locator("[data-hydrated]").first().waitFor({
+        state: "attached",
+        timeout: READY_TIMEOUT_MS,
+      });
+      await open.waitFor({ state: "visible", timeout: READY_TIMEOUT_MS });
     });
-    await open.waitFor({ state: "visible", timeout: READY_TIMEOUT_MS });
-  });
-  await (await composerRead).finished();
+    await (await composerRead).finished();
+  }
   await open.click();
   const row = await showSlot(page, slug);
   await row.hover();
@@ -254,13 +256,22 @@ describe("E2E: favorite tool editor", () => {
         .where(eq(chatThreads.id, threadId));
       expect(thread?.slot).toBe(twins[1]?.id);
 
-      await openEditor(fixtures, path, "coder-2");
+      await openEditor(fixtures, null, "coder-2");
       const total = page.getByText(/^\d+ total$/);
       const count = Number.parseInt(await total.innerText(), 10);
-      const selectAll = page.getByRole("button", {
-        name: tTools("widget.selectAll"),
+      const deselectAll = page.getByRole("button", {
+        name: tTools("widget.deselectAll"),
+        exact: true,
       });
-      await selectAll.click();
+      if (await deselectAll.isVisible()) {
+        await deselectAll.click();
+      }
+      await page
+        .getByRole("button", {
+          name: tTools("widget.selectAll"),
+          exact: true,
+        })
+        .click();
       await page.getByText(`${count} enabled`, { exact: true }).waitFor();
       const categories = total
         .locator("xpath=ancestor::*[.//input][1]")
