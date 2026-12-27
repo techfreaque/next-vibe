@@ -3,7 +3,6 @@ import { describe, expect, test } from "bun:test";
 import type { RequestReceiptStore } from "../../../realtime/server/request-receipts";
 import {
   edgeUploadReceipt,
-  pendingWebsocketRetryUpgraded,
   requestReceiptEvidence,
   websocketReceiptEvidence,
 } from "./request-receipt-evidence";
@@ -20,6 +19,27 @@ function storeWith(entries: Record<string, string>): RequestReceiptStore {
 }
 
 describe("requestReceiptEvidence", () => {
+  test("joins an opaque redirect to its renderer status without retaining the location", async () => {
+    const evidence = await requestReceiptEvidence(
+      [{ requestId: ID, responseType: "opaqueredirect" }],
+      storeWith({
+        [`upstream-api-redirect:${ID}`]: JSON.stringify({
+          outcome: "upstream-api-redirect",
+          elapsedMs: 42,
+          at: Date.now(),
+          responseStatus: 307,
+          redirectTarget: "same-origin-other",
+          ingressRequestId: INGRESS_ID,
+        }),
+      }),
+    );
+    expect(evidence?.["upstreamRedirect"]).toEqual({
+      status: 307,
+      target: "same-origin-other",
+      ingressRequestId: INGRESS_ID,
+    });
+  });
+
   test("keeps a completed handler separate from delivery and from a retry", async () => {
     const handler = {
       outcome: "api-handler-returned",
@@ -240,6 +260,37 @@ describe("requestReceiptEvidence", () => {
 });
 
 describe("websocketReceiptEvidence", () => {
+  test("keeps hub progress separate from upgrade admission on the replacement socket", async () => {
+    const progress = {
+      stage: "closed",
+      elapsedMs: 5300,
+      pingWrite: "sent",
+      heartbeatWrite: "queued",
+      lastInboundFrame: null,
+      pongCount: 0,
+      closeCode: 1006,
+    };
+    const store = storeWith({
+      [`ws:${RETRY_ID}`]: JSON.stringify({
+        outcome: "websocket-retry-upgraded",
+        elapsedMs: 22,
+        at: Date.now(),
+      }),
+      [`ws-progress:${RETRY_ID}`]: JSON.stringify(progress),
+    });
+    const evidence = await websocketReceiptEvidence(
+      [{ reconnectRequestId: RETRY_ID }],
+      store,
+    );
+    expect(evidence?.["websocketServerReceipts"]).toEqual([
+      expect.objectContaining({
+        serverReceiptRequestId: RETRY_ID,
+        serverReceiptOutcome: "websocket-retry-upgraded",
+        serverSocketProgress: progress,
+      }),
+    ]);
+  });
+
   test("joins the competing WebSocket upgrade for an event-stream race failure", async () => {
     const store = storeWith({
       [ID]: JSON.stringify({
@@ -311,7 +362,9 @@ describe("websocketReceiptEvidence", () => {
       }],
       store,
     );
-    expect(reads).toEqual([`ws:${ID}`, `ws:${INGRESS_ID}`, `ws:${RETRY_ID}`]);
+    expect(reads).toEqual(
+      [ID, INGRESS_ID, RETRY_ID].flatMap((id) => [`ws:${id}`, `ws-progress:${id}`]),
+    );
     expect(evidence?.["websocketServerReceipts"]).toContainEqual(
       expect.objectContaining({
         serverReceiptRequestId: RETRY_ID,
@@ -376,16 +429,9 @@ describe("websocketReceiptEvidence", () => {
       },
     ];
     const evidence = await websocketReceiptEvidence(metadata, store);
-    expect(pendingWebsocketRetryUpgraded(metadata, evidence)).toBe(true);
-    expect(
-      pendingWebsocketRetryUpgraded([{ requestId: ID, pendingHandshakeRequestId: null }], evidence),
-    ).toBe(false);
-    expect(
-      pendingWebsocketRetryUpgraded(
-        [{ requestId: ID, pendingHandshakeRequestId: INGRESS_ID }],
-        evidence,
-      ),
-    ).toBe(false);
+    expect(evidence?.["pendingHandshakeReceiptOutcome"]).toBe(
+      "websocket-retry-upgraded",
+    );
   });
 });
 

@@ -30,6 +30,7 @@ type RequestAbortEvidence = {
   requestId: string;
   phase: string | null;
   responseStatus: number | null;
+  responsePhase?: "before-headers" | "before-open" | "open";
 };
 
 export type BrowserAbortReason = Error | DOMException;

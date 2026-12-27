@@ -47,6 +47,10 @@ export class SignedChatFileUrlsRepository {
         return "thread-deleted";
       case "attachment-public-consent":
         return "public-consent-required";
+      case "attachment-metadata-read-failed":
+        return "metadata-read-failed";
+      case "attachment-thread-check-failed":
+        return "thread-check-failed";
       default:
         return "not-available";
     }

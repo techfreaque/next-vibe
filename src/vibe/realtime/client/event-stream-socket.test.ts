@@ -122,6 +122,7 @@ describe("event stream mode", () => {
             requestId: "mode-test-000001",
             phase: TRANSPORT_RACE_CLOSE_REASON,
             responseStatus: null,
+            responsePhase: "before-headers",
           },
         ]);
       }
@@ -133,6 +134,7 @@ describe("event stream mode", () => {
   it("handles reader.closed rejection when closing an active stream (prod CWKeaCnfMOKlJ9_o)", async () => {
     const original = globalThis.fetch;
     let closedRejected = false;
+    let capturedSignal: AbortSignal | undefined;
     const unhandled: Error[] = [];
     const onUnhandled = (reason: Error): void => {
       unhandled.push(reason);
@@ -143,6 +145,7 @@ describe("event stream mode", () => {
         _input: RequestInfo | URL,
         init?: RequestInit,
       ): Promise<Response> => {
+        capturedSignal = init?.signal ?? undefined;
         const body = new ReadableStream<Uint8Array>({
           start(controller) {
             init?.signal?.addEventListener("abort", () => {
@@ -166,6 +169,19 @@ describe("event stream mode", () => {
       await flush();
       expect(closedRejected).toBe(true);
       expect(unhandled).toEqual([]);
+      if (capturedSignal?.reason instanceof Error) {
+        expect(browserRequestAbortEvidence(capturedSignal.reason)).toEqual([
+          {
+            endpoint: "/ws/events/GET",
+            requestId: "mode-test-000001",
+            phase: "pagehide",
+            responseStatus: 200,
+            responsePhase: "before-open",
+          },
+        ]);
+      } else {
+        expect(capturedSignal?.reason).toBeInstanceOf(Error);
+      }
     } finally {
       process.off("unhandledRejection", onUnhandled);
       globalThis.fetch = original;

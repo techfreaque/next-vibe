@@ -46,6 +46,7 @@ export type RequestReceiptOutcome =
   | "upstream-response-interrupted"
   /** The chat file handler could not retrieve the requested attachment. */
   | "attachment-lookup-refused"
+  | "upstream-api-redirect"
   /** The API handler returned, independently of whether the browser got it. */
   | "api-handler-returned";
 
@@ -76,6 +77,12 @@ export interface RequestReceipt {
   attachmentLookupDenial?: string;
   handlerStage?: "csrf" | "body-limit" | "request-body" | "endpoint";
   handlerClientDisconnected?: boolean;
+  redirectTarget?:
+    | "missing"
+    | "invalid"
+    | "cross-origin"
+    | "same-origin-api"
+    | "same-origin-other";
   /** Progress of a buffered upload that failed before renderer dispatch. */
   upload?: {
     failure: "stream-error" | "length-mismatch";
@@ -113,6 +120,7 @@ const receiptSchema = z.object({
     "client-left-during-response",
     "upstream-response-interrupted",
     "attachment-lookup-refused",
+    "upstream-api-redirect",
     "api-handler-returned",
   ]),
   receivedBytes: z.number().nullish(),
@@ -133,6 +141,15 @@ const receiptSchema = z.object({
     .enum(["csrf", "body-limit", "request-body", "endpoint"])
     .optional(),
   handlerClientDisconnected: z.boolean().optional(),
+  redirectTarget: z
+    .enum([
+      "missing",
+      "invalid",
+      "cross-origin",
+      "same-origin-api",
+      "same-origin-other",
+    ])
+    .optional(),
   upload: z
     .object({
       failure: z.enum(["stream-error", "length-mismatch"]),
@@ -156,7 +173,65 @@ type RequestReceiptScope =
   | "websocket"
   | "edge-upload"
   | "attachment-lookup"
+  | "upstream-api-redirect"
   | "handler";
+
+const websocketProgressSchema = z.object({
+  stage: z.enum([
+    "opened",
+    "inbound",
+    "closed",
+    "response-prepared",
+    "response-aborted",
+  ]),
+  elapsedMs: z.number(),
+  pingWrite: z.enum(["sent", "queued", "dropped"]).nullable(),
+  heartbeatWrite: z.enum(["sent", "queued", "dropped"]).nullable(),
+  lastInboundFrame: z
+    .enum(["subscribe", "unsubscribe", "ping", "pong", "malformed"])
+    .nullable(),
+  pongCount: z.number(),
+  closeCode: z.number().nullable(),
+});
+type WebsocketProgress = z.infer<typeof websocketProgressSchema>;
+
+/** Progress after listener admission. Writes describe the hub's side of the
+ * connection and cannot establish delivery to the browser. */
+export async function recordWebsocketProgress(
+  requestId: string,
+  progress: WebsocketProgress,
+  store: RequestReceiptStore = defaultStore,
+): Promise<void> {
+  if (!REQUEST_ID_PATTERN.test(requestId)) {
+    return;
+  }
+  try {
+    await store.put(
+      `ws-progress:${requestId}`,
+      JSON.stringify(progress),
+      RECEIPT_TTL_MS,
+    );
+  } catch {
+    // The admission receipt is still available.
+  }
+}
+
+export async function readWebsocketProgress(
+  requestId: string,
+  store: RequestReceiptStore = defaultStore,
+): Promise<WebsocketProgress | null> {
+  if (!REQUEST_ID_PATTERN.test(requestId)) {
+    return null;
+  }
+  try {
+    const raw = await store.get(`ws-progress:${requestId}`);
+    return raw === null
+      ? null
+      : (websocketProgressSchema.safeParse(JSON.parse(raw)).data ?? null);
+  } catch {
+    return null;
+  }
+}
 
 /** Endpoints where a browser fetch failure must distinguish a lost response from an uncompleted handler. */
 export function tracksBrowserHandlerReceipt(endpoint: string): boolean {
@@ -312,6 +387,7 @@ export async function readRequestReceipt(
       ...(parsed.handlerClientDisconnected !== undefined && {
         handlerClientDisconnected: parsed.handlerClientDisconnected,
       }),
+      ...(parsed.redirectTarget && { redirectTarget: parsed.redirectTarget }),
       ...(parsed.upload ? { upload: parsed.upload } : {}),
     };
   } catch {
@@ -390,7 +466,7 @@ export async function readSendAnswer(
  * 9iT62UC1tmxkRtmx 12-26: neither node still had the line hours later).
  */
 const stoppedRunSchema = z.object({
-  by: z.enum(["run", "orphan-reap"]),
+  by: z.enum(["run", "orphan-reap", "rowless-cancel", "waiting-cancel"]),
   finalState: z.string(),
   superseded: z.boolean(),
   /** Null: nothing was published, a newer run owns the thread. */

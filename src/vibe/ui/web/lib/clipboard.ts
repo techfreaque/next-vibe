@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type { EndpointLogger } from "../../../logger/types";
 
 type CodeCopySource = "CodeBlock" | "CodeSnippet";
@@ -66,6 +68,37 @@ async function clipboardWritePermission(): Promise<string> {
     // Firefox and Safari do not know the name.
     return "unsupported";
   }
+}
+
+function clipboardWriteAllowedByPolicy(): boolean | null {
+  const doc = globalThis.document;
+  if (!doc) {
+    return null;
+  }
+  try {
+    const policy =
+      "permissionsPolicy" in doc
+        ? doc.permissionsPolicy
+        : "featurePolicy" in doc
+          ? doc.featurePolicy
+          : null;
+    if (
+      policy &&
+      typeof policy === "object" &&
+      "features" in policy &&
+      typeof policy.features === "function" &&
+      "allowsFeature" in policy &&
+      typeof policy.allowsFeature === "function"
+    ) {
+      const features = z.array(z.string()).safeParse(policy.features());
+      if (features.success && features.data.includes("clipboard-write")) {
+        return policy.allowsFeature("clipboard-write") === true;
+      }
+    }
+  } catch {
+    // Permission status remains useful when the document policy is unavailable.
+  }
+  return null;
 }
 
 /**
@@ -164,6 +197,7 @@ export async function copyToClipboard(
           typeof globalThis.document?.execCommand === "function",
         focusRetry,
         permission,
+        clipboardWriteAllowedByPolicy: clipboardWriteAllowedByPolicy(),
       },
     },
   );

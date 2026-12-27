@@ -50,6 +50,12 @@ beforeAll(() => {
     port: 0,
     fetch: async (req) => {
       const path = new URL(req.url).pathname;
+      if (path === "/api/en-US/redirect-write") {
+        return new Response(null, {
+          status: 307,
+          headers: { location: "/en-US/sign-in?token=fixture-only" },
+        });
+      }
       if (path === "/api/en-US/upload") {
         return Response.json({
           length: req.headers.get("content-length"),
@@ -638,6 +644,24 @@ it("frames a buffered request using its byte count and forwards a request id", a
     length: String(length),
     bytes: length,
     requestId: expect.stringMatching(/^[a-zA-Z0-9_-]{8,64}$/),
+  });
+});
+
+it("retains a POST redirect status and location class for an opaque browser response", async () => {
+  const requestId = crypto.randomUUID();
+  const response = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/redirect-write", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-request-id": requestId },
+      body: "{}",
+    }),
+    { nextPort, logger, isShuttingDown: () => false },
+  );
+  expect(response.status).toBe(307);
+  expect(await readRequestReceipt(requestId, undefined, "upstream-api-redirect")).toMatchObject({
+    outcome: "upstream-api-redirect",
+    responseStatus: 307,
+    redirectTarget: "same-origin-other",
   });
 });
 

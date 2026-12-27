@@ -106,6 +106,7 @@ it("reports a code write rejection using focus and activation at click time", as
           legacyCopyAvailable: false,
           focusRetry: "not-needed",
           permission: "unsupported",
+          clipboardWriteAllowedByPolicy: null,
         },
       },
     ],
@@ -200,6 +201,12 @@ it("tries synchronous execCommand copy before awaiting writeText when document i
 });
 
 it("logs a single attributed warning when caller passes component context and copy fails", async () => {
+  Object.defineProperty(document, "featurePolicy", {
+    value: {
+      features: () => ["clipboard-write"],
+      allowsFeature: () => false,
+    },
+  });
   writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
 
   expect(
@@ -215,6 +222,9 @@ it("logs a single attributed warning when caller passes component context and co
       component: "CopyButton",
       operation: "copyMessageContent",
       errorName: "NotAllowedError",
+      refusalDetail: expect.objectContaining({
+        clipboardWriteAllowedByPolicy: false,
+      }),
     }),
   );
 });

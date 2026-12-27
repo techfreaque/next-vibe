@@ -11,6 +11,7 @@ import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import {
   readRequestReceipt,
   readStoppedRun,
+  readWebsocketProgress,
   recordRequestReceipt,
   type RequestReceiptStore,
   tracksBrowserHandlerReceipt,
@@ -25,6 +26,7 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
   retry: string | null;
   edge: string | null;
   retryEdge: string | null;
+  opaqueRedirect: boolean;
   tracksHandlerReceipt: boolean;
 } {
   for (const entry of metadata ?? []) {
@@ -46,6 +48,7 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
         retry: retry !== original ? retry : null,
         edge: receiptId(entry["edgeRequestId"]),
         retryEdge: receiptId(entry["retryEdgeRequestId"]),
+        opaqueRedirect: entry["responseType"] === "opaqueredirect",
         tracksHandlerReceipt:
           typeof endpoint === "string" &&
           tracksBrowserHandlerReceipt(
@@ -60,6 +63,7 @@ function requestAttempts(metadata: ClientLogRequestOutput["metadata"]): {
     retry: null,
     edge: null,
     retryEdge: null,
+    opaqueRedirect: false,
     tracksHandlerReceipt: false,
   };
 }
@@ -160,23 +164,43 @@ export async function requestReceiptEvidence(
   metadata: ClientLogRequestOutput["metadata"],
   store?: RequestReceiptStore,
 ): Promise<Record<string, LoggerMetadata> | null> {
-  const { original, prior, retry, edge, retryEdge, tracksHandlerReceipt } =
-    requestAttempts(metadata);
+  const {
+    original,
+    prior,
+    retry,
+    edge,
+    retryEdge,
+    opaqueRedirect,
+    tracksHandlerReceipt,
+  } = requestAttempts(metadata);
   if (original === null) {
     return null;
   }
   const parent = prior !== original && prior !== retry ? prior : null;
-  const [originalReceipt, priorReceipt, retryReceipt] = await Promise.all([
-    httpAttemptReceipt(original, edge, tracksHandlerReceipt, store),
-    parent
-      ? httpAttemptReceipt(parent, null, tracksHandlerReceipt, store)
-      : null,
-    retry
-      ? httpAttemptReceipt(retry, retryEdge, tracksHandlerReceipt, store)
-      : null,
-  ]);
+  const [originalReceipt, priorReceipt, retryReceipt, redirect] =
+    await Promise.all([
+      httpAttemptReceipt(original, edge, tracksHandlerReceipt, store),
+      parent
+        ? httpAttemptReceipt(parent, null, tracksHandlerReceipt, store)
+        : null,
+      retry
+        ? httpAttemptReceipt(retry, retryEdge, tracksHandlerReceipt, store)
+        : null,
+      opaqueRedirect
+        ? readRequestReceipt(original, store, "upstream-api-redirect")
+        : null,
+    ]);
   return {
     ...originalReceipt,
+    ...(opaqueRedirect && {
+      upstreamRedirect: redirect
+        ? {
+            status: redirect.responseStatus ?? null,
+            target: redirect.redirectTarget ?? null,
+            ingressRequestId: redirect.ingressRequestId ?? null,
+          }
+        : "none-recorded",
+    }),
     ...(priorReceipt && {
       priorAttemptServerReceipt: {
         ...priorReceipt,
@@ -249,6 +273,7 @@ export async function websocketReceiptEvidence(
         [
           entry["requestId"],
           entry["upgradeRequestId"],
+          entry["reconnectRequestId"],
           lastFailed,
           pending,
           handshakeRequestId(entry["firstFailedRetry"]),
@@ -262,10 +287,17 @@ export async function websocketReceiptEvidence(
     ];
     if (ids.length > 0) {
       const receipts = await Promise.all(
-        ids.map(async (id): Promise<Record<string, LoggerMetadata>> => ({
-          ...(await attemptReceipt(id, store, "websocket")),
-          serverReceiptRequestId: id,
-        })),
+        ids.map(async (id): Promise<Record<string, LoggerMetadata>> => {
+          const [receipt, progress] = await Promise.all([
+            attemptReceipt(id, store, "websocket"),
+            readWebsocketProgress(id, store),
+          ]);
+          return {
+            ...receipt,
+            serverReceiptRequestId: id,
+            ...(progress && { serverSocketProgress: progress }),
+          };
+        }),
       );
       const pendingReceipt = receipts.find(
         (receipt) => receipt["serverReceiptRequestId"] === pending,
@@ -291,57 +323,6 @@ export async function websocketReceiptEvidence(
     }
   }
   return null;
-}
-
-/**
- * The browser left the page (`pagehide`) while its WebSocket reconnect was
- * still in flight, so the client reported "Connection was still down when
- * the page left", yet our server receipt proves the pending retry handshake
- * had already upgraded (prod `eF-H84X84MPhjLs4` 12-20 08:44: Firefox left
- * 1.4 s after a handshake drop, 303 ms after the server upgraded the pending
- * retry in 23 ms).
- */
-export function pendingWebsocketRetryUpgraded(
-  metadata: ClientLogRequestOutput["metadata"],
-  receipt: Record<string, LoggerMetadata> | null,
-): boolean {
-  if (!receipt) {
-    return false;
-  }
-  let pendingId: string | null = null;
-  for (const entry of metadata ?? []) {
-    if (
-      entry !== null &&
-      typeof entry === "object" &&
-      !Array.isArray(entry) &&
-      !(entry instanceof Date)
-    ) {
-      pendingId = receiptId(entry["pendingHandshakeRequestId"]);
-      if (pendingId !== null) {
-        break;
-      }
-    }
-  }
-  if (pendingId === null) {
-    return false;
-  }
-  const receipts = receipt["websocketServerReceipts"];
-  if (!Array.isArray(receipts)) {
-    return false;
-  }
-  return receipts.some(
-    (item) =>
-      item !== null &&
-      typeof item === "object" &&
-      !Array.isArray(item) &&
-      !(item instanceof Date) &&
-      "serverReceiptRequestId" in item &&
-      "serverReceipt" in item &&
-      "serverReceiptOutcome" in item &&
-      item.serverReceiptRequestId === pendingId &&
-      item.serverReceipt === "found" &&
-      item.serverReceiptOutcome === "websocket-retry-upgraded",
-  );
 }
 
 function handshakeRequestId(value: LoggerMetadata | undefined): string | null {

@@ -14,6 +14,7 @@ import {
   recentMediaPlayEvidence,
   reportWithScriptCopies,
   scriptCopyFacts,
+  scriptElementRequestEvidence,
   stackOverflowEvidence,
 } from "./browser-failure-evidence";
 
@@ -101,6 +102,7 @@ it("measures nesting and the remaining stack", () => {
   expect(evidence.maxElementDepth).toBe(4);
   expect(evidence.elementCount).toBe(7);
   expect(evidence.freeStackCalls).toBeGreaterThan(100);
+  expect(evidence.deepestAncestorTags).toEqual(["b", "p", "div", "body", "html"]);
 });
 
 it("reads only our bundle files from a component stack", () => {
@@ -136,6 +138,15 @@ it("reports the exact parser location even when both acquired copies agree", asy
   const request = `${CHUNK}?dpl=build-a&vibe-retry=retry-a`;
   expect(applicationScriptRequest(`${ORIGIN}${request}`)).toBe(request);
   expect(applicationScriptRequest(`https://outside.test${request}`)).toBeNull();
+  dom.window.document.body.innerHTML = `<script src="${CHUNK}"></script><script type="module" src="${request}" crossorigin="use-credentials" integrity="fixture"></script>`;
+  expect(scriptElementRequestEvidence(request)).toEqual({
+    matchedScripts: 1,
+    classic: 0,
+    module: 1,
+    withIntegrity: 1,
+    crossOriginAnonymous: 0,
+    crossOriginCredentials: 1,
+  });
   serve("first\r\nsecond\u2028last", "first\r\nsecond\u2028last");
   expect(scriptCopyFacts(await compareScriptCopies([request], position), position)).toBe(
     "645163-3556fe2570fd2928.js:same:18/18 line=3 column=8 line-lengths=4/4",

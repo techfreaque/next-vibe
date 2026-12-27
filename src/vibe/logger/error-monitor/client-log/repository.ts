@@ -21,7 +21,6 @@ import { clientFileLog } from "../../file";
 import {
   boundedOutcomeCount,
   isClientOperationalOutcome,
-  OperationalOutcome,
   OUTCOME_REPORT_PREFIX,
 } from "../../operational-outcomes";
 import { parseDimensionedOutcome } from "../../outcome-dimension";
@@ -47,7 +46,6 @@ import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
 import { clientOccurrenceEvidence } from "./occurrence-evidence";
 import {
   edgeUploadReceipt,
-  pendingWebsocketRetryUpgraded,
   requestReceiptEvidence,
   stoppedRunEvidence,
   websocketReceiptEvidence,
@@ -66,6 +64,7 @@ const WEBSOCKET_FAILURE_MESSAGES = new Set([
   WS_PAGE_LEAVE_MESSAGE,
   "[WS Client] Fast reconnect attempts exhausted",
   "[WS Client] Event stream race candidate failed before opening",
+  "[WS Client] Reconnected socket did not restore subscriptions",
 ]);
 
 function extractTabId(
@@ -236,16 +235,6 @@ export class ClientLogRepository {
           data.message === "callApi: non-JSON response"
         ? await requestReceiptEvidence(data.metadata)
         : null;
-    if (
-      data.message === WS_PAGE_LEAVE_MESSAGE &&
-      pendingWebsocketRetryUpgraded(data.metadata, requestReceipt)
-    ) {
-      await recordOperationalOutcome(
-        OperationalOutcome.WS_TRANSPORT_RESTORED,
-        boundedOutcomeCount(findOccurrences(data.metadata) ?? 1),
-      );
-      return success({ ok: true });
-    }
     const stoppedRun = await stoppedRunEvidence(data.metadata);
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [

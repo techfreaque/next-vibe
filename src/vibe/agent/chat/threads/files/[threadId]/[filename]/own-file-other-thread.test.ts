@@ -34,6 +34,7 @@ import {
   TINY_PNG,
 } from "../../../../testing/e2e-seed";
 import { ChatFileRepository } from "./repository";
+import { SignedChatFileUrlsRepository } from "../../signed-urls/repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -176,5 +177,30 @@ describe("own file named under another thread id", () => {
         defaultLocale,
       ),
     ).toBeNull();
+  });
+
+  it("keeps a failed retryable metadata read out of permanent signing refusals", async () => {
+    spyOn(getStorageAdapter(), "getFileMetadata").mockImplementation(
+      (fileId, threadId) =>
+        fileId === file.fileId && threadId === fileThreadId
+          ? Promise.reject(new Error("Fixture object store unavailable"))
+          : Promise.resolve(null),
+    );
+    const storedThreadPath = buildStorageFilePath(otherThreadId, file.filename);
+    const noThreadPath = buildStorageFilePath(crypto.randomUUID(), file.filename);
+    const result = await SignedChatFileUrlsRepository.sign(
+      { paths: [storedThreadPath, noThreadPath] },
+      owner.user,
+      logger,
+      defaultLocale,
+      undefined,
+    );
+    expect(result).toMatchObject({
+      success: true,
+      data: { urls: [], missingReasons: { "metadata-read-failed": 2 } },
+    });
+    if (result.success) {
+      expect(result.data.refusedPaths).toBeUndefined();
+    }
   });
 });

@@ -1279,27 +1279,21 @@ function networkFailureContext(
       ? {}
       : {
           resendPolicy: diag.resendPolicy,
-          unsentProof: describeUnsentProof(
-            noRequestStart,
-            timing.resourceTimingPhase,
-          ),
+          unsentProof: describeUnsentProof(timing.resourceTimingPhase),
         }),
   };
 }
 
 /**
- * Whether the browser can show that a lost write never left it. WebKit keeps
- * no ResourceTiming entry for a failed fetch ("unavailable"), so there the
- * question is unprovable, not answered.
+ * The browser may zero timing fields when the response is lost, including
+ * after the server read the request. No visible start cannot prove a write
+ * stayed in the browser.
  */
 function describeUnsentProof(
-  noRequestStart: boolean,
   resourceTimingPhase: string,
-): "proven-unsent" | "request-started" | "unprovable" {
-  if (noRequestStart) {
-    return "proven-unsent";
-  }
-  return resourceTimingPhase === "unavailable"
+): "request-started" | "unprovable" {
+  return resourceTimingPhase === "unavailable" ||
+    resourceTimingPhase === "no-request-start"
     ? "unprovable"
     : "request-started";
 }

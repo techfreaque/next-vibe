@@ -60,6 +60,8 @@ function recordStreamAbort(
   signal: AbortSignal,
   url: string,
   phase: string,
+  responseStatus: number | null = null,
+  responsePhase?: "before-headers" | "before-open" | "open",
 ): void {
   if (
     !(signal.reason instanceof Error) &&
@@ -80,7 +82,8 @@ function recordStreamAbort(
     endpoint: `${EVENT_STREAM_PATH}/GET`,
     requestId,
     phase,
-    responseStatus: null,
+    responseStatus,
+    ...(responsePhase && { responsePhase }),
   });
 }
 
@@ -126,6 +129,7 @@ export type EventStreamSocketFactory = (url: string) => RealtimeSocket;
 export class EventStreamSocket implements RealtimeSocket {
   private state = CONNECTING;
   private streamId: string | null = null;
+  private responseStatus: number | null = null;
   private readonly abort = new AbortController();
   private readonly sender = new StreamFrameSender(
     () => this.url,
@@ -136,7 +140,7 @@ export class EventStreamSocket implements RealtimeSocket {
       // instead: the client reconnects and resubscribes every channel from
       // its cursor (404 = another node holds the stream, or it ended).
       this.abort.abort();
-      recordStreamAbort(this.abort.signal, this.url, "event-stream-post");
+      this.recordReadAbort("event-stream-post", this.state);
       this.fail(`event-stream-post-${failure}`);
     },
   );
@@ -149,7 +153,7 @@ export class EventStreamSocket implements RealtimeSocket {
   constructor(private readonly url: string) {
     // Listeners attach right after construction, like on a WebSocket.
     queueMicrotask(() => {
-      void this.read();
+      nameOwnPromise(this.read(), "event-stream-read-loop");
     });
   }
 
@@ -220,19 +224,32 @@ export class EventStreamSocket implements RealtimeSocket {
       // for: something on the path holds streaming bodies.
       noteBufferedEventStream();
     }
+    const previousState = this.state;
     this.state = CLOSING;
     this.abort.abort();
-    recordStreamAbort(
-      this.abort.signal,
-      this.url,
-      reason || "event-stream-close",
-    );
+    this.recordReadAbort(reason || "event-stream-close", previousState);
     // A WebSocket reports its own close() asynchronously too.
     setTimeout(() => this.finish(code, reason, true), 0);
   }
 
   /** When the stream request went out (null before). */
   private requestedAt: number | null = null;
+
+  private recordReadAbort(reason: string, previousState: number): void {
+    recordStreamAbort(
+      this.abort.signal,
+      this.url,
+      reason,
+      this.responseStatus,
+      previousState === OPEN
+        ? "open"
+        : this.responseStatus === null
+          ? this.requestedAt === null
+            ? undefined
+            : "before-headers"
+          : "before-open",
+    );
+  }
 
   private async read(): Promise<void> {
     if (this.state !== CONNECTING) {
@@ -251,6 +268,7 @@ export class EventStreamSocket implements RealtimeSocket {
       });
       nameOwnPromise(request, "event-stream-fetch");
       response = await request;
+      this.responseStatus = response.status;
     } catch (error) {
       this.fail(
         `event-stream-network:${streamFailureName(
@@ -288,7 +306,9 @@ export class EventStreamSocket implements RealtimeSocket {
     let readFailure: string | null = null;
     try {
       for (;;) {
-        const { done, value } = await reader.read();
+        const nextChunk = reader.read();
+        nameOwnPromise(nextChunk, "event-stream-body-read");
+        const { done, value } = await nextChunk;
         if (done) {
           break;
         }
@@ -353,13 +373,10 @@ export class EventStreamSocket implements RealtimeSocket {
     if (this.state === CLOSED) {
       return;
     }
+    const previousState = this.state;
     this.state = CLOSED;
     this.abort.abort();
-    recordStreamAbort(
-      this.abort.signal,
-      this.url,
-      reason || "event-stream-finish",
-    );
+    this.recordReadAbort(reason || "event-stream-finish", previousState);
     this.emit("close", { code, reason, wasClean });
   }
 }
@@ -419,7 +436,7 @@ class StreamFrameSender {
     this.flushScheduled = true;
     queueMicrotask(() => {
       this.flushScheduled = false;
-      void this.flush();
+      nameOwnPromise(this.flush(), "event-stream-frame-flush");
     });
   }
 
@@ -485,7 +502,7 @@ class StreamFrameSender {
     }
     this.answeredPosts++;
     this.lastPostStatus = status;
-    void this.flush();
+    nameOwnPromise(this.flush(), "event-stream-frame-flush");
   }
 }
 
@@ -579,7 +596,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
 
   constructor(private readonly url: string) {
     queueMicrotask(() => {
-      void this.run();
+      nameOwnPromise(this.run(), "long-poll-read-loop");
     });
   }
 
@@ -659,9 +676,20 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     url: string,
   ): Promise<LongPollResponse | number | "network"> {
     const limit = new AbortController();
+    let responseStatus: number | null = null;
     const cancel = (phase: string): void => {
       limit.abort();
-      recordStreamAbort(limit.signal, this.url, phase);
+      recordStreamAbort(
+        limit.signal,
+        this.url,
+        phase,
+        responseStatus,
+        responseStatus === null
+          ? "before-headers"
+          : this.streamId === null
+            ? "before-open"
+            : "open",
+      );
     };
     const timer = setTimeout(
       () => cancel("long-poll-limit"),
@@ -671,18 +699,23 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     this.abort.signal.addEventListener("abort", stop, { once: true });
     try {
       // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (long-poll fallback of the WebSocket), not an endpoint call
-      const response = await fetch(url, {
+      const request = fetch(url, {
         method: "GET",
         headers: { Accept: "application/json" },
         credentials: "same-origin",
         cache: "no-store",
         signal: limit.signal,
       });
+      nameOwnPromise(request, "long-poll-fetch");
+      const response = await request;
+      responseStatus = response.status;
       if (!response.ok) {
         void response.body?.cancel().catch(() => undefined);
         return response.status;
       }
-      const parsed = longPollResponseSchema.safeParse(await response.json());
+      const body = response.json();
+      nameOwnPromise(body, "long-poll-body-read");
+      const parsed = longPollResponseSchema.safeParse(await body);
       return parsed.success ? parsed.data : "network";
     } catch {
       return "network";

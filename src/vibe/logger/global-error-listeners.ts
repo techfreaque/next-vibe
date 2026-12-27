@@ -48,6 +48,7 @@ import {
   recentMediaPlayEvidence,
   reportWithScriptCopies,
   scriptCopyFacts,
+  scriptElementRequestEvidence,
   stackOverflowEvidence,
   stackOverflowFacts,
 } from "./browser-failure-evidence";
@@ -4058,6 +4059,9 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       attributed.errorSource === "our-bundle" &&
       scriptLocationEvidence(event.filename, getCurrentOrigin())?.kind ===
         "application-bundle";
+    const scriptRequest = unparsedBundle
+      ? applicationScriptRequest(event.filename)
+      : null;
     const stackOverflow = isStackOverflow(error.message)
       ? stackOverflowEvidence()
       : null;
@@ -4074,6 +4078,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         ...(stackOverflow ? { stackOverflow } : {}),
         ...(unparsedBundle
           ? {
+              scriptElement:
+                scriptRequest === null
+                  ? null
+                  : scriptElementRequestEvidence(scriptRequest),
               bundleSyntaxTiming: resourceTiming(
                 event.filename,
                 undefined,
@@ -4111,9 +4119,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     };
     if (unparsedBundle) {
       const position = { line: event.lineno, column: event.colno };
-      const request = applicationScriptRequest(event.filename);
       reportWithScriptCopies(
-        request === null ? [] : [request],
+        scriptRequest === null ? [] : [scriptRequest],
         (scriptCopies) =>
           logger.error(report.text, error, {
             ...metadata,

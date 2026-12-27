@@ -11,6 +11,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { IDEMPOTENT_RETENTION_MS } from "next-vibe/core/route/idempotency/constants";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -36,8 +37,6 @@ import type { MessageGetResponseOutput } from "../../../chat/threads/[threadId]/
 import messageDefinition from "../../../chat/threads/[threadId]/messages/[messageId]/definition";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import { getCachedMessages } from "../../../chat/threads/[threadId]/messages/hooks/update-messages";
-import { IDEMPOTENT_RETENTION_MS } from "next-vibe/core/route/idempotency/constants";
-
 import {
   hasAnswerAsAiSendKey,
   INCOGNITO_SEND_CLAIM_TTL_MS,
@@ -285,6 +284,19 @@ async function resendOnce<
     return first;
   }
   if (!canResendUnadmittedSend(data, isThreadPendingCreate)) {
+    settle({
+      recovered: false,
+      settledBy: "not-resendable",
+      evidence: {
+        sendAdmission: {
+          operation: data.operation,
+          incognito: data.rootFolderId === DefaultFolderId.INCOGNITO,
+          hasThreadId: Boolean(data.threadId),
+          hasUserMessageId: Boolean(data.userMessageId),
+          hasAnswerAsAiSendKey: hasAnswerAsAiSendKey(data),
+        },
+      },
+    });
     return first;
   }
   if (typeof document !== "undefined") {

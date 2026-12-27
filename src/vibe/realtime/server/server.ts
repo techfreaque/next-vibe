@@ -142,7 +142,10 @@ import {
   type ReplayPrepareResult,
   seqOfPageRead,
 } from "./replay-buffer";
-import { recordRequestReceipt } from "./request-receipts";
+import {
+  recordRequestReceipt,
+  recordWebsocketProgress,
+} from "./request-receipts";
 import {
   authenticateWsRequest,
   authorizeWsChannel,
@@ -1091,6 +1094,25 @@ function eventStreamOriginRelation(req: Request, url: URL): string {
     .originRelation;
 }
 
+function retainReconnectProgress(
+  data: WsConnectionDataWithProxy,
+  stage: Parameters<typeof recordWebsocketProgress>[1]["stage"],
+  closeCode: number | null = null,
+): void {
+  if (!data.requestId || !data.upgradeEvidence?.clientRetried) {
+    return;
+  }
+  void recordWebsocketProgress(data.requestId, {
+    stage,
+    elapsedMs: Date.now() - data.connectedAt,
+    pingWrite: data.lastPingWrite ?? null,
+    heartbeatWrite: data.lastBrowserHeartbeatWrite ?? null,
+    lastInboundFrame: data.lastInboundFrame ?? null,
+    pongCount: data.pongCount,
+    closeCode,
+  });
+}
+
 async function openEventStream(
   req: Request,
   url: URL,
@@ -1240,7 +1262,12 @@ async function openEventStream(
       socketAuthSource: auth.source,
     });
     // The first answer opens the stream and carries the heartbeat.
-    return longPollResponse(streamId, await pollPeer.poll(0, req.signal));
+    const answer = await pollPeer.poll(0, req.signal);
+    retainReconnectProgress(
+      peerData,
+      req.signal.aborted ? "response-aborted" : "response-prepared",
+    );
+    return longPollResponse(streamId, answer);
   }
   const peer = new EventStreamPeer({
     streamId,
@@ -1270,6 +1297,7 @@ async function openEventStream(
     ingressRequestId,
     socketAuthSource: auth.source,
   });
+  retainReconnectProgress(peerData, "response-prepared");
   return new Response(peer.body, {
     status: 200,
     headers: EVENT_STREAM_HEADERS,
@@ -2231,6 +2259,9 @@ export function startWebSocketServer(
         ws.data.lastPongAt = ws.data.lastInboundAt;
         ws.data.lastInboundFrame = "pong";
         ws.data.pongCount++;
+        if (ws.data.pongCount === 1) {
+          retainReconnectProgress(ws.data, "inbound");
+        }
         if (ws.data.browserHeartbeat && !isOpenProbePong(data)) {
           recordWsBrowserHeartbeatWrite(
             ws.data,
@@ -2308,6 +2339,7 @@ export function startWebSocketServer(
         if (ws.data.browserHandshake && ws.data.selfHub !== true) {
           recordWsPingWrite(ws.data, ws.ping(WS_OPEN_PING_PAYLOAD), openedAt);
         }
+        retainReconnectProgress(ws.data, "opened");
         const initialChannels = [...ws.data.channels];
         // Clear first since subscribeToChannel() re-adds them
         ws.data.channels.clear();
@@ -2352,6 +2384,7 @@ export function startWebSocketServer(
           return;
         }
         wsClients.delete(ws);
+        retainReconnectProgress(ws.data, "closed", code);
         const { connectorInstanceId } = ws.data;
         // A peer that reconnected already holds a newer socket; this one is the
         // half-open leftover. Prod 12-05..12-07 (L-XnK2): connector idle cuts

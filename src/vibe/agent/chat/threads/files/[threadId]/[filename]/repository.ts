@@ -793,6 +793,12 @@ export class ChatFileRepository {
             user,
             logger,
           );
+          if (ownFile === undefined) {
+            return {
+              source: null,
+              denialCode: "attachment-metadata-read-failed",
+            };
+          }
           if (ownFile) {
             return { source: ownFile };
           }
@@ -1250,6 +1256,9 @@ export class ChatFileRepository {
         user,
         logger,
       );
+      if (ownFile === undefined) {
+        return { source: null, denialCode: "attachment-metadata-read-failed" };
+      }
       if (ownFile) {
         return { source: ownFile };
       }
@@ -1269,7 +1278,7 @@ export class ChatFileRepository {
     data: ChatFileUrlVariablesOutput,
     user: JwtPayloadType,
     logger: EndpointLogger,
-  ): Promise<StoredFileSource | null> {
+  ): Promise<StoredFileSource | null | undefined> {
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
       return null;
     }
@@ -1291,6 +1300,9 @@ export class ChatFileRepository {
         logger,
         false,
       );
+      if (metadata === undefined) {
+        return undefined;
+      }
       if (
         !metadata ||
         !isStorageFileOwner(metadata, user) ||
@@ -1305,7 +1317,7 @@ export class ChatFileRepository {
       };
     } catch (error) {
       logger.error("Own chat file lookup failed", parseError(error));
-      return null;
+      return undefined;
     }
   }
 

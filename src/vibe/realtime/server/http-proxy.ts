@@ -22,6 +22,7 @@
 
 import { lookup } from "node:dns/promises";
 import http from "node:http";
+
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
 
 import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
@@ -760,6 +761,47 @@ interface UpstreamHeadersReport {
  */
 function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
   const { logger, req, url, requestId, status, headers } = r;
+  if (
+    r.isApi &&
+    req.method !== "GET" &&
+    (status === 301 ||
+      status === 302 ||
+      status === 303 ||
+      status === 307 ||
+      status === 308)
+  ) {
+    // A browser opting out of following a POST redirect gets neither the
+    // status nor Location. Join the initial request without retaining its URL.
+    const location = headers.get("location");
+    const target =
+      location && URL.canParse(location, url) ? new URL(location, url) : null;
+    const ingressRequestId = readEdgeRequestId(
+      req.headers.get("x-vibe-edge-request-id") ?? undefined,
+    );
+    void recordRequestReceipt(
+      requestId,
+      {
+        outcome: "upstream-api-redirect",
+        receivedBytes: null,
+        contentLength: null,
+        elapsedMs: Date.now() - r.proxyStartMs,
+        at: Date.now(),
+        responseStatus: status,
+        redirectTarget: !location
+          ? "missing"
+          : target === null
+            ? "invalid"
+            : target.origin !== url.origin
+              ? "cross-origin"
+              : target.pathname.startsWith("/api/")
+                ? "same-origin-api"
+                : "same-origin-other",
+        ...(ingressRequestId && { ingressRequestId }),
+      },
+      undefined,
+      "upstream-api-redirect",
+    );
+  }
   // Internal renderer signal: never forwarded to the client.
   const leadCheckoutDelayMs = readLeadCheckoutDelayHeader(
     headers.get(LEAD_CHECKOUT_DELAY_HEADER),

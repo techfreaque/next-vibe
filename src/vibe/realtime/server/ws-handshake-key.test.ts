@@ -7,7 +7,10 @@ import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { OperationalOutcome } from "../../logger/operational-outcomes";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
-import { readRequestReceipt } from "./request-receipts";
+import {
+  readRequestReceipt,
+  readWebsocketProgress,
+} from "./request-receipts";
 import { startWebSocketServer } from "./server";
 
 const edgeRequestId = "28c75502-d8b5-48ed-82c7-41e02e55f6d5";
@@ -133,6 +136,10 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
       outcome: "websocket-retry-upgraded",
       ingressRequestId: edgeRequestId,
     });
+    expect(await readWebsocketProgress(retriedId)).toMatchObject({
+      pingWrite: "sent",
+      pongCount: 0,
+    });
     // The HTTP fallbacks leave the same proof that a retry arrived.
     for (const [query, outcome] of [
       ["", "event-stream-opened"],
@@ -155,6 +162,10 @@ it("answers a handshake with a wrong-length key before auth and counts it", asyn
       expect(
         await readRequestReceipt(streamRetryId, undefined, "websocket"),
       ).toMatchObject({ outcome, ingressRequestId: edgeRequestId });
+      expect(await readWebsocketProgress(streamRetryId)).toMatchObject({
+        stage: "response-prepared",
+        pongCount: 0,
+      });
       opening.abort();
     }
     expect(

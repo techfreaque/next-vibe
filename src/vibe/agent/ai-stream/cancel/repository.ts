@@ -185,13 +185,21 @@ export class cancelRepository {
           user,
           logger,
           emitFinished: (rootFolderId) => {
-            createMessagesEmitter(
+            const delivery = createMessagesEmitter(
               logger,
               user,
               { threadId, rootFolderId },
               { fanOut: false },
             )("stream-finished", {
               responseData: { streamingState: ThreadStreamingState.IDLE },
+            });
+            void recordStoppedRun(threadId, {
+              by: "rowless-cancel",
+              finalState: ThreadStreamingState.IDLE,
+              superseded: false,
+              messagesPublishScheduled: delivery.delivered,
+              messagesRelayed: delivery.relayed,
+              at: Date.now(),
             });
           },
         });
@@ -470,8 +478,16 @@ export class cancelRepository {
           threadId,
           rootFolderId: thread.rootFolderId,
         });
-        emit("stream-finished", {
+        const delivery = emit("stream-finished", {
           responseData: { streamingState: ThreadStreamingState.IDLE },
+        });
+        void recordStoppedRun(threadId, {
+          by: "waiting-cancel",
+          finalState: ThreadStreamingState.IDLE,
+          superseded: false,
+          messagesPublishScheduled: delivery.delivered,
+          messagesRelayed: delivery.relayed,
+          at: Date.now(),
         });
         logger.info(
           "[Cancel] WAITING thread cleared - cancelled parked tasks, emitted STREAM_FINISHED",

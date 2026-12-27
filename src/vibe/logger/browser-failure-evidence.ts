@@ -105,14 +105,19 @@ export function stackOverflowEvidence(): {
   maxElementDepth: number;
   elementCount: number;
   freeStackCalls: number;
+  deepestAncestorTags: string[];
 } {
   let maxElementDepth = 0;
   let elementCount = 0;
   let depth = 0;
   let element: Element | null = querySelector("html");
+  let deepest = element;
   while (element) {
     elementCount += 1;
-    maxElementDepth = Math.max(maxElementDepth, depth);
+    if (depth > maxElementDepth) {
+      maxElementDepth = depth;
+      deepest = element;
+    }
     if (element.firstElementChild) {
       element = element.firstElementChild;
       depth += 1;
@@ -134,7 +139,19 @@ export function stackOverflowEvidence(): {
   } catch {
     // Reaching the end of the stack is the measurement.
   }
-  return { maxElementDepth, elementCount, freeStackCalls };
+  const deepestAncestorTags: string[] = [];
+  for (
+    let ancestor = deepest;
+    ancestor && deepestAncestorTags.length < 12;
+    ancestor = ancestor.parentElement
+  ) {
+    // Custom element names can be supplied by authored HTML.
+    const tag = ancestor.localName;
+    deepestAncestorTags.push(
+      /^[a-z][a-z0-9]{0,15}$/.test(tag) ? tag : "custom",
+    );
+  }
+  return { maxElementDepth, elementCount, freeStackCalls, deepestAncestorTags };
 }
 
 // ---------------------------------------------------------------------------
@@ -182,6 +199,45 @@ export function applicationScriptRequest(filename: string): string | null {
   return url.origin === origin && isApplicationBundlePath(url.pathname)
     ? url.pathname + url.search
     : null;
+}
+
+/** Fetch policy on the element that parsed this URL, when it still exists. */
+export function scriptElementRequestEvidence(request: string): {
+  matchedScripts: number;
+  classic: number;
+  module: number;
+  withIntegrity: number;
+  crossOriginAnonymous: number;
+  crossOriginCredentials: number;
+} {
+  const evidence = {
+    matchedScripts: 0,
+    classic: 0,
+    module: 0,
+    withIntegrity: 0,
+    crossOriginAnonymous: 0,
+    crossOriginCredentials: 0,
+  };
+  for (const script of querySelector("html")?.ownerDocument.scripts ?? []) {
+    if (applicationScriptRequest(script.src) !== request) {
+      continue;
+    }
+    evidence.matchedScripts++;
+    if (script.type === "module") {
+      evidence.module++;
+    } else {
+      evidence.classic++;
+    }
+    if (script.getAttribute("integrity")) {
+      evidence.withIntegrity++;
+    }
+    if (script.crossOrigin === "use-credentials") {
+      evidence.crossOriginCredentials++;
+    } else if (script.crossOrigin !== null) {
+      evidence.crossOriginAnonymous++;
+    }
+  }
+  return evidence;
 }
 
 async function readScript(
@@ -320,7 +376,7 @@ export function abortFacts(
 export function stackOverflowFacts(
   evidence: ReturnType<typeof stackOverflowEvidence>,
 ): string {
-  return `depth=${evidence.maxElementDepth} elements=${evidence.elementCount} freeCalls=${evidence.freeStackCalls}`;
+  return `depth=${evidence.maxElementDepth} elements=${evidence.elementCount} freeCalls=${evidence.freeStackCalls} deepest=${evidence.deepestAncestorTags.join("<")}`;
 }
 
 export function scriptCopyFacts(
