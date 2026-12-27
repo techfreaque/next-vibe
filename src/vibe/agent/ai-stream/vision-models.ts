@@ -160,10 +160,6 @@ const imageVisionModelOptionsIndex: Record<
   [ImageVisionModelId.GEMINI_2_5_FLASH_LITE]: makeImageVisionOption(
     ImageVisionModelId.GEMINI_2_5_FLASH_LITE,
   ),
-  [ImageVisionModelId.GROK_4_FAST]: makeImageVisionOption(
-    ImageVisionModelId.GROK_4_FAST,
-  ),
-  [ImageVisionModelId.GROK_4]: makeImageVisionOption(ImageVisionModelId.GROK_4),
   [ImageVisionModelId.GROK_4_3]: makeImageVisionOption(
     ImageVisionModelId.GROK_4_3,
   ),
