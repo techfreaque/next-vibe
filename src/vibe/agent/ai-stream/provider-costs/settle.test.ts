@@ -551,7 +551,10 @@ describe("ProviderCostsRepository.settle", () => {
   // Prod 2026-12-18 cLYn: a NanoGPT receipt that answers 404 for its whole
   // window is no cost proof either way; the UTC day's usage rollup decides.
   it("leaves a NanoGPT 404 to the day total and reconciles it per model per UTC day", async () => {
-    const now = Date.now();
+    // A period of its own, on a random day: the run reads every waiting day
+    // of the last 30, and a dev database holds real ones.
+    const now =
+      Date.UTC(2001, 0, 1, 12) + Math.floor(Math.random() * 3_000) * 86_400_000;
     const providerModel = `fixture/day-total-${stamp}`;
     const dayStart = new Date(Math.floor(now / 86_400_000) * 86_400_000 - 3 * 86_400_000);
     const day = dayStart.toISOString().slice(0, 10);
