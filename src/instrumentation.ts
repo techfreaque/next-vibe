@@ -326,7 +326,7 @@ export async function register(): Promise<void> {
       inFlight,
       { isRendererAdmitted },
       { rendererWarmupDuring },
-      { PhaseProfiler, describeStallProfile },
+      { PhaseProfiler, describeStallProfile, stallTimerOccurrence },
       { readHostContainerCpu },
       { HOST_CPU_STEAL_VENDOR_WARNING },
       { loggerEnv },
@@ -412,9 +412,11 @@ export async function register(): Promise<void> {
               admitted,
               warmup: warmup || null,
               mainThreadCpuMs: cpu.mainThreadCpuMs ?? null,
+              mainThreadRunnableMs: cpu.mainThreadRunnableMs ?? null,
               hostCpuStealPct: cpu.hostCpuStealPct ?? null,
               profileEvidence: profile?.profileEvidence ?? null,
               hotFrames: profile?.profiledHotFrames ?? null,
+              ...stallTimerOccurrence(profile),
             },
           };
           if (report.kind === "host-steal") {

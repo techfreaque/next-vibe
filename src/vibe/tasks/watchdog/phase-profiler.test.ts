@@ -15,6 +15,7 @@ import type { EndpointLogger } from "../../logger/types";
 import {
   describeStallProfile,
   PhaseProfiler,
+  stallTimerOccurrence,
   summarizeTimerStall,
 } from "./phase-profiler";
 import { RunningTaskRegistry } from "./registry";
@@ -86,6 +87,55 @@ it("keeps the application caller beyond native and dependency frames", () => {
     { startedAt: 1_000, endedAt: 1_010 },
   );
   expect(summary.hotStacks).toContain("touchLastSynced");
+});
+
+it("retains a profiler-window timer only when it fits inside the observed stall", () => {
+  const frame: SamplingProfileStackFrame = {
+    sourceID: 1,
+    name: "trace",
+    location: "",
+    sourceURL: "/app/.next-prod/server/chunks/392970.js",
+    line: 1,
+    column: 2345,
+    category: "Baseline",
+    flags: 0,
+  };
+  const timerStall = summarizeTimerStall(
+    [{ timestamp: 100, frames: [frame] }],
+    1_000,
+    2_000,
+    { startedAt: 1_000, endedAt: 2_000, source: "profile-window-timer" },
+  );
+  const previous = globalThis.__vibeStallProfiles;
+  globalThis.__vibeStallProfiles = [{
+    sessionStartedAt: 900,
+    sessionEndedAt: 2_000,
+    timerStall,
+    streakMs: 16,
+    earliestStreakStartMs: 1_000,
+    latestStreakEndMs: 2_000,
+    phases: "",
+    hotFrames: "",
+    hotStacks: "",
+    hotNative: "",
+    gcSamples: 0,
+    totalSamples: 1,
+    windowSampleCount: 1,
+    sampledSpanMs: 0,
+  }];
+  try {
+    const retained = stallTimerOccurrence(describeStallProfile(1_100, 950));
+    expect(retained).toMatchObject({
+      timerStallSamples: 1,
+      timerStallStartedAt: 1_000,
+      timerStallEndedAt: 2_000,
+      timerStallSource: "profile-window-timer",
+      timerStallHotFrames: "trace /app/.next-prod/server/chunks/392970.js:1:2345 x1",
+    });
+    expect(describeStallProfile(1_000, 950)?.timerStallSamples).toBeUndefined();
+  } finally {
+    globalThis.__vibeStallProfiles = previous;
+  }
 });
 
 function fixtureSampler(streakMs: number, intervalMs = 1): {

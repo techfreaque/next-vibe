@@ -181,7 +181,13 @@ function frameKey(frame: SamplingProfileStackFrame): string {
     return `${name} [${frame.category}]`;
   }
   const line = frame.line === NATIVE_SOURCE_ID ? "?" : String(frame.line);
-  return `${name} ${shortPath(frame.sourceURL)}:${line}`;
+  // Production Next.js chunks put many unrelated functions on one line.
+  const column =
+    frame.sourceURL.includes("/.next-prod/") &&
+    frame.column !== NATIVE_SOURCE_ID
+      ? `:${String(frame.column)}`
+      : "";
+  return `${name} ${shortPath(frame.sourceURL)}:${line}${column}`;
 }
 
 function isAppFrame(frame: SamplingProfileStackFrame): boolean {
@@ -889,6 +895,9 @@ export function describeStallProfile(
       timerStallSamples?: number;
       timerStallHotStacks?: string;
       timerStallAlignment?: {
+        startedAt: number;
+        endedAt: number;
+        source?: TimerStall["source"];
         possibleSamples: number;
         uncertaintyMs?: number;
         possibleHotStacks?: string;
@@ -909,14 +918,25 @@ export function describeStallProfile(
         }
       : undefined;
   }
+  const sampledTimer = profile.timerStall;
+  // The window timer can fire first and close the sampler before the stall
+  // ticker runs. Its aligned samples are still evidence if its entire
+  // measured delay fits inside the ticker's delay.
   const timer =
-    profile.timerStall?.startedAt === stallStartedAt
-      ? profile.timerStall
+    sampledTimer &&
+    (sampledTimer.startedAt === stallStartedAt ||
+      (sampledTimer.source === "profile-window-timer" &&
+        sampledTimer.startedAt >= stallStartedAt &&
+        sampledTimer.endedAt <= stallStartedAt + stallMs))
+      ? sampledTimer
       : undefined;
   return {
     timerStallSamples: timer?.samples,
     timerStallHotStacks: timer?.hotStacks || undefined,
     timerStallAlignment: timer && {
+      startedAt: timer.startedAt,
+      endedAt: timer.endedAt,
+      source: timer.source,
       possibleSamples: timer.possibleSamples,
       uncertaintyMs: timer.alignmentUncertaintyMs,
       possibleHotStacks: timer.possibleHotStacks,
@@ -947,5 +967,26 @@ export function describeStallProfile(
     streakMs: profile.streakMs,
     earliestStreakStartMs: profile.earliestStreakStartMs,
     latestStreakEndMs: profile.latestStreakEndMs,
+  };
+}
+
+/** Flat fields survive the error monitor's per-occurrence evidence storage. */
+export function stallTimerOccurrence(
+  profile: ReturnType<typeof describeStallProfile>,
+): {
+  timerStallSamples?: number;
+  timerStallStartedAt?: number;
+  timerStallEndedAt?: number;
+  timerStallSource?: TimerStall["source"];
+  timerStallHotStacks?: string;
+  timerStallHotFrames?: string;
+} {
+  return {
+    timerStallSamples: profile?.timerStallSamples,
+    timerStallStartedAt: profile?.timerStallAlignment?.startedAt,
+    timerStallEndedAt: profile?.timerStallAlignment?.endedAt,
+    timerStallSource: profile?.timerStallAlignment?.source,
+    timerStallHotStacks: profile?.timerStallHotStacks,
+    timerStallHotFrames: profile?.timerStallAlignment?.hotFrames,
   };
 }

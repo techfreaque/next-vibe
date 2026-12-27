@@ -82,6 +82,7 @@ import {
 import {
   describeStallProfile,
   PhaseProfiler,
+  stallTimerOccurrence,
 } from "../../../tasks/watchdog/phase-profiler";
 import { RunningTaskRegistry as SnapshotTaskRegistry } from "../../../tasks/watchdog/registry";
 import { ServerFramework } from "../enum";
@@ -1284,7 +1285,10 @@ export class ServerStartRepository {
                   box: hostBoxLabel(),
                   dayUtc: stallStartedAt.slice(0, 10),
                   ...stealSample,
-                  occurrenceEvidence: stealSample,
+                  occurrenceEvidence: {
+                    ...stealSample,
+                    ...stallTimerOccurrence(profile),
+                  },
                   hostCpuStealEvidence,
                   stallTaskOverlaps: stall?.taskOverlaps,
                   startupPhaseOverlaps: startupPhasesDuring(
