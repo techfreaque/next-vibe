@@ -1072,6 +1072,46 @@ describe("STT request cost", () => {
     );
   });
 
+  it("holds the second a whole-second supplier counts past our scan", async () => {
+    // Prod 2026-12-24: 24.9955 s scanned, NanoGPT billed 26 s of Qwen3 ASR.
+    const fixture = setup();
+    spyOn(fixtures, "createFixtureFetch").mockReturnValue(
+      Object.assign(
+        async (): Promise<Response> =>
+          Response.json({
+            text: "Fixture transcript.",
+            usage: { seconds: 26, cost: 0.00008658, currency: "USD" },
+          }),
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+    spyOn(ffmpeg, "scanAudioDuration").mockResolvedValue(24.9955);
+    const wav = await Bun.file(
+      "src/generated/ai-fixtures/media/test-voice.wav",
+    ).arrayBuffer();
+    const result = await SpeechToTextRepository.transcribeAudio(
+      [new File([wav], "speech.wav", { type: "audio/wav" })],
+      user,
+      locale,
+      {
+        error: fixture.error,
+        info: fixture.info,
+        warn: fixture.warn,
+        vibe: () => undefined,
+        debug: () => undefined,
+        isDebugEnabled: false,
+      },
+      SttModelId.QWEN3_ASR_0_6B,
+      rootlessToolExecutionContext(),
+    );
+    expect(result.success).toBe(true);
+    expect(fixture.deduction.mock.calls[0]?.[1]).toBeCloseTo(
+      upstreamCostToCredits(0.00008658, ApiProvider.NANO_GPT),
+      6,
+    );
+    expect(fixture.error).not.toHaveBeenCalled();
+  });
+
   it("measures a long upload and refuses a free account before Eden upload or debit", async () => {
     // Low-rate PCM keeps this two-hour fixture below the upload size limit.
     const seconds = 2 * 60 * 60;

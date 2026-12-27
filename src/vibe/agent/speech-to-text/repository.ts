@@ -785,7 +785,11 @@ export class SpeechToTextRepository {
         calculateSttCharge(
           model,
           durations.map((duration) => ({
-            duration,
+            // A supplier that bills whole seconds counts its own decode, which
+            // can end past the second our scan stopped at (prod 2026-12-24:
+            // 24.9955 s here, 26 s billed). The hold covers that second, the
+            // charge stays what the supplier reports.
+            duration: model.roundUpAudioSeconds ? duration + 1 : duration,
             providerCostUsd: undefined,
           })),
         ).credits,
@@ -821,7 +825,7 @@ export class SpeechToTextRepository {
               const wholeTenths = Math.floor((available + 1e-9) * 10) / 10;
               const seconds = wholeTenths / pricePerSecond;
               const billableSeconds = model.roundUpAudioSeconds
-                ? Math.floor(seconds)
+                ? Math.max(0, Math.floor(seconds) - files.length)
                 : seconds;
               const minutes = Math.floor((billableSeconds / 60) * 100) / 100;
               return t("post.errors.insufficientCredits", {
