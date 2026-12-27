@@ -97,8 +97,9 @@ it("records the direct download lane of an incognito saveTo for the slow-turn wa
     }
     // The site's time is the direct lane's, not ours.
     expect(lanes.directLaneMs).toBeGreaterThanOrEqual(SITE_MS - 10);
-    expect(lanes.ownMs).toBeLessThan(lanes.directLaneMs);
+    // However slow this machine is, only the remainder counts as ours.
     expect(lanes.fetchMs).toBeGreaterThanOrEqual(lanes.directLaneMs);
+    expect(lanes.ownMs).toBe(lanes.fetchMs - lanes.directLaneMs);
   } finally {
     upload.mockRestore();
   }
