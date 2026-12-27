@@ -1,5 +1,36 @@
 import type { translations as enTranslations } from "../en";
 
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const itemsOne = {
+  overdueInvoices: "Fatura de cliente vencida",
+  billsToApprove: "Conta de fornecedor para aprovar",
+  billsToPay: "Conta aprovada para pagar",
+  bankLinesToBook: "Lançamento bancário para contabilizar",
+  documentsToReview: "Documento de fornecedor para revisar",
+  mailBillsToReview: "Conta da caixa de e-mail para conferir",
+  expenseReportsToApprove: "Relatório de despesas para aprovar",
+  draftJournalEntries: "Lançamento contábil em rascunho",
+  taxFilingsDue: "Declaração fiscal a entregar",
+  unresolvedErrors: "Erro não resolvido",
+  openSupportTickets: "Chamado de suporte sem resposta",
+  subscriptionsCanceledToday: "Assinatura cancelada hoje",
+};
+
+const items = {
+  overdueInvoices: "Faturas de clientes vencidas",
+  billsToApprove: "Contas de fornecedores para aprovar",
+  billsToPay: "Contas aprovadas para pagar",
+  bankLinesToBook: "Lançamentos bancários para contabilizar",
+  documentsToReview: "Documentos de fornecedores para revisar",
+  mailBillsToReview: "Contas da caixa de e-mail para conferir",
+  expenseReportsToApprove: "Relatórios de despesas para aprovar",
+  draftJournalEntries: "Lançamentos contábeis em rascunho",
+  taxFilingsDue: "Declarações fiscais a entregar",
+  unresolvedErrors: "Erros não resolvidos",
+  openSupportTickets: "Chamados de suporte sem resposta",
+  subscriptionsCanceledToday: "Assinaturas canceladas hoje",
+};
+
 export const translations: typeof enTranslations = {
   title: "Pendências",
   titleShort: "Pendências",
@@ -13,23 +44,13 @@ export const translations: typeof enTranslations = {
   response: {
     items: "Pendências",
   },
-  items: {
-    overdueInvoices: "Faturas de clientes vencidas",
-    billsToApprove: "Contas de fornecedores para aprovar",
-    billsToPay: "Contas aprovadas para pagar",
-    bankLinesToBook: "Lançamentos bancários para contabilizar",
-    documentsToReview: "Documentos de fornecedores para revisar",
-    mailBillsToReview: "Contas da caixa de e-mail para conferir",
-    expenseReportsToApprove: "Relatórios de despesas para aprovar",
-    draftJournalEntries: "Lançamentos contábeis em rascunho",
-    taxFilingsDue: "Declarações fiscais a entregar",
-    unresolvedErrors: "Erros não resolvidos",
-    openSupportTickets: "Chamados de suporte sem resposta",
-    subscriptionsCanceledToday: "Assinaturas canceladas hoje",
-  },
+  items,
+  itemsFew: items,
+  itemsOne,
   widget: {
     empty: "Nada precisa de você agora.",
     nextDue: "Próximo prazo {{date}}",
+    overdueSince: "Em atraso desde {{date}}",
     open: "Abrir",
     loading: "Verificando pendências…",
     selectCompany: "Escolha uma empresa para ver as pendências dela.",

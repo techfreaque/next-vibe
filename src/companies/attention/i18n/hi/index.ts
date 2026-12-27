@@ -1,5 +1,36 @@
 import type { translations as enTranslations } from "../en";
 
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const itemsOne = {
+  overdueInvoices: "बकाया ग्राहक इनवॉइस",
+  billsToApprove: "मंज़ूरी के लिए सप्लायर बिल",
+  billsToPay: "मंज़ूर बिल जिसका भुगतान बाकी है",
+  bankLinesToBook: "बुक न हुई बैंक एंट्री",
+  documentsToReview: "जाँच के लिए सप्लायर दस्तावेज़",
+  mailBillsToReview: "मेलबॉक्स से आया बिल, जाँच बाकी",
+  expenseReportsToApprove: "मंज़ूरी के लिए खर्च रिपोर्ट",
+  draftJournalEntries: "ड्राफ़्ट जर्नल एंट्री",
+  taxFilingsDue: "बाकी टैक्स फ़ाइलिंग",
+  unresolvedErrors: "अनसुलझी त्रुटि",
+  openSupportTickets: "जवाब की राह देखता सपोर्ट टिकट",
+  subscriptionsCanceledToday: "आज रद्द हुई सदस्यता",
+};
+
+const items = {
+  overdueInvoices: "बकाया ग्राहक इनवॉइस",
+  billsToApprove: "मंज़ूरी के लिए सप्लायर बिल",
+  billsToPay: "मंज़ूर बिल जिनका भुगतान बाकी है",
+  bankLinesToBook: "बुक न हुई बैंक एंट्री",
+  documentsToReview: "जाँच के लिए सप्लायर दस्तावेज़",
+  mailBillsToReview: "मेलबॉक्स से आए बिल, जाँच बाकी",
+  expenseReportsToApprove: "मंज़ूरी के लिए खर्च रिपोर्ट",
+  draftJournalEntries: "ड्राफ़्ट जर्नल एंट्री",
+  taxFilingsDue: "बाकी टैक्स फ़ाइलिंग",
+  unresolvedErrors: "अनसुलझी त्रुटियाँ",
+  openSupportTickets: "जवाब की राह देखते सपोर्ट टिकट",
+  subscriptionsCanceledToday: "आज रद्द हुई सदस्यताएँ",
+};
+
 export const translations: typeof enTranslations = {
   title: "ध्यान देना है",
   titleShort: "काम बाकी",
@@ -13,23 +44,13 @@ export const translations: typeof enTranslations = {
   response: {
     items: "बाकी काम",
   },
-  items: {
-    overdueInvoices: "बकाया ग्राहक इनवॉइस",
-    billsToApprove: "मंज़ूरी के लिए सप्लायर बिल",
-    billsToPay: "मंज़ूर बिल जिनका भुगतान बाकी है",
-    bankLinesToBook: "बुक न हुई बैंक एंट्री",
-    documentsToReview: "जाँच के लिए सप्लायर दस्तावेज़",
-    mailBillsToReview: "मेलबॉक्स से आए बिल, जाँच बाकी",
-    expenseReportsToApprove: "मंज़ूरी के लिए खर्च रिपोर्ट",
-    draftJournalEntries: "ड्राफ़्ट जर्नल एंट्री",
-    taxFilingsDue: "बाकी टैक्स फ़ाइलिंग",
-    unresolvedErrors: "अनसुलझी त्रुटियाँ",
-    openSupportTickets: "जवाब की राह देखते सपोर्ट टिकट",
-    subscriptionsCanceledToday: "आज रद्द हुई सदस्यताएँ",
-  },
+  items,
+  itemsFew: items,
+  itemsOne,
   widget: {
     empty: "अभी आपके लिए कोई काम बाकी नहीं है।",
     nextDue: "अगली तारीख {{date}}",
+    overdueSince: "{{date}} से बकाया",
     open: "खोलें",
     loading: "बाकी काम देखा जा रहा है…",
     selectCompany: "बाकी काम देखने के लिए कंपनी चुनें।",

@@ -387,7 +387,7 @@ export const translations: typeof enTranslations = {
     },
     reply: {
       title: "Odpowiedz w zgłoszeniu (support)",
-      titleShort: "Odpowiedź supportu",
+      titleShort: "Odpowiedz",
       description:
         "Odpowiedz na zgłoszenie klienta: odpowiedź zapisze się w zgłoszeniu i pójdzie do klienta mailem z linkiem do niego. Rodzaj 'notatka wewnętrzna' to notatka dla zespołu, 'mail od klienta' dołącza maila, którego klient przysłał. Mail wychodzi ze skrzynki supportu, więc odpowiedź klienta wraca do supportu. Tym narzędziem support odpowiada na zgłoszenia.",
       body: {

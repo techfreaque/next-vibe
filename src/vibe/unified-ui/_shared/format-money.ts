@@ -66,7 +66,7 @@ export function formatDocDate(
   locale: CountryLanguage,
 ): string {
   return new Intl.DateTimeFormat(stableIntlLocale(locale), {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "UTC",

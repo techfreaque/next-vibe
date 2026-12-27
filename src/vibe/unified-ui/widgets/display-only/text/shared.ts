@@ -109,7 +109,7 @@ export function formatIfDate(
   return new Intl.DateTimeFormat(stableIntlLocale(locale), {
     year: "numeric",
     month: "short",
-    day: "2-digit",
+    day: "numeric",
     ...(includeTime ? { hour: "2-digit", minute: "2-digit" } : {}),
   }).format(date);
 }

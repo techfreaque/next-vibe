@@ -176,6 +176,7 @@ import {
 import { EndpointsPage } from "../unified-ui/renderers/web/EndpointsPage";
 import { expandResourcePreset } from "../unified-ui/templates/collection/resource-request";
 import { ControlPanel } from "../unified-ui/templates/control-panel";
+import { scopedTranslation as scopedTranslationForControls } from "../unified-ui/templates/control-panel/i18n";
 import {
   ToolTrailContext,
   useToolPageFrame,
@@ -3503,32 +3504,23 @@ export function HelpToolsWidget(): JSX.Element {
     // (this shell row or a template's own) shows it beside the breadcrumbs.
     const pinAction =
       canPinPage && pagePinId ? (
-        <Button
-          type="button"
-          size="unset"
-          variant="ghost"
-          disabled={savingToolPreference || !settingsLoaded}
-          aria-label={shellT(pinned ? "unpin" : "pin")}
-          title={shellT(pinned ? "unpin" : "pin")}
-          aria-pressed={pinned}
-          onClick={() => {
-            void saveToolPreference({
-              key: "webPins",
-              toolId: pagePinId,
-              value: !pinned,
-            });
-          }}
-          className={cn(
-            "size-8 shrink-0 rounded-md p-0 text-muted-foreground hover:text-foreground",
-            pinned && "text-primary hover:text-primary",
-          )}
-        >
-          {pinned ? (
-            <PinOff className="size-4" aria-hidden="true" />
-          ) : (
-            <Pin className="size-4" aria-hidden="true" />
-          )}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="ghost" size="icon"
+              disabled={savingToolPreference || !settingsLoaded}
+              aria-label={scopedTranslationForControls.scopedT(locale).t("actions")}>
+              <MoreHorizontal className="size-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => {
+              void saveToolPreference({ key: "webPins", toolId: pagePinId, value: !pinned });
+            }}>
+              {pinned ? <PinOff className="size-4" aria-hidden="true" /> : <Pin className="size-4" aria-hidden="true" />}
+              {shellT(pinned ? "unpin" : "pin")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       ) : undefined;
     const toolTrail = {
       actions: pinAction,

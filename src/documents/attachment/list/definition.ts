@@ -320,6 +320,7 @@ const { GET } = createEndpoint({
       rows: "attachments",
       identity: "id",
       title: "filename",
+      presentation: { compactOpen: "record" },
       columns: [
         "filename",
         "recordType",

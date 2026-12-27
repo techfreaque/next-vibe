@@ -1,5 +1,51 @@
 import type { translations as enTranslations } from "../en";
 
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const itemsOne = {
+  overdueInvoices: "Faktúra odberateľovi po splatnosti",
+  billsToApprove: "Faktúra dodávateľa na schválenie",
+  billsToPay: "Schválená faktúra na úhradu",
+  bankLinesToBook: "Bankový pohyb na zaúčtovanie",
+  documentsToReview: "Doklad dodávateľa na kontrolu",
+  mailBillsToReview: "Faktúra zo schránky na kontrolu",
+  expenseReportsToApprove: "Vyúčtovanie výdavkov na schválenie",
+  draftJournalEntries: "Rozpracovaný účtovný zápis",
+  taxFilingsDue: "Daňové priznanie na podanie",
+  unresolvedErrors: "Nevyriešená chyba",
+  openSupportTickets: "Požiadavka na podporu bez odpovede",
+  subscriptionsCanceledToday: "Dnes zrušené predplatné",
+};
+
+const itemsFew = {
+  overdueInvoices: "Faktúry odberateľom po splatnosti",
+  billsToApprove: "Faktúry dodávateľov na schválenie",
+  billsToPay: "Schválené faktúry na úhradu",
+  bankLinesToBook: "Bankové pohyby na zaúčtovanie",
+  documentsToReview: "Doklady dodávateľov na kontrolu",
+  mailBillsToReview: "Faktúry zo schránky na kontrolu",
+  expenseReportsToApprove: "Vyúčtovania výdavkov na schválenie",
+  draftJournalEntries: "Rozpracované účtovné zápisy",
+  taxFilingsDue: "Daňové priznania na podanie",
+  unresolvedErrors: "Nevyriešené chyby",
+  openSupportTickets: "Požiadavky na podporu bez odpovede",
+  subscriptionsCanceledToday: "Dnes zrušené predplatné",
+};
+
+const items = {
+  overdueInvoices: "Faktúr odberateľom po splatnosti",
+  billsToApprove: "Faktúr dodávateľov na schválenie",
+  billsToPay: "Schválených faktúr na úhradu",
+  bankLinesToBook: "Bankových pohybov na zaúčtovanie",
+  documentsToReview: "Dokladov dodávateľov na kontrolu",
+  mailBillsToReview: "Faktúr zo schránky na kontrolu",
+  expenseReportsToApprove: "Vyúčtovaní výdavkov na schválenie",
+  draftJournalEntries: "Rozpracovaných účtovných zápisov",
+  taxFilingsDue: "Daňových priznaní na podanie",
+  unresolvedErrors: "Nevyriešených chýb",
+  openSupportTickets: "Požiadaviek na podporu bez odpovede",
+  subscriptionsCanceledToday: "Dnes zrušených predplatných",
+};
+
 export const translations: typeof enTranslations = {
   title: "Treba vybaviť",
   titleShort: "Na vybavenie",
@@ -13,23 +59,13 @@ export const translations: typeof enTranslations = {
   response: {
     items: "Otvorené položky",
   },
-  items: {
-    overdueInvoices: "Faktúry odberateľom po splatnosti",
-    billsToApprove: "Faktúry dodávateľov na schválenie",
-    billsToPay: "Schválené faktúry na úhradu",
-    bankLinesToBook: "Bankové pohyby na zaúčtovanie",
-    documentsToReview: "Doklady dodávateľov na kontrolu",
-    mailBillsToReview: "Faktúry zo schránky na kontrolu",
-    expenseReportsToApprove: "Vyúčtovania výdavkov na schválenie",
-    draftJournalEntries: "Rozpracované účtovné zápisy",
-    taxFilingsDue: "Daňové priznania na podanie",
-    unresolvedErrors: "Nevyriešené chyby",
-    openSupportTickets: "Požiadavky na podporu bez odpovede",
-    subscriptionsCanceledToday: "Dnes zrušené predplatné",
-  },
+  items,
+  itemsFew,
+  itemsOne,
   widget: {
     empty: "Teraz na vás nič nečaká.",
     nextDue: "Najbližší termín {{date}}",
+    overdueSince: "Po termíne od {{date}}",
     open: "Otvoriť",
     loading: "Kontrolujeme otvorené úlohy…",
     selectCompany: "Vyberte firmu, aby ste videli jej otvorené úlohy.",

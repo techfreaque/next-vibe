@@ -1,5 +1,36 @@
 import type { translations as enTranslations } from "../en";
 
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const itemsOne = {
+  overdueInvoices: "Factura de cliente vencida",
+  billsToApprove: "Factura de proveedor por aprobar",
+  billsToPay: "Factura aprobada por pagar",
+  bankLinesToBook: "Movimiento bancario por contabilizar",
+  documentsToReview: "Documento de proveedor por revisar",
+  mailBillsToReview: "Factura del buzón por revisar",
+  expenseReportsToApprove: "Informe de gastos por aprobar",
+  draftJournalEntries: "Asiento en borrador",
+  taxFilingsDue: "Declaración de impuestos por presentar",
+  unresolvedErrors: "Error sin resolver",
+  openSupportTickets: "Consulta de soporte sin respuesta",
+  subscriptionsCanceledToday: "Suscripción cancelada hoy",
+};
+
+const items = {
+  overdueInvoices: "Facturas de clientes vencidas",
+  billsToApprove: "Facturas de proveedores por aprobar",
+  billsToPay: "Facturas aprobadas por pagar",
+  bankLinesToBook: "Movimientos bancarios por contabilizar",
+  documentsToReview: "Documentos de proveedores por revisar",
+  mailBillsToReview: "Facturas del buzón por revisar",
+  expenseReportsToApprove: "Informes de gastos por aprobar",
+  draftJournalEntries: "Asientos en borrador",
+  taxFilingsDue: "Declaraciones de impuestos por presentar",
+  unresolvedErrors: "Errores sin resolver",
+  openSupportTickets: "Consultas de soporte sin respuesta",
+  subscriptionsCanceledToday: "Suscripciones canceladas hoy",
+};
+
 export const translations: typeof enTranslations = {
   title: "Pendientes",
   titleShort: "Pendientes",
@@ -13,23 +44,13 @@ export const translations: typeof enTranslations = {
   response: {
     items: "Pendientes",
   },
-  items: {
-    overdueInvoices: "Facturas de clientes vencidas",
-    billsToApprove: "Facturas de proveedores por aprobar",
-    billsToPay: "Facturas aprobadas por pagar",
-    bankLinesToBook: "Movimientos bancarios por contabilizar",
-    documentsToReview: "Documentos de proveedores por revisar",
-    mailBillsToReview: "Facturas del buzón por revisar",
-    expenseReportsToApprove: "Informes de gastos por aprobar",
-    draftJournalEntries: "Asientos en borrador",
-    taxFilingsDue: "Declaraciones de impuestos por presentar",
-    unresolvedErrors: "Errores sin resolver",
-    openSupportTickets: "Consultas de soporte sin respuesta",
-    subscriptionsCanceledToday: "Suscripciones canceladas hoy",
-  },
+  items,
+  itemsFew: items,
+  itemsOne,
   widget: {
     empty: "Ahora mismo no hay nada pendiente.",
     nextDue: "Próximo vencimiento {{date}}",
+    overdueSince: "Vencida desde el {{date}}",
     open: "Abrir",
     loading: "Revisando pendientes…",
     selectCompany: "Elija una empresa para ver sus pendientes.",

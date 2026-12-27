@@ -157,11 +157,8 @@ function readOptions(
     return [];
   }
   const declared =
-    "options" in field
-      ? field.options
-      : "enumOptions" in field
-        ? field.enumOptions
-        : undefined;
+    ("enumOptions" in field ? field.enumOptions : undefined) ??
+    ("options" in field ? field.options : undefined);
   return optionListSchema.safeParse(declared).data ?? [];
 }
 
@@ -282,6 +279,7 @@ export function DefinitionWorkspace({
   const slots = useCollectionSlots();
   const user = useWidgetUser();
   const logger = useWidgetLogger();
+  const presentation = view.presentation;
   const resolveLink = useResourceLinks(view, locale);
   const { t } = scopedTranslation.scopedT(locale);
   const { t: panelT } = panelTranslation.scopedT(locale);
@@ -583,9 +581,12 @@ export function DefinitionWorkspace({
         )
       : presetBase;
 
+  // Presets are the tabs over the list, unless the group filter owns them.
+  const presetsAsTabs =
+    presets.length > 0 && !(group?.tabs && group.filter && mode !== "group");
   const facets: SearchFacet[] = [
     ...customFacets,
-    ...activePresets.map((preset): SearchFacet => ({
+    ...(presetsAsTabs ? [] : activePresets).map((preset): SearchFacet => ({
       id: `preset:${preset.id}`,
       kind: "filter",
       label: presetLabel(preset),
@@ -709,7 +710,7 @@ export function DefinitionWorkspace({
       searchable={Boolean(searchKey)}
       placeholder={searchPlaceholder}
       facets={facets}
-      filters={presetOptions}
+      filters={presetsAsTabs ? [] : presetOptions}
       filterFields={
         filterKeys.length > 0 || customFilterColumns.length > 0 ? (
           <FilterFields
@@ -804,6 +805,7 @@ export function DefinitionWorkspace({
         label: column.label,
         align: column.kind === "number" ? "end" : "start",
         tag: false,
+        custom: true,
       });
     }
   }
@@ -958,8 +960,10 @@ export function DefinitionWorkspace({
       />
     );
   };
-  const titleField = visibleField(rowFields?.get(view.title))
-    ? view.title
+  const headingField = presentation?.heading ?? view.title;
+  const referenceField = presentation?.reference && visibleField(rowFields?.get(presentation.reference)) ? presentation.reference : undefined;
+  const titleField = visibleField(rowFields?.get(headingField))
+    ? headingField
     : columns[0]?.id;
   // Fallback titles come from plain text columns only: an enum value is a
   // translation key, never a name.
@@ -1021,10 +1025,14 @@ export function DefinitionWorkspace({
     const groupValue = group
       ? scalarCell(readResourceField(row, group.field))
       : undefined;
+    const reference = referenceField ? scalarCell(readResourceField(row, referenceField)) : undefined;
+    const detail = slots.rowDetail?.(row);
+    const referenceLabel = reference === null || reference === undefined ? detail : String(reference);
     return {
       key: id,
       title: name ?? panelT("untitled"),
-      summary: slots.rowDetail?.(row),
+      summary: referenceField ? undefined : detail,
+      reference: referenceField && referenceLabel !== name ? referenceLabel : undefined,
       untitled: name === undefined,
       groupKey: group ? JSON.stringify(groupValue) : undefined,
       badge: group ? renderValue(group.field, groupField, row) : undefined,
@@ -1206,7 +1214,7 @@ export function DefinitionWorkspace({
   const tabValue = tabsFilter
     ? JSON.stringify(readResourceField(read.request, tabsFilter))
     : undefined;
-  const tabs = tabsFilter ? (
+  const groupTabs = tabsFilter ? (
     <Div
       role="tablist"
       className="flex gap-1 overflow-x-auto border-b px-3 @3xl:px-4"
@@ -1242,6 +1250,48 @@ export function DefinitionWorkspace({
       })}
     </Div>
   ) : undefined;
+  const clearPresetTabs = (): void => {
+    apply(Object.fromEntries(presets.flatMap((preset) =>
+      Object.keys(preset.request).map((key) => [key, undefined]),
+    )));
+  };
+  const presetTabs = presetsAsTabs ? (
+    <Div
+      role="tablist"
+      ariaLabel={t("allViews")}
+      className="flex min-w-0 gap-1 overflow-x-auto border-b"
+    >
+      {[
+        {
+          id: "all",
+          label: t("allViews"),
+          active: activePresets.length === 0,
+          onSelect: clearPresetTabs,
+        },
+        ...presetOptions,
+      ].map((preset) => (
+        <Button
+          key={preset.id}
+          type="button"
+          role="tab"
+          variant="ghost"
+          size="unset"
+          aria-selected={preset.active === true}
+          className={cn(
+            "h-10 shrink-0 rounded-none border-b-2 px-3 text-sm @max-2xl/rw:h-11",
+            preset.active
+              ? "border-primary font-semibold text-primary"
+              : "border-transparent text-muted-foreground",
+          )}
+          disabled={loading}
+          onClick={preset.active ? undefined : preset.onSelect}
+        >
+          {preset.label}
+        </Button>
+      ))}
+    </Div>
+  ) : undefined;
+  const tabs = presetTabs ?? groupTabs;
   // Kanban columns that load their own rows (view.group.filter), like Odoo.
   const groupFilter = columnMode ? group?.filter : undefined;
   const groupValues = new Map<string, WidgetData>([
@@ -1647,6 +1697,7 @@ export function DefinitionWorkspace({
     (availableCreate ? (
       <ControlPanelNewButton
         locale={locale}
+        label={availableCreate.title}
         onClick={availableCreate.open}
         disabled={loading}
       />
@@ -1719,8 +1770,14 @@ export function DefinitionWorkspace({
       modes={modes}
       mode={mode}
       onModeChange={setMode}
-      columns={columns}
+      columns={[
+        ...columns.filter(({ id }) => id === titleField),
+        ...columns.filter(({ id }) => id !== titleField),
+      ]}
       titleColumn={titleField}
+      referenceColumn={referenceField}
+      priorityColumns={presentation?.priority}
+      openRecordOnCompact={presentation?.compactOpen === "record"}
       groupColumn={group?.field}
       rows={rows}
       groups={columnGroups}

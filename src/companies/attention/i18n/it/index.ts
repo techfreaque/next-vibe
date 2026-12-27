@@ -1,5 +1,36 @@
 import type { translations as enTranslations } from "../en";
 
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const itemsOne = {
+  overdueInvoices: "Fattura cliente scaduta",
+  billsToApprove: "Fattura fornitore da approvare",
+  billsToPay: "Fattura approvata da pagare",
+  bankLinesToBook: "Movimento bancario da registrare",
+  documentsToReview: "Documento fornitore da controllare",
+  mailBillsToReview: "Fattura arrivata via e-mail da controllare",
+  expenseReportsToApprove: "Nota spese da approvare",
+  draftJournalEntries: "Registrazione in bozza",
+  taxFilingsDue: "Dichiarazione fiscale in scadenza",
+  unresolvedErrors: "Errore non risolto",
+  openSupportTickets: "Richiesta di assistenza senza risposta",
+  subscriptionsCanceledToday: "Abbonamento disdetto oggi",
+};
+
+const items = {
+  overdueInvoices: "Fatture clienti scadute",
+  billsToApprove: "Fatture fornitori da approvare",
+  billsToPay: "Fatture approvate da pagare",
+  bankLinesToBook: "Movimenti bancari da registrare",
+  documentsToReview: "Documenti fornitori da controllare",
+  mailBillsToReview: "Fatture arrivate via e-mail da controllare",
+  expenseReportsToApprove: "Note spese da approvare",
+  draftJournalEntries: "Registrazioni in bozza",
+  taxFilingsDue: "Dichiarazioni fiscali in scadenza",
+  unresolvedErrors: "Errori non risolti",
+  openSupportTickets: "Richieste di assistenza senza risposta",
+  subscriptionsCanceledToday: "Abbonamenti disdetti oggi",
+};
+
 export const translations: typeof enTranslations = {
   title: "Da sistemare",
   titleShort: "Da sistemare",
@@ -13,23 +44,13 @@ export const translations: typeof enTranslations = {
   response: {
     items: "Voci aperte",
   },
-  items: {
-    overdueInvoices: "Fatture clienti scadute",
-    billsToApprove: "Fatture fornitori da approvare",
-    billsToPay: "Fatture approvate da pagare",
-    bankLinesToBook: "Movimenti bancari da registrare",
-    documentsToReview: "Documenti fornitori da controllare",
-    mailBillsToReview: "Fatture arrivate via e-mail da controllare",
-    expenseReportsToApprove: "Note spese da approvare",
-    draftJournalEntries: "Registrazioni in bozza",
-    taxFilingsDue: "Dichiarazioni fiscali in scadenza",
-    unresolvedErrors: "Errori non risolti",
-    openSupportTickets: "Richieste di assistenza senza risposta",
-    subscriptionsCanceledToday: "Abbonamenti disdetti oggi",
-  },
+  items,
+  itemsFew: items,
+  itemsOne,
   widget: {
     empty: "Al momento non c'è nulla da fare.",
     nextDue: "Prossima scadenza {{date}}",
+    overdueSince: "In ritardo dal {{date}}",
     open: "Apri",
     loading: "Controllo del lavoro in sospeso…",
     selectCompany: "Scelga un'azienda per vedere il lavoro in sospeso.",

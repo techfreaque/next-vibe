@@ -469,7 +469,7 @@ export function ControlPanelView({
             locale={locale}
             current={title}
             page
-            className="min-w-[min(100%,14rem)] flex-1"
+            className="min-w-[min(100%,10rem)] flex-1"
           />
           <Div
             className={cn(

@@ -11,6 +11,7 @@ export const translations = {
   personalView: "My view",
   saveView: "Save view",
   pick: "Select record",
+  openFromPreview: "Open",
   openRecord: "Open record",
   selectPage: "Select this page",
   selectRow: "Select {{name}}",

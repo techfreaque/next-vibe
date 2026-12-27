@@ -1,3 +1,34 @@
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const itemsOne = {
+  overdueInvoices: "Overdue customer invoice",
+  billsToApprove: "Supplier bill to approve",
+  billsToPay: "Approved bill to pay",
+  bankLinesToBook: "Bank line to book",
+  documentsToReview: "Supplier document to review",
+  mailBillsToReview: "Bill from the mailbox to check",
+  expenseReportsToApprove: "Expense report to approve",
+  draftJournalEntries: "Draft journal entry",
+  taxFilingsDue: "Tax filing due",
+  unresolvedErrors: "Unresolved error",
+  openSupportTickets: "Support ticket waiting for a reply",
+  subscriptionsCanceledToday: "Subscription cancelled today",
+};
+
+const items = {
+  overdueInvoices: "Overdue customer invoices",
+  billsToApprove: "Supplier bills to approve",
+  billsToPay: "Approved bills to pay",
+  bankLinesToBook: "Bank lines to book",
+  documentsToReview: "Supplier documents to review",
+  mailBillsToReview: "Bills from the mailbox to check",
+  expenseReportsToApprove: "Expense reports to approve",
+  draftJournalEntries: "Draft journal entries",
+  taxFilingsDue: "Tax filings due",
+  unresolvedErrors: "Unresolved errors",
+  openSupportTickets: "Support tickets waiting for a reply",
+  subscriptionsCanceledToday: "Subscriptions cancelled today",
+};
+
 export const translations = {
   title: "Needs attention",
   titleShort: "Attention",
@@ -11,23 +42,13 @@ export const translations = {
   response: {
     items: "Open items",
   },
-  items: {
-    overdueInvoices: "Overdue customer invoices",
-    billsToApprove: "Supplier bills to approve",
-    billsToPay: "Approved bills to pay",
-    bankLinesToBook: "Bank lines to book",
-    documentsToReview: "Supplier documents to review",
-    mailBillsToReview: "Bills from the mailbox to check",
-    expenseReportsToApprove: "Expense reports to approve",
-    draftJournalEntries: "Draft journal entries",
-    taxFilingsDue: "Tax filings due",
-    unresolvedErrors: "Unresolved errors",
-    openSupportTickets: "Support tickets waiting for a reply",
-    subscriptionsCanceledToday: "Subscriptions cancelled today",
-  },
+  items,
+  itemsFew: items,
+  itemsOne,
   widget: {
     empty: "Nothing needs you right now.",
     nextDue: "Next due {{date}}",
+    overdueSince: "Overdue since {{date}}",
     open: "Open",
     loading: "Checking open work…",
     selectCompany: "Pick a company to see its open work.",

@@ -968,15 +968,9 @@ export function BillCollectionControls({
       }
       rowTitle={(row) => {
         const bill = findBill(row);
-        return bill && (bill.billNumber ?? tDocument("documents.noReference"));
+        return bill?.supplierName;
       }}
-      rowDetail={(row) => {
-        const bill = findBill(row);
-        return (
-          bill &&
-          `${bill.supplierName} · ${formatMoney(bill.billTotal, bill.currency, locale)}`
-        );
-      }}
+      rowDetail={() => tDocument("documents.noReference")}
       renderCell={(...[column, , row]) => {
         const bill = findBill(row);
         if (!bill) {
@@ -1004,7 +998,7 @@ export function BillCollectionControls({
           case "status":
             return (
               <StatusPill
-                status={t(bill.status)}
+                status={bill.isOverdue ? t("widget.overdue") : t(bill.status)}
                 variant={documentStatusVariant(bill.status, {
                   overdue: bill.isOverdue,
                 })}

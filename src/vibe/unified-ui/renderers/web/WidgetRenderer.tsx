@@ -15,6 +15,7 @@ import type {
 } from "../../_shared/types";
 import { useWidgetLocale } from "../../_shared/use-widget-context";
 import { RootWidgetSuspenseContext } from "../../_shared/widget-suspense";
+import { BadgeWidget } from "../../widgets/display-only/badge/widget";
 import { TextWidget } from "../../widgets/display-only/text/widget";
 import { WidgetErrorBoundary } from "./ErrorBoundary";
 
@@ -92,8 +93,8 @@ function lazyEntry(
 
 // One entry per widget module. Exhaustive over WidgetType (minus FORM_FIELD,
 // which dispatches on FieldDataType, and CUSTOM_WIDGET, which carries its own
-// render). Text is already in the response and must render with the first
-// collection rows. Other widget modules load on demand.
+// render). Collection text and status badges render as soon as the
+// response arrives. Other widget modules load on demand.
 const widgetRegistry: Record<
   Exclude<WidgetType, WidgetType.FORM_FIELD | WidgetType.CUSTOM_WIDGET>,
   LazyWidgetEntry
@@ -113,9 +114,12 @@ const widgetRegistry: Record<
   [WidgetType.KEY_VALUE]: lazyEntry(
     () => import("../../widgets/display-only/key-value/widget"),
   ),
-  [WidgetType.BADGE]: lazyEntry(
-    () => import("../../widgets/display-only/badge/widget"),
-  ),
+  [WidgetType.BADGE]: {
+    Component: BadgeWidget,
+    resolved: BadgeWidget,
+    load: () => Promise.resolve(BadgeWidget),
+    resolve: () => Promise.resolve(),
+  },
   [WidgetType.ICON]: lazyEntry(
     () => import("../../widgets/display-only/icon/widget"),
   ),

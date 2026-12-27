@@ -25,6 +25,7 @@ import { CompanyAuthRepository } from "@/companies/repository";
 import { contactPartners } from "@/contacts/db";
 
 import { salesOrders } from "../../db";
+import { SalesInvoiceStatus, SalesOrderStatus } from "../../enum";
 import { scopedTranslation } from "../../i18n";
 import type {
   SalesOrderListRequestOutput,
@@ -148,13 +149,27 @@ export class SalesOrderListRepository {
         .limit(pageSize)
         .offset((currentPage - 1) * pageSize);
 
+      const canWrite = WRITE_ROLES.includes(access.data.role);
       return success({
         selectedCompanyId: companyId,
-        canWrite: WRITE_ROLES.includes(access.data.role),
+        canWrite,
         total,
         currentPage,
         pageSizeApplied: pageSize,
-        orders: rows,
+        orders: rows.map((row) => {
+          const draft = row.status === SalesOrderStatus.DRAFT;
+          return {
+            ...row,
+            canConfirm: canWrite && draft,
+            canInvoice:
+              canWrite &&
+              !draft &&
+              row.status !== SalesOrderStatus.CANCELLED &&
+              row.invoiceStatus === SalesInvoiceStatus.TO_INVOICE,
+            canCancel:
+              canWrite && (draft || row.status === SalesOrderStatus.CONFIRMED),
+          };
+        }),
       });
     } catch (error) {
       logger.error("Failed to list sales orders", parseError(error));

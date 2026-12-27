@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
   personalView: "Moje zobrazenie",
   saveView: "Uložiť zobrazenie",
   pick: "Vybrať záznam",
+  openFromPreview: "Otvoriť",
   openRecord: "Otvoriť záznam",
   selectPage: "Vybrať túto stranu",
   selectRow: "Vybrať {{name}}",

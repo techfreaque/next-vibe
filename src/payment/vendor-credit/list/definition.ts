@@ -243,6 +243,11 @@ const { GET } = createEndpoint({
       rows: "notes",
       identity: "id",
       title: "creditNoteNumber",
+      presentation: {
+        heading: "supplierName",
+        reference: "creditNoteNumber",
+        priority: ["issueDate", "status", "remaining"],
+      },
       columns: [
         "creditNoteNumber",
         "supplierName",

@@ -22,7 +22,7 @@ export function createCalendarDateDisplayFormatter(
   locale: string,
 ): Intl.DateTimeFormat {
   return new Intl.DateTimeFormat(stableIntlLocale(locale), {
-    day: "2-digit",
+    day: "numeric",
     month: "short",
     year: "numeric",
   });

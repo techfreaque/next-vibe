@@ -390,7 +390,7 @@ export const translations: typeof enTranslations = {
     },
     reply: {
       title: "Rispondere a un ticket di assistenza (assistenza)",
-      titleShort: "Risposta dell'assistenza",
+      titleShort: "Rispondi",
       description:
         "Risponde al ticket di un cliente: la risposta resta nel ticket e gli arriva via email con il link. Usi il tipo 'nota' per una nota interna, oppure 'email del cliente' per archiviare un'email inviata dal cliente. L'email parte dalla casella del supporto, quindi la risposta del cliente torna al supporto. Il supporto risponde ai ticket con questo strumento.",
       body: {

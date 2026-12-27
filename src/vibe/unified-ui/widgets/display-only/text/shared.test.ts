@@ -19,7 +19,7 @@ test("localizes numbers without rounding and keeps false distinct from absence",
 
 test("keeps ISO calendar days stable and leaves ambiguous legacy values untouched", () => {
   expect(formatIfDate("2026-12-03", FieldDataType.DATE, "en-US")).toBe(
-    "Dec 03, 2026",
+    "Dec 3, 2026",
   );
   expect(formatIfDate("2026-02-31", FieldDataType.DATE, "en-US")).toBeNull();
   expect(formatIfDate(20261203, FieldDataType.DATE, "en-US")).toBeNull();

@@ -1,5 +1,21 @@
 import type { translations as enTranslations } from "../en";
 
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const items = {
+  overdueInvoices: "Faktur pelanggan lewat jatuh tempo",
+  billsToApprove: "Tagihan pemasok perlu disetujui",
+  billsToPay: "Tagihan disetujui yang perlu dibayar",
+  bankLinesToBook: "Mutasi bank belum dibukukan",
+  documentsToReview: "Dokumen pemasok perlu diperiksa",
+  mailBillsToReview: "Tagihan dari kotak surat perlu diperiksa",
+  expenseReportsToApprove: "Laporan pengeluaran perlu disetujui",
+  draftJournalEntries: "Draf jurnal",
+  taxFilingsDue: "Laporan pajak jatuh tempo",
+  unresolvedErrors: "Error belum diselesaikan",
+  openSupportTickets: "Tiket dukungan menunggu balasan",
+  subscriptionsCanceledToday: "Langganan dibatalkan hari ini",
+};
+
 export const translations: typeof enTranslations = {
   title: "Perlu ditangani",
   titleShort: "Tugas",
@@ -13,23 +29,13 @@ export const translations: typeof enTranslations = {
   response: {
     items: "Item terbuka",
   },
-  items: {
-    overdueInvoices: "Faktur pelanggan lewat jatuh tempo",
-    billsToApprove: "Tagihan pemasok perlu disetujui",
-    billsToPay: "Tagihan disetujui yang perlu dibayar",
-    bankLinesToBook: "Mutasi bank belum dibukukan",
-    documentsToReview: "Dokumen pemasok perlu diperiksa",
-    mailBillsToReview: "Tagihan dari kotak surat perlu diperiksa",
-    expenseReportsToApprove: "Laporan pengeluaran perlu disetujui",
-    draftJournalEntries: "Draf jurnal",
-    taxFilingsDue: "Laporan pajak jatuh tempo",
-    unresolvedErrors: "Error belum diselesaikan",
-    openSupportTickets: "Tiket dukungan menunggu balasan",
-    subscriptionsCanceledToday: "Langganan dibatalkan hari ini",
-  },
+  items,
+  itemsFew: items,
+  itemsOne: items,
   widget: {
     empty: "Tidak ada yang perlu Anda tangani saat ini.",
     nextDue: "Jatuh tempo berikutnya {{date}}",
+    overdueSince: "Lewat jatuh tempo sejak {{date}}",
     open: "Buka",
     loading: "Memeriksa pekerjaan terbuka…",
     selectCompany: "Pilih perusahaan untuk melihat pekerjaan terbukanya.",

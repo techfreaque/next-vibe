@@ -81,6 +81,7 @@ export interface ResourceColumnView {
   align: "start" | "end";
   /** Enum badges: cards show them as an unlabeled tag row, like Odoo. */
   tag?: boolean;
+  custom?: boolean;
   /**
    * The list footer sums this column (view.sums). `server` holds the
    * full-filter totals from the response; without it the page is summed.
@@ -98,6 +99,7 @@ export interface ResourceRowView {
   key: string;
   title: string;
   summary?: string;
+  reference?: string;
   /** The record has no name of its own: the title is a muted placeholder. */
   untitled?: boolean;
   /** Stable key of the row's group value; the kanban column it belongs to. */
@@ -146,6 +148,9 @@ export interface ResourceWorkspaceProps {
   onModeChange: (mode: ControlPanelViewMode) => void;
   columns: readonly ResourceColumnView[];
   titleColumn?: string;
+  referenceColumn?: string;
+  priorityColumns?: readonly string[];
+  openRecordOnCompact?: boolean;
   /** Column of the group field; kanban columns and card badges already show it. */
   groupColumn?: string;
   rows: readonly ResourceRowView[];
@@ -306,7 +311,6 @@ export function ResourceRecordCard({
   selected,
   onToggle,
   showAllFields,
-  preview,
 }: {
   row: ResourceRowView;
   columns: readonly ResourceColumnView[];
@@ -316,7 +320,6 @@ export function ResourceRecordCard({
   selected?: boolean;
   onToggle?: () => void;
   showAllFields?: boolean;
-  preview?: ReactNode;
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const shown = columns.filter(
@@ -372,13 +375,12 @@ export function ResourceRecordCard({
                 "overflow-visible wrap-anywhere whitespace-normal",
             )}
           />
-          {preview}
           {row.badge && (
             <Div className={cn("shrink-0", cellContent)}>{row.badge}</Div>
           )}
         </Div>
-        {row.summary && (
-          <P className="text-xs text-muted-foreground">{row.summary}</P>
+        {(row.reference ?? row.summary) && (
+          <P className="break-words text-xs text-muted-foreground">{row.reference ?? row.summary}</P>
         )}
         {visibleTags.length > 0 && (
           <Div
@@ -685,6 +687,9 @@ export function ResourceWorkspace({
   onModeChange,
   columns,
   titleColumn,
+  referenceColumn,
+  priorityColumns,
+  openRecordOnCompact,
   groupColumn,
   rows,
   groups,
@@ -723,6 +728,8 @@ export function ResourceWorkspace({
   const previewTrigger = useRef<string | undefined>(undefined);
   const previewRow =
     mode === "list" && rows.find(({ key }) => key === previewState?.key);
+  const previewDetail =
+    previewRow && (previewRow.reference ?? previewRow.summary);
   const [compact, setCompact] = useState(true);
   const rowKeys = rows.map(({ key }) => key);
   const selectedRows = rows.filter(({ key }) => selected.has(key));
@@ -741,8 +748,18 @@ export function ResourceWorkspace({
   const toggleAll = (): void =>
     setSelected(allSelected ? new Set() : new Set(rowKeys));
   const visibleColumns = columns.filter(
-    ({ id }) => id === titleColumn || !hidden.has(id),
+    ({ id }) => id !== referenceColumn && (id === titleColumn || !hidden.has(id)),
   );
+  const secondaryColumns = visibleColumns.filter(({ id }) => id !== titleColumn);
+  const preferred = priorityColumns?.flatMap((key) => secondaryColumns.filter(({ id }) => id === key));
+  const compactColumns = preferred?.length ? preferred : [
+    ...secondaryColumns.filter(({ tag }) => tag),
+    ...secondaryColumns.filter(({ tag, align }) => !tag && align === "end"),
+    ...secondaryColumns.filter(({ tag, align }) => !tag && align !== "end"),
+  ].slice(0, 3);
+  const tableColumns = previewRow && !previewState?.sheet
+    ? visibleColumns.filter(({ id }) => id === titleColumn || compactColumns.some((item) => item.id === id))
+    : visibleColumns;
   const [bulkRun, setBulkRun] = useState<{
     action: ResourceBulkAction<ResourceRowView>;
     selectedCount: number;
@@ -862,7 +879,7 @@ export function ResourceWorkspace({
         </DropdownMenuCheckboxItem>
         <DropdownMenuLabel>{t("optionalColumns")}</DropdownMenuLabel>
         {columns
-          .filter(({ id }) => id !== titleColumn)
+          .filter(({ id }) => id !== titleColumn && id !== referenceColumn)
           .map((column) => (
             <DropdownMenuCheckboxItem
               key={column.id}
@@ -921,55 +938,114 @@ export function ResourceWorkspace({
         aria-expanded={previewRow === row}
         onClick={(event) => {
           event.stopPropagation();
-          previewTrigger.current = `${previewId}-${row.key}-${sheet}`;
-          setPreviewState((previous) =>
-            previous?.key === row.key ? undefined : { key: row.key, sheet },
-          );
+          openPreview(row, sheet);
         }}
       >
         <Eye className="size-4" aria-hidden="true" />
       </Button>
     );
 
-  const previewBody = (row: ResourceRowView): ReactNode => (
-    <Div className="flex min-w-0 flex-col gap-3 p-4">
-      {row.summary && (
-        <P className="text-sm text-muted-foreground">{row.summary}</P>
-      )}
-      {visibleColumns
-        .filter(({ id }) => id !== titleColumn && !row.empty?.includes(id))
-        .slice(0, 8)
-        .map((column) => (
-          <Div
-            key={column.id}
-            className="flex min-w-0 items-start justify-between gap-3 border-b pb-2 text-sm"
-          >
-            <Span className="min-w-0 text-muted-foreground">
-              {column.label}
-            </Span>
-            <Div className="min-w-0 break-words text-end">
-              {row.cells[column.id]}
+  const openPreview = (row: ResourceRowView, sheet: boolean): void => {
+    previewTrigger.current = `${previewId}-${row.key}-${sheet}`;
+    setPreviewState((previous) => previous?.key === row.key ? undefined : { key: row.key, sheet });
+  };
+
+  const runFromPreview = (action: () => void): void => {
+    if (previewState?.sheet) {
+      previewTrigger.current = undefined;
+      setPreviewState(undefined);
+    }
+    action();
+  };
+
+  const previewBody = (row: ResourceRowView): ReactNode => {
+    // The next step of the record is the one main button. Its other actions
+    // and links stay quiet below it, never a second time.
+    const next = row.actions?.find(
+      ({ placement, destructive }) => placement === "button" && !destructive,
+    );
+    const others = (row.actions ?? []).filter((action) => action !== next);
+    const facts = (
+      priorityColumns
+        ? compactColumns
+        : secondaryColumns.filter(({ custom }) => !custom).slice(0, 8)
+    ).filter(({ id }) => !row.empty?.includes(id));
+    const customFacts = previewState?.sheet
+      ? secondaryColumns.filter(({ custom }) => custom)
+      : [];
+    return (
+      <Div className="flex min-w-0 flex-col gap-4 p-4">
+        <Div className="flex min-w-0 flex-col divide-y">
+          {[...facts, ...customFacts].map((column) => (
+            <Div
+              key={column.id}
+              className="flex min-w-0 items-start justify-between gap-3 py-2 text-sm"
+            >
+              <Span className="shrink-0 text-muted-foreground">
+                {column.label}
+              </Span>
+              <Div className="min-w-0 break-words text-end [&_*]:text-sm">
+                {row.cells[column.id]}
+              </Div>
             </Div>
+          ))}
+        </Div>
+        <Div className="flex min-w-0 flex-col gap-2">
+          {next && (
+            <Button
+              className="w-full whitespace-normal"
+              onClick={() => runFromPreview(next.run)}
+            >
+              {next.label}
+            </Button>
+          )}
+          {row.open && (
+            <Button
+              variant={next ? "outline" : "default"}
+              aria-label={t("open", { name: row.title })}
+              className="w-full"
+              onClick={() => {
+                if (row.open) {
+                  runFromPreview(row.open);
+                }
+              }}
+            >
+              {collectionT("openFromPreview")}
+            </Button>
+          )}
+        </Div>
+        {(others.length > 0 || row.links.length > 0) && (
+          <Div className="flex min-w-0 flex-col items-start gap-1 border-t pt-3">
+            {others.map(({ id, label, destructive, run }) => (
+              <Button
+                key={id}
+                variant="link"
+                size="unset"
+                className={cn(
+                  "min-h-8 max-w-full whitespace-normal text-start text-sm",
+                  destructive && "text-destructive",
+                )}
+                onClick={() => runFromPreview(run)}
+              >
+                {label}
+              </Button>
+            ))}
+            {row.links.map((link) => (
+              <Button
+                key={link.id}
+                variant="link"
+                size="unset"
+                className="min-h-8 max-w-full whitespace-normal text-start text-sm"
+                onClick={() => runFromPreview(link.run)}
+              >
+                {link.label}
+              </Button>
+            ))}
           </Div>
-        ))}
-      {row.actions && (
-        <ResourceRowActions
-          actions={row.actions}
-          name={row.title}
-          locale={locale}
-          compact
-        />
-      )}
-      {row.open && (
-        <Button onClick={row.open}>{t("open", { name: row.title })}</Button>
-      )}
-      {row.links.map((link) => (
-        <Button key={link.id} variant="outline" onClick={link.run}>
-          {link.label}
-        </Button>
-      ))}
-    </Div>
-  );
+        )}
+      </Div>
+    );
+  };
 
   const renderRow = (row: ResourceRowView): JSX.Element => {
     const isSelected = selected.has(row.key);
@@ -992,7 +1068,7 @@ export function ResourceWorkspace({
             onChange={() => toggle(row.key)}
           />
         </TableCell>
-        {visibleColumns.map((column) => (
+        {tableColumns.map((column) => (
           <TableCell
             key={column.id}
             className={cn(
@@ -1004,9 +1080,9 @@ export function ResourceWorkspace({
             {column.id === titleColumn ? (
               <Div className="min-w-0">
                 <RowTitle row={row} locale={locale} className="font-semibold" />
-                {row.summary && (
-                  <Span className="block truncate text-xs text-muted-foreground">
-                    {row.summary}
+                {(row.reference ?? row.summary) && (
+                  <Span className="block break-words text-xs text-muted-foreground">
+                    {row.reference ?? row.summary}
                   </Span>
                 )}
               </Div>
@@ -1023,15 +1099,17 @@ export function ResourceWorkspace({
             )}
           </TableCell>
         ))}
-        <TableCell className="w-10 px-1 py-0 text-end whitespace-nowrap">
-          {previewButton(row, false)}
-          {row.actions && (
-            <ResourceRowActions
-              actions={row.actions}
-              name={row.title}
-              locale={locale}
-            />
-          )}
+        <TableCell className="w-10 px-1 py-0">
+          <Div className="flex flex-row items-center justify-end gap-1">
+            {row.actions && (
+              <ResourceRowActions
+                actions={row.actions}
+                name={row.title}
+                locale={locale}
+              />
+            )}
+            {previewButton(row, false)}
+          </Div>
         </TableCell>
       </TableRow>
     );
@@ -1088,25 +1166,37 @@ export function ResourceWorkspace({
     );
   };
   const renderCompactRow = (row: ResourceRowView): JSX.Element => (
-    <ResourceRecordCard
-      key={row.key}
-      row={
-        groupColumn && hidden.has(groupColumn)
-          ? { ...row, badge: undefined }
-          : row
-      }
-      columns={visibleColumns}
-      titleColumn={titleColumn}
-      groupColumn={groupColumn}
-      locale={locale}
-      selected={selected.has(row.key)}
-      onToggle={() => toggle(row.key)}
-      showAllFields
-      preview={previewButton(row, true)}
-    />
+    <Div key={row.key} className="relative flex min-w-0 items-center gap-1 px-2 py-1 first:rounded-t-xl last:rounded-b-xl" data-resource-card="">
+      <SelectBox checked={selected.has(row.key)} label={t("selectRow", { name: row.title })} onChange={() => toggle(row.key)} className="relative z-10" />
+      <Div className="min-w-0 flex-1">
+        {row.open ? (
+          <Button type="button" variant="ghost" size="unset"
+            id={openRecordOnCompact ? undefined : `${previewId}-${row.key}-true`}
+            aria-label={openRecordOnCompact ? t("open", { name: row.title }) : collectionT("previewRecord", { name: row.title })}
+            aria-expanded={openRecordOnCompact ? undefined : previewRow === row}
+            className={cn(
+              "flex h-auto min-h-11 w-full min-w-0 flex-col items-start justify-center gap-0.5 whitespace-normal p-0 text-start",
+              !openRecordOnCompact && "after:absolute after:inset-0",
+            )}
+            onClick={openRecordOnCompact ? row.open : () => openPreview(row, true)}>
+            <Span className="font-semibold break-words">{row.title}</Span>
+            {row.reference && <Span className="break-words text-xs text-muted-foreground">{row.reference}</Span>}
+            {compactColumns.filter(({ tag, align, id }) => priorityColumns?.includes(id) && !tag && align === "start" && !row.empty?.includes(id)).slice(0, 1).map(({ id }) => (
+              <Span key={id} className="text-xs text-muted-foreground [&_*]:text-xs">{row.cells[id]}</Span>
+            ))}
+          </Button>
+        ) : <RowTitle row={row} locale={locale} />}
+      </Div>
+      <Div className="flex min-w-0 shrink-0 flex-col items-end gap-0.5">
+        {compactColumns.filter(({ tag, align, id }) => (tag || align === "end") && !row.empty?.includes(id)).slice(0, 2).map(({ id }) => (
+          <Div key={id} className="text-xs tabular-nums">{row.cells[id]}</Div>
+        ))}
+      </Div>
+      {openRecordOnCompact && previewButton(row, true)}
+    </Div>
   );
 
-  const totalColumns = visibleColumns.filter(({ total }) => total);
+  const totalColumns = tableColumns.filter(({ total }) => total);
   const footerTotals = resourceFooterTotals({
     columns: totalColumns.map(({ id, total }) => ({
       id,
@@ -1119,7 +1209,7 @@ export function ResourceWorkspace({
   const footerText = footerTotals && footerLabel(footerTotals, locale);
   const pageOnly = (id: string): boolean =>
     footerTotals?.scope === "mixed" && footerTotals.cells[id]?.scope === "page";
-  const firstColumn = visibleColumns[0];
+  const firstColumn = tableColumns[0];
   const labelInFirst = firstColumn !== undefined && !firstColumn.total;
   const tableFooter = footerTotals && (
     <TableFooter className="sticky bottom-0 z-10 border-t-2 bg-muted/60 font-semibold">
@@ -1127,7 +1217,7 @@ export function ResourceWorkspace({
         <TableCell className="w-10 px-2 py-1.5">
           {!labelInFirst && <Span className="sr-only">{footerText}</Span>}
         </TableCell>
-        {visibleColumns.map((column, index) => {
+        {tableColumns.map((column, index) => {
           const cell = footerTotals.cells[column.id];
           return (
             <TableCell
@@ -1155,10 +1245,12 @@ export function ResourceWorkspace({
   );
   const compactTotals = footerTotals && (
     <Div
-      className="flex min-w-0 flex-col gap-1 rounded-md border bg-muted/40 px-3 py-2 text-sm"
+      className="flex min-w-0 flex-col gap-1 bg-muted/40 px-3 py-2 text-sm"
       data-resource-totals-compact=""
     >
-      <Span className="font-semibold">{footerText}</Span>
+      {totalColumns.length > 1 && (
+        <Span className="font-semibold">{footerText}</Span>
+      )}
       {totalColumns.map((column) => {
         const cell = footerTotals.cells[column.id];
         return (
@@ -1166,7 +1258,11 @@ export function ResourceWorkspace({
             key={column.id}
             className="flex min-w-0 flex-row items-start justify-between gap-3"
           >
-            <Span className="text-muted-foreground">{column.label}</Span>
+            {totalColumns.length > 1 ? (
+              <Span className="text-muted-foreground">{column.label}</Span>
+            ) : (
+              <Span className="font-semibold">{footerText}</Span>
+            )}
             {cell && (
               <FooterSums
                 sums={cell.sums}
@@ -1202,7 +1298,7 @@ export function ResourceWorkspace({
                   onChange={toggleAll}
                 />
               </TableHead>
-              {visibleColumns.map((column) => (
+              {tableColumns.map((column) => (
                 <TableHead
                   key={column.id}
                   className={cn(
@@ -1222,7 +1318,7 @@ export function ResourceWorkspace({
                   <Fragment key={group.key}>
                     <TableRow className="h-9 border-b bg-muted/40 hover:bg-muted/60">
                       <TableCell
-                        colSpan={visibleColumns.length + 2}
+                        colSpan={tableColumns.length + 2}
                         className="p-0"
                       >
                         {groupToggle(group, items.length)}
@@ -1237,7 +1333,7 @@ export function ResourceWorkspace({
         </Table>
       </Div>
       <Div
-        className="flex min-w-0 flex-col gap-2 @2xl/rw:hidden print:block print:space-y-2"
+        className="flex min-w-0 flex-col divide-y overflow-hidden rounded-xl border bg-card @2xl/rw:hidden print:block print:space-y-2"
         data-resource-list-compact=""
       >
         {listGroups
@@ -1356,9 +1452,16 @@ export function ResourceWorkspace({
               data-resource-preview=""
             >
               <Div className="flex items-center justify-between gap-2 border-b px-4 py-2">
-                <P className="min-w-0 break-words font-semibold">
-                  {previewRow.title}
-                </P>
+                <Div className="min-w-0">
+                  <P className="break-words font-semibold">
+                    {previewRow.title}
+                  </P>
+                  {previewDetail && (
+                    <P className="break-words text-xs text-muted-foreground">
+                      {previewDetail}
+                    </P>
+                  )}
+                </Div>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -1378,7 +1481,7 @@ export function ResourceWorkspace({
           )}
         </Div>
         {mode === "list" && pager && (
-          <Div className="flex justify-end border-t py-2">
+          <Div className="flex justify-end py-2">
             <ControlPanelPager locale={locale} {...pager} disabled={disabled} />
           </Div>
         )}
@@ -1406,6 +1509,11 @@ export function ResourceWorkspace({
                   {previewRow.title}
                 </Span>
               </SheetTitle>
+              {previewDetail && (
+                <P className="px-4 text-xs break-words text-muted-foreground">
+                  {previewDetail}
+                </P>
+              )}
               <SheetDescription>
                 <Span className="sr-only">
                   {collectionT("previewRecord", { name: previewRow.title })}

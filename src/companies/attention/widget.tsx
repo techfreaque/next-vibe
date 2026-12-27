@@ -53,6 +53,13 @@ const URGENT_KEYS: ReadonlySet<AttentionItemKey> = new Set([
   "unresolvedErrors",
 ]);
 
+/** Due dates are calendar days at UTC midnight; due today is not late yet. */
+function startOfUtcToday(): Date {
+  const now = new Date();
+  now.setUTCHours(0, 0, 0, 0);
+  return now;
+}
+
 export function WorkspaceAttentionWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -78,12 +85,25 @@ export function WorkspaceAttentionWidget(): JSX.Element {
       });
   };
 
+  const plural = new Intl.PluralRules(stableIntlLocale(locale));
+  const itemLabel = ({ key, count }: AttentionItem): string => {
+    switch (plural.select(count)) {
+      case "one":
+        return t(`itemsOne.${key}`);
+      case "few":
+        return t(`itemsFew.${key}`);
+      default:
+        return t(`items.${key}`);
+    }
+  };
+
   const detail = (item: AttentionItem): string | undefined => {
     if (item.amount !== undefined && item.currency) {
       return formatMoney(item.amount, item.currency, locale);
     }
     if (item.dueDate) {
-      return t("widget.nextDue", {
+      const past = new Date(item.dueDate) < startOfUtcToday();
+      return t(past ? "widget.overdueSince" : "widget.nextDue", {
         date: formatDocDate(item.dueDate, locale),
       });
     }
@@ -139,7 +159,7 @@ export function WorkspaceAttentionWidget(): JSX.Element {
                 const count = new Intl.NumberFormat(
                   stableIntlLocale(locale),
                 ).format(item.count);
-                const label = t(`items.${item.key}`);
+                const label = itemLabel(item);
                 return (
                   <Button
                     key={item.key}

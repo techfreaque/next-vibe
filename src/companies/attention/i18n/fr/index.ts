@@ -1,5 +1,36 @@
 import type { translations as enTranslations } from "../en";
 
+/** Labels for a count: one, a few (Slavic plural) and many. */
+const itemsOne = {
+  overdueInvoices: "Facture client en retard",
+  billsToApprove: "Facture fournisseur à valider",
+  billsToPay: "Facture validée à payer",
+  bankLinesToBook: "Ligne bancaire à comptabiliser",
+  documentsToReview: "Justificatif fournisseur à vérifier",
+  mailBillsToReview: "Facture reçue par e-mail à vérifier",
+  expenseReportsToApprove: "Note de frais à approuver",
+  draftJournalEntries: "Écriture en brouillon",
+  taxFilingsDue: "Déclaration fiscale à déposer",
+  unresolvedErrors: "Erreur non résolue",
+  openSupportTickets: "Demande de support sans réponse",
+  subscriptionsCanceledToday: "Abonnement résilié aujourd'hui",
+};
+
+const items = {
+  overdueInvoices: "Factures clients en retard",
+  billsToApprove: "Factures fournisseurs à valider",
+  billsToPay: "Factures validées à payer",
+  bankLinesToBook: "Lignes bancaires à comptabiliser",
+  documentsToReview: "Justificatifs fournisseurs à vérifier",
+  mailBillsToReview: "Factures reçues par e-mail à vérifier",
+  expenseReportsToApprove: "Notes de frais à approuver",
+  draftJournalEntries: "Écritures en brouillon",
+  taxFilingsDue: "Déclarations fiscales à déposer",
+  unresolvedErrors: "Erreurs non résolues",
+  openSupportTickets: "Demandes de support sans réponse",
+  subscriptionsCanceledToday: "Abonnements résiliés aujourd'hui",
+};
+
 export const translations: typeof enTranslations = {
   title: "À traiter",
   titleShort: "À traiter",
@@ -13,23 +44,13 @@ export const translations: typeof enTranslations = {
   response: {
     items: "Points en attente",
   },
-  items: {
-    overdueInvoices: "Factures clients en retard",
-    billsToApprove: "Factures fournisseurs à valider",
-    billsToPay: "Factures validées à payer",
-    bankLinesToBook: "Lignes bancaires à comptabiliser",
-    documentsToReview: "Justificatifs fournisseurs à vérifier",
-    mailBillsToReview: "Factures reçues par e-mail à vérifier",
-    expenseReportsToApprove: "Notes de frais à approuver",
-    draftJournalEntries: "Écritures en brouillon",
-    taxFilingsDue: "Déclarations fiscales à déposer",
-    unresolvedErrors: "Erreurs non résolues",
-    openSupportTickets: "Demandes de support sans réponse",
-    subscriptionsCanceledToday: "Abonnements résiliés aujourd'hui",
-  },
+  items,
+  itemsFew: items,
+  itemsOne,
   widget: {
     empty: "Rien ne vous attend pour l'instant.",
     nextDue: "Prochaine échéance {{date}}",
+    overdueSince: "En retard depuis le {{date}}",
     open: "Ouvrir",
     loading: "Vérification du travail en attente…",
     selectCompany: "Choisissez une entreprise pour voir ce qui l'attend.",

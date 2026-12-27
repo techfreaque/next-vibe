@@ -388,7 +388,7 @@ export const translations: typeof enTranslations = {
     },
     reply: {
       title: "Responder a um chamado de suporte (suporte)",
-      titleShort: "Resposta do suporte",
+      titleShort: "Responder",
       description:
         "Responda ao chamado de um cliente: a resposta fica salva no chamado e vai por e-mail com o link dele. Use o tipo 'nota' para uma nota interna, ou 'e-mail do cliente' para registrar um e-mail que o cliente enviou. O e-mail sai da caixa do suporte, então a resposta do cliente volta para o suporte. O suporte responde aos chamados com esta ferramenta.",
       body: {

@@ -13,6 +13,7 @@ export const translations: typeof enTranslations = {
   personalView: "Tampilan saya",
   saveView: "Simpan tampilan",
   pick: "Pilih catatan",
+  openFromPreview: "Buka",
   openRecord: "Buka catatan",
   selectPage: "Pilih semua di halaman ini",
   selectRow: "Pilih {{name}}",

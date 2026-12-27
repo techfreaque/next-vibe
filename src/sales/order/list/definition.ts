@@ -40,6 +40,7 @@ import { type SalesTranslationKey, scopedTranslation } from "../../i18n";
 import orderCancel from "../[orderId]/cancel/definition";
 import orderConfirm from "../[orderId]/confirm/definition";
 import orderDetail from "../[orderId]/get/definition";
+import orderInvoice from "../[orderId]/invoice/definition";
 import {
   SALES_EXAMPLE_IDS,
   salesAllowedRoles,
@@ -159,6 +160,21 @@ const fields = customWidgetObject({
             hidden: true,
             schema: z.uuid(),
           }),
+          canConfirm: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
+          canInvoice: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
+          canCancel: responseField(scopedTranslation, {
+            type: WidgetType.TEXT,
+            hidden: true,
+            schema: z.boolean().optional(),
+          }),
           orderNumber: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "response.orderNumber" as const,
@@ -182,6 +198,7 @@ const fields = customWidgetObject({
           }),
           orderDate: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
+            fieldType: FieldDataType.DATE,
             label: "response.orderDate" as const,
             schema: dateSchema,
           }),
@@ -266,6 +283,7 @@ const { GET } = createEndpoint({
       rows: "orders",
       identity: "id",
       title: "orderNumber",
+      presentation: { heading: "partnerName", reference: "orderNumber", priority: ["commitmentDate", "invoiceStatus", "total"] },
       columns: [
         "orderNumber",
         "partnerName",
@@ -294,13 +312,33 @@ const { GET } = createEndpoint({
       open: resourceViewRef(fields, "orders", orderDetail.GET, {
         urlPathParams: { orderId: "id" },
       }),
+      // The next step of an order is a button; the rest stays in its menu.
       actions: [
-        resourceViewRef(fields, "orders", orderConfirm.POST, {
-          urlPathParams: { orderId: "id" },
-        }),
+        resourceViewRef(
+          fields,
+          "orders",
+          orderConfirm.POST,
+          { urlPathParams: { orderId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canConfirm", in: [true] },
+          },
+        ),
+        resourceViewRef(
+          fields,
+          "orders",
+          orderInvoice.POST,
+          { urlPathParams: { orderId: "id" } },
+          {
+            openForm: true,
+            placement: "button",
+            when: { field: "canInvoice", in: [true] },
+          },
+        ),
         resourceViewRef(fields, "orders", orderCancel.POST, {
           urlPathParams: { orderId: "id" },
-        }),
+        }, { when: { field: "canCancel", in: [true] } }),
       ],
     },
   },

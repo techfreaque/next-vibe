@@ -49,6 +49,8 @@ import {
 import { scopedTranslation } from "../../i18n";
 import adminTicketDefinition from "../[ticketId]/definition";
 
+import ticketReply from "../[ticketId]/reply/definition";
+
 const SupportTicketsAdminListWidget = lazyWidget(() =>
   import("./widget").then((m) => ({
     default: m.SupportTicketsAdminListWidget,
@@ -226,6 +228,7 @@ const { GET } = createEndpoint({
       rows: "tickets",
       identity: "id",
       title: "title",
+      presentation: { reference: "requesterName", priority: ["waitingSince", "status", "lastActivityAt"] },
       columns: [
         "title",
         "requesterName",
@@ -293,6 +296,19 @@ const { GET } = createEndpoint({
           title: "admin.list.presets.features",
           request: { category: [TicketCategory.FEATURE_REQUEST] },
         },
+      ],
+      actions: [
+        resourceViewRef(
+          fields,
+          "tickets",
+          ticketReply.POST,
+          { urlPathParams: { ticketId: "id" } },
+          {
+            ask: ["body"],
+            placement: "button",
+            when: { field: "waitingOnSupport", in: [true] },
+          },
+        ),
       ],
       open: resourceViewRef(fields, "tickets", adminTicketDefinition.GET, {
         urlPathParams: { ticketId: "id" },

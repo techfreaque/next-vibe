@@ -297,6 +297,11 @@ const { GET } = createEndpoint({
       rows: "estimates",
       identity: "id",
       title: "estimateNumber",
+      presentation: {
+        heading: "customerName",
+        reference: "estimateNumber",
+        priority: ["validUntil", "status", "total"],
+      },
       columns: [
         "estimateNumber",
         "customerName",
