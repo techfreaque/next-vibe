@@ -453530,6 +453530,212 @@
           },
           "schemaType": "primitive"
         },
+        "checkoutConversion": {
+          "type": "text",
+          "label": "Konversi pembayaran Whop menurut perangkat",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "array",
+                  "element": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "device": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "mobile": "mobile",
+                              "desktop": "desktop",
+                              "tablet": "tablet",
+                              "unknown": "unknown"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "mobile": "mobile",
+                            "desktop": "desktop",
+                            "tablet": "tablet",
+                            "unknown": "unknown"
+                          },
+                          "options": ["mobile", "desktop", "tablet", "unknown"]
+                        },
+                        "current": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "opened": {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint",
+                                  "checks": [{}]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              },
+                              "paid": {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint",
+                                  "checks": [{}]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "previous": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "object",
+                                "shape": {
+                                  "opened": {
+                                    "def": {
+                                      "type": "number",
+                                      "check": "number_format",
+                                      "abort": false,
+                                      "format": "safeint",
+                                      "checks": [{}]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  },
+                                  "paid": {
+                                    "def": {
+                                      "type": "number",
+                                      "check": "number_format",
+                                      "abort": false,
+                                      "format": "safeint",
+                                      "checks": [{}]
+                                    },
+                                    "type": "number",
+                                    "isFinite": true
+                                  }
+                                }
+                              },
+                              "type": "object"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "array",
+                "element": {
+                  "def": {
+                    "type": "object",
+                    "shape": {
+                      "device": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "mobile": "mobile",
+                            "desktop": "desktop",
+                            "tablet": "tablet",
+                            "unknown": "unknown"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "mobile": "mobile",
+                          "desktop": "desktop",
+                          "tablet": "tablet",
+                          "unknown": "unknown"
+                        },
+                        "options": ["mobile", "desktop", "tablet", "unknown"]
+                      },
+                      "current": {
+                        "def": {
+                          "type": "object",
+                          "shape": {
+                            "opened": {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint",
+                                "checks": [{}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            "paid": {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint",
+                                "checks": [{}]
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "previous": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "object",
+                              "shape": {
+                                "opened": {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint",
+                                    "checks": [{}]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                },
+                                "paid": {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint",
+                                    "checks": [{}]
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "collectionsTrend": {
           "type": "text",
           "label": "Tren penerimaan dan pengembalian dana",
@@ -748559,7 +748765,7 @@
     "toolName": "cortex-delete",
     "title": "Hapus",
     "titleShort": "Hapus file",
-    "description": "Hapus file atau folder secara permanen.",
+    "description": "Memindahkan file atau folder ke sampah. Dari sana masih bisa dikembalikan. Skill dan file di mesin yang terhubung dihapus permanen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -753197,10 +753403,525 @@
     "credits": 0
   },
   {
+    "toolName": "cortex-changes",
+    "title": "Perubahan terbaru",
+    "titleShort": "Perubahan",
+    "description": "Menampilkan apa yang baru saja berubah di file pengguna, terbaru lebih dulu, satu entri per permintaan: semua yang dikerjakan asisten untuk satu pesan, beserta chat asalnya dan apa yang terjadi pada setiap file (dibuat, diedit, dipindahkan, dihapus). Untuk membatalkan satu permintaan penuh, berikan changeId-nya ke cortex-undo. Untuk versi satu file, gunakan cortex-history.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "changeId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Satu perubahan saja",
+          "description": "changeId yang ingin dilihat. Kosongkan untuk perubahan terbaru",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "limit": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Jumlah",
+          "description": "Berapa entri yang ditampilkan, terbaru lebih dulu",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "changes": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "changeId": {
+                "type": "text",
+                "label": "Perubahan",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "changedAt": {
+                "type": "text",
+                "label": "Diubah",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "badge",
+                "enumOptions": [
+                  {
+                    "value": "enums.source.ai",
+                    "label": "enums.source.ai"
+                  },
+                  {
+                    "value": "enums.source.user",
+                    "label": "enums.source.user"
+                  },
+                  {
+                    "value": "enums.source.background",
+                    "label": "enums.source.background"
+                  },
+                  {
+                    "value": "enums.source.sync",
+                    "label": "enums.source.sync"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.source.ai": "enums.source.ai",
+                          "enums.source.user": "enums.source.user",
+                          "enums.source.background": "enums.source.background",
+                          "enums.source.sync": "enums.source.sync"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.source.ai": "enums.source.ai",
+                        "enums.source.user": "enums.source.user",
+                        "enums.source.background": "enums.source.background",
+                        "enums.source.sync": "enums.source.sync"
+                      },
+                      "options": [
+                        "enums.source.ai",
+                        "enums.source.user",
+                        "enums.source.background",
+                        "enums.source.sync"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "chatTitle": {
+                "type": "text",
+                "label": "Chat",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fileCount": {
+                "type": "text",
+                "label": "File",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "files": {
+                "type": "container",
+                "child": {
+                  "type": "container",
+                  "layoutType": "stacked",
+                  "columns": 12,
+                  "usage": {
+                    "response": true
+                  },
+                  "children": {
+                    "path": {
+                      "type": "text",
+                      "label": "File",
+                      "schema": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "previousPath": {
+                      "type": "text",
+                      "label": "Sebelumnya",
+                      "schema": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "operation": {
+                      "type": "badge",
+                      "enumOptions": [
+                        {
+                          "value": "enums.operation.edit",
+                          "label": "enums.operation.edit"
+                        },
+                        {
+                          "value": "enums.operation.write",
+                          "label": "enums.operation.write"
+                        },
+                        {
+                          "value": "enums.operation.revert",
+                          "label": "enums.operation.revert"
+                        },
+                        {
+                          "value": "enums.operation.restore",
+                          "label": "enums.operation.restore"
+                        },
+                        {
+                          "value": "enums.operation.create",
+                          "label": "enums.operation.create"
+                        },
+                        {
+                          "value": "enums.operation.delete",
+                          "label": "enums.operation.delete"
+                        },
+                        {
+                          "value": "enums.operation.move",
+                          "label": "enums.operation.move"
+                        },
+                        {
+                          "value": "enums.operation.protect",
+                          "label": "enums.operation.protect"
+                        },
+                        {
+                          "value": "enums.operation.pin",
+                          "label": "enums.operation.pin"
+                        },
+                        {
+                          "value": "enums.operation.unpin",
+                          "label": "enums.operation.unpin"
+                        }
+                      ],
+                      "schema": {
+                        "def": {
+                          "type": "enum",
+                          "entries": {
+                            "enums.operation.edit": "enums.operation.edit",
+                            "enums.operation.write": "enums.operation.write",
+                            "enums.operation.revert": "enums.operation.revert",
+                            "enums.operation.restore": "enums.operation.restore",
+                            "enums.operation.create": "enums.operation.create",
+                            "enums.operation.delete": "enums.operation.delete",
+                            "enums.operation.move": "enums.operation.move",
+                            "enums.operation.protect": "enums.operation.protect",
+                            "enums.operation.pin": "enums.operation.pin",
+                            "enums.operation.unpin": "enums.operation.unpin"
+                          }
+                        },
+                        "type": "enum",
+                        "enum": {
+                          "enums.operation.edit": "enums.operation.edit",
+                          "enums.operation.write": "enums.operation.write",
+                          "enums.operation.revert": "enums.operation.revert",
+                          "enums.operation.restore": "enums.operation.restore",
+                          "enums.operation.create": "enums.operation.create",
+                          "enums.operation.delete": "enums.operation.delete",
+                          "enums.operation.move": "enums.operation.move",
+                          "enums.operation.protect": "enums.operation.protect",
+                          "enums.operation.pin": "enums.operation.pin",
+                          "enums.operation.unpin": "enums.operation.unpin"
+                        },
+                        "options": [
+                          "enums.operation.edit",
+                          "enums.operation.write",
+                          "enums.operation.revert",
+                          "enums.operation.restore",
+                          "enums.operation.create",
+                          "enums.operation.delete",
+                          "enums.operation.move",
+                          "enums.operation.protect",
+                          "enums.operation.pin",
+                          "enums.operation.unpin"
+                        ]
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    },
+                    "revisionId": {
+                      "type": "text",
+                      "label": "Versi",
+                      "schema": {
+                        "def": {
+                          "type": "string",
+                          "format": "uuid",
+                          "check": "string_format",
+                          "abort": false,
+                          "pattern": {}
+                        },
+                        "type": "string"
+                      },
+                      "usage": {
+                        "response": true
+                      },
+                      "schemaType": "primitive"
+                    }
+                  },
+                  "schemaType": "object"
+                },
+                "schemaType": "array",
+                "usage": {
+                  "response": true
+                }
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-changes"],
+    "credits": 0
+  },
+  {
     "toolName": "cortex-history",
     "title": "Riwayat File",
     "titleShort": "Riwayat",
-    "description": "Menampilkan versi tersimpan dari satu file Cortex, yang terbaru dulu. Tiap entri adalah satu perubahan: kapan terjadi, siapa yang membuatnya (AI atau pengguna), dengan alat apa (edit, write, revert, restore), berapa baris ditambah dan dihapus, dan apakah sama dengan file sekarang. cortex-revision menampilkan satu versi beserta diff-nya terhadap file sekarang, cortex-restore mengembalikannya. Untuk tiap file disimpan 20 perubahan terakhir.",
+    "description": "Menampilkan versi tersimpan dari satu file Cortex, yang terbaru dulu. Tiap entri adalah satu perubahan: kapan terjadi, siapa yang membuatnya (AI atau pengguna), dengan alat apa (edit, write, revert, restore), berapa baris ditambah dan dihapus, dan apakah sama dengan file sekarang. cortex-revision menampilkan satu versi beserta diff-nya terhadap file sekarang, cortex-restore mengembalikannya. Untuk tiap file disimpan 100 perubahan terakhir.",
     "fields": {
       "usage": {
         "request": "data",
@@ -754112,6 +754833,477 @@
     "category": "cortex",
     "tags": ["Cortex"],
     "aliases": ["cortex-restore"],
+    "credits": 0
+  },
+  {
+    "toolName": "cortex-trash",
+    "title": "Sampah",
+    "titleShort": "Sampah",
+    "description": "Menampilkan file pengguna yang dihapus, terbaru lebih dulu. Teksnya tetap tersimpan di sini sampai pengguna menghapusnya secara permanen. Untuk mengembalikan satu file, panggil cortex-restore dengan revisionId-nya dan beforeChange true.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "limit": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Jumlah",
+          "description": "Berapa entri yang ditampilkan, terbaru lebih dulu",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "includeInCacheKey": true,
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "files": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "path": {
+                "type": "text",
+                "label": "File",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "revisionId": {
+                "type": "text",
+                "label": "Versi",
+                "schema": {
+                  "def": {
+                    "type": "string",
+                    "format": "uuid",
+                    "check": "string_format",
+                    "abort": false,
+                    "pattern": {}
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "deletedAt": {
+                "type": "text",
+                "label": "Dihapus",
+                "schema": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "union",
+                        "options": [
+                          {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          },
+                          {
+                            "def": {
+                              "type": "date"
+                            },
+                            "type": "date"
+                          },
+                          {
+                            "def": {
+                              "type": "number",
+                              "coerce": true,
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "union",
+                      "options": [
+                        {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        },
+                        {
+                          "def": {
+                            "type": "date"
+                          },
+                          "type": "date"
+                        },
+                        {
+                          "def": {
+                            "type": "number",
+                            "coerce": true,
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "union",
+                    "options": [
+                      {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      },
+                      {
+                        "def": {
+                          "type": "date"
+                        },
+                        "type": "date"
+                      },
+                      {
+                        "def": {
+                          "type": "number",
+                          "coerce": true,
+                          "checks": []
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      }
+                    ]
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "badge",
+                "enumOptions": [
+                  {
+                    "value": "enums.source.ai",
+                    "label": "enums.source.ai"
+                  },
+                  {
+                    "value": "enums.source.user",
+                    "label": "enums.source.user"
+                  },
+                  {
+                    "value": "enums.source.background",
+                    "label": "enums.source.background"
+                  },
+                  {
+                    "value": "enums.source.sync",
+                    "label": "enums.source.sync"
+                  }
+                ],
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.source.ai": "enums.source.ai",
+                          "enums.source.user": "enums.source.user",
+                          "enums.source.background": "enums.source.background",
+                          "enums.source.sync": "enums.source.sync"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.source.ai": "enums.source.ai",
+                        "enums.source.user": "enums.source.user",
+                        "enums.source.background": "enums.source.background",
+                        "enums.source.sync": "enums.source.sync"
+                      },
+                      "options": [
+                        "enums.source.ai",
+                        "enums.source.user",
+                        "enums.source.background",
+                        "enums.source.sync"
+                      ]
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "size": {
+                "type": "text",
+                "label": "Ukuran",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "total": {
+          "type": "badge",
+          "text": "response.deletedTotal.text",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-trash"],
+    "credits": 0
+  },
+  {
+    "toolName": "cortex-undo",
+    "title": "Batalkan satu permintaan",
+    "titleShort": "Batalkan",
+    "description": "Membatalkan semua yang diubah satu permintaan di file pengguna: file yang diedit kembali ke teks lamanya, file yang dihapus muncul lagi, file yang dipindahkan kembali ke tempatnya, file baru masuk ke sampah. File yang berubah lagi setelah itu dibiarkan dan disebutkan alasannya. Perlindungan tidak berubah. Pembatalan ini bisa dibatalkan dengan undoId yang diberikan. Ambil changeId dari cortex-changes.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "changeId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Perubahan",
+          "description": "changeId dari cortex-changes",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "undone": {
+          "type": "container",
+          "child": {
+            "type": "text",
+            "label": "File",
+            "schema": {
+              "def": {
+                "type": "string"
+              },
+              "type": "string"
+            },
+            "usage": {
+              "response": true
+            },
+            "schemaType": "primitive"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "left": {
+          "type": "container",
+          "child": {
+            "type": "container",
+            "layoutType": "stacked",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "path": {
+                "type": "text",
+                "label": "File",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "reason": {
+                "type": "text",
+                "label": "Alasan",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "undoId": {
+          "type": "text",
+          "label": "Batalkan pembatalan ini",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "cortex",
+    "tags": ["Cortex"],
+    "aliases": ["cortex-undo"],
     "credits": 0
   },
   {
