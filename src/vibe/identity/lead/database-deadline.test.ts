@@ -18,9 +18,12 @@ import {
   withLeadLookupDeadline,
 } from "./database-deadline";
 
+const testDatabase = URL.parse(process.env["DATABASE_URL"] ?? "");
 const connectionString =
   process.env["VIBE_TEST_PG_URL"] ??
-  "postgres://postgres:postgres@localhost:5433/hermes";
+  (testDatabase && ["postgres:", "postgresql:"].includes(testDatabase.protocol)
+    ? testDatabase.href
+    : "postgres://postgres:postgres@localhost:5433/hermes");
 const observer = new Pool({
   connectionString,
   max: 1,

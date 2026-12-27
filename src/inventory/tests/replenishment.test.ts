@@ -391,15 +391,16 @@ describe("Vendor prices and replenishment", () => {
   it(
     "creates one draft PO for vendor B with 50 at B's price, and a second run orders nothing",
     async () => {
-      // Two clicks at once: the second waits and finds the shortfall on order.
+      // Two clicks at once: whichever acquires the lock second sees the order.
       const [first, parallel] = await Promise.all([order(), order()]);
-      expect(parallel.success && parallel.data.orders).toEqual([]);
       expect(first.success).toBe(true);
-      if (!first.success) {
+      expect(parallel.success).toBe(true);
+      if (!first.success || !parallel.success) {
         return;
       }
-      expect(first.data.orders).toHaveLength(1);
-      expect(first.data.orders[0]).toMatchObject({
+      const orders = [...first.data.orders, ...parallel.data.orders];
+      expect(orders).toHaveLength(1);
+      expect(orders[0]).toMatchObject({
         vendorName: "Vendor B",
         warehouseName: "Warehouse W",
         lineCount: 1,
@@ -409,7 +410,7 @@ describe("Vendor prices and replenishment", () => {
       expect(first.data.withoutVendor).toEqual([
         { productName: "Product C", warehouseName: "Warehouse W" },
       ]);
-      const poId = first.data.orders[0]?.poId ?? "";
+      const poId = orders[0]?.poId ?? "";
       const [po] = await db
         .select()
         .from(purchaseOrders)

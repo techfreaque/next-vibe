@@ -335,25 +335,52 @@ describe("Describe Video encoder cancellation", () => {
     let running = 0;
     let peak = 0;
     const started: string[] = [];
-    const encode = (name: string, signal: AbortSignal): Promise<void> =>
+    const startedA = Promise.withResolvers<void>();
+    const startedB = Promise.withResolvers<void>();
+    const releaseFirst = Promise.withResolvers<void>();
+    const releaseSecond = Promise.withResolvers<void>();
+    const encode = (
+      name: string,
+      signal: AbortSignal,
+      held?: Promise<void>,
+    ): Promise<void> =>
       ffmpeg.withFfmpegWorkspace(
         logger,
         async () => {
           started.push(name);
           running++;
           peak = Math.max(peak, running);
-          await Bun.sleep(20);
+          if (started.length === ffmpeg.FFMPEG_MAX_PARALLEL) {
+            startedA.resolve();
+          }
+          if (name === "b") {
+            startedB.resolve();
+          }
+          await held;
           running--;
         },
         { signal, cancelled: () => undefined },
       );
     const first = new AbortController().signal;
     const second = new AbortController().signal;
-    const six = Array.from({ length: 6 }, (_, i) => encode(`a${String(i)}`, first));
-    await Promise.all([...six, encode("b", second)]);
+    const initial = [
+      encode("a0", first, releaseFirst.promise),
+      encode("a1", first, releaseSecond.promise),
+    ];
+    await startedA.promise;
+    const queued = Array.from({ length: 4 }, (_, i) =>
+      encode(`a${String(i + 2)}`, first),
+    );
+    const other = encode("b", second);
+    try {
+      releaseFirst.resolve();
+      await startedB.promise;
+      expect(started[2]).toBe("b");
+    } finally {
+      releaseSecond.resolve();
+      await Promise.all([...initial, ...queued, other]);
+    }
     expect(peak).toBe(ffmpeg.FFMPEG_MAX_PARALLEL);
-    // The first slot to come free goes to the second user.
-    expect(started).toEqual(["a0", "a1", "b", "a2", "a3", "a4", "a5"]);
   });
 
   it("stops a running ffmpeg child and cleans up its workspace", async () => {

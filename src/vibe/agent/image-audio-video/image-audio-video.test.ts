@@ -486,10 +486,17 @@ describe("image + audio to video (repository + storage + ffmpeg)", () => {
       avgFps: 10,
     });
     const compactPackets = probeVideoPackets(compactFile);
-    const videoBytes = compactPackets.reduce((sum, pkt) => sum + pkt.size, 0);
-    const videoDur = compactProbe.probe?.video?.durationSeconds ?? 10.5;
+    // The short clip ends partway through a GOP. Scale the complete GOPs so
+    // the final partial group's keyframe does not count once per short clip.
+    const completeDuration = probeKeyframeTimes(compactFile).at(-1);
+    if (completeDuration === undefined || completeDuration <= 0) {
+      expect.unreachable("The compact fixture must contain a complete GOP");
+    }
+    const videoBytes = compactPackets
+      .filter((packet) => packet.pts < completeDuration)
+      .reduce((sum, packet) => sum + packet.size, 0);
     const projected18MinVideoMb =
-      ((videoBytes / videoDur) * 18 * 60) / (1024 * 1024);
+      ((videoBytes / completeDuration) * 18 * 60) / (1024 * 1024);
     expect(projected18MinVideoMb).toBeLessThan(15);
 
     const boxes = findMp4BoxOffsets(compactBuf);
