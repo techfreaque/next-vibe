@@ -315,6 +315,16 @@ it("counts a confirmed parent Stop before any child output or charge", async () 
       OperationalOutcome.HEADLESS_USER_CANCELLED,
       stopped,
     );
+    const persistedLocalStop = {
+      ...stopped,
+      isIncognito: false,
+      streamFailureEvidence: { ...failure, cancelSource: "local-request" },
+    };
+    expect(logHeadlessMissingAssistant(logger, persistedLocalStop)).toBe(true);
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.HEADLESS_USER_CANCELLED,
+      persistedLocalStop,
+    );
     expect(warn).not.toHaveBeenCalled();
 
     for (const ambiguous of [
@@ -341,7 +351,7 @@ it("counts a confirmed parent Stop before any child output or charge", async () 
         ambiguous,
       );
     }
-    expect(info).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledTimes(2);
   } finally {
     info.mockRestore();
     warn.mockRestore();

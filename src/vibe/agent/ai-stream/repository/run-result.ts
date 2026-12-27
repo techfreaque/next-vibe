@@ -36,12 +36,12 @@ export function logHeadlessMissingAssistant(
   const userCancelledCause: string = AbortReason.USER_CANCELLED;
   if (
     evidence.missingAssistantCause === userCancelledCause &&
-    evidence.isIncognito === true &&
     typeof evidence.parentThreadId === "string" &&
     !evidence.providerError &&
     failure.aborted &&
     failure.abortHandled === true &&
-    failure.cancelSource === "cancel-request" &&
+    (failure.cancelSource === "cancel-request" ||
+      failure.cancelSource === "local-request") &&
     failure.completedSteps === 0 &&
     failure.answerTextStreamed === false &&
     failure.pendingToolCount === 0 &&
