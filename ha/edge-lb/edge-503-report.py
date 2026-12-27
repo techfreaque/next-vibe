@@ -309,7 +309,27 @@ def archive(cfg: dict[str, str], lines: list[tuple[float, str]]) -> None:
             path.unlink()
 
 
-def docker_logs(container: str, since: str) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+def trim_log_after(output: str, until: int) -> str:
+    """Keep docker logs' inclusive end, including exact-second records."""
+    last_second = iso(until)[:19]
+    keep = []
+    start = 0
+    for match in re.finditer(r"(?m)^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d+)?Z [^\n]*\n?", output):
+        second, fraction = match.groups()
+        if second > last_second or (
+            second == last_second and fraction and fraction.strip(".0")
+        ):
+            keep.append(output[start:match.start()])
+            start = match.end()
+    if start == 0:
+        return output
+    keep.append(output[start:])
+    return "".join(keep)
+
+
+def docker_logs(
+    container: str, since: str, *, until: int | None = None,
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     """Read a container's log since `since` from its end, not from its start.
 
     `docker logs --since` alone decodes the whole log file. On a node whose edge
@@ -320,15 +340,23 @@ def docker_logs(container: str, since: str) -> tuple[subprocess.CompletedProcess
     the tail grows, and past the last step the whole log is read as before.
     Also returns the --tail arguments that covered the window.
     """
+    command = ["docker", "logs", "--since", since]
+    # Do not let --until hide rows during tail discovery. Newer rows
+    # occupy the tail even when they fall beyond the requested window.
+    if until is not None:
+        command.append("--timestamps")
     for lines in LOG_TAIL_STEPS:
         tail = ["--tail", str(lines)] if lines else []
         result = subprocess.run(
-            ["docker", "logs", "--since", since, *tail, container],
+            [*command, *tail, container],
             capture_output=True, text=True, errors="replace", timeout=120,
         )
         read = result.stdout.count("\n") + result.stderr.count("\n")
         if result.returncode != 0 or not lines or read <= lines // 2:
             break
+    if until is not None:
+        result.stdout = trim_log_after(result.stdout, until)
+        result.stderr = trim_log_after(result.stderr, until)
     return result, tail
 
 

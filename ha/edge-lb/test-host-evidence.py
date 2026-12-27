@@ -28,13 +28,19 @@ edge = load("edge-503-report")
 host = load("host-evidence")
 
 
-class Evidence(unittest.TestCase):
-    def setUp(self):
-        # These tests feed the log through Popen; the tail probe needs Docker.
-        probe = patch.object(host.reporter, "docker_logs", return_value=(None, []))
-        probe.start()
-        self.addCleanup(probe.stop)
+def mock_container_logs(proc):
+    return patch.object(
+        host.reporter, "docker_logs",
+        return_value=(
+            subprocess.CompletedProcess(
+                [], proc.wait(), proc.stdout.getvalue(), proc.stderr.getvalue(),
+            ),
+            [],
+        ),
+    )
 
+
+class Evidence(unittest.TestCase):
     def test_log_window_is_read_from_the_end_and_never_cut(self):
         def docker(entries_in_window):
             calls = []
@@ -63,6 +69,24 @@ class Evidence(unittest.TestCase):
             self.assertEqual(edge.docker_logs("caddy", "1")[0].returncode, 1)
             run.assert_called_once()
 
+    def test_host_consumes_the_bounded_timestamped_window_in_one_read(self):
+        log = "1970-01-01T00:01:39.999999999Z WARN fixture renderer stall\n"
+        later = "1970-01-01T00:01:40.000000001Z WARN belongs to next window\n"
+        result = subprocess.CompletedProcess([], 0, log + later, "")
+        with closing(sqlite3.connect(":memory:")) as db, patch.object(
+            host.reporter.subprocess, "run", return_value=result,
+        ) as run:
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "app", 50, 100)
+            self.assertEqual(
+                db.execute("SELECT line FROM lines").fetchall(), [(log.rstrip(),)],
+            )
+        run.assert_called_once()
+        self.assertEqual(
+            run.call_args.args[0],
+            ["docker", "logs", "--since", "50", "--timestamps", "--tail", "20000", "app"],
+        )
+
     def test_acme_outcomes_are_archived_without_challenge_secrets(self):
         challenge = {
             "logger": "tls.issuance.acme",
@@ -85,9 +109,7 @@ class Evidence(unittest.TestCase):
         stdout = "\n".join(f"2026-12-26T11:00:0{index}Z " + json.dumps(event)
                            for index, event in enumerate(events))
         proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
-        with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host.subprocess, "Popen", return_value=proc,
-        ):
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_logs(db, "caddy", 1, 2, "caddy", {"node": "s1", "domain": "example.test"})
@@ -615,9 +637,7 @@ class Evidence(unittest.TestCase):
             "".join(f"{at} {prefix.format(pid)}\n" for at, pid in reversed(events))
         )
         proc.wait.return_value = 0
-        with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host.subprocess, "Popen", return_value=proc
-        ):
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_logs(db, "db", 1, 2, "postgres", {"node": "s1", "domain": "example.test"})
@@ -691,9 +711,7 @@ class Evidence(unittest.TestCase):
             f"{at} {prefix}STATEMENT: {statement}\n"
         )
         proc.wait.return_value = 0
-        with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host.subprocess, "Popen", return_value=proc
-        ):
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_logs(db, "db", 1, 2, "postgres", {"node": "s1", "domain": "example.test"})
@@ -854,9 +872,7 @@ class Evidence(unittest.TestCase):
         )
         proc.stderr = io.StringIO()
         proc.wait.return_value = 0
-        with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host.subprocess, "Popen", return_value=proc
-        ):
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_logs(
@@ -970,7 +986,7 @@ class Evidence(unittest.TestCase):
             db.execute("CREATE TABLE lines(day,source,line)")
             for start, stdout in enumerate([line(known.upper()) + line(absent), ""], 1):
                 proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(), **{"wait.return_value": 0})
-                with patch.object(host.subprocess, "Popen", return_value=proc):
+                with mock_container_logs(proc):
                     host.collect_logs(
                         db, "caddy", start, start + 1, "caddy",
                         {"node": "s2", "domain": "example.test"},
@@ -1009,7 +1025,7 @@ class Evidence(unittest.TestCase):
             db.execute("CREATE TABLE lines(day,source,line)")
             for start, (lines, matches) in enumerate([(stdout, set()), ("", {late})], 1):
                 proc = MagicMock(stdout=io.StringIO(lines), stderr=io.StringIO(), **{"wait.return_value": 0})
-                with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                with mock_container_logs(proc), patch.object(
                     host, "peer_public_disconnect_ids", return_value=matches,
                 ):
                     host.collect_logs(
@@ -1066,7 +1082,7 @@ class Evidence(unittest.TestCase):
                 for start, stdout in enumerate([access(**fields) + inner, ""], 1):
                     proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(),
                                      **{"wait.return_value": 0})
-                    with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                    with mock_container_logs(proc), patch.object(
                         host, "RELAY_PROOF_WAIT_SECONDS", 0,
                     ):
                         host.collect_logs(db, "caddy", start, start + 1, "caddy",
@@ -1127,7 +1143,7 @@ class Evidence(unittest.TestCase):
                 for start, stdout in enumerate([access(**fields) + inner, ""], 1):
                     proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(),
                                      **{"wait.return_value": 0})
-                    with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                    with mock_container_logs(proc), patch.object(
                         host, "RELAY_PROOF_WAIT_SECONDS", 0,
                     ):
                         host.collect_logs(db, "caddy", start, start + 1, "caddy",
@@ -1203,7 +1219,7 @@ class Evidence(unittest.TestCase):
                 for start, stdout in enumerate(events, 1):
                     proc = MagicMock(stdout=io.StringIO(stdout), stderr=io.StringIO(),
                                      **{"wait.return_value": 0})
-                    with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                    with mock_container_logs(proc), patch.object(
                         host, "RELAY_PROOF_WAIT_SECONDS", 0,
                     ):
                         host.collect_logs(db, "caddy", start, start + 1, "caddy",
@@ -1468,7 +1484,7 @@ class Evidence(unittest.TestCase):
                 )
                 proc.stderr = io.StringIO()
                 proc.wait.return_value = 0
-                with patch.object(host.subprocess, "Popen", return_value=proc):
+                with mock_container_logs(proc):
                     host.collect_logs(
                         db, "caddy", start, start + 1, "caddy",
                         {"node": "s2", "domain": "example.test"},
@@ -2009,9 +2025,7 @@ class Evidence(unittest.TestCase):
         )
         proc.stdout = io.StringIO()
         proc.wait.return_value = 0
-        with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host.subprocess, "Popen", return_value=proc
-        ):
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_logs(
@@ -2355,9 +2369,7 @@ class Evidence(unittest.TestCase):
         )
         proc.stdout = io.StringIO()
         proc.wait.return_value = 0
-        with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host.subprocess, "Popen", return_value=proc
-        ):
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_logs(
@@ -2409,7 +2421,7 @@ class Evidence(unittest.TestCase):
                     )
                     proc.stdout = io.StringIO()
                     proc.wait.return_value = 1
-                    with patch.object(host.subprocess, "Popen", return_value=proc), patch.object(
+                    with mock_container_logs(proc), patch.object(
                         host, "snapshot", return_value=new if recreated else old
                     ), patch.object(host.sys, "stdout", new_callable=io.StringIO) as log:
                         if reason:
@@ -2428,7 +2440,7 @@ class Evidence(unittest.TestCase):
         proc.stderr = io.StringIO("Error: No such container: db\n")
         proc.stdout = io.StringIO()
         proc.wait.return_value = 1
-        with patch.object(host.subprocess, "Popen", return_value=proc):
+        with mock_container_logs(proc):
             with self.assertRaisesRegex(RuntimeError, "Error: No such container: db"):
                 host.collect_logs(None, "db", 50, 100, role="postgres")
 
@@ -2860,9 +2872,7 @@ class Evidence(unittest.TestCase):
         )
         proc.stderr = io.StringIO()
         proc.wait.return_value = 0
-        with closing(sqlite3.connect(":memory:")) as db, patch.object(
-            host.subprocess, "Popen", return_value=proc
-        ):
+        with closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc):
             edge.spool(db)
             db.execute("CREATE TABLE lines(day,source,line)")
             host.collect_logs(

@@ -11,8 +11,6 @@ import json
 import os
 from pathlib import Path
 import re
-import queue
-import threading
 import sqlite3
 import subprocess
 import sys
@@ -1566,67 +1564,49 @@ def deploy_log_gap(name, start, end, error, cfg, before):
     return None
 
 
+def container_log_lines(text):
+    """Iterate captured Docker output without allocating another line array."""
+    start = 0
+    while start < len(text):
+        end = text.find("\n", start)
+        if end == -1:
+            yield text[start:]
+            return
+        yield text[start:end]
+        start = end + 1
+
+
 def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, archive_only=False, peer_env=None):
-    # console.warn/error use stderr and can have no severity word. Preserve
-    # multiline stacks on that stream. Filter stdout for explicit severities.
-    proc = subprocess.Popen(
-        [
-            "docker",
-            "logs",
-            "--timestamps",
-            "--since",
-            str(start),
-            "--until",
-            str(end),
-            *reporter.docker_logs(name, str(start))[1],
-            name,
-        ],
-        text=True,
-        errors="replace",
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-    pending = queue.Queue(maxsize=256)
-
-    def read(stream, stderr):
-        try:
-            for line in stream:
-                if (
-                    stderr
-                    or role in STDOUT_DIAGNOSTIC_ROLES
-                    or (
-                        role == "caddy"
-                        and (
-                            any(logger in line for logger in CLIENT_TRANSPORT_LOGGERS)
-                            or any(message in line for message in ACME_OUTCOME_MESSAGES)
-                        )
-                    )
-                    or "⚠" in line
-                    or LEVEL.search(ANSI.sub("", line))
-                ):
-                    pending.put((line, stderr))
-        finally:
-            stream.close()
-            pending.put(None)
-
-    readers = [
-        threading.Thread(target=read, args=(proc.stdout, False), daemon=True),
-        threading.Thread(target=read, args=(proc.stderr, True), daemon=True),
-    ]
-    for reader in readers:
-        reader.start()
+    # Tail discovery already reads the requested Docker window. Consume
+    # that result directly. Applying --until during tail discovery would
+    # let entries newer than end fill the tail and hide an incomplete read.
+    result, _ = reporter.docker_logs(name, str(start), until=end)
     groups = {}
     public_disconnects = {}
     postgres_samples = {}
     postgres_statements = {}
     docker_errors = []
-    completed = 0
-    while completed < len(readers):
-        item = pending.get()
-        if item is None:
-            completed += 1
-            continue
-        line, stderr = item
+    # Docker preserves stream order within stdout and stderr separately.
+    stdout = (
+        line for line in container_log_lines(result.stdout)
+        if (
+            role in STDOUT_DIAGNOSTIC_ROLES
+            or (
+                role == "caddy"
+                and (
+                    any(logger in line for logger in CLIENT_TRANSPORT_LOGGERS)
+                    or any(message in line for message in ACME_OUTCOME_MESSAGES)
+                )
+            )
+            or "⚠" in line
+            or LEVEL.search(ANSI.sub("", line))
+        )
+    )
+    def lines():
+        yield from ((line, False) for line in stdout)
+        yield from ((line, True) for line in container_log_lines(result.stderr))
+
+    for line, stderr in lines():
         if LOG_TIMESTAMP.match(line):
             timestamp, _, content = line.rstrip().partition(" ")
             clean_content = ANSI.sub("", content)
@@ -1719,7 +1699,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                 )
         elif stderr and line.strip():
             docker_errors.append(line.rstrip())
-    code = proc.wait()
+    code = result.returncode
     if code:
         error = "\n".join(docker_errors).strip()
         reason = (
