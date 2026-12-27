@@ -3886,6 +3886,8 @@ export class CreditRepository {
       desired: number;
       /** Smallest grant the request can still run with. */
       minimum: number;
+      /** A subsidized initial request can use the lower minimum alone. */
+      minimumWithOtherHolds?: number;
       settle?: { holdId: string; amount: number };
       keepAlive?: readonly string[];
       nativeRun?: NativeWalletRunKey;
@@ -3900,6 +3902,9 @@ export class CreditRepository {
       !user.isPublic && usesInferenceCreditPolicy(attribution) ? user : null;
     const desired = roundHoldCredits(params.desired);
     const minimum = roundHoldCredits(Math.min(params.minimum, desired));
+    const minimumWithOtherHolds = roundHoldCredits(
+      Math.min(params.minimumWithOtherHolds ?? minimum, desired),
+    );
     const identifier = CreditRepository.identifierForUser(user);
     if (!identifier) {
       return fail({
@@ -4025,6 +4030,8 @@ export class CreditRepository {
               gte(creditHolds.expiresAt, now),
             ),
           );
+        const required =
+          (held?.holderCount ?? 0) > 0 ? minimumWithOtherHolds : minimum;
         const reserved = Number(held?.total ?? 0);
         const walletAvailable = Math.max(
           0,
@@ -4036,7 +4043,7 @@ export class CreditRepository {
         if (
           remote &&
           access &&
-          remoteAvailable < minimum &&
+          remoteAvailable < required &&
           remoteAvailable <= walletAvailable
         ) {
           return {
@@ -4054,7 +4061,7 @@ export class CreditRepository {
           Math.max(0, roundHoldCredits(wallet.free + wallet.paid - reserved)),
         );
         const granted = Math.min(desired, available);
-        if (desired <= 0 || granted + 1e-9 < minimum) {
+        if (desired <= 0 || granted + 1e-9 < required) {
           const holders =
             reserved > 0
               ? await tx

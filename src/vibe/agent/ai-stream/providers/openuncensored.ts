@@ -74,6 +74,8 @@ import {
   OpenUncensoredAttempts,
 } from "./openuncensored-attempts";
 import {
+  type EmptyToolContinuation,
+  isEmptyToolContinuation,
   RouteFailoverAttempts,
   type RouteFailoverCharge,
 } from "./route-failover";
@@ -189,9 +191,10 @@ export interface OpenUncensoredCharge {
 export function openUncensoredRouteFailoverCredits(
   model: string | { provider: string } | undefined,
   operation: UsageRequestType,
+  emptyContinuations?: readonly EmptyToolContinuation[],
 ): number {
   return model instanceof OpenUncensoredChatModel
-    ? model.routeFailoverCredits(operation)
+    ? model.routeFailoverCredits(operation, emptyContinuations)
     : 0;
 }
 
@@ -200,9 +203,10 @@ export async function takeOpenUncensoredCharge(
   model: string | { provider: string },
   operation: UsageRequestType,
   measuredPrompt?: MeasuredPrompt | null,
+  emptyContinuations?: readonly EmptyToolContinuation[],
 ): Promise<OpenUncensoredCharge | null> {
   return model instanceof OpenUncensoredChatModel
-    ? model.takeCharge(operation, measuredPrompt)
+    ? model.takeCharge(operation, measuredPrompt, emptyContinuations)
     : null;
 }
 
@@ -451,8 +455,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 
   /** Credits of the failover requests finished so far, not yet settled. */
-  routeFailoverCredits(operation: UsageRequestType): number {
-    return this.failover?.finishedCredits(operation) ?? 0;
+  routeFailoverCredits(
+    operation: UsageRequestType,
+    emptyContinuations?: readonly EmptyToolContinuation[],
+  ): number {
+    return this.failover?.finishedCredits(operation, emptyContinuations) ?? 0;
   }
 
   /**
@@ -462,6 +469,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   async takeCharge(
     operation: UsageRequestType,
     measuredPrompt?: MeasuredPrompt | null,
+    emptyContinuations: readonly EmptyToolContinuation[] = [],
   ): Promise<OpenUncensoredCharge> {
     const taken = this.attempts.take();
     const priced = await Promise.all(
@@ -480,7 +488,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       if (!attempt) {
         continue;
       }
-      if (!charge.providerCut) {
+      const waived = isEmptyToolContinuation(attempt, emptyContinuations);
+      if (!charge.providerCut && !waived) {
         attempts.push(attempt);
         charges.push(charge);
         continue;
@@ -505,6 +514,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             ? "body-error"
             : attempt.endedBy,
         // A terminal SSE error can arrive without a finish_reason.
+        ...(waived && { absorptionReason: "empty-after-tools" }),
         finishReason: attempt.wireError
           ? "error"
           : (attempt.wireFinishReason ?? null),
@@ -581,7 +591,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       // ledger's job IDs identify the attempts that contributed to its debit.
       providerJob: mergeProviderJobIds(billedRequestIds),
       requestCount: attempts.length,
-      failoverCharges: this.failover?.take(operation) ?? [],
+      failoverCharges: this.failover?.take(operation, emptyContinuations) ?? [],
     };
   }
 

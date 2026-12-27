@@ -78,10 +78,7 @@ import {
 } from "../../../skills/constants";
 import { resolveAgentContext } from "../../../skills/resolve-context";
 import { resolveSkillFavoriteContext } from "../../../skills/resolver";
-import {
-  rememberThreadSlot,
-  resolveTurnSlot,
-} from "../../../skills/turn-slot";
+import { rememberThreadSlot, resolveTurnSlot } from "../../../skills/turn-slot";
 import type { VoiceModelSelection } from "../../../text-to-speech/models";
 import { bindOwnerUsageRun } from "../../../usage-meter/stream-meter";
 import {
@@ -117,7 +114,11 @@ import {
   createNativeRunMeter,
   type NativeRunMeter,
 } from "../core/native-run-meter";
-import { canFundCompaction, computeOutputCap } from "../core/output-cost-cap";
+import {
+  canFundCompaction,
+  computeOutputCap,
+  initialChatAdmissionCeiling,
+} from "../core/output-cost-cap";
 import { AbortControllerSetup, clearStreamingState } from "../core/stream";
 import { StreamControl } from "../core/stream-control";
 import {
@@ -1796,13 +1797,20 @@ async function prepareAiStream(
     modelCost,
     remainingCredits: creditBalance,
     inputTokens: inputGate.inputTokens,
+    initialChatRequest: true,
   });
-  if (!inputGate.allowed || outputCap.kind === "unaffordable") {
-    const gate = inputGate.allowed ? "minimum-output" : "prompt-input";
+  const requiredInputCredits = Math.min(
+    inputGate.inputCredits,
+    initialChatAdmissionCeiling(modelConfig),
+  );
+  const inputAllowed =
+    inputGate.allowed || creditBalance >= requiredInputCredits;
+  if (!inputAllowed || outputCap.kind === "unaffordable") {
+    const gate = inputAllowed ? "minimum-output" : "prompt-input";
     const requiredCredits =
       outputCap.kind === "unaffordable"
-        ? Math.max(outputCap.requiredCredits, inputGate.inputCredits)
-        : inputGate.inputCredits;
+        ? Math.max(outputCap.requiredCredits, requiredInputCredits)
+        : requiredInputCredits;
     params.onCreditRefusal({
       gate,
       requiredCredits,

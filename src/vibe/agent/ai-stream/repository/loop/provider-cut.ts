@@ -81,10 +81,13 @@ export interface ProviderCutStep {
     | "provider-timeout"
     | "stream-failed"
     | "content-filter"
-    | "empty-stop";
+    | "empty-stop"
+    | "empty-after-tools";
+  finishReason?: string;
   /** Usage the provider reported for the step, when it reported any. */
   inputTokens: number;
   outputTokens: number;
+  outputCountKnown?: boolean;
   cachedInputTokens?: number;
   cacheWriteTokens?: number;
   hourWriteTokens?: number;
@@ -160,7 +163,8 @@ export function priceProviderCutStep(
       costUsd: modelConfig.creditCost * CREDIT_VALUE_USD,
       costSource:
         modelConfig.apiProvider === ApiProvider.UNCENSORED_AI &&
-        step.cause !== "empty-stop"
+        step.cause !== "empty-stop" &&
+        step.cause !== "empty-after-tools"
           ? "estimate"
           : "catalog-price",
     };
@@ -168,10 +172,12 @@ export function priceProviderCutStep(
   const usageReported = step.inputTokens > 0 || step.outputTokens > 0;
   const inputTokens =
     step.inputTokens > 0 ? step.inputTokens : step.promptTokensEstimate;
-  const outputTokens = Math.max(
-    step.outputTokens,
-    estimateCompletionTokens(step.streamedOutputChars),
-  );
+  const outputTokens = step.outputCountKnown
+    ? step.outputTokens
+    : Math.max(
+        step.outputTokens,
+        estimateCompletionTokens(step.streamedOutputChars),
+      );
   return {
     costUsd: calculateTokenCostUsd(
       modelConfig,
@@ -195,7 +201,8 @@ export function absorbProviderCutStep(
   logger: EndpointLogger,
 ): void {
   const refused = step.cause === "content-filter";
-  const emptyStop = step.cause === "empty-stop";
+  const emptyAfterTools = step.cause === "empty-after-tools";
+  const emptyStop = step.cause === "empty-stop" || emptyAfterTools;
   const receiptAlreadyRecorded =
     step.reportedCostUsd !== null &&
     step.reportedCostProvider !== undefined &&
@@ -266,10 +273,11 @@ export function absorbProviderCutStep(
       finishReason: refused
         ? "content_filter"
         : emptyStop
-          ? "stop"
+          ? (step.finishReason ?? "stop")
           : step.cause === "finish-error"
             ? "error"
             : null,
+      ...(emptyAfterTools && { absorptionReason: "empty-after-tools" }),
       threadId: step.threadId,
       messageId: step.messageId ?? undefined,
     },

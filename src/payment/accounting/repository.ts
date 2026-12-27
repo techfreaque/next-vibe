@@ -1070,6 +1070,20 @@ export class SalesAccountingRepository {
           if (validateJournalLines(lines, functionalCurrency)) {
             return { status: "unsupportedCurrency" };
           }
+          const [product] = chargeback
+            ? await tx
+                .select({ id: catalogProducts.id, name: catalogProducts.name })
+                .from(catalogProducts)
+                .where(
+                  and(
+                    eq(catalogProducts.id, feeOffer.productId),
+                    eq(catalogProducts.companyId, companyId),
+                  ),
+                )
+            : [];
+          if (chargeback && !product) {
+            return { status: "missingMapping" };
+          }
           if (dryRun) {
             return {
               status: "ready",
@@ -1099,7 +1113,42 @@ export class SalesAccountingRepository {
           if (!journalEntryId) {
             return tx.rollback();
           }
+          const invoiceId =
+            chargeback && original && product
+              ? await issueProviderDocument(tx, {
+                  companyId,
+                  country: company.country,
+                  evidenceId: evidence.id,
+                  externalId: evidence.externalId,
+                  sourceKind: "chargeback",
+                  customerUserId: transaction.userId,
+                  currency: evidence.currency,
+                  grossMinor: feeMinor,
+                  netMinor: feeMinor,
+                  taxMinor: 0,
+                  sourceDate: evidence.sourceDate,
+                  journalEntryId,
+                  product,
+                  regime: (
+                    await getCompanyTaxRegime(
+                      tx,
+                      companyId,
+                      evidence.sourceDate,
+                    )
+                  ).code,
+                  exemptionNotice: null,
+                  originalInvoiceId:
+                    original.invoiceId ??
+                    (await findSaleDocument(tx, companyId, original)),
+                  locale,
+                  issuedBy,
+                })
+              : null;
+          if (chargeback && !invoiceId) {
+            return tx.rollback();
+          }
           await tx.insert(paymentAccountingPostings).values({
+            invoiceId,
             companyId,
             mappingId: feeMappingId,
             transactionId: transaction.id,
@@ -1118,7 +1167,7 @@ export class SalesAccountingRepository {
               .update(JSON.stringify(evidence))
               .digest("hex"),
           });
-          return { status: "posted", invoiceId: null, journalEntryId };
+          return { status: "posted", invoiceId, journalEntryId };
         }
 
         if (

@@ -30,8 +30,9 @@ import {
 } from "../../../chat/db";
 import { ThreadStreamingState } from "../../../chat/enum";
 import type { MessagesWsEmit } from "../../../chat/threads/[threadId]/messages/emitter";
-import { EndLoopLedger } from "../loop/end-loop";
+import type { EmptyToolContinuation } from "../../providers/route-failover";
 import type { MeasuredPrompt } from "../loop/cut-off-prompt";
+import { EndLoopLedger } from "../loop/end-loop";
 import type { EmptyStepAfterTools } from "../loop/helpers";
 import { SearchProgressTracker } from "../loop/search-progress";
 import type { WakeUpPayload } from "../revival/revival";
@@ -185,6 +186,7 @@ export class ToolExecutionContextImpl {
    * text (prod 2026-12-15: GPT-6.1 Terra on AI/ML API, Gemini 4 Argon).
    */
   emptyStepAfterTools: EmptyStepAfterTools | null = null;
+  readonly emptyToolContinuations: EmptyToolContinuation[] = [];
   /** SDK side: the next step is a forced text-only answer step. Consumed by
    *  prepareStep. */
   forceAnswerNextStep = false;

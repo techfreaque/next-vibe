@@ -49,6 +49,7 @@ import {
 } from "../core/native-run-meter";
 import {
   computeOutputCap,
+  initialChatAdmissionCeiling,
   minAffordableOutputTokens,
   type OutputCap,
   worstCaseOutputCredits,
@@ -515,11 +516,12 @@ export class TurnCreditHolds {
     inputTokens: number;
     cap: AffordableCap;
     budgetModel: ChatModelOption;
+    initialChatRequest?: boolean;
   }): Promise<RequestHoldOutcome> {
     const { ctx, modelConfig, modelCost, model, user, locale, logger } =
       this.state.p;
     const { budgetModel, inputTokens } = params;
-    const { desired, minimum } = requestHoldCredits({
+    const { desired, minimum: fullMinimum } = requestHoldCredits({
       model: budgetModel,
       modelCost,
       inputTokens,
@@ -528,6 +530,9 @@ export class TurnCreditHolds {
     if (desired <= 0) {
       return { kind: "granted", cap: params.cap };
     }
+    const minimum = params.initialChatRequest
+      ? Math.min(fullMinimum, initialChatAdmissionCeiling(budgetModel))
+      : fullMinimum;
     // A late shrink must never undercut the settled actual cost below.
     await this.pendingShrink;
     this.pendingShrink = null;
@@ -541,6 +546,7 @@ export class TurnCreditHolds {
         apiProvider: modelConfig.apiProvider,
         desired,
         minimum,
+        minimumWithOtherHolds: fullMinimum,
         settle:
           previous && holds.includes(previous.holdId)
             ? {
@@ -566,7 +572,8 @@ export class TurnCreditHolds {
       return {
         kind: "refused",
         reservationDecision: "no-hold",
-        requiredCredits: minimum,
+        requiredCredits:
+          (result.data.activeHolderCount ?? 0) > 0 ? fullMinimum : minimum,
         availableCredits: available,
         spendable,
         reserved,
@@ -596,6 +603,7 @@ export class TurnCreditHolds {
       modelCost,
       remainingCredits: granted,
       inputTokens,
+      initialChatRequest: params.initialChatRequest,
     });
     if (cap.kind === "unaffordable") {
       await this.release(holdId);

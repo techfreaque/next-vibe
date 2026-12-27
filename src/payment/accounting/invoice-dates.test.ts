@@ -68,6 +68,7 @@ import {
   planCheckoutDraftCleanup,
   voidAbandonedCheckoutDrafts,
 } from "../invoice/checkout-drafts";
+import { canClaimProviderDocumentNotice } from "../risk/protective-refund/notice-guard";
 import {
   paymentAccountingEvidence,
   paymentAccountingOffers,
@@ -944,7 +945,7 @@ describe("invoice dates, numbers and checkout drafts", () => {
     });
   }, 60_000);
 
-  it("books a lost dispute against the small business revenue, once", async () => {
+  it("books a lost dispute and issues one credit note dated on the loss", async () => {
     const [offer] = await db
       .select()
       .from(paymentAccountingOffers)
@@ -987,6 +988,7 @@ describe("invoice dates, numbers and checkout drafts", () => {
       paymentIntentId: paymentId,
       currency: "EUR",
     };
+    const lossDate = new Date(Date.now() - DAY);
     const [sale, loss] = await db
       .insert(paymentAccountingEvidence)
       .values([
@@ -1004,7 +1006,7 @@ describe("invoice dates, numbers and checkout drafts", () => {
           sourceKind: "chargeback",
           externalId: `dspt_${key}`,
           grossMinor: 790,
-          sourceDate: new Date(Date.now() - DAY),
+          sourceDate: lossDate,
         },
       ])
       .returning({ id: paymentAccountingEvidence.id });
@@ -1021,10 +1023,7 @@ describe("invoice dates, numbers and checkout drafts", () => {
         amount: journalEntryLines.amount,
       })
       .from(journalEntryLines)
-      .innerJoin(
-        accountNodes,
-        eq(accountNodes.id, journalEntryLines.accountId),
-      )
+      .innerJoin(accountNodes, eq(accountNodes.id, journalEntryLines.accountId))
       .where(eq(journalEntryLines.journalEntryId, booked.journalEntryId));
     expect(
       lines
@@ -1034,6 +1033,42 @@ describe("invoice dates, numbers and checkout drafts", () => {
       ["1360", LineType.CREDIT, 7.9],
       ["4185", LineType.DEBIT, 7.9],
     ]);
-    expect((await post(loss.id)).status).toBe("alreadyPosted");
+    const repeated = await post(loss.id);
+    expect(repeated).toMatchObject({
+      status: "alreadyPosted",
+      invoiceId: booked.invoiceId,
+      journalEntryId: booked.journalEntryId,
+    });
+    const [saleInvoice] = await db
+      .select({ id: paymentInvoices.id })
+      .from(paymentInvoices)
+      .where(
+        eq(paymentInvoices.providerInvoiceId, accountingDocumentId(sale.id)),
+      );
+    expect(saleInvoice?.id).toBeDefined();
+    const creditNote = await invoiceOf(booked);
+    expect(creditNote).toMatchObject({
+      id: booked.invoiceId,
+      amount: "-7.90",
+      invoiceDate: berlinDay(lossDate),
+      journalEntryId: booked.journalEntryId,
+      metadata: {
+        originalInvoiceId: saleInvoice?.id,
+        paymentRefundId: null,
+      },
+    });
+    if (!creditNote) {
+      return expect.unreachable("Expected a lost dispute credit note");
+    }
+    const claimable = await db
+      .select({ id: paymentInvoices.id })
+      .from(paymentInvoices)
+      .where(
+        and(
+          eq(paymentInvoices.id, creditNote.id),
+          canClaimProviderDocumentNotice(loss.id, PaymentProvider.WHOP),
+        ),
+      );
+    expect(claimable).toHaveLength(0);
   }, 60_000);
 });

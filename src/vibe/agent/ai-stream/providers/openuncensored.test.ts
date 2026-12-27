@@ -825,6 +825,76 @@ describe("OpenUncensored chat model", () => {
     });
   });
 
+  it("keeps the wire cost of an empty tool continuation off the user debit", async () => {
+    const recordAbsorbed = mock(async () => {});
+    const responses = [
+      { requestId: "tool-step", text: "Delivered", usd: 0.01 },
+      { requestId: "empty-step", text: "", usd: 0.02 },
+    ];
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch([], () => {
+        const response = responses.shift();
+        const body = [
+          {
+            choices: [
+              {
+                index: 0,
+                delta: response?.text ? { content: response.text } : {},
+                finish_reason: "stop",
+              },
+            ],
+          },
+          { choices: [], usage: USAGE, ou: { cost_usd: response?.usd } },
+        ]
+          .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+          .join("");
+        return new Response(`${body}data: [DONE]\n\n`, {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-request-id": response?.requestId ?? "",
+          },
+        });
+      }),
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      recordAbsorbed,
+    );
+    const model = provider.chat("empty-continuation-fixture");
+    expect(await streamText({ model, prompt: "tool step" }).text).toBe(
+      "Delivered",
+    );
+    expect(await streamText({ model, prompt: "continuation" }).text).toBe("");
+    const charge = await takeOpenUncensoredCharge(
+      model,
+      "chat-turn",
+      undefined,
+      [
+        {
+          requestId: "empty-step",
+          startedAt: undefined,
+          finishedAt: Date.now(),
+        },
+      ],
+    );
+    expect(charge).toMatchObject({
+      credits: upstreamCostToCredits(0.01),
+      providerJob: { providerJobId: "tool-step" },
+      requestCount: 1,
+      upstreamCost: { upstreamCostUsd: 0.01 },
+    });
+    expect(recordAbsorbed).toHaveBeenCalledTimes(1);
+    expect(recordAbsorbed).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerJobId: "empty-step",
+        costUsd: 0.02,
+        absorptionReason: "empty-after-tools",
+      }),
+    );
+  });
+
   it("meters a multi-step turn with cache hits at the credits its settlement charges", async () => {
     // Prod 2026-12-19 T-159: the live turn meter said 52.7 credits (NanoGPT
     // tariff) where the settlement charged 33.6 (the receipts), so the turn

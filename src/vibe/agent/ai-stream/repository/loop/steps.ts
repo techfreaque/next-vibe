@@ -983,6 +983,8 @@ export function onStepFinish(
     files?: ReadonlyArray<{ mediaType: string }>;
     /** Visible text of this step (reasoning excluded). */
     text: string;
+    providerTextPresent?: boolean;
+    toolResultsInPrompt?: boolean;
     /** Tool calls the model made in this step (native or prompt-parsed). */
     toolCallCount: number;
     /** The tools those calls targeted (execute-tool's wrapped target). */
@@ -1002,6 +1004,10 @@ export function onStepFinish(
   const followedToolResults =
     ctx.sdkLastStepCalledTools ||
     ctx.sdkLastStepHousekeepingAfterAnswer !== null;
+  const emptyContinuation =
+    (followedToolResults || stepResult.toolResultsInPrompt) &&
+    !(stepResult.providerTextPresent ?? stepResult.text.length > 0) &&
+    stepResult.toolCallCount === 0;
   trackEmptyStepAfterTools(state, stepResult);
   ctx.sdkEndLoop.recordText(ctx.sdkLastStepWroteAnswer);
   const inputTokens = stepResult.usage.inputTokens ?? 0;
@@ -1033,6 +1039,7 @@ export function onStepFinish(
   }
 
   if (
+    !emptyContinuation &&
     modelConfig.apiProvider === ApiProvider.GAB_AI &&
     stepResult.finishReason === "content-filter"
   ) {
@@ -1072,16 +1079,16 @@ export function onStepFinish(
       estimate: ctx.estimatedInputTokens,
     };
   }
-  // A completed continuation consumed the tool results even if it returned
-  // no visible answer. Meter that request with the preceding tool step;
-  // refusals and provider faults keep their own rules.
+  // A continuation that returned provider text can be metered even when the
+  // UI shows none. An empty continuation is charged to the platform.
   const meteredToolContinuation =
     followedToolResults &&
     ctx.tokenStepCount > 0 &&
     (stepResult.finishReason === "stop" ||
       stepResult.finishReason === "length") &&
     (inputTokens > 0 || outputTokens > 0 || upstream.costUsd !== null);
-  const billStep = producedOutput || meteredToolContinuation;
+  const billStep =
+    !emptyContinuation && (producedOutput || meteredToolContinuation);
   // AI/ML API can meter input on a content filter response without returning
   // an answer (prod 12-15 20:35 UTC, two Sonnet 5.5 requests, no customer debit).
   // Same for every provider whose attempts nobody else records.
@@ -1115,7 +1122,8 @@ export function onStepFinish(
     (stepResult.finishReason === "error" ||
       meteredRefusal ||
       nanoGptRefusal ||
-      meteredEmptyStop) &&
+      meteredEmptyStop ||
+      emptyContinuation) &&
     !state.p.nativeMeter
   ) {
     const cutRequestId = recordBilledProviderRequestIds(
@@ -1127,29 +1135,62 @@ export function onStepFinish(
       ),
       undefined,
     );
-    if (meteredEmptyStop) {
+    const requestId = cutRequestId ?? ctx.activeProviderRequestId;
+    if (ctx.emptyStepAfterTools && requestId) {
+      ctx.emptyStepAfterTools.providerRequestId = requestId;
+    }
+    if (emptyContinuation) {
+      ctx.emptyToolContinuations.push({
+        requestId,
+        startedAt: ctx.stepPricingStartedAt,
+        finishedAt: Date.now(),
+      });
+    }
+    if (meteredEmptyStop || emptyContinuation) {
       ctx.emptyModelSteps += 1;
     } else {
       ctx.providerCutSteps += 1;
     }
     ctx.stepImageCount = 0;
+    if (
+      emptyContinuation &&
+      (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED ||
+        upstream.nanoGptRouteFailover !== undefined)
+    ) {
+      // These requests are priced once using their wire receipts.
+      return;
+    }
+    const gabCost =
+      modelConfig.apiProvider === ApiProvider.GAB_AI &&
+      isJsonRecord(stepResult.usage.raw)
+        ? stepResult.usage.raw.cost
+        : undefined;
     absorbProviderCutStep(
       modelConfig,
       {
         cause:
           meteredRefusal || nanoGptRefusal
             ? "content-filter"
-            : meteredEmptyStop
-              ? "empty-stop"
-              : "finish-error",
+            : emptyContinuation
+              ? "empty-after-tools"
+              : meteredEmptyStop
+                ? "empty-stop"
+                : "finish-error",
+        finishReason: stepResult.finishReason,
         inputTokens,
         outputTokens,
+        outputCountKnown:
+          emptyContinuation && stepResult.usage.outputTokens !== undefined,
         reportedCostUsd:
           modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? reportedUncensoredCost(upstream)
-            : upstream.costUsd,
+            : typeof gabCost === "number" &&
+                Number.isFinite(gabCost) &&
+                gabCost >= 0
+              ? gabCost
+              : upstream.costUsd,
         reportedCostProvider: upstream.metadataProvider,
-        ...(meteredRefusal || nanoGptRefusal
+        ...(meteredRefusal || nanoGptRefusal || emptyContinuation
           ? { cachedInputTokens, cacheWriteTokens, hourWriteTokens }
           : {}),
         streamedOutputChars: Math.max(
@@ -1157,7 +1198,7 @@ export function onStepFinish(
           stepResult.text.length,
         ),
         promptTokensEstimate: ctx.lastStepInputTokens,
-        providerRequestId: cutRequestId ?? ctx.activeProviderRequestId,
+        providerRequestId: requestId,
         startedAt: ctx.stepPricingStartedAt,
         threadId: state.p.threadId,
         messageId: ctx.currentAssistantMessageId ?? ctx.lastAssistantMessageId,

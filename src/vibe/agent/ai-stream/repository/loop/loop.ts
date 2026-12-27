@@ -527,6 +527,7 @@ export class StreamLoop implements StreamLoopState {
       },
       files: call.files,
       text: this.replacedAttempts.keptText(call.text),
+      providerTextPresent: call.text.length > 0,
       toolCallCount: call.toolCallCount,
       onlyRenameCalls: false,
       onlyHousekeepingCalls: false,
@@ -550,6 +551,7 @@ export class StreamLoop implements StreamLoopState {
     this.failoverCharges ??= takeNanoGptRouteFailoverCharges(
       this.failoverBillingModel,
       this.turnRequestType(),
+      this.p.ctx.emptyToolContinuations,
     );
     return Promise.resolve(this.failoverCharges);
   }
@@ -572,6 +574,7 @@ export class StreamLoop implements StreamLoopState {
       this.wireBillingModel,
       requestType,
       this.p.ctx.measuredPrompt,
+      this.p.ctx.emptyToolContinuations,
     );
     return this.wireCharge;
   }
@@ -666,8 +669,16 @@ export class StreamLoop implements StreamLoopState {
   private finishedFailoverCredits(): number {
     const operation = this.turnRequestType();
     return (
-      nanoGptRouteFailoverCredits(this.failoverBillingModel, operation) +
-      openUncensoredRouteFailoverCredits(this.wireBillingModel, operation)
+      nanoGptRouteFailoverCredits(
+        this.failoverBillingModel,
+        operation,
+        this.p.ctx.emptyToolContinuations,
+      ) +
+      openUncensoredRouteFailoverCredits(
+        this.wireBillingModel,
+        operation,
+        this.p.ctx.emptyToolContinuations,
+      )
     );
   }
 
@@ -1462,6 +1473,7 @@ export class StreamLoop implements StreamLoopState {
       modelCost,
       remainingCredits,
       inputTokens,
+      initialChatRequest: !this.p.nativeMeter,
     });
     // What the refusal below reports: the turn budget, or less when other
     // in-flight requests of the pool hold part of it.
@@ -1496,7 +1508,12 @@ export class StreamLoop implements StreamLoopState {
             ownerTurnCredits: turnCreditsRemaining,
             onStop: (stop) => this.stopNativeRun(stop, inputTokens),
           })
-        : await this.creditHolds.reserve({ inputTokens, cap, budgetModel });
+        : await this.creditHolds.reserve({
+            inputTokens,
+            cap,
+            budgetModel,
+            initialChatRequest: true,
+          });
       endHold?.();
       if (held.kind === "failed") {
         await ctx.dbWriter.emitErrorMessage({
@@ -1861,6 +1878,7 @@ export class StreamLoop implements StreamLoopState {
           response: StepResult<ToolSet>["response"];
           files: StepResult<ToolSet>["files"];
           text: StepResult<ToolSet>["text"];
+          providerTextPresent: boolean;
         }
       | undefined;
     const streamResult = aiStreamText({
@@ -1987,9 +2005,18 @@ export class StreamLoop implements StreamLoopState {
           response: stepResult.response,
           files: stepResult.files,
           text: this.replacedAttempts.keptText(stepResult.text),
+          providerTextPresent: stepResult.text.length > 0,
         };
+        const toolResultsInPrompt =
+          stepNumber === 0 && messages.at(-1)?.role === "tool";
+        const emptyResumedStep =
+          toolResultsInPrompt &&
+          !primaryLastStep.providerTextPresent &&
+          stepResult.toolCalls.length === 0 &&
+          !this.p.nativeMeter;
         if (
           !tools &&
+          !emptyResumedStep &&
           !(
             this.p.modelConfig.apiProvider === ApiProvider.GAB_AI &&
             stepResult.finishReason === "content-filter"
@@ -2057,6 +2084,8 @@ export class StreamLoop implements StreamLoopState {
           response: stepResult.response,
           files: stepResult.files,
           text: this.replacedAttempts.keptText(stepResult.text),
+          providerTextPresent: primaryLastStep.providerTextPresent,
+          toolResultsInPrompt,
           toolCallCount: stepResult.toolCalls.length,
           toolNames,
           onlyRenameCalls,
@@ -2335,6 +2364,7 @@ export class StreamLoop implements StreamLoopState {
             response: primaryLastStep.response,
             files: primaryLastStep.files,
             text: primaryLastStep.text,
+            providerTextPresent: primaryLastStep.providerTextPresent,
             toolCallCount: 0,
             toolNames: [],
             onlyRenameCalls: false,
@@ -2461,6 +2491,8 @@ export class StreamLoop implements StreamLoopState {
               response: stepResult.response,
               files: stepResult.files,
               text: this.replacedAttempts.keptText(stepResult.text),
+              providerTextPresent: stepResult.text.length > 0,
+              toolResultsInPrompt: recoveryMessages.at(-1)?.role === "tool",
               toolCallCount: 0,
               toolNames: [],
               onlyRenameCalls: false,
@@ -3916,6 +3948,8 @@ export class StreamLoop implements StreamLoopState {
     };
     files?: ReadonlyArray<{ mediaType: string }>;
     text: string;
+    providerTextPresent?: boolean;
+    toolResultsInPrompt?: boolean;
     toolCallCount: number;
     toolNames?: readonly string[];
     onlyRenameCalls: boolean;

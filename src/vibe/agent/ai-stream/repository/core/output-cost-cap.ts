@@ -18,7 +18,7 @@ import { ceilLedgerCredits } from "@/credits/precision";
 import { ModelUtility } from "../../../models/enum";
 import { ApiProvider, providerUsdToCredits } from "../../../models/models";
 import { activeTokenRates } from "../../../models/token-tariffs";
-import type { ChatModelOption } from "../../models";
+import { ChatModelId, type ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
 import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
 import { worstCaseInputCredits } from "./input-cost-gate";
@@ -140,6 +140,11 @@ export function canFundCompaction(
   );
 }
 
+/** Owner-approved ceiling on charging admission for the first Kimi K3 request. */
+export function initialChatAdmissionCeiling(model: ChatModelOption): number {
+  return model.id === ChatModelId.KIMI_K3 ? 10 : Infinity;
+}
+
 export type OutputCap =
   /** The wallet covers any output the model can produce: pass nothing. */
   | { kind: "uncapped" }
@@ -159,6 +164,7 @@ export function computeOutputCap(params: {
   modelCost: number;
   remainingCredits: number;
   inputTokens: number;
+  initialChatRequest?: boolean;
 }): OutputCap {
   const { model, modelCost, remainingCredits, inputTokens } = params;
   if (modelCost === 0) {
@@ -169,12 +175,16 @@ export function computeOutputCap(params: {
       ? { kind: "uncapped" }
       : { kind: "unaffordable", requiredCredits: modelCost };
   }
+  const admissionCeiling = params.initialChatRequest
+    ? initialChatAdmissionCeiling(model)
+    : Infinity;
   const outputPrice = worstCaseOutputTokenCost(model, inputTokens);
   const inputCredits = worstCaseInputCredits(model, inputTokens);
   if (outputPrice === null || outputPrice <= 0) {
-    return remainingCredits + 1e-9 >= inputCredits
+    const requiredCredits = Math.min(inputCredits, admissionCeiling);
+    return remainingCredits + 1e-9 >= requiredCredits
       ? { kind: "uncapped" }
-      : { kind: "unaffordable", requiredCredits: inputCredits };
+      : { kind: "unaffordable", requiredCredits };
   }
   const affordable = affordableOutputTokens(
     model,
@@ -191,12 +201,19 @@ export function computeOutputCap(params: {
   }
   const minOutput = minAffordableOutputTokens(model);
   if (affordable < minOutput) {
-    return {
-      kind: "unaffordable",
-      requiredCredits: ceilLedgerCredits(
-        inputCredits + worstCaseOutputCredits(model, minOutput, inputTokens),
-      ),
-    };
+    const fullMinimum = ceilLedgerCredits(
+      inputCredits + worstCaseOutputCredits(model, minOutput, inputTokens),
+    );
+    const requiredCredits = Math.min(fullMinimum, admissionCeiling);
+    if (
+      requiredCredits < fullMinimum &&
+      remainingCredits + 1e-9 >= requiredCredits
+    ) {
+      // Chat sends the route's allowed output. The wallet collects what it
+      // can at settlement and the instance books any remaining provider cost.
+      return { kind: "uncapped" };
+    }
+    return { kind: "unaffordable", requiredCredits };
   }
   return { kind: "capped", maxOutputTokens: affordable };
 }

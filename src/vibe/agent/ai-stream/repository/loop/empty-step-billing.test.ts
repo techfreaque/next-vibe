@@ -2,7 +2,7 @@
  * No output, no charge (2026-11-30: a reviewer was billed for an empty
  * reply). A provider request that delivered nothing (empty stream,
  * reasoning-only, provider error, cut before the first token) is free on its
- * own. A completed metered continuation bills with the tool step it follows.
+ * own, including an empty continuation after a completed tool call.
  * Synthetic provider shapes, no network.
  */
 
@@ -282,7 +282,7 @@ describe("stepProducedOutput", () => {
 
 describe("turn completion (models without tools)", () => {
   it.each([false, true])(
-    "charges a Venice reasoning-only stop only after a tool step (continuation: %s)",
+    "absorbs a Venice reasoning-only stop (continuation: %s)",
     async (tracked) => {
       const requestId = "venice-empty-fixture";
       const cost = 0.012;
@@ -304,19 +304,24 @@ describe("turn completion (models without tools)", () => {
         {
           id: requestId,
           choices: [],
-          usage: { prompt_tokens: 500, completion_tokens: 20, total_tokens: 520 },
+          usage: {
+            prompt_tokens: 500,
+            completion_tokens: 20,
+            total_tokens: 520,
+          },
           cost: { usd: cost, diem: 0 },
         },
       ];
-      const body = events
-        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
-        .join("") + "data: [DONE]\n\n";
+      const body =
+        events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join("") +
+        "data: [DONE]\n\n";
       const provider = createVeniceAI(
         createEndpointLogger(false, defaultLocale),
         Object.assign(
-          async () => new Response(body, {
-            headers: { "content-type": "text/event-stream" },
-          }),
+          async () =>
+            new Response(body, {
+              headers: { "content-type": "text/event-stream" },
+            }),
           { preconnect: fetch.preconnect },
         ),
       );
@@ -334,7 +339,9 @@ describe("turn completion (models without tools)", () => {
           toolCallCount: 1,
           finishReason: "tool-calls",
           response: { id: "venice-completed-tool-fixture" },
-          providerMetadata: { [ApiProvider.VENICE_AI]: { usage: { cost: 0.01 } } },
+          providerMetadata: {
+            [ApiProvider.VENICE_AI]: { usage: { cost: 0.01 } },
+          },
         });
         onStepFinish(loop, {
           ...EMPTY_STEP,
@@ -347,15 +354,16 @@ describe("turn completion (models without tools)", () => {
 
       expect(await result.reasoningText).toBe("Reasoning only");
       expect(billed()).toBe(
-        tracked ? listedCostToCredits(0.01 + cost, loop.p.modelConfig) : 0,
+        tracked ? listedCostToCredits(0.01, loop.p.modelConfig) : 0,
       );
       expect(ctx.providerJobIds).toEqual(
-        tracked ? ["venice-completed-tool-fixture", requestId] : [],
+        tracked ? ["venice-completed-tool-fixture"] : [],
       );
-      expect(absorbedCharges()).toEqual(tracked ? [] : [
+      expect(absorbedCharges()).toEqual([
         expect.objectContaining({
           apiProvider: ApiProvider.VENICE_AI,
           providerJobId: requestId,
+          ...(tracked && { absorptionReason: "empty-after-tools" }),
           endedBy: "body",
           finishReason: "stop",
           costUsd: cost,
@@ -844,7 +852,7 @@ describe("turn completion (models without tools)", () => {
 });
 
 describe("step-tracked turns (models with tools)", () => {
-  it("settles an OpenRouter tool step and its empty completed continuation once", async () => {
+  it("bills only the OpenRouter tool step before an empty continuation", async () => {
     const paidId = "gen-paid-tool";
     const emptyId = "gen-paid-continuation";
     const responses = [
@@ -936,18 +944,18 @@ describe("step-tracked turns (models with tools)", () => {
     await complete(loop, empty);
     expect(await billCompletedSteps(loop)).toBeNull();
 
-    expect(ctx.tokenStepCount).toBe(2);
-    expect(ctx.emptyModelSteps).toBe(0);
-    expect(ctx.providerJobIds).toEqual([paidId, emptyId]);
+    expect(ctx.tokenStepCount).toBe(1);
+    expect(ctx.emptyModelSteps).toBe(1);
+    expect(ctx.providerJobIds).toEqual([paidId]);
+    expect(ctx.emptyStepAfterTools?.providerRequestId).toBe(emptyId);
     expect(deduct.mock.calls).toHaveLength(1);
     expect(deduct.mock.calls[0]?.[0]).toMatchObject({
-      providerJob: { providerJobIds: [paidId, emptyId] },
-      turnBudget: { totalInputTokens: 1200, totalOutputTokens: 300 },
-      upstreamCost: { billingBasis: "mixed", upstreamCostUsd: 0.02 },
+      providerJob: { providerJobId: paidId },
+      turnBudget: { totalInputTokens: 1000, totalOutputTokens: 200 },
     });
     expect(deduct.mock.calls[0]?.[0].amount).toBe(
       listedCostToCredits(
-        0.02 + calculateTokenCostUsd(loop.p.modelConfig, 1000, 200) *
+        calculateTokenCostUsd(loop.p.modelConfig, 1000, 200) *
           OPENROUTER_TOKEN_FALLBACK_MULTIPLIER,
         loop.p.modelConfig,
       ),
@@ -1117,7 +1125,7 @@ describe("step-tracked turns (models with tools)", () => {
     });
   });
 
-  it("bills a completed metered request after a tool step", async () => {
+  it("bills a continuation that contains provider text", () => {
     const { loop, ctx } = setup(ChatModelId.GROK_4_7, chunkStream({}));
     onStepFinish(loop, {
       ...EMPTY_STEP,

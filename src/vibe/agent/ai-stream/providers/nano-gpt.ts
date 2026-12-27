@@ -52,6 +52,7 @@ import {
   parseJsonValue,
 } from "./openrouter/routing";
 import {
+  type EmptyToolContinuation,
   type RouteChatRequest,
   RouteFailoverAttempts,
   type RouteFailoverCharge,
@@ -734,8 +735,11 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
     super(modelId, config);
   }
 
-  takeRouteFailoverCharges(operation: UsageRequestType): RouteFailoverCharge[] {
-    return this.failover?.take(operation) ?? [];
+  takeRouteFailoverCharges(
+    operation: UsageRequestType,
+    emptyContinuations?: readonly EmptyToolContinuation[],
+  ): RouteFailoverCharge[] {
+    return this.failover?.take(operation, emptyContinuations) ?? [];
   }
 
   /** Failover requests started so far (never reset by take). */
@@ -744,8 +748,11 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
   }
 
   /** Credits of the failover requests finished so far, not yet settled. */
-  routeFailoverCredits(operation: UsageRequestType): number {
-    return this.failover?.finishedCredits(operation) ?? 0;
+  routeFailoverCredits(
+    operation: UsageRequestType,
+    emptyContinuations?: readonly EmptyToolContinuation[],
+  ): number {
+    return this.failover?.finishedCredits(operation, emptyContinuations) ?? 0;
   }
 }
 
@@ -757,9 +764,10 @@ class NanoGptChatModel extends OpenAICompatibleChatLanguageModel {
 export function nanoGptRouteFailoverCredits(
   model: string | { provider: string } | undefined,
   operation: UsageRequestType,
+  emptyContinuations?: readonly EmptyToolContinuation[],
 ): number {
   return model instanceof NanoGptChatModel
-    ? model.routeFailoverCredits(operation)
+    ? model.routeFailoverCredits(operation, emptyContinuations)
     : 0;
 }
 
@@ -777,9 +785,10 @@ export function nanoGptRouteFailoversStarted(
 export function takeNanoGptRouteFailoverCharges(
   model: string | { provider: string },
   operation: UsageRequestType,
+  emptyContinuations?: readonly EmptyToolContinuation[],
 ): RouteFailoverCharge[] {
   return model instanceof NanoGptChatModel
-    ? model.takeRouteFailoverCharges(operation)
+    ? model.takeRouteFailoverCharges(operation, emptyContinuations)
     : [];
 }
 

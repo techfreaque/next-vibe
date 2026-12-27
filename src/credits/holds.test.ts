@@ -14,6 +14,7 @@
 import "server-only";
 
 import { and, eq, inArray, or } from "drizzle-orm";
+import { providerGenerationAttempts } from "next-vibe/agent/ai-stream/provider-costs/db";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
@@ -68,9 +69,17 @@ describe("per-request credit holds", () => {
   async function reserve(
     desired: number,
     minimum: number,
+    minimumWithOtherHolds?: number,
   ): Promise<CreditHoldGrant> {
     const result = await CreditRepository.reserveModelRequest(
-      { user: spender.user, apiProvider: undefined, model, desired, minimum },
+      {
+        user: spender.user,
+        apiProvider: undefined,
+        model,
+        desired,
+        minimum,
+        minimumWithOtherHolds,
+      },
       logger,
       creditsT,
       defaultLocale,
@@ -215,6 +224,29 @@ describe("per-request credit holds", () => {
       await db.delete(creditHolds).where(inArray(creditHolds.id, createdHolds));
     }
     await deleteTestUser(spender.user.id);
+  });
+
+  it("admits one subsidized request and still allows fully funded grants", async () => {
+    const available = await unheld();
+    const funded = await reserve(1, 1);
+    const reducedMinimum = 1;
+    const fullMinimum = available + 1;
+    const attempts = await Promise.all([
+      reserve(fullMinimum, reducedMinimum, fullMinimum),
+      reserve(fullMinimum, reducedMinimum, fullMinimum),
+    ]);
+    expect(funded.holdId).not.toBeNull();
+    expect(attempts.map(({ holdId }) => holdId)).toEqual([null, null]);
+    await CreditRepository.releaseCreditHolds(createdHolds, logger);
+    const competing = await Promise.all([
+      reserve(fullMinimum, reducedMinimum, fullMinimum),
+      reserve(fullMinimum, reducedMinimum, fullMinimum),
+    ]);
+    expect(competing.filter(({ holdId }) => holdId !== null)).toHaveLength(1);
+    expect(competing.reduce((sum, { granted }) => sum + granted, 0)).toBe(
+      available,
+    );
+    await CreditRepository.releaseCreditHolds(createdHolds, logger);
   });
 
   it("rejects holds and debits for a stale signed-in actor without charging the lead", async () => {
@@ -652,6 +684,71 @@ describe("per-request credit holds", () => {
         await CreditRepository.releaseCreditHolds(freeHolds, logger);
       }
       await deleteTestUser(freeOnly.user.id);
+    }
+  });
+
+  it("collects a subsidized reply only to zero and books the shortfall", async () => {
+    const added = await CreditRepository.addUserCredits(
+      spender.user.id,
+      12,
+      "permanent",
+      logger,
+      creditsT,
+      undefined,
+      `credit-holds-subsidized-${stamp}`,
+    );
+    expect(added.success).toBe(true);
+    const available = await unheld();
+    const listedCredits = available + 5;
+    const grant = await reserve(listedCredits, 10, listedCredits);
+    if (!grant.holdId) {
+      return expect.unreachable("Expected a subsidized request hold");
+    }
+    const providerUsd = 0.1;
+    const charged = await CreditRepository.deductCreditsForModelUsage(
+      spender.user,
+      listedCredits,
+      ChatModelId.KIMI_K3,
+      logger,
+      creditsT,
+      defaultLocale,
+      {
+        upstreamCostUsd: providerUsd,
+        fallbackCostUsd: 0,
+        upstreamProvider: null,
+        billingBasis: "upstream_cost",
+      },
+      models.ApiProvider.OPENROUTER,
+      undefined,
+      undefined,
+      [grant.holdId],
+    );
+    if (!charged.success || !charged.data.messageId) {
+      return expect.unreachable("Expected a partial debit");
+    }
+    try {
+      expect(charged.data.deducted).toBeCloseTo(available, 5);
+      expect(charged.data.partialDeduction).toBe(true);
+      expect(await unheld()).toBe(0);
+      const [shortfall] = await db
+        .select({
+          usd: providerGenerationAttempts.providerCostUsd,
+          ledgered: providerGenerationAttempts.ledgered,
+          reason: providerGenerationAttempts.absorptionReason,
+        })
+        .from(providerGenerationAttempts)
+        .where(
+          eq(providerGenerationAttempts.messageId, charged.data.messageId),
+        );
+      expect(shortfall?.ledgered).toBe(false);
+      expect(shortfall?.reason).toBe("wallet-shortfall");
+      expect(shortfall?.usd).toBeCloseTo(providerUsd * (5 / listedCredits), 6);
+    } finally {
+      await db
+        .delete(providerGenerationAttempts)
+        .where(
+          eq(providerGenerationAttempts.messageId, charged.data.messageId),
+        );
     }
   });
 });

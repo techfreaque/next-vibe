@@ -78,7 +78,7 @@ export interface ProviderDocumentInput {
   evidenceId: string;
   /** Provider id of the payment or refund (refunds: payment_refunds key) */
   externalId: string;
-  sourceKind: "sale" | "refund";
+  sourceKind: "sale" | "refund" | "chargeback";
   /** Platform account that paid (also the document owner) */
   customerUserId: string | null;
   currency: string;
@@ -142,13 +142,14 @@ export async function issueProviderDocument(
   }
   const sale = input.sourceKind === "sale";
   // The refund itself lives in payment_refunds; the credit note links it.
-  const [refund] = sale
-    ? []
-    : await tx
-        .select({ id: paymentRefunds.id })
-        .from(paymentRefunds)
-        .where(eq(paymentRefunds.providerRefundId, input.externalId))
-        .limit(1);
+  const [refund] =
+    input.sourceKind === "refund"
+      ? await tx
+          .select({ id: paymentRefunds.id })
+          .from(paymentRefunds)
+          .where(eq(paymentRefunds.providerRefundId, input.externalId))
+          .limit(1)
+      : [];
   const [customer] = input.customerUserId
     ? await tx
         .select({
