@@ -10,8 +10,10 @@ import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import * as databaseModule from "next-vibe/database";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { parseMailHeaderInfo } from "@/messenger/system-mailbox/imap-ops";
 
@@ -57,7 +59,7 @@ beforeAll(async () => {
   intake = await import("../mail-intake/repository");
   outbox = await import("../staff-notifications/repository");
   await pg.exec(`
-    CREATE TABLE users (id uuid PRIMARY KEY, email text, email_verified boolean);
+    ${looseTable(users)}
     CREATE TABLE contact (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ticket_number serial UNIQUE,
       name text, email text, company text, subject text, message text, priority text,
