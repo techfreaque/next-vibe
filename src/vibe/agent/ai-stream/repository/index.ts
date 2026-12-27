@@ -2581,6 +2581,7 @@ export class AiStreamRepository {
                   model: data.model,
                   modelConfig: compactingModel.modelConfig,
                   creditBalance,
+                  triggerTokens: effectiveCompactTrigger,
                   skill: data.skill,
                   providerModel: compactingModel.providerModel,
                   abortSignal: streamAbortController.signal,

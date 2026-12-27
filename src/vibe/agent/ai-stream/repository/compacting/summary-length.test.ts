@@ -43,6 +43,13 @@ describe("summary length limit", () => {
     expect(summaryWordLimit(100)).toBe(200);
   });
 
+  it("stays within a tenth of the compaction trigger", () => {
+    expect(summaryWordLimit(16_384, 20_000, 24_000)).toBe(1800);
+    // At the 90K default the output limit decides, as before.
+    expect(summaryWordLimit(16_384, 200_000, 90_000)).toBe(6144);
+    expect(summaryWordLimit(16_384, 20_000, 1_000)).toBe(200);
+  });
+
   it("targets a fifth of the history, not the reasoning floor of the output limit", () => {
     // prod KNoLCAKaF6_HUbRm: 15,025 input tokens under the 16,384 floor.
     expect(summaryWordLimit(16_384, 15_025)).toBe(2253);

@@ -252,6 +252,7 @@ export function buildCompactingInstructions(): string {
 export function summaryWordLimit(
   outputLimitTokens: number,
   estimatedInputTokens?: number,
+  triggerTokens?: number,
 ): number {
   const withinLimit = Math.floor(outputLimitTokens * 0.375);
   // The length target is a fifth of the history it replaces. The output
@@ -263,7 +264,14 @@ export function summaryWordLimit(
     estimatedInputTokens === undefined
       ? withinLimit
       : Math.floor(estimatedInputTokens * SUMMARY_BUDGET_INPUT_FRACTION * 0.75);
-  return Math.max(200, Math.min(withinLimit, fromInput));
+  // The next turn starts with this summary, so it also stays small against the
+  // trigger: in a prod thread at 32K (2026-12-21) the next run came after 5
+  // tool calls when the summary was 12K to 16K tokens, after 19 under 8K.
+  const fromTrigger =
+    triggerTokens === undefined
+      ? withinLimit
+      : Math.floor(triggerTokens * SUMMARY_TRIGGER_FRACTION * 0.75);
+  return Math.max(200, Math.min(withinLimit, fromInput, fromTrigger));
 }
 
 /**
@@ -275,6 +283,7 @@ export function withSummaryLengthLimit(
   messages: ModelMessage[],
   outputLimitTokens: number | undefined,
   estimatedInputTokens?: number,
+  triggerTokens?: number,
 ): ModelMessage[] {
   const last = messages.at(-1);
   if (
@@ -285,7 +294,11 @@ export function withSummaryLengthLimit(
   ) {
     return messages;
   }
-  const words = summaryWordLimit(outputLimitTokens, estimatedInputTokens);
+  const words = summaryWordLimit(
+    outputLimitTokens,
+    estimatedInputTokens,
+    triggerTokens,
+  );
   return [
     ...messages.slice(0, -1),
     {
@@ -313,15 +326,14 @@ type CompactingInterruption =
 const COMPACTING_MIN_SUMMARY_TOKENS = 1024;
 
 /**
- * Output budget of one summary (reasoning included, it shares the output
- * limit): a fifth of the input it replaces, at least SUMMARY_BUDGET_FLOOR_TOKENS.
- * Compaction fires once the input reaches the compact trigger, so the budget
- * follows the trigger. Before it a summary could use the route's whole output
- * limit (131K tokens on DeepSeek): prod LcN3GFJrMkHohPcD streamed 230,336
- * chars for 898 s while stored summaries top out near 69K chars. A summary
- * longer than the history it replaces defeats compaction.
+ * Expected size of one summary, reasoning included: a fifth of the input it
+ * replaces, at least SUMMARY_BUDGET_FLOOR_TOKENS. It sizes the word target in
+ * the prompt and the credit hold. It is never sent as an output limit: from
+ * 2026-12-19 to 12-23 it was, and 39 summaries stopped in mid-text there.
  */
 export const SUMMARY_BUDGET_INPUT_FRACTION = 0.2;
+/** Largest share of the compaction trigger a summary is asked to fill. */
+export const SUMMARY_TRIGGER_FRACTION = 0.1;
 export const SUMMARY_BUDGET_FLOOR_TOKENS = 16_384;
 
 export function summaryOutputBudget(estimatedInputTokens: number): number {
@@ -489,6 +501,8 @@ export async function runCompactingLLM(params: {
   ctx: ToolExecutionContextImpl;
   logger: EndpointLogger;
   midStreamPartition?: CompactionProviderTiming["midStreamPartition"];
+  /** Trigger of a compaction before or after a turn; mid-turn it is in midStreamPartition. */
+  triggerTokens?: number;
   /** Interval of the "still running" log; tests pass a short one. */
   progressLogMs?: number;
   /**
@@ -503,7 +517,7 @@ export async function runCompactingLLM(params: {
    * the client and no compacting message is written; the call is billed under
    * its own meter key.
    */
-  stage?: { index: number; count: number; maxOutputTokens: number };
+  stage?: { index: number; count: number; targetTokens: number };
   /**
    * A summary made after a reply, for the next turn (background-summary.ts):
    * nothing streams and no message is written. The finished summary goes to
@@ -617,10 +631,18 @@ export async function runCompactingLLM(params: {
     const targetOutput = Math.min(
       Math.max(minimumSummaryTokens, summaryOutputBudget(historyTokens)),
       modelConfig.maxOutputTokens || modelConfig.contextWindow,
-      stage?.maxOutputTokens ?? Number.POSITIVE_INFINITY,
+      stage?.targetTokens ?? Number.POSITIVE_INFINITY,
     );
     const finalizedMessages = withSdkImageFileParts(
-      withSummaryLengthLimit(messages, targetOutput, historyTokens),
+      withSummaryLengthLimit(
+        messages,
+        targetOutput,
+        historyTokens,
+        // A stage feeds the next stage, not a turn: its plan sets its length.
+        stage
+          ? undefined
+          : (params.triggerTokens ?? params.midStreamPartition?.triggerTokens),
+      ),
     );
     return {
       finalizedMessages,
@@ -714,8 +736,8 @@ export async function runCompactingLLM(params: {
   // The summary's output (reasoning included) is billed too. Prod 2026-12-09
   // (U72o8f8E): a mid-turn GLM 5.3 summary admitted on its input alone cost
   // 3.5 credits with 3.29 left, so the turn's own model charge came up short.
-  // Cap the output at what the wallet can pay after the input; below the
-  // smallest useful output the summary is unaffordable like its input.
+  // A wallet that cannot pay the input and the smallest useful output gets no
+  // summary; one that can is never cut short.
   const affordableSummaryTokens = ownerMetered
     ? modelConfig.contextWindow
     : affordableOutputTokens(
@@ -751,17 +773,20 @@ export async function runCompactingLLM(params: {
     return { status: "input-unaffordable" };
   }
 
-  // The actual output limit can still shrink to the granted hold. The
-  // closing instruction is already finalized and counted in admission.
-  let compactingOutputLimit = Math.min(
+  // The route's own maximum, like every chat step (StreamLoop.
+  // stepOutputBudget): neither the expected size nor the balance cuts text.
+  const compactingOutputLimit = Math.min(
     modelConfig.maxOutputTokens || contextOutputRoom,
     contextOutputRoom,
+  );
+  const expectedOutputTokens = Math.min(
+    compactingOutputLimit,
     affordableSummaryTokens,
     Math.max(minimumSummaryTokens, summaryOutputBudget(estimatedInputTokens)),
-    stage?.maxOutputTokens ?? Number.POSITIVE_INFINITY,
+    stage?.targetTokens ?? Number.POSITIVE_INFINITY,
   );
 
-  // Reserve the summary's worst case pool-wide before it is sent, like every
+  // Reserve the summary's expected cost pool-wide before it is sent, like every
   // request of a turn (loop/credit-holds.ts). The balance check above sees
   // only this turn: a parallel turn, sub-agent or second tab of the same pool
   // could spend the same credits while the summary streams (U72o8f8E).
@@ -769,7 +794,7 @@ export async function runCompactingLLM(params: {
     inputCredits +
       worstCaseOutputCredits(
         budgetModel,
-        compactingOutputLimit,
+        expectedOutputTokens,
         estimatedInputTokens,
       ),
   );
@@ -804,13 +829,7 @@ export async function runCompactingLLM(params: {
         ),
       };
     }
-    const {
-      holdId,
-      granted,
-      available,
-      spendable,
-      reserved: held,
-    } = reserved.data;
+    const { holdId, available, spendable, reserved: held } = reserved.data;
     if (holdId === null) {
       logger.info(OperationalOutcome.COMPACTING_INPUT_UNAFFORDABLE, {
         model,
@@ -840,21 +859,6 @@ export async function runCompactingLLM(params: {
       return { status: "input-unaffordable" };
     }
     summaryHoldId = holdId;
-    if (granted + 1e-9 < desiredHold) {
-      // Other requests hold the rest: the summary runs inside its own grant.
-      // The grant covers the minimum summary, so the floor only absorbs rounding.
-      compactingOutputLimit = Math.max(
-        minimumSummaryTokens,
-        Math.min(
-          compactingOutputLimit,
-          affordableOutputTokens(
-            budgetModel,
-            granted - inputCredits,
-            estimatedInputTokens,
-          ),
-        ),
-      );
-    }
   }
   const summaryHolds: readonly string[] = summaryHoldId ? [summaryHoldId] : [];
   // A summary may stream longer than a hold's TTL; keep it alive meanwhile.
@@ -1188,8 +1192,8 @@ export async function runCompactingLLM(params: {
       messages: preparedInput.finalizedMessages,
       allowSystemInMessages: true,
       ...temperatureParam,
-      // The summary budget within the route's own output limit, never the
-      // host default (output-token-limit.ts).
+      // Explicit, or the host applies its own lower default
+      // (output-token-limit.ts).
       maxOutputTokens: compactingOutputLimit,
       // Use the shared `@ai-sdk/openai-compatible` key (or `openrouter`) rather
       // than the raw ApiProvider string: hyphenated provider names (e.g.
@@ -1349,7 +1353,7 @@ export async function runCompactingLLM(params: {
           };
         }
 
-        // The summary used its whole output budget: it is kept as written
+        // The summary reached the model's own maximum: it is kept as written
         // (the newest history it covers is the part it got to), never cut
         // silently.
         if (part.finishReason === "length") {
@@ -1597,7 +1601,7 @@ async function runCompactingStages(args: {
       stage: {
         index,
         count: plan.stages.length,
-        maxOutputTokens: stageSummaryTokens,
+        targetTokens: stageSummaryTokens,
       },
     });
     remainingCredits -= ctx.dbWriter.totalCreditsDeducted - deductedBefore;
