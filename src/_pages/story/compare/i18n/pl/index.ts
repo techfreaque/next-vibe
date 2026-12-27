@@ -560,7 +560,7 @@ export const translations: typeof enTranslations = {
     },
     demonRoute: {
       access:
-        "Przedpłacone API zgodne z OpenAI, z modelami o otwartych wagach i bez cenzury. Klucz można uzyskać bez adresu e-mail. W tym wariancie saldo doładowuje się kryptowalutą, a utraconego klucza nie da się odzyskać.",
+        "Przedpłacone API zgodne z OpenAI, z modelami o otwartych wagach i bez cenzury. Klucz można uzyskać bez adresu e-mail. W tym wariancie saldo doładowuje się kryptowalutą, a po utracie danych logowania nie da się odzyskać konta.",
       catalog:
         "Na stronie głównej DemonRoute podaje, że na liście jest {{listed}} modeli, a z {{routable}} można korzystać przez API. W publicznym katalogu znajduje się {{model}}.",
       privacy:

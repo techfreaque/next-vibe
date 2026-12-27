@@ -564,7 +564,7 @@ export const translations: typeof enTranslations = {
     },
     demonRoute: {
       access:
-        "Une API prépayée compatible OpenAI pour des modèles à poids ouverts et des modèles non censurés. L’option sans adresse e-mail se recharge en cryptomonnaie. En cas de perte, la clé ne peut pas être récupérée.",
+        "Une API prépayée compatible OpenAI pour des modèles à poids ouverts et des modèles non censurés. L’option sans adresse e-mail se recharge en cryptomonnaie. En cas de perte des identifiants, le compte ne peut pas être récupéré.",
       catalog:
         "DemonRoute annonce sur sa page d’accueil {{listed}} modèles au catalogue, dont {{routable}} accessibles par l’API. Le catalogue public comprend {{model}}.",
       privacy:

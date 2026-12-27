@@ -561,7 +561,7 @@ export const translations: typeof enTranslations = {
     },
     demonRoute: {
       access:
-        "Predplatené API kompatibilné s OpenAI pre modely s otvorenými váhami a modely bez cenzúry. Kľúč môžeš získať bez e-mailu. Pri tejto možnosti sa kredit dobíja kryptomenou a stratený kľúč sa nedá obnoviť.",
+        "Predplatené API kompatibilné s OpenAI pre modely s otvorenými váhami a modely bez cenzúry. Kľúč môžeš získať bez e-mailu. Pri tejto možnosti sa kredit dobíja kryptomenou a po strate prihlasovacích údajov sa účet nedá obnoviť.",
       catalog:
         "DemonRoute na úvodnej stránke uvádza {{listed}} modelov v zozname a {{routable}} dostupných cez API. Vo verejnom katalógu je aj {{model}}.",
       privacy:

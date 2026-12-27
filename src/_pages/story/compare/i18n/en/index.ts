@@ -554,7 +554,7 @@ export const translations = {
     },
     demonRoute: {
       access:
-        "A prepaid, OpenAI-compatible API for open-weight and uncensored models. You can get a key without giving an email address. That option is funded with crypto and the key cannot be recovered.",
+        "A prepaid, OpenAI-compatible API for open-weight and uncensored models. You can get a key without giving an email address. That option is funded with crypto and has no account recovery.",
       catalog:
         "DemonRoute’s homepage reports {{listed}} models listed and {{routable}} routable. The public catalog includes {{model}}.",
       privacy:

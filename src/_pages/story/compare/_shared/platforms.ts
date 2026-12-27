@@ -46,7 +46,7 @@ export const DEMONROUTE_COMPARISON = {
   sources: [
     { kind: "home", url: "https://demonroute.com/" },
     { kind: "models", url: "https://demonroute.com/models" },
-    { kind: "terms", url: "https://demonroute.com/terms" },
+    { kind: "terms", url: "https://demonroute.com/terms/anonymous" },
     { kind: "privacy", url: "https://demonroute.com/privacy" },
   ] satisfies readonly PlatformSource[],
 };

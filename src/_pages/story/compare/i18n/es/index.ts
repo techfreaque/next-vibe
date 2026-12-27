@@ -565,7 +565,7 @@ export const translations: typeof enTranslations = {
     },
     demonRoute: {
       access:
-        "Una API de prepago compatible con OpenAI para modelos de pesos abiertos y sin censura. Puedes obtener una clave sin indicar tu correo. Esa modalidad se recarga con criptomonedas y la clave no se puede recuperar.",
+        "Una API de prepago compatible con OpenAI para modelos de pesos abiertos y sin censura. Puedes obtener una clave sin indicar tu correo. Esa modalidad se recarga con criptomonedas y no permite recuperar la cuenta si pierdes tus datos de acceso.",
       catalog:
         "DemonRoute indica en su página principal que lista {{listed}} modelos y que permite llamar a {{routable}}. El catálogo público incluye {{model}}.",
       privacy:

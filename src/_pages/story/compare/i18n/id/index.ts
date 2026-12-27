@@ -560,7 +560,7 @@ export const translations: typeof enTranslations = {
     },
     demonRoute: {
       access:
-        "API prabayar yang kompatibel dengan OpenAI untuk model berbobot terbuka dan model tanpa sensor. Kunci bisa dibuat tanpa alamat email. Untuk opsi ini, saldo diisi dengan kripto dan kunci yang hilang tidak bisa dipulihkan.",
+        "API prabayar yang kompatibel dengan OpenAI untuk model berbobot terbuka dan model tanpa sensor. Kunci bisa dibuat tanpa alamat email. Untuk opsi ini, saldo diisi dengan kripto dan akun tidak bisa dipulihkan jika data login hilang.",
       catalog:
         "Di beranda, DemonRoute menyebut {{listed}} model dalam daftar dan {{routable}} model yang bisa diakses lewat API. Katalog publiknya memuat {{model}}.",
       privacy:

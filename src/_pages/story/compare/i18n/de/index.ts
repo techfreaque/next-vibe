@@ -560,7 +560,7 @@ export const translations: typeof enTranslations = {
     },
     demonRoute: {
       access:
-        "Eine OpenAI-kompatible API auf Guthabenbasis für unzensierte Modelle und Modelle mit offenen Gewichten. Wer den Schlüssel ohne E-Mail-Adresse erstellt, lädt das Guthaben mit Krypto auf. Der Schlüssel lässt sich nicht wiederherstellen.",
+        "Eine OpenAI-kompatible API auf Guthabenbasis für unzensierte Modelle und Modelle mit offenen Gewichten. Wer den Schlüssel ohne E-Mail-Adresse erstellt, lädt das Guthaben mit Krypto auf. Das Konto lässt sich bei Verlust der Zugangsdaten nicht wiederherstellen.",
       catalog:
         "Auf der Startseite nennt DemonRoute {{listed}} gelistete und {{routable}} aufrufbare Modelle. Im öffentlichen Katalog steht auch {{model}}.",
       privacy:
