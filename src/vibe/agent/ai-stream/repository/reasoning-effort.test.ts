@@ -12,6 +12,7 @@ import {
   conciseReasoningEffort,
   type ReasoningEffort,
   ROUTE_TAKES_EFFORT,
+  summaryReasoningEffort,
 } from "./reasoning-effort";
 
 /** Hosts that read the effort field we send. */
@@ -93,6 +94,17 @@ describe("reasoning effort", () => {
       });
       expect(hosts.get(id)?.size ?? 0).toBeGreaterThanOrEqual(hostCount);
     }
+  });
+
+  it("switches Qwen 3.8 Flash's thinking off for summaries only", () => {
+    const route = routesOf(ChatModelId.QWEN_3_8_FLASH).find(takesEffort);
+    if (!route) {
+      return expect.unreachable("missing Qwen 3.8 Flash route");
+    }
+    expect(summaryReasoningEffort(route)?.effort).toBe("none");
+    expect(conciseReasoningEffort(route)).toBeNull();
+    const [glm] = routesOf(ChatModelId.GLM_5_3_UNCENSORED).filter(takesEffort);
+    expect(glm && summaryReasoningEffort(glm)?.effort).toBe("low");
   });
 
   it("knows for every Venice and AI/ML API reasoning route whether it takes an effort", () => {

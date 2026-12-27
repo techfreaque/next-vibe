@@ -265,6 +265,7 @@ export async function recordAbsorbedProviderCharge(
     keepZeroCost?: boolean;
     /** Why the provider refused it (formatProviderFailureDetail). */
     failure?: string;
+    absorptionReason?: NewProviderGenerationAttempt["absorptionReason"];
   },
   logger: EndpointLogger,
 ): Promise<void> {
@@ -290,6 +291,7 @@ export async function recordAbsorbedProviderCharge(
     providerCostUsd: charge.costUsd,
     costSource: charge.costSource ?? "catalog-price",
     lastLookupFailure: charge.failure,
+    absorptionReason: charge.absorptionReason,
     ...(charge.deferLedgerCheck
       ? {
           lookupState: "pending" as const,

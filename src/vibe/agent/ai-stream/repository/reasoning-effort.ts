@@ -173,3 +173,25 @@ export function conciseReasoningEffort(
     (route.utilities.includes(ModelUtility.REASONING) ? "low" : null);
   return effortForRoute(route, effort);
 }
+
+/** Models whose summary effort differs from their image description effort. */
+const SUMMARY_EFFORT: ReadonlyMap<string, ReasoningEffort> = new Map<
+  string,
+  ReasoningEffort
+>([
+  // Not marked as a reasoning model, yet it thinks by default, for up to 148 s
+  // before the first word. Low was no shorter. Three 26K-token chats,
+  // 2026-12-27: without thinking all 48 facts were kept, in 8 to 12 s each.
+  // Its image descriptions got worse without thinking and keep the default.
+  [ChatModelId.QWEN_3_8_FLASH, "none"],
+]);
+
+/** Effort of a conversation summary. */
+export function summaryReasoningEffort(
+  route: Parameters<typeof conciseReasoningEffort>[0],
+): ReturnType<typeof effortForRoute> {
+  const effort = SUMMARY_EFFORT.get(route.id);
+  return effort
+    ? effortForRoute(route, effort)
+    : conciseReasoningEffort(route);
+}

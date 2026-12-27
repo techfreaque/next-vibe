@@ -53,6 +53,7 @@ import { ToolExecutionContextImpl } from "../core/stream";
 import { runCompactingLLM } from "./core";
 import { buildSummarizerMessages } from "./pre-stream";
 import { resolveCompactingModel } from "./summarizer-model";
+import { absorbSummaryCharge } from "./unpaid-summary";
 
 /** Two user turns this close together make an active conversation. */
 export const BACKGROUND_SUMMARY_ACTIVE_GAP_MS = 10 * 60_000;
@@ -165,7 +166,8 @@ export function isActiveConversation(
 
 /**
  * Book an unused summary as our cost: its provider attempts get their own
- * absorption reason (ledgered = false, since no debit carries their ids).
+ * absorption reason (ledgered = false, since no debit carries their ids). A
+ * provider without attempt rows gets one here (unpaid-summary.ts).
  */
 export async function absorbUnusedSummary(
   prepared: Pick<PreparedSummary, "id" | "charges">,
@@ -186,6 +188,19 @@ export async function absorbUnusedSummary(
     (sum, charge) => sum + charge.amount,
     0,
   );
+  for (const charge of prepared.charges) {
+    if (charge.type === "model") {
+      await absorbSummaryCharge(
+        charge,
+        {
+          messageId: prepared.id,
+          startedAt: new Date(),
+          absorptionReason: BACKGROUND_SUMMARY_ABSORPTION_REASON,
+        },
+        logger,
+      );
+    }
+  }
   try {
     const tagged = await db
       .update(providerGenerationAttempts)

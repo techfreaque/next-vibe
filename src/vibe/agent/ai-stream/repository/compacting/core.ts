@@ -16,6 +16,7 @@ import {
   type TextStreamPart,
   type ToolSet,
   type UserModelMessage,
+  wrapLanguageModel,
 } from "ai";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -60,7 +61,10 @@ import {
   compactingDoneCharge,
   type CompactingDoneParams,
 } from "../core/db-writer/compacting";
-import { deductAndEmitCredits } from "../core/db-writer/credits";
+import {
+  deductAndEmitCredits,
+  type DeductAndEmitCreditsParams,
+} from "../core/db-writer/credits";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
@@ -86,7 +90,7 @@ import {
 } from "../errors/error-utils";
 import { chatSamplingParams } from "../loop/helpers";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
-import { conciseReasoningEffort } from "../reasoning-effort";
+import { summaryReasoningEffort } from "../reasoning-effort";
 import {
   boundCompactingCode,
   compactedCodeBlocks,
@@ -102,6 +106,11 @@ import {
 } from "./media-recovery";
 import { planCompactingStages, stagedSummaryMessage } from "./staged-summary";
 import { describeSummaryShape, type SummaryShape } from "./summary-shape";
+import {
+  absorbSummaryCharge,
+  absorbUnfinishedSummary,
+  type SummaryModelCharge,
+} from "./unpaid-summary";
 
 /** Upper bound for one text kept whole in a summarizer input that is over budget. */
 const COMPACTING_TEXT_CHAR_CAP = 80_000;
@@ -481,7 +490,7 @@ export async function threadMediaListCallable(params: {
   );
 }
 
-export async function runCompactingLLM(params: {
+interface RunCompactingParams {
   compactingMessages: ModelMessage[];
   providerModel: Parameters<typeof streamText>[0]["model"];
   modelConfig: ChatModelOption;
@@ -514,8 +523,8 @@ export async function runCompactingLLM(params: {
   /**
    * One stage of a summary over history larger than the window
    * (staged-summary.ts): its text feeds the next stage, so nothing streams to
-   * the client and no compacting message is written; the call is billed under
-   * its own meter key.
+   * the client and no compacting message is written. Its charge waits in
+   * stageCharges and is billed under its own meter key with the final summary.
    */
   stage?: { index: number; count: number; targetTokens: number };
   /**
@@ -527,7 +536,38 @@ export async function runCompactingLLM(params: {
   background?: {
     onDone: (done: CompactingDoneParams, codeBlocks: string[]) => void;
   };
-}): Promise<CompactingLLMOutcome> {
+}
+
+/** Charges of finished stages, unpaid until the final summary is written. */
+type StageCharge = Extract<DeductAndEmitCreditsParams, { type: "model" }>;
+
+export async function runCompactingLLM(
+  params: RunCompactingParams,
+): Promise<CompactingLLMOutcome> {
+  const stageCharges: StageCharge[] = [];
+  const startedAt = new Date();
+  try {
+    return await runSummary({ ...params, stageCharges });
+  } finally {
+    // The final summary took its stages' charges. What is left belongs to a
+    // summary that never came.
+    for (const charge of stageCharges) {
+      await absorbSummaryCharge(
+        charge,
+        {
+          threadId: params.threadId,
+          messageId: params.compactingMessageId,
+          startedAt,
+        },
+        params.logger,
+      );
+    }
+  }
+}
+
+async function runSummary(
+  params: RunCompactingParams & { stageCharges: StageCharge[] },
+): Promise<CompactingLLMOutcome> {
   const {
     compactingMessages: sourceMessages,
     providerModel,
@@ -730,9 +770,14 @@ export async function runCompactingLLM(params: {
   const ownerMetered =
     ctx.dbWriter.toolExecutionContext.ownerUsageRun?.actorId === user.id &&
     user.id !== undefined;
+  // Finished stages are charged with the final summary: their credits are
+  // spent for every check and hold until then.
+  const stageCredits = ownerMetered
+    ? 0
+    : params.stageCharges.reduce((sum, charge) => sum + charge.amount, 0);
   const inputCredits = ownerMetered
     ? 0
-    : worstCaseInputCredits(budgetModel, estimatedInputTokens);
+    : stageCredits + worstCaseInputCredits(budgetModel, estimatedInputTokens);
   // The summary's output (reasoning included) is billed too. Prod 2026-12-09
   // (U72o8f8E): a mid-turn GLM 5.3 summary admitted on its input alone cost
   // 3.5 credits with 3.29 left, so the turn's own model charge came up short.
@@ -905,7 +950,7 @@ export async function runCompactingLLM(params: {
   let toolCallCount = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
-  const reasoning = conciseReasoningEffort(modelConfig);
+  const reasoning = summaryReasoningEffort(modelConfig);
   const providerTiming: CompactionProviderTiming = {
     apiProvider: modelConfig.apiProvider,
     providerModel: modelConfig.providerModel,
@@ -936,6 +981,11 @@ export async function runCompactingLLM(params: {
   const finishSummary = async (
     done: Parameters<typeof ctx.dbWriter.emitCompactingDone>[0],
   ): Promise<void> => {
+    if (!stage) {
+      for (const charge of params.stageCharges.splice(0)) {
+        await ctx.dbWriter.deductAndEmitCredits(charge);
+      }
+    }
     if (background && !stage) {
       // No message yet: the turn that uses the summary writes it.
       background.onDone(done, codeBlocks);
@@ -959,7 +1009,7 @@ export async function runCompactingLLM(params: {
     if (done.settledCreditCost !== undefined) {
       return;
     }
-    await ctx.dbWriter.deductAndEmitCredits({
+    params.stageCharges.push({
       user: done.user,
       amount: done.creditCost,
       feature: `compacting-${done.model}`,
@@ -969,7 +1019,6 @@ export async function runCompactingLLM(params: {
       tokenUsage: done.tokenUsage,
       upstreamCost: done.upstreamCost,
       providerJob: done.providerJob,
-      settlesHoldIds: done.settlesHoldIds,
       meterChargeKey,
       meterMessageId: compactingMessageId,
       meterTokens: {
@@ -980,6 +1029,16 @@ export async function runCompactingLLM(params: {
       },
     });
   };
+  // Set once the finished summary has text: only then does anybody pay.
+  let summaryDelivered = false;
+  let providerAccepted = false;
+  /** A finished request without a summary, measured by the provider. */
+  let emptyCharge: SummaryModelCharge | null = null;
+  const unpaidContext = {
+    threadId,
+    messageId: compactingMessageId,
+    startedAt: new Date(requestStartedAt),
+  };
   let settledWireCredits: number | null = 0;
   let wireSettlement: Promise<OpenUncensoredCharge | null> | undefined;
   const settleWireCharge = (): Promise<OpenUncensoredCharge | null> => {
@@ -989,8 +1048,14 @@ export async function runCompactingLLM(params: {
         providerModel,
         "compacting",
       );
-      if (charge && charge.credits > 0) {
-        settledWireCredits = await deductAndEmitCredits(ctx.dbWriter, {
+      if (charge && !summaryDelivered) {
+        await absorbSummaryCharge(
+          { model, apiProvider: ApiProvider.OPENUNCENSORED, ...charge },
+          unpaidContext,
+          logger,
+        );
+      } else if (charge && charge.credits > 0) {
+        const debit: StageCharge = {
           user,
           amount: charge.credits,
           feature: `compacting-${model}`,
@@ -1000,10 +1065,17 @@ export async function runCompactingLLM(params: {
           upstreamCost: charge.upstreamCost,
           tokenUsage: charge.tokenUsage,
           providerJob: charge.providerJob,
-          settlesHoldIds: summaryHolds,
           meterChargeKey,
           meterMessageId: compactingMessageId,
-        });
+        };
+        if (stage) {
+          params.stageCharges.push(debit);
+        } else {
+          settledWireCredits = await deductAndEmitCredits(ctx.dbWriter, {
+            ...debit,
+            settlesHoldIds: summaryHolds,
+          });
+        }
       }
       providerTiming.settlementMs = Math.round(
         performance.now() - settlementStartedAt,
@@ -1059,7 +1131,7 @@ export async function runCompactingLLM(params: {
   // The route that serves the summary: the setup route, or the model's next
   // route after a refusal before any output. Billing follows it.
   let servingConfig = modelConfig;
-  const summarizerModel =
+  const routedModel =
     params.toolExecutionContext &&
     typeof providerModel !== "string" &&
     providerModel.specificationVersion === "v4"
@@ -1081,6 +1153,22 @@ export async function runCompactingLLM(params: {
           },
         )
       : providerModel;
+  const summarizerModel =
+    typeof routedModel !== "string" && routedModel.specificationVersion === "v4"
+      ? wrapLanguageModel({
+          model: routedModel,
+          middleware: {
+            specificationVersion: "v4",
+            wrapStream: async ({ doStream }) => {
+              const response = await doStream();
+              // A stop before this is recorded by the fetch layer
+              // (cancelled-before-headers.ts).
+              providerAccepted = true;
+              return response;
+            },
+          },
+        })
+      : routedModel;
   /**
    * A summary that failed before any text while the provider paused this
    * model's family (no other route took it, or the next route failed too).
@@ -1339,6 +1427,27 @@ export async function runCompactingLLM(params: {
         // Empty summary is worse than no compacting — it would erase context.
         // The caller decides whether that fails the stream or is skipped.
         if (compactedSummary.trim() === "") {
+          if (servingConfig.apiProvider !== ApiProvider.OPENUNCENSORED) {
+            emptyCharge = {
+              model,
+              apiProvider: servingConfig.apiProvider,
+              upstreamCost: TokenAccumulator.chargeSingleCall(
+                servingConfig,
+                {
+                  inputTokens,
+                  outputTokens,
+                  cachedInputTokens,
+                  cacheWriteTokens,
+                  hourWriteTokens,
+                  requestStartedAt,
+                  promptCountKnown: inputTokens > 0,
+                },
+                metadata,
+                logger,
+              ).upstreamCost,
+              providerJob,
+            };
+          }
           return {
             status: "empty",
             inputTokens,
@@ -1378,6 +1487,7 @@ export async function runCompactingLLM(params: {
         // Full input + cached split: passing only the uncached count left
         // every cache-hit token of the compacting call unbilled.
         // Actual-cost models (OpenRouter) bill the call's real upstream cost.
+        summaryDelivered = true;
         const wireCharge = await settleWireCharge();
         const { credits: creditCost, upstreamCost } =
           wireCharge ??
@@ -1480,6 +1590,21 @@ export async function runCompactingLLM(params: {
     providerTiming.summaryChars = compactedSummary.length;
     try {
       await settleWireCharge();
+      if (emptyCharge) {
+        await absorbSummaryCharge(emptyCharge, unpaidContext, logger);
+      } else if (!summaryDelivered && providerAccepted) {
+        await absorbUnfinishedSummary(
+          servingConfig,
+          {
+            stopped: compactingSignal.aborted,
+            promptTokens: estimatedInputTokens,
+            outputChars: compactedSummary.length + reasoningChars,
+            providerRequestId: providerTiming.providerRequestId ?? null,
+          },
+          unpaidContext,
+          logger,
+        );
+      }
     } finally {
       if (holdKeepAlive) {
         clearInterval(holdKeepAlive);
@@ -1533,7 +1658,7 @@ export async function runCompactingLLM(params: {
  * the compaction with that stage's outcome.
  */
 async function runCompactingStages(args: {
-  params: Parameters<typeof runCompactingLLM>[0];
+  params: Parameters<typeof runSummary>[0];
   messages: ModelMessage[];
   inputTokens: number;
   minimumSummaryTokens: number;
@@ -1543,7 +1668,7 @@ async function runCompactingStages(args: {
   | Exclude<CompactingLLMOutcome, { status: "done" }>
 > {
   const { params, messages, minimumSummaryTokens } = args;
-  const { modelConfig, logger, ctx } = params;
+  const { modelConfig, logger } = params;
   // A stage summary is carried into every later stage: an eighth of the
   // window keeps most of each stage for new history.
   const stageSummaryTokens = Math.max(
@@ -1587,10 +1712,8 @@ async function runCompactingStages(args: {
     },
   );
   let summary = "";
-  let remainingCredits = params.remainingCredits;
   for (const [index, chunk] of plan.stages.entries()) {
-    const deductedBefore = ctx.dbWriter.totalCreditsDeducted;
-    const outcome = await runCompactingLLM({
+    const outcome = await runSummary({
       ...params,
       compactingMessages: [
         ...(summary ? [stagedSummaryMessage(summary)] : []),
@@ -1598,14 +1721,12 @@ async function runCompactingStages(args: {
         stageInstruction,
       ],
       messagesToCompact: [],
-      remainingCredits,
       stage: {
         index,
         count: plan.stages.length,
         targetTokens: stageSummaryTokens,
       },
     });
-    remainingCredits -= ctx.dbWriter.totalCreditsDeducted - deductedBefore;
     const stageText =
       outcome.status === "done" ||
       (outcome.status === "no-finish" && outcome.interruption === null)
