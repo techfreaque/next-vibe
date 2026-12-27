@@ -28,7 +28,7 @@ import { scopedTranslation } from "../../stream/i18n";
 import { StreamErrorType } from "../core/constants";
 import { MessageDbWriter } from "../core/message-db-writer";
 import { TurnTiming } from "../core/turn-timing";
-import { StreamErrorHandler } from "./errors";
+import { StreamErrorHandler, TimeoutErrorHandler } from "./errors";
 
 const THREAD_ID = "00000000-0000-4000-8000-0000000000c1";
 const user = {
@@ -62,6 +62,43 @@ function makeWriter(): MessageDbWriter {
     ctx,
   );
 }
+
+it("logs an empty continuation or timeout without adding a card to a completed answer", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+  const dbWriter = makeWriter();
+  const emit = spyOn(dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
+  const common = {
+    threadId: THREAD_ID,
+    model: ChatModelId.GPT_6_1_TERRA,
+    completedAnswer: true,
+    user,
+    lastParentId: null,
+    lastSequenceId: null,
+    dbWriter,
+    logger,
+    t: scopedTranslation.scopedT(defaultLocale).t,
+  };
+  await StreamErrorHandler.handleStreamError({
+    ...common,
+    error: new NoOutputGeneratedError(),
+    modelConfig: {
+      apiProvider: ApiProvider.NANO_GPT,
+      providerModel: "openai/gpt-6.1-terra",
+    },
+    providerErrorText: null,
+    streamFailureEvidence: {
+      streamRunId: null,
+      providerRequestIds: [],
+      streamedChars: 0,
+      completedSteps: 1,
+      finishFailure: null,
+    },
+  });
+  await TimeoutErrorHandler.handleTimeout(common);
+  expect(logged).toHaveBeenCalledTimes(2);
+  expect(emit).not.toHaveBeenCalled();
+});
 
 // Prod 12-08 03:02: OpenRouter refused Claude Sonnet / Nano Banana requests
 // with a ToS 403 before any output while Kimi answered on the same account.

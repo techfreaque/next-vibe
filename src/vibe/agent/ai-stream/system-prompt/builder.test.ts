@@ -149,6 +149,7 @@ describe("system prompt tool availability", () => {
     const media = {
       nativeOutputs: ["text"],
       imageGenModelName: "Chroma",
+      imageGenCreditCost: 97,
       musicGenModelName: null,
       videoGenModelName: null,
       imageGenIsSameAsChatModel: false,
@@ -169,8 +170,10 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain(
       "The configured image model (Chroma) takes no reference image",
     );
-    expect(systemPrompt).toContain("(flux-2-pro, qwen-edit)");
+    expect(systemPrompt).toMatch(/flux-2-pro|qwen-edit/);
     expect(systemPrompt).toContain("before calling the tool");
+    expect(systemPrompt).not.toContain("97 credits per image");
+    expect(systemPrompt).toContain("look up its own price");
     expect(systemPrompt.indexOf("takes no reference image")).toBeLessThan(
       systemPrompt.indexOf("ask before substituting a layout"),
     );

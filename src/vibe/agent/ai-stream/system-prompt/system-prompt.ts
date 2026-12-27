@@ -38,10 +38,14 @@ import { getEnvAvailability } from "../../env-availability";
 import { IMAGE_AUDIO_VIDEO_ALIAS } from "../../image-audio-video/constants";
 import { IMAGE_CONCAT_ALIAS } from "../../image-concat/constants";
 import { IMAGE_CROP_ALIAS } from "../../image-crop/constants";
+import { filterImageGenModels } from "../../image-generation/models";
 import { UPSCALE_IMAGE_ALIAS } from "../../image-upscale/constants";
 import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import { getAvailableChatModelCount } from "../../models/all-models";
-import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
+import {
+  getModelPrice,
+  PRICE_TIER_STANDARD_MAX_CREDITS,
+} from "../../models/models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
 import { SkillCategory } from "../../skills/enum";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
@@ -54,7 +58,11 @@ import { VIDEO_FRAME_ALIAS } from "../../video-frame/constants";
 import { VIDEO_TRIM_ALIAS } from "../../video-trim/constants";
 import { FEATURED_MODELS } from "../models";
 import { promptToolFilter } from "./tool-availability";
-import type { MediaCapabilitiesParams, SystemPromptFragment } from "./types";
+import type {
+  MediaCapabilitiesParams,
+  SystemPromptFragment,
+  SystemPromptServerParams,
+} from "./types";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -219,15 +227,29 @@ function buildMediaCostDetail(
  * text-to-image model (chroma, z-image-base, lustify) and were refused. The
  * model only learned which models take one from the refusal; say it first.
  */
-function buildImageReferenceDetail(
+async function buildImageReferenceDetail(
   modelName: string | null,
   reference: MediaCapabilitiesParams["imageGenReference"],
-): string {
+  params: SystemPromptServerParams,
+): Promise<string> {
   if (!reference || reference.accepted) {
     return "";
   }
   const models = reference.referenceModels.join(", ");
-  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For edits, use the models tool (modelType=image) for prices and ask approval for an image-capable model (${models}) before calling the tool with its ID and the exact source in \`inputMediaUrl\`.`;
+  const options = params.headless
+    ? []
+    : filterImageGenModels(null, params.user, await getEnvAvailability());
+  const editModel = options
+    .filter(
+      (model) =>
+        reference.referenceModels.includes(model.id) &&
+        model.inputs.includes("image"),
+    )
+    .toSorted((left, right) => getModelPrice(left) - getModelPrice(right))[0];
+  const choice = editModel
+    ? `${editModel.name} (\`${editModel.id}\`, about ${formatPromptCreditCost(getModelPrice(editModel))} credits per edit)`
+    : `an image-capable model (${models})`;
+  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. For edits, offer ${choice} and ask approval before calling the tool with its ID and the exact source in \`inputMediaUrl\`. For another edit model, look up its own price with the models tool (modelType=image).`;
 }
 
 /**
@@ -572,15 +594,20 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
                 mc.imageGenModelName,
                 mc.modelSources?.image,
               ),
-              buildImageReferenceDetail(
-                mc.imageGenModelName,
-                mc.imageGenReference,
-              ),
-              buildMediaCostDetail(
-                mc.imageGenCreditCost,
-                "per image",
-                params.headless,
-              ),
+              canGenImage
+                ? await buildImageReferenceDetail(
+                    mc.imageGenModelName,
+                    mc.imageGenReference,
+                    params,
+                  )
+                : "",
+              mc.imageGenReference?.accepted === false
+                ? ""
+                : buildMediaCostDetail(
+                    mc.imageGenCreditCost,
+                    "per image",
+                    params.headless,
+                  ),
               buildPromptLimitDetail(
                 mc.imageGenPromptLimit?.maxChars,
                 mc.imageGenPromptLimit?.maxEditChars,

@@ -447,6 +447,7 @@ export class StreamErrorCatchHandler {
           model,
           threadId,
           user,
+          completedAnswer: ctx.sdkEndLoop.hasCompletedAnswer(),
           lastParentId: ctx.lastParentId,
           lastSequenceId: ctx.lastSequenceId,
           dbWriter: ctx.dbWriter,
@@ -1110,8 +1111,10 @@ export class AbortErrorHandler {
           // use TIMEOUT_ERROR with a clear actionable message and structured log.
           const isProviderTimeout =
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
+          const preserveAnswer =
+            isProviderTimeout && ctx.sdkEndLoop.hasCompletedAnswer();
           const hasPartialContent = Boolean(ctx.currentAssistantContent);
-          const errorMessageId = crypto.randomUUID();
+          const errorMessageId = preserveAnswer ? null : crypto.randomUUID();
           const streamFailureEvidence = {
             errorMessageId,
             streamRunId: ctx.streamRunId ?? null,
@@ -1119,7 +1122,10 @@ export class AbortErrorHandler {
           if (isProviderTimeout && streamAbort) {
             const detail = streamAbort.detail;
             const now = Date.now();
-            logger.warn("[AI Stream] Provider timeout ended turn", {
+            const logTimeout = preserveAnswer
+              ? logger.error.bind(logger)
+              : logger.warn.bind(logger);
+            logTimeout("[AI Stream] Provider timeout ended turn", {
               timeoutKind:
                 detail?.kind ??
                 (streamAbort.reason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT
@@ -1152,77 +1158,85 @@ export class AbortErrorHandler {
               completedSteps: ctx.tokenStepCount,
               threadId,
               streamFailureEvidence,
-            });
-          }
-          const emitErrorType = isProviderTimeout
-            ? StreamErrorType.TIMEOUT_ERROR
-            : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
-              ? StreamErrorType.STREAM_INTERRUPTED
-              : StreamErrorType.STREAM_ERROR;
-          // An abort that carries its own failure (a failed compaction) was
-          // logged where it happened; this line only joins it to the bubble.
-          const presentedError = streamAbort?.presentedError;
-          if (emitErrorType === StreamErrorType.STREAM_ERROR) {
-            const interruptionMeta = {
-              threadId,
-              abortReason: streamAbort?.reason ?? "unclassified-abort",
-              cancelSource: streamAbort?.cancelSource ?? null,
-              apiProvider: modelConfig.apiProvider,
-              upstreamProvider: ctx.upstreamProvider ?? null,
-              model,
-              providerModel: modelConfig.providerModel,
-              streamFailureEvidence: {
-                ...streamFailureEvidence,
-                errorMessageParentId: ctx.lastParentId,
-                providerFailureFinishReason: ctx.providerFailureFinishReason,
-                hadPartialContent: hasPartialContent,
-                partialOutputChars: ctx.currentAssistantContent.length,
-                completedSteps: ctx.tokenStepCount,
+              occurrenceEvidence: {
+                runId: ctx.streamRunId ?? null,
+                providerRequestId: ctx.activeProviderRequestId,
+                errorMessageId,
+                completedAnswerPreserved: preserveAnswer,
               },
-            };
-            if (presentedError) {
-              logger.info(
-                "[AI Stream] Explained interruption shown to chat",
-                interruptionMeta,
-              );
-            } else {
-              logger.warn(
-                "[AI Stream] Interruption shown to chat",
-                interruptionMeta,
-              );
-            }
-          }
-          const interruptionMessage =
-            presentedError?.message ??
-            abortInterruptionMessage(streamAbort, t, {
-              modelName: modelConfig.name,
-              hasPartialContent,
             });
-          await ctx.dbWriter.emitErrorMessage({
-            threadId,
-            messageId: errorMessageId,
-            errorType: emitErrorType,
-            error:
-              presentedError ??
-              fail({
-                message: interruptionMessage,
-                errorType: isProviderTimeout
-                  ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
-                  : ErrorResponseTypes.VALIDATION_ERROR,
-              }),
-            content: interruptionMessage,
-            parentId: ctx.lastParentId,
-            sequenceId: ctx.sequenceId,
-            user,
-            causeKey: `abort:${streamAbort?.reason ?? "unclassified-abort"}`,
-          });
+          }
+          if (errorMessageId !== null) {
+            const emitErrorType = isProviderTimeout
+              ? StreamErrorType.TIMEOUT_ERROR
+              : streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
+                ? StreamErrorType.STREAM_INTERRUPTED
+                : StreamErrorType.STREAM_ERROR;
+            // An abort that carries its own failure (a failed compaction) was
+            // logged where it happened; this line only joins it to the bubble.
+            const presentedError = streamAbort?.presentedError;
+            if (emitErrorType === StreamErrorType.STREAM_ERROR) {
+              const interruptionMeta = {
+                threadId,
+                abortReason: streamAbort?.reason ?? "unclassified-abort",
+                cancelSource: streamAbort?.cancelSource ?? null,
+                apiProvider: modelConfig.apiProvider,
+                upstreamProvider: ctx.upstreamProvider ?? null,
+                model,
+                providerModel: modelConfig.providerModel,
+                streamFailureEvidence: {
+                  ...streamFailureEvidence,
+                  errorMessageParentId: ctx.lastParentId,
+                  providerFailureFinishReason: ctx.providerFailureFinishReason,
+                  hadPartialContent: hasPartialContent,
+                  partialOutputChars: ctx.currentAssistantContent.length,
+                  completedSteps: ctx.tokenStepCount,
+                },
+              };
+              if (presentedError) {
+                logger.info(
+                  "[AI Stream] Explained interruption shown to chat",
+                  interruptionMeta,
+                );
+              } else {
+                logger.warn(
+                  "[AI Stream] Interruption shown to chat",
+                  interruptionMeta,
+                );
+              }
+            }
+            const interruptionMessage =
+              presentedError?.message ??
+              abortInterruptionMessage(streamAbort, t, {
+                modelName: modelConfig.name,
+                hasPartialContent,
+              });
+            await ctx.dbWriter.emitErrorMessage({
+              threadId,
+              messageId: errorMessageId,
+              errorType: emitErrorType,
+              error:
+                presentedError ??
+                fail({
+                  message: interruptionMessage,
+                  errorType: isProviderTimeout
+                    ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+                    : ErrorResponseTypes.VALIDATION_ERROR,
+                }),
+              content: interruptionMessage,
+              parentId: ctx.lastParentId,
+              sequenceId: ctx.sequenceId,
+              user,
+              causeKey: `abort:${streamAbort?.reason ?? "unclassified-abort"}`,
+            });
 
-          logger.debug("[AI Stream] Emitted interruption error message", {
-            isIncognito,
-            hasPartialContent: !!ctx.currentAssistantMessageId,
-            pendingToolsCount: ctx.pendingToolMessages.size,
-            reason: streamAbort?.reason ?? error.name,
-          });
+            logger.debug("[AI Stream] Emitted interruption error message", {
+              isIncognito,
+              hasPartialContent: !!ctx.currentAssistantMessageId,
+              pendingToolsCount: ctx.pendingToolMessages.size,
+              reason: streamAbort?.reason ?? error.name,
+            });
+          }
         }
       } catch (saveError) {
         const queryError = saveError instanceof DrizzleQueryError;
@@ -1539,7 +1553,10 @@ export class StreamErrorHandler {
     const preserveAnswer =
       params.completedAnswer === true &&
       !databaseError &&
-      (hasUpstreamCause || upstreamError !== null || disconnectCode !== null);
+      (hasUpstreamCause ||
+        sdkNoOutput ||
+        upstreamError !== null ||
+        disconnectCode !== null);
     const errorMessageId = preserveAnswer ? null : crypto.randomUUID();
     const streamErrorMeta = {
       errorType: errorName,
@@ -1692,6 +1709,7 @@ export class TimeoutErrorHandler {
     model: string;
     threadId: string;
     user: JwtPayloadType;
+    completedAnswer?: boolean;
     lastParentId: string | null;
     lastSequenceId: string | null;
     dbWriter: MessageDbWriter;
@@ -1715,7 +1733,12 @@ export class TimeoutErrorHandler {
       threadId,
       userId: user.isPublic ? null : user.id,
       hasContent: !!lastSequenceId,
+      completedAnswerPreserved: params.completedAnswer === true,
     });
+
+    if (params.completedAnswer) {
+      return;
+    }
 
     const timeoutError = fail({
       message: t("errors.timeout"),
