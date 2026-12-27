@@ -20,6 +20,7 @@ import { isStringQueryField } from "../definition/common.schema";
 import { type JsonValue, parseJsonData } from "../utils/json";
 import { sanitizeTelemetryUrl } from "../utils/telemetry-url";
 import { readBoundedRequestBody } from "./body-limit";
+import { MULTIPART_FILE_TYPES_FIELD } from "./multipart";
 import { describeRequestForLog } from "./next-response";
 
 interface ParsedObject {
@@ -229,11 +230,27 @@ function parseFormData(
   // collects under `key`; file uploads under it always become an array.
   const keyValues: Map<string, Array<string | File>> = new Map();
   const bracketArrayKeys = new Set<string>();
-  for (const [rawKey, value] of formData.entries()) {
+  const rawFileTypes = filePlaceholders
+    ? formData.get(MULTIPART_FILE_TYPES_FIELD)
+    : null;
+  const fileTypes = z
+    .array(z.tuple([z.string(), z.string().regex(/^[\x20-\x7e]{1,256}$/)]))
+    .safeParse(
+      typeof rawFileTypes === "string" ? tryParseValue(rawFileTypes) : [],
+    );
+  const declaredTypes = new Map(fileTypes.data ?? []);
+  for (const [rawKey, rawValue] of formData.entries()) {
+    if (
+      filePlaceholders &&
+      rawKey === MULTIPART_FILE_TYPES_FIELD &&
+      typeof rawValue === "string"
+    ) {
+      continue;
+    }
     // Some mobile multipart requests escape indexed file part names. Only
     // restore an index when the mixed JSON contains its file placeholder.
     const partName =
-      value instanceof File && filePlaceholders
+      rawValue instanceof File && filePlaceholders
         ? restoreIndexedFilePartName(rawKey, filePlaceholders)
         : rawKey;
     const key = partName.endsWith("[]") ? partName.slice(0, -2) : partName;
@@ -247,6 +264,17 @@ function parseFormData(
     if (!keyValues.has(key)) {
       keyValues.set(key, []);
     }
+    // Bun can leave File.type empty even when the multipart part declares it.
+    // These are also client-supplied types. Endpoint validation still decides
+    // what it accepts.
+    const declaredType = declaredTypes.get(partName);
+    const value =
+      rawValue instanceof File && !rawValue.type && declaredType
+        ? new File([rawValue], rawValue.name, {
+            lastModified: rawValue.lastModified,
+            type: declaredType,
+          })
+        : rawValue;
     keyValues.get(key)!.push(value);
   }
 

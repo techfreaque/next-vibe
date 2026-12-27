@@ -1,6 +1,9 @@
+import { MULTIPART_FILE_TYPES_FIELD } from "../../core/route/multipart";
 import type { WidgetData } from "../../core/utils/json";
 
-function isJsonObject(value: WidgetData): value is Record<string, WidgetData> {
+type FormValue = WidgetData | Blob | FormValue[] | { [key: string]: FormValue };
+
+function isJsonObject(value: FormValue): value is Record<string, FormValue> {
   return (
     value !== null &&
     value !== undefined &&
@@ -12,7 +15,7 @@ function isJsonObject(value: WidgetData): value is Record<string, WidgetData> {
   );
 }
 
-export function containsFile(obj: WidgetData): boolean {
+export function containsFile(obj: FormValue): boolean {
   if (obj instanceof File) {
     return true;
   }
@@ -29,7 +32,7 @@ export function containsFile(obj: WidgetData): boolean {
 }
 
 function extractFiles(
-  obj: WidgetData,
+  obj: FormValue,
   parentKey = "",
   result: Array<[string, File | Blob]> = [],
 ): Array<[string, File | Blob]> {
@@ -47,7 +50,7 @@ function extractFiles(
   return result;
 }
 
-function stripFiles(obj: WidgetData): WidgetData {
+function stripFiles(obj: FormValue): WidgetData {
   if (obj instanceof File || obj instanceof Blob) {
     return null;
   }
@@ -64,13 +67,20 @@ function stripFiles(obj: WidgetData): WidgetData {
   return obj;
 }
 
-export function objectToFormData(obj: Record<string, WidgetData>): FormData {
+export function objectToFormData(obj: Record<string, FormValue>): FormData {
   const formData = new FormData();
   const jsonData = stripFiles(obj);
   formData.append("data", JSON.stringify(jsonData));
   const files = extractFiles(obj);
+  const fileTypes: [string, string][] = [];
   for (const [key, file] of files) {
     formData.append(key, file);
+    if (file.type) {
+      fileTypes.push([key, file.type]);
+    }
+  }
+  if (fileTypes.length > 0) {
+    formData.append(MULTIPART_FILE_TYPES_FIELD, JSON.stringify(fileTypes));
   }
   return formData;
 }

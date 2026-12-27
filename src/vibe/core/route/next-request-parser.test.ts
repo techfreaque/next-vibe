@@ -13,6 +13,7 @@ import {
 } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { objectToFormData } from "../../unified-ui/hooks/api-utils-shared";
 import { MAX_REQUEST_BODY_BYTES, readBoundedRequestBody } from "./body-limit";
 import {
   MALFORMED_REQUEST_BODY,
@@ -426,6 +427,27 @@ describe("parseRequestBody diagnostic privacy", () => {
     });
     expect(JSON.stringify(logs)).not.toContain("private-draft-name");
     expect(JSON.stringify(logs)).not.toContain("sensitive-statement.csv");
+  });
+
+  it("keeps the submitted MIME type when the runtime leaves an indexed File typeless", async () => {
+    const typed = new File(["sample"], "note.invalid", { type: "text/plain" });
+    const form = objectToFormData({
+      attachments: [typed, new File(["other"], "plain.invalid")],
+    });
+    const request = new NextRequest("https://example.com/api/upload", {
+      method: "POST",
+      body: form,
+    });
+
+    const { logger } = captureDiagnostics();
+    const result = await parseRequestBody(request, logger);
+    const parsed = z.object({ attachments: z.array(z.instanceof(File)) }).parse(result);
+    expect(parsed.attachments.map(({ name, type }) => [name, type])).toEqual([
+      ["note.invalid", typed.type],
+      ["plain.invalid", ""],
+    ]);
+    expect(await parsed.attachments[0]?.text()).toBe("sample");
+    expect(result).toEqual({ attachments: parsed.attachments });
   });
 
   it("restores escaped file indexes only at mixed JSON placeholders", async () => {
