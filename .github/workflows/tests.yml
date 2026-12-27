@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   tests:
-    name: Tests ${{ matrix.shard }}/4
+    name: ${{ matrix.label || format('Tests {0}/4', matrix.shard) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -28,6 +28,9 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
+        include:
+          - shard: gateway
+            label: Native gateway replay
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,4 +90,13 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Run tests
+        if: matrix.shard != 'gateway'
         run: bun src/vibe/tooling/testing/ci/run.ts --shard=${{ matrix.shard }}/4
+
+      - name: Replay native gateway callbacks
+        if: matrix.shard == 'gateway'
+        env:
+          VIBE_FIXTURE_REPLAY_ONLY: "1"
+          VIBE_TEST_ALLOW_PAID: "0"
+        run: bun test --isolate ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
+

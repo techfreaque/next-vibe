@@ -21,6 +21,8 @@ import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
+import { CAPABILITIES_VERSION } from "@/generated/remote-capabilities/version";
+
 import { CORTEX_MKDIR_ALIAS } from "../../../../cortex/constants";
 import { FETCH_URL_ALIAS } from "../../../../fetch-url-content/constants";
 import { gatewayWalletSnapshot } from "./gateway-wallet.fixture";
@@ -356,6 +358,8 @@ export async function connectGatewayFixture(opts: {
       leadId: peer.leadId,
       syncScope,
       capabilities,
+      capabilitiesVersion: CAPABILITIES_VERSION,
+      sentCapabilitiesVersion: CAPABILITIES_VERSION,
     });
     return {
       userId: peer.id,

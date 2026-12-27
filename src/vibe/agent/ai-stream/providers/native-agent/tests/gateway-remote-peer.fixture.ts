@@ -7,6 +7,8 @@ import { and, eq } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { startPgliteServer } from "next-vibe/database/pglite-server";
 
+import { CAPABILITIES_VERSION } from "@/generated/remote-capabilities/version";
+
 async function serveFixturePeer(): Promise<void> {
   const configText = process.env["VIBE_GATEWAY_PEER_CONFIG"];
   if (!process.send || !configText) {
@@ -158,6 +160,10 @@ async function serveFixturePeer(): Promise<void> {
     token: RemoteConnectionRepository.encryptToken(caller.token),
     leadId: caller.leadId,
     syncScope,
+    // The pair is already connected. Sync still runs but should exchange data
+    // using the known manifest versions instead of registering all tools again.
+    capabilitiesVersion: CAPABILITIES_VERSION,
+    sentCapabilitiesVersion: CAPABILITIES_VERSION,
   });
 
   const writes: string[] = [];

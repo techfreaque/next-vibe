@@ -27,6 +27,13 @@ export const EXCLUDED_NAMES: readonly { pattern: RegExp; reason: string }[] = [
 
 export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   {
+    reason: "Run by the dedicated native gateway replay job on every push.",
+    owner: "Test infrastructure",
+    files: [
+      "src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts",
+    ],
+  },
+  {
     reason:
       "Broken: the Italian and Spanish story home titles are longer than 60 characters. The page changes only with approval, which is pending.",
     owner: "Orchestrator",
@@ -126,7 +133,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
     files: [
       "src/credits/anti-farming/guards.test.ts",
       "src/v1/media-api.test.ts",
-      "src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts",
       "src/vibe/agent/browser/browser-tools.test.ts",
       "src/vibe/agent/cortex/cortex-ai.test.ts",
       "src/vibe/agent/run-code/run-code.test.ts",

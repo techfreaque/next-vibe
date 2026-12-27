@@ -72,6 +72,7 @@ import cancel from "../../../cancel/definition";
 import { ChatModelId, getChatModelById } from "../../../models";
 import { AbortReason, isStreamAbort } from "../../../repository/core/constants";
 import { AbortControllerSetup } from "../../../repository/core/stream";
+import { activeAiWork } from "../../../repository/loop/active-loops";
 import stream from "../../../stream/definition";
 import { pinBalance } from "../../../stream/tests/helpers/balance";
 import * as partsFixture from "../../../testing/claude-code-fixture-store";
@@ -339,6 +340,17 @@ async function until<T>(
     }
     await Bun.sleep(20);
   }
+}
+
+async function waitForGatewayTurnToFinish(threadId: string): Promise<void> {
+  // The thread becomes idle before the run schedules revival sync. Keep the
+  // peer and wire tap alive until finalization and the sync it spawned finish.
+  await until(
+    async () => activeAiWork().runs.filter((run) => run.threadId === threadId),
+    (runs) => runs.length === 0,
+    "gateway turn finalization",
+  );
+  expect(await drainBackgroundWork(10_000)).toBe(true);
 }
 
 function trace(threadId: string) {
@@ -838,10 +850,8 @@ async function runCase(
       (value) => value === ThreadStreamingState.IDLE,
       "the final idle thread",
     );
-    if (peer) {
-      expect(await drainBackgroundWork(10_000)).toBe(true);
-      await wire.drain();
-    }
+    await waitForGatewayTurnToFinish(threadId);
+    await wire.drain();
     expect(await writesAcrossInstances()).toEqual(deny ? [] : [executorId]);
     expect(await directories()).toEqual(deny ? [] : [{ owner: executorId }]);
     if (mode === CallbackMode.END_LOOP) {
@@ -986,6 +996,7 @@ async function seedSyntheticReplay(
         (state) => state === ThreadStreamingState.IDLE,
         "the synthetic replay thread to settle",
       );
+      await waitForGatewayTurnToFinish(threadId);
     },
     start: async (content: string, toolId?: string) =>
       sendTestRequest({
