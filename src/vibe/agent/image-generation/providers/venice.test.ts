@@ -38,14 +38,14 @@ import { ImageGenModelId } from "../models";
 import { ImageGenerationRepository } from "../repository";
 import { generateWithVenice } from "./venice";
 
-let originalKey: typeof agentEnv.VENICE_AI_DEV_API_KEY;
+let originalKey: typeof agentEnv.VENICE_AI_API_KEY;
 beforeEach(() => {
-  originalKey = agentEnv.VENICE_AI_DEV_API_KEY;
-  agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
+  originalKey = agentEnv.VENICE_AI_API_KEY;
+  agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
 });
 afterEach(() => {
   mock.restore();
-  agentEnv.VENICE_AI_DEV_API_KEY = originalKey;
+  agentEnv.VENICE_AI_API_KEY = originalKey;
 });
 
 it.each([

@@ -10,9 +10,7 @@ import "server-only";
 
 import { execFileSync } from "node:child_process";
 
-import { coreEnv } from "next-vibe/core/env";
 import { defineEnv } from "next-vibe/env/define-env";
-import { Environment } from "next-vibe/env/env-util";
 import { z } from "zod";
 
 import { DEFAULT_CHAT_MODEL_ID } from "./ai-stream/constants";
@@ -110,8 +108,7 @@ const baseFields = {
   UNCENSORED_AI_API_KEY: {
     schema: z.string().optional(),
     example: "your-uncensored-ai-key",
-    comment:
-      "Uncensored.ai production API key (used in production only; local/dev ignores this key and uses UNCENSORED_AI_DEV_API_KEY instead so local runs never spend on the production account).",
+    comment: "Uncensored.ai API key",
     commented: true,
     sensitive: true,
     provider: {
@@ -119,14 +116,6 @@ const baseFields = {
       group: "uncensored",
       keyUrl: "https://uncensored.ai",
     },
-  },
-  UNCENSORED_AI_DEV_API_KEY: {
-    schema: z.string().optional(),
-    example: "your-uncensored-ai-dev-key",
-    comment:
-      "Uncensored.ai API key for local/dev instances (development, test, preview, localhost). Local/dev never uses UNCENSORED_AI_API_KEY; leave unset to keep uncensored.ai unavailable locally (tests replay recorded fixtures).",
-    commented: true,
-    sensitive: true,
   },
   FREEDOMGPT_API_KEY: {
     schema: z.string().optional(),
@@ -171,7 +160,7 @@ const baseFields = {
   VENICE_AI_API_KEY: {
     schema: z.string().optional(),
     example: "your-venice-ai-key",
-    comment: "Production Venice AI API key - get yours at https://venice.ai",
+    comment: "Venice AI API key - get yours at https://venice.ai",
     commented: true,
     sensitive: true,
     provider: {
@@ -184,14 +173,6 @@ const baseFields = {
         auth: "bearer",
       },
     },
-  },
-  VENICE_AI_DEV_API_KEY: {
-    schema: z.string().optional(),
-    example: "your-venice-ai-dev-key",
-    comment:
-      "Separate Venice API key for local, development, test and preview instances.",
-    commented: true,
-    sensitive: true,
   },
   NANO_GPT_API_KEY: {
     schema: z.string().optional(),
@@ -209,14 +190,6 @@ const baseFields = {
         auth: "x-api-key",
       },
     },
-  },
-  NANO_GPT_DEV_API_KEY: {
-    schema: z.string().optional(),
-    example: "your-nano-gpt-dev-key",
-    comment:
-      "Separate NanoGPT API key for local, development, test and preview instances.",
-    commented: true,
-    sensitive: true,
   },
   OPENUNCENSORED_API_KEY: {
     schema: z.string().optional(),
@@ -398,21 +371,13 @@ const baseFields = {
     schema: z.string().optional(),
     example: "your-modelslab-key",
     comment:
-      "Production ModelsLab API key - get yours at https://modelslab.com/account/api",
+      "ModelsLab API key - get yours at https://modelslab.com/account/api",
     commented: true,
     sensitive: true,
     provider: {
       name: "ModelsLab",
       group: "media",
     },
-  },
-  MODELSLAB_DEV_API_KEY: {
-    schema: z.string().optional(),
-    example: "your-modelslab-dev-key",
-    comment:
-      "Separate ModelsLab API key for local, development, test and preview instances.",
-    commented: true,
-    sensitive: true,
   },
   AIMLAPI_API_KEY: {
     schema: z.string().optional(),
@@ -550,115 +515,26 @@ export const {
   },
 });
 
-/**
- * True when the URL points at a local host (localhost, loopback, .local).
- */
-export function isLocalhostUrl(appUrl: string): boolean {
-  try {
-    const { hostname } = new URL(appUrl);
-    return (
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "::1" ||
-      hostname === "[::1]" ||
-      hostname.endsWith(".local")
-    );
-  } catch {
-    return false;
-  }
-}
-
-export interface UncensoredAiEnvContext {
-  nodeEnv: Environment;
-  isPreviewMode: boolean;
-  appUrl: string;
-}
-
-/**
- * True on any local/dev/test/preview runtime. Only a real non-preview
- * production deployment on a non-localhost URL may read the production
- * `UNCENSORED_AI_API_KEY`.
- */
-export function isLocalUncensoredAiEnvironment(
-  ctx: UncensoredAiEnvContext = {
-    nodeEnv: coreEnv.NODE_ENV,
-    isPreviewMode: coreEnv.IS_PREVIEW_MODE,
-    appUrl: coreEnv.NEXT_PUBLIC_APP_URL,
-  },
-): boolean {
-  return (
-    ctx.nodeEnv !== Environment.PRODUCTION ||
-    ctx.isPreviewMode ||
-    isLocalhostUrl(ctx.appUrl)
-  );
-}
-
-/**
- * Resolve the active uncensored.ai API key for the current runtime:
- * - Local/dev/test/preview: ONLY `UNCENSORED_AI_DEV_API_KEY` (never falls back
- *   to `UNCENSORED_AI_API_KEY` so local runs cannot spend on the prod account).
- * - Production: `UNCENSORED_AI_API_KEY`.
- */
-export function resolveUncensoredAiApiKey(
-  params: UncensoredAiEnvContext & {
-    prodKey: string | undefined;
-    devKey: string | undefined;
-  } = {
-    nodeEnv: coreEnv.NODE_ENV,
-    isPreviewMode: coreEnv.IS_PREVIEW_MODE,
-    appUrl: coreEnv.NEXT_PUBLIC_APP_URL,
-    prodKey: agentEnv.UNCENSORED_AI_API_KEY,
-    devKey: agentEnv.UNCENSORED_AI_DEV_API_KEY,
-  },
-): string | undefined {
-  const raw = isLocalUncensoredAiEnvironment(params)
-    ? params.devKey
-    : params.prodKey;
-  const trimmed = raw?.trim();
-  return trimmed ? trimmed : undefined;
-}
-
-/**
- * The env var name that configures uncensored.ai in the current runtime.
- */
-export function getUncensoredAiApiKeyEnvName(
-  ctx: UncensoredAiEnvContext = {
-    nodeEnv: coreEnv.NODE_ENV,
-    isPreviewMode: coreEnv.IS_PREVIEW_MODE,
-    appUrl: coreEnv.NEXT_PUBLIC_APP_URL,
-  },
-): "UNCENSORED_AI_DEV_API_KEY" | "UNCENSORED_AI_API_KEY" {
-  return isLocalUncensoredAiEnvironment(ctx)
-    ? "UNCENSORED_AI_DEV_API_KEY"
-    : "UNCENSORED_AI_API_KEY";
+export function resolveUncensoredAiApiKey(): string | undefined {
+  return agentEnv.UNCENSORED_AI_API_KEY?.trim() || undefined;
 }
 
 const walletProviderApiKeyNames = {
-  nanoGPT: { production: "NANO_GPT_API_KEY", local: "NANO_GPT_DEV_API_KEY" },
-  veniceAI: { production: "VENICE_AI_API_KEY", local: "VENICE_AI_DEV_API_KEY" },
-  modelsLab: {
-    production: "MODELSLAB_API_KEY",
-    local: "MODELSLAB_DEV_API_KEY",
-  },
+  nanoGPT: "NANO_GPT_API_KEY",
+  veniceAI: "VENICE_AI_API_KEY",
+  modelsLab: "MODELSLAB_API_KEY",
 } as const;
 
 export function getWalletProviderApiKeyEnvName(
   provider: keyof typeof walletProviderApiKeyNames,
-): (typeof walletProviderApiKeyNames)[typeof provider]["production" | "local"] {
-  const keys = walletProviderApiKeyNames[provider];
-  return isLocalUncensoredAiEnvironment() ? keys.local : keys.production;
+): (typeof walletProviderApiKeyNames)[typeof provider] {
+  return walletProviderApiKeyNames[provider];
 }
 
 export function resolveWalletProviderApiKey(
   provider: keyof typeof walletProviderApiKeyNames,
 ): string | undefined {
-  const keys = walletProviderApiKeyNames[provider];
-  const activeKey = getWalletProviderApiKeyEnvName(provider);
-  const value = agentEnv[activeKey]?.trim();
-  if (activeKey === keys.local && value === agentEnv[keys.production]?.trim()) {
-    return undefined;
-  }
-  return value || undefined;
+  return agentEnv[getWalletProviderApiKeyEnvName(provider)]?.trim() || undefined;
 }
 
 /**
@@ -688,9 +564,7 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_OPEN_AI_STT: Boolean(agentEnv.OPENAI_API_KEY),
   NEXT_PUBLIC_AGENT_REPLICATE: Boolean(agentEnv.REPLICATE_API_TOKEN),
   NEXT_PUBLIC_AGENT_FAL_AI: Boolean(agentEnv.FAL_AI_API_KEY),
-  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(
-    resolveWalletProviderApiKey("modelsLab"),
-  ),
+  NEXT_PUBLIC_AGENT_MODELS_LAB: Boolean(resolveWalletProviderApiKey("modelsLab")),
   NEXT_PUBLIC_AGENT_AIMLAPI: Boolean(agentEnv.AIMLAPI_API_KEY),
   NEXT_PUBLIC_AGENT_EDEN_AI_STT: Boolean(agentEnv.EDEN_AI_API_KEY),
   NEXT_PUBLIC_AGENT_DEEPGRAM: Boolean(agentEnv.DEEPGRAM_API_KEY),

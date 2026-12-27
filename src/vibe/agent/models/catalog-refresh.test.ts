@@ -360,16 +360,16 @@ const veniceVideoRoutes: readonly (readonly [
 
 describe("December model catalog routes", () => {
   const openRouterKey = agentEnv.OPENROUTER_API_KEY;
-  const veniceKey = agentEnv.VENICE_AI_DEV_API_KEY;
+  const veniceKey = agentEnv.VENICE_AI_API_KEY;
   const aimlApiKey = agentEnv.AIMLAPI_API_KEY;
-  const nanoKey = agentEnv.NANO_GPT_DEV_API_KEY;
+  const nanoKey = agentEnv.NANO_GPT_API_KEY;
 
   afterEach(() => {
     mock.restore();
     agentEnv.OPENROUTER_API_KEY = openRouterKey;
-    agentEnv.VENICE_AI_DEV_API_KEY = veniceKey;
+    agentEnv.VENICE_AI_API_KEY = veniceKey;
     agentEnv.AIMLAPI_API_KEY = aimlApiKey;
-    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
   it.each([
@@ -391,8 +391,8 @@ describe("December model catalog routes", () => {
     async (modelId, apiProvider, upstreamModel) => {
       agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
       agentEnv.AIMLAPI_API_KEY = "local-provider-fixture";
-      agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
-      agentEnv.NANO_GPT_DEV_API_KEY = "local-provider-fixture";
+      agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
+      agentEnv.NANO_GPT_API_KEY = "local-provider-fixture";
       const option = chatModelOptionsPool.find(
         (route) =>
           route.id === modelId &&
@@ -446,7 +446,7 @@ describe("December model catalog routes", () => {
   it.each(veniceVideoRoutes)(
     "queues and retrieves %s via %s",
     async (modelId, upstreamModel, inputImageUrl) => {
-      agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
+      agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
       const route = getVideoGenRoutes(modelId).find(
         (option) => option.apiProvider === ApiProvider.VENICE_AI,
       );

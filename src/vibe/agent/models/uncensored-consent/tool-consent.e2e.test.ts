@@ -75,11 +75,9 @@ describe("E2E: consent for a tool in a chat", () => {
       const previousReplayOnly = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
       process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
       const previousRouterKey = agentEnv.OPENROUTER_API_KEY;
-      const previousVeniceDevKey = agentEnv.VENICE_AI_DEV_API_KEY;
       const previousVeniceKey = agentEnv.VENICE_AI_API_KEY;
       agentEnv.OPENROUTER_API_KEY = "local-provider-fixture";
-      agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
-      agentEnv.VENICE_AI_API_KEY = "hosted-provider-fixture";
+      agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
       const readyProviders = vi
         .spyOn(availability, "getEnvAvailability")
         .mockResolvedValue({
@@ -97,7 +95,6 @@ describe("E2E: consent for a tool in a chat", () => {
         embedding.mockRestore();
         readyProviders.mockRestore();
         agentEnv.OPENROUTER_API_KEY = previousRouterKey;
-        agentEnv.VENICE_AI_DEV_API_KEY = previousVeniceDevKey;
         agentEnv.VENICE_AI_API_KEY = previousVeniceKey;
         if (previousReplayOnly === undefined) {
           delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];

@@ -34,13 +34,13 @@ const IMAGE = "https://example.com/frame.jpg";
 const VIDEO = "https://cdn.modelslab.example/v.mp4";
 
 // The provider answers from fetchImpl; only the key check reads this.
-let originalKey: typeof agentEnv.MODELSLAB_DEV_API_KEY;
+let originalKey: typeof agentEnv.MODELSLAB_API_KEY;
 beforeEach(() => {
-  originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
-  agentEnv.MODELSLAB_DEV_API_KEY = "local-provider-fixture";
+  originalKey = agentEnv.MODELSLAB_API_KEY;
+  agentEnv.MODELSLAB_API_KEY = "local-provider-fixture";
 });
 afterEach(() => {
-  agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
+  agentEnv.MODELSLAB_API_KEY = originalKey;
 });
 
 describe("buildModelsLabVideoRequest", () => {

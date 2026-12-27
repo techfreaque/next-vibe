@@ -85,21 +85,18 @@ const baseParams: {
 };
 
 describe("generateVideoWithVenice", () => {
-  const originalDevKey = agentEnv.VENICE_AI_DEV_API_KEY;
-  const originalProdKey = agentEnv.VENICE_AI_API_KEY;
+  const originalKey = agentEnv.VENICE_AI_API_KEY;
   beforeEach(() => {
-    agentEnv.VENICE_AI_DEV_API_KEY = "local-provider-fixture";
+    agentEnv.VENICE_AI_API_KEY = "local-provider-fixture";
   });
   afterEach(() => {
-    agentEnv.VENICE_AI_DEV_API_KEY = originalDevKey;
-    agentEnv.VENICE_AI_API_KEY = originalProdKey;
+    agentEnv.VENICE_AI_API_KEY = originalKey;
   });
 
-  test.each([undefined, "production-provider-fixture"])(
-    "keeps the production key out of local video dispatch when local key is %s",
-    async (devKey) => {
-      agentEnv.VENICE_AI_API_KEY = "production-provider-fixture";
-      agentEnv.VENICE_AI_DEV_API_KEY = devKey;
+  test.each([undefined, "   "])(
+    "skips video dispatch when the instance key is missing or blank (%s)",
+    async (apiKey) => {
+      agentEnv.VENICE_AI_API_KEY = apiKey;
       const { fetchImpl, calls } = scriptedFetch([]);
       const result = await generateVideoWithVenice({
         ...baseParams,

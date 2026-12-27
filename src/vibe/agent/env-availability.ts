@@ -10,12 +10,7 @@ import {
   activeProviderFamilyRouteHolds,
   activeProviderModelHolds,
 } from "./ai-stream/providers/route-stall-breaker";
-import {
-  agentPublicFlags,
-  getUncensoredAiApiKeyEnvName,
-  getWalletProviderApiKeyEnvName,
-  resolveWalletProviderApiKey,
-} from "./env";
+import { agentPublicFlags, resolveWalletProviderApiKey } from "./env";
 import type { HeldRoute } from "./route-availability";
 
 export interface AgentEnvAvailability {
@@ -37,9 +32,7 @@ export interface AgentEnvAvailability {
    */
   gabPlanRoutes?: boolean;
   veniceAI: boolean;
-  veniceApiKeyEnvName?: string;
   nanoGPT: boolean;
-  nanoGptApiKeyEnvName?: string;
   /**
    * OpenUncensored (optional route provider). Optional so hand-built
    * availability objects (tests, fixtures) default to "not configured".
@@ -56,7 +49,6 @@ export interface AgentEnvAvailability {
   replicate: boolean;
   falAi: boolean;
   modelsLab: boolean;
-  modelsLabApiKeyEnvName?: string;
   /**
    * AI/ML API (optional media provider). Optional so hand-built availability
    * objects (tests, fixtures) default to "not configured".
@@ -103,9 +95,7 @@ const envAvailability: AgentEnvAvailability = (() => {
     gabAI: agentPublicFlags.NEXT_PUBLIC_AGENT_GAB_AI,
     gabPlanRoutes: agentPublicFlags.NEXT_PUBLIC_AGENT_GAB_PLAN_ROUTES,
     veniceAI: agentPublicFlags.NEXT_PUBLIC_AGENT_VENICE_AI,
-    veniceApiKeyEnvName: getWalletProviderApiKeyEnvName("veniceAI"),
     nanoGPT: agentPublicFlags.NEXT_PUBLIC_AGENT_NANO_GPT,
-    nanoGptApiKeyEnvName: getWalletProviderApiKeyEnvName("nanoGPT"),
     openUncensored: agentPublicFlags.NEXT_PUBLIC_AGENT_OPENUNCENSORED,
     computeCheap: agentPublicFlags.NEXT_PUBLIC_AGENT_COMPUTE_CHEAP,
     scrappey: agentPublicFlags.NEXT_PUBLIC_AGENT_SCRAPPEY,
@@ -114,7 +104,6 @@ const envAvailability: AgentEnvAvailability = (() => {
     replicate: agentPublicFlags.NEXT_PUBLIC_AGENT_REPLICATE,
     falAi: agentPublicFlags.NEXT_PUBLIC_AGENT_FAL_AI,
     modelsLab: agentPublicFlags.NEXT_PUBLIC_AGENT_MODELS_LAB,
-    modelsLabApiKeyEnvName: getWalletProviderApiKeyEnvName("modelsLab"),
     aimlApi: agentPublicFlags.NEXT_PUBLIC_AGENT_AIMLAPI,
     edenAiStt: agentPublicFlags.NEXT_PUBLIC_AGENT_EDEN_AI_STT,
     deepgram: agentPublicFlags.NEXT_PUBLIC_AGENT_DEEPGRAM,
@@ -269,7 +258,6 @@ export function getNanoGptSetup(): {
 } {
   return {
     ...PROVIDER_SETUP_INSTRUCTIONS.nanoGPT,
-    envKey: getWalletProviderApiKeyEnvName("nanoGPT"),
     apiKey: resolveWalletProviderApiKey("nanoGPT"),
   };
 }
@@ -278,16 +266,8 @@ export function buildMissingKeyMessage(
   provider: keyof typeof PROVIDER_SETUP_INSTRUCTIONS,
 ): string {
   const info = PROVIDER_SETUP_INSTRUCTIONS[provider];
-  const envKey =
-    provider === "veniceAI" ||
-    provider === "modelsLab" ||
-    provider === "nanoGPT"
-      ? getWalletProviderApiKeyEnvName(provider)
-      : provider === "uncensoredAI"
-        ? getUncensoredAiApiKeyEnvName()
-        : info.envKey;
   // eslint-disable-next-line i18next/no-literal-string
-  return `${info.label} API key not configured. Add ${envKey}=<your-key> to your .env file. Get your key at ${info.url}`;
+  return `${info.label} API key not configured. Add ${info.envKey}=<your-key> to your .env file. Get your key at ${info.url}`;
 }
 
 /**

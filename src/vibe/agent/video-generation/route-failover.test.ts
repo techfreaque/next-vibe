@@ -42,11 +42,11 @@ import { pendingVideoJobId } from "./providers/pending-job";
 import { VideoGenerationRepository } from "./repository";
 
 const V7 = "https://modelslab.com/api/v7/video-fusion";
-const originalKey = agentEnv.MODELSLAB_DEV_API_KEY;
+const originalKey = agentEnv.MODELSLAB_API_KEY;
 
 afterEach(() => {
   mock.restore();
-  agentEnv.MODELSLAB_DEV_API_KEY = originalKey;
+  agentEnv.MODELSLAB_API_KEY = originalKey;
 });
 
 describe("same-model video route failover", () => {
@@ -76,7 +76,7 @@ describe("same-model video route failover", () => {
   ])(
     "$name",
     async ({ status }) => {
-      agentEnv.MODELSLAB_DEV_API_KEY = "fixture-only";
+      agentEnv.MODELSLAB_API_KEY = "fixture-only";
       const logger = createEndpointLogger(false, "en-US");
       const error = spyOn(logger, "error").mockImplementation(() => undefined);
       const info = spyOn(logger, "info").mockImplementation(() => undefined);

@@ -60,7 +60,7 @@ it("releases stopped speech preparation while every encoder slot is occupied", a
 
 const { t } = scopedTranslation.scopedT(locale);
 const nanoUrl = "https://api.nano-gpt.com/api/v1/audio/transcriptions";
-const nanoKey = agentEnv.NANO_GPT_DEV_API_KEY;
+const nanoKey = agentEnv.NANO_GPT_API_KEY;
 const user: JWTPublicPayloadType = {
   isPublic: true,
   leadId: "stt-fixture",
@@ -154,7 +154,7 @@ function setup(
   ) => Response | Promise<Response> = () => limited(),
   { sameModelAlternate = true }: { sameModelAlternate?: boolean } = {},
 ): SttFixture {
-  agentEnv.NANO_GPT_DEV_API_KEY = "fixture-only";
+  agentEnv.NANO_GPT_API_KEY = "fixture-only";
   if (sameModelAlternate) {
     addSameModelEdenRoute();
   }
@@ -281,7 +281,7 @@ function setup(
 describe("STT provider audio rejection", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
   it("logs what the rejected file really is", async () => {
@@ -316,7 +316,7 @@ describe("STT provider audio rejection", () => {
 describe("STT provider audio rejection failover", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
   const audioValidationFailed = (): Response =>
@@ -414,7 +414,7 @@ describe("STT provider audio rejection failover", () => {
   });
 
   it("answers a validation error with a localized message when every route rejects the audio", async () => {
-    agentEnv.NANO_GPT_DEV_API_KEY = "fixture-only";
+    agentEnv.NANO_GPT_API_KEY = "fixture-only";
     const { submit } = setup(audioValidationFailed);
     spyOn(providers, "getEnvAvailability").mockResolvedValue({
       ...availability,
@@ -444,7 +444,7 @@ describe("STT provider audio rejection failover", () => {
 describe("STT upstream availability", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
   it("keeps the failed supplier receipt on the error and fallback records", async () => {
@@ -506,7 +506,7 @@ describe("STT upstream availability", () => {
 describe("STT recording shorter than the provider minimum", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
   it("refuses a 75 ms Ogg Opus tap above the byte minimum without a provider call", async () => {
@@ -542,7 +542,7 @@ describe("STT recording shorter than the provider minimum", () => {
 describe("STT NanoGPT rate limit", () => {
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
   it("avoids a confirmed daily key limit until midnight and bills each serving provider", async () => {
@@ -1005,7 +1005,7 @@ describe("STT request cost", () => {
 
   afterEach(() => {
     mock.restore();
-    agentEnv.NANO_GPT_DEV_API_KEY = nanoKey;
+    agentEnv.NANO_GPT_API_KEY = nanoKey;
   });
 
   it("records the provider cost behind a Whisper overage and stays within the hold", async () => {

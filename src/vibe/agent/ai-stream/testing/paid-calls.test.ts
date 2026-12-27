@@ -13,6 +13,7 @@ import {
   TEST_PAID_SWITCH,
 } from "next-vibe/tooling/testing/paid-calls";
 
+import { agentEnv, resolveUncensoredAiApiKey } from "../../env";
 import { createFixtureFetch, isFixtureReplayOnly } from "./fetch-cache";
 import { seedFixtureThread } from "./fixture-seed";
 import { fixtures } from "./fixtures.db";
@@ -91,10 +92,24 @@ it("refuses provider calls of a browser suite without recordings but loads publi
   expect(spy).not.toHaveBeenCalled();
 });
 
-it("stops an unmocked provider call before it leaves the test process", async () => {
+it("blocks an authenticated request with a plain provider key before network I/O", async () => {
   delete process.env[TEST_PAID_SWITCH];
-  // oxlint-disable-next-line restricted/no-raw-fetch -- the guard on the global fetch is under test
-  await expect(fetch(PROVIDER, submit)).rejects.toThrow(TEST_PAID_SWITCH);
+  const original = agentEnv.UNCENSORED_AI_API_KEY;
+  cleanups.push(() => {
+    agentEnv.UNCENSORED_AI_API_KEY = original;
+  });
+  const syntheticKey = "sk-648fa51a698a4bd88c7fe140ba6d00e5";
+  agentEnv.UNCENSORED_AI_API_KEY = syntheticKey;
+  const apiKey = resolveUncensoredAiApiKey();
+  expect(apiKey).toBe(syntheticKey);
+
+  // A GET would be permitted without the credential. The test fetch guard
+  // rejects it before calling the native transport.
+  // oxlint-disable-next-line restricted/no-raw-fetch -- the global test guard is under test
+  const request = fetch(PROVIDER, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  });
+  await expect(request).rejects.toThrow(TEST_PAID_SWITCH);
 });
 
 it("tells provider requests from public and local ones", () => {
