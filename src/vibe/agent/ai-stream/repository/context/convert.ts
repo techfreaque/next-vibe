@@ -30,6 +30,7 @@ import {
   chatMediaNames,
   uploadedAs,
 } from "../../../chat/storage/chat-media-names";
+import { withoutInlineMedia } from "../../../chat/storage/inline-media";
 import {
   buildStorageFilePath,
   parseStorageFileRef,
@@ -1759,14 +1760,17 @@ export async function toAiSdkMessages(
           remapped.push(part);
           continue;
         }
-        const parsed = mediaNames ? z.json().safeParse(part.input) : undefined;
-        const toolPart =
-          mediaNames && parsed?.success
-            ? {
-                ...part,
-                input: await mediaNames.modelJson(parsed.data, true),
-              }
-            : part;
+        // The one place every stored call passes on its way to a model or a
+        // token count: a file it used goes out as a name, never as its bytes.
+        const parsed = z.json().safeParse(part.input);
+        const toolPart = parsed.success
+          ? {
+              ...part,
+              input: mediaNames
+                ? await mediaNames.modelJson(parsed.data, true)
+                : withoutInlineMedia(parsed.data),
+            }
+          : part;
         changed ||= toolPart !== part;
         if (globalSeenToolCallIds.has(toolPart.toolCallId)) {
           const newId = `${toolPart.toolCallId}#h${String(k)}-${String(p)}`;

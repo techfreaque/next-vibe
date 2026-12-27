@@ -2,6 +2,7 @@ import type { LanguageModelV4Prompt } from "@ai-sdk/provider";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { withoutInlineMedia } from "../../../chat/storage/inline-media";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
 import { stripThinkTags } from "../../../text-to-speech/content-processing";
 import { isPriorSummary } from "../../repository/compacting/mid-stream-partition";
@@ -41,7 +42,7 @@ export async function buildNativeHistory(
       }
       // These completed calls belong to another runtime. Preserve their input
       // and outcome as separate turns without granting new tool privileges.
-      const args = tool.rawArgs ?? tool.args;
+      const args = withoutInlineMedia(tool.rawArgs ?? tool.args);
       history.push(
         {
           role: "assistant",

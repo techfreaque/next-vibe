@@ -6,6 +6,7 @@
  */
 
 import type { ToolCall } from "../../../chat/db";
+import { withoutInlineMedia } from "../../../chat/storage/inline-media";
 import { truncate } from "../../providers/native-agent/seed-transcript";
 import {
   isNativeToolName,
@@ -22,7 +23,7 @@ export function isNativeToolCall(toolCall: ToolCall | undefined): boolean {
 export function nativeToolCallText(toolCall: ToolCall): string {
   const tool = toolCall.toolName.slice(NATIVE_TOOL_PREFIX.length);
   const input = truncate(
-    JSON.stringify(toolCall.rawArgs ?? toolCall.args ?? {}),
+    JSON.stringify(withoutInlineMedia(toolCall.rawArgs ?? toolCall.args ?? {})),
     INPUT_CAP,
   );
   const outcome = toolCall.error

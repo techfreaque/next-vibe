@@ -56,6 +56,12 @@ describe("chat media names", () => {
         issues: [],
       });
     }
+    // A stored call holds the bytes; the model reads the name, and an old
+    // argument does not make its file the newest one.
+    expect(
+      await registry.modelJson({ input: { inputMediaUrl: inline("a") } }, true),
+    ).toEqual({ input: { inputMediaUrl: beach } });
+    expect(registry.modelNote().split("\n")[1]).toContain(dog);
     // Sent again: it is the newest one now.
     await upload("beach.png", "a");
     expect(registry.files()[0]?.name).toBe(beach);

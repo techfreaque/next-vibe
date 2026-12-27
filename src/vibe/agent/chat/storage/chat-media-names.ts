@@ -9,6 +9,7 @@ import type { WidgetData } from "next-vibe/core/utils/json";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { inlineMediaType } from "./inline-media";
 import {
   buildStorageFilePath,
   findStorageUrls,
@@ -484,6 +485,14 @@ export class ChatMediaNames {
   }
 
   async modelText(value: string): Promise<string> {
+    // An incognito picture is its own bytes, and a stored call can hold them as
+    // an argument: the model reads the name, never 300,000 characters.
+    // Naming it does not make it the newest file.
+    const inlineType = inlineMediaType(value);
+    if (inlineType) {
+      const extension = attachmentExtension("", inlineType);
+      return this.add(value, extension, value, inlineType).name;
+    }
     let rewritten = value;
     for (const url of new Set(findStorageUrls(value))) {
       if (!mediaExtension(url)) {
