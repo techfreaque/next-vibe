@@ -1122894,33 +1122894,9 @@
         "UNCENSORED_AI_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Uncensored.ai production API key (used in production only; local/dev ignores this key and uses UNCENSORED_AI_DEV_API_KEY instead so local runs never spend on the production account).",
-          "description": "Uncensored.ai production API key (used in production only; local/dev ignores this key and uses UNCENSORED_AI_DEV_API_KEY instead so local runs never spend on the production account).",
+          "label": "Uncensored.ai API key",
+          "description": "Uncensored.ai API key",
           "placeholder": "your-uncensored-ai-key",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "UNCENSORED_AI_DEV_API_KEY": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Uncensored.ai API key for local/dev instances (development, test, preview, localhost). Local/dev never uses UNCENSORED_AI_API_KEY; leave unset to keep uncensored.ai unavailable locally (tests replay recorded fixtures).",
-          "description": "Uncensored.ai API key for local/dev instances (development, test, preview, localhost). Local/dev never uses UNCENSORED_AI_API_KEY; leave unset to keep uncensored.ai unavailable locally (tests replay recorded fixtures).",
-          "placeholder": "your-uncensored-ai-dev-key",
           "columns": 12,
           "schema": {
             "def": {
@@ -1123014,33 +1122990,9 @@
         "VENICE_AI_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Production Venice AI API key - get yours at https://venice.ai",
-          "description": "Production Venice AI API key - get yours at https://venice.ai",
+          "label": "Venice AI API key - get yours at https://venice.ai",
+          "description": "Venice AI API key - get yours at https://venice.ai",
           "placeholder": "your-venice-ai-key",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "VENICE_AI_DEV_API_KEY": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Separate Venice API key for local, development, test and preview instances.",
-          "description": "Separate Venice API key for local, development, test and preview instances.",
-          "placeholder": "your-venice-ai-dev-key",
           "columns": 12,
           "schema": {
             "def": {
@@ -1123065,30 +1123017,6 @@
           "label": "NanoGPT API key - uncensored GLM 5.3, DeepSeek V4.1 and abliterated models, pay with crypto. Get yours at https://nano-gpt.com/api",
           "description": "NanoGPT API key - uncensored GLM 5.3, DeepSeek V4.1 and abliterated models, pay with crypto. Get yours at https://nano-gpt.com/api",
           "placeholder": "your-nano-gpt-key",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "NANO_GPT_DEV_API_KEY": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Separate NanoGPT API key for local, development, test and preview instances.",
-          "description": "Separate NanoGPT API key for local, development, test and preview instances.",
-          "placeholder": "your-nano-gpt-dev-key",
           "columns": 12,
           "schema": {
             "def": {
@@ -1123446,33 +1123374,9 @@
         "MODELSLAB_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Production ModelsLab API key - get yours at https://modelslab.com/account/api",
-          "description": "Production ModelsLab API key - get yours at https://modelslab.com/account/api",
+          "label": "ModelsLab API key - get yours at https://modelslab.com/account/api",
+          "description": "ModelsLab API key - get yours at https://modelslab.com/account/api",
           "placeholder": "your-modelslab-key",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string"
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "MODELSLAB_DEV_API_KEY": {
-          "type": "form_field",
-          "fieldType": "text",
-          "label": "Separate ModelsLab API key for local, development, test and preview instances.",
-          "description": "Separate ModelsLab API key for local, development, test and preview instances.",
-          "placeholder": "your-modelslab-dev-key",
           "columns": 12,
           "schema": {
             "def": {
