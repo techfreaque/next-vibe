@@ -127,6 +127,8 @@ async function resolveWorkspaceMedia(
     user,
     logger,
     locale,
+    undefined,
+    "cortex-workspace-media",
   );
   if (source?.filename !== ref.filename || source.inlineBytes) {
     return null;

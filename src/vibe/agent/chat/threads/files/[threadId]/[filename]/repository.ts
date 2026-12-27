@@ -683,6 +683,7 @@ export class ChatFileRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     request?: Request,
+    refusalCaller?: string,
   ): Promise<StoredFileSource | null> {
     const lookup = await ChatFileRepository.lookupFileSource(
       data,
@@ -690,6 +691,9 @@ export class ChatFileRepository {
       logger,
       locale,
       request,
+      undefined,
+      false,
+      refusalCaller,
     );
     return lookup.source;
   }
@@ -700,6 +704,7 @@ export class ChatFileRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     request?: Request,
+    refusalCaller?: string,
   ): Promise<
     { source: StoredFileSource } | { source: null; denialCode: string }
   > {
@@ -710,6 +715,9 @@ export class ChatFileRepository {
       logger,
       locale,
       request,
+      undefined,
+      false,
+      refusalCaller,
     );
     return lookup.source
       ? { source: lookup.source }
@@ -724,6 +732,9 @@ export class ChatFileRepository {
     request?: Request,
     inProcessCaller?: string,
     suppressDenialLog = false,
+    // Names the code path in the refusal receipt only. Unlike
+    // `inProcessCaller` it never changes how a refusal is classified.
+    refusalCaller?: string,
   ): Promise<
     | { source: StoredFileSource }
     | {
@@ -827,7 +838,7 @@ export class ChatFileRepository {
                 ? request.url
                 : canonicalFileUrl;
             const boundedCaller =
-              inProcessCaller
+              (inProcessCaller ?? refusalCaller)
                 ?.replace(/[^a-z0-9._:/ -]/gi, "")
                 .trim()
                 .slice(0, 64) || null;
@@ -1098,7 +1109,7 @@ export class ChatFileRepository {
                 ? {}
                 : {
                     inProcessCaller:
-                      inProcessCaller
+                      (inProcessCaller ?? refusalCaller)
                         ?.replace(/[^a-z0-9._:/ -]/gi, "")
                         .trim()
                         .slice(0, 64) || null,

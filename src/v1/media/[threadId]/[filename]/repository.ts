@@ -80,6 +80,8 @@ export class V1MediaFileRepository {
         gate.user,
         logger,
         locale,
+        undefined,
+        "v1-media",
       );
     }
     const response =

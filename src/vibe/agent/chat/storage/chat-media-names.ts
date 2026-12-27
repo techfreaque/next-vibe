@@ -311,6 +311,8 @@ export class ChatMediaNames {
       this.user,
       this.logger,
       this.locale,
+      undefined,
+      "chat-history-media",
     );
     if (result.source) {
       return buildStorageFilePath(
