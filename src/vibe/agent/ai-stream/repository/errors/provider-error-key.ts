@@ -126,11 +126,12 @@ const IMAGE_INPUT_LIMIT_PATTERN =
  * The provider ended the request at its own maximum request duration
  * (NanoGPT: "The request exceeded the maximum supported duration. Please
  * retry.", prod 2026-12-18 fkWs, GLM 5.3 Uncensored after 29 min and 87k
- * chars of answer). Not overload and not a dropped connection: the answer
- * was cut at a fixed limit, so Continue (or a shorter answer) is the way out.
+ * chars of answer). Venice reports the same limit as
+ * stream_over_activity_timeout (prod 2026-12-25, after 900 seconds).
+ * The answer was cut at a fixed limit, so Continue or a shorter answer helps.
  */
 const DURATION_LIMIT_PATTERN =
-  /\bexceeded the maximum (?:supported|allowed) (?:request )?duration\b/i;
+  /\b(?:stream_over_activity_timeout|exceeded the maximum (?:supported|allowed) (?:request )?duration|request exceeded the \d+[- ]seconds?)\b/i;
 
 export function providerErrorTranslationKey(
   providerErrorText: string | null,

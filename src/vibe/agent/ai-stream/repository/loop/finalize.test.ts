@@ -88,6 +88,14 @@ const completionCases: {
     errorFinish: true,
   },
   {
+    scenario: "Venice duration limit after partial answer text",
+    finishReason: "stop",
+    providerError: "The request exceeded the 900 second maximum runtime. Please try again.",
+    messageKey: "errors.providerDurationLimit",
+    hasAnswer: true,
+    errorFinish: true,
+  },
+  {
     scenario: "Antigravity tool permission denial",
     finishReason: "stop",
     providerError: "antigravity_tool_permission_denied",

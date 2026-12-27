@@ -70,6 +70,14 @@ describe("providerErrorTranslationKey", () => {
         "The request exceeded the maximum supported duration. Please retry.",
       ),
     ).toBe("errors.providerDurationLimit");
+    // The Venice stream wrapper sees the code even if the SDK exposes only
+    // the provider's plain message to the chat loop.
+    expect(
+      providerErrorTranslationKey("stream_over_activity_timeout"),
+    ).toBe("errors.providerDurationLimit");
+    expect(
+      providerErrorTranslationKey("The request exceeded the 900 second maximum runtime. Please try again."),
+    ).toBe("errors.providerDurationLimit");
   });
 
   it("names a reasoning-only output budget instead of a generic stream failure", () => {
