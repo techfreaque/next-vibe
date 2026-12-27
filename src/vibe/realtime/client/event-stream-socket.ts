@@ -12,6 +12,7 @@
  * client's reconnect, ticket and drop reporting treat both transports alike.
  */
 
+import { nameOwnPromise } from "../../logger/browser-failure-evidence";
 import { recordBrowserRequestAbort } from "../../logger/browser-transport-evidence";
 import {
   createEventStreamParser,
@@ -240,13 +241,15 @@ export class EventStreamSocket implements RealtimeSocket {
     this.requestedAt = Date.now();
     try {
       // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (the WebSocket's HTTP fallback), not an endpoint call
-      response = await fetch(this.url, {
+      const request = fetch(this.url, {
         method: "GET",
         headers: { Accept: "text/event-stream" },
         credentials: "same-origin",
         cache: "no-store",
         signal: this.abort.signal,
       });
+      nameOwnPromise(request, "event-stream-fetch");
+      response = await request;
     } catch (error) {
       this.fail(
         `event-stream-network:${streamFailureName(
@@ -273,6 +276,7 @@ export class EventStreamSocket implements RealtimeSocket {
     // Chromium rejects reader.closed with the AbortSignal reason when close()
     // aborts the stream, even though the read() loop catches it (prod
     // CWKeaCnfMOKlJ9_o, MkrV_qfEfLYeskfN 12-21).
+    nameOwnPromise(reader.closed, "event-stream-closed");
     void reader.closed.catch(() => undefined);
     const decoder = new TextDecoder();
     const parse = createEventStreamParser();

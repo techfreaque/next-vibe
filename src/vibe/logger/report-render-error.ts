@@ -6,6 +6,11 @@
 
 import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 
+import {
+  applicationScriptsIn,
+  reportWithScriptCopies,
+  scriptCopyFacts,
+} from "./browser-failure-evidence";
 import { routeRenderTransportEvidence } from "./browser-transport-evidence";
 import { handleChunkLoadFailure, isChunkLoadError } from "./chunk-reload";
 import {
@@ -80,7 +85,8 @@ export function reportRenderError({
           pageUrl: getCurrentUrl(),
         })
       : undefined;
-  logger.error(`React render error (${boundary}): ${error.message}`, error, {
+  const text = `React render error (${boundary}): ${error.message}`;
+  const metadata: Record<string, LoggerMetadata> = {
     boundary,
     digest,
     thrownType: thrownType === "object" ? undefined : thrownType,
@@ -111,5 +117,23 @@ export function reportRenderError({
           },
         }
       : {}),
-  });
+  };
+  // A function can fail to parse only when it is first rendered, so damaged
+  // script bytes can surface as a render error (prod Gk-A9hfzhEPRCrES).
+  const scripts =
+    isBrowser &&
+    error.name === "SyntaxError" &&
+    source?.errorSource === "our-bundle"
+      ? applicationScriptsIn(`${componentStack ?? ""}\n${error.stack ?? ""}`)
+      : [];
+  if (scripts.length > 0) {
+    reportWithScriptCopies(scripts, (scriptCopies) =>
+      logger.error(text, error, {
+        ...metadata,
+        browserFailureFacts: scriptCopyFacts(scriptCopies),
+      }),
+    );
+    return;
+  }
+  logger.error(text, error, metadata);
 }

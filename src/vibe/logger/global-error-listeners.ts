@@ -40,6 +40,18 @@ import {
   isWebKitInlineMediaPlaybackRejection,
 } from "./browser-exception-stack";
 import {
+  abortFacts,
+  applicationScriptsIn,
+  isStackOverflow,
+  observeMediaPlays,
+  ownPromiseName,
+  recentMediaPlayEvidence,
+  reportWithScriptCopies,
+  scriptCopyFacts,
+  stackOverflowEvidence,
+  stackOverflowFacts,
+} from "./browser-failure-evidence";
+import {
   isClosedPopperResizeObserverDelivery,
   isResizeObserverLoopMessage,
   isResizingResizeObserverRepeat,
@@ -4038,20 +4050,29 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       });
       return;
     }
-    logger.error(report.text, error, {
+    // A script can transfer successfully and fail during parsing, so it
+    // never fires the resource-error handler that records asset timing.
+    const unparsedBundle =
+      event.isTrusted &&
+      error.name === "SyntaxError" &&
+      attributed.errorSource === "our-bundle" &&
+      scriptLocationEvidence(event.filename, getCurrentOrigin())?.kind ===
+        "application-bundle";
+    const stackOverflow = isStackOverflow(error.message)
+      ? stackOverflowEvidence()
+      : null;
+    const metadata: Record<string, LoggerMetadata> = {
       ...context,
+      ...(stackOverflow
+        ? { browserFailureFacts: stackOverflowFacts(stackOverflow) }
+        : {}),
       ...report.meta,
       ...(componentStack ? { componentStack } : {}),
       browserTransportDetail: {
         ...context.browserTransportDetail,
         exceptionStackShape: readExceptionStackShape(error.stack),
-        // A script can transfer successfully and fail during parsing, so it
-        // never fires the resource-error handler that records asset timing.
-        ...(event.isTrusted &&
-        error.name === "SyntaxError" &&
-        attributed.errorSource === "our-bundle" &&
-        scriptLocationEvidence(event.filename, getCurrentOrigin())?.kind ===
-          "application-bundle"
+        ...(stackOverflow ? { stackOverflow } : {}),
+        ...(unparsedBundle
           ? {
               bundleSyntaxTiming: resourceTiming(
                 event.filename,
@@ -4087,7 +4108,19 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             googleSearchApp: /\bGSA\//.test(getUserAgent()),
           }
         : {}),
-    });
+    };
+    if (unparsedBundle) {
+      reportWithScriptCopies(
+        applicationScriptsIn(event.filename),
+        (scriptCopies) =>
+          logger.error(report.text, error, {
+            ...metadata,
+            browserFailureFacts: scriptCopyFacts(scriptCopies),
+          }),
+      );
+    } else {
+      logger.error(report.text, error, metadata);
+    }
     if (dom && isHydrationTextMismatch(error.message)) {
       // An untranslated page failed hydration: name the node (structure
       // only, no text) so the next row says which component to fix.
@@ -5142,7 +5175,10 @@ function chromeIosTranslateRequestEvidence(
 
 function handleUnhandledRejection(
   logger: EndpointLogger,
-  event: { readonly reason?: Error | NonErrorRejectionReason },
+  event: {
+    readonly reason?: Error | NonErrorRejectionReason;
+    readonly promise?: WeakKey;
+  },
 ): void {
   const { reason } = event;
   if (reason instanceof Error) {
@@ -5185,12 +5221,19 @@ function handleUnhandledRejection(
       logger.warn(`Unhandled promise rejection (abort): ${reason.message}`, {
         source: "unhandledrejection",
         errorName: reason.name,
+        browserFailureFacts: abortFacts(
+          ownPromiseName(event.promise),
+          (linkedRequestAbort ?? []).map(({ phase }) => phase),
+        ),
         browserTransportDetail: {
           ...navigationTimingEvidence(),
           ...routeRenderTransportEvidence(Date.now()),
           exceptionStackShape: readExceptionStackShape(reason.stack),
           linkedRequestAbort,
           fetchWrapper,
+          // null: a promise derived from ours by code that is not ours.
+          rejectedPromise: ownPromiseName(event.promise),
+          recentMediaPlays: recentMediaPlayEvidence(),
           lastTrustedInteraction: readOpaqueInteraction(),
         },
       });
@@ -5397,7 +5440,11 @@ function handleUnhandledRejection(
   const message = honorAdRequestId
     ? "Unhandled promise rejection [third-party-script: Honor Browser Ads SDK]: Empty ad response"
     : `Unhandled promise rejection: ${details.summary}`;
-  const abortEvidence = nonErrorAbortEvidence(details, linkedNonErrorAbort);
+  const abortEvidence = nonErrorAbortEvidence(
+    details,
+    linkedNonErrorAbort,
+    ownPromiseName(event.promise),
+  );
   logger.error(message, {
     source: "unhandledrejection",
     reasonType: details.reasonType,
@@ -5431,17 +5478,24 @@ export function nonErrorAbortEvidence(
   linkedRequestAbort: ReturnType<
     typeof browserRequestAbortEvidence
   > | null = null,
+  rejectedPromise: string | null = null,
 ): Record<string, LoggerMetadata> {
   if (details.reasonName !== "AbortError") {
     return {};
   }
   const now = Date.now();
   return {
+    browserFailureFacts: abortFacts(
+      rejectedPromise,
+      (linkedRequestAbort ?? []).map(({ phase }) => phase),
+    ),
     browserTransportDetail: {
       ...navigationTimingEvidence(),
       ...routeRenderTransportEvidence(now),
       linkedRequestAbort: linkedRequestAbort ?? null,
       fetchWrapper: foreignFetchWrapperEvidence(),
+      rejectedPromise,
+      recentMediaPlays: recentMediaPlayEvidence(),
       lastTrustedInteraction: readOpaqueInteraction(),
     },
     ...pageLifecycle().lifecycleEvidence({
@@ -5731,6 +5785,7 @@ export function installGlobalErrorListeners(logger: EndpointLogger): void {
   }
   observeRecentResourceTimings();
   installReactReentryEvidence();
+  observeMediaPlays();
   // Every audio/video player and microphone from the first moment, so a
   // stale tab never reloads under one (stale-build.ts / page-busy.ts).
   installPageMediaObservers();

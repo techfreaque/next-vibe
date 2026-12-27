@@ -9,6 +9,8 @@ import { CLIENT_LOG_OCCURRENCES_KEY } from "./constants";
  */
 export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "tabId",
+  // Measured in the failing browser (browser-failure-evidence.ts)
+  "browserFailureFacts",
   // React #185 render-loop monitor readings (render-loop-monitor.ts)
   "renderLoopCommitsLastSecond",
   "renderLoopPeakCommitsPerSecond",
