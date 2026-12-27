@@ -73,7 +73,6 @@ import {
   toolValidationReceipt,
 } from "../core/tool-validation-delivery";
 import { modelFamily } from "../handlers/vision-fallback";
-import { resolveToolParentId } from "./chain-tip";
 import {
   describeExecuteToolInputEncoding,
   describeExecuteToolValidationStage,
@@ -885,9 +884,7 @@ export async function onToolCall(
 
   const prep = await state.ensureAssistantMessage(ctx.currentParentId);
 
-  // Normally the step's assistant; the summary only in the compacting race
-  // (see chain-tip.ts resolveToolParentId).
-  const toolParentId = resolveToolParentId(ctx, prep.currentParentId);
+  const toolParentId = prep.currentParentId;
 
   logger.debug("[AI Stream] Tool confirmation check", {
     toolName: part.toolName,

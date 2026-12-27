@@ -239,6 +239,8 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
     z.object({ start: z.string(), end: z.string() }),
   ),
   originalMessageIds: tolerant(z.array(z.string())),
+  /** Messages a mid-stream summary did not cover (chat/live-history.ts). */
+  keptMessageIds: tolerant(z.array(z.string())),
   containsMediaReferences: tolerant(z.boolean()),
   /** Stored files of the summarized messages: the model keeps their paths. */
   compactedAttachments: tolerant(z.array(attachmentSchema)),

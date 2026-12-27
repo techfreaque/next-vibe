@@ -2,13 +2,18 @@
 
 import "server-only";
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db, jsonbBool } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { type ChatMessage, chatMessages } from "../../../chat/db";
+import {
+  CHAT_MESSAGE_COLUMNS,
+  type ChatMessage,
+  chatMessages,
+} from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
+import { isSummaryRow, selectLiveHistory } from "../../../chat/live-history";
 
 /**
  * Branch-aware parent resolution utilities.
@@ -130,7 +135,8 @@ export async function walkToLeafMessage(
  * ancestor chain in chronological order (oldest first).
  *
  * Stops at a successful compacting boundary (isCompacting=true,
- * compactingFailed != true) so pre-summary history is not included, and caps
+ * compactingFailed != true) so summarized history is not included, adds the
+ * messages that summary kept (chat/live-history.ts), and caps
  * recursion at `maxDepth` hops with a cycle guard so uncompacted threads or
  * corrupt cycles can never stall PostgreSQL row decoding unboundedly.
  *
@@ -298,5 +304,21 @@ export async function fetchAncestorBranch(
     });
   }
 
-  return rows;
+  const keptIds =
+    oldest && isSummaryRow(oldest)
+      ? oldest.metadata?.keptMessageIds
+      : undefined;
+  if (!keptIds?.length) {
+    return rows;
+  }
+  const kept = await db
+    .select(CHAT_MESSAGE_COLUMNS)
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.threadId, threadId),
+        inArray(chatMessages.id, keptIds),
+      ),
+    );
+  return selectLiveHistory([...kept, ...rows]);
 }

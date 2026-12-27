@@ -5,7 +5,7 @@
 import "server-only";
 
 import { encodeReasoningDelta } from "../../../chat/reasoning-content";
-import { advanceChainTip, chainPlaceholderAssistant } from "./chain-tip";
+import { advanceChainTip } from "./chain-tip";
 import type { AssistantPrepResult, StreamLoopState } from "./state";
 
 /**
@@ -19,9 +19,8 @@ import type { AssistantPrepResult, StreamLoopState } from "./state";
 export function advanceTip(
   state: StreamLoopState,
   messageId: string | null,
-  opts: { clearPendingQueueParent: boolean },
 ): void {
-  advanceChainTip(state.p.ctx, messageId, opts);
+  advanceChainTip(state.p.ctx, messageId);
 }
 
 /** Handle a text-delta part: create the assistant message on first delta,
@@ -269,10 +268,9 @@ export async function ensureAssistantMessage(
       skill,
       sequenceId,
     });
-    // The placeholder is this step's assistant message: it becomes the tip
-    // (and consumes a compacting/queued-message override it hangs off), so
-    // the tool row chains under it instead of beside it.
-    chainPlaceholderAssistant(ctx, currentAssistantMessageId, initialParentId);
+    // The placeholder is this step's assistant message: it becomes the tip,
+    // so the tool row chains under it instead of beside it.
+    advanceChainTip(ctx, currentAssistantMessageId);
 
     logger.debug("[AI Stream] Created placeholder ASSISTANT message", {
       messageId: currentAssistantMessageId,

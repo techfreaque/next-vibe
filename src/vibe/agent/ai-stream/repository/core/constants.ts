@@ -37,6 +37,14 @@ export const CODING_COMPACT_TRIGGER = 200_000;
  */
 export const COMPACT_TRIGGER_PERCENTAGE = 0.7;
 
+/**
+ * Prompt size from which a summary runs however little it frees: the prompt
+ * must fit the context window (planMidStreamCompacting).
+ */
+export function getMustFitTokens(contextWindow: number): number {
+  return Math.floor(contextWindow * 0.85);
+}
+
 /** Lowest compact trigger a skill or favorite may store. */
 export const COMPACT_TRIGGER_MIN = 1_000;
 
@@ -66,6 +74,16 @@ export const SLOW_SINGLE_LANE_COMPACT_TRIGGER_CAPS: Readonly<
   "nano-gpt:xiaomi/mimo-v2.6-flash-abliterated": 32_000,
 };
 
+/** The trigger cap of a slow route, undefined for every other route. */
+export function getSlowRouteCap(model: {
+  readonly apiProvider?: string;
+  readonly providerModel?: string;
+}): number | undefined {
+  return SLOW_SINGLE_LANE_COMPACT_TRIGGER_CAPS[
+    `${model.apiProvider}:${model.providerModel}`
+  ];
+}
+
 /** Highest compact trigger for one resolved model route. */
 export function getModelCompactTriggerCap(model: {
   readonly contextWindow: number;
@@ -73,13 +91,7 @@ export function getModelCompactTriggerCap(model: {
   readonly providerModel?: string;
 }): number {
   const windowCap = getCompactTriggerCap(model.contextWindow);
-  if (!model.apiProvider || !model.providerModel) {
-    return windowCap;
-  }
-  const routeCap =
-    SLOW_SINGLE_LANE_COMPACT_TRIGGER_CAPS[
-      `${model.apiProvider}:${model.providerModel}`
-    ];
+  const routeCap = getSlowRouteCap(model);
   return routeCap !== undefined ? Math.min(windowCap, routeCap) : windowCap;
 }
 

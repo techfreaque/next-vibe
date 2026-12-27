@@ -8,6 +8,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
+import type { ChatMessage } from "../../../chat/db";
+import { ChatMessageRole } from "../../../chat/enum";
 import { ChatModelId, getChatModelById } from "../../models";
 import { markProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import { scopedTranslation as aiStreamScopedTranslation } from "../../stream/i18n";
@@ -57,6 +59,49 @@ function toolTurn(): ModelMessage[] {
   ];
 }
 
+/** The rows behind toolTurn(). */
+function toolTurnRows(): ChatMessage[] {
+  const now = new Date();
+  const row = (
+    role: ChatMessageRole,
+    parentId: string | null,
+    metadata: ChatMessage["metadata"],
+  ): ChatMessage => ({
+    id: crypto.randomUUID(),
+    threadId: "00000000-0000-4000-8000-000000000001",
+    role,
+    content: null,
+    parentId,
+    sequenceId: null,
+    authorId: null,
+    authorName: null,
+    isAI: role !== ChatMessageRole.USER,
+    model: null,
+    skill: null,
+    errorType: null,
+    errorMessage: null,
+    errorCode: null,
+    metadata,
+    upvotes: 0,
+    downvotes: 0,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const rows = [row(ChatMessageRole.USER, null, null)];
+  for (let index = 0; index < 10; index++) {
+    rows.push(
+      row(ChatMessageRole.TOOL, rows.at(-1)?.id ?? null, {
+        toolCall: {
+          toolCallId: `call-${index}`,
+          toolName: "execute-tool",
+          args: {},
+        },
+      }),
+    );
+  }
+  return rows;
+}
+
 function setup(): {
   ctx: ToolExecutionContextImpl;
   logger: ReturnType<typeof createEndpointLogger>;
@@ -80,14 +125,10 @@ function setup(): {
     streamRunId: undefined,
     toolExecutionContext: rootlessToolExecutionContext(),
   });
-  // The compacting node hangs off the newest tool message (no DB lookup).
-  ctx.pendingToolMessages.set("call-9", {
-    messageId: crypto.randomUUID(),
-    toolCallData: {
-      toolCall: { toolCallId: "call-9", toolName: "execute-tool", args: {} },
-      parentId: null,
-    },
-  });
+  // The stored rows of toolTurn(): the summary hangs off the newest one.
+  const rows = toolTurnRows();
+  ctx.currentParentId = rows.at(-1)?.id ?? null;
+  ctx.readIncognitoRows = (): ChatMessage[] => rows;
   spyOn(ctx.dbWriter, "emitCompactingMessageCreated").mockResolvedValue(
     undefined,
   );

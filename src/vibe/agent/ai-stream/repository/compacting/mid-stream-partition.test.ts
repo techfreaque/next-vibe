@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import type { ModelMessage } from "ai";
 
 import { findUnansweredToolCalls } from "../loop/tool-pairing";
+import { getMustFitTokens } from "../core/constants";
 import { estimateModelMessageTokens } from "../core/token-estimator";
 import {
   buildMidStreamCompactedMessages,
@@ -14,6 +15,7 @@ import {
   MID_STREAM_RECENT_BUDGET_SHARE,
   type MidStreamPartition,
   partitionForMidStreamCompacting,
+  MID_STREAM_SUMMARY_SHARE,
   planMidStreamCompacting,
   unansweredAfterCompacting,
 } from "./mid-stream-partition";
@@ -272,6 +274,7 @@ describe("planMidStreamCompacting", () => {
       planMidStreamCompacting({
         promptTokens: 33_000,
         summarizableTokens: 20_000,
+        priorSummaryTokens: 0,
         threshold,
         hardCapTokens,
       }),
@@ -282,6 +285,7 @@ describe("planMidStreamCompacting", () => {
     const plan = planMidStreamCompacting({
       promptTokens: 60_000,
       summarizableTokens: 9_000,
+      priorSummaryTokens: 0,
       threshold,
       hardCapTokens,
     });
@@ -295,6 +299,7 @@ describe("planMidStreamCompacting", () => {
       planMidStreamCompacting({
         promptTokens: 60_000 + 30_000,
         summarizableTokens: 9_000 + 30_000,
+        priorSummaryTokens: 0,
         threshold,
         hardCapTokens,
       }),
@@ -306,6 +311,7 @@ describe("planMidStreamCompacting", () => {
       planMidStreamCompacting({
         promptTokens: 150_000,
         summarizableTokens: 9_000,
+        priorSummaryTokens: 0,
         threshold,
         hardCapTokens,
       }),
@@ -314,11 +320,124 @@ describe("planMidStreamCompacting", () => {
       planMidStreamCompacting({
         promptTokens: 150_000,
         summarizableTokens: threshold * MID_STREAM_MIN_MIDDLE_SHARE - 1,
+        priorSummaryTokens: 0,
         threshold,
         hardCapTokens,
       }),
     ).toMatchObject({ compact: false });
   });
+
+  /** Tool steps between summaries and the largest prompt of a long turn. */
+  function longTurn(params: {
+    trigger: number;
+    contextWindow: number;
+    fixed: number;
+    slowRouteCapTokens?: number;
+    /** What every summary of this turn really takes. */
+    summary?: number;
+  }): { gaps: number[]; largest: number } {
+    const { trigger, contextWindow, fixed, slowRouteCapTokens } = params;
+    const summary = params.summary ?? Math.floor(trigger * 0.1);
+    let priorSummaryTokens = 0;
+    const perStep = Math.floor(trigger * 0.1);
+    let summarizable = 0;
+    let sinceLast = 0;
+    let largest = 0;
+    const gaps: number[] = [];
+    for (let step = 0; step < 80; step++) {
+      summarizable += perStep;
+      sinceLast++;
+      const promptTokens = fixed + summarizable;
+      const plan = planMidStreamCompacting({
+        promptTokens,
+        summarizableTokens: summarizable,
+        priorSummaryTokens,
+        threshold: trigger,
+        hardCapTokens: getMustFitTokens(contextWindow),
+        slowRouteCapTokens,
+      });
+      if (plan.compact) {
+        gaps.push(sinceLast);
+        sinceLast = 0;
+        summarizable = summary;
+        priorSummaryTokens = summary;
+      } else {
+        largest = Math.max(largest, promptTokens);
+      }
+    }
+    return { gaps, largest };
+  }
+
+  // The window's own trigger cap (70%) counted as the hard limit, so the
+  // rule was off for every window whose cap is below the 90k default.
+  it("waits for new input on a small context window", () => {
+    const trigger = 45_875;
+    const { gaps } = longTurn({
+      trigger,
+      contextWindow: 65_536,
+      fixed: Math.floor(trigger * 0.7),
+    });
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
+  });
+
+  // NanoGPT 2026-12-14: 60 s timeouts from 114k prompt tokens. The largest
+  // turn-start prompt on these routes 12-19 to 12-26 was about 41k.
+  it.each([12_000, 18_000, 21_000, 30_000, 41_300])(
+    "keeps a slow route far under its timeout size: fixed part %d",
+    (fixed) => {
+      const cap = 24_000;
+      const { gaps, largest } = longTurn({
+        trigger: cap,
+        contextWindow: 262_144,
+        fixed,
+        slowRouteCapTokens: cap,
+      });
+      expect(gaps.length).toBeGreaterThan(0);
+      expect(largest).toBeLessThanOrEqual(
+        fixed + cap * MID_STREAM_SUMMARY_SHARE < cap
+          ? cap * 1.25
+          : fixed + cap * 1.1,
+      );
+      expect(largest).toBeLessThan(114_000);
+    },
+  );
+
+  // Thread 2026-12-26: summaries of 12-16k at a 32k trigger, the next one
+  // after 5 tool calls (median). Steps here are 10% of the trigger.
+  it.each([
+    [24_000, 24_000],
+    [32_000, 32_000],
+    [32_000, undefined],
+    [90_000, undefined],
+  ])(
+    "waits a full round after a 16k summary: trigger %d, route cap %p",
+    (trigger, slowRouteCapTokens) => {
+      const fixed = 12_000;
+      const summary = 16_000;
+      const { gaps, largest } = longTurn({
+        trigger,
+        contextWindow: 262_144,
+        fixed,
+        slowRouteCapTokens,
+        summary,
+      });
+      const later = gaps.slice(1);
+      expect(later.length).toBeGreaterThan(0);
+      // New input per round: what stays, at most one trigger.
+      const round = Math.min(trigger, fixed + summary);
+      const backUnderCap =
+        slowRouteCapTokens !== undefined &&
+        fixed + summary < slowRouteCapTokens;
+      expect(Math.min(...later)).toBeGreaterThanOrEqual(
+        backUnderCap ? 1 : Math.floor(round / (trigger * 0.1)),
+      );
+      expect(largest).toBeLessThan(
+        Math.max(trigger, fixed + summary + round),
+      );
+      expect(largest).toBeLessThan(114_000);
+    },
+  );
 });
 
 // T-137 (prod 2026-12-18, turn 44e333ef): system prompt + tools + request
@@ -397,6 +516,7 @@ describe("mid-stream compacting with a fixed prompt over the trigger", () => {
         ...partition.priorSummaries,
         ...partition.middleTurns,
       ]),
+      priorSummaryTokens: sumTokens(partition.priorSummaries),
       threshold,
       hardCapTokens,
     });

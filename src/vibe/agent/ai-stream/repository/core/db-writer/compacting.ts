@@ -44,6 +44,9 @@ export async function emitCompactingMessageCreated(
     messagesToCompact: Array<{ createdAt: Date; id: string }>;
     createdAt: Date;
     containsMediaReferences: boolean;
+    keptMessageIds?: string[];
+    /** Summarized messages when messagesToCompact does not list them. */
+    compactedMessageCount?: number;
   },
 ): Promise<void> {
   const {
@@ -56,6 +59,8 @@ export async function emitCompactingMessageCreated(
     messagesToCompact,
     createdAt,
     containsMediaReferences,
+    keptMessageIds,
+    compactedMessageCount = messagesToCompact.length,
   } = params;
 
   // SSE
@@ -77,8 +82,9 @@ export async function emitCompactingMessageCreated(
           metadata: {
             isCompacting: true,
             isStreaming: true,
-            compactedMessageCount: messagesToCompact.length,
+            compactedMessageCount,
             ...(containsMediaReferences && { containsMediaReferences: true }),
+            ...(keptMessageIds && { keptMessageIds }),
           },
           createdAt,
           updatedAt: createdAt,
@@ -102,7 +108,7 @@ export async function emitCompactingMessageCreated(
       isAI: true,
       metadata: {
         isCompacting: true,
-        compactedMessageCount: messagesToCompact.length,
+        compactedMessageCount,
         ...(messagesToCompact.length > 0 && {
           compactedTimeRange: {
             start: messagesToCompact[0]?.createdAt.toISOString() ?? "",
@@ -114,6 +120,7 @@ export async function emitCompactingMessageCreated(
           originalMessageIds: messagesToCompact.map((m) => m.id),
         }),
         ...(containsMediaReferences && { containsMediaReferences: true }),
+        ...(keptMessageIds && { keptMessageIds }),
       },
       createdAt,
     });
@@ -318,9 +325,9 @@ export async function emitCompactingDone(
             isCompacting: true,
             isStreaming: false,
             ...params.tokenUsage,
-            compactedMessageCount: messagesToCompact.length,
             ...usageMetadata,
             ...(messagesToCompact.length > 0 && {
+              compactedMessageCount: messagesToCompact.length,
               compactedTimeRange: {
                 start: messagesToCompact[0]?.createdAt.toISOString() ?? "",
                 end:
@@ -370,7 +377,9 @@ export async function emitCompactingDone(
           content,
           metadata: {
             isCompacting: true,
-            compactedMessageCount: messagesToCompact.length,
+            ...(messagesToCompact.length > 0 && {
+              compactedMessageCount: messagesToCompact.length,
+            }),
             ...(params.compactedAttachments?.length && {
               compactedAttachments: params.compactedAttachments,
             }),

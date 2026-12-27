@@ -22,6 +22,7 @@ import type { EndpointLogger, LoggerMetadata } from "next-vibe/logger/types";
 import { v4 as uuidv4 } from "uuid";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import { selectLiveHistory, walkBranch } from "../../../chat/live-history";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import { isProviderFailureLogged } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
@@ -31,6 +32,7 @@ import {
 } from "../context/token-budget";
 import {
   AbortReason,
+  getSlowRouteCap,
   isStreamAbort,
   StreamAbortError,
 } from "../core/constants";
@@ -44,6 +46,7 @@ import {
   runCompactingLLM,
   withCompactingPreservationRules,
 } from "./core";
+import { keptMessageIds } from "./kept-messages";
 import {
   buildMidStreamCompactedMessages,
   buildMidStreamSummaryMessages,
@@ -82,7 +85,7 @@ export class MidStreamCompactingHandler {
     threshold: number;
     /** Size of the next step's full prompt (system prompt, tools, messages). */
     promptTokens: number;
-    /** The route cap for compaction admission, before the actual context limit. */
+    /** Where the prompt stops fitting the window (getMustFitTokens). */
     hardCapTokens: number;
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
@@ -170,8 +173,10 @@ export class MidStreamCompactingHandler {
     const plan = planMidStreamCompacting({
       promptTokens: params.promptTokens,
       summarizableTokens: middleTokens + priorSummaryTokens,
+      priorSummaryTokens,
       threshold: params.threshold,
       hardCapTokens: params.hardCapTokens,
+      slowRouteCapTokens: getSlowRouteCap(modelConfig),
     });
     if (!plan.compact) {
       logger.debug(
@@ -247,28 +252,27 @@ export class MidStreamCompactingHandler {
     });
 
     // Write compacting record to DB + emit SSE so the UI shows the compacting
-    // bubble. The compacting node must sit on the CURRENT turn's tip so the
-    // next assistant chains through it (pendingQueueParentId, set by the
-    // caller). ctx parent fields are unreliable at the step boundary: at step
-    // 0→1 currentParentId still holds the user message's PARENT (not the user
-    // message), which would make the compacting node a sibling of the user
-    // message and orphan it. Resolve the thread's newest committed message
-    // from the DB — the unambiguous current leaf in every step.
-    const pendingTail = [...ctx.pendingToolMessages.values()].at(-1);
-    let compactingParentId = pendingTail?.messageId ?? ctx.currentParentId;
-    if (!pendingTail) {
-      const { db } = await import("next-vibe/database");
-      const { chatMessages } = await import("../../../chat/db");
-      const { eq, desc } = await import("drizzle-orm");
-      const [dbLeaf] = await db
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(eq(chatMessages.threadId, threadId))
-        .orderBy(desc(chatMessages.createdAt))
-        .limit(1);
-      if (dbLeaf) {
-        compactingParentId = dbLeaf.id;
-      }
+    // bubble. The step loop waited until the consumer wrote every row of the
+    // finished step (loop/consumed-steps.ts), so the tip is the last row of
+    // the tool batch, whichever tool finished last.
+    const compactingParentId = ctx.currentParentId;
+    const branch = params.isIncognito
+      ? selectLiveHistory(
+          walkBranch(ctx.readIncognitoRows?.() ?? [], compactingParentId),
+        )
+      : await fetchAncestorBranch(threadId, compactingParentId, logger);
+    // Later requests read the kept messages back by these ids.
+    const kept = keptMessageIds(partition, branch);
+    if (!kept.exact) {
+      logger.error(
+        "[MidStreamCompacting] A kept tool step has no stored message - keeping the whole turn",
+        {
+          threadId,
+          compactingMessageId,
+          branchRows: branch.length,
+          recentTurnsCount: recentTurns.length,
+        },
+      );
     }
     await ctx.dbWriter.emitCompactingMessageCreated({
       messageId: compactingMessageId,
@@ -281,6 +285,10 @@ export class MidStreamCompactingHandler {
       messagesToCompact: [],
       createdAt,
       containsMediaReferences: false,
+      keptMessageIds: kept.ids,
+      compactedMessageCount: branch.filter(
+        (row) => !row.metadata?.isCompacting && !kept.ids.includes(row.id),
+      ).length,
     });
 
     // The summarizer sees the original task prompt too (it stays verbatim in
@@ -292,9 +300,10 @@ export class MidStreamCompactingHandler {
 
     // Only the active branch can supply provenance for the uploads. The
     // SDK messages may hold extracted document text without a storage path.
+    // Kept messages keep their own files.
     const attachmentMessages = params.isIncognito
       ? []
-      : await fetchAncestorBranch(threadId, ctx.currentParentId, logger);
+      : branch.filter((row) => !kept.ids.includes(row.id));
 
     const outcome = await runCompactingLLM({
       compactingMessages,

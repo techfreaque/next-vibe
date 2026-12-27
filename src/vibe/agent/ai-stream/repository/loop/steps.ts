@@ -27,6 +27,7 @@ import { truncateToContextWindow } from "../context/token-budget";
 import {
   AbortReason,
   getModelCompactTriggerCap,
+  getMustFitTokens,
   StreamAbortError,
 } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
@@ -35,6 +36,7 @@ import { canFundCompaction } from "../core/output-cost-cap";
 import { estimateRequestInputTokens } from "../core/request-input";
 import { QueueRegistry } from "../core/stream";
 import { injectPendingWakeUpResults } from "../revival/revival";
+import { advanceChainTip } from "./chain-tip";
 import { consumerEndLoopStops } from "./end-loop";
 import { accruedModelCreditsForTask } from "./finalize";
 import {
@@ -202,20 +204,13 @@ export async function onFinishStep(
     };
   }
 
-  // After a step finishes, update currentParentId to point to the last message.
-  // If prepareStep injected a queued message (pendingQueueParentId is set),
-  // override to the queued message so the next AI turn is its child.
-  // prepareStep fires BEFORE the consumer processes tool-result/finish-step events,
-  // so we can't set currentParentId there directly — it would be overwritten by
-  // tool-result processing. We defer the override to here instead.
-  const nextParentId = ctx.pendingQueueParentId ?? ctx.lastParentId;
+  // After a step finishes, the next message hangs off its last one.
+  const nextParentId = ctx.lastParentId;
   logger.debug("[AI Stream] Step finished - updating parent chain", {
     oldParentId: ctx.currentParentId,
     newParentId: nextParentId,
-    pendingQueueParentId: ctx.pendingQueueParentId,
   });
   ctx.currentParentId = nextParentId;
-  ctx.pendingQueueParentId = null;
   // The next step starts on its first provider attempt (parent-miss logs
   // name the step and attempt of the write that missed).
   ctx.dbWriter.stepIndex++;
@@ -510,10 +505,9 @@ async function performMidStreamCompacting(
       : state.p.ctx.lastStepInputTokens > 1
         ? Math.max(state.p.ctx.lastStepInputTokens, estimatedInputTokens)
         : estimatedInputTokens;
-  const hardCapTokens = getModelCompactTriggerCap(state.p.modelConfig);
   const midStreamThreshold = Math.min(
     state.p.midStreamCompactingThreshold,
-    hardCapTokens,
+    getModelCompactTriggerCap(state.p.modelConfig),
   );
 
   if (effectiveInputTokens < midStreamThreshold) {
@@ -550,7 +544,7 @@ async function performMidStreamCompacting(
     stepMessages,
     threshold: midStreamThreshold,
     promptTokens: effectiveInputTokens,
-    hardCapTokens,
+    hardCapTokens: getMustFitTokens(modelConfig.contextWindow),
     ctx,
     ...state.p.midStreamCompactingParams,
     // The route serving the turn now (a refusal failover may have moved it
@@ -571,15 +565,7 @@ async function performMidStreamCompacting(
     // CRITICAL: update the parent chain so the next assistant message
     // is a child of the compacting message, not the last tool result.
     // Any wrong parentId here breaks the linked list and creates a branch.
-    ctx.currentParentId = compactResult.compactingMessageId;
-    ctx.lastParentId = compactResult.compactingMessageId;
-    // prepareStep can fire BEFORE the consumer has processed the
-    // previous step's tool-result/finish-step parts - those would
-    // overwrite the direct sets above with the pre-compacting tool
-    // tip, and the stream would continue from before the compacting
-    // message. pendingQueueParentId is the deferred override that
-    // finish-step consumes LAST, after all tool results.
-    ctx.pendingQueueParentId = compactResult.compactingMessageId;
+    advanceChainTip(ctx, compactResult.compactingMessageId);
     // Reset sequenceId so messages after compacting belong to a new
     // sequence block. Without this, the UI groups pre- and post-compact
     // messages into one block sorted before the compacting message.
@@ -604,7 +590,6 @@ export interface QueuedInjectState {
       StreamLoopState["p"]["ctx"],
       | "currentParentId"
       | "lastParentId"
-      | "pendingQueueParentId"
       | "sequenceId"
       | "queueInjectedInStream"
     > & {
@@ -642,12 +627,8 @@ export async function injectQueuedMessage(
 
   // The queued message's parentId was continuously advanced by
   // advanceQueuedMessages(), so it already points to the current
-  // frontier. Prefer pendingQueueParentId (set when compacting
-  // inserted a message this prepareStep - the consumer may have
-  // overwritten currentParentId with the pre-compacting tool tip),
-  // then ctx.currentParentId which is updated on every DB write.
-  const dequeueParentId =
-    ctx.pendingQueueParentId ?? ctx.currentParentId ?? ctx.lastParentId ?? null;
+  // frontier: the tip, updated on every DB write.
+  const dequeueParentId = ctx.currentParentId ?? ctx.lastParentId ?? null;
 
   const { db: dequeueDb } = await import("next-vibe/database");
   const { chatMessages: dequeueMessages } = await import("../../../chat/db");
@@ -801,13 +782,9 @@ export async function injectQueuedMessage(
 
   // Advance ctx.currentParentId to the queued message so the
   // next assistant response is a child of it, not a sibling.
-  // prepareStep is called by the AI SDK AFTER all step-N events
-  // (tool-result, finish-step) have been fully consumed by the
-  // for-await loop. Setting currentParentId here is safe — nothing
-  // will overwrite it before the next step's text-delta fires.
-  ctx.currentParentId = queuedEntry.id;
-  ctx.lastParentId = queuedEntry.id;
-  ctx.pendingQueueParentId = queuedEntry.id;
+  // The consumer finished the previous step before this preparation
+  // (consumed-steps.ts): nothing overwrites the tip before the next step.
+  advanceChainTip(ctx, queuedEntry.id);
   // Reset sequenceId so ai2 gets a new sequence, separate from
   // ai1+tool. Without this, ai1/tool/ai2 share one sequenceId and
   // the UI groups them into a single block rendered before queuedUser.

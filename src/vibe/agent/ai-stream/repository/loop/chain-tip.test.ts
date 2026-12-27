@@ -1,110 +1,268 @@
 /**
- * Chain-tip rules for the StreamLoop. Regression: a step that opened with a
- * bare tool call right after a mid-stream compacting hung its placeholder
- * assistant AND its tool row off the summary, branching the thread
- * (route.compacting C2: summary with an assistant and an execute-tool child).
+ * One chain for a whole turn: a mid-stream summary hangs off the last row of
+ * the finished tool batch, whichever tool finished last and however slowly the
+ * rows are written. The real StreamLoop and SDK run; only the model wire, the
+ * row writes and the summarizer call are replaced.
  */
 
-import { describe, expect, it } from "bun:test";
-
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { tool } from "ai";
+import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import {
-  advanceChainTip,
-  type ChainTip,
-  chainPlaceholderAssistant,
-  resolveToolParentId,
-} from "./chain-tip";
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import { success } from "next-vibe/core/route/response.schema";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { z } from "zod";
 
-/** Tip right after prepareStep compacted (or injected a queued message):
- *  everything points at the inserted message. */
-function tipAfterInsert(insertedId: string): ChainTip {
-  return {
-    currentParentId: insertedId,
-    lastParentId: insertedId,
-    pendingQueueParentId: insertedId,
-  };
+import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
+
+import { ThreadStreamingState } from "../../../chat/enum";
+import { ApiProvider } from "../../../models/models";
+import { ChatModelId, getChatModelById } from "../../models";
+import { OpenRouterGenerationAttempts } from "../../providers/openrouter/generation-attempts";
+import { scopedTranslation } from "../../stream/i18n";
+import * as compactingCore from "../compacting/core";
+import { COMPACT_TRIGGER } from "../core/constants";
+import * as stream from "../core/stream";
+import { StreamLoop } from "./loop";
+
+afterEach(() => mock.restore());
+
+const locale = "en-US";
+const NAMES = ["first", "middle", "last"] as const;
+const WRITE_MS = 5;
+const SLOW_TOOL_MS = 60;
+
+interface Row {
+  id: string;
+  parentId: string | null;
+  kind: string;
 }
 
-/** Replays the onToolCall sequence for a bare tool call: placeholder written
- *  under the tip, tool parent resolved, tip advanced to the tool row. */
-function bareToolCall(
-  tip: ChainTip,
-  placeholderId: string,
-  toolId: string,
-): { placeholderParent: string | null; toolParent: string | null } {
-  const placeholderParent = tip.currentParentId;
-  chainPlaceholderAssistant(tip, placeholderId, placeholderParent);
-  const toolParent = resolveToolParentId(tip, placeholderId);
-  advanceChainTip(tip, toolId, { clearPendingQueueParent: false });
-  return { placeholderParent, toolParent };
-}
-
-describe("chain tip", () => {
-  it("bare tool call after compacting chains summary -> placeholder -> tool", () => {
-    const tip = tipAfterInsert("summary");
-    const { placeholderParent, toolParent } = bareToolCall(
-      tip,
-      "placeholder",
-      "tool",
+it.each([...NAMES, "none"] as const)(
+  "keeps one chain through a compaction at the default trigger: slowest tool %s",
+  async (slowest) => {
+    const { t } = scopedTranslation.scopedT(locale);
+    const logger = createEndpointLogger(false, locale);
+    const threadId = crypto.randomUUID();
+    const leafBefore = crypto.randomUUID();
+    const user: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const toolExecutionContext = rootlessToolExecutionContext();
+    toolExecutionContext.threadId = threadId;
+    toolExecutionContext.rootFolderId = DefaultFolderId.INCOGNITO;
+    const ctx = new stream.ToolExecutionContextImpl({
+      sequenceId: crypto.randomUUID(),
+      initialParentId: leafBefore,
+      initialAssistantMessageId: crypto.randomUUID(),
+      isIncognito: true,
+      logger,
+      creditsT: creditsTranslation.scopedT(locale).t,
+      locale,
+      wsEmit: () => ({ delivered: false, relayed: false, dropped: true }),
+      emitTitle: () => undefined,
+      streamRunId: undefined,
+      toolExecutionContext,
+    });
+    spyOn(stream, "clearStreamingState").mockResolvedValue({
+      state: ThreadStreamingState.IDLE,
+      updatedAt: new Date(),
+    });
+    spyOn(CreditRepository, "reserveModelRequest").mockImplementation(
+      async ({ desired }) =>
+        success({
+          holdId: crypto.randomUUID(),
+          granted: desired,
+          available: desired,
+          spendable: desired,
+          reserved: 0,
+        }),
     );
-    expect(placeholderParent).toBe("summary");
-    expect(toolParent).toBe("placeholder");
-    expect(tip.pendingQueueParentId).toBeNull();
-    expect(tip.currentParentId).toBe("tool");
-  });
+    spyOn(CreditRepository, "releaseCreditHolds").mockResolvedValue(undefined);
+    spyOn(CreditRepository, "shrinkCreditHold").mockResolvedValue(undefined);
 
-  it("bare tool call after an injected queued message chains under it once", () => {
-    const tip = tipAfterInsert("queued-user");
-    const { placeholderParent, toolParent } = bareToolCall(
-      tip,
-      "placeholder",
-      "tool",
+    // Every row write takes time, as it does against the database.
+    const rows: Row[] = [];
+    const write = async (row: Row): Promise<void> => {
+      await Bun.sleep(WRITE_MS);
+      rows.push(row);
+    };
+    const { dbWriter } = ctx;
+    spyOn(dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
+    spyOn(dbWriter, "emitPlaceholderAssistantMessage").mockImplementation(
+      (row) =>
+        write({ id: row.messageId, parentId: row.parentId, kind: "assistant" }),
     );
-    expect(placeholderParent).toBe("queued-user");
-    expect(toolParent).toBe("placeholder");
-    expect(tip.pendingQueueParentId).toBeNull();
-  });
+    spyOn(dbWriter, "emitMessageCreated").mockImplementation((row) =>
+      write({ id: row.messageId, parentId: row.parentId, kind: "answer" }),
+    );
+    spyOn(dbWriter, "emitToolCall").mockImplementation((row) =>
+      write({
+        id: row.toolMessageId,
+        parentId: row.parentId,
+        kind: row.toolCall.toolName,
+      }),
+    );
+    spyOn(dbWriter, "emitToolResult").mockImplementation(async () => {
+      await Bun.sleep(WRITE_MS);
+    });
+    spyOn(dbWriter, "emitCompactingMessageCreated").mockImplementation((row) =>
+      write({ id: row.messageId, parentId: row.parentId, kind: "summary" }),
+    );
+    const summarize = spyOn(
+      compactingCore,
+      "runCompactingLLM",
+    ).mockResolvedValue({ status: "done", compactedSummary: "Earlier work." });
 
-  it("text first, then a tool call: tool hangs off the assistant", () => {
-    const tip = tipAfterInsert("summary");
-    advanceChainTip(tip, "assistant", { clearPendingQueueParent: true });
-    expect(tip.pendingQueueParentId).toBeNull();
-    expect(resolveToolParentId(tip, "assistant")).toBe("assistant");
-  });
-
-  it("compacting race: summary written during the assistant flush takes the tool row", () => {
-    // Step already had its assistant; the consumer awaits its flush while
-    // prepareStep compacts and moves the tip to the summary.
-    const tip: ChainTip = {
-      currentParentId: "assistant",
-      lastParentId: "assistant",
-      pendingQueueParentId: null,
+    const requests: string[] = [];
+    const replay = Object.assign(
+      async (
+        _url: RequestInfo | URL,
+        init?: RequestInit,
+      ): Promise<Response> => {
+        requests.push(String(init?.body));
+        const answers = requests.length === 2;
+        const id = `fixture-${requests.length}`;
+        const parts = [
+          {
+            id,
+            choices: [
+              {
+                index: 0,
+                finish_reason: null,
+                delta: answers
+                  ? { content: "Finished." }
+                  : {
+                      tool_calls: NAMES.map((name, index) => ({
+                        index,
+                        id: `call-${name}`,
+                        type: "function",
+                        function: { name, arguments: "{}" },
+                      })),
+                    },
+              },
+            ],
+          },
+          {
+            id,
+            choices: [
+              {
+                index: 0,
+                delta: {},
+                finish_reason: answers ? "stop" : "tool_calls",
+              },
+            ],
+            usage: {
+              prompt_tokens: 120_000,
+              completion_tokens: 4,
+              total_tokens: 120_004,
+              cost: 0.00001,
+            },
+          },
+        ];
+        return new Response(
+          `${parts.map((part) => `data: ${JSON.stringify(part)}\n\n`).join("")}data: [DONE]\n\n`,
+          { headers: { "content-type": "text/event-stream" } },
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const router = createOpenRouter({ apiKey: "fixture", fetch: replay });
+    const model = ChatModelId.KIMI_K3;
+    const modelConfig = {
+      ...getChatModelById(model),
+      apiProvider: ApiProvider.OPENROUTER,
+      providerModel: "moonshotai/kimi-k3",
     };
-    Object.assign(tip, tipAfterInsert("summary"));
-    expect(resolveToolParentId(tip, "assistant")).toBe("summary");
-    expect(tip.pendingQueueParentId).toBeNull();
-  });
-
-  it("placeholder does not override a tip moved while it was written", () => {
-    const tip: ChainTip = {
-      currentParentId: "prev-tool",
-      lastParentId: "prev-tool",
-      pendingQueueParentId: null,
+    const finish = (name: (typeof NAMES)[number]) => async () => {
+      if (name === slowest) {
+        await Bun.sleep(SLOW_TOOL_MS);
+      }
+      return `Result of ${name}`;
     };
-    // compacting lands during the placeholder write
-    Object.assign(tip, tipAfterInsert("summary"));
-    chainPlaceholderAssistant(tip, "placeholder", "prev-tool");
-    expect(tip.currentParentId).toBe("summary");
-    expect(tip.pendingQueueParentId).toBe("summary");
-  });
+    const inputSchema = z.object({});
+    const loop = new StreamLoop({
+      provider: {
+        chat: (modelId): ReturnType<typeof router.chat> => router.chat(modelId),
+        generationAttempts: new OpenRouterGenerationAttempts({
+          recorder: {
+            started: async () => undefined,
+            ended: async () => undefined,
+          },
+          modelId: model,
+        }),
+      },
+      modelConfig,
+      messages: [
+        { role: "user", content: "Read the archive." },
+        {
+          role: "assistant",
+          content: "The archive holds many pages. ".repeat(20_000),
+        },
+        { role: "user", content: "Run all three tools." },
+      ],
+      streamAbortController: new AbortController(),
+      systemPrompt: "",
+      tools: {
+        first: tool({ inputSchema, execute: finish("first") }),
+        middle: tool({ inputSchema, execute: finish("middle") }),
+        last: tool({ inputSchema, execute: finish("last") }),
+      },
+      toolsConfig: new Map(),
+      activeToolNames: null,
+      ctx,
+      threadId,
+      model,
+      skill: "fixture",
+      isIncognito: true,
+      userId: undefined,
+      emittedToolResultIds: undefined,
+      ttsHandler: null,
+      user,
+      locale,
+      logger,
+      t,
+      toolExecutionContext,
+      creditBalance: 100_000,
+      modelCost: 1,
+      midStreamCompactingThreshold: COMPACT_TRIGGER,
+      midStreamCompactingParams: {
+        model,
+        skill: "fixture",
+        threadId,
+        isIncognito: true,
+        userId: undefined,
+        user,
+        providerModel: router.chat(modelConfig.providerModel),
+        t,
+      },
+    });
 
-  it("without any override a bare tool call chains placeholder -> tool", () => {
-    const tip: ChainTip = {
-      currentParentId: "prev-tool",
-      lastParentId: "prev-tool",
-      pendingQueueParentId: null,
-    };
-    const { toolParent } = bareToolCall(tip, "placeholder", "tool");
-    expect(toolParent).toBe("placeholder");
-    expect(tip.currentParentId).toBe("tool");
-  });
-});
+    await loop.run();
+
+    expect(summarize).toHaveBeenCalledTimes(1);
+    expect(requests).toHaveLength(2);
+    expect(rows.map((row) => row.kind)).toEqual([
+      "assistant",
+      ...NAMES,
+      "summary",
+      "answer",
+    ]);
+    expect(rows.map((row) => row.parentId)).toEqual([
+      leafBefore,
+      ...rows.slice(0, -1).map((row) => row.id),
+    ]);
+    // The same turn's next request carries every result of the batch.
+    for (const name of NAMES) {
+      expect(requests[1]).toContain(`Result of ${name}`);
+    }
+  },
+);

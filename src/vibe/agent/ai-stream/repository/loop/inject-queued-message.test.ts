@@ -36,7 +36,6 @@ function makeState(params: {
       ctx: {
         currentParentId: params.currentParentId,
         lastParentId: params.currentParentId,
-        pendingQueueParentId: null,
         sequenceId: params.sequenceId,
         queueInjectedInStream: false,
         dbWriter: {
@@ -115,7 +114,6 @@ describe("QueueRegistry.remove and injectQueuedMessage", () => {
     expect(wsEmit).not.toHaveBeenCalled();
     expect(state.p.ctx.currentParentId).toBe(committedTip);
     expect(state.p.ctx.lastParentId).toBe(committedTip);
-    expect(state.p.ctx.pendingQueueParentId).toBeNull();
     expect(state.p.ctx.sequenceId).toBe(originalSequence);
     expect(state.p.ctx.queueInjectedInStream).toBe(false);
   });
@@ -167,7 +165,6 @@ describe("QueueRegistry.remove and injectQueuedMessage", () => {
     expect(emitted?.metadata?.queueDelivery).toBe("added-to-reply");
     expect(state.p.ctx.currentParentId).toBe(liveId);
     expect(state.p.ctx.lastParentId).toBe(liveId);
-    expect(state.p.ctx.pendingQueueParentId).toBe(liveId);
     expect(state.p.ctx.sequenceId).not.toBe(originalSequence);
     expect(state.p.ctx.queueInjectedInStream).toBe(true);
   });

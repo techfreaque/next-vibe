@@ -16,6 +16,7 @@ import type { ChatMessage, MessageMetadata } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { type ChatModelOption, chatModelOptionsPool } from "../../models";
 import {
+  isPriorSummary,
   type MidStreamCompactingPlan,
   planMidStreamCompacting,
 } from "../compacting/mid-stream-partition";
@@ -23,6 +24,8 @@ import {
   COMPACT_TRIGGER,
   COMPACT_TRIGGER_PERCENTAGE,
   getModelCompactTriggerCap,
+  getMustFitTokens,
+  getSlowRouteCap,
 } from "../core/constants";
 import {
   estimateRequestInputTokens,
@@ -66,12 +69,14 @@ export interface PreStreamCompactingInput {
   totalTokens: number;
   /** The part a summary replaces: the last summary + the messages to compact. */
   summarizableTokens: number;
+  /** The last summary alone, part of the above. */
+  priorSummaryTokens: number;
   messagesToCompactCount: number;
   /** min(configured trigger, route/window cap). */
   effectiveTrigger: number;
-  /** getModelCompactTriggerCap: the size above which the route gets slow or tight. */
-  routeCapTokens: number;
   contextWindow: number;
+  /** The route's speed cap (getSlowRouteCap), if it has one. */
+  slowRouteCapTokens?: number;
   /** Revival streams and disabled compacting pass MAX_SAFE_INTEGER as the trigger. */
   compactingDisabled: boolean;
 }
@@ -93,9 +98,8 @@ export interface PreStreamCompactingInput {
  * summary that frees a few thousand tokens only delays the first token:
  * prod 2026-12-19 ppUNMVzoFQKiG50p, glm-5.3-uncensored waited 33 s before
  * its first token for a summary of 12 messages. Deferred, the thread
- * compacts once the history alone is worth it; over the route cap it
- * compacts as soon as anything is freed, because the prompt must stay fast
- * and fit.
+ * compacts once the history alone is worth it. On a slow route over its cap a
+ * smaller summary runs too, if it brings the prompt back under the cap.
  */
 export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
   shouldCompact: boolean;
@@ -107,11 +111,12 @@ export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
     summarizableTokens,
     messagesToCompactCount,
     effectiveTrigger,
-    routeCapTokens,
     contextWindow,
+    slowRouteCapTokens,
+    priorSummaryTokens,
     compactingDisabled,
   } = input;
-  const emergencyThreshold = Math.floor(contextWindow * 0.85);
+  const emergencyThreshold = getMustFitTokens(contextWindow);
   const isEmergencyCompact =
     !compactingDisabled && totalTokens >= emergencyThreshold;
   if (messagesToCompactCount === 0 || compactingDisabled) {
@@ -127,7 +132,9 @@ export function decidePreStreamCompacting(input: PreStreamCompactingInput): {
     promptTokens: totalTokens,
     summarizableTokens,
     threshold: effectiveTrigger,
-    hardCapTokens: routeCapTokens,
+    priorSummaryTokens,
+    hardCapTokens: emergencyThreshold,
+    slowRouteCapTokens,
   });
   return { shouldCompact: plan.compact, isEmergencyCompact, plan };
 }
@@ -496,19 +503,11 @@ export async function shouldTriggerCompacting(
         ) ?? null)
     : lastCompactingMessage;
 
-  let messagesToCompact: ChatMessage[];
-  if (lastSuccessfulCompactingMessage) {
-    messagesToCompact = branchMessages.filter(
-      (m) =>
-        m.createdAt > lastSuccessfulCompactingMessage.createdAt &&
-        !m.metadata?.isCompacting &&
-        m.id !== currentUserMessageId,
-    );
-  } else {
-    messagesToCompact = branchMessages.filter(
-      (m) => !m.metadata?.isCompacting && m.id !== currentUserMessageId,
-    );
-  }
+  // The branch is already cut to its live part (chat/live-history.ts): kept
+  // messages are older than the summary but not in it.
+  const messagesToCompact = branchMessages.filter(
+    (m) => !m.metadata?.isCompacting && m.id !== currentUserMessageId,
+  );
 
   // Step 4: Create current user message from provided data
   // The user message hasn't been created in DB yet, so we construct it from the data
@@ -593,10 +592,14 @@ export async function shouldTriggerCompacting(
     {
       totalTokens,
       summarizableTokens,
+      priorSummaryTokens: estimateRequestMessageTokens(
+        summarizableSdkMessages.filter(isPriorSummary),
+        modelConfig,
+      ),
       messagesToCompactCount: messagesToCompact.length,
       effectiveTrigger,
-      routeCapTokens: modelContextLimit,
       contextWindow: modelConfig.contextWindow,
+      slowRouteCapTokens: getSlowRouteCap(modelConfig),
       compactingDisabled,
     },
   );
@@ -608,7 +611,7 @@ export async function shouldTriggerCompacting(
     modelContextWindow: modelConfig.contextWindow,
     modelContextLimit,
     effectiveTrigger,
-    emergencyThreshold: Math.floor(modelConfig.contextWindow * 0.85),
+    emergencyThreshold: getMustFitTokens(modelConfig.contextWindow),
     isEmergencyCompact,
     shouldCompact,
     summarizableTokens,

@@ -191,10 +191,7 @@ export interface StreamLoopState {
    */
   settleFinishedModelCall?(): boolean;
 
-  advanceTip(
-    messageId: string | null,
-    opts: { clearPendingQueueParent: boolean },
-  ): void;
+  advanceTip(messageId: string | null): void;
 
   ensureAssistantMessage(
     initialParentId: string | null,

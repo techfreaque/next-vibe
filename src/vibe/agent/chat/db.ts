@@ -320,6 +320,8 @@ export type MessageMetadata = {
     end: string; // ISO timestamp
   };
   originalMessageIds?: string[]; // For audit/debugging
+  /** Messages a mid-stream summary did not cover (chat/live-history.ts). */
+  keptMessageIds?: string[];
   /** True when one or more compacted messages contained generatedMedia or variants */
   containsMediaReferences?: boolean;
   /** Stored files of the summarized messages: the model keeps their paths. */

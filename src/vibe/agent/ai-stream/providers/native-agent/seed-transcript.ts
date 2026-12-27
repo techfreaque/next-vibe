@@ -13,6 +13,8 @@ import type {
   LanguageModelV4ToolResultOutput,
 } from "@ai-sdk/provider";
 
+import { isPriorSummary } from "../../repository/compacting/mid-stream-partition";
+
 /** Per tool argument / result cap in the transcript. The native session keeps nothing of ours, so short. */
 export const TRANSCRIPT_TOOL_CAP = 2_000;
 
@@ -104,7 +106,11 @@ export function nativePromptTurns(
 
   for (const message of prompt) {
     if (message.role === "system") {
-      system.push(message.content);
+      if (isPriorSummary(message)) {
+        blocks.push({ role: "assistant", text: message.content });
+      } else {
+        system.push(message.content);
+      }
       continue;
     }
     const lines: string[] = [];

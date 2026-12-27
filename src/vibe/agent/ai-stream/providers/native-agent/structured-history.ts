@@ -4,6 +4,7 @@ import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
 import { stripThinkTags } from "../../../text-to-speech/content-processing";
+import { isPriorSummary } from "../../repository/compacting/mid-stream-partition";
 import {
   isNativeToolCall,
   nativeToolCallText,
@@ -92,7 +93,10 @@ export async function buildNativeHistory(
 export function nativeSystemPrompt(prompt: LanguageModelV4Prompt): string {
   return [
     ...prompt.flatMap((message) =>
-      message.role === "system" ? [message.content] : [],
+      // A summary is part of the conversation (buildNativeHistory).
+      message.role === "system" && !isPriorSummary(message)
+        ? [message.content]
+        : [],
     ),
     "You run in a Vibe chat thread. Continue the conversation using the supplied messages.",
   ].join("\n\n");
