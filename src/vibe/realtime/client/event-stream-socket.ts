@@ -584,6 +584,18 @@ const LONG_POLL_RETRY_DELAY_MS = 1_000;
 /** Longest one poll may take: the hub's hold plus the round trip. */
 const LONG_POLL_REQUEST_LIMIT_MS = LONG_POLL_HOLD_MS + 15_000;
 
+type LongPollReadFailure =
+  | "before-headers"
+  | "response-body"
+  | "invalid-json"
+  | "invalid-body";
+
+function longPollFailureReason(failure: number | LongPollReadFailure): string {
+  return typeof failure === "number"
+    ? `long-poll-http-${String(failure)}`
+    : `long-poll-network:${failure}`;
+}
+
 /**
  * The same WebSocket look-alike over short complete responses: open with
  * `GET /ws/events?…&lp=1`, then poll with the highest sequence applied.
@@ -692,7 +704,7 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
   /** One request; the parsed answer, an HTTP status, or "network". */
   private async request(
     url: string,
-  ): Promise<LongPollResponse | number | "network"> {
+  ): Promise<LongPollResponse | number | LongPollReadFailure> {
     const limit = new AbortController();
     let responseStatus: number | null = null;
     const cancel = (phase: string): void => {
@@ -734,9 +746,12 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
       const body = response.json();
       nameOwnPromise(body, "long-poll-body-read");
       const parsed = longPollResponseSchema.safeParse(await body);
-      return parsed.success ? parsed.data : "network";
-    } catch {
-      return "network";
+      return parsed.success ? parsed.data : "invalid-body";
+    } catch (error) {
+      if (responseStatus === null) {
+        return "before-headers";
+      }
+      return error instanceof SyntaxError ? "invalid-json" : "response-body";
     } finally {
       clearTimeout(timer);
       this.abort.signal.removeEventListener("abort", stop);
@@ -754,17 +769,13 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
       return;
     }
     if (typeof first !== "object") {
-      this.fail(
-        first === "network"
-          ? "long-poll-network"
-          : `long-poll-http-${String(first)}`,
-      );
+      this.fail(longPollFailureReason(first));
       return;
     }
     this.streamId = first.streamId;
     this.state = OPEN;
     this.emit("open");
-    let answer: LongPollResponse | number | "network" = first;
+    let answer: LongPollResponse | number | LongPollReadFailure = first;
     let retried = false;
     while (this.state === OPEN) {
       if (typeof answer === "object") {
@@ -778,18 +789,14 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
           this.finish(answer.close.code, answer.close.reason, true);
           return;
         }
-      } else if (answer === "network" && !retried) {
+      } else if (typeof answer === "string" && !retried) {
         // The hub keeps every unacknowledged frame: asking again is safe.
         retried = true;
         await new Promise((resolve) => {
           setTimeout(resolve, LONG_POLL_RETRY_DELAY_MS);
         });
       } else {
-        this.fail(
-          answer === "network"
-            ? "long-poll-network"
-            : `long-poll-http-${String(answer)}`,
-        );
+        this.fail(longPollFailureReason(answer));
         return;
       }
       if (this.state !== OPEN) {

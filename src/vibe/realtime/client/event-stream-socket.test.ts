@@ -28,6 +28,37 @@ const flush = (): Promise<void> =>
     setTimeout(resolve, 0);
   });
 
+describe("long poll admission failures", () => {
+  const scenarios: Array<[string, () => Promise<Response>]> = [
+    ["before-headers", () => Promise.reject(new TypeError("disconnected"))],
+    [
+      "response-body",
+      () => Promise.resolve(new Response(new ReadableStream({
+        start(controller) {
+          controller.error(new TypeError("disconnected"));
+        },
+      }))),
+    ],
+    ["invalid-json", () => Promise.resolve(new Response("{"))],
+    ["invalid-body", () => Promise.resolve(Response.json({ unrelated: true }))],
+  ];
+
+  it.each(scenarios)("reports %s on the failed opening poll", async (phase, fetchResult) => {
+    const original = globalThis.fetch;
+    globalThis.fetch = Object.assign(fetchResult, { preconnect: original.preconnect });
+    try {
+      const socket = new LongPollEventStreamSocket(URL_BASE);
+      const closed = new Promise((resolve) => socket.addEventListener("close", resolve));
+      expect(await closed).toMatchObject({
+        reason: `long-poll-network:${phase}`,
+        wasClean: false,
+      });
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+});
+
 describe("event stream mode", () => {
   afterEach(() => {
     resetEventStreamModeForTests();
