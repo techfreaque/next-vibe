@@ -32,6 +32,7 @@ import type {
   UseEndpointOptionsBase,
 } from "./endpoint-types";
 import {
+  pickFormPrefill,
   useAvailableMethods,
   usePrimaryMutationMethod,
 } from "./endpoint-utils";
@@ -283,13 +284,20 @@ export function useEndpoint<
   const createAutoPrefillData = useMemo(():
     | DeepPartial<PrimaryMutationRequest<T>>
     | undefined => {
-    const raw = autoPrefillData ?? options?.create?.autoPrefillData;
+    const raw =
+      autoPrefillData === undefined || !primaryEndpoint
+        ? options?.create?.autoPrefillData
+        : pickFormPrefill(autoPrefillData, primaryEndpoint);
     const prefillSchema = z.custom<DeepPartial<PrimaryMutationRequest<T>>>(
       (value) => value !== undefined,
     );
     const parsed = prefillSchema.safeParse(raw);
     return parsed.success ? parsed.data : undefined;
-  }, [autoPrefillData, options?.create?.autoPrefillData]);
+  }, [
+    autoPrefillData,
+    options?.create?.autoPrefillData,
+    primaryEndpoint,
+  ]);
 
   const createUrlPathParams =
     options?.create?.urlPathParams ?? readUrlPathParams;

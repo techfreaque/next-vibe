@@ -72,9 +72,9 @@ import { ChatSettingsRepositoryClient } from "../../../../settings/repository-cl
 import messagesDefinition from "../definition";
 import { loadMessageAttachments } from "../hooks/load-message-attachments";
 import { patchMessage, upsertMessage } from "../hooks/update-messages";
+import { useAwaitAnswer } from "../hooks/use-await-answer";
 import { useBranchManagement } from "../hooks/use-branch-management";
 import { useCollapseState } from "../hooks/use-collapse-state";
-import { useAwaitAnswer } from "../hooks/use-await-answer";
 import { useIncognitoReplayRecovery } from "../hooks/use-incognito-replay-recovery";
 import { useMessageEditorStore } from "../hooks/use-message-editor-store";
 import { useMessageOperations } from "../hooks/use-operations";
@@ -766,6 +766,16 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
   const lastSnapScrollHeightRef = useRef<number>(0);
   // Whether to show the scroll-to-bottom button (user has scrolled up)
   const [showScrollButton, setShowScrollButton] = useState(false);
+  const scrollButtonShownRef = useRef(false);
+  // Runs on every streamed word. Setting the state it already has still makes
+  // React schedule another render, which streaming phones never got to
+  // (prod React #185, 2026-12-24).
+  const updateScrollButton = useCallback((shown: boolean): void => {
+    if (scrollButtonShownRef.current !== shown) {
+      scrollButtonShownRef.current = shown;
+      setShowScrollButton(shown);
+    }
+  }, []);
 
   const scrollToBottom = useCallback((): void => {
     const container = messagesContainerRef.current;
@@ -913,7 +923,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
         // else: content grew, distFromBottom is large but we're still sticky —
         // leave sticky alone; ResizeObserver/useLayoutEffect will snap us down.
       }
-      setShowScrollButton(distFromBottom > BUTTON_THRESHOLD);
+      updateScrollButton(distFromBottom > BUTTON_THRESHOLD);
     };
 
     const handleTouchStart = (): void => {
@@ -941,7 +951,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       container.removeEventListener("touchend", handleTouchEnd);
       container.removeEventListener("touchcancel", handleTouchEnd);
     };
-  }, []);
+  }, [updateScrollButton]);
 
   // ResizeObserver: catches height changes that don't come from React renders —
   // image loads, code block expansion, font swap, etc. When the content div grows
@@ -997,10 +1007,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     }
     const { scrollTop, scrollHeight, clientHeight } = container;
     const distFromBottom = scrollHeight - scrollTop - clientHeight;
-    setShowScrollButton(
-      activeThreadMessages.length > 0 && distFromBottom > 800,
-    );
-  }, [activeThreadMessages]);
+    updateScrollButton(activeThreadMessages.length > 0 && distFromBottom > 800);
+  }, [activeThreadMessages, updateScrollButton]);
 
   // Track which threads have had their initial scroll-to-bottom performed.
   const initialScrollDoneRef = useRef<Set<string>>(new Set());
@@ -1016,9 +1024,9 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
       programmaticScrollRef.current = false;
       lastSnapScrollHeightRef.current = 0;
       lastScrollHandlerHeightRef.current = 0;
-      setShowScrollButton(false);
+      updateScrollButton(false);
     }
-  }, [activeThreadId]);
+  }, [activeThreadId, updateScrollButton]);
 
   const hasAnyMessages = activeThreadMessages.length > 0;
 

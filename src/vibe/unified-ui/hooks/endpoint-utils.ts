@@ -55,6 +55,42 @@ export function usePrimaryMutationMethod(
   }, [availableMethods]);
 }
 
+/**
+ * The part of a GET response that belongs in the mutation form of the same
+ * endpoint: the fields that mutation defines, whether typed in (request) or
+ * only shown next to them (response: display widgets read those from the form).
+ * The whole response used to go in, so every streamed word of a chat copied
+ * its full message list into the hidden "post a message" form and reset it.
+ * Each reset queued another render, and phones that never got to it hit
+ * React's update limit (prod React #185, iPhone thread pages, 2026-12-24).
+ *
+ * Undefined when the response has none of the mutation's fields.
+ */
+export function pickFormPrefill(
+  response: WidgetData,
+  mutation: CreateApiEndpointAny,
+): WidgetData | undefined {
+  if (
+    typeof response !== "object" ||
+    response === null ||
+    Array.isArray(response) ||
+    response instanceof Date
+  ) {
+    return undefined;
+  }
+  const { formSchema, responseSchema } = mutation;
+  const fields = new Set([
+    ...Object.keys(formSchema.shape),
+    ...(responseSchema instanceof z.ZodObject
+      ? Object.keys(responseSchema.shape)
+      : []),
+  ]);
+  const shared = Object.entries(response).filter(([field]) =>
+    fields.has(field),
+  );
+  return shared.length === 0 ? undefined : Object.fromEntries(shared);
+}
+
 type MergeFn = (
   ...args: WidgetData[]
 ) => WidgetData | void | Promise<WidgetData | void>;
