@@ -228,6 +228,20 @@ const isHour = (options: ModelMessage["providerOptions"]): boolean => {
   );
 };
 
+function hasMessageCacheControl(
+  messages: readonly ModelMessage[],
+  matches: (options: ModelMessage["providerOptions"]) => boolean,
+): boolean {
+  return messages.some(
+    (message) =>
+      matches(message.providerOptions) ||
+      (Array.isArray(message.content) &&
+        message.content.some(
+          (part) => "providerOptions" in part && matches(part.providerOptions),
+        )),
+  );
+}
+
 /** Only Anthropic models use the 1h / 5m write tariff distinction. */
 function requestsHourCache(request: InferenceRequest): boolean {
   if (
@@ -239,14 +253,7 @@ function requestsHourCache(request: InferenceRequest): boolean {
   return (
     request.cacheControl?.ttl === "1h" ||
     request.tools?.some((spec) => spec.cacheControl?.ttl === "1h") === true ||
-    request.messages.some(
-      (message) =>
-        isHour(message.providerOptions) ||
-        (Array.isArray(message.content) &&
-          message.content.some(
-            (part) => "providerOptions" in part && isHour(part.providerOptions),
-          )),
-    )
+    hasMessageCacheControl(request.messages, isHour)
   );
 }
 
@@ -310,19 +317,32 @@ function buildCall(request: InferenceRequest): {
   maxOutputTokens?: number;
   stopSequences?: string[];
 } {
+  const cacheTools = new Map(
+    request.tools?.flatMap((spec) =>
+      spec.cacheControl ? [[spec.name, spec.cacheControl] as const] : [],
+    ),
+  );
+  // OpenRouter distinguishes API call caching from chat's automatic markers.
+  // The other adapters only need this object when there is a marker to apply.
+  const useClientCache =
+    request.model.apiProvider === ApiProvider.OPENROUTER ||
+    request.cacheControl !== undefined ||
+    cacheTools.size > 0 ||
+    hasMessageCacheControl(
+      request.messages,
+      (options) => options?.openrouter?.cacheControl !== undefined,
+    );
   const provider = ProviderFactory.getProviderForModel(
     request.model,
     request.logger,
     request.toolExecutionContext,
-    {
-      control: request.cacheControl,
-      messages: request.messages,
-      tools: new Map(
-        request.tools?.flatMap((spec) =>
-          spec.cacheControl ? [[spec.name, spec.cacheControl] as const] : [],
-        ),
-      ),
-    },
+    useClientCache
+      ? {
+          control: request.cacheControl,
+          messages: request.messages,
+          tools: cacheTools,
+        }
+      : undefined,
     // The caller holds this request open; a silent non-streaming completion
     // is live until the caller hangs up or the provider answers or fails.
     "api",

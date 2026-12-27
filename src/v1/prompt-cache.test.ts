@@ -3,6 +3,8 @@ import {
   ChatModelId,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
+import { cacheOptions } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
+import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
 import * as fixtureTransport from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { agentEnv } from "next-vibe/agent/env";
 import { ApiProvider } from "next-vibe/agent/models/models";
@@ -181,4 +183,69 @@ describe("public API prompt caching on the provider wire", () => {
       transport.mockRestore();
     }
   });
+});
+
+it("skips empty cache transforms on native chat routes and sends explicit markers", async () => {
+  const model = chatModelOptionsPool.find(
+    (option) =>
+      option.id === ChatModelId.GLM_5_3_UNCENSORED &&
+      option.apiProvider === ApiProvider.NANO_GPT,
+  );
+  if (!model) {
+    return expect.unreachable("Missing the NanoGPT fixture route");
+  }
+  const lookup = spyOn(ProviderFactory, "getProviderForModel");
+  const bodies: string[] = [];
+  const transport = spyOn(fixtureTransport, "createFixtureFetch").mockReturnValue(
+    Object.assign(
+      (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        if (typeof init?.body === "string") {
+          bodies.push(init.body);
+        }
+        return Promise.resolve(
+          Response.json({
+            id: "synthetic-cache",
+            model: model.providerModel,
+            created: 1,
+            choices: [{
+              index: 0,
+              message: { role: "assistant", content: "ok" },
+              finish_reason: "stop",
+            }],
+          }),
+        );
+      },
+      { preconnect: (): void => undefined },
+    ),
+  );
+  const marker = { type: "ephemeral", ttl: "1h" } as const;
+  try {
+    for (const control of [undefined, marker]) {
+      await aiSdkRunner.generate({
+        model,
+        messages: [{
+          role: "user",
+          content: [{ type: "text", text: "fixture", ...cacheOptions(control) }],
+        }],
+        temperature: undefined,
+        topP: undefined,
+        maxOutputTokens: 16,
+        stopSequences: undefined,
+        abortSignal: undefined,
+        tools: undefined,
+        toolChoice: undefined,
+        logger: createEndpointLogger(false, defaultLocale),
+        toolExecutionContext: rootlessToolExecutionContext(),
+      });
+    }
+    expect(lookup.mock.calls[0]?.[3]).toBeUndefined();
+    expect(lookup.mock.calls[1]?.[3]?.messages).toHaveLength(1);
+    expect(bodies[0]).not.toContain('"cache_control"');
+    expect(JSON.parse(bodies[1] ?? "")).toMatchObject({
+      messages: [{ content: [{ text: "fixture", cache_control: marker }] }],
+    });
+  } finally {
+    transport.mockRestore();
+    lookup.mockRestore();
+  }
 });
