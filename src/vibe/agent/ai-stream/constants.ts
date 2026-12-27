@@ -1,3 +1,6 @@
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+
+import type { AgentEnvAvailability } from "../env-availability";
 import {
   ModelSelectionType,
   ModelSortDirection,
@@ -7,11 +10,13 @@ import type { ChatModelSelection } from "./models";
 import { ChatModelId } from "./models";
 import type {
   AudioVisionModelSelection,
+  ImageVisionModelOption,
   ImageVisionModelSelection,
   VideoVisionModelSelection,
 } from "./vision-models";
 import {
   AudioVisionModelId,
+  filterImageVisionModels,
   ImageVisionModelId,
   VideoVisionModelId,
 } from "./vision-models";
@@ -36,20 +41,16 @@ export const DEFAULT_CHAT_MODEL_SELECTION: ChatModelSelection = {
 };
 
 /**
- * Default image vision model selection - for bridging image attachments to text.
- * Uncensored on purpose: a mainstream vision model refuses (or silently
- * sanitizes) images the user's chosen model would happily discuss. DeepSeek
- * V4.1 Flash resolves to the 1214 release first. The historical ID allows
- * Venice-only instances to use the previous release as a fallback.
+ * Preferred system image bridge for uncensored conversations.
  */
-export const DEFAULT_IMAGE_VISION_MODEL_SELECTION: ImageVisionModelSelection = {
+export const DEFAULT_IMAGE_VISION_MODEL_SELECTION = {
   selectionType: ModelSelectionType.MANUAL,
-  manualModelId: ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  manualModelId: ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED,
   sortBy: ModelSortField.INTELLIGENCE,
   sortDirection: ModelSortDirection.DESC,
   sortBy2: ModelSortField.PRICE,
   sortDirection2: ModelSortDirection.ASC,
-};
+} satisfies ImageVisionModelSelection;
 
 /**
  * Default video vision model selection - for bridging video attachments to text.
@@ -119,13 +120,33 @@ export const FORMER_DEFAULT_VISION_MODEL_IDS: Readonly<
  * 2026-12-18; same-model provider failover only, vision-fallback.ts). Image
  * prefers uncensored models, then a mainstream one.
  */
-export const IMAGE_VISION_SERVABLE_DEFAULT_IDS: readonly ImageVisionModelId[] =
-  [
-    ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
-    ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
-    ImageVisionModelId.GEMMA_4_UNCENSORED,
-    ImageVisionModelId.GEMINI_3_5_FLASH_LITE,
-  ];
+const IMAGE_VISION_SERVABLE_DEFAULT_IDS: readonly ImageVisionModelId[] = [
+  DEFAULT_IMAGE_VISION_MODEL_SELECTION.manualModelId,
+  ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+  ImageVisionModelId.GLM_5_3_FLASH_UNCENSORED,
+  ImageVisionModelId.GEMMA_4_UNCENSORED,
+  ImageVisionModelId.GEMINI_3_5_FLASH_LITE,
+];
+
+/** Choose a system bridge only when the caller has no usable selection. */
+export function getDefaultImageVisionModel(
+  user: JwtPayloadType,
+  availability: AgentEnvAvailability,
+  acceptRoute?: (model: ImageVisionModelOption) => boolean,
+): ImageVisionModelOption | null {
+  for (const manualModelId of IMAGE_VISION_SERVABLE_DEFAULT_IDS) {
+    const routes = filterImageVisionModels(
+      { selectionType: ModelSelectionType.MANUAL, manualModelId },
+      user,
+      availability,
+    );
+    const route = acceptRoute ? routes.find(acceptRoute) : routes[0];
+    if (route) {
+      return route;
+    }
+  }
+  return null;
+}
 
 // OpenRouter answers Gemini video requests with 403 (provider ToS) for our
 // account (3.5 Flash Lite and 3.8 Flash), so keep this list on working

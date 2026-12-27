@@ -24,10 +24,10 @@ import { X } from "next-vibe/ui/components/icons/X";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
-import { P } from "next-vibe/ui/components/typography";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { Textarea } from "next-vibe/ui/components/textarea";
+import { P } from "next-vibe/ui/components/typography";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetForm,
@@ -54,8 +54,8 @@ import { z } from "zod";
 import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_CHAT_MODEL_SELECTION,
-  DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+  getDefaultImageVisionModel,
 } from "../../../ai-stream/constants";
 import {
   chatManualModelSelectionSchema,
@@ -68,7 +68,6 @@ import {
   type AudioVisionModelSelection,
   audioVisionModelSelectionSchema,
   getBestAudioVisionModel,
-  getBestImageVisionModel,
   getBestVideoVisionModel,
   type ImageVisionModelSelection,
   imageVisionModelSelectionSchema,
@@ -337,11 +336,7 @@ export function FavoriteEditContainer({
   const platformImageVisionDefault = useMemo(():
     | ImageVisionModelSelection
     | undefined => {
-    const m = getBestImageVisionModel(
-      DEFAULT_IMAGE_VISION_MODEL_SELECTION,
-      user,
-      availability,
-    );
+    const m = getDefaultImageVisionModel(user, availability);
     if (!m) {
       return undefined;
     }

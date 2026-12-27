@@ -27,9 +27,9 @@ import { getEnvAvailability } from "../../../env-availability";
 import { DEFAULT_IMAGE_GEN_MODEL_SELECTION } from "../../../image-generation/constants";
 import type { ImageGenModelSelection } from "../../../image-generation/models";
 import {
-  type StudioImageDefaults,
   inheritedMediaModel,
   type MediaModelSource,
+  type StudioImageDefaults,
   studioImageModelSelection,
   type StudioVideoDefaults,
   studioVideoModelSelection,
@@ -72,10 +72,9 @@ import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../../../video-generation/con
 import type { VideoGenModelSelection } from "../../../video-generation/models";
 import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
-  DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
   FORMER_DEFAULT_VISION_MODEL_IDS,
-  IMAGE_VISION_SERVABLE_DEFAULT_IDS,
+  getDefaultImageVisionModel,
   VIDEO_VISION_SERVABLE_DEFAULT_IDS,
 } from "../../constants";
 import {
@@ -577,7 +576,7 @@ export class ModalityResolver {
   >(
     favoriteSelection: TSelection | null | undefined,
     skillSelection: TSelection | null | undefined,
-    defaultSelection: TSelection,
+    defaultSelection: TSelection | null,
     getBest: (
       sel: TSelection,
       user: JwtPayloadType,
@@ -595,7 +594,9 @@ export class ModalityResolver {
         return resolved;
       }
     }
-    return getBest(defaultSelection, user, availability);
+    return defaultSelection
+      ? getBest(defaultSelection, user, availability)
+      : null;
   }
 
   /** Resolve STT model: favorite → skill variant → system default */
@@ -895,19 +896,13 @@ export class ModalityResolver {
       this.cascadeBridgeModel(
         context.favorite?.imageVisionModelSelection,
         context.skill?.imageVisionModelSelection,
-        DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+        null,
         (sel, u, avail) =>
           filterImageVisionModels(sel, u, avail).find(this.isVisionRoute) ??
           null,
         user,
         availability,
-      ) ??
-      this.servableDefault(
-        IMAGE_VISION_SERVABLE_DEFAULT_IDS,
-        filterImageVisionModels(null, user, availability).filter(
-          this.isVisionRoute,
-        ),
-      )
+      ) ?? getDefaultImageVisionModel(user, availability, this.isVisionRoute)
     );
   }
 

@@ -29,7 +29,7 @@ import type { AgentEnvAvailability } from "../env-availability";
 import { ApiProvider } from "../models/models";
 import { ModelSelectionType } from "../skills/enum";
 import {
-  DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+  getDefaultImageVisionModel,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
 } from "./constants";
 import {
@@ -143,21 +143,31 @@ describe("route-level input modalities", () => {
   });
 
   it("the default vision bridge prefers the uncensored 1214 release", () => {
-    const vision = getBestImageVisionModel(
-      DEFAULT_IMAGE_VISION_MODEL_SELECTION,
-      publicUser,
-      allUncensoredRoutes,
-    );
+    const vision = getDefaultImageVisionModel(publicUser, allUncensoredRoutes);
     expect(vision?.id).toBe(ImageVisionModelId.DEEPSEEK_V4_1_FLASH_1214_UNCENSORED);
     expect(vision?.inputs).toContain("image");
   });
 
-  it("the default vision bridge keeps an image route on Venice-only instances", () => {
+  it("keeps an explicit Venice vision pick when the 1214 default is available", () => {
     const vision = getBestImageVisionModel(
-      DEFAULT_IMAGE_VISION_MODEL_SELECTION,
+      {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+      },
       publicUser,
-      { ...directOnly, nanoGPT: false, openRouter: false },
+      allUncensoredRoutes,
     );
+    expect(vision?.id).toBe(
+      ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+    );
+  });
+
+  it("the default vision bridge keeps an image route on Venice-only instances", () => {
+    const vision = getDefaultImageVisionModel(publicUser, {
+      ...directOnly,
+      nanoGPT: false,
+      openRouter: false,
+    });
     expect(vision?.id).toBe(ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED);
     expect(vision?.apiProvider).toBe(ApiProvider.VENICE_AI);
     expect(vision?.inputs).toContain("image");

@@ -85,8 +85,8 @@ import type { FavoriteConfig } from "../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../skills/favorites/repository-client";
 import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
-  DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+  getDefaultImageVisionModel,
 } from "../../constants";
 import {
   getChatModelForUser,
@@ -498,12 +498,13 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   // Otherwise, check if a bridge model (vision/STT) is available to convert the upload.
   const canAcceptImages =
     currentModel?.inputs?.includes("image") === true ||
-    !!getBestImageVisionModel(
-      favoriteConfig?.imageVisionModelSelection ??
-        DEFAULT_IMAGE_VISION_MODEL_SELECTION,
-      user,
-      availability,
-    );
+    !!(favoriteConfig?.imageVisionModelSelection
+      ? getBestImageVisionModel(
+          favoriteConfig.imageVisionModelSelection,
+          user,
+          availability,
+        )
+      : getDefaultImageVisionModel(user, availability));
   const canAcceptVideo =
     currentModel?.inputs?.includes("video") === true ||
     !!getBestVideoVisionModel(

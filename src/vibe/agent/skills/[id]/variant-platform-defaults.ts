@@ -6,8 +6,8 @@ import { useMemo } from "react";
 import {
   DEFAULT_AUDIO_VISION_MODEL_SELECTION,
   DEFAULT_CHAT_MODEL_SELECTION,
-  DEFAULT_IMAGE_VISION_MODEL_SELECTION,
   DEFAULT_VIDEO_VISION_MODEL_SELECTION,
+  getDefaultImageVisionModel,
 } from "../../ai-stream/constants";
 import {
   type ChatModelSelection,
@@ -18,7 +18,6 @@ import {
   type AudioVisionModelSelection,
   audioVisionModelSelectionSchema,
   getBestAudioVisionModel,
-  getBestImageVisionModel,
   getBestVideoVisionModel,
   type ImageVisionModelSelection,
   imageVisionModelSelectionSchema,
@@ -173,11 +172,7 @@ export function useVariantPlatformDefaults(
       return p.success ? p.data : undefined;
     };
     const mkImageVision = (): ImageVisionModelSelection | undefined => {
-      const m = getBestImageVisionModel(
-        DEFAULT_IMAGE_VISION_MODEL_SELECTION,
-        user,
-        availability,
-      );
+      const m = getDefaultImageVisionModel(user, availability);
       if (!m) {
         return undefined;
       }
