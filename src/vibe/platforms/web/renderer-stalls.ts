@@ -20,16 +20,15 @@
  * bundles are separate module graphs in the Next server.
  */
 
-import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { constants, PerformanceObserver } from "node:perf_hooks";
 
 import {
   hostCpuStealPercent,
   hostCpuWindow,
-  parseHostCpuSample,
   parseThreadSchedstat,
   peakVcpuStealMs,
+  readHostCpuSample,
   threadSchedulerDelta,
 } from "./start/event-loop-scheduler";
 import { rendererRequestsDuring } from "./start/renderer-requests";
@@ -291,30 +290,20 @@ function observeGc(events: GcEvent[]): (() => void) | undefined {
   }
 }
 
-function readRendererThread(): ReturnType<typeof parseThreadSchedstat> {
+async function readRendererThread(): Promise<
+  ReturnType<typeof parseThreadSchedstat>
+> {
   if (process.platform !== "linux") {
     return undefined;
   }
   try {
     return parseThreadSchedstat(
-      readFileSync("/proc/thread-self/schedstat", "utf8"),
+      await readFile(`/proc/self/task/${process.pid}/schedstat`, "utf8"),
     );
   } catch {
     // Per-thread scheduler counters are optional in restricted containers.
   }
   return undefined;
-}
-
-function readRendererHost(): ReturnType<typeof parseHostCpuSample> {
-  if (process.platform !== "linux") {
-    return undefined;
-  }
-  try {
-    return parseHostCpuSample(readFileSync("/proc/stat", "utf8"));
-  } catch {
-    // Host counters may be unavailable in restricted containers.
-    return undefined;
-  }
 }
 
 interface HostReclaimCounters {
@@ -372,6 +361,36 @@ export function hostReclaimDelta(
         1_048_576,
     ),
     hostCompactStalls: after.compactStalls - before.compactStalls,
+  };
+}
+
+// Keep at most one read outstanding per procfs file. Only a completed
+// sample from the previous tick can bracket a stall with the recovery read.
+function sampleAtTick<T>(read: () => Promise<T | undefined>): {
+  read: (tick: number) => Promise<T | undefined> | undefined;
+  completedAt: (tick: number) => T | undefined;
+} {
+  let pending = false;
+  let last:
+    | { tick: number; completedAt: number; value: T | undefined }
+    | undefined;
+  return {
+    read(tick) {
+      if (pending || process.platform !== "linux") {
+        return undefined;
+      }
+      pending = true;
+      return read().then((value) => {
+        last = { tick, completedAt: performance.now(), value };
+        pending = false;
+        return value;
+      });
+    },
+    completedAt(tick) {
+      return last?.tick === tick && last.completedAt <= tick + TICK_MS
+        ? last.value
+        : undefined;
+    },
   };
 }
 
@@ -468,7 +487,7 @@ export function startRendererStallMonitor(
   onStall: (
     stall: RendererStall,
     cpu: RendererCpuSample,
-    reclaim: Promise<ReturnType<typeof hostReclaimDelta>> | undefined,
+    procfs: Promise<RendererCpuSample> | undefined,
   ) => void,
 ): void {
   const current = state();
@@ -478,31 +497,15 @@ export function startRendererStallMonitor(
   let previousTickAt = performance.now();
   let previousUsage = process.resourceUsage();
   let previousRssBytes = process.memoryUsage.rss();
-  let previousThread = readRendererThread();
   let previousThreadCpu = process.threadCpuUsage?.();
-  let previousHost = readRendererHost();
-  let readingReclaim = false;
-  let lastReclaim:
-    | { tick: number; counters: HostReclaimCounters | undefined }
-    | undefined;
-  // Reading /proc/vmstat can block in the kernel. Keep one read outstanding
-  // while the stall timer and profiler keep running on the renderer thread.
-  const sampleReclaim = (
-    tick: number,
-  ): Promise<HostReclaimCounters | undefined> | undefined => {
-    if (readingReclaim || process.platform !== "linux") {
-      return undefined;
-    }
-    readingReclaim = true;
-    return readFile("/proc/vmstat", "utf8")
-      .then(parseHostReclaim, () => undefined)
-      .then((counters) => {
-        lastReclaim = { tick, counters };
-        readingReclaim = false;
-        return counters;
-      });
-  };
-  void sampleReclaim(previousTickAt);
+  const sampleThread = sampleAtTick(readRendererThread);
+  const sampleHost = sampleAtTick(readHostCpuSample);
+  const sampleReclaim = sampleAtTick(() =>
+    readFile("/proc/vmstat", "utf8").then(parseHostReclaim, () => undefined),
+  );
+  void sampleThread.read(previousTickAt);
+  void sampleHost.read(previousTickAt);
+  void sampleReclaim.read(previousTickAt);
   let previousHeapUsed = process.memoryUsage().heapUsed;
   const gcEvents: GcEvent[] = [];
   const flushGc = observeGc(gcEvents);
@@ -513,15 +516,14 @@ export function startRendererStallMonitor(
     const usageBefore = previousUsage;
     const rssBytes = process.memoryUsage.rss();
     const rssBefore = previousRssBytes;
-    const thread = readRendererThread();
-    const threadBefore = previousThread;
     const threadCpu = process.threadCpuUsage?.();
     const threadCpuBefore = previousThreadCpu;
-    const host = readRendererHost();
-    const hostBefore = previousHost;
-    const reclaimBefore =
-      lastReclaim?.tick === previousTickAt ? lastReclaim.counters : undefined;
-    const reclaim = sampleReclaim(now);
+    const threadBefore = sampleThread.completedAt(previousTickAt);
+    const hostBefore = sampleHost.completedAt(previousTickAt);
+    const reclaimBefore = sampleReclaim.completedAt(previousTickAt);
+    const thread = sampleThread.read(now);
+    const host = sampleHost.read(now);
+    const reclaim = sampleReclaim.read(now);
     const memory = process.memoryUsage();
     const heapBefore = previousHeapUsed;
     previousHeapUsed = memory.heapUsed;
@@ -529,15 +531,12 @@ export function startRendererStallMonitor(
     previousTickAt = now;
     previousUsage = usage;
     previousRssBytes = rssBytes;
-    previousThread = thread;
     previousThreadCpu = threadCpu;
-    previousHost = host;
     const recorded = recordRendererTick(wallNow, elapsedMs, inFlight);
     const stall =
       recorded ?? observeShortRendererTick(wallNow, elapsedMs, inFlight);
     if (stall) {
       flushGc?.();
-      const threadDelta = threadSchedulerDelta(threadBefore, thread);
       // On kernels without paravirtual time accounting, schedstat can count
       // stolen time as thread CPU. Include the same window's host and thread
       // counters to distinguish steal from system-CPU and page fault activity.
@@ -548,8 +547,6 @@ export function startRendererStallMonitor(
         cpuSystemMs: Math.round(
           (usage.systemCPUTime - usageBefore.systemCPUTime) / 1000,
         ),
-        mainThreadCpuMs: threadDelta?.stallThreadCpuMs,
-        mainThreadRunnableMs: threadDelta?.stallRunQueueMs,
         mainThreadUserCpuMs:
           threadCpu && threadCpuBefore
             ? Math.round((threadCpu.user - threadCpuBefore.user) / 1000)
@@ -558,9 +555,6 @@ export function startRendererStallMonitor(
           threadCpu && threadCpuBefore
             ? Math.round((threadCpu.system - threadCpuBefore.system) / 1000)
             : undefined,
-        hostCpuStealPct: hostCpuStealPercent(hostBefore, host),
-        hostGuestBusyPct: hostCpuWindow(hostBefore, host)?.guestBusyPct,
-        hostPeakVcpuStealMs: peakVcpuStealMs(hostBefore, host),
         minorFaults: usage.minorPageFault - usageBefore.minorPageFault,
         majorFaults: usage.majorPageFault - usageBefore.majorPageFault,
         fsReads: usage.fsRead - usageBefore.fsRead,
@@ -575,17 +569,32 @@ export function startRendererStallMonitor(
       if (recorded) {
         recorded.cpu = cpu;
       }
-      onStall(
-        stall,
-        cpu,
-        reclaimBefore === undefined
-          ? undefined
-          : reclaim?.then((after) => {
-              const counters = hostReclaimDelta(reclaimBefore, after);
-              Object.assign(cpu, counters);
-              return counters;
-            }),
-      );
+      const threadAtRecovery = threadBefore ? thread : undefined;
+      const hostAtRecovery = hostBefore ? host : undefined;
+      const reclaimAtRecovery = reclaimBefore ? reclaim : undefined;
+      const procfs =
+        threadAtRecovery || hostAtRecovery || reclaimAtRecovery
+          ? Promise.all([
+              threadAtRecovery,
+              hostAtRecovery,
+              reclaimAtRecovery,
+            ]).then(([threadAfter, hostAfter, reclaimAfter]) => {
+              const threadDelta = threadSchedulerDelta(
+                threadBefore,
+                threadAfter,
+              );
+              return Object.assign(cpu, {
+                mainThreadCpuMs: threadDelta?.stallThreadCpuMs,
+                mainThreadRunnableMs: threadDelta?.stallRunQueueMs,
+                hostCpuStealPct: hostCpuStealPercent(hostBefore, hostAfter),
+                hostGuestBusyPct: hostCpuWindow(hostBefore, hostAfter)
+                  ?.guestBusyPct,
+                hostPeakVcpuStealMs: peakVcpuStealMs(hostBefore, hostAfter),
+                ...hostReclaimDelta(reclaimBefore, reclaimAfter),
+              });
+            })
+          : undefined;
+      onStall(stall, cpu, procfs);
     }
   }, TICK_MS);
   allowProcessExit(current.timer);
