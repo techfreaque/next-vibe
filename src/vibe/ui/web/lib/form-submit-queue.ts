@@ -6,6 +6,10 @@
  * script keeps such a submit together with what was typed; the form replays
  * both once it is interactive (`claimForm`).
  *
+ * Only what the person changed is kept. A control still at its server-rendered
+ * default says nothing about their choice (a styled select renders an empty
+ * native one until hydration), so replaying it would erase the form's default.
+ *
  * If one of our scripts fails to load, the form may never become interactive.
  * Held submits are then sent natively (`method="post"`, so no field reaches a
  * URL) and the server explains that nothing was sent
@@ -15,11 +19,16 @@
 /** Marks a form the script holds submits for. */
 export const QUEUE_SUBMIT_ATTRIBUTE = "data-queue-submit";
 
+type FormControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
 interface TypedField {
-  name: string;
-  type: string;
+  control: FormControl;
+  /** Position among the controls of the same name, should React replace it. */
+  index: number;
   value: string;
   checked: boolean;
+  /** Selected options of a select, in document order. */
+  selected: string[];
 }
 
 interface QueuedSubmit {
@@ -43,9 +52,19 @@ var live=new WeakSet(),queued=new Map(),broken=false;w.__vibeFormQueue={live:liv
 d.addEventListener("submit",function(e){var f=e.target;
 if(broken||!f||!f.hasAttribute||!f.hasAttribute(${JSON.stringify(QUEUE_SUBMIT_ATTRIBUTE)})||live.has(f))return;
 e.preventDefault();e.stopImmediatePropagation();
-var fields=[];for(var i=0;i<f.elements.length;i++){var c=f.elements[i];
-if(c.name&&!/^(?:button|submit|reset|image|file|hidden|fieldset)$/.test(c.type))fields.push({name:c.name,type:c.type,value:c.value,checked:!!c.checked});}
-queued.set(f,{submitter:e.submitter||null,fields:fields});},true);
+queued.set(f,{submitter:e.submitter||null,fields:Array.from(f.elements).filter(changed).map(function(c){return{
+control:c,index:Array.from(f.elements).filter(function(o){return o.name===c.name;}).indexOf(c),
+value:c.value,checked:!!c.checked,selected:Array.from(c.selectedOptions||[],function(o){return o.value;})};})});},true);
+function changed(c){
+if(c.localName==="textarea")return c.value!==c.defaultValue;
+if(c.localName==="select"){var o=Array.from(c.options);
+if(c.multiple||o.some(function(x){return x.defaultSelected;}))return o.some(function(x,i){
+return x.selected!==(c.multiple?x.defaultSelected:i===o.map(function(y){return y.defaultSelected;}).lastIndexOf(true));});
+return c.selectedIndex!==o.findIndex(function(x){return!x.disabled&&!(x.parentNode.localName==="optgroup"&&x.parentNode.disabled);});}
+if(c.localName!=="input"||/^(?:button|submit|reset|image|file|hidden)$/.test(c.type))return false;
+if(c.type==="checkbox"||c.type==="radio")return c.checked!==c.defaultChecked;
+var p=d.createElement("input");["type","min","max","step","value"].forEach(function(a){
+if(c.hasAttribute(a))p.setAttribute(a,c.getAttribute(a));});return c.value!==p.value;}
 d.addEventListener("error",function(e){var s=e.target;
 if(!s||s.localName!=="script"||!s.src||s.src.indexOf(w.location.origin+"/")!==0)return;
 broken=true;var held=Array.from(queued.keys());queued.clear();
@@ -53,43 +72,67 @@ held.forEach(function(f){w.HTMLFormElement.prototype.submit.call(f);});},true);
 })(window,document);`;
 
 /** Set a field the way typing does, so controlled inputs take the value. */
-function restoreField(control: Element, field: TypedField): void {
+function restoreField(control: FormControl, field: TypedField): void {
   const view = control.ownerDocument.defaultView;
   if (!view) {
     return;
   }
-  if (
-    control instanceof view.HTMLInputElement &&
-    (field.type === "checkbox" || field.type === "radio")
-  ) {
-    if (control.checked !== field.checked) {
+  if (control instanceof view.HTMLSelectElement) {
+    const options = [...control.options];
+    if (
+      options.every(
+        (option) => option.selected === field.selected.includes(option.value),
+      )
+    ) {
+      return;
+    }
+    for (const option of options) {
+      option.selected = field.selected.includes(option.value);
+    }
+    control.dispatchEvent(new view.Event("change", { bubbles: true }));
+    return;
+  }
+  if (control.type === "checkbox" || control.type === "radio") {
+    // Choosing a radio clears the others of its group.
+    if (
+      "checked" in control &&
+      control.checked !== field.checked &&
+      (field.checked || control.type === "checkbox")
+    ) {
       control.click();
     }
     return;
   }
-  const prototype =
-    control instanceof view.HTMLInputElement
-      ? view.HTMLInputElement.prototype
-      : control instanceof view.HTMLTextAreaElement
-        ? view.HTMLTextAreaElement.prototype
-        : control instanceof view.HTMLSelectElement
-          ? view.HTMLSelectElement.prototype
-          : null;
-  if (!prototype || Reflect.get(control, "value") === field.value) {
+  if (control.value === field.value) {
     return;
   }
   // The prototype setter bypasses React's value tracker, which would
   // otherwise swallow the event as "nothing changed".
+  const prototype =
+    control instanceof view.HTMLTextAreaElement
+      ? view.HTMLTextAreaElement.prototype
+      : view.HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(
     control,
     field.value,
   );
-  control.dispatchEvent(
-    new view.Event(
-      control instanceof view.HTMLSelectElement ? "change" : "input",
-      { bubbles: true },
-    ),
-  );
+  control.dispatchEvent(new view.Event("input", { bubbles: true }));
+}
+
+/** The control itself, or the one React rendered in its place. */
+function currentControl(
+  form: HTMLFormElement,
+  { control, index }: TypedField,
+): FormControl | undefined {
+  if (control.isConnected) {
+    return control;
+  }
+  return [...form.elements].filter(
+    (element): element is FormControl =>
+      control.name !== "" &&
+      element.localName === control.localName &&
+      element.getAttribute("name") === control.name,
+  )[index];
 }
 
 /** The form handles its submits from now on; a held one is replayed. */
@@ -107,14 +150,8 @@ export function claimForm(form: HTMLFormElement): void {
   // Outside the claiming effect, so each restored field is committed before
   // the submit reads it.
   queueMicrotask(() => {
-    const controls = [...form.elements];
     for (const field of held.fields) {
-      const control = controls.find(
-        (element) =>
-          element.getAttribute("name") === field.name &&
-          (field.type !== "radio" ||
-            element.getAttribute("value") === field.value),
-      );
+      const control = currentControl(form, field);
       if (control) {
         restoreField(control, field);
       }
