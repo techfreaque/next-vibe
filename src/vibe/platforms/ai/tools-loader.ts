@@ -249,6 +249,46 @@ function toolsTakingFields(
   });
 }
 
+function mixedToolInputIssue(
+  offered: readonly CreateApiEndpointAny[],
+  targetName: string,
+  input: Record<string, WidgetData>,
+  user: JwtPayloadType,
+): string | undefined {
+  const name = getPreferredName(targetName);
+  const endpoint = offered.find(
+    (candidate) => getPreferredToolName(candidate) === name,
+  );
+  if (!endpoint) {
+    return undefined;
+  }
+  const schema = generateInputSchema(
+    endpoint,
+    filterUserPermissionRoles(user.roles),
+  );
+  const fields = Object.entries(input);
+  const ownFields = fields.filter(([key]) => Object.hasOwn(schema.shape, key));
+  const otherFields = fields.filter(
+    ([key]) => !Object.hasOwn(schema.shape, key),
+  );
+  if (
+    ownFields.length === 0 ||
+    otherFields.length === 0 ||
+    !schema.safeParse(Object.fromEntries(ownFields)).success
+  ) {
+    return undefined;
+  }
+  const [other, ...alternatives] = toolsTakingFields(
+    offered,
+    Object.fromEntries(otherFields),
+    user,
+  );
+  if (!other || alternatives.length > 0) {
+    return undefined;
+  }
+  return `This input combines fields for ${name} and ${other}. If both actions are intended, send separate calls. Use ${ownFields.map(([key]) => key).join(", ")} for ${name} and ${otherFields.map(([key]) => key).join(", ")} for ${other}.`;
+}
+
 /**
  * A dispatch that names no tool, or the dispatcher itself, while its input
  * holds a tool's fields. When exactly one tool offered in this turn takes
@@ -685,20 +725,26 @@ export function createToolFromEndpoint(
     }
     // The fields of another tool under this name (glm-5.3 sent { path, find,
     // replace } to rename-thread and { url } to web-search, prod 2026-12-26).
-    const fitting =
+    if (
       targetIssues.length > 0 &&
       input &&
       typeof input === "object" &&
       !Array.isArray(input) &&
       !(input instanceof Date)
-        ? toolsTakingFields(offeredTargets, input, context.user)
-        : [];
-    if (fitting.length > 0 && !fitting.includes(getPreferredName(targetName))) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["input"],
-        message: `These fields fit ${fitting.join(", ")}. To call one of those tools, keep the same input and put its name in the outer toolName of execute-tool.`,
-      });
+    ) {
+      const fitting = toolsTakingFields(offeredTargets, input, context.user);
+      const message =
+        fitting.length > 0 && !fitting.includes(getPreferredName(targetName))
+          ? `These fields fit ${fitting.join(", ")}. To call one of those tools, keep the same input and put its name in the outer toolName of execute-tool.`
+          : mixedToolInputIssue(
+              offeredTargets,
+              targetName,
+              input,
+              context.user,
+            );
+      if (message) {
+        ctx.addIssue({ code: "custom", path: ["input"], message });
+      }
     }
   });
   // Some provider adapters invoke execute directly. Validate those calls too,
@@ -720,7 +766,15 @@ export function createToolFromEndpoint(
             },
           ],
         }
-      : jsonSchemaObject;
+      : toolName === AI_RUN_ALIAS
+        ? {
+            ...jsonSchemaObject,
+            anyOf: [
+              { type: "object", required: ["skill"] },
+              { type: "object", required: ["favoriteId"] },
+            ],
+          }
+        : jsonSchemaObject;
   const inputSchema = jsonSchema<Record<string, WidgetData>>(advertisedSchema, {
     validate: async (value) => {
       const record = z.record(z.string(), WidgetDataSchema).safeParse(value);

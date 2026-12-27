@@ -2168,14 +2168,23 @@ describe("model tool arguments", () => {
       inferenceState,
       "getInstanceInferenceState",
     ).mockResolvedValue({ hasSystem: false, forceSystem: false });
-    const result = await loadTools({
+    const options = {
       requestedTools: ["ai-run"],
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
       systemPrompt: "offline fixture",
       toolExecutionContext: rootlessToolExecutionContext(),
       user,
-    }).finally(() => readInferenceState.mockRestore());
+    };
+    const [result, native] = await Promise.all([
+      loadTools(options),
+      loadTools({ ...options, nativeToolAliases: ["ai-run"] }),
+    ]).finally(() => readInferenceState.mockRestore());
+    const nativeSchema = asSchema(native.tools?.["ai-run"]?.inputSchema);
+    expect((await nativeSchema.jsonSchema).anyOf).toEqual([
+      { type: "object", required: ["skill"] },
+      { type: "object", required: ["favoriteId"] },
+    ]);
 
     const tool = result.tools?.["execute-tool"];
     expect(tool).toBeDefined();
@@ -2349,6 +2358,7 @@ describe("model tool arguments", () => {
     const result = await loadTools({
       requestedTools: [
         THREAD_RENAME_ALIAS,
+        "cortex-write",
         FETCH_URL_ALIAS,
         WEB_SEARCH_ALIAS,
         "cortex-search",
@@ -2412,6 +2422,23 @@ describe("model tool arguments", () => {
     expect(misnamed).toMatchObject({ success: false });
     if (misnamed?.success === false) {
       expect(misnamed.error.message).toContain("These fields fit fetch-url");
+    }
+    const mixed = await schema.validate?.({
+      toolName: THREAD_RENAME_ALIAS,
+      input: {
+        path: "/documents/fixture.md",
+        title: "Fixture title",
+        content: "Fixture text",
+        description: "Fixture description",
+        createParents: true,
+      },
+    });
+    expect(mixed).toMatchObject({ success: false });
+    if (mixed?.success === false) {
+      expect(mixed.error.message).toContain(
+        "This input combines fields for rename-thread and cortex-write",
+      );
+      expect(mixed.error.message).not.toContain("Fixture text");
     }
     // A deletion or a bare prompt is never derived; unknown fields are refused.
     for (const input of [
