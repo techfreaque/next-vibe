@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, describe, expect, it, jest, spyOn } from "bun:test";
 
 import { browserRequestAbortEvidence } from "../../logger/browser-transport-evidence";
 import { encodeEventStreamOpen } from "../core/event-stream";
@@ -29,6 +29,43 @@ const flush = (): Promise<void> =>
   });
 
 describe("long poll admission failures", () => {
+  it("ends admission at the request limit even if fetch never settles on abort", async () => {
+    jest.useFakeTimers();
+    const signals: AbortSignal[] = [];
+    const fetch = spyOn(globalThis, "fetch").mockImplementation(
+      Object.assign(
+        (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+          if (init?.signal) {
+            signals.push(init.signal);
+          }
+          return new Promise<Response>(() => undefined);
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      ),
+    );
+    try {
+      const socket = new LongPollEventStreamSocket(URL_BASE);
+      const closed = new Promise((resolve) => socket.addEventListener("close", resolve));
+      await Promise.resolve();
+      jest.advanceTimersByTime(25_000);
+      expect(await closed).toMatchObject({
+        reason: "long-poll-network:request-limit-before-headers",
+        wasClean: false,
+      });
+      const signal = signals[0];
+      expect(signal?.reason).toBeInstanceOf(Error);
+      if (signal?.reason instanceof Error) {
+        expect(browserRequestAbortEvidence(signal.reason)).toEqual([
+          expect.objectContaining({ phase: "long-poll-limit" }),
+        ]);
+      }
+      jest.runOnlyPendingTimers();
+    } finally {
+      fetch.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   const scenarios: Array<[string, () => Promise<Response>]> = [
     ["before-headers", () => Promise.reject(new TypeError("disconnected"))],
     [

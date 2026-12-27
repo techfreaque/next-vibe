@@ -63,10 +63,14 @@ export async function askHub(
         headers: { [REQUEST_ID_HEADER_NAME]: requestId },
       },
     );
+    if (!response.ok) {
+      void response.body?.cancel().catch(() => undefined);
+      return { answered: false, heardMsAgo: null };
+    }
     const answer = lineCheckAnswerSchema.safeParse(await response.json());
     const timing = response.headers.get("server-timing");
     const node = readEdgeTimingHeader(timing);
-    if (answer.success && response.ok && node) {
+    if (answer.success && node) {
       // Share the reachability proof with the same transport race that sees
       // ordinary endpoint responses, including on an otherwise idle page.
       recordBrowserEdgeResponse({

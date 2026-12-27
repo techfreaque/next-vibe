@@ -588,7 +588,9 @@ type LongPollReadFailure =
   | "before-headers"
   | "response-body"
   | "invalid-json"
-  | "invalid-body";
+  | "invalid-body"
+  | "request-limit-before-headers"
+  | "request-limit-reading-body";
 
 function longPollFailureReason(failure: number | LongPollReadFailure): string {
   return typeof failure === "number"
@@ -706,8 +708,12 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     url: string,
   ): Promise<LongPollResponse | number | LongPollReadFailure> {
     const limit = new AbortController();
+    const cancelled = Promise.withResolvers<LongPollReadFailure>();
     let responseStatus: number | null = null;
-    const cancel = (phase: string): void => {
+    const cancel = (phase: "long-poll-limit" | "long-poll-close"): void => {
+      if (limit.signal.aborted) {
+        return;
+      }
       limit.abort();
       recordStreamAbort(
         limit.signal,
@@ -720,6 +726,19 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
             ? "before-open"
             : "open",
       );
+      // Some fetch wrappers never settle after the signal aborts. The poll
+      // still has to hand back control at its existing request limit.
+      if (phase === "long-poll-limit") {
+        cancelled.resolve(
+          responseStatus === null
+            ? "request-limit-before-headers"
+            : "request-limit-reading-body",
+        );
+      } else {
+        cancelled.resolve(
+          responseStatus === null ? "before-headers" : "response-body",
+        );
+      }
     };
     const timer = setTimeout(
       () => cancel("long-poll-limit"),
@@ -727,31 +746,38 @@ export class LongPollEventStreamSocket implements RealtimeSocket {
     );
     const stop = (): void => cancel("long-poll-close");
     this.abort.signal.addEventListener("abort", stop, { once: true });
+    const read = async (): Promise<
+      LongPollResponse | number | LongPollReadFailure
+    > => {
+      try {
+        // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (long-poll fallback of the WebSocket), not an endpoint call
+        const request = fetch(url, {
+          method: "GET",
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: limit.signal,
+        });
+        nameOwnPromise(request, "long-poll-fetch");
+        const response = await request;
+        if (limit.signal.aborted || !response.ok) {
+          void response.body?.cancel().catch(() => undefined);
+          return response.status;
+        }
+        responseStatus = response.status;
+        const body = response.json();
+        nameOwnPromise(body, "long-poll-body-read");
+        const parsed = longPollResponseSchema.safeParse(await body);
+        return parsed.success ? parsed.data : "invalid-body";
+      } catch (error) {
+        if (responseStatus === null) {
+          return "before-headers";
+        }
+        return error instanceof SyntaxError ? "invalid-json" : "response-body";
+      }
+    };
     try {
-      // oxlint-disable-next-line restricted/no-raw-fetch -- realtime transport (long-poll fallback of the WebSocket), not an endpoint call
-      const request = fetch(url, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: limit.signal,
-      });
-      nameOwnPromise(request, "long-poll-fetch");
-      const response = await request;
-      responseStatus = response.status;
-      if (!response.ok) {
-        void response.body?.cancel().catch(() => undefined);
-        return response.status;
-      }
-      const body = response.json();
-      nameOwnPromise(body, "long-poll-body-read");
-      const parsed = longPollResponseSchema.safeParse(await body);
-      return parsed.success ? parsed.data : "invalid-body";
-    } catch (error) {
-      if (responseStatus === null) {
-        return "before-headers";
-      }
-      return error instanceof SyntaxError ? "invalid-json" : "response-body";
+      return await Promise.race([read(), cancelled.promise]);
     } finally {
       clearTimeout(timer);
       this.abort.signal.removeEventListener("abort", stop);

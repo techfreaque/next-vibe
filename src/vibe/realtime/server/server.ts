@@ -496,6 +496,10 @@ async function syncSubscription(
   const isCurrent = (): boolean => queues.get(channel) === queue;
 
   const adapter = getPubSubAdapter();
+  const readSeq =
+    since === undefined
+      ? seqOfPageRead(subscribeFrame.pageRead, subscribeFrame.frameReceivedAt)
+      : undefined;
   let result: ReplayPrepareResult;
   let replayReadFailed = false;
   let queuedFlushed = 0;
@@ -512,13 +516,6 @@ async function syncSubscription(
       const relayStartedAt = Date.now();
       await adapter.whenSubscribed(channel);
       relaySubscribeMs = Date.now() - relayStartedAt;
-      const readSeq =
-        since === undefined
-          ? seqOfPageRead(
-              subscribeFrame.pageRead,
-              subscribeFrame.frameReceivedAt,
-            )
-          : undefined;
       const prepared = await adapter.prepareReplay(channel, since ?? readSeq);
       const buffered =
         readSeq === undefined ? prepared : answerPageRead(prepared);
@@ -532,7 +529,11 @@ async function syncSubscription(
         since,
         error: err instanceof Error ? err.message : String(err),
       });
-      result = { cursor: 0, complete: since === undefined, events: [] };
+      result = {
+        cursor: 0,
+        complete: since === undefined && readSeq === undefined,
+        events: [],
+      };
     }
     // Read once per process; null outside the production image.
     const serverBuild = await readServerBuildId();

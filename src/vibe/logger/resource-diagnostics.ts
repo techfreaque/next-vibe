@@ -21,6 +21,7 @@ import {
   readImageBodyLength,
   readProxyTimingStage,
 } from "../realtime/core/proxy-timing";
+import { markNetworkReachable } from "../unified-ui/hooks/network-reachable";
 import {
   DOCUMENT_LEAD_TIMING_METRIC,
   GUEST_DOCUMENT_PROOF_TIMING_METRIC,
@@ -53,6 +54,27 @@ function rememberResourceTimings(entries: PerformanceEntry[]): void {
     recentResourceTimings = [...recentResourceTimings, ...entries].slice(
       -RECENT_RESOURCE_TIMING_LIMIT,
     );
+    const origin = getCurrentOrigin();
+    let responseAt = 0;
+    for (const entry of entries) {
+      if (
+        entry instanceof PerformanceResourceTiming &&
+        entry.name.startsWith(`${origin}/`) &&
+        entry.transferSize > 0 &&
+        entry.workerStart === 0 &&
+        transferredResourceAfter(entry, 0) &&
+        entry.serverTiming?.some(
+          ({ name, description }) =>
+            name === EDGE_TIMING_METRIC && readEdgeTimingNode(description),
+        )
+      ) {
+        responseAt = Math.max(responseAt, entry.responseEnd);
+      }
+    }
+    if (responseAt > 0) {
+      const receivedAt = performance.timeOrigin + responseAt;
+      queueMicrotask(() => markNetworkReachable(receivedAt));
+    }
   }
 }
 

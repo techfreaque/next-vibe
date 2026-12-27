@@ -310,6 +310,30 @@ describe("WS frame order", () => {
     }
   }, 90_000);
 
+  it("asks the first subscriber to refetch when its page-read replay fails", async () => {
+    const channel = `user/${userId}/ws-frame-order-read-failed`;
+    const socket = await connect(true);
+    const read = spyOn(getPubSubAdapter(), "prepareReplay").mockRejectedValueOnce(
+      new Error("fixture replay unavailable"),
+    );
+    try {
+      socket.ws.send(JSON.stringify({
+        type: "subscribe",
+        channel,
+        locale: defaultLocale,
+        replay: true,
+        readAgeMs: 200,
+      }));
+      await waitFor(() => socket.acks(channel) === 1);
+      expect(socket.frames.find((frame) => frame.includes(channel))).toContain(
+        '"complete":false',
+      );
+    } finally {
+      read.mockRestore();
+      socket.ws.close();
+    }
+  }, 90_000);
+
   it("acks a repeated subscribe of an open channel and delivers each event once", async () => {
     const channel = `user/${userId}/ws-frame-order-repeat`;
     const socket = await connect(true);

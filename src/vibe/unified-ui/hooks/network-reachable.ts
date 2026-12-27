@@ -13,6 +13,9 @@ type ReachableListener = () => void;
 
 declare global {
   var __vibeNetworkReachableListeners: Set<ReachableListener> | undefined;
+  var __vibeNetworkReachableAfter:
+    | WeakMap<ReachableListener, number>
+    | undefined;
   var __vibeLastNetworkResponseAt: number | undefined;
 }
 
@@ -36,22 +39,30 @@ export function onNextNetworkReachable(
     return () => undefined;
   }
   const set = listeners();
+  globalThis.__vibeNetworkReachableAfter ??= new WeakMap();
+  globalThis.__vibeNetworkReachableAfter.set(listener, lostAt ?? -Infinity);
   set.add(listener);
   return () => {
     set.delete(listener);
   };
 }
 
-/** Called when a request received an HTTP response (any status). */
-export function markNetworkReachable(): void {
-  globalThis.__vibeLastNetworkResponseAt = Date.now();
+/** An observer can deliver an earlier response after a newer request failed. */
+export function markNetworkReachable(observedAt?: number): void {
+  const at = observedAt ?? Date.now();
+  globalThis.__vibeLastNetworkResponseAt = Math.max(
+    globalThis.__vibeLastNetworkResponseAt ?? 0,
+    at,
+  );
   const set = listeners();
   if (set.size === 0) {
     return;
   }
-  const waiting = [...set];
-  set.clear();
-  for (const listener of waiting) {
-    listener();
+  for (const listener of [...set]) {
+    const lostAt =
+      globalThis.__vibeNetworkReachableAfter?.get(listener) ?? -Infinity;
+    if ((observedAt === undefined || at > lostAt) && set.delete(listener)) {
+      listener();
+    }
   }
 }

@@ -556,14 +556,12 @@ export function useEdenAISpeech({
     activeRecordingRef.current = false;
     stoppingForBlobRef.current = false;
 
-    // Stop media recorder if active
-    if (
-      mediaRecorderRef.current &&
-      mediaRecorderRef.current.state !== "inactive"
-    ) {
-      mediaRecorderRef.current.stop();
-    }
+    // Drop ownership before a queued stop event can finish a discarded recording.
+    const recorder = mediaRecorderRef.current;
     mediaRecorderRef.current = null;
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    }
 
     // Stop all media stream tracks
     if (streamRef.current) {
@@ -1106,6 +1104,9 @@ export function useEdenAISpeech({
             });
 
             rec.onstop = (): void => {
+              if (mediaRecorderRef.current !== rec) {
+                return;
+              }
               // Only seal and cycle if recording is still active and the mic
               // stream still has a live audio track. If the OS ended the track
               // (e.g. audio focus loss), finalize already-recorded audio
@@ -1197,9 +1198,6 @@ export function useEdenAISpeech({
           activeRecordingRef.current = false;
           return;
         }
-        setIsRecording(true);
-        logger.debug("STT: Recording started");
-
         // VAD loop using requestAnimationFrame - AnalyserNode stays connected to stream
         // across recorder restarts, so silence detection continues uninterrupted.
         const dataArray = new Float32Array(analyser.fftSize);
@@ -1260,6 +1258,8 @@ export function useEdenAISpeech({
         };
 
         silenceRafRef.current = requestAnimationFrame(tick);
+        setIsRecording(true);
+        logger.debug("STT: Recording started");
       } catch (err) {
         if (microphoneStartRef.current !== attempt) {
           return;

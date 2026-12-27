@@ -7,6 +7,10 @@ import {
   readEdgeTimingHeader,
   readProxyTimingHeader,
 } from "../realtime/core/proxy-timing";
+import {
+  markNetworkReachable,
+  onNextNetworkReachable,
+} from "../unified-ui/hooks/network-reachable";
 import { attachmentTargetTag } from "./attachment-target";
 import {
   recordApplicationScriptFailure,
@@ -31,6 +35,26 @@ import {
 } from "./resource-diagnostics";
 
 describe("browser failure attribution", () => {
+  it("requires a fresh network response even when timing entries arrive late", () => {
+    const previous = globalThis.__vibeLastNetworkResponseAt;
+    globalThis.__vibeLastNetworkResponseAt = undefined;
+    let recoveries = 0;
+    const stop = onNextNetworkReachable(() => {
+      recoveries++;
+    }, 2_000);
+    try {
+      markNetworkReachable(1_999);
+      expect(recoveries).toBe(0);
+      markNetworkReachable(2_001);
+      expect(recoveries).toBe(1);
+      markNetworkReachable(2_002);
+      expect(recoveries).toBe(1);
+    } finally {
+      stop();
+      globalThis.__vibeLastNetworkResponseAt = previous;
+    }
+  });
+
   it("recognizes the Google Translate stylesheet without treating other assets as injected", () => {
     const path = "/_/translate_http/_/ss/k=fixture/m=el_main_css";
     expect(isGoogleTranslateStylesheet(`https://www.gstatic.com${path}`)).toBe(true);

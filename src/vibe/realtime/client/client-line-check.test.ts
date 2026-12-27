@@ -7,6 +7,7 @@ import type {
   RealtimeMessageEvent,
   RealtimeSocket,
 } from "./event-stream-socket";
+import { askHub } from "./line-check";
 
 /**
  * A page that lost its connection returns within seconds after the line works
@@ -153,6 +154,13 @@ afterEach(() => {
     undo();
   }
   jest.useRealTimers();
+});
+
+it("rejects a hub-shaped answer carried by a failed HTTP response", async () => {
+  spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 0 }, { status: 503 }),
+  );
+  expect(await askHub(1_000)).toEqual({ answered: false, heardMsAgo: null });
 });
 
 /** Moves the clock in small steps so that answers arrive in between. */
