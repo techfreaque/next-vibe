@@ -1028,6 +1028,7 @@ describe("NanoGPT upstream errors", () => {
           code,
         },
       });
+      let requestNumber = 0;
       const fetchImpl = Object.assign(
         async () =>
           new Response(body, {
@@ -1037,7 +1038,7 @@ describe("NanoGPT upstream errors", () => {
               "retry-after": "30",
               // The SDK prefers this header: retry at once in the fixture.
               "retry-after-ms": "1",
-              "x-request-id": "nano-outage-fixture",
+              "x-request-id": `nano-outage-fixture-${++requestNumber}`,
               date: "Wed, 01 Jan 2025 12:00:00 GMT",
             },
           }),
@@ -1069,7 +1070,6 @@ describe("NanoGPT upstream errors", () => {
         status: 503,
         upstreamErrorCode: code,
         retryAfter: "30",
-        providerRequestId: "nano-outage-fixture",
         responseDate: "2025-01-01T12:00:00.000Z",
         errorBodyInterrupted: false,
       };
@@ -1080,8 +1080,12 @@ describe("NanoGPT upstream errors", () => {
         upstreamResponseKind: "api",
         upstreamErrorCode: code,
         model: modelId,
+        occurrenceEvidence: expect.objectContaining({
+          firstFailedRequestId: "nano-outage-fixture-1",
+          providerRequestId: "nano-outage-fixture-3",
+        }),
         providerStepEvidence: expect.objectContaining({
-          providerRequestId: "nano-outage-fixture",
+          providerRequestId: "nano-outage-fixture-3",
           requestStartedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
           responseDate: "2025-01-01T12:00:00.000Z",
           retryAfter: "30",
@@ -1091,7 +1095,10 @@ describe("NanoGPT upstream errors", () => {
         retryEvidence: {
           failedAttempts: 3,
           ending: "retries-exhausted",
-          earlierAttempts: [attempt, attempt],
+          earlierAttempts: [
+            { ...attempt, providerRequestId: "nano-outage-fixture-1" },
+            { ...attempt, providerRequestId: "nano-outage-fixture-2" },
+          ],
         },
       });
       expect(loggedFailure).toHaveProperty("retryEvidence.earlierAttempts.0.requestStartedAt", expect.any(String));

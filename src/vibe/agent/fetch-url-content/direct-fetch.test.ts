@@ -687,6 +687,42 @@ describe("direct fetch deadline evidence", () => {
   });
 });
 
+it.each([
+  { robotsStatus: 403, status: 522 },
+  { robotsStatus: 429, status: 429 },
+])("timestamps a direct target refusal on both fetch paths (%j)", async ({
+  robotsStatus,
+  status,
+}) => {
+  const { fetchDirect, fetchDirectFile } = await loadDirect();
+  answers = { "public.example.com": ["93.184.216.34"] };
+  const fetchFixture = recordingFetch([], (url) =>
+    new Response(null, {
+      status: url.endsWith("/robots.txt") ? robotsStatus : status,
+    }),
+  );
+  for (const fetchResource of [fetchDirect, fetchDirectFile]) {
+    const before = Date.now();
+    const result = await fetchResource(
+      "https://public.example.com/page",
+      fetchFixture,
+      5_000,
+    );
+    const startedAt = Date.parse(result.evidence.startedAt ?? "");
+    expect(result).toMatchObject({
+      ok: false,
+      evidence: {
+        outcome: "http-status",
+        phase: "target-body",
+        robotsStatus,
+        status,
+      },
+    });
+    expect(startedAt).toBeGreaterThanOrEqual(before);
+    expect(startedAt).toBeLessThanOrEqual(Date.now());
+  }
+});
+
 it("keeps the byte count when the target disconnects after sending headers", async () => {
   const { fetchDirect } = await loadDirect();
   answers = { "reader.example.com": ["93.184.216.34"] };

@@ -277,6 +277,18 @@ it("preserves Venice model overload and returns it without retrying", async () =
   });
   expect(fetchFixture).toHaveBeenCalledTimes(1);
   expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[Venice.ai] API Error",
+    expect.objectContaining({
+      occurrenceEvidence: {
+        model: "gemma-4-uncensored",
+        providerRequestId: "00000000-0000-4000-8000-000000000001",
+        status: 429,
+        upstreamErrorCode: "model_overloaded",
+        retryAfterMs: 30_000,
+      },
+    }),
+  );
 });
 
 it("honors Venice's model Retry-After across provider instances", async () => {

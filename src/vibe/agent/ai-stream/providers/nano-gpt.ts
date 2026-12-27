@@ -913,6 +913,10 @@ export function createNanoGPT(
           upstreamResponseKind: attempt.metadata["upstreamResponseKind"],
           failedAttempts,
           ending,
+          firstFailedRequestId:
+            earlierAttempts[0]?.summary.providerRequestId?.match(
+              /^[a-z0-9_.:-]{1,128}$/i,
+            )?.[0] ?? null,
           replacementRequestId:
             replacementReceipt?.["providerRequestId"] ?? null,
           replacementStatus: replacementReceipt?.["status"] ?? null,

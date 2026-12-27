@@ -84,30 +84,35 @@ const veniceErrorStructure: ProviderErrorStructure<OpenAICompatibleErrorData> =
           response.status >= 500,
   };
 
-function holdOverloadedModel(
+function observeModelOverload(
   model: string,
   response: Response,
   body: string,
-): void {
+): Record<string, string | number | null> | undefined {
   if (response.status !== 429) {
-    return;
-  }
-  const now = Date.now();
-  const delay = parseRetryAfterMs(response.headers, now);
-  if (delay === null || !Number.isFinite(delay) || delay <= 0) {
-    return;
+    return undefined;
   }
   const refusal = veniceModelOverloadSchema.safeParse(
     parseJsonValue(body),
   ).data;
-  const active = activeProviderModelHold(ApiProvider.VENICE_AI, model, now);
-  if (refusal && now + delay > (active?.until ?? 0)) {
+  if (!refusal) {
+    return undefined;
+  }
+  const now = Date.now();
+  const delay = parseRetryAfterMs(response.headers, now);
+  const retryAfterMs =
+    delay !== null && Number.isFinite(delay) && delay > 0 ? delay : null;
+  if (
+    retryAfterMs !== null &&
+    now + retryAfterMs >
+      (activeProviderModelHold(ApiProvider.VENICE_AI, model, now)?.until ?? 0)
+  ) {
     recordProviderModelHold(
       ApiProvider.VENICE_AI,
       model,
       {
         code: "model_overloaded",
-        holdMs: delay,
+        holdMs: retryAfterMs,
         refusal: {
           status: response.status,
           statusText: response.statusText,
@@ -118,6 +123,12 @@ function holdOverloadedModel(
       now,
     );
   }
+  return {
+    providerRequestId: refusal.venice_request_id,
+    status: response.status,
+    upstreamErrorCode: "model_overloaded",
+    retryAfterMs,
+  };
 }
 
 function heldModelResponse(model: string): Response | undefined {
@@ -162,7 +173,7 @@ export function createVeniceAI(
     waitForUsage: true, // token-based model
     errorStructure: veniceErrorStructure,
     heldResponse: heldModelResponse,
-    observeHttpError: holdOverloadedModel,
+    observeHttpError: observeModelOverload,
     // Every Venice model except Claude expects the final message to be the
     // user/tool turn so chat templates do not terminate in a
     // trailing system block and stop after reasoning or echo tool results

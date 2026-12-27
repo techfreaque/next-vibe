@@ -275,6 +275,8 @@ export interface DirectLaneEvidence {
   outcome: DirectLaneOutcome;
   deadlineMs: number;
   elapsedMs: number;
+  /** UTC start for comparing this lane with overlapping scraper attempts. */
+  startedAt?: string;
   /** Phase reached before the request finished or failed. */
   phase?: "robots-request" | "robots-body" | "target-request" | "target-body";
   robotsStatus?: number | null;
@@ -604,6 +606,7 @@ export async function fetchDirect(
     outcome: "transport-error",
     deadlineMs,
     elapsedMs: 0,
+    startedAt: new Date().toISOString(),
   };
   const finish = (
     outcome: DirectLaneOutcome,
@@ -1047,6 +1050,7 @@ export async function fetchDirectFile(
     outcome: "transport-error",
     deadlineMs,
     elapsedMs: 0,
+    startedAt: new Date().toISOString(),
   };
   const finish = (
     outcome: DirectLaneOutcome,

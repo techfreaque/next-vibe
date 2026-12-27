@@ -111,7 +111,11 @@ export interface PromptEngineeredProviderConfig {
   heldResponse?: (model: string) => Response | undefined;
   /** This supplier uses Cloudflare to inspect chat request text. */
   requestTextFirewall?: boolean;
-  observeHttpError?: (model: string, response: Response, body: string) => void;
+  observeHttpError?: (
+    model: string,
+    response: Response,
+    body: string,
+  ) => Record<string, string | number | null> | undefined;
   /**
    * Set when the provider reports the real cost of each call (Venice
    * `cost.usd`): the cost is attached to the call's provider metadata under
@@ -403,7 +407,11 @@ export function createPromptEngineeredProvider(
 
     if (!response.ok) {
       const errorBody = await response.text();
-      config.observeHttpError?.(parsedBody.model, response, errorBody);
+      const observedFailure = config.observeHttpError?.(
+        parsedBody.model,
+        response,
+        errorBody,
+      );
       const upstreamError = summarizeUpstreamError(
         config.label,
         response.status,
@@ -481,6 +489,9 @@ export function createPromptEngineeredProvider(
               cfRay: upstreamError.cfRay,
             },
           }),
+        ...(observedFailure && {
+          occurrenceEvidence: { model: parsedBody.model, ...observedFailure },
+        }),
         requestChars: bodyString.length,
         providerStepEvidence: {
           requestBytes: Buffer.byteLength(bodyString),
