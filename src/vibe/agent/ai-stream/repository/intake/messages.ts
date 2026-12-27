@@ -33,7 +33,10 @@ import {
 } from "../../../chat/incognito/file-type-from-name";
 import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { messageMetadataSchema } from "../../../chat/message-schema";
+import { storedFilenameFor } from "../../../chat/storage/download-name";
 import { createStorageFileId } from "../../../chat/storage/file-id";
+import { trackPendingUpload } from "../../../chat/storage/pending-uploads";
+import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import { isEchoOfReply } from "../../../speech-to-text/echo";
 import { scopedTranslation as sttScopedTranslation } from "../../../speech-to-text/i18n";
@@ -587,7 +590,7 @@ export async function createUserMessageWithAttachments(params: {
           id: isIncognito
             ? incognitoAttachmentId(index, file.name)
             : createStorageFileId(undefined),
-          url: "", // Replaced by the stored file url after upload (server mode)
+          url: "", // Named below, once the row holds its placeholder
           filename: file.name,
           mimeType: file.type,
           size: file.size,
@@ -608,8 +611,13 @@ export async function createUserMessageWithAttachments(params: {
         logger,
         t,
       });
+      trackPendingUpload(
+        attachmentMetadata.map((attachment) => attachment.id),
+        uploadPromise,
+      );
     }
   }
+  const uploading = isIncognito ? [] : [...attachmentMetadata];
 
   // Stored files follow the inline ones (index order matters for audio
   // modes). Hydrate pre-uploaded files within MAX_UPLOAD_BYTES so the current
@@ -684,6 +692,16 @@ export async function createUserMessageWithAttachments(params: {
           : undefined,
     });
     if (uploadPromise) {
+      const placeholders = toStoredAttachments(attachmentMetadata);
+      // The turn builds its prompt while the upload runs. Without the path it
+      // told the model "this image has no link", and it then made one up for
+      // a picture sent with that very message (prod 2026-12-26).
+      for (const inline of uploading) {
+        inline.url = buildStorageFilePath(
+          threadId,
+          storedFilenameFor(inline.id, inline.filename, inline.mimeType),
+        );
+      }
       fileUploadPromise = chainAttachmentPersist({
         uploadPromise,
         rowWritten: insertPromise.then(() => undefined),
@@ -700,13 +718,11 @@ export async function createUserMessageWithAttachments(params: {
         logger,
       }).then((result): AttachmentUploadOutcome => {
         if (!result.success) {
-          return {
-            ...result,
-            placeholders: toStoredAttachments(attachmentMetadata),
-          };
+          for (const inline of uploading) {
+            inline.url = "";
+          }
+          return { ...result, placeholders };
         }
-        // The current turn keeps its inline bytes. It can also name each
-        // stored file once the background upload and row update have finished.
         result.attachments?.forEach((stored, index) => {
           const inline = attachmentMetadata[index];
           if (inline) {

@@ -13,6 +13,7 @@ import {
   applyAttachmentRemovals,
   AttachmentRemovalReason,
 } from "../../../chat/threads/[threadId]/messages/attachment-moderation";
+import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import type { FfmpegWorkspace } from "../../../shared/ffmpeg";
 import {
   ChatModelId,
@@ -100,22 +101,41 @@ describe("toAiSdkMessages tool-call id uniqueness", () => {
       false,
       rootlessToolExecutionContext(),
     );
-    expect(toolCallIds(result)).toEqual(["execute-tool_0", "execute-tool_0_dup2"]);
+    expect(toolCallIds(result)).toEqual([
+      "execute-tool_0",
+      "execute-tool_0_dup2",
+    ]);
   });
 
   it("replays the original arguments when display fields include server defaults", async () => {
-    const rawArgs = { toolName: "generate_image", input: { prompt: "Test image" } };
+    const rawArgs = {
+      toolName: "generate_image",
+      input: { prompt: "Test image" },
+    };
     const stored = {
-      ...call("enriched", { toolName: "generate_image", input: { prompt: "Test image", model: "display default" } }),
+      ...call("enriched", {
+        toolName: "generate_image",
+        input: { prompt: "Test image", model: "display default" },
+      }),
       rawArgs,
     };
     const messages = await toAiSdkMessages(
-      [toolMessage(stored)], logger, "UTC", DefaultFolderId.PRIVATE, undefined, false, rootlessToolExecutionContext(),
+      [toolMessage(stored)],
+      logger,
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      undefined,
+      false,
+      rootlessToolExecutionContext(),
     );
-    expect(messages).toContainEqual(expect.objectContaining({
-      role: "assistant",
-      content: [expect.objectContaining({ type: "tool-call", input: rawArgs })],
-    }));
+    expect(messages).toContainEqual(
+      expect.objectContaining({
+        role: "assistant",
+        content: [
+          expect.objectContaining({ type: "tool-call", input: rawArgs }),
+        ],
+      }),
+    );
   });
 
   it("drops a true duplicate (same id, same args)", async () => {
@@ -147,7 +167,10 @@ describe("toAiSdkMessages tool-call id uniqueness", () => {
       false,
       rootlessToolExecutionContext(),
     );
-    expect(toolCallIds(result)).toEqual(["execute-tool_2", "execute-tool_2_dup2"]);
+    expect(toolCallIds(result)).toEqual([
+      "execute-tool_2",
+      "execute-tool_2_dup2",
+    ]);
   });
 });
 
@@ -320,7 +343,9 @@ function assistantsWithoutContent(
 
 describe("toAiSdkMessages assistant messages always carry content", () => {
   const logger = createEndpointLogger(false, defaultLocale);
-  const convert = (messages: ChatMessage[]): ReturnType<typeof toAiSdkMessages> =>
+  const convert = (
+    messages: ChatMessage[],
+  ): ReturnType<typeof toAiSdkMessages> =>
     toAiSdkMessages(
       messages,
       logger,
@@ -334,12 +359,21 @@ describe("toAiSdkMessages assistant messages always carry content", () => {
   it("drops a turn that stopped after reasoning, with its context line", async () => {
     const result = await convert([
       chatMessage(ChatMessageRole.USER, "first"),
-      chatMessage(ChatMessageRole.ASSISTANT, "<think>planning</think>", "seq-a"),
+      chatMessage(
+        ChatMessageRole.ASSISTANT,
+        "<think>planning</think>",
+        "seq-a",
+      ),
       chatMessage(ChatMessageRole.USER, "second"),
     ]);
     expect(assistantsWithoutContent(result)).toBe(0);
     expect(result.filter((m) => m.role === "assistant")).toHaveLength(0);
-    expect(result.map((m) => m.role)).toEqual(["system", "user", "system", "user"]);
+    expect(result.map((m) => m.role)).toEqual([
+      "system",
+      "user",
+      "system",
+      "user",
+    ]);
   });
 
   it("drops an empty error turn instead of sending an empty message (prod 12-19 eqEh4C17)", async () => {
@@ -361,7 +395,11 @@ describe("toAiSdkMessages assistant messages always carry content", () => {
   it("merges a step's tool calls into its reasoning-only assistant message", async () => {
     const result = await convert([
       chatMessage(ChatMessageRole.USER, "look it up"),
-      chatMessage(ChatMessageRole.ASSISTANT, "<think>need a tool</think>", "seq-b"),
+      chatMessage(
+        ChatMessageRole.ASSISTANT,
+        "<think>need a tool</think>",
+        "seq-b",
+      ),
       toolMessage(call("lookup_1", { toolName: "a" })),
       chatMessage(ChatMessageRole.ASSISTANT, "found it", "seq-b"),
     ]);
@@ -387,7 +425,11 @@ describe("toAiSdkMessages assistant messages always carry content", () => {
   it("merges tool calls into an assistant message with reasoning and text", async () => {
     const result = await convert([
       chatMessage(ChatMessageRole.USER, "look it up"),
-      chatMessage(ChatMessageRole.ASSISTANT, "<think>hm</think>Checking.", "seq-c"),
+      chatMessage(
+        ChatMessageRole.ASSISTANT,
+        "<think>hm</think>Checking.",
+        "seq-c",
+      ),
       toolMessage(call("lookup_2", { toolName: "a" })),
     ]);
     const assistants = result.filter((m) => m.role === "assistant");
@@ -502,36 +544,90 @@ it("tells a tool model that an inline image has no link (prod 12-18 TdbQIKsST0hZ
   const converted = await toAiSdkMessage(userMsg, logger, toolModel);
   const single = Array.isArray(converted) ? converted[0] : converted;
   const texts = Array.isArray(single?.content)
-    ? single.content.flatMap((part) => (part.type === "text" ? [part.text] : []))
+    ? single.content.flatMap((part) =>
+        part.type === "text" ? [part.text] : [],
+      )
     : [];
   expect(texts.join("\n")).toContain("This image has no link");
   expect(texts.join("\n")).toContain("never make one up");
+});
+
+it("names a stored image by its path and pixel size, so a crop box can fit it", async () => {
+  const logger = createEndpointLogger(false, defaultLocale);
+  const toolModel = chatModelOptionsPool.find(
+    (option) => option.supportsTools && option.inputs.includes("image"),
+  );
+  if (!toolModel) {
+    expect.unreachable("no tool-calling vision route in the catalog");
+    return;
+  }
+  const original = chatMessage(ChatMessageRole.USER, "cut the left half out");
+  const threadId = crypto.randomUUID();
+  const path = buildStorageFilePath(threadId, `${crypto.randomUUID()}.png`);
+  const converted = await toAiSdkMessage(
+    {
+      ...original,
+      threadId,
+      metadata: {
+        attachments: [
+          {
+            id: "att-stored-1",
+            url: path,
+            filename: "sky.png",
+            mimeType: "image/png",
+            size: 68,
+            data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+          },
+        ],
+      },
+    },
+    logger,
+    toolModel,
+  );
+  const single = Array.isArray(converted) ? converted[0] : converted;
+  const texts = Array.isArray(single?.content)
+    ? single.content.flatMap((part) =>
+        part.type === "text" ? [part.text] : [],
+      )
+    : [];
+  expect(texts.join("\n")).toContain(
+    `[Attached image fileUrl: ${path}] 1x1 px.`,
+  );
 });
 
 it("preserves the message text and gives the model a localized marker for a removed image", async () => {
   const logger = createEndpointLogger(false, defaultLocale);
   const original = toolMessage(call("test", {}));
   const result = await toAiSdkMessages(
-    [{
-      ...original,
-      role: ChatMessageRole.USER,
-      content: "Preserved message",
-      metadata: applyAttachmentRemovals({
-        attachments: [{
-          id: "removed",
-          url: "https://example.invalid/synthetic.png",
-          filename: "synthetic.png",
-          mimeType: "image/png",
-          size: 1,
-        }],
-      }, [{
-        id: "removed",
-        kind: "image",
-        removedBy: "moderator",
-        removedAt: "2026-01-15T10:00:00.000Z",
-        reason: AttachmentRemovalReason.PRIVACY,
-      }]),
-    }],
+    [
+      {
+        ...original,
+        role: ChatMessageRole.USER,
+        content: "Preserved message",
+        metadata: applyAttachmentRemovals(
+          {
+            attachments: [
+              {
+                id: "removed",
+                url: "https://example.invalid/synthetic.png",
+                filename: "synthetic.png",
+                mimeType: "image/png",
+                size: 1,
+              },
+            ],
+          },
+          [
+            {
+              id: "removed",
+              kind: "image",
+              removedBy: "moderator",
+              removedAt: "2026-01-15T10:00:00.000Z",
+              reason: AttachmentRemovalReason.PRIVACY,
+            },
+          ],
+        ),
+      },
+    ],
     logger,
     "UTC",
     DefaultFolderId.PUBLIC,
@@ -542,7 +638,12 @@ it("preserves the message text and gives the model a localized marker for a remo
   );
   expect(result).toContainEqual({
     role: "user",
-    content: [{ type: "text", text: "Preserved message\n\n[bild vom moderationsteam entfernt: Privatsphäre]" }],
+    content: [
+      {
+        type: "text",
+        text: "Preserved message\n\n[bild vom moderationsteam entfernt: Privatsphäre]",
+      },
+    ],
   });
 });
 
@@ -556,9 +657,6 @@ it("names the exact path of an image the model generated in an earlier reply (pr
     return;
   }
   const { getStorageAdapter } = await import("../../../chat/storage");
-  const { buildStorageFilePath } = await import(
-    "../../../chat/storage/storage-url"
-  );
   const generatedThread = crypto.randomUUID();
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -722,7 +820,9 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
     encodeSpy.mockRestore();
     const user = messages.find((message) => message.role === "user");
     const files = Array.isArray(user?.content)
-      ? user.content.flatMap((part) => (part.type === "file" ? [part.data] : []))
+      ? user.content.flatMap((part) =>
+          part.type === "file" ? [part.data] : [],
+        )
       : [];
     expect(files).toEqual([
       Buffer.from("one").toString("base64"),
@@ -746,12 +846,21 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
     const clip = await ffmpeg.withFfmpegWorkspace(logger, async (workspace) => {
       const target = workspace.file("clip.mp4");
       const run = await workspace.ffmpeg([
-        "-f", "lavfi", "-i", "testsrc=size=64x64:rate=5", "-t", "1", target,
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc=size=64x64:rate=5",
+        "-t",
+        "1",
+        target,
       ]);
       expect(run.ok).toBe(true);
       return workspace.readOutput("clip.mp4");
     });
-    const turn = (videos: number, owner: string): ReturnType<typeof toAiSdkMessages> =>
+    const turn = (
+      videos: number,
+      owner: string,
+    ): ReturnType<typeof toAiSdkMessages> =>
       toAiSdkMessages(
         [
           {
@@ -854,7 +963,9 @@ describe("large videos of one message (prod 2026-12-26 twyVzrdw4PRSv6QQ)", () =>
     encodeSpy.mockRestore();
     const user = messages.find((message) => message.role === "user");
     const files = Array.isArray(user?.content)
-      ? user.content.flatMap((part) => (part.type === "file" ? [part.data] : []))
+      ? user.content.flatMap((part) =>
+          part.type === "file" ? [part.data] : [],
+        )
       : [];
     expect(files).toEqual([video("one", "x"), video("two", "x")]);
   });
@@ -886,7 +997,8 @@ describe("toAiSdkMessages Gemini thought signatures", () => {
       if (message.role === "assistant" && Array.isArray(message.content)) {
         for (const part of message.content) {
           if (part.type === "tool-call") {
-            const value = part.providerOptions?.["google"]?.["thoughtSignature"];
+            const value =
+              part.providerOptions?.["google"]?.["thoughtSignature"];
             return typeof value === "string" ? value : undefined;
           }
         }
@@ -901,7 +1013,8 @@ describe("toAiSdkMessages Gemini thought signatures", () => {
 
   it("never sends Google's field to other models", async () => {
     const other = chatModelOptionsPool.find(
-      (option) => !option.providerModel.includes("gemini") && option.supportsTools,
+      (option) =>
+        !option.providerModel.includes("gemini") && option.supportsTools,
     );
     expect(other).toBeDefined();
     expect(await replayed(other?.providerModel ?? "")).toBeUndefined();
@@ -920,7 +1033,10 @@ describe("thinking of earlier turns", () => {
     const messages = await toAiSdkMessages(
       [
         said(ChatMessageRole.USER, "First question"),
-        said(ChatMessageRole.ASSISTANT, "<think>old thought</think>First answer"),
+        said(
+          ChatMessageRole.ASSISTANT,
+          "<think>old thought</think>First answer",
+        ),
         said(ChatMessageRole.USER, "Second question"),
         said(ChatMessageRole.ASSISTANT, "<think>new thought</think>Looking"),
         toolMessage(call("lookup", { toolName: "a" })),

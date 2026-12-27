@@ -63,6 +63,7 @@ import { bufferStoredFile, getStorageAdapter } from "../../../../storage/index";
 import { readInlineThreadImage } from "../../../../storage/inline-image";
 import { storedFileMetadataSchema } from "../../../../storage/local-adapter";
 import { findOwnedStoredFile } from "../../../../storage/owner-index/index-store";
+import { pendingUploadSettled } from "../../../../storage/pending-uploads";
 import {
   logChatFilesystemReadFailure,
   logChatStorageReadFailure,
@@ -1422,6 +1423,7 @@ export class ChatFileRepository {
     /** The caller's own stored files in that namespace (missing-file refusals). */
     ownFilePaths?: string[];
   }> {
+    await pendingUploadSettled(data.filename);
     const lookup = await ChatFileRepository.lookupFileSource(
       data,
       user,

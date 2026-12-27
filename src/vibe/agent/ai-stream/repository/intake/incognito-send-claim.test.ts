@@ -64,7 +64,11 @@ describe("isDuplicateIncognitoSend", () => {
     expect(await isDuplicateIncognitoSend(send, "u1", store)).toBe(false);
     expect(await isDuplicateIncognitoSend(send, "u2", store)).toBe(false);
     expect(
-      await isDuplicateIncognitoSend({ ...send, userMessageId: "m2" }, "u1", store),
+      await isDuplicateIncognitoSend(
+        { ...send, userMessageId: "m2" },
+        "u1",
+        store,
+      ),
     ).toBe(false);
   });
 

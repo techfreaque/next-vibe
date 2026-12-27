@@ -117,12 +117,18 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
     });
     const tap = startCliEventTap({ endpoint: messagesDefinitions.GET, logger });
     try {
-      expect((await send(messageId, { parentMessageId: crypto.randomUUID() }))?.success).toBe(true);
-      const [stored] = await db.select({ parentId: chatMessages.parentId })
+      expect(
+        (await send(messageId, { parentMessageId: crypto.randomUUID() }))
+          ?.success,
+      ).toBe(true);
+      const [stored] = await db
+        .select({ parentId: chatMessages.parentId })
         .from(chatMessages)
         .where(eq(chatMessages.id, messageId));
       expect(stored?.parentId).toBe(parentId);
-      expect(tap.current()).toMatchObject({ messages: [{ id: messageId, parentId }] });
+      expect(tap.current()).toMatchObject({
+        messages: [{ id: messageId, parentId }],
+      });
     } finally {
       tap.stop();
     }
@@ -130,11 +136,17 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
 
   const storedMetadata = async (messageId: string) => {
     const [row] = await db
-      .select({ content: chatMessages.content, metadata: chatMessages.metadata })
+      .select({
+        content: chatMessages.content,
+        metadata: chatMessages.metadata,
+      })
       .from(chatMessages)
       .where(eq(chatMessages.id, messageId));
     return row
-      ? { content: row.content, metadata: messageMetadataSchema.parse(row.metadata ?? {}) }
+      ? {
+          content: row.content,
+          metadata: messageMetadataSchema.parse(row.metadata ?? {}),
+        }
       : undefined;
   };
 
@@ -311,9 +323,9 @@ describe("the dequeued run gets the queued send's files", () => {
     });
     expect(input?.language).toBe("en");
     expect(input?.file.type).toBe("audio/webm");
-    expect(Buffer.from(await (input?.file ?? new File([], "")).arrayBuffer())).toEqual(
-      recordingBytes,
-    );
+    expect(
+      Buffer.from(await (input?.file ?? new File([], "")).arrayBuffer()),
+    ).toEqual(recordingBytes);
 
     const result = await createForRun(messageId, "hello from my voice note");
     expect(result.success).toBe(true);
@@ -341,14 +353,16 @@ describe("the dequeued run gets the queued send's files", () => {
     });
     await queue(textId, { content: "and this" });
     const injected: string[] = [];
-    for (let entry = QueueRegistry.shift(threadId); entry; entry = QueueRegistry.shift(threadId)) {
+    for (
+      let entry = QueueRegistry.shift(threadId);
+      entry;
+      entry = QueueRegistry.shift(threadId)
+    ) {
       injected.push(entry.id);
     }
     expect(injected).not.toContain(fileId);
     expect(injected).not.toContain(textId);
-    expect((await deliveryOf(textId))).toBe(
-      "after-reply",
-    );
+    expect(await deliveryOf(textId)).toBe("after-reply");
   });
 
   it("marks a lone text send for the running turn's next step (T-165)", async () => {
@@ -358,9 +372,7 @@ describe("the dequeued run gets the queued send's files", () => {
     }
     const textId = crypto.randomUUID();
     await queue(textId, { content: "one more thing" });
-    expect((await deliveryOf(textId))).toBe(
-      "next-step",
-    );
+    expect(await deliveryOf(textId)).toBe("next-step");
     const entry = QueueRegistry.shift(threadId);
     expect(entry?.id).toBe(textId);
     expect(entry?.metadata.queueDelivery).toBe("next-step");
@@ -407,7 +419,10 @@ describe("the dequeued run gets the queued send's files", () => {
 
     await queue(laterId, { content: "later follow-up", model: runningModel });
     const [stored] = await db
-      .select({ metadata: chatMessages.metadata, createdAt: chatMessages.createdAt })
+      .select({
+        metadata: chatMessages.metadata,
+        createdAt: chatMessages.createdAt,
+      })
       .from(chatMessages)
       .where(eq(chatMessages.id, switchedId));
     expect(stored?.createdAt).toEqual(before?.createdAt);

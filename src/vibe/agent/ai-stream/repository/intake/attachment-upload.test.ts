@@ -12,6 +12,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { ChatMessageRole } from "../../../chat/enum";
+import { pendingUploadSettled } from "../../../chat/storage/pending-uploads";
+import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { messageMetadataSchema } from "../../../chat/message-schema";
 import { AudioAttachmentMode } from "../../stream/audio-attachment-mode";
 import { scopedTranslation } from "../../stream/i18n";
@@ -156,27 +158,28 @@ test("infers allowlisted MIME type from extension on server intake and reports e
     errorType: ErrorResponseTypes.VALIDATION_ERROR,
     message: t("route.errors.fileTypeNotAllowed", { fileType: ".bin" }),
   });
-  expect(error).toHaveBeenCalledWith("[File Processing] File type not allowed", {
-    mimeType: "",
-    fileCount: 1,
-    isIncognito: true,
-    refusalDetail: {
-      stage: "message-intake",
-      operation: "send",
-      sizeBytes: 3,
-      declaredTypePresent: false,
-      fileExtension: "bin",
+  expect(error).toHaveBeenCalledWith(
+    "[File Processing] File type not allowed",
+    {
+      mimeType: "",
+      fileCount: 1,
+      isIncognito: true,
+      refusalDetail: {
+        stage: "message-intake",
+        operation: "send",
+        sizeBytes: 3,
+        declaredTypePresent: false,
+        fileExtension: "bin",
+      },
     },
-  });
+  );
 });
 
-test("the turn knows each file's stored id before the upload ends", async () => {
+test("the turn names each file by its stored path before the upload ends", async () => {
   const { MessagesRepository } =
     await import("../../../chat/threads/[threadId]/messages/repository");
   const { FileAttachmentHandler } = await import("../handlers/attachments");
-  const storage = (
-    await import("../../../chat/storage")
-  ).getStorageAdapter();
+  const storage = (await import("../../../chat/storage")).getStorageAdapter();
   const insert = spyOn(
     MessagesRepository,
     "createUserMessage",
@@ -189,20 +192,27 @@ test("the turn knows each file's stored id before the upload ends", async () => 
     FileAttachmentHandler,
     "updateMessageWithAttachments",
   ).mockResolvedValue(1);
+  let finishUpload = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    finishUpload = resolve;
+  });
   const upload = spyOn(storage, "uploadFile").mockImplementation(
-    async (_file, metadata) => ({
-      url: `/files/${metadata.fileId}`,
-      fileId: metadata.fileId ?? "new-id",
-      metadata: {
-        id: metadata.fileId ?? "new-id",
-        filename: metadata.filename,
-        originalFilename: metadata.filename,
-        mimeType: metadata.mimeType,
-        size: 1,
-        uploadedAt: new Date(),
-        threadId: metadata.threadId,
-      },
-    }),
+    async (_file, metadata) => {
+      await held;
+      return {
+        url: buildStorageFilePath(metadata.threadId, `${metadata.fileId}.png`),
+        fileId: metadata.fileId ?? "new-id",
+        metadata: {
+          id: metadata.fileId ?? "new-id",
+          filename: metadata.filename,
+          originalFilename: metadata.filename,
+          mimeType: metadata.mimeType,
+          size: 1,
+          uploadedAt: new Date(),
+          threadId: metadata.threadId,
+        },
+      };
+    },
   );
   try {
     const result = await createUserMessageWithAttachments({
@@ -235,8 +245,28 @@ test("the turn knows each file's stored id before the upload ends", async () => 
     const ids = result.data.attachmentMetadata?.map(({ id }) => id) ?? [];
     expect(new Set(ids).size).toBe(2);
     expect(ids).not.toContain("");
+    // Prod 2026-12-26: the model read "this image has no link" for a picture
+    // sent with that very message, and made a link up.
+    const urls = result.data.attachmentMetadata?.map(({ url }) => url) ?? [];
+    expect(urls).toEqual(
+      ids.map((id) => buildStorageFilePath("thread-fixture", `${id}.png`)),
+    );
+    // The row itself keeps the placeholder until the file is stored.
+    expect(
+      insert.mock.calls[0]?.[0].attachments?.map(({ url }) => url),
+    ).toEqual(["", ""]);
+    let readable = false;
+    const read = pendingUploadSettled(`${ids[0]}.png`).then(() => {
+      readable = true;
+      return undefined;
+    });
+    await Bun.sleep(5);
+    expect(readable).toBe(false);
+    finishUpload();
+    await read;
     const stored = await result.data.fileUploadPromise;
     expect(stored?.attachments?.map(({ id }) => id)).toEqual(ids);
+    expect(stored?.attachments?.map(({ url }) => url)).toEqual(urls);
   } finally {
     insert.mockRestore();
     persist.mockRestore();

@@ -49,6 +49,7 @@ import {
   VISION_IMAGE_COMPACT_THRESHOLD_BYTES,
 } from "../../../shared/compact-vision-image";
 import { FFMPEG_MAX_PARALLEL } from "../../../shared/ffmpeg";
+import { probeImage } from "../../../shared/image-ops";
 import type { ChatModelOption } from "../../models";
 import { LARGE_REMOTE_IMAGE_URL_THRESHOLD_BYTES } from "../../providers/nano-gpt";
 import { thoughtSignatureOptions } from "../../providers/shared/gemini-thought-signature";
@@ -468,9 +469,15 @@ export async function toAiSdkMessage(
           ) {
             const ref = parseStorageFileRef(attachment.url);
             if (ref && ref.threadId === message.threadId) {
+              // The pixel size, so a crop box fits the image: a model that
+              // sees the picture still cannot tell how large it is.
+              const size =
+                attachment.data && !needsBridge(attachment)
+                  ? await probeImage(Buffer.from(attachment.data, "base64"))
+                  : null;
               contentParts.push({
                 type: "text",
-                text: `[Attached image fileUrl: ${buildStorageFilePath(ref.threadId, ref.filename)}] Copy this exact path if you need to call an image tool.`,
+                text: `[Attached image fileUrl: ${buildStorageFilePath(ref.threadId, ref.filename)}]${size ? ` ${size.width}x${size.height} px.` : ""} Copy this exact path if you need to call an image tool.`,
               });
             } else if (attachment.data && !attachment.url) {
               contentParts.push({
@@ -733,24 +740,24 @@ export async function toAiSdkMessage(
                   original.length >= DESCRIBE_VIDEO_PROBE_THRESHOLD_BYTES)
               ) {
                 encodes.push(async (): Promise<void> => {
-                    const bytes = Buffer.from(original, "base64");
-                    const compacted = await compactVideoForVision(
-                      bytes,
-                      attachment.mimeType,
-                      logger,
-                      mediaPreparation.signal,
-                    );
-                    if (compacted.compacted) {
-                      part.data = compacted.bytes.toString("base64");
-                      part.mediaType = compacted.mimeType;
-                    }
-                    mediaPreparation.onPrepared?.({
-                      kind: "video",
-                      inputBytes: bytes.byteLength,
-                      outputBytes: compacted.bytes.byteLength,
-                      encodeMs: compacted.transcodeMs,
-                      encoderWaitMs: compacted.workspaceWaitMs ?? 0,
-                    });
+                  const bytes = Buffer.from(original, "base64");
+                  const compacted = await compactVideoForVision(
+                    bytes,
+                    attachment.mimeType,
+                    logger,
+                    mediaPreparation.signal,
+                  );
+                  if (compacted.compacted) {
+                    part.data = compacted.bytes.toString("base64");
+                    part.mediaType = compacted.mimeType;
+                  }
+                  mediaPreparation.onPrepared?.({
+                    kind: "video",
+                    inputBytes: bytes.byteLength,
+                    outputBytes: compacted.bytes.byteLength,
+                    encodeMs: compacted.transcodeMs,
+                    encoderWaitMs: compacted.workspaceWaitMs ?? 0,
+                  });
                 });
               }
             } else if (isDocumentMimeType(attachment.mimeType)) {

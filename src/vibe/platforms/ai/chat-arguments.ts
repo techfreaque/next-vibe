@@ -89,16 +89,23 @@ function isMissing(value: WidgetData): boolean {
   );
 }
 
+/** Reserved for documentation (RFC 2606): no file is ever served there. */
+const PLACEHOLDER_LINK =
+  /^https?:\/\/(?:[\w-]+\.)*example\.(?:com|net|org)(?:[/:?#]|$)/i;
+
 /**
  * A text no media tool can open: a file name, a made-up label, or a link of a
- * place that does not exist here ("attachment://cat.png", "sandbox:/mnt/...").
+ * place that does not exist here ("attachment://cat.png", "sandbox:/mnt/...",
+ * and example.com, sent 27 times by one model from 2026-12-13 to 12-24, half
+ * of them in chats that held the real picture).
  */
 function isBareName(value: WidgetData): value is string {
   return (
     typeof value === "string" &&
     value.trim() !== "" &&
     (!mediaUrlSchema.safeParse(value).success ||
-      /^(?!https?:|data:)[a-z][a-z\d+.-]*:/i.test(value.trim()))
+      /^(?!https?:|data:)[a-z][a-z\d+.-]*:/i.test(value.trim()) ||
+      PLACEHOLDER_LINK.test(value.trim()))
   );
 }
 
@@ -284,7 +291,9 @@ export function withoutEmptyUnknownFields(
   );
   const known = empty.length > 0 ? knownFields() : undefined;
   const dropped = new Set(
-    known ? empty.map(([key]) => key).filter((key) => !known.includes(key)) : [],
+    known
+      ? empty.map(([key]) => key).filter((key) => !known.includes(key))
+      : [],
   );
   return dropped.size === 0
     ? input

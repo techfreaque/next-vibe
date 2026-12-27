@@ -83,18 +83,32 @@ describe("media a tool call left out or misnamed", () => {
     expect(input).toEqual({ prompt: "add a hat", inputMediaUrl: cat.path });
   });
 
+  it("answers a made-up example.com link with the chat's real picture", async () => {
+    const { issues } = await resolveChatMedia(
+      "generate_image",
+      {
+        prompt: "add a hat",
+        inputMediaUrl: "https://example.com/original-image.jpg",
+      },
+      lists(cat),
+    );
+    expect(issues[0]?.message).toContain(cat.path);
+    const none = await resolveChatMedia(
+      "describe_image",
+      { fileUrl: "https://files.example.com/photo.jpg" },
+      lists(),
+    );
+    expect(none.issues[0]?.message).toContain("This chat holds no image file");
+  });
+
   it("never picks a track for a merge that names none", async () => {
-    const sent = { inputVideoUrl: "https://example.com/a.mp4" };
+    const sent = { inputVideoUrl: "https://cdn.example.test/a.mp4" };
     const result = await resolveChatMedia("mux_video_audio", sent, unread);
     expect(result.input).toBe(sent);
   });
 
   it("says when the chat holds no such file", async () => {
-    const { issues } = await resolveChatMedia(
-      "describe_audio",
-      {},
-      lists(cat),
-    );
+    const { issues } = await resolveChatMedia("describe_audio", {}, lists(cat));
     expect(issues[0]?.message).toContain("This chat holds no audio file");
   });
 
@@ -112,8 +126,8 @@ describe("media a tool call left out or misnamed", () => {
   it("takes the link out of a markdown link or padding", async () => {
     for (const [sent, link] of [
       [
-        "[image](https://example.com/cat.png?a=1)",
-        "https://example.com/cat.png?a=1",
+        "[image](https://cdn.example.test/cat.png?a=1)",
+        "https://cdn.example.test/cat.png?a=1",
       ],
       [` ${cat.path} `, cat.path],
     ]) {
@@ -129,10 +143,10 @@ describe("media a tool call left out or misnamed", () => {
 
   it("leaves a new image and a complete call alone", async () => {
     const drawn = { prompt: "a cat" };
-    expect((await resolveChatMedia("generate_image", drawn, unread)).input).toBe(
-      drawn,
-    );
-    const linked = { fileUrl: "https://example.com/cat.png" };
+    expect(
+      (await resolveChatMedia("generate_image", drawn, unread)).input,
+    ).toBe(drawn);
+    const linked = { fileUrl: "https://cdn.example.test/cat.png" };
     expect(
       (await resolveChatMedia("describe_image", linked, unread)).input,
     ).toBe(linked);
@@ -221,10 +235,15 @@ describe("fields with one reading", () => {
   it("drops a field the tool does not have only when it is empty", () => {
     const known = (): string[] => ["toolName", "query", "category"];
     for (const [sent, kept] of [
-      [{ toolName: "generate_image", input: {} }, { toolName: "generate_image" }],
+      [
+        { toolName: "generate_image", input: {} },
+        { toolName: "generate_image" },
+      ],
       [{ query: "image", "query>": null }, { query: "image" }],
     ]) {
-      expect(withoutEmptyUnknownFields(known, sent ?? null)).toEqual(kept ?? null);
+      expect(withoutEmptyUnknownFields(known, sent ?? null)).toEqual(
+        kept ?? null,
+      );
     }
     // Own empty fields, limits and real values are the tool's to judge.
     for (const sent of [
