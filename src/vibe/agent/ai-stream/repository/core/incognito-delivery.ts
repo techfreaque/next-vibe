@@ -55,6 +55,12 @@ interface LocalDeliveryEntry {
 
 const localFallback = new Map<string, LocalDeliveryEntry>();
 
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
+  }
+}
+
 function deleteLocal(key: string): void {
   const entry = localFallback.get(key);
   if (entry) {
@@ -83,7 +89,7 @@ function writeLocal(
 ): void {
   deleteLocal(key);
   const expiryTimer = setTimeout(() => deleteLocal(key), ttlMs);
-  expiryTimer.unref();
+  unrefTimer(expiryTimer);
   localFallback.set(key, { value, expiresAt: now + ttlMs, expiryTimer });
   if (localFallback.size > MAX_LOCAL_ENTRIES) {
     const oldest = localFallback.keys().next().value;

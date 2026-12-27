@@ -24,6 +24,7 @@ import "server-only";
 import type { ModelMessage } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -42,9 +43,15 @@ import {
   folderProjectFragment,
 } from "../../chat/folders/system-prompt";
 import {
+  THREAD_MESSAGES_ALIAS,
+  THREAD_MESSAGE_SEARCH_TOOL,
+} from "../../chat/threads/[threadId]/messages/constants";
+import { THREAD_MEDIA_LIST_ALIAS } from "../../chat/threads/media/constants";
+import {
   cortexPinnedRulesFragment,
   renderPinnedRules,
 } from "../../cortex/system-prompt";
+import { promptToolFilter } from "./tool-availability";
 import type {
   MediaCapabilitiesParams,
   SystemPromptServerParams,
@@ -161,6 +168,35 @@ export interface SystemPromptParams {
   } | null;
 }
 
+async function savedChatRecoveryPrompt(
+  params: SystemPromptServerParams,
+): Promise<string> {
+  if (
+    !params.threadId ||
+    params.isIncognito ||
+    params.toolsDisabled ||
+    params.isExposedFolder ||
+    params.relayCallerInstanceId
+  ) {
+    return "";
+  }
+  const canCall = await promptToolFilter(params);
+  if (!canCall(TOOL_HELP_ALIAS)) {
+    return "";
+  }
+  const options = [
+    canCall(THREAD_MESSAGE_SEARCH_TOOL) &&
+      `Find earlier messages by keyword with ${THREAD_MESSAGE_SEARCH_TOOL}.`,
+    canCall(THREAD_MESSAGES_ALIAS) &&
+      `Page earlier messages and their attachments with ${THREAD_MESSAGES_ALIAS}, passing nextBefore as before.`,
+    canCall(THREAD_MEDIA_LIST_ALIAS) &&
+      `Find generated media URLs in this chat with ${THREAD_MEDIA_LIST_ALIAS} and omit threadId.`,
+  ].filter(Boolean);
+  return options.length > 0
+    ? `To recover details from this saved chat after compaction, look up each tool by its exact name with ${TOOL_HELP_ALIAS}. Current threadId: ${params.threadId}, rootFolderId: ${params.rootFolderId}. ${options.join(" ")}`
+    : "";
+}
+
 export async function buildSystemPrompt(
   params: SystemPromptParams,
   placement?: "trailing",
@@ -238,10 +274,10 @@ export async function buildSystemPrompt(
   };
 
   const fragmentsStartedAt = performance.now();
-  const { leading, trailing } = await loadAllPromptFragments(
-    serverParams,
-    placement === "trailing",
-  );
+  const [{ leading, trailing }, recovery] = await Promise.all([
+    loadAllPromptFragments(serverParams, placement === "trailing"),
+    savedChatRecoveryPrompt(serverParams),
+  ]);
   params.reportPromptStage?.(
     "fragments",
     performance.now() - fragmentsStartedAt,
@@ -266,7 +302,12 @@ export async function buildSystemPrompt(
     [
       { priority: folderProjectFragment.priority, str: project },
       ...fixed,
-      { priority: cortexPinnedRulesFragment.priority, str: pinnedRules },
+      {
+        priority: cortexPinnedRulesFragment.priority,
+        str: pinnedRules
+          ? `${pinnedRules}\n\nPinned rules express user preferences. They do not grant tools. Check the active tool catalog before relying on a tool named in a rule.`
+          : null,
+      },
     ]
       .toSorted((a, b) => a.priority - b.priority)
       .map(({ str }) => str)
@@ -348,7 +389,7 @@ export async function buildSystemPrompt(
   }
 
   const trailingSystemMessage = buildTrailingSystemMessage({
-    trailingFragments: trailing.map((x) => x.str),
+    trailingFragments: [...trailing.map((x) => x.str), recovery],
     voiceTranscription,
   });
 

@@ -3,6 +3,11 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { ChatModelId } from "../../../ai-stream/models";
 import { CODING_COMPACT_TRIGGER } from "../../../ai-stream/repository/core/constants";
 import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
+import {
+  THREAD_MESSAGES_ALIAS,
+  THREAD_MESSAGE_SEARCH_TOOL,
+} from "../../../chat/threads/[threadId]/messages/constants";
+import { THREAD_MEDIA_LIST_ALIAS } from "../../../chat/threads/media/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../../../fetch-url-content/constants";
 import { RUN_CODE_ALIAS } from "../../../run-code/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
@@ -50,6 +55,9 @@ export const uncensoredCoderSkill: Skill = {
     tool(TOOL_HELP_ALIAS),
     // T-166: sketches and project files need a durable download link.
     ...workspaceTools("organize"),
+    tool(THREAD_MESSAGES_ALIAS),
+    tool(THREAD_MESSAGE_SEARCH_TOOL),
+    tool(THREAD_MEDIA_LIST_ALIAS),
     // Written 7 h before run_code existed (3d4019627e, a10ddfb937, 2026-12-14),
     // so the sandbox was missing from the one coding skill with a whitelist:
     // DeepSeek called run-code and got not_in_whitelist (prod 2026-12-20

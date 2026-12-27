@@ -8,6 +8,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import { db } from "next-vibe/database";
 import { VibeMode } from "next-vibe/env/env-util";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users as usersTable } from "next-vibe/identity/user/db";
 
@@ -28,6 +29,7 @@ import { AUDIO_CONCAT_ALIAS } from "../../audio-concat/constants";
 import { AUDIO_TRIM_ALIAS } from "../../audio-trim/constants";
 import { scopedTranslation as chatScopedTranslation } from "../../chat/i18n";
 import { chatSettings } from "../../chat/settings/db";
+import { parseSkillId } from "../../chat/slugify";
 import { CORTEX_WRITE_ALIAS } from "../../cortex/constants";
 import { DESCRIBE_AUDIO_ALIAS } from "../../describe-audio/constants";
 import { DESCRIBE_IMAGE_ALIAS } from "../../describe-image/constants";
@@ -41,6 +43,7 @@ import type { MediaModelSource } from "../../media-studio/defaults/apply";
 import { getAvailableChatModelCount } from "../../models/all-models";
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { MUSIC_GEN_ALIAS } from "../../music-generation/constants";
+import { SkillCategory } from "../../skills/enum";
 import { SOUND_EFFECT_ALIAS } from "../../sound-effects/constants";
 import { TEXT_TO_SPEECH_ALIAS } from "../../text-to-speech/constants";
 import { VOICE_UPLOAD_ALIAS } from "../../text-to-speech/voices/constants";
@@ -531,17 +534,27 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
   priority: 75,
   build: async (params) => {
     const mc = params.mediaCapabilities;
+    const nativeOutputs = mc?.nativeOutputs.filter((output) => output !== "text");
+    const nativeMediaPrompt = nativeOutputs?.length
+      ? `Generate requested media directly in your response. Native output formats: ${nativeOutputs.join(", ")}.`
+      : null;
     if (params.toolsDisabled) {
-      const nativeOutputs = mc?.nativeOutputs.filter(
-        (output) => output !== "text",
-      );
-      return nativeOutputs?.length
-        ? `Generate requested media directly in your response. Native output formats: ${nativeOutputs.join(", ")}.`
-        : null;
+      return nativeMediaPrompt;
     }
 
     // Name only tools this skill/favorite/folder may call (see tool-availability).
     const mayCall = await promptToolFilter(params);
+    if (params.skillId && mayCall(TOOL_HELP_ALIAS)) {
+      const { DEFAULT_SKILLS } = await import("../../skills/config");
+      const { skillId } = parseSkillId(params.skillId);
+      if (
+        DEFAULT_SKILLS.some(
+          (skill) => skill.id === skillId && skill.category === SkillCategory.CODING,
+        )
+      ) {
+        return nativeMediaPrompt;
+      }
+    }
     const canGenImage = mayCall("generate_image");
     const canGenMusic = mayCall(MUSIC_GEN_ALIAS);
     const canGenVideo = mayCall("generate_video");
