@@ -37,6 +37,19 @@ route {
 	}
 	respond @unexpected_relay 403
 	request_header -Proxy-Authorization
+	# A read whose fields must not stand in the address: a form POST that names
+	# itself a GET (src/vibe/core/definition/private-read.ts). The app never runs
+	# a write for it, so it is routed and replayed like a GET. attempt.caddy
+	# needs its body twice; a larger one is sent once, like a write.
+	@body_read {
+		method POST
+		path /api/*
+		header X-Http-Method-Override GET
+		header Content-Type application/x-www-form-urlencoded*
+		header_regexp Content-Length ^[0-9]{1,4}$
+	}
+	vars @body_read edge_body_read 1
+	vars @body_read edge_read_body {http.request.body}
 	request_header -X-HA-DB-Path
 	request_header -X-HA-First
 	request_header -X-HA-Relayed-Data
@@ -387,6 +400,7 @@ route {
 	@api_write {
 		path /api/* /v1/*
 		not method GET HEAD OPTIONS
+		not vars edge_body_read 1
 	}
 	handle @api_write {
 		route {

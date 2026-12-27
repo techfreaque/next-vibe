@@ -56,7 +56,10 @@ import {
 import { readEdgeRequestId } from "../../realtime/core/proxy-timing";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
-import { isReadInBody } from "../definition/private-read";
+import {
+  isReadInBody,
+  TAKES_READ_IN_BODY_HEADER,
+} from "../definition/private-read";
 import { type CountryLanguage, defaultLocale } from "../i18n/core/config";
 import { scopedTranslation as sharedScopedTranslation } from "../i18n/shared";
 import { WidgetDataSchema } from "../utils/json";
@@ -790,9 +793,13 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       return wrapSuccessResponse(
         result.data,
         200,
-        serverBuild === null
-          ? result.headers
-          : { ...result.headers, [SERVER_BUILD_HEADER_NAME]: serverBuild },
+        {
+          ...result.headers,
+          [TAKES_READ_IN_BODY_HEADER]: "1",
+          ...(serverBuild === null
+            ? {}
+            : { [SERVER_BUILD_HEADER_NAME]: serverBuild }),
+        },
       );
     } catch (error) {
       // Handle ErrorResponseError - return the contained proper error response

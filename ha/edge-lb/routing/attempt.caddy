@@ -1,6 +1,11 @@
 # First data request after selecting a healthy origin. An HTTP status is a
 # successful round trip to Caddy, so lb_retries alone cannot replay it.
-@non_replayable not method GET HEAD
+# A read whose fields travel in a small form body counts as a read: ingress.caddy
+# kept the body for a second attempt.
+@non_replayable {
+	not method GET HEAD
+	not vars edge_body_read 1
+}
 vars @non_replayable edge_last_lane 1
 # A write leaves for one origin only, so ask that origin first whether it will
 # dispatch it, and ask the other one when it will not (dispatch-check.caddy).
@@ -51,9 +56,19 @@ reverse_proxy {args[0]} {
 			}
 			vars @capacity edge_capacity_retry_after {rp.header.Retry-After}
 			vars @capacity edge_capacity_detail {rp.header.X-Ha-Readiness-Detail}
-			@replayable method GET HEAD
+			@kept_body vars edge_body_read 1
+			@replayable {
+				not {
+					not method GET HEAD
+					not vars edge_body_read 1
+				}
+			}
 			vars @replayable edge_replayed true
 			header @replayable X-HA-Retry-Status {rp.status_code}
+			# The first attempt consumed the body: put the kept one back.
+			request_body @kept_body {
+				set {http.vars.edge_read_body}
+			}
 			reverse_proxy @replayable {args[1]} {
 				header_up -X-HA-First
 				# Nothing is tried after the replay (a closed lane below never
@@ -83,6 +98,9 @@ reverse_proxy {args[0]} {
 							-X-HA-Request-Outcome
 						}
 						copy_response @capacity_cooldown
+						request_body @kept_body {
+							set {http.vars.edge_read_body}
+						}
 						reverse_proxy {args[0]} {
 							header_up -X-HA-First
 							# The other lane is closed: this attempt is the last.

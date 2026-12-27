@@ -25,6 +25,7 @@ import http from "node:http";
 
 import { LEAD_ID_COOKIE_NAME, REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
+import { isReadInBody } from "../../core/definition/private-read";
 import { bodyWorkBudget } from "../../core/route/body-limit";
 import { parseError } from "../../core/utils/parse-error";
 import {
@@ -1740,7 +1741,10 @@ async function forwardHttpRequest(
 
   // Only idempotent methods get retry logic. Non-idempotent methods are proxied
   // fire-and-forget (no body buffering, no retry on ECONNREFUSED).
-  const isRead = req.method === "GET" || req.method === "HEAD";
+  // A read whose fields travel in the body is a read here too: it changes
+  // nothing, and its small body is kept for the next attempt.
+  const isBodyRead = req.method === "POST" && isReadInBody(req.headers);
+  const isRead = req.method === "GET" || req.method === "HEAD" || isBodyRead;
   const isIdempotent = isRead || req.method === "OPTIONS";
   const PROXY_RETRY_DELAYS = isIdempotent ? [500, 1000, 2000, 4000, 8000] : [];
 
@@ -1834,7 +1838,7 @@ async function forwardHttpRequest(
   const shouldBufferBody =
     contentType.includes("multipart/form-data") ||
     contentType.includes("application/json");
-  if (!isIdempotent && shouldBufferBody && req.body) {
+  if (((!isIdempotent && shouldBufferBody) || isBodyRead) && req.body) {
     const bodyStartedAt = Date.now();
     let receivedBytes = 0;
     let firstChunkAt: number | undefined;

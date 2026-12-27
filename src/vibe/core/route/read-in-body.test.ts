@@ -20,6 +20,7 @@ import { Methods } from "../definition/enums";
 import {
   READ_IN_BODY_CONTENT_TYPE,
   READ_IN_BODY_HEADER,
+  TAKES_READ_IN_BODY_HEADER,
 } from "../definition/private-read";
 import type { WidgetData } from "../utils/json";
 import { endpointsHandler } from "./multi";
@@ -82,6 +83,7 @@ describe("a read with private fields", () => {
       }),
     );
     expect([query.status, body.status]).toEqual([200, 200]);
+    expect(query.headers.get(TAKES_READ_IN_BODY_HEADER)).toBe("1");
     expect(received).toHaveLength(2);
     expect(received[0]).toMatchObject({ email: TEXT });
     expect(received[1]).toEqual(received[0]);

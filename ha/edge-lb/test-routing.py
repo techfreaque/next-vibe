@@ -943,6 +943,53 @@ https://:{h2_ingress} {{
             response, body = request("/checkout", "POST", "do-not-repeat")
             assert response.status == 503 and json.loads(body)[2] == "do-not-repeat"
             assert len(peer.calls) == 1
+            # A read whose fields travel in a form body is replayed like a GET,
+            # with the same body; braces in it are text, not placeholders.
+            read_path = "/api/en-US/users/list"
+            read_body = "search=%C3%A9+{http.request.host}&page=1"
+            read_headers = {
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                "X-Http-Method-Override": "GET",
+            }
+            own_count, peer_count = len(own.calls), len(peer.calls)
+            response, body = request(read_path, "POST", read_body, headers=read_headers, port=s1_ingress)
+            assert response.status == 200 and response.getheader("X-HA-Retry-Status") == "503", (response.status, response.getheaders())
+            assert response.getheader("X-HA-Upstream") == "peer" and json.loads(body)[2] == read_body, body
+            assert own.calls[own_count:] == [("POST", read_path)] and peer.calls[peer_count:] == [("POST", read_path)]
+            assert own.last_lane[-1] == (read_path, None), own.last_lane
+            # Both lanes: the peer refuses before dispatch, this origin is asked
+            # once more and gets the body a third time.
+            peer.page_status = 503
+            peer.pre_dispatch = True
+            own.page_status = 200
+            own.page_failures = 1
+            response, body = request(read_path, "POST", read_body, headers=read_headers, port=s1_ingress)
+            peer.page_status = 200
+            peer.pre_dispatch = False
+            own.page_status = 503
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, response.status
+            assert json.loads(body)[2] == read_body, body
+            # Anything that is not exactly such a read stays a write: another
+            # content type, no mark, a path outside the API, a large body.
+            for path, sent, headers in (
+                (read_path, "{}", {**read_headers, "Content-Type": "application/json"}),
+                (read_path, read_body, {"Content-Type": read_headers["Content-Type"]}),
+                ("/checkout", read_body, read_headers),
+                (read_path, "search=" + "a" * 10_000, read_headers),
+            ):
+                peer_count = len(peer.calls)
+                response, body = request(path, "POST", sent, headers=headers, port=s1_ingress)
+                assert response.status == 503 and json.loads(body)[2] == sent, (response.status, path)
+                assert len(peer.calls) == peer_count, (path, peer.calls)
+            # Reads stay on the edge that got them; writes prefer the writer.
+            own.page_status = 200
+            own_count, peer_count = len(own.calls), len(peer.calls)
+            response, _ = request(read_path, "POST", read_body, headers=read_headers)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
+            assert len(own.calls) == own_count + 1 and len(peer.calls) == peer_count
+            own.page_status = 503
+            peer.calls[:] = [("GET", "/story")]
+            print("PASS: a read sent in a form body is replayed on the other origin with its body; every other POST is delivered once.")
             lead_failure_path = "/api/en-GLOBAL/analytics/web-vitals"
             peer.ready = False
             response, _ = request(lead_failure_path, "POST", "do-not-repeat")

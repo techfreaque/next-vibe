@@ -13,6 +13,11 @@ import { z } from "zod";
 /** Marks a POST that carries a GET endpoint's request data in its body. */
 export const READ_IN_BODY_HEADER = "x-http-method-override";
 export const READ_IN_BODY_CONTENT_TYPE = "application/x-www-form-urlencoded";
+/**
+ * Every answer says that this server takes such reads. A client that talks to
+ * another installation (the native app) cannot know its version otherwise.
+ */
+export const TAKES_READ_IN_BODY_HEADER = "x-takes-read-in-body";
 
 /**
  * The POST names the read it carries; any other POST to a read is refused. Our

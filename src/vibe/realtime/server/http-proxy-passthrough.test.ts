@@ -11,6 +11,10 @@ import { createServer, type Socket } from "node:net";
 
 import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
 
+import {
+  READ_IN_BODY_CONTENT_TYPE,
+  READ_IN_BODY_HEADER,
+} from "../../core/definition/private-read";
 import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
@@ -399,6 +403,41 @@ describe("error cases", () => {
           attempt: 1,
         }),
       );
+    } finally {
+      await recovering?.stop(true);
+    }
+  });
+
+  it("sends a read with its fields in the body again after a refused connection", async () => {
+    const reserved = Bun.serve({ port: 0, fetch: () => new Response("x") });
+    const port = reserved.port ?? 0;
+    await reserved.stop(true);
+    let recovering: ReturnType<typeof Bun.serve> | undefined;
+    const warn = mock<EndpointLogger["warn"]>((message): void => {
+      if (message === "[Proxy] Server not ready, retrying") {
+        recovering ??= Bun.serve({
+          hostname: "127.0.0.1",
+          port,
+          fetch: async (req) =>
+            new Response(`${req.method} ${await req.text()}`),
+        });
+      }
+    });
+    try {
+      const res = await proxy(
+        "/api/en-US/users/list",
+        {
+          method: "POST",
+          headers: {
+            "content-type": READ_IN_BODY_CONTENT_TYPE,
+            [READ_IN_BODY_HEADER]: "GET",
+          },
+          body: "search=someone%40example.com",
+        },
+        { nextPort: port, logger: { ...logger, warn } },
+      );
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe("POST search=someone%40example.com");
     } finally {
       await recovering?.stop(true);
     }
