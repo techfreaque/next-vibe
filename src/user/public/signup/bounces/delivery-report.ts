@@ -15,6 +15,7 @@ export interface FailedRecipient {
   smtpStatus?: string;
   deliveryStatus?: string;
   remoteSmtpStatus?: string;
+  remoteMta?: string;
   policy?: { status: string; block?: "S3150" | "sender-blocklisted" };
   recipient: string;
   reason: typeof SignupBounceReasonValue;
@@ -26,6 +27,7 @@ export interface DeliveryReport {
   messageId?: string;
   envelopeMessageId?: string;
   reportedAt?: Date;
+  reportingMta?: string;
   sentAt?: Date;
   sender?: string;
   subject?: string;
@@ -49,6 +51,19 @@ function readHeaders(block: string): Map<string, string> {
     }
   }
   return headers;
+}
+
+function dnsMta(header: string | undefined): string | undefined {
+  const host = /^dns;\s*([a-z0-9.-]{1,253})$/i
+    .exec(header ?? "")?.[1]
+    ?.toLowerCase()
+    .replace(/\.$/, "");
+  return host &&
+    /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(
+      host,
+    )
+    ? host
+    : undefined;
 }
 
 function recipientAddress(value: string): string | undefined {
@@ -129,6 +144,7 @@ function structuredFailures(status: string): FailedRecipient[] {
         /^(?:smtp;\s*|x-postfix;.*?refused to talk to me:\s*)([45]\d{2})(?:[ -]|$)/i.exec(
           remoteDiagnostic,
         )?.[1];
+      const remoteMta = dnsMta(fields.get("remote-mta"));
       const smtpStatus =
         policy?.status ??
         (/\b[45]\.\d{1,3}\.\d{1,3}\b/.exec(diagnostic)?.[0] || undefined);
@@ -138,6 +154,7 @@ function structuredFailures(status: string): FailedRecipient[] {
         ...(smtpStatus && { smtpStatus }),
         ...(deliveryStatus && { deliveryStatus }),
         ...(remoteSmtpStatus && { remoteSmtpStatus }),
+        ...(remoteMta && { remoteMta }),
         ...(policy && { policy }),
         ...((delayed || code.startsWith("4.") || code === "5.4.7") && {
           temporary: true as const,
@@ -287,26 +304,24 @@ export async function parseDeliveryReport(
           originalPart.content.toString("utf8").split(/\r?\n\r?\n/, 1)[0],
         ).get("x-original-transport-message-id")
       : undefined;
+  const reportFields = status.map((part) =>
+    readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]),
+  );
   const messageId = [
     preservedMessageId,
     original?.messageId,
     root.get("original-message-id"),
     root.get("x-original-message-id"),
-    ...status.map((part) =>
-      readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]).get(
-        "original-message-id",
-      ),
-    ),
+    ...reportFields.map((fields) => fields.get("original-message-id")),
     parsed.inReplyTo,
   ]
     .map(originalMessageId)
     .find(Boolean);
-  const envelopeMessageId = status
-    .map((part) =>
-      readHeaders(part.split(/\r?\n[ \t]*\r?\n/, 1)[0]).get(
-        "original-envelope-id",
-      ),
-    )
+  const reportingMta = reportFields
+    .map((fields) => dnsMta(fields.get("reporting-mta")))
+    .find(Boolean);
+  const envelopeMessageId = reportFields
+    .map((fields) => fields.get("original-envelope-id"))
     .map(originalMessageId)
     .find((id) => id && /^<(?:delivery|lifecycle)-/.test(id));
   const dateHeader = root.get("date");
@@ -315,6 +330,7 @@ export async function parseDeliveryReport(
     failures,
     messageId,
     ...(envelopeMessageId && { envelopeMessageId }),
+    ...(reportingMta && { reportingMta }),
     ...(Number.isFinite(reportTimestamp) && {
       reportedAt: new Date(reportTimestamp),
     }),

@@ -1539,6 +1539,10 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
           `Final-Recipient: rfc822; ${recipient}`,
           `Action: ${action}`,
           `Status: ${status}`,
+          "Remote-MTA: dns; mx.example.org",
+          ...(action === "failed"
+            ? ["Diagnostic-Code: smtp; 451 4.3.0 Temporary mail system problem"]
+            : []),
           "--dsn--",
           "",
         ].join("\r\n"),
@@ -1598,7 +1602,17 @@ it("keeps relay delay separate from final queue expiry on the same dispatch", as
   expect(errors).toHaveBeenCalledTimes(1);
   expect(errors).toHaveBeenCalledWith(
     "SMTP delivery failed after relay acceptance",
-    expect.objectContaining({ temporaryCause: true, deliveryStatus: "5.4.7" }),
+    expect.objectContaining({
+      temporaryCause: true,
+      deliveryStatus: "5.4.7",
+      occurrenceEvidence: {
+        reportingMta: "example.com",
+        remoteMta: "mx.example.org",
+        dispatchAgeMs: 0,
+        remoteSmtpStatus: "451",
+        deliveryStatus: "5.4.7",
+      },
+    }),
   );
   expect(
     (

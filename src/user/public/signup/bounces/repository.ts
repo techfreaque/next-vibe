@@ -539,7 +539,11 @@ export async function recordOutgoingDeliveryFailures(
       continue;
     }
     const outgoing = await db
-      .select({ id: emails.id, templateId: emails.templateId })
+      .select({
+        id: emails.id,
+        sentAt: emails.sentAt,
+        templateId: emails.templateId,
+      })
       .from(emails)
       .where(and(match, identity))
       .limit(2);
@@ -696,6 +700,16 @@ export async function recordOutgoingDeliveryFailures(
         remoteSmtpStatus: failure.remoteSmtpStatus,
         smtpPolicyBlock: failure.policy?.block,
         recipientDomain: failure.recipient.split("@").at(1),
+        occurrenceEvidence: {
+          reportingMta: report.reportingMta ?? null,
+          remoteMta: failure.remoteMta ?? null,
+          dispatchAgeMs:
+            outbound.sentAt && receivedAt >= outbound.sentAt
+              ? receivedAt.getTime() - outbound.sentAt.getTime()
+              : null,
+          remoteSmtpStatus: failure.remoteSmtpStatus ?? null,
+          deliveryStatus: failure.deliveryStatus ?? null,
+        },
       });
     }
     if (receipt && policy && alerts) {

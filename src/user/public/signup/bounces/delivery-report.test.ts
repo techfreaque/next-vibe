@@ -193,11 +193,45 @@ describe("signup delivery reports", () => {
         },
       ],
       messageId: undefined,
+      reportingMta: "mx.example.org",
       reportedAt: new Date("2026-11-18T22:24:00Z"),
       sentAt: new Date("2026-11-18T22:23:00Z"),
       sender: "hi@unbottled.ai",
       subject: "Confirm my email",
     });
+  });
+
+  it("keeps the relay and recipient MX for a terminal transient reply", async () => {
+    const raw = await readFile(
+      new URL("./fixtures/office365-policy.eml", import.meta.url),
+      "utf8",
+    );
+    const receipt = raw
+      .replace(
+        /^Reporting-MTA:.*$/m,
+        "Reporting-MTA: dns; Relay.Example.org.",
+      )
+      .replace("Status: 5.7.1", "Status: 4.3.0\nRemote-MTA: dns; mx.example.org")
+      .replace(
+        /Diagnostic-Code: smtp;[^\n]*\n [^\n]*/,
+        "Diagnostic-Code: smtp; 451 4.3.0 Temporary mail system problem",
+      );
+    const report = await parseDeliveryReport(Buffer.from(receipt));
+    expect(report?.reportingMta).toBe("relay.example.org");
+    expect(report?.failures).toMatchObject([
+      {
+        temporary: true,
+        reason: SignupBounceReason.OTHER,
+        deliveryStatus: "4.3.0",
+        remoteSmtpStatus: "451",
+        remoteMta: "mx.example.org",
+      },
+    ]);
+    expect(report?.failures[0]?.delayed).toBeUndefined();
+    const invalid = await parseDeliveryReport(
+      Buffer.from(receipt.replace("dns; mx.example.org", "dns; private@example.org")),
+    );
+    expect(invalid?.failures[0]?.remoteMta).toBeUndefined();
   });
 
   it("accepts a Gmail failure without a structured MIME part", async () => {
