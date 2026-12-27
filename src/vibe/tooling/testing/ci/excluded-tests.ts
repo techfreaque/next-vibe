@@ -36,14 +36,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
   },
   {
     reason:
-      "Broken: the listed Kimi K3.1 Pro input price is below the provider's tariff.",
-    owner: "Catalog price audit",
-    files: [
-      "src/vibe/agent/ai-stream/models-price-floors.test.ts",
-    ],
-  },
-  {
-    reason:
       "Broken: the prompt limit of one music model.",
     owner: "Catalog price audit",
     files: [
