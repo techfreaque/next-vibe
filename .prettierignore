@@ -1,0 +1,2 @@
+# Drizzle Kit owns the serialization of its migration metadata.
+/drizzle/meta/
