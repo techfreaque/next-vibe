@@ -45,6 +45,7 @@ import {
 import {
   loadWorkspaceFileBytes,
   readWorkspaceMediaPreview,
+  streamWorkspaceStoredFile,
   workspaceBinaryPointer,
 } from "../_shared/workspace-files";
 import { CORTEX_LIST_ALIAS } from "../constants";
@@ -210,26 +211,50 @@ export class CortexReadRepository {
       const node = isWritablePath(responsePath, locale)
         ? await getNode(params.userId, responsePath)
         : null;
-      if (node && workspaceBinaryPointer(node)) {
-        const file = await loadWorkspaceFileBytes({
+      const pointer = node && workspaceBinaryPointer(node);
+      if (node && pointer) {
+        const reader = {
           user: params.user,
           locale,
           node,
           logger: params.logger,
-        });
-        if (!file) {
-          return fail({
-            message: params.t("get.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
-        }
-        return createFileResponse(file.bytes, file.mimeType, {
-          ...fileResponseSecurityHeaders(file.mimeType),
+        };
+        const headers = {
           "Content-Disposition": cortexAttachmentDisposition(
             cortexDocumentFilename(responsePath),
           ),
-          "Content-Length": String(file.bytes.length),
           "Cache-Control": "private, no-store",
+        };
+        if (request) {
+          const file = await streamWorkspaceStoredFile(pointer, reader);
+          if (!file) {
+            return CortexReadRepository.notFound(
+              params.t("get.errors.notFound.title"),
+              "resolved-file-missing",
+            );
+          }
+          return createStreamingResponse(
+            new Response(file.body, {
+              headers: {
+                ...fileResponseSecurityHeaders(file.mimeType),
+                ...headers,
+                "Content-Type": file.mimeType,
+                "Content-Length": String(file.length),
+              },
+            }),
+          );
+        }
+        const file = await loadWorkspaceFileBytes(reader);
+        if (!file) {
+          return CortexReadRepository.notFound(
+            params.t("get.errors.notFound.title"),
+            "resolved-file-missing",
+          );
+        }
+        return createFileResponse(file.bytes, file.mimeType, {
+          ...fileResponseSecurityHeaders(file.mimeType),
+          ...headers,
+          "Content-Length": String(file.bytes.length),
         });
       }
       const contentType = cortexDocumentMimeType(responsePath);
@@ -409,7 +434,12 @@ export class CortexReadRepository {
         const content = template.content ?? "";
         return success({
           responsePath: path,
-          ...CortexReadRepository.preview(content, range, fileProbe, toolExecutionContext),
+          ...CortexReadRepository.preview(
+            content,
+            range,
+            fileProbe,
+            toolExecutionContext,
+          ),
           size: Buffer.byteLength(content, "utf8"),
           readonly: false,
           nodeType: "file",
@@ -489,7 +519,12 @@ export class CortexReadRepository {
         });
     return success({
       responsePath: path,
-      ...CortexReadRepository.preview(node.content ?? "", range, fileProbe, toolExecutionContext),
+      ...CortexReadRepository.preview(
+        node.content ?? "",
+        range,
+        fileProbe,
+        toolExecutionContext,
+      ),
       ...(mediaPreview && { mediaPreview }),
       ...pin,
       size: node.size,
@@ -711,7 +746,12 @@ export class CortexReadRepository {
 
       return success({
         responsePath: path,
-        ...CortexReadRepository.preview(result.content, range, fileProbe, toolExecutionContext),
+        ...CortexReadRepository.preview(
+          result.content,
+          range,
+          fileProbe,
+          toolExecutionContext,
+        ),
         size: Buffer.byteLength(result.content, "utf8"),
         readonly: !isVirtualWritable(path),
         nodeType: result.nodeType,

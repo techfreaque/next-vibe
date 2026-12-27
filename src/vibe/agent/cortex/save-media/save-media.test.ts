@@ -17,6 +17,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   isFileResponse,
+  isStreamingResponse,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { httpFailureSource } from "next-vibe/logger/security-event";
@@ -229,13 +230,14 @@ describe("cortex-save-media", () => {
         data: { path },
         user: caller,
       });
-    const download = () =>
+    const download = (request?: Request) =>
       CortexReadRepository.readOrDownload({
         userId: user.id,
         user,
         locale: defaultLocale,
         path,
         download: true,
+        request,
         logger,
         t: readTranslation.scopedT(defaultLocale).t,
       });
@@ -265,6 +267,74 @@ describe("cortex-save-media", () => {
         "X-Content-Type-Options": "nosniff",
       },
     });
+
+    const request = new Request("https://example.invalid");
+    const browserDownload = await download(request);
+    if (!isStreamingResponse(browserDownload)) {
+      expect.unreachable("HTTP download did not stream");
+    }
+    expect(browserDownload.response.headers.get("content-disposition")).toContain(
+      "attachment;",
+    );
+    expect(browserDownload.response.headers.get("content-length")).toBe(
+      String(PNG.length),
+    );
+    expect(browserDownload.response.headers.get("cache-control")).toBe(
+      "private, no-store",
+    );
+    expect(Buffer.from(await browserDownload.response.arrayBuffer())).toEqual(PNG);
+
+    let pulled = false;
+    let cancelled = false;
+    const storage = spyOn(getStorageAdapter(), "readFileContent").mockResolvedValueOnce({
+      body: new ReadableStream<Uint8Array<ArrayBuffer>>(
+        {
+          pull() {
+            pulled = true;
+          },
+          cancel() {
+            cancelled = true;
+          },
+        },
+        { highWaterMark: 0 },
+      ),
+      length: PNG.length,
+    });
+    try {
+      const abandoned = await download(request);
+      if (!isStreamingResponse(abandoned)) {
+        expect.unreachable("HTTP download did not stream");
+      }
+      expect(pulled).toBe(false);
+      await abandoned.response.body?.cancel();
+      expect(cancelled).toBe(true);
+    } finally {
+      storage.mockRestore();
+    }
+
+    const shortRead = spyOn(getStorageAdapter(), "readFileContent").mockResolvedValueOnce({
+      body: new ReadableStream<Uint8Array<ArrayBuffer>>({
+        start(controller) {
+          controller.close();
+        },
+      }),
+      length: PNG.length,
+    });
+    const errorLog = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const truncated = await download(request);
+      if (!isStreamingResponse(truncated)) {
+        expect.unreachable("HTTP download did not stream");
+      }
+      await expect(truncated.response.arrayBuffer()).rejects.toThrow("length mismatch");
+      expect(errorLog).toHaveBeenCalledWith("Chat storage read failed", {
+        operation: "stream-workspace-file",
+        errorCode: "CONTENT_LENGTH_MISMATCH",
+      });
+    } finally {
+      shortRead.mockRestore();
+      errorLog.mockRestore();
+    }
 
     const svg = await getStorageAdapter().uploadFile(
       Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
@@ -302,6 +372,10 @@ describe("cortex-save-media", () => {
       const unavailable = await read();
       expect(unavailable.success && unavailable.data.mediaPreview).toBeUndefined();
       expect(await download()).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+      expect(await download(request)).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.NOT_FOUND,
       });

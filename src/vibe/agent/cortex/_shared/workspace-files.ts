@@ -31,7 +31,12 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
-import { bufferStoredFile, getStorageAdapter } from "../../chat/storage/index";
+import {
+  bufferStoredFile,
+  getStorageAdapter,
+  type StoredFileContent,
+} from "../../chat/storage/index";
+import { logChatStorageReadFailure } from "../../chat/storage/read-error";
 import {
   buildStorageFilePath,
   parseStorageFileRef,
@@ -196,6 +201,83 @@ export interface WorkspaceFileBytes {
   stored: boolean;
 }
 
+async function openWorkspaceStoredFile(
+  pointer: WorkspaceBinaryPointer,
+  params: WorkspaceMediaReader,
+): Promise<(StoredFileContent & { mimeType: string }) | null> {
+  const file = await resolveWorkspaceMedia(pointer.mediaUrl, params);
+  if (!file) {
+    return null;
+  }
+  const content = await getStorageAdapter().readFileContent(
+    file.threadId,
+    file.filename,
+  );
+  return content && { ...content, mimeType: file.mimeType };
+}
+
+/** Open an authorized download without waiting for object storage to send the body. */
+export async function streamWorkspaceStoredFile(
+  pointer: WorkspaceBinaryPointer,
+  params: WorkspaceMediaReader,
+): Promise<(StoredFileContent & { mimeType: string }) | null> {
+  try {
+    const file = await openWorkspaceStoredFile(pointer, params);
+    if (!file) {
+      return null;
+    }
+    const reader = file.body.getReader();
+    let remaining = file.length;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array<ArrayBuffer>>(
+      {
+        async pull(controller): Promise<void> {
+          try {
+            const chunk = await reader.read();
+            if (cancelled) {
+              return;
+            }
+            if (chunk.done && remaining === 0) {
+              controller.close();
+              return;
+            }
+            if (!chunk.done && chunk.value.byteLength <= remaining) {
+              remaining -= chunk.value.byteLength;
+              controller.enqueue(chunk.value);
+              return;
+            }
+            logChatStorageReadFailure(
+              "stream-workspace-file",
+              "CONTENT_LENGTH_MISMATCH",
+              params.logger,
+            );
+            controller.error(new Error("Workspace file length mismatch"));
+            await reader.cancel();
+          } catch (error) {
+            if (!cancelled) {
+              params.logger.error("[CortexFile] Stored file transfer failed", {
+                error: parseError(error).message,
+              });
+              controller.error(error);
+            }
+          }
+        },
+        cancel(reason): Promise<void> {
+          cancelled = true;
+          return reader.cancel(reason);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    return { ...file, body };
+  } catch (error) {
+    params.logger.error("[CortexFile] Stored file read failed", {
+      error: parseError(error).message,
+    });
+    return null;
+  }
+}
+
 /**
  * The bytes of a native Cortex file: the stored file for a pointer node,
  * else the UTF-8 content. null = no such file, or its stored copy is gone.
@@ -216,18 +298,11 @@ export async function loadWorkspaceFileBytes(
     };
   }
   try {
-    const file = await resolveWorkspaceMedia(pointer.mediaUrl, params);
+    const file = await openWorkspaceStoredFile(pointer, params);
     if (!file) {
       return null;
     }
-    const content = await getStorageAdapter().readFileContent(
-      file.threadId,
-      file.filename,
-    );
-    if (!content) {
-      return null;
-    }
-    const bytes = await bufferStoredFile(content, logger);
+    const bytes = await bufferStoredFile(file, logger);
     return bytes ? { bytes, mimeType: file.mimeType, stored: true } : null;
   } catch (error) {
     logger.error("[CortexFile] Stored file read failed", {
