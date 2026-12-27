@@ -204,9 +204,15 @@ After a result: answer if you have enough, otherwise call again with different a
  * Short reminder appended to the LAST message: prompt-engineered models drift
  * into training-data formats ("[Tool Calls]", fenced json) late in a turn, and
  * the end of the context is where they attend most.
+ *
+ * It stands inside the user's message, so it says whose note it is and what to
+ * do without a tool. The earlier text only described the call format. Four
+ * replies (UncensoredLM and Venice Uncensored, prod 2026-12-11..27) were that
+ * sentence word for word: the parser took its literal opening tag for an
+ * unfinished call and the user read the 47 characters in front of it.
  */
 export const TOOL_FORMAT_REMINDER =
-  "[Tool format: enclose a complete JSON array in <tool_calls> tags. Give each call the exact tool name and an arguments object with actual values. Copy the structure of the tool examples. After the closing tag, stop.]";
+  "[Tool format: this note is from the app, not from the user. Reply to the message above it. If the reply needs no tool, write it as normal text. If it needs a tool, enclose a complete JSON array in <tool_calls> tags, give each call the exact tool name and an arguments object with actual values, copy the structure of the tool examples, and stop after the closing tag.]";
 
 function withReminder(message: OpenAIMessage): OpenAIMessage {
   const content = message.content;

@@ -14,9 +14,14 @@ export const TRANSIENT_ERROR_PATTERN =
  * terminal event. providerErrorTranslationKey maps it to
  * errors.upstreamConnectionClosed (one re-send, then the next route); the
  * same text is transient for the loop's log line and the task retry policy.
+ *
+ * "error sending request ... connection reset" is a gateway that lost its own
+ * connection to the host. UncensoredAI answers it as HTTP 400 "invalid
+ * request" (prod 2026-12-24 16rIufA2gFjEMfoZ), so only the text shows that
+ * the request itself was fine.
  */
 export const UPSTREAM_INTERRUPTED_PATTERN =
-  /\bupstream (?:connection closed|closed the connection|stream stopped making progress)\b|\b(?:model|provider|upstream) stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bstream ended without a finish (?:reason|chunk)\b|\bstream ended before a terminal response event\b|\brouter_restarting\b/i;
+  /\bupstream (?:connection closed|closed the connection|stream stopped making progress)\b|\b(?:model|provider|upstream) stopped responding\b|\bstream (?:interrupted|stalled)\b|\bpeer closed connection\b|\bstream ended without a finish (?:reason|chunk)\b|\bstream ended before a terminal response event\b|\brouter_restarting\b|\berror sending request\b[\s\S]{0,400}\bconnection (?:reset|refused|closed)\b/i;
 
 export function isTransientErrorText(errorText: string): boolean {
   return (

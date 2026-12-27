@@ -405,3 +405,12 @@ describe("providerErrorTranslationKey", () => {
     expect(upstreamHttpFailureClass(502)).toBe(upstreamHttpFailureClass(500));
   });
 });
+
+it("reads a gateway's lost connection to its host as interrupted, not as a bad request", () => {
+  const text =
+    'error sending request from [2001:db8::1]:35654 for https://host.example.com/v1/chat/completions ([2001:db8::2]:443): client error (SendRequest): connection error: connection reset HTTP 400 {"error":{"type":"invalid_request_error","code":"api_error"}}';
+  expect(providerErrorTranslationKey(text, 400)).toBe(
+    "errors.upstreamConnectionClosed",
+  );
+  expect(isTransientErrorText(text)).toBe(true);
+});
