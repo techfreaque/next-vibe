@@ -64,6 +64,7 @@ import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
   markProviderRequestFailureLogged,
+  settlePendingProviderReceipt,
   PROVIDER_FAILURE_PENDING_HEADER,
 } from "../../providers/shared/provider-failure-receipt";
 import type { AiStreamT } from "../../stream/i18n";
@@ -293,6 +294,19 @@ export function logRouteRefusalOutcome(
     refused.apiProvider === ApiProvider.NANO_GPT &&
     APICallError.isInstance(outcome.error) &&
     outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1";
+  if (
+    refused.apiProvider === ApiProvider.NANO_GPT &&
+    APICallError.isInstance(outcome.error) &&
+    outcome.error.responseHeaders?.[PROVIDER_FAILURE_PENDING_HEADER] === "1"
+  ) {
+    // The route failover took the request over: the SDK's retry that the
+    // provider's deferred receipt waits for will never start. Flush it now
+    // with the real outcome instead of after its arrival grace.
+    settlePendingProviderReceipt(
+      upstreamHttpAttempt(outcome.error).providerRequestId,
+      { recovered: outcome.recovered },
+    );
+  }
   const refusedFailureLogged = isProviderFailureLogged(outcome.error);
   const replacement = outcome.replacementStream;
   if (

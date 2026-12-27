@@ -138,3 +138,61 @@ export function isProviderRequestFailureLogged(
 ): boolean {
   return requestId ? loggedRequestFailures.has(requestId) : false;
 }
+
+/**
+ * Deferred provider receipts: a wrapper that holds a failed attempt for the
+ * AI SDK's retry registers the way to flush it here, under the provider's
+ * request id. When the chat's route failover takes the request over, the
+ * SDK's retry never starts (prod 2026-12-27 9Du0QNnrKxU5q707: NanoGPT 429
+ * model_overloaded, OpenRouter answered 3 s later, the held receipt was
+ * logged 65 s later as "retry-not-started", not recovered). The failover
+ * settles the receipt with its real outcome at once.
+ */
+export interface ProviderReceiptSettlement {
+  /** The request was answered by another route. */
+  recovered: boolean;
+}
+
+const pendingReceipts = new Map<
+  string,
+  (settlement: ProviderReceiptSettlement) => void
+>();
+
+export function registerPendingProviderReceipt(
+  requestId: string | null | undefined,
+  flush: (settlement: ProviderReceiptSettlement) => void,
+): void {
+  if (!requestId) {
+    return;
+  }
+  pendingReceipts.delete(requestId);
+  pendingReceipts.set(requestId, flush);
+  if (pendingReceipts.size > MAX_LOGGED_REQUEST_FAILURES) {
+    const oldest = pendingReceipts.keys().next().value;
+    if (oldest !== undefined) {
+      pendingReceipts.delete(oldest);
+    }
+  }
+}
+
+export function forgetPendingProviderReceipt(
+  requestId: string | null | undefined,
+): void {
+  if (requestId) {
+    pendingReceipts.delete(requestId);
+  }
+}
+
+/** Flushes the receipt held for `requestId`; false when none is pending. */
+export function settlePendingProviderReceipt(
+  requestId: string | null | undefined,
+  settlement: ProviderReceiptSettlement,
+): boolean {
+  const flush = requestId ? pendingReceipts.get(requestId) : undefined;
+  if (!requestId || !flush) {
+    return false;
+  }
+  pendingReceipts.delete(requestId);
+  flush(settlement);
+  return true;
+}

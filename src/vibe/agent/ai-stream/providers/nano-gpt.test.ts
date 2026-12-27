@@ -23,6 +23,7 @@ import {
   isProviderFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
   PROVIDER_FAILURE_PENDING_HEADER,
+  settlePendingProviderReceipt,
 } from "./shared/provider-failure-receipt";
 import { nanoGptCostExtractor } from "./shared/upstream-cost";
 
@@ -1008,6 +1009,52 @@ describe("NanoGPT upstream errors", () => {
           }),
         }),
       );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("flushes a held failure at once when the route failover takes the request over", async () => {
+    jest.useFakeTimers();
+    try {
+      const reporter = createEndpointLogger(false, "en-US");
+      const error = spyOn(reporter, "error").mockImplementation(
+        () => undefined,
+      );
+      const request = mock(async () =>
+        Response.json(
+          { error: { code: "model_overloaded", message: "Model overloaded" } },
+          {
+            status: 429,
+            headers: { "retry-after": "5", "x-request-id": "req_takeover_1" },
+          },
+        ),
+      );
+      const model = createNanoGPT(
+        reporter,
+        Object.assign(request, { preconnect: fetch.preconnect }),
+      ).chat("fixture-model");
+
+      await expect(
+        generateText({ model, prompt: "Offline fixture", maxRetries: 0 }),
+      ).rejects.toBeDefined();
+      expect(error).not.toHaveBeenCalled();
+      expect(
+        settlePendingProviderReceipt("req_takeover_1", { recovered: true }),
+      ).toBe(true);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "[NanoGPT] API Error",
+        expect.objectContaining({
+          recovered: true,
+          retryEvidence: expect.objectContaining({
+            failedAttempts: 1,
+            ending: "taken-over-by-route-failover",
+          }),
+        }),
+      );
+      jest.advanceTimersByTime(65_000);
+      expect(error).toHaveBeenCalledTimes(1);
     } finally {
       jest.useRealTimers();
     }

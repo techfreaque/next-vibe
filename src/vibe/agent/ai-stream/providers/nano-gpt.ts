@@ -87,6 +87,8 @@ import {
   markResponseFailureLogged,
   PROVIDER_FAILURE_LOGGED_HEADER,
   PROVIDER_FAILURE_PENDING_HEADER,
+  forgetPendingProviderReceipt,
+  registerPendingProviderReceipt,
 } from "./shared/provider-failure-receipt";
 import {
   surfaceRefusalField,
@@ -944,10 +946,13 @@ export function createNanoGPT(
         | "not-retried"
         | "request-aborted"
         | "retry-not-started"
+        | "taken-over-by-route-failover"
         | "retry-without-response",
+      recovered = false,
     ): void => {
       clearTimeout(retryArrivalTimer);
-      logRequestOutcome(attempt, heldFailures, ending, false);
+      forgetPendingProviderReceipt(attempt.summary.providerRequestId);
+      logRequestOutcome(attempt, heldFailures, ending, recovered);
       heldFailures = [];
     };
     /**
@@ -984,6 +989,17 @@ export function createNanoGPT(
       // Never keep a process alive just to log a held failure.
       unrefTimer(arrivalTimer);
       retryArrivalTimer = arrivalTimer;
+      // The chat's route failover may take this request over before the SDK
+      // retries it: it then settles the receipt with its real outcome.
+      registerPendingProviderReceipt(
+        attempt.summary.providerRequestId,
+        ({ recovered }) => {
+          if (heldFailures.at(-1) === attempt) {
+            heldFailures.pop();
+            logFailedRequest(attempt, "taken-over-by-route-failover", recovered);
+          }
+        },
+      );
       // A stop during the retry wait ends the request without another
       // attempt: the failure stays an error.
       signal?.addEventListener(
