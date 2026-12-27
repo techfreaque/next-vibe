@@ -41,7 +41,8 @@ beforeAll(async () => {
     -- Stream setup reads the default skill's overrides before it reaches intake.
     CREATE TABLE custom_skills (
       slug text, compact_trigger integer, denied_tools jsonb, active_tools jsonb,
-      visible_tools jsonb, memory_limit integer, voice_model_selection text,
+      visible_tools jsonb, memory_limit integer, tool_guardrails jsonb,
+      voice_model_selection text,
       stt_model_selection text, image_vision_model_selection text,
       video_vision_model_selection text, audio_vision_model_selection text,
       image_gen_model_selection text, music_gen_model_selection text,

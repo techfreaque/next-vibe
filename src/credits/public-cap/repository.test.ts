@@ -634,6 +634,9 @@ describe("PublicCapRepository", () => {
   });
 
   it("offers a retry within the wallet when the personal cap refuses first", async () => {
+    // Early in the first hours of the day the hourly slot has not released
+    // enough yet, so it would refuse before the personal cap does.
+    setSystemTime(new Date(new Date().setUTCHours(12, 59, 30, 0)));
     await setRow({ spendToday: 1475.52, capAmount: 5000, perLeadCap: 70 });
     const id = lead("retry-after-personal-cap");
     const poolKey = pool("retry-after-personal-cap");
