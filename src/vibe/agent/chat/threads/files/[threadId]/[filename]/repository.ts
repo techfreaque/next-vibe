@@ -919,8 +919,6 @@ export class ChatFileRepository {
               inProcessCaller !== undefined &&
               data.threadId !== SKILL_AVATAR_STORAGE_NAMESPACE &&
               namespaceEvidence !== null &&
-              namespaceEvidence.fileCount > 0 &&
-              namespaceEvidence.callerOwnsAFile &&
               referencedByStoredRecord === false;
             if (isExpiredIncognitoImageLoad) {
               // Incognito threads live only in browser storage and leave no
@@ -1795,11 +1793,15 @@ export class ChatFileRepository {
       }
       return createStreamingResponse(response);
     }
+    // No request object: the route runs in-process for a tool, whose own
+    // failure row reports a missing file. Name the caller so the refusal is
+    // classified like every other in-process read.
     const result = await ChatFileRepository.getFile(
       urlPathParams,
       user,
       logger,
       locale,
+      "file-route-in-process",
     );
 
     if (result.buffer.length === 0) {

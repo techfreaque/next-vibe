@@ -17,6 +17,7 @@ import {
 } from "../ai-stream/repository/context/image-media-type";
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { parseStorageFileRef } from "../chat/storage/storage-url";
+import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import {
   fetchStorageFileAsBase64,
   mimeFromUrl,
@@ -114,10 +115,25 @@ export class ViewImageRepository {
           referenceWasAbsolute: URL.canParse(url),
         },
       });
+      // A link naming a chat or file that was never stored has no files of
+      // its own to list: answer with the files this chat really has.
+      const chatFiles =
+        referenceEvidence.failure !== undefined &&
+        !referenceEvidence.ownFilePaths?.length
+          ? toolExecutionContext.threadId
+            ? (
+                await ChatFileRepository.ownFilesIn(
+                  toolExecutionContext.threadId,
+                  user,
+                  logger,
+                )
+              ).map((file) => file.path)
+            : undefined
+          : referenceEvidence.ownFilePaths;
       return fail({
         message: withStoredFilesHint(
           t("post.errors.not_found.title"),
-          referenceEvidence.ownFilePaths,
+          chatFiles,
           locale,
         ),
         errorType: ErrorResponseTypes.NOT_FOUND,
