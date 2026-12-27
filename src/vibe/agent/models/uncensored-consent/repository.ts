@@ -22,6 +22,7 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { recordServerConsentEvent } from "@/leads/tracking/wall-events";
@@ -325,9 +326,10 @@ export class UncensoredConsentRepository {
       return success();
     }
     const { t } = scopedTranslation.scopedT(locale);
+    const owner = ownerOf(user);
     let stored: StoredConsent | undefined;
     try {
-      stored = await UncensoredConsentRepository.readStored(ownerOf(user));
+      stored = await UncensoredConsentRepository.readStored(owner);
     } catch (error) {
       logger.error(
         "Uncensored consent lookup failed - refusing the model",
@@ -342,10 +344,20 @@ export class UncensoredConsentRepository {
     if (status.consented) {
       return success();
     }
-    logger.debug("Uncensored model refused: no consent", {
-      model: modelName,
-      isPublic: user.isPublic,
-      storedVersion: stored?.uncensoredConsentVersion ?? null,
+    const denialCode = !stored
+      ? "model-consent-owner-record-missing"
+      : status.consentedAt === null
+        ? "model-consent-not-recorded"
+        : "model-consent-version-outdated";
+    const refusalDetail = {
+      ownerKind: owner.kind,
+      storedVersion: status.version,
+      requiredVersion: UNCENSORED_CONSENT_VERSION,
+      surface: surface ?? "chat",
+    };
+    logger.info("Uncensored model consent gate refused admission", {
+      denialCode,
+      refusalDetail,
     });
     // /v1 key callers are not in the chat funnel (no dialog to show).
     if (surface !== "api") {
@@ -356,17 +368,22 @@ export class UncensoredConsentRepository {
         logger,
       );
     }
-    return fail({
-      message:
-        surface === "api"
-          ? t("gate.apiRequired", { model: modelName })
-          : t("gate.required", {
-              model: modelName,
-              command: `vibe ${UNCENSORED_CONSENT_AGREE_ALIAS} --confirm=true`,
-            }),
-      errorType: ErrorResponseTypes.CONSENT_REQUIRED,
-      expected: true,
-    });
+    return withRouteFailureSource(
+      fail({
+        message:
+          surface === "api"
+            ? t("gate.apiRequired", { model: modelName })
+            : t("gate.required", {
+                model: modelName,
+                command: `vibe ${UNCENSORED_CONSENT_AGREE_ALIAS} --confirm=true`,
+              }),
+        errorType: ErrorResponseTypes.CONSENT_REQUIRED,
+        expected: true,
+      }),
+      "handler-result",
+      denialCode,
+      refusalDetail,
+    );
   }
 
   /** Signup/login carries the guest's current confirmation to the account. */

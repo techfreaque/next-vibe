@@ -9,6 +9,7 @@
  * Requires the dev DB.
  */
 
+import { httpFailureSource } from "next-vibe/logger/security-event";
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
@@ -149,6 +150,11 @@ describe("guest (lead) consent", () => {
         expect(refused.errorType.errorKey).toBe(
           ErrorResponseTypes.CONSENT_REQUIRED.errorKey,
         );
+        expect(httpFailureSource(refused)).toMatchObject({
+          stage: "handler-result",
+          denialCode: "model-consent-not-recorded",
+          evidence: { ownerKind: "lead", storedVersion: null },
+        });
         // CLI / MCP callers learn how a human confirms
         expect(String(refused.message)).toContain("uncensored-consent-agree");
       }
@@ -203,9 +209,18 @@ describe("guest (lead) consent", () => {
           uncensoredConsentVersion: UNCENSORED_CONSENT_VERSION - 1,
         })
         .where(eq(leads.id, guest.leadId));
-      expect((await gateUncensored(guestUser(guest.leadId))).success).toBe(
-        false,
-      );
+      const refused = await gateUncensored(guestUser(guest.leadId));
+      expect(refused.success).toBe(false);
+      if (!refused.success) {
+        expect(httpFailureSource(refused)).toMatchObject({
+          denialCode: "model-consent-version-outdated",
+          evidence: {
+            ownerKind: "lead",
+            storedVersion: UNCENSORED_CONSENT_VERSION - 1,
+            requiredVersion: UNCENSORED_CONSENT_VERSION,
+          },
+        });
+      }
     },
     TIMEOUT_MS,
   );
