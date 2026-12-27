@@ -57,6 +57,7 @@ import type { TtsModelId } from "../../../../../text-to-speech/models";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole } from "../../../../enum";
 import { useChatBootContext } from "../../../../hooks/context";
+import { DetailsDisplay } from "../../../../settings/enum";
 import { DeletedMediaPlaceholder } from "../../../../storage/deleted-media-placeholder";
 import { withAttachmentLinkVia } from "../../../../storage/signed-file-url-params";
 import { useSignedChatFileUrl } from "../../../../storage/use-signed-file-url";
@@ -70,6 +71,7 @@ import {
   buildTurnSegments,
   isCompactDisplay,
   isToolRunning,
+  showsToolInAnswersOnly,
   type StepFile,
   type StepImage,
   useDetailsDisplay,
@@ -773,7 +775,8 @@ const MessagesList = memo(function MessagesList({
   );
 
   const detailsDisplay = useDetailsDisplay();
-  const compact = isCompactDisplay(detailsDisplay);
+  const answersOnly = detailsDisplay === DetailsDisplay.ANSWERS_ONLY;
+  const compact = isCompactDisplay(detailsDisplay) || answersOnly;
 
   // Compact (beta): folded runs of thinking + tool calls, answer text,
   // pending tools, errors and compaction notices.
@@ -938,6 +941,30 @@ const MessagesList = memo(function MessagesList({
             (isTurnStreaming ||
               (lastStep?.kind === "thinking" && lastStep.isOpen) ||
               (lastStep?.kind === "tool" && isToolRunning(lastStep.toolCall)));
+          if (answersOnly) {
+            const tools = segment.steps.filter(
+              (step) =>
+                step.kind === "tool" && showsToolInAnswersOnly(step.toolCall),
+            );
+            if (
+              tools.length === 0 &&
+              segment.images.length === 0 &&
+              segment.files.length === 0
+            ) {
+              return null;
+            }
+            return (
+              <Div key={segment.key} className="mb-3 last:mb-0">
+                {tools.map((step) =>
+                  renderToolMessage(step.message, step.key, false),
+                )}
+                {segment.images.length > 0 && (
+                  <StepImages images={segment.images} locale={locale} />
+                )}
+                {segment.files.length > 0 && <StepFiles files={segment.files} />}
+              </Div>
+            );
+          }
           return (
             <Div key={segment.key} className="mb-3 last:mb-0">
               <StepsGroup
@@ -960,6 +987,14 @@ const MessagesList = memo(function MessagesList({
         }
 
         if (segment.kind === "pendingTool") {
+          if (
+            answersOnly &&
+            segment.toolCall.isInputStreaming &&
+            !segment.toolCall.waitingForConfirmation &&
+            !showsToolInAnswersOnly(segment.toolCall)
+          ) {
+            return null;
+          }
           return renderToolMessage(
             segment.message,
             segment.key,

@@ -22,6 +22,7 @@ export const translations = {
       compact: "Compact",
       expanded: "Always expanded",
       collapsed: "Always collapsed",
+      answersOnly: "Answers only",
       hidden: "Hidden (questions and answers only)",
     },
     provider: {

@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       compact: "कॉम्पैक्ट",
       expanded: "हमेशा खुला",
       collapsed: "हमेशा बंद",
+      answersOnly: "सिर्फ़ जवाब",
       hidden: "छिपाएं (सिर्फ़ सवाल और जवाब)",
     },
     provider: {

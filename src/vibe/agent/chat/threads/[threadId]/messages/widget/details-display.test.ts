@@ -21,6 +21,7 @@ import {
   isImageInText,
   isNarrationText,
   lastLineSnippet,
+  showsToolInAnswersOnly,
   splitDuration,
   splitThinking,
   type StepMessage,
@@ -89,12 +90,13 @@ function stepsAt(
 const key = { messageId: "m1", sectionType: "tool" as const, sectionIndex: 0 };
 
 describe("modes", () => {
-  it("offers Automatic, Compact, Expanded and Collapsed", () => {
+  it("offers Answers only alongside the existing display modes", () => {
     expect(DetailsDisplaySelectableOptions.map((opt) => opt.value)).toEqual([
       DetailsDisplay.AUTO,
       DetailsDisplay.COMPACT,
       DetailsDisplay.EXPANDED,
       DetailsDisplay.COLLAPSED,
+      DetailsDisplay.ANSWERS_ONLY,
     ]);
   });
   it("lets settings updates store only the offered choices", () => {
@@ -119,6 +121,7 @@ describe("modes", () => {
       DetailsDisplay.COMPACT,
       DetailsDisplay.EXPANDED,
       DetailsDisplay.COLLAPSED,
+      DetailsDisplay.ANSWERS_ONLY,
     ]) {
       expect(normalizeDetailsDisplay(value)).toBe(value);
     }
@@ -129,6 +132,33 @@ describe("modes", () => {
     expect(isCompactDisplay(DetailsDisplay.EXPANDED)).toBe(false);
     expect(isCompactDisplay(DetailsDisplay.COLLAPSED)).toBe(false);
     expect(isCompactDisplay(DetailsDisplay.HIDDEN)).toBe(false);
+  });
+});
+
+describe("Answers only result cards", () => {
+  it("keeps tool failures, voice results, and video results", () => {
+    expect(showsToolInAnswersOnly(toolCall({ status: "failed" }))).toBe(true);
+    expect(
+      showsToolInAnswersOnly(
+        toolCall({ result: { audioUrl: "https://example.com/voice.mp3" } }),
+      ),
+    ).toBe(true);
+    expect(
+      showsToolInAnswersOnly(
+        toolCall({ result: { videoUrl: "https://example.com/clip.mp4" } }),
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves image previews to the existing inline renderer", () => {
+    expect(
+      showsToolInAnswersOnly(
+        toolCall({ result: { imageUrl: "https://example.com/picture.png" } }),
+      ),
+    ).toBe(false);
+    expect(showsToolInAnswersOnly(toolCall({ result: { value: 1 } }))).toBe(
+      false,
+    );
   });
 });
 

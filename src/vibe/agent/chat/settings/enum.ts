@@ -24,6 +24,7 @@ export const {
   COMPACT: "enums.detailsDisplay.compact",
   EXPANDED: "enums.detailsDisplay.expanded",
   COLLAPSED: "enums.detailsDisplay.collapsed",
+  ANSWERS_ONLY: "enums.detailsDisplay.answersOnly",
   HIDDEN: "enums.detailsDisplay.hidden",
 });
 
@@ -48,6 +49,7 @@ export const DetailsDisplayDB = [
   DetailsDisplay.COMPACT,
   DetailsDisplay.EXPANDED,
   DetailsDisplay.COLLAPSED,
+  DetailsDisplay.ANSWERS_ONLY,
   DetailsDisplay.HIDDEN,
 ] as const;
 
@@ -57,4 +59,5 @@ export const DetailsDisplaySelectableDB = [
   DetailsDisplay.COMPACT,
   DetailsDisplay.EXPANDED,
   DetailsDisplay.COLLAPSED,
+  DetailsDisplay.ANSWERS_ONLY,
 ] as const;

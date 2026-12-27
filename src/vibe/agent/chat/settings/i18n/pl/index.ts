@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       compact: "Kompaktowo",
       expanded: "Zawsze rozwinięte",
       collapsed: "Zawsze zwinięte",
+      answersOnly: "Tylko odpowiedzi",
       hidden: "Ukryte (tylko pytania i odpowiedzi)",
     },
     provider: {

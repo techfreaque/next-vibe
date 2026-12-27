@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       compact: "Ringkas",
       expanded: "Selalu terbuka",
       collapsed: "Selalu tertutup",
+      answersOnly: "Hanya jawaban",
       hidden: "Disembunyikan (hanya tanya jawab)",
     },
     provider: {

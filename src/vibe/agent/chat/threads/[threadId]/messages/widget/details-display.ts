@@ -401,6 +401,17 @@ type Atom<M extends StepMessage> =
   | { kind: "text"; key: string; message: M; text: string; hasMedia: boolean }
   | Exclude<TurnSegment<M>, { kind: "steps" } | { kind: "content" }>;
 
+/** Keep result cards that need their own renderer when the timeline is hidden. */
+export function showsToolInAnswersOnly(toolCall: ToolCall): boolean {
+  if (isToolFailed(toolCall)) {
+    return true;
+  }
+  const media = readStoredChatMediaResult(toolCall);
+  return Boolean(
+    media && (media.transcript || getToolImageUrls(toolCall).length === 0),
+  );
+}
+
 function isStepAtom<M extends StepMessage>(atom: Atom<M>): atom is TurnStep<M> {
   return (
     atom.kind === "thinking" ||

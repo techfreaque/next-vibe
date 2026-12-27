@@ -23,6 +23,7 @@ export const translations: typeof enTranslations = {
       compact: "Compact",
       expanded: "Toujours déplié",
       collapsed: "Toujours replié",
+      answersOnly: "Réponses uniquement",
       hidden: "Masqué (questions et réponses uniquement)",
     },
     provider: {
