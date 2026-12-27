@@ -25,7 +25,7 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import { db, describeAppPoolCheckouts, rawPool } from "../../database";
 import type { EndpointLogger } from "../../logger/types";
-import { leads, userLeadLinks } from "./db";
+import { accountLeadOrder, leads, userLeadLinks } from "./db";
 import { LeadSource, LeadStatus } from "./enum";
 import { scopedTranslation } from "./i18n";
 
@@ -38,7 +38,7 @@ export class LeadAuthRepository {
 
   /**
    * Get leadId for authenticated user
-   * With wallet-based system, we just get any linked lead (no primary concept)
+   * With several linked leads it is the one linked first
    */
   static async getAuthenticatedUserLeadId(
     userId: string,
@@ -46,11 +46,11 @@ export class LeadAuthRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<{ leadId: string; shouldUpdateCookie: boolean }> {
-    // Get any leadId linked to this user
     const [userLeadLink] = await db
       .select({ leadId: userLeadLinks.leadId })
       .from(userLeadLinks)
       .where(eq(userLeadLinks.userId, userId))
+      .orderBy(...accountLeadOrder)
       .limit(1);
 
     if (!userLeadLink) {

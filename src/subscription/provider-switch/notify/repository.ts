@@ -29,7 +29,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { userLeadLinks } from "next-vibe/identity/lead/db";
+import { accountLeadOrder, userLeadLinks } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -596,6 +596,7 @@ export class PlanMoveNoticeRepository {
       .select({ leadId: userLeadLinks.leadId })
       .from(userLeadLinks)
       .where(eq(userLeadLinks.userId, recipient.userId))
+      .orderBy(...accountLeadOrder)
       .limit(1);
 
     let error: string | null = null;

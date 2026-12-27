@@ -2,6 +2,7 @@ import { expect, it } from "bun:test";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { creditWallets } from "../src/credits/db";
+import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "../src/env/constants";
 import { chatThreads } from "../src/vibe/agent/chat/db";
 import type { FileMetadata } from "../src/vibe/agent/chat/storage";
 import { storedFileOwners } from "../src/vibe/agent/chat/storage/owner-index/db";
@@ -21,6 +22,7 @@ import { sessions } from "../src/vibe/identity/session/db";
 import { users } from "../src/vibe/identity/user/db";
 import { createEndpointLogger } from "../src/vibe/logger/server";
 import { Platform } from "../src/vibe/platforms/platforms";
+import { signedInLeadId } from "../src/vibe/platforms/web/middleware/session-lead";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { rotateExposedLeads } from "./rotate-exposed-leads";
 
@@ -39,9 +41,12 @@ it("moves an exposed lead to a new id and keeps chats, credits and files", async
     // Two sessions from before the change: the first names the exposed lead,
     // the second one that vanished without a successor.
     const logger = createEndpointLogger(false, defaultLocale);
-    const signIn = async (leadId: string): Promise<string> => {
+    const signIn = async (
+      leadId: string,
+      account: E2EAccount = owner,
+    ): Promise<string> => {
       const token = await AuthRepository.signJwt(
-        { ...owner.user, leadId },
+        { ...account.user, leadId },
         logger,
         defaultLocale,
       );
@@ -49,7 +54,7 @@ it("moves an exposed lead to a new id and keeps chats, credits and files", async
         expect.unreachable(token.message);
       }
       await db.insert(sessions).values({
-        userId: owner.user.id,
+        userId: account.user.id,
         token: token.data,
         expiresAt: new Date(Date.now() + 3_600_000),
       });
@@ -190,15 +195,20 @@ it("moves an exposed lead to a new id and keeps chats, credits and files", async
       leadId: intruder.user.leadId,
       linkReason: "login",
     });
-    await db
-      .update(userLeadLinks)
-      .set({ linkReason: "signup" })
+    // Written last, linked first: only its date says it is the first one.
+    const [first] = await db
+      .delete(userLeadLinks)
       .where(
         and(
           eq(userLeadLinks.userId, owner.user.id),
           eq(userLeadLinks.leadId, newLead),
         ),
-      );
+      )
+      .returning();
+    if (!first) {
+      throw new Error("The rotated lead has no link");
+    }
+    await db.insert(userLeadLinks).values(first);
     const authenticate = async (
       token: string,
     ): Promise<{ leadId: string | undefined; warnings: string[] }> => {
@@ -225,6 +235,55 @@ it("moves an exposed lead to a new id and keeps chats, credits and files", async
       leadId: newLead,
       warnings: [],
     });
+    // The browser's visitor cookie is replaced with the same lead.
+    const browser = new NextRequest("http://localhost/en-US", {
+      headers: { cookie: `${AUTH_TOKEN_COOKIE_NAME}=${oldSession}; ${LEAD_ID_COOKIE_NAME}=${oldLead}` },
+    });
+    expect(browser.cookies.get(AUTH_TOKEN_COOKIE_NAME)?.value).toBe(oldSession);
+    expect(browser.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(oldLead);
+    expect(await signedInLeadId(browser, defaultLocale, logger)).toBe(newLead);
+    // The old id opens nothing by itself, with a session that is not valid,
+    // or with somebody else's session: that account keeps its own lead.
+    const withCookies = (cookie: string): NextRequest =>
+      new NextRequest("http://localhost/en-US", { headers: { cookie } });
+    const oldCookie = `${LEAD_ID_COOKIE_NAME}=${oldLead}`;
+    expect(
+      await signedInLeadId(withCookies(oldCookie), defaultLocale, logger),
+    ).toBeNull();
+    const signedOut = await AuthRepository.signJwt(
+      { ...owner.user, leadId: oldLead, roles: [] },
+      logger,
+      defaultLocale,
+    );
+    expect(
+      await signedInLeadId(
+        withCookies(
+          `${oldCookie}; ${AUTH_TOKEN_COOKIE_NAME}=${signedOut.success ? signedOut.data : ""}`,
+        ),
+        defaultLocale,
+        logger,
+      ),
+    ).toBeNull();
+    const stranger = await createE2EUser(
+      `rotate-stranger-${stamp}@example.invalid`,
+    );
+    accounts.push(stranger);
+    const strangerSession = await signIn(oldLead, stranger);
+    expect(
+      await signedInLeadId(
+        withCookies(
+          `${oldCookie}; ${AUTH_TOKEN_COOKIE_NAME}=${strangerSession}`,
+        ),
+        defaultLocale,
+        logger,
+      ),
+    ).toBe(stranger.user.leadId);
+    expect((await authenticate(strangerSession)).leadId).toBe(
+      stranger.user.leadId,
+    );
+    // Without a successor the first linked lead counts, although its link was
+    // written last.
+    expect((await authenticate(lostSession)).leadId).toBe(newLead);
     // A lead that is gone without a successor is still reported.
     expect((await authenticate(lostSession)).warnings).toEqual([
       "JWT leadId no longer exists, using the user's live lead",

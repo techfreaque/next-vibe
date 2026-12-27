@@ -78,6 +78,7 @@ import {
 } from "next-vibe/database/kept-writes";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import {
+  accountLeadOrder,
   leadLeadLinks,
   leads,
   userLeadLinks,
@@ -3396,6 +3397,7 @@ export class CreditRepository {
           .select({ leadId: userLeadLinks.leadId })
           .from(userLeadLinks)
           .where(eq(userLeadLinks.userId, identifier.userId))
+          .orderBy(...accountLeadOrder)
           .limit(1);
         currentLeadId = userLeadLink?.leadId;
       }
@@ -7440,6 +7442,7 @@ export class CreditRepository {
             .select({ leadId: userLeadLinks.leadId })
             .from(userLeadLinks)
             .where(eq(userLeadLinks.userId, userId))
+            .orderBy(...accountLeadOrder)
             .limit(1);
 
           if (fullUser) {
@@ -8205,6 +8208,7 @@ export class CreditRepository {
       .select({ leadId: userLeadLinks.leadId })
       .from(userLeadLinks)
       .where(eq(userLeadLinks.userId, userId))
+      .orderBy(...accountLeadOrder)
       .limit(1);
     if (link) {
       CreditRepository.emitBalanceUpdate(

@@ -19,7 +19,11 @@ import { Environment, VibeMode } from "next-vibe/env/env-util";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
 import { parseAcceptLanguage } from "next-vibe/identity/lead/accept-language";
-import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
+import {
+  accountLeadOrder,
+  leads,
+  userLeadLinks,
+} from "next-vibe/identity/lead/db";
 import { LeadAuthRepository } from "next-vibe/identity/lead/device-auth";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import {
@@ -537,12 +541,12 @@ export class AuthRepository {
     logger: EndpointLogger,
   ): Promise<string | null> {
     try {
-      // Get primary lead for user
-      // With wallet-based system, no isPrimary - just get any linked lead
+      // The lead the account was linked to first
       const [userLeadLink] = await db
         .select()
         .from(userLeadLinks)
         .where(eq(userLeadLinks.userId, userId))
+        .orderBy(...accountLeadOrder)
         .limit(1);
 
       if (userLeadLink) {

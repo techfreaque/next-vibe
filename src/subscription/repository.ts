@@ -2144,7 +2144,8 @@ export class SubscriptionRepository {
       try {
         const { users: usersTable } =
           await import("next-vibe/identity/user/db");
-        const { userLeadLinks } = await import("next-vibe/identity/lead/db");
+        const { accountLeadOrder, userLeadLinks } =
+          await import("next-vibe/identity/lead/db");
         const [fullUser] = await db
           .select({
             email: usersTable.email,
@@ -2158,6 +2159,7 @@ export class SubscriptionRepository {
           .select({ leadId: userLeadLinks.leadId })
           .from(userLeadLinks)
           .where(eq(userLeadLinks.userId, userId))
+          .orderBy(...accountLeadOrder)
           .limit(1);
 
         if (fullUser) {

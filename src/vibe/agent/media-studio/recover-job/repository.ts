@@ -22,7 +22,7 @@ import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
-import { userLeadLinks } from "next-vibe/identity/lead/db";
+import { accountLeadOrder, userLeadLinks } from "next-vibe/identity/lead/db";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -97,6 +97,7 @@ async function ownerPayload(row: {
       .select({ leadId: userLeadLinks.leadId })
       .from(userLeadLinks)
       .where(eq(userLeadLinks.userId, row.userId))
+      .orderBy(...accountLeadOrder)
       .limit(1);
     const owner: JwtPrivatePayloadType = {
       id: row.userId,

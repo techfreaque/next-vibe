@@ -3,7 +3,7 @@
  * Drizzle ORM schema definitions for lead management system
  */
 
-import { relations, sql } from "drizzle-orm";
+import { asc, relations, sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
@@ -481,6 +481,16 @@ export const userLeadLinks = pgTable(
     index("idx_user_lead_links_lead").on(table.leadId),
   ],
 );
+
+/**
+ * Order for "the lead of this account" when it has several: the one it was
+ * linked to first. Without an order Postgres may answer with another lead each
+ * time a link row is written.
+ */
+export const accountLeadOrder = [
+  asc(userLeadLinks.linkedAt),
+  asc(userLeadLinks.leadId),
+];
 
 export const guestPools = pgTable(
   "guest_pools",

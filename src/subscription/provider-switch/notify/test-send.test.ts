@@ -88,7 +88,7 @@ describe("plan move notice testRecipient", () => {
     expect(result.data.testSentTo).toBe(recipient);
     expect(result.data.sent).toBe(1);
     expect(result.data.previewSubject).toMatch(
-      /^Action needed: move your .+ plan by .+$/,
+      /^Important about your .+ plan: switch payment provider$/,
     );
     expect(await noticeCount()).toBe(before);
 

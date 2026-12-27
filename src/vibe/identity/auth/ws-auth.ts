@@ -20,7 +20,7 @@ import { db, retryPgliteOperation } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
-import { userLeadLinks } from "next-vibe/identity/lead/db";
+import { accountLeadOrder, userLeadLinks } from "next-vibe/identity/lead/db";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { EndpointLogger } from "../../logger/types";
@@ -233,6 +233,7 @@ export async function validateWsSession(
           .select({ leadId: userLeadLinks.leadId })
           .from(userLeadLinks)
           .where(eq(userLeadLinks.userId, userId))
+          .orderBy(...accountLeadOrder)
           .limit(1),
       (error) => {
         logger.error(
