@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "Systém",
 
   errors: {
+    clearAlone:
+      "Vymazanie podrobností zadajte samostatne: bez stavu a poznámok, s clearDetails nastaveným na true.",
+    clearNeedsFingerprint:
+      "Každú skupinu uveďte jej odtlačkom. Podrobnosti sa nikdy nemažú podľa správy ani ID záznamu.",
     chooseUpdate: "Nastavte stav alebo napíšte poznámku k odovzdaniu.",
     repositoryInternalError: "Nastala interná chyba.",
     fetchErrorLogs: "Chybové záznamy sa nepodarilo načítať: {{error}}",
@@ -188,11 +192,21 @@ export const translations: typeof enTranslations = {
     title: "Aktualizovať záznam o chybe",
     titleShort: "Aktualizovať záznam",
     description:
-      "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny.",
+      "Označte skupiny chýb ako vyriešené, znova ich otvorte alebo uložte poznámku k odovzdaniu otvorenej skupiny. Môže tiež natrvalo vymazať uložené podrobnosti skupiny.",
     tags: {
       monitoring: "Monitorovanie",
     },
     fields: {
+      clearDetails: {
+        label: "Vymazať uložené podrobnosti",
+        description:
+          "Vymaže metadáta, posledné výskyty a výpis zásobníka uvedených odtlačkov. Nedá sa to vrátiť. Počty, časy, úroveň, stav a poznámky zostanú.",
+      },
+      clearMessage: {
+        label: "Vymazať aj správu",
+        description:
+          "Spolu s clearDetails: nahradí správu odtlačkom, ak súkromný text obsahuje samotná správa.",
+      },
       handoverNote: {
         label: "Poznámka k odovzdaniu",
         description:
@@ -234,6 +248,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Podrobnosti vymazané",
+      },
       fingerprint: {
         title: "Odtlačok chyby",
       },
@@ -494,6 +511,13 @@ export const translations: typeof enTranslations = {
       reopen: "Znovu otvoriť",
     },
     detail: {
+      clearDetails: "Vymazať uložené podrobnosti",
+      clearWarning:
+        "Vymaže metadáta, posledné výskyty a výpis zásobníka skupiny {{fingerprint}}. Nedá sa to vrátiť. Počty, časy, stav a poznámky zostanú. Ostatné skupiny s rovnakou správou si podrobnosti ponechajú.",
+      clearMessage: "Nahradiť aj správu",
+      clearConfirm: "Vymazať natrvalo",
+      clearFailed: "Podrobnosti sa nepodarilo vymazať.",
+      detailsCleared: "Podrobnosti vymazané {{date}}, vymazal: {{by}}",
       editNote: "Upraviť poznámku k odovzdaniu",
       saveNote: "Uložiť poznámku",
       cancelNote: "Zrušiť",

@@ -81,6 +81,13 @@ const logRowSchema = z.object({
   resolutionNote: z.string().nullable(),
   resolvedBy: z.string().nullable(),
   resolvedAt: z.string().nullable(),
+  /** Set when an admin removed what the group had stored. */
+  detailsCleared: z
+    .object({
+      detailsClearedAt: z.string(),
+      detailsClearedBy: z.string().nullable(),
+    })
+    .nullable(),
   level: z.string(),
   source: z.enum(["client", "server"]),
   endpoint: z.string().nullable(),
@@ -427,6 +434,7 @@ export const { GET } = createEndpoint({
             resolutionNote: null,
             resolvedBy: null,
             resolvedAt: null,
+            detailsCleared: null,
             level: "error",
             source: "server",
             endpoint: "vibe/tasks/cron/stats",
@@ -558,6 +566,20 @@ export const { PATCH } = createEndpoint({
         // on the row; ignored when reopening.
         schema: z.string().trim().min(1).max(2000).optional(),
       }),
+      clearDetails: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "patch.fields.clearDetails.label",
+        description: "patch.fields.clearDetails.description",
+        schema: z.boolean().optional(),
+      }),
+      clearMessage: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "patch.fields.clearMessage.label",
+        description: "patch.fields.clearMessage.description",
+        schema: z.boolean().optional(),
+      }),
       submit: submitButton(scopedTranslation, {
         usage: { request: "data", response: true },
         inline: true,
@@ -573,7 +595,13 @@ export const { PATCH } = createEndpoint({
       responseResolved: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "patch.response.resolved.title",
-        schema: z.boolean(),
+        // Absent after clearing details, which leaves the status alone.
+        schema: z.boolean().optional(),
+      }),
+      detailsClearedAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "patch.response.detailsCleared.title",
+        schema: z.string().optional(),
       }),
       affectedRows: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -657,6 +685,10 @@ export const { PATCH } = createEndpoint({
         fingerprints: ["abc123", "def456"],
         resolved: true,
       },
+      clearDetails: {
+        fingerprint: "abc123",
+        clearDetails: true,
+      },
     },
     responses: {
       default: {
@@ -668,6 +700,12 @@ export const { PATCH } = createEndpoint({
         responseFingerprint: "abc123,def456",
         responseResolved: true,
         affectedRows: 2,
+      },
+      clearDetails: {
+        responseFingerprint: "abc123",
+        detailsClearedAt: "2026-11-24T08:12:00.000Z",
+        affectedRows: 1,
+        affectedFingerprints: ["abc123"],
       },
     },
   },

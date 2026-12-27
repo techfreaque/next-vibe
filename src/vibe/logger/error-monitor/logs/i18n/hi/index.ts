@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "सिस्टम",
 
   errors: {
+    clearAlone:
+      "विवरण मिटाना अलग से होता है: स्थिति और नोट न दें, clearDetails को true रखें।",
+    clearNeedsFingerprint:
+      "हर समूह का फ़िंगरप्रिंट दें। संदेश या लॉग ID से विवरण कभी नहीं मिटते।",
     chooseUpdate: "स्थिति चुनें या कार्य हस्तांतरण का नोट लिखें।",
     repositoryInternalError: "इंटरनल एरर आया",
     fetchErrorLogs: "एरर लॉग नहीं मिल सके: {{error}}",
@@ -185,11 +189,21 @@ export const translations: typeof enTranslations = {
     title: "एरर लॉग अपडेट करें",
     titleShort: "लॉग अपडेट करें",
     description:
-      "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें।",
+      "त्रुटि समूहों को सुलझाएँ, दोबारा खोलें या किसी खुले समूह पर हस्तांतरण का नोट सहेजें। किसी समूह का सहेजा हुआ विवरण हमेशा के लिए मिटा भी सकता है।",
     tags: {
       monitoring: "मॉनिटरिंग",
     },
     fields: {
+      clearDetails: {
+        label: "सहेजा विवरण मिटाएँ",
+        description:
+          "दिए गए फ़िंगरप्रिंट का मेटाडेटा, हाल की घटनाएँ और स्टैक ट्रेस मिटाता है। इसे वापस नहीं लाया जा सकता। गिनती, समय, स्तर, स्थिति और नोट बने रहते हैं।",
+      },
+      clearMessage: {
+        label: "संदेश भी मिटाएँ",
+        description:
+          "clearDetails के साथ: अगर संदेश में ही निजी टेक्स्ट हो, तो उसकी जगह फ़िंगरप्रिंट लिखता है।",
+      },
       handoverNote: {
         label: "कार्य हस्तांतरण का नोट",
         description: "खुली त्रुटियों पर नोट सहेजें। स्थिति का फ़ील्ड खाली छोड़ें।",
@@ -229,6 +243,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "विवरण मिटाने का समय",
+      },
       fingerprint: {
         title: "फ़िंगरप्रिंट",
       },
@@ -485,6 +502,13 @@ export const translations: typeof enTranslations = {
       reopen: "दोबारा खोलें",
     },
     detail: {
+      clearDetails: "सहेजा विवरण मिटाएँ",
+      clearWarning:
+        "{{fingerprint}} का मेटाडेटा, हाल की घटनाएँ और स्टैक ट्रेस मिट जाएगा। इसे वापस नहीं लाया जा सकता। गिनती, समय, स्थिति और नोट बने रहते हैं। इसी संदेश वाले दूसरे समूहों का विवरण बना रहता है।",
+      clearMessage: "संदेश भी बदलें",
+      clearConfirm: "हमेशा के लिए मिटाएँ",
+      clearFailed: "विवरण मिटाया नहीं जा सका।",
+      detailsCleared: "विवरण {{date}} को {{by}} ने मिटाया",
       editNote: "हस्तांतरण का नोट संपादित करें",
       saveNote: "नोट सहेजें",
       cancelNote: "रद्द करें",

@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "System",
 
   errors: {
+    clearAlone:
+      "Usuwanie szczegółów wykonaj osobno: bez statusu i notatek, z clearDetails ustawionym na true.",
+    clearNeedsFingerprint:
+      "Podaj odcisk każdej grupy. Szczegółów nigdy nie usuwa się według komunikatu ani ID wpisu.",
     chooseUpdate: "Ustaw stan lub wpisz notatkę do przekazania sprawy.",
     repositoryInternalError: "Wystąpił błąd wewnętrzny",
     fetchErrorLogs: "Nie udało się pobrać logów błędów: {{error}}",
@@ -187,11 +191,21 @@ export const translations: typeof enTranslations = {
     title: "Aktualizuj log błędu",
     titleShort: "Aktualizuj log",
     description:
-      "Oznacz grupy błędów jako rozwiązane, otwórz je ponownie lub zapisz notatkę do przekazania otwartej sprawy.",
+      "Oznacz grupy błędów jako rozwiązane, otwórz je ponownie lub zapisz notatkę do przekazania otwartej sprawy. Może też trwale usunąć zapisane szczegóły grupy.",
     tags: {
       monitoring: "Monitorowanie",
     },
     fields: {
+      clearDetails: {
+        label: "Usuń zapisane szczegóły",
+        description:
+          "Usuwa metadane, ostatnie wystąpienia i ślad stosu podanych odcisków. Tego nie da się cofnąć. Liczniki, daty, poziom, status i notatki zostają.",
+      },
+      clearMessage: {
+        label: "Usuń też komunikat",
+        description:
+          "Razem z clearDetails: zastępuje komunikat odciskiem, gdy sam komunikat zawiera prywatny tekst.",
+      },
       handoverNote: {
         label: "Notatka do przekazania sprawy",
         description:
@@ -233,6 +247,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Szczegóły usunięto",
+      },
       fingerprint: {
         title: "Odcisk palca",
       },
@@ -492,6 +509,13 @@ export const translations: typeof enTranslations = {
       reopen: "Otwórz ponownie",
     },
     detail: {
+      clearDetails: "Usuń zapisane szczegóły",
+      clearWarning:
+        "Usuwa metadane, ostatnie wystąpienia i ślad stosu grupy {{fingerprint}}. Tego nie da się cofnąć. Liczniki, daty, status i notatki zostają. Inne grupy z tym samym komunikatem zachowują swoje szczegóły.",
+      clearMessage: "Zastąp też komunikat",
+      clearConfirm: "Usuń na stałe",
+      clearFailed: "Nie udało się usunąć szczegółów.",
+      detailsCleared: "Szczegóły usunięto {{date}}, usunął: {{by}}",
       editNote: "Edytuj notatkę do przekazania sprawy",
       saveNote: "Zapisz notatkę",
       cancelNote: "Anuluj",

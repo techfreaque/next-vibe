@@ -11,6 +11,7 @@ import {
   TimeSeriesChart,
 } from "next-vibe/ui/components/analytics";
 import { Button } from "next-vibe/ui/components/button";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -38,8 +39,8 @@ import {
   SheetTrigger,
 } from "next-vibe/ui/components/sheet";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { Textarea } from "next-vibe/ui/components/textarea";
+import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { type JSX, useId, useState } from "react";
@@ -177,6 +178,16 @@ function clip(text: string, max: number): string {
   return `${space > max * 0.6 ? cut.slice(0, space) : cut}...`;
 }
 
+function clearedMeta(mark: NonNullable<ErrorLog["detailsCleared"]>): {
+  date: string;
+  by: string;
+} {
+  return {
+    date: date(mark.detailsClearedAt),
+    by: mark.detailsClearedBy?.slice(0, 8) ?? "-",
+  };
+}
+
 /** One plain-text line per class for CLI / MCP triage. */
 function logLine(
   log: ErrorLog,
@@ -206,7 +217,95 @@ function logLine(
   const note = log.resolutionNote
     ? `\n    ${t("widget.list.cliNote", { note: clip(log.resolutionNote.replace(/\s+/g, " "), 160) })}`
     : "";
-  return `${log.fingerprint.padEnd(16)}  ${level} ${src}  ${hits}  ${log.affectedUsers}u/${log.affectedLeads}v  first ${log.firstSeen.slice(0, 10)} last ${log.createdAt.slice(0, 16).replace("T", " ")}${isNew}${state}\n    ${clip(log.message.replace(CLIENT_PREFIX, ""), 120)}${where}\n    ${similar.trim().replace(/^\(|\)$/g, "")}${note}`;
+  const cleared = log.detailsCleared
+    ? `\n    ${t("widget.detail.detailsCleared", clearedMeta(log.detailsCleared))}`
+    : "";
+  return `${log.fingerprint.padEnd(16)}  ${level} ${src}  ${hits}  ${log.affectedUsers}u/${log.affectedLeads}v  first ${log.firstSeen.slice(0, 10)} last ${log.createdAt.slice(0, 16).replace("T", " ")}${isNew}${state}\n    ${clip(log.message.replace(CLIENT_PREFIX, ""), 120)}${where}\n    ${similar.trim().replace(/^\(|\)$/g, "")}${note}${cleared}`;
+}
+
+/** Admin action with no way back, so it asks before it runs. */
+function ClearDetails({
+  fingerprint,
+  pending,
+  onClear,
+}: {
+  fingerprint: string;
+  pending: boolean;
+  onClear: (clearMessage: boolean) => Promise<boolean>;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof endpoints.GET>();
+  const messageId = useId();
+  const [asking, setAsking] = useState(false);
+  const [clearMessage, setClearMessage] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!asking) {
+    return (
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="self-start"
+        disabled={pending}
+        onClick={() => setAsking(true)}
+      >
+        {t("widget.detail.clearDetails")}
+      </Button>
+    );
+  }
+  return (
+    <Div className="flex flex-col items-start gap-2 rounded-md border border-destructive/40 p-3">
+      <Span className="text-sm">
+        {t("widget.detail.clearWarning", { fingerprint })}
+      </Span>
+      <Div className="flex items-center gap-2">
+        <Checkbox
+          id={messageId}
+          checked={clearMessage}
+          disabled={pending}
+          onCheckedChange={(checked) => setClearMessage(checked === true)}
+        />
+        <Label htmlFor={messageId}>{t("widget.detail.clearMessage")}</Label>
+      </Div>
+      <Div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="destructive"
+          disabled={pending}
+          onClick={() => {
+            setFailed(false);
+            void (async (): Promise<void> => {
+              if (await onClear(clearMessage)) {
+                setAsking(false);
+                setClearMessage(false);
+              } else {
+                setFailed(true);
+              }
+            })();
+          }}
+        >
+          {t("widget.detail.clearConfirm")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={pending}
+          onClick={() => {
+            setAsking(false);
+            setFailed(false);
+          }}
+        >
+          {t("widget.detail.cancelNote")}
+        </Button>
+      </Div>
+      {failed && (
+        <Span role="alert" className="text-sm text-destructive">
+          {t("widget.detail.clearFailed")}
+        </Span>
+      )}
+    </Div>
+  );
 }
 
 function ErrorLogRow({
@@ -218,6 +317,7 @@ function ErrorLogRow({
   grouped,
   onToggleResolved,
   onSaveNote,
+  onClearDetails,
   onFocus,
   onSimilar,
 }: {
@@ -233,6 +333,7 @@ function ErrorLogRow({
   grouped: boolean;
   onToggleResolved: () => void;
   onSaveNote: (note: string) => Promise<boolean>;
+  onClearDetails: (clearMessage: boolean) => Promise<boolean>;
   onFocus: () => void;
 }): JSX.Element {
   const [expanded, setExpanded] = useState(false);
@@ -249,11 +350,10 @@ function ErrorLogRow({
   const sep =
     platform === Platform.CLI || platform === Platform.MCP ? "  ·  " : "";
   const showDetails = expanded || isFocused;
-  const canEditNote =
-    isInteractive &&
-    !log.resolved &&
-    platform !== Platform.CLI &&
-    platform !== Platform.MCP;
+  const canAct =
+    isInteractive && platform !== Platform.CLI && platform !== Platform.MCP;
+  const canEditNote = canAct && !log.resolved;
+  const hasDetails = Boolean(log.stackTrace) || (log.metadata?.length ?? 0) > 0;
 
   return (
     <Div
@@ -627,6 +727,14 @@ function ErrorLogRow({
               )}
             </Div>
           )}
+          {log.detailsCleared && (
+            <Span className="text-xs text-muted-foreground">
+              {t(
+                "widget.detail.detailsCleared",
+                clearedMeta(log.detailsCleared),
+              )}
+            </Span>
+          )}
           {log.stackTrace && (
             <Div className="flex min-w-0 flex-col gap-1">
               <Span className="text-xs font-medium">
@@ -646,6 +754,13 @@ function ErrorLogRow({
                 {JSON.stringify(log.metadata, null, 2)}
               </Pre>
             </Div>
+          )}
+          {canAct && (hasDetails || !log.detailsCleared) && (
+            <ClearDetails
+              fingerprint={log.fingerprint}
+              pending={pending}
+              onClear={onClearDetails}
+            />
           )}
         </Div>
       )}
@@ -813,6 +928,33 @@ export function ErrorLogsContainer(): JSX.Element {
         await read?.refetch();
       }
       return saved;
+    } finally {
+      setPendingFingerprint(null);
+    }
+  };
+
+  const clearDetails = async (
+    log: ErrorLog,
+    clearMessage: boolean,
+  ): Promise<boolean> => {
+    const submit = patchEndpoint.update?.submit;
+    if (!submit || pendingFingerprint || patchEndpoint.update?.isSubmitting) {
+      return false;
+    }
+    setLastAction(null);
+    setFailedFingerprint(null);
+    setPendingFingerprint(log.fingerprint);
+    try {
+      // Only the group that is open, never the others with its message.
+      const cleared = await submit({
+        fingerprint: log.fingerprint,
+        clearDetails: true,
+        ...(clearMessage && { clearMessage }),
+      });
+      if (cleared) {
+        await read?.refetch();
+      }
+      return cleared;
     } finally {
       setPendingFingerprint(null);
     }
@@ -1525,6 +1667,7 @@ export function ErrorLogsContainer(): JSX.Element {
                     }
                     onToggleResolved={() => toggleResolved(withConfirmed(log))}
                     onSaveNote={(note) => saveHandoverNote(log, note)}
+                    onClearDetails={(message) => clearDetails(log, message)}
                     onFocus={() => {
                       form.setValue("search", "", { shouldDirty: true });
                       setText("fingerprint", log.fingerprint);
@@ -1632,6 +1775,14 @@ export function UpdateErrorLogContainer({
             fieldName="resolutionNote"
             field={field.children.resolutionNote}
           />
+          <BooleanFieldWidget
+            fieldName="clearDetails"
+            field={field.children.clearDetails}
+          />
+          <BooleanFieldWidget
+            fieldName="clearMessage"
+            field={field.children.clearMessage}
+          />
           <SubmitButtonWidget field={field.children.submit} />
         </>
       )}
@@ -1643,14 +1794,22 @@ export function UpdateErrorLogContainer({
             mono
             copyable
           />
-          <DetailField
-            label={t("patch.response.resolved.title")}
-            value={
-              data.responseResolved
-                ? t("widget.status.resolved")
-                : t("widget.status.active")
-            }
-          />
+          {data.responseResolved !== undefined && (
+            <DetailField
+              label={t("patch.response.resolved.title")}
+              value={
+                data.responseResolved
+                  ? t("widget.status.resolved")
+                  : t("widget.status.active")
+              }
+            />
+          )}
+          {data.detailsClearedAt && (
+            <DetailField
+              label={t("patch.response.detailsCleared.title")}
+              value={date(data.detailsClearedAt)}
+            />
+          )}
           <DetailField
             label={t("patch.response.affectedRows.title")}
             value={data.affectedRows.toString()}

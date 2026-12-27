@@ -750,6 +750,8 @@ async function upsertErrorLog(
 
   const { eq, sql } = await import("drizzle-orm");
   const { recordErrorLogDaily } = await import("./error-monitor/daily");
+  const { upsertedMetadataSql } =
+    await import("./error-monitor/cleared-details");
   // Merge markers belong to zero-count resolved rows created by the merge
   // transaction. Live metadata may contain arbitrary client-supplied keys.
   const mergedInto = sql<string | null>`CASE
@@ -805,7 +807,7 @@ async function upsertErrorLog(
                 }
               : {}),
             stackTrace: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.stack_trace ELSE ${errorLogs.stackTrace} END`,
-            metadata: sql`CASE WHEN excluded.created_at >= ${errorLogs.createdAt} THEN excluded.metadata ELSE ${errorLogs.metadata} END`,
+            metadata: upsertedMetadataSql,
             // Ring of the last occurrences' signals, oldest first.
             recentEvidence: sql`CASE WHEN jsonb_array_length(excluded.recent_evidence) = 0 THEN ${errorLogs.recentEvidence} ELSE (
               SELECT coalesce(jsonb_agg(entry ORDER BY position), '[]'::jsonb)

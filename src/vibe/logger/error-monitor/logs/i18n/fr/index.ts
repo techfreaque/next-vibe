@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "Système",
 
   errors: {
+    clearAlone:
+      "L'effacement des détails se fait seul : sans statut ni note, avec clearDetails à true.",
+    clearNeedsFingerprint:
+      "Indiquez chaque groupe par son empreinte. Les détails ne sont jamais effacés par message ni par ID.",
     chooseUpdate: "Choisissez un statut ou saisissez une note de passation.",
     repositoryInternalError: "Une erreur interne s'est produite",
     fetchErrorLogs:
@@ -191,11 +195,21 @@ export const translations: typeof enTranslations = {
     title: "Mettre à jour un journal d'erreurs",
     titleShort: "Mettre à jour le journal",
     description:
-      "Résolvez ou rouvrez des groupes d’erreurs, ou enregistrez une note de passation sur un groupe ouvert.",
+      "Résolvez ou rouvrez des groupes d’erreurs, ou enregistrez une note de passation sur un groupe ouvert. Peut aussi effacer définitivement les détails enregistrés d'un groupe.",
     tags: {
       monitoring: "Surveillance",
     },
     fields: {
+      clearDetails: {
+        label: "Effacer les détails enregistrés",
+        description:
+          "Supprime les métadonnées, les dernières occurrences et la trace des empreintes indiquées. Irréversible. Les compteurs, dates, niveau, statut et notes restent.",
+      },
+      clearMessage: {
+        label: "Effacer aussi le message",
+        description:
+          "Avec clearDetails : remplace le message par l'empreinte, si le message contient lui-même un texte privé.",
+      },
       handoverNote: {
         label: "Note de passation",
         description:
@@ -236,6 +250,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Détails effacés le",
+      },
       fingerprint: {
         title: "Empreinte",
       },
@@ -496,6 +513,13 @@ export const translations: typeof enTranslations = {
       reopen: "Rouvrir",
     },
     detail: {
+      clearDetails: "Effacer les détails enregistrés",
+      clearWarning:
+        "Supprime les métadonnées, les dernières occurrences et la trace de {{fingerprint}}. C'est irréversible. Les compteurs, dates, statut et notes restent. Les autres groupes au même message gardent leurs détails.",
+      clearMessage: "Remplacer aussi le message",
+      clearConfirm: "Effacer définitivement",
+      clearFailed: "Impossible d'effacer les détails.",
+      detailsCleared: "Détails effacés le {{date}} par {{by}}",
       editNote: "Modifier la note de passation",
       saveNote: "Enregistrer la note",
       cancelNote: "Annuler",

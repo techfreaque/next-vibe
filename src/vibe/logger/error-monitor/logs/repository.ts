@@ -45,6 +45,12 @@ import {
 } from "../../../unified-ui/analytics/window-sql";
 import type { EndpointLogger } from "../../types";
 import type { LoggerMetadata } from "../../types";
+import {
+  clearedMessageSql,
+  clearedMetadataSql,
+  isClearedMark,
+  readClearedDetails,
+} from "../cleared-details";
 import { dailyHistoryWindow, ERROR_LOG_DAILY_SINCE } from "../daily";
 import { errorLogDaily, errorLogs } from "../db";
 import { errorLogResolution } from "../resolution";
@@ -506,7 +512,12 @@ export class ErrorLogsRepository {
             message: row.message,
             errorType: row.errorType,
             stackTrace: row.stackTrace,
-            metadata: ErrorLogsRepository.normalizeMetadata(row.metadata),
+            metadata: ErrorLogsRepository.normalizeMetadata(
+              Array.isArray(row.metadata)
+                ? row.metadata.filter((entry) => !isClearedMark(entry))
+                : row.metadata,
+            ),
+            detailsCleared: readClearedDetails(row.metadata),
             fingerprint: row.fingerprint,
             occurrences:
               memberStats.length > 0
@@ -747,12 +758,97 @@ export class ErrorLogsRepository {
     return errorLogResolution(data.resolutionNote, userId, now);
   }
 
+  /**
+   * Remove what a group stored about its occurrences (metadata, evidence,
+   * stack, on request the message), for the case that private text got in.
+   * Counts, times, level, status and notes stay. Neither the answer nor the
+   * log repeats the content, and there is no way back.
+   */
+  private static async clearDetails(
+    data: ErrorLogsPatchRequestOutput,
+    userId: string | undefined,
+    t: ErrorLogsT,
+    logger: EndpointLogger,
+  ): Promise<ResponseType<ErrorLogsPatchResponseOutput>> {
+    if (
+      !data.clearDetails ||
+      data.resolved !== undefined ||
+      data.handoverNote !== undefined ||
+      data.resolutionNote !== undefined
+    ) {
+      return fail({
+        message: t("errors.clearAlone"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const named = [
+      ...new Set([
+        ...(data.fingerprint ? [data.fingerprint] : []),
+        ...(data.fingerprints ?? []),
+      ]),
+    ];
+    if (named.length === 0 || data.similarTo || data.id) {
+      return fail({
+        message: t("errors.clearNeedsFingerprint"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+    const detailsClearedAt = new Date().toISOString();
+    try {
+      const cleared = await db
+        .update(errorLogs)
+        .set({
+          metadata: clearedMetadataSql({
+            detailsClearedAt,
+            detailsClearedBy: userId ?? null,
+          }),
+          recentEvidence: [],
+          stackTrace: null,
+          ...(data.clearMessage && { message: clearedMessageSql }),
+        })
+        .where(inArray(errorLogs.fingerprint, named))
+        .returning({ fingerprint: errorLogs.fingerprint });
+      if (cleared.length === 0) {
+        return ErrorLogsRepository.unmatchedStatusSelector(
+          "fingerprints",
+          named,
+          logger,
+          t,
+        );
+      }
+      const fingerprints = cleared.map((row) => row.fingerprint);
+      logger.info("[ErrorLogs] Stored details cleared", {
+        fingerprints,
+        clearedBy: userId ?? null,
+        messageCleared: data.clearMessage === true,
+      });
+      return success({
+        responseFingerprint: fingerprints.join(","),
+        detailsClearedAt,
+        affectedRows: fingerprints.length,
+        affectedFingerprints: fingerprints,
+      });
+    } catch (error) {
+      const parsedError = parseError(error);
+      logger.error("Failed to clear stored error details", {
+        error: parsedError.message,
+      });
+      return fail({
+        message: t("errors.updateErrorLog", { error: parsedError.message }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
   static async updateStatus(
     data: ErrorLogsPatchRequestOutput,
     userId: string | undefined,
     t: ErrorLogsT,
     logger: EndpointLogger,
   ): Promise<ResponseType<ErrorLogsPatchResponseOutput>> {
+    if (data.clearDetails || data.clearMessage) {
+      return ErrorLogsRepository.clearDetails(data, userId, t, logger);
+    }
     const noteOnly = data.handoverNote !== undefined;
     if (noteOnly ? data.resolved !== undefined : data.resolved === undefined) {
       return fail({

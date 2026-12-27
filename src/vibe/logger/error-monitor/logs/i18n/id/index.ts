@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "Sistem",
 
   errors: {
+    clearAlone:
+      "Penghapusan detail dilakukan terpisah: tanpa status dan catatan, dengan clearDetails bernilai true.",
+    clearNeedsFingerprint:
+      "Sebutkan setiap grup dengan sidik jarinya. Detail tidak pernah dihapus berdasarkan pesan atau ID log.",
     chooseUpdate: "Pilih status atau tulis catatan serah terima.",
     repositoryInternalError: "Terjadi kesalahan internal",
     fetchErrorLogs: "Gagal mengambil log kesalahan: {{error}}",
@@ -187,11 +191,21 @@ export const translations: typeof enTranslations = {
     title: "Perbarui log kesalahan",
     titleShort: "Perbarui log",
     description:
-      "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka.",
+      "Tandai grup galat selesai, buka kembali, atau simpan catatan serah terima pada grup yang masih terbuka. Bisa juga menghapus detail tersimpan sebuah grup untuk selamanya.",
     tags: {
       monitoring: "Pemantauan",
     },
     fields: {
+      clearDetails: {
+        label: "Hapus detail tersimpan",
+        description:
+          "Menghapus metadata, kejadian terakhir, dan stack trace dari sidik jari yang disebutkan. Tidak bisa dibatalkan. Jumlah, waktu, tingkat, status, dan catatan tetap ada.",
+      },
+      clearMessage: {
+        label: "Hapus pesannya juga",
+        description:
+          "Bersama clearDetails: mengganti pesan dengan sidik jari jika pesan itu sendiri berisi teks pribadi.",
+      },
       handoverNote: {
         label: "Catatan serah terima",
         description:
@@ -233,6 +247,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Detail dihapus pada",
+      },
       fingerprint: {
         title: "Fingerprint",
       },
@@ -492,6 +509,13 @@ export const translations: typeof enTranslations = {
       reopen: "Buka kembali",
     },
     detail: {
+      clearDetails: "Hapus detail tersimpan",
+      clearWarning:
+        "Menghapus metadata, kejadian terakhir, dan stack trace dari {{fingerprint}}. Ini tidak bisa dibatalkan. Jumlah, waktu, status, dan catatan tetap ada. Grup lain dengan pesan yang sama tetap menyimpan detailnya.",
+      clearMessage: "Ganti pesannya juga",
+      clearConfirm: "Hapus selamanya",
+      clearFailed: "Detail tidak dapat dihapus.",
+      detailsCleared: "Detail dihapus pada {{date}} oleh {{by}}",
       editNote: "Edit catatan serah terima",
       saveNote: "Simpan catatan",
       cancelNote: "Batal",

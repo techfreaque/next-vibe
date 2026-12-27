@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "System",
 
   errors: {
+    clearAlone:
+      "Details löschen geht nur allein: ohne Status und Notiz, mit clearDetails auf true.",
+    clearNeedsFingerprint:
+      "Jede Gruppe mit ihrem Fingerprint angeben. Über Meldung oder Log-ID werden Details nie gelöscht.",
     chooseUpdate: "Einen Status angeben oder eine Übergabenotiz eingeben.",
     repositoryInternalError: "Ein interner Fehler ist aufgetreten",
     fetchErrorLogs:
@@ -190,11 +194,21 @@ export const translations: typeof enTranslations = {
     title: "Fehlerprotokoll aktualisieren",
     titleShort: "Protokoll aktualisieren",
     description:
-      "Fehlergruppen als behoben markieren, erneut öffnen oder eine Übergabenotiz zu einer offenen Gruppe speichern.",
+      "Fehlergruppen als behoben markieren, erneut öffnen oder eine Übergabenotiz zu einer offenen Gruppe speichern. Kann auch die gespeicherten Details einer Gruppe endgültig löschen.",
     tags: {
       monitoring: "Überwachung",
     },
     fields: {
+      clearDetails: {
+        label: "Gespeicherte Details löschen",
+        description:
+          "Löscht Metadaten, letzte Vorkommen und Stacktrace der genannten Fingerprints. Lässt sich nicht rückgängig machen. Zähler, Zeiten, Stufe, Status und Notizen bleiben.",
+      },
+      clearMessage: {
+        label: "Auch die Meldung löschen",
+        description:
+          "Zusammen mit clearDetails: ersetzt die Meldung durch den Fingerprint, falls sie selbst privaten Text enthält.",
+      },
       handoverNote: {
         label: "Übergabenotiz",
         description:
@@ -235,6 +249,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Details gelöscht am",
+      },
       fingerprint: {
         title: "Fingerprint",
       },
@@ -495,6 +512,13 @@ export const translations: typeof enTranslations = {
       reopen: "Wieder öffnen",
     },
     detail: {
+      clearDetails: "Gespeicherte Details löschen",
+      clearWarning:
+        "Löscht Metadaten, letzte Vorkommen und Stacktrace von {{fingerprint}}. Das lässt sich nicht rückgängig machen. Zähler, Zeiten, Status und Notizen bleiben. Andere Gruppen mit derselben Meldung behalten ihre Details.",
+      clearMessage: "Auch die Meldung ersetzen",
+      clearConfirm: "Endgültig löschen",
+      clearFailed: "Die Details konnten nicht gelöscht werden.",
+      detailsCleared: "Details gelöscht am {{date}} von {{by}}",
       editNote: "Übergabenotiz bearbeiten",
       saveNote: "Notiz speichern",
       cancelNote: "Abbrechen",

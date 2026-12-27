@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "Sistema",
 
   errors: {
+    clearAlone:
+      "La cancellazione dei dettagli va da sola: senza stato né note e con clearDetails su true.",
+    clearNeedsFingerprint:
+      "Indica ogni gruppo con la sua impronta. I dettagli non si cancellano mai per messaggio o ID del log.",
     chooseUpdate:
       "Imposta uno stato oppure scrivi una nota di passaggio di consegne.",
     repositoryInternalError: "Si è verificato un errore interno",
@@ -189,11 +193,21 @@ export const translations: typeof enTranslations = {
     title: "Aggiorna il registro degli errori",
     titleShort: "Aggiorna il log",
     description:
-      "Risolvi o riapri gruppi di errori oppure salva una nota di passaggio di consegne su un gruppo aperto.",
+      "Risolvi o riapri gruppi di errori oppure salva una nota di passaggio di consegne su un gruppo aperto. Può anche cancellare per sempre i dettagli salvati di un gruppo.",
     tags: {
       monitoring: "Monitoraggio",
     },
     fields: {
+      clearDetails: {
+        label: "Cancella i dettagli salvati",
+        description:
+          "Elimina metadati, ultime occorrenze e stack trace delle impronte indicate. Non si può annullare. Restano conteggi, date, livello, stato e note.",
+      },
+      clearMessage: {
+        label: "Cancella anche il messaggio",
+        description:
+          "Insieme a clearDetails: sostituisce il messaggio con l'impronta, se è il messaggio stesso a contenere testo privato.",
+      },
       handoverNote: {
         label: "Nota di passaggio di consegne",
         description:
@@ -234,6 +248,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Dettagli cancellati il",
+      },
       fingerprint: {
         title: "Impronte per la stampa",
       },
@@ -496,6 +513,13 @@ export const translations: typeof enTranslations = {
       reopen: "Riaprire",
     },
     detail: {
+      clearDetails: "Cancella i dettagli salvati",
+      clearWarning:
+        "Elimina metadati, ultime occorrenze e stack trace di {{fingerprint}}. Non si può annullare. Restano conteggi, date, stato e note. Gli altri gruppi con lo stesso messaggio conservano i loro dettagli.",
+      clearMessage: "Sostituisci anche il messaggio",
+      clearConfirm: "Cancella per sempre",
+      clearFailed: "Impossibile cancellare i dettagli.",
+      detailsCleared: "Dettagli cancellati il {{date}} da {{by}}",
       editNote: "Modifica la nota di passaggio di consegne",
       saveNote: "Salva nota",
       cancelNote: "Annulla",

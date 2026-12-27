@@ -6,6 +6,7 @@ import { defaultLocale } from "../../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { AnalyticsRange } from "../../../unified-ui/analytics/enum";
 import { createEndpointLogger } from "../../server";
+import { upsertedMetadataSql } from "../cleared-details";
 import type { recordErrorLogDaily as RecordErrorLogDaily } from "../daily";
 import { errorLogs } from "../db";
 import { type ErrorLogsPatchRequestOutput, GET, PATCH } from "./definition";
@@ -232,8 +233,9 @@ it("records daily occurrences with distinct users and charts them", async () => 
   expect(logs[0]?.source).toBe("client");
   expect(logs[0]?.endpoint).toBe("/threads/private/new");
   expect(logs[0]?.userIds).toEqual([userA, userB]);
-  expect(byEndpoint.find((r) => r.key === "/threads/private/new")?.metrics)
-    .toEqual({ occurrences: 5, classes: 1, unresolved: 1 });
+  expect(
+    byEndpoint.find((r) => r.key === "/threads/private/new")?.metrics,
+  ).toEqual({ occurrences: 5, classes: 1, unresolved: 1 });
 
   const server = await ErrorLogsRepository.getLogs(
     GET.requestSchema.parse({
@@ -245,9 +247,9 @@ it("records daily occurrences with distinct users and charts them", async () => 
     t,
     logger,
   );
-  expect(server.success && server.data.logs.map((l) => l.fingerprint)).toEqual(
-    ["6f7c1b82d9e1"],
-  );
+  expect(server.success && server.data.logs.map((l) => l.fingerprint)).toEqual([
+    "6f7c1b82d9e1",
+  ]);
   expect(server.success && server.data.kpis.occurrences.value).toBe(4);
 });
 
@@ -314,11 +316,9 @@ it.each([
     { similarTo: "missing-reference", resolved: true },
     [1, 1, 0, 0],
   ],
-] satisfies Array<[
-  string,
-  ErrorLogsPatchRequestOutput,
-  [number, number, number, number],
-]>)(
+] satisfies Array<
+  [string, ErrorLogsPatchRequestOutput, [number, number, number, number]]
+>)(
   "reports a missing %s selector without logging its values",
   async (
     selectorKind,
@@ -332,7 +332,12 @@ it.each([
   ) => {
     const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
     try {
-      const result = await ErrorLogsRepository.updateStatus(selector, undefined, t, logger);
+      const result = await ErrorLogsRepository.updateStatus(
+        selector,
+        undefined,
+        t,
+        logger,
+      );
       expect(result).toMatchObject({
         success: false,
         errorType: ErrorResponseTypes.NOT_FOUND,
@@ -374,7 +379,10 @@ it("groups classes with the same message and resolves the whole group", async ()
     },
   ]);
   const grouped = await ErrorLogsRepository.getLogs(
-    GET.requestSchema.parse({ range: AnalyticsRange.ALL_TIME, search: "Same failure" }),
+    GET.requestSchema.parse({
+      range: AnalyticsRange.ALL_TIME,
+      search: "Same failure",
+    }),
     t,
     logger,
   );
@@ -540,6 +548,118 @@ it("saves a handover note on open members without reopening resolved siblings", 
     expect.objectContaining({
       fingerprint: "handover-new",
       resolutionNote: "Reproduce with the test account.",
+    }),
+  ]);
+});
+
+it("clears the stored details of named groups only, and says when and by whom", async () => {
+  const secret = "PRIVATE-TEXT";
+  const message = `Synthetic leak ${secret}`;
+  const row = {
+    message,
+    stackTrace: `Error: ${secret}`,
+    metadata: [{ args: { [secret]: "x" } }],
+    recentEvidence: [{ note: secret }],
+    resolutionNote: "Check the parser next.",
+    occurrences: 7,
+    firstSeen: clientFirstSeen,
+    createdAt: lastSeen,
+  };
+  await db.insert(errorLogs).values([
+    { ...row, fingerprint: "leak-named" },
+    { ...row, fingerprint: "leak-sibling" },
+    {
+      ...row,
+      fingerprint: "leak-merged",
+      resolved: true,
+      occurrences: 0,
+      metadata: [{ note: secret, fingerprintMergedInto: "abcdefghijklmnop" }],
+    },
+  ]);
+  const clear = (
+    input: ErrorLogsPatchRequestOutput,
+  ): ReturnType<typeof ErrorLogsRepository.updateStatus> =>
+    ErrorLogsRepository.updateStatus(input, firstId, t, logger);
+
+  // Never without named fingerprints, never together with a status or note.
+  for (const input of [
+    { clearDetails: true },
+    { clearDetails: true, fingerprints: [] },
+    { clearDetails: true, similarTo: "leak-named" },
+    { clearDetails: true, id: firstId },
+    { clearDetails: true, fingerprint: "leak-named", similarTo: "leak-named" },
+    { clearDetails: true, fingerprint: "leak-named", resolved: true },
+    { clearDetails: true, fingerprint: "leak-named", handoverNote: "x" },
+    { clearMessage: true, fingerprint: "leak-named" },
+  ]) {
+    const refused = await clear(input);
+    expect(refused.success).toBe(false);
+  }
+  const before = await pg.query<{ n: number }>(
+    "SELECT count(*)::int AS n FROM error_logs WHERE stack_trace LIKE '%PRIVATE-TEXT%'",
+  );
+  expect(before.rows[0]?.n).toBe(3);
+
+  const result = await clear({
+    fingerprints: ["leak-named", "leak-merged"],
+    clearDetails: true,
+    clearMessage: true,
+  });
+  expect(result.success && result.data.affectedRows).toBe(2);
+  expect(JSON.stringify(result)).not.toContain(secret);
+
+  const stored = await pg.query<{
+    fingerprint: string;
+    metadata: Record<string, string>[];
+    content: string;
+    resolution_note: string;
+    occurrences: number;
+    created_at: Date;
+  }>(
+    "SELECT *, e::text AS content FROM error_logs e WHERE fingerprint LIKE 'leak-%'",
+  );
+  const byName = new Map(stored.rows.map((r) => [r.fingerprint, r]));
+  expect(byName.get("leak-named")?.content).not.toContain(secret);
+  expect(byName.get("leak-merged")?.content).not.toContain(secret);
+  expect(byName.get("leak-sibling")?.content).toContain(secret);
+  expect(byName.get("leak-named")).toMatchObject({
+    message: "[cleared] leak-named",
+    occurrences: 7,
+    resolution_note: "Check the parser next.",
+  });
+  // A merged group still points at the group its occurrences go to.
+  expect(byName.get("leak-merged")?.metadata[0]).toEqual({
+    fingerprintMergedInto: "abcdefghijklmnop",
+  });
+
+  // A new occurrence brings its own details and keeps the mark.
+  await db
+    .insert(errorLogs)
+    .values({
+      fingerprint: "leak-named",
+      message,
+      metadata: [{ route: "/en-US/threads" }],
+    })
+    .onConflictDoUpdate({
+      target: errorLogs.fingerprint,
+      set: { metadata: upsertedMetadataSql },
+    });
+  const list = await ErrorLogsRepository.getLogs(
+    GET.requestSchema.parse({
+      search: "leak-named",
+      range: AnalyticsRange.ALL_TIME,
+      group: false,
+    }),
+    t,
+    logger,
+  );
+  expect(list.success && list.data.logs).toEqual([
+    expect.objectContaining({
+      metadata: [{ route: "/en-US/threads" }],
+      detailsCleared: {
+        detailsClearedAt: result.success && result.data.detailsClearedAt,
+        detailsClearedBy: firstId,
+      },
     }),
   ]);
 });

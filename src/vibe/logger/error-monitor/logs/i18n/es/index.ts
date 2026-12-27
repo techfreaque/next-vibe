@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "Sistema",
 
   errors: {
+    clearAlone:
+      "Borrar detalles va por separado: sin estado ni notas y con clearDetails en true.",
+    clearNeedsFingerprint:
+      "Indica cada grupo por su huella. Los detalles nunca se borran por mensaje ni por ID de registro.",
     chooseUpdate: "Indica un estado o escribe una nota de traspaso.",
     repositoryInternalError: "Se produjo un error interno",
     fetchErrorLogs: "Fallado para buscar registros de errores: {{error}}",
@@ -187,11 +191,21 @@ export const translations: typeof enTranslations = {
     title: "Actualizar el registro de errores",
     titleShort: "Actualización",
     description:
-      "Resuelve o reabre grupos de errores, o guarda una nota de traspaso en un grupo abierto.",
+      "Resuelve o reabre grupos de errores, o guarda una nota de traspaso en un grupo abierto. También puede borrar para siempre los detalles guardados de un grupo.",
     tags: {
       monitoring: "Monitoreo",
     },
     fields: {
+      clearDetails: {
+        label: "Borrar detalles guardados",
+        description:
+          "Borra los metadatos, los últimos casos y la traza de las huellas indicadas. No se puede deshacer. Se conservan recuentos, fechas, nivel, estado y notas.",
+      },
+      clearMessage: {
+        label: "Borrar también el mensaje",
+        description:
+          "Junto con clearDetails: cambia el mensaje por la huella, si el propio mensaje contiene texto privado.",
+      },
       handoverNote: {
         label: "Nota de traspaso",
         description:
@@ -232,6 +246,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Detalles borrados el",
+      },
       fingerprint: {
         title: "Huella",
       },
@@ -492,6 +509,13 @@ export const translations: typeof enTranslations = {
       reopen: "Reabrir",
     },
     detail: {
+      clearDetails: "Borrar detalles guardados",
+      clearWarning:
+        "Borra los metadatos, los últimos casos y la traza de {{fingerprint}}. No se puede deshacer. Se conservan recuentos, fechas, estado y notas. Los demás grupos con el mismo mensaje conservan sus detalles.",
+      clearMessage: "Sustituir también el mensaje",
+      clearConfirm: "Borrar para siempre",
+      clearFailed: "No se pudieron borrar los detalles.",
+      detailsCleared: "Detalles borrados el {{date}} por {{by}}",
       editNote: "Editar nota de traspaso",
       saveNote: "Guardar nota",
       cancelNote: "Cancelar",

@@ -5,6 +5,10 @@ export const translations = {
   category: "System",
 
   errors: {
+    clearAlone:
+      "Clearing details goes alone: leave status and notes out, and set clearDetails to true.",
+    clearNeedsFingerprint:
+      "Name each group by its fingerprint. Details are never cleared by message or log ID.",
     chooseUpdate: "Set a status or enter a handover note.",
     repositoryInternalError: "An internal error occurred",
     fetchErrorLogs: "Failed to fetch error logs: {{error}}",
@@ -184,11 +188,21 @@ export const translations = {
     title: "Update Error Log",
     titleShort: "Update Log",
     description:
-      "Resolve or reopen error groups, or save a handover note on an open group.",
+      "Resolve or reopen error groups, or save a handover note on an open group. Can also clear a group's stored details for good.",
     tags: {
       monitoring: "Monitoring",
     },
     fields: {
+      clearDetails: {
+        label: "Clear stored details",
+        description:
+          "Deletes metadata, recent occurrences and stack trace of the named fingerprints. Cannot be undone. Counts, times, level, status and notes stay.",
+      },
+      clearMessage: {
+        label: "Clear message too",
+        description:
+          "With clearDetails: replaces the message with the fingerprint, for a message that holds private text itself.",
+      },
       handoverNote: {
         label: "Handover note",
         description:
@@ -229,6 +243,9 @@ export const translations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Details cleared at",
+      },
       fingerprint: {
         title: "Fingerprint",
       },
@@ -487,6 +504,13 @@ export const translations = {
       reopen: "Reopen",
     },
     detail: {
+      clearDetails: "Clear stored details",
+      clearWarning:
+        "Deletes metadata, recent occurrences and stack trace of {{fingerprint}}. This cannot be undone. Counts, times, status and notes stay. Other groups with the same message keep their details.",
+      clearMessage: "Replace the message too",
+      clearConfirm: "Clear for good",
+      clearFailed: "Could not clear the details.",
+      detailsCleared: "Details cleared on {{date}} by {{by}}",
       editNote: "Edit handover note",
       saveNote: "Save note",
       cancelNote: "Cancel",

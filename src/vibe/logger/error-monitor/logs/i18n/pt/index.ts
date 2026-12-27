@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
   category: "Sistema",
 
   errors: {
+    clearAlone:
+      "Apagar detalhes é uma ação separada: sem status nem notas e com clearDetails em true.",
+    clearNeedsFingerprint:
+      "Informe cada grupo pela impressão digital. Os detalhes nunca são apagados por mensagem ou ID do registro.",
     chooseUpdate: "Defina um status ou escreva uma nota de passagem de turno.",
     repositoryInternalError: "Ocorreu um erro interno",
     fetchErrorLogs: "Falha ao consultar os registros de erros: {{error}}",
@@ -188,11 +192,21 @@ export const translations: typeof enTranslations = {
     title: "Atualizar registro de erro",
     titleShort: "Atualizar registro",
     description:
-      "Resolva ou reabra grupos de erros, ou salve uma nota de passagem de turno em um grupo aberto.",
+      "Resolva ou reabra grupos de erros, ou salve uma nota de passagem de turno em um grupo aberto. Também pode apagar de vez os detalhes salvos de um grupo.",
     tags: {
       monitoring: "Monitoramento",
     },
     fields: {
+      clearDetails: {
+        label: "Apagar detalhes salvos",
+        description:
+          "Apaga os metadados, as últimas ocorrências e o stack trace das impressões digitais informadas. Não dá para desfazer. Contagens, datas, nível, status e notas ficam.",
+      },
+      clearMessage: {
+        label: "Apagar também a mensagem",
+        description:
+          "Junto com clearDetails: troca a mensagem pela impressão digital, se a própria mensagem tiver texto privado.",
+      },
       handoverNote: {
         label: "Nota de passagem de turno",
         description:
@@ -233,6 +247,9 @@ export const translations: typeof enTranslations = {
       },
     },
     response: {
+      detailsCleared: {
+        title: "Detalhes apagados em",
+      },
       fingerprint: {
         title: "Fingerprint",
       },
@@ -494,6 +511,13 @@ export const translations: typeof enTranslations = {
       reopen: "Reabrir",
     },
     detail: {
+      clearDetails: "Apagar detalhes salvos",
+      clearWarning:
+        "Apaga os metadados, as últimas ocorrências e o stack trace de {{fingerprint}}. Não dá para desfazer. Contagens, datas, status e notas ficam. Outros grupos com a mesma mensagem mantêm seus detalhes.",
+      clearMessage: "Trocar também a mensagem",
+      clearConfirm: "Apagar de vez",
+      clearFailed: "Não foi possível apagar os detalhes.",
+      detailsCleared: "Detalhes apagados em {{date}} por {{by}}",
       editNote: "Editar nota de passagem de turno",
       saveNote: "Salvar nota",
       cancelNote: "Cancelar",
