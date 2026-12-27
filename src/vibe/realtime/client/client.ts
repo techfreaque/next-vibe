@@ -1834,9 +1834,13 @@ function reportDrop(
     (BROWSER_CUT_STREAM.test(pendingDrop.reason ?? "") ||
       streamEndedWithPageRequests(pendingDrop) ||
       (pendingDrop.connectedForMs !== null &&
-        dropReconnectCount === 0 &&
         pendingDrop.wasClean &&
-        pendingDrop.code === 1001)) &&
+        pendingDrop.code === 1001 &&
+        (dropReconnectCount === 0 ||
+          (dropReconnectCount === 1 &&
+            pendingHandshake !== null &&
+            !pendingHandshake.timedOut &&
+            !pendingHandshake.errorObserved)))) &&
     pageLifecycle().lifecycleCause({
       startedAt: pendingDrop.closedAtMs,
       failedAt: pendingDrop.closedAtMs,
@@ -1848,9 +1852,10 @@ function reportDrop(
     // L8Y-HbrfLLMjhvfl on r1226b 0eaca68d41), and Firefox sends a clean 1001
     // Going Away frame ~150 ms before pagehide (prod MCWjWm6o03IdaTI5).
     // Firefox aborts the stream when the navigation starts, so our first
-    // reconnect can already be pending at pagehide (L8Y-HbrfLLMjhvfl on
-    // r1226c: read aborted 349 ms before it, retry 50 ms old). A stream still
-    // opening is aborted the same way (iT-2azRJU5o_pPou: 2 ms before it).
+    // reconnect can already be pending at pagehide. This applies to clean
+    // socket closes as well: MCWjWm6o03IdaTI5 closed 248 ms before pagehide,
+    // with its first upgrade still pending after 1 ms and no failed handshakes.
+    // A stream still opening can also be aborted by the browser at unload.
     logger.info(OperationalOutcome.WS_CLOSED_ON_UNLOAD, evidence);
     return;
   }

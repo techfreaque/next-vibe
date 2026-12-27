@@ -41,7 +41,7 @@ class GoingAwaySocket extends EventTarget {
   }
 }
 
-it("classifies a clean 1001 Going Away close right before pagehide as WS_CLOSED_ON_UNLOAD", async () => {
+it("classifies a clean 1001 before pagehide while the first reconnect is pending", async () => {
   const originalSocket = globalThis.WebSocket;
   const fakeWindow = Object.assign(new EventTarget(), {
     location: { protocol: "https:", host: "example.com" },
@@ -66,6 +66,7 @@ it("classifies a clean 1001 Going Away close right before pagehide as WS_CLOSED_
   };
   jest.useFakeTimers();
   const baseDateNow = Date.now;
+  const randomSpy = spyOn(Math, "random").mockReturnValue(0);
   let offsetMs = 0;
   const dateNowSpy = spyOn(Date, "now").mockImplementation(
     () => baseDateNow() + offsetMs,
@@ -106,15 +107,23 @@ it("classifies a clean 1001 Going Away close right before pagehide as WS_CLOSED_
       }),
     );
     jest.advanceTimersByTime(30_000);
-    // Firefox sends a clean 1001 Going Away ~150 ms before pagehide (prod MCWjWm6o03IdaTI5).
+    // The healthy socket closed before pagehide. The first retry starts
+    // during the gap and has neither opened nor failed when the page leaves.
     socket?.drop(1001, "", true);
-    offsetMs += 150;
+    offsetMs += 247;
+    jest.advanceTimersByTime(247);
+    expect(GoingAwaySocket.sockets).toHaveLength(2);
+    expect(GoingAwaySocket.sockets[1]?.readyState).toBe(
+      GoingAwaySocket.CONNECTING,
+    );
+    offsetMs += 1;
     fakeWindow.dispatchEvent(
       Object.assign(new Event("pagehide"), { persisted: false }),
     );
     expect(errors).toEqual([]);
     expect(infos).toContain(OperationalOutcome.WS_CLOSED_ON_UNLOAD);
   } finally {
+    randomSpy.mockRestore();
     dateNowSpy.mockRestore();
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
