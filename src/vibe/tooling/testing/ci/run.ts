@@ -18,6 +18,7 @@ import { EXCLUDED_NAMES, EXCLUDED_TESTS } from "./excluded-tests";
 
 // These suites modify service-wide state, so normal per-account isolation
 // cannot prevent them from interfering with other test files.
+const SKILL_CREATOR_REPLAY = "src/vibe/agent/skills/skill.test.ts";
 const ISOLATED_DATABASE_TESTS = new Set([
   "src/credits/public-cap/repository.test.ts",
   "src/finance/finance.test.ts",
@@ -25,6 +26,7 @@ const ISOLATED_DATABASE_TESTS = new Set([
   "src/subscription/admin/sync-stripe/sync-stripe.test.ts",
   "src/subscription/provider-reconcile/reconcile.test.ts",
   "src/vibe/agent/cortex/search/search.test.ts",
+  SKILL_CREATOR_REPLAY,
 ]);
 
 const shardArgs = process.argv
@@ -147,6 +149,15 @@ async function runIsolatedTests(testFiles: readonly string[]): Promise<number> {
         const code = await runTests([file], [], {
           ...process.env,
           DATABASE_URL: url.href,
+          // The recorded skill delegation needs its provider catalog entry
+          // and an SDK key. The replay guard rejects any live request.
+          ...(file === SKILL_CREATOR_REPLAY
+            ? {
+                OPENROUTER_API_KEY: "local-replay-fixture",
+                VIBE_FIXTURE_REPLAY_ONLY: "1",
+                VIBE_TEST_ALLOW_PAID: "0",
+              }
+            : {}),
         });
         failed ||= code !== 0;
       } finally {
