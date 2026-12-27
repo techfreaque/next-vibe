@@ -3,8 +3,8 @@
 /**
  * Provider sent the buyer back with "success". Our risk review may still
  * hold the card payment for a few seconds: show the calm confirming state
- * (polls until resolved), the retry screen when the review voided it
- * (nothing charged), otherwise the normal success banner.
+ * (polls until resolved), the retry screen when the returned payment failed,
+ * otherwise the normal success banner.
  */
 
 import type { ReactNode } from "react";
@@ -29,10 +29,7 @@ interface CheckoutReturnSuccessProps extends CheckoutConfirmingProps {
   success: ReactNode;
 }
 
-/**
- * Provider said "success": show the success banner unless our risk review
- * still holds (confirming) or voided this payment.
- */
+/** Resolve the provider's return with the latest known payment state. */
 export function CheckoutReturnSuccess({
   locale,
   user,
@@ -75,15 +72,27 @@ export function CheckoutReturnSuccess({
     return <CheckoutConfirming locale={locale} user={user} logger={logger} />;
   }
   const reason = declineReason(unpaid?.failureCode);
-  const failedVerification =
-    paymentId !== null && paymentId === unpaid?.paymentId &&
-    (reason === "verificationFailed" || reason === "verificationExpired");
+  // The provider can return checkout success before its payment webhook
+  // arrives. A terminal failure for that exact payment takes precedence.
+  const matchesReturnedPayment =
+    paymentId !== null && paymentId === unpaid?.paymentId;
   if (
     unpaid?.status === "failed" &&
-    (reason === "reviewVoided" || unpaid.bankDebit !== undefined || failedVerification) &&
+    (matchesReturnedPayment ||
+      reason === "reviewVoided" ||
+      unpaid.bankDebit !== undefined) &&
     samePayment
   ) {
-    return <CheckoutRetry locale={locale} user={user} logger={logger} />;
+    return (
+      <CheckoutRetry
+        locale={locale}
+        user={user}
+        logger={logger}
+        returnStatus="failed"
+        returnKind={unpaid.kind}
+        returnPaymentId={paymentId}
+      />
+    );
   }
   if (
     whopSubscription &&

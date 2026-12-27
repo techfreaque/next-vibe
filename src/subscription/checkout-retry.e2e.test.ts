@@ -92,6 +92,75 @@ describe("E2E: checkout retry screen", () => {
   );
 
   e2e.it(
+    "shows a recorded card decline on the same payment's success return",
+    async (fixtures) => {
+      const account = await createTestUser(
+        fixtures.uniqueEmail("card-declined-on-return"),
+      );
+      expect(account.success).toBe(true);
+      if (!account.success) {
+        return;
+      }
+      const user = account.data.user;
+      const paymentId = `pay_declined_${crypto.randomUUID()}`;
+      fixtures.cleanup(() => deleteTestUser(user.id));
+      await fixtures.loginAs(user);
+      const { page } = fixtures;
+      let declined = false;
+      await page.route(/\/api\/[^/]+\/subscription(\?.*)?$/, (route) =>
+        endpointMethod(route.request()) === "GET"
+          ? route.fulfill({
+              json: {
+                success: true,
+                data: {
+                  hasSubscription: false,
+                  checkoutProviders: [PaymentProvider.WHOP],
+                  unpaidCheckout: declined
+                    ? {
+                        status: "failed",
+                        kind: "subscription",
+                        provider: PaymentProvider.WHOP,
+                        paymentId,
+                        planId: SubscriptionPlan.SUBSCRIPTION,
+                        billingInterval: BillingInterval.MONTHLY,
+                        failureCode: "expired_card",
+                        createdAt: new Date().toISOString(),
+                      }
+                    : null,
+                },
+              },
+            })
+          : route.fallback(),
+      );
+      const retry = page.getByTestId("checkout-retry");
+      const confirming = page.getByTestId("checkout-confirming");
+      const checkoutReturn = `${OVERVIEW_PAGE}?payment=success&status=success&type=subscription&payment_id=`;
+      await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            response.ok() &&
+            endpointMethod(response.request()) === "GET" &&
+            new URL(response.url()).pathname.endsWith("/subscription"),
+          { timeout: E2E_HYDRATION_TIMEOUT_MS },
+        ),
+        fixtures.gotoReady(`${checkoutReturn}${paymentId}`, () =>
+          confirming.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
+        ),
+      ]);
+      declined = true;
+      await retry.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
+      expect(await retry.innerText()).toContain(t("retry.reason.cardDetails"));
+      expect(await confirming.count()).toBe(0);
+
+      await fixtures.gotoReady(
+        `${checkoutReturn}pay_new_${crypto.randomUUID()}`,
+        () => confirming.waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS }),
+      );
+      expect(await retry.count()).toBe(0);
+    },
+  );
+
+  e2e.it(
     "shows a pending bank debit on the overview and checkout return",
     async (fixtures) => {
       const account = await createTestUser(
