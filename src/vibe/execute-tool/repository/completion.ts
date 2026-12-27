@@ -50,6 +50,7 @@ import { copyHttpFailureSource } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { cronTasks, dbUserIdToOwner } from "../../tasks/cron/db";
 import { createTaskEmitters } from "../../tasks/cron/emitter";
+import { publishTaskListChanges } from "../../tasks/cron/list-invalidation";
 import { CronTasksRepository } from "../../tasks/cron/repository";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { TASK_RUN_OWNER } from "../../tasks/cron/run-owner";
@@ -412,6 +413,7 @@ export class TaskCompletion {
 
     // 2a. Emit task-updated to task list/queue WS channels
     {
+      publishTaskListChanges([{ userId: ownerUser.id }], logger);
       const { emitTaskList, emitTaskQueue } = createTaskEmitters(
         logger,
         ownerUser,
@@ -890,6 +892,7 @@ export class TaskCompletion {
       tags: ["escalated", "local"],
       userId: opts.userId,
     });
+    publishTaskListChanges([{ userId: opts.userId }], logger);
 
     // Park the revival context as a typed resume-stream task (no wakeUp columns on the task row).
     await TaskCompletion.parkResumeStreamTask({

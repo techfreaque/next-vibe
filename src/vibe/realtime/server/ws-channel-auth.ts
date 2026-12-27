@@ -43,6 +43,7 @@ import {
   leadCollectionChannel,
   SharedCollection,
   sharedCollectionChannel,
+  sharedCollectionRequiresAdmin,
 } from "../core/account-collection";
 import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import type { WsChannelDescriptor } from "../core/types";
@@ -897,14 +898,12 @@ async function authorizeChannelAccess(
 ): Promise<WsChannelAccess> {
   const userId = user.isPublic ? user.leadId : user.id;
 
-  if (channel === sharedCollectionChannel(SharedCollection.SKILLS)) {
-    return { allowed: true };
-  }
-  if (
-    channel === sharedCollectionChannel(SharedCollection.SKILL_MODERATION) ||
-    channel === sharedCollectionChannel(SharedCollection.SUPPORT_QUEUE)
-  ) {
-    return !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN)
+  const sharedCollection = Object.values(SharedCollection).find(
+    (collection) => channel === sharedCollectionChannel(collection),
+  );
+  if (sharedCollection) {
+    return !sharedCollectionRequiresAdmin(sharedCollection) ||
+      (!user.isPublic && user.roles.includes(UserPermissionRole.ADMIN))
       ? { allowed: true }
       : { allowed: false, reason: "resource-denied" };
   }

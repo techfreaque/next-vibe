@@ -99,3 +99,4 @@ export const HISTORY_INTERVALS = {
   EVERY_30_MINUTES: 1800000,
   EVERY_HOUR: 3600000,
 } as const;
+export const TASKS_COLLECTION = "tasks";

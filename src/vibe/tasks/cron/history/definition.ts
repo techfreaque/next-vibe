@@ -3,6 +3,7 @@
  * Defines endpoints for task execution history following MIGRATION_GUIDE.md patterns
  */
 
+import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { z } from "zod";
 
 import { dateSchema } from "../../../core/definition/common.schema";
@@ -23,6 +24,7 @@ import {
   requestField,
   responseField,
 } from "../../../unified-ui/_shared/utils-i18n";
+import { TASKS_COLLECTION } from "../../constants";
 import {
   CronTaskPriority,
   CronTaskPriorityDB,
@@ -66,6 +68,8 @@ export const { GET } = createEndpoint({
   ],
   tags: ["get.tags.tasks" as const],
   options: {
+    accountCollection: TASKS_COLLECTION,
+    sharedCollection: SharedCollection.ADMIN_TASKS,
     formOptions: { autoSubmit: true, debounceMs: 300 },
   },
 

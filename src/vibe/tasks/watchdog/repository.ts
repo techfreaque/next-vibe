@@ -35,6 +35,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cronTaskExecutions, type CronTaskRow, cronTasks } from "../cron/db";
+import { publishTaskListChanges } from "../cron/list-invalidation";
 import { isOrphanedOnThisNode, TASK_RUN_NODE_PREFIX } from "../cron/run-owner";
 import { translateTaskNames } from "../cron/task-names";
 import { CronTaskStatus, type CronTaskStatusValue } from "../enum";
@@ -115,11 +116,7 @@ export class TaskWatchdogRepository {
     const since = row.runStartedAt ?? row.updatedAt;
     const hadLocalRun = RunningTaskRegistry.cancel(row.id, params.reason);
 
-    const threadIds = await TaskGuard.taskThreadIds(
-      row.id,
-      since,
-      row.tags,
-    );
+    const threadIds = await TaskGuard.taskThreadIds(row.id, since, row.tags);
     if (threadIds.length > 0) {
       // Lazy-load StreamControl so importing task-watchdog-sweep at boot does
       // not pull in ai-stream/stream/definition + realtime/remote-event-bridge
@@ -179,6 +176,10 @@ export class TaskWatchdogRepository {
           taskId: row.id,
         });
       }
+    }
+
+    if (updated.length > 0) {
+      publishTaskListChanges([row], logger);
     }
 
     if (params.incident) {
@@ -445,6 +446,7 @@ export class TaskWatchdogRepository {
         .update(cronTasks)
         .set({ enabled: false, updatedAt: now })
         .where(eq(cronTasks.id, task.id));
+      publishTaskListChanges([task], logger);
       await TaskGuard.recordIncident(
         {
           taskId: task.id,

@@ -13,6 +13,7 @@ export const SharedCollection = {
   SKILLS: "skills",
   SKILL_MODERATION: "skill-moderation",
   SUPPORT_QUEUE: "support-queue",
+  ADMIN_TASKS: "admin-tasks",
 } as const;
 
 export type SharedCollectionValue =
@@ -22,6 +23,12 @@ export function sharedCollectionChannel(
   collection: SharedCollectionValue,
 ): string {
   return `ws-collection/${collection}`;
+}
+
+export function sharedCollectionRequiresAdmin(
+  collection: SharedCollectionValue,
+): boolean {
+  return collection !== SharedCollection.SKILLS;
 }
 
 export const LeadCollection = {

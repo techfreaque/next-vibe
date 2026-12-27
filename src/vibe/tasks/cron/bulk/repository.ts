@@ -24,6 +24,7 @@ import { TaskExecuteRepository } from "../../execute/repository";
 import type { TaskOwner } from "../db";
 import { cronTasks, dbUserIdToOwner } from "../db";
 import { createTaskEmitters } from "../emitter";
+import { publishTaskListChanges } from "../list-invalidation";
 import type {
   CronBulkRequestOutput,
   CronBulkResponseOutput,
@@ -124,7 +125,11 @@ export class CronBulkRepository {
 
       if (allowedIds.length > 0) {
         try {
-          await db.delete(cronTasks).where(inArray(cronTasks.id, allowedIds));
+          const deleted = await db
+            .delete(cronTasks)
+            .where(inArray(cronTasks.id, allowedIds))
+            .returning({ userId: cronTasks.userId });
+          publishTaskListChanges(deleted, logger);
           succeeded = allowedIds.length;
           logger.info("Bulk deleted cron tasks", { count: succeeded });
 
@@ -182,10 +187,12 @@ export class CronBulkRepository {
                 eq(cronTasks.userId, userId ?? ""),
               );
 
-          await db
+          const updated = await db
             .update(cronTasks)
             .set({ enabled, updatedAt: new Date() })
-            .where(whereClause);
+            .where(whereClause)
+            .returning({ userId: cronTasks.userId });
+          publishTaskListChanges(updated, logger);
           succeeded = allowedIds.length;
           logger.info(`Bulk ${action}d cron tasks`, { count: succeeded });
 

@@ -43,6 +43,7 @@ import {
 } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
 import { isStuckTask } from "../cron/health-summary";
+import { publishTaskListChanges } from "../cron/list-invalidation";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
 import { TASK_RUN_OWNER } from "../cron/run-owner";
 import { translateTaskName } from "../cron/task-names";
@@ -517,6 +518,7 @@ export class PulseHealthRepository {
             continue;
           }
 
+          publishTaskListChanges([claimed.row], logger);
           if (pendingClaims.length > 0 || activeWorkers > 0) {
             await yieldPulseDiscoveryTurn();
             discoverySliceStartedAt = performance.now();
@@ -720,6 +722,7 @@ export class PulseHealthRepository {
             updatedAt: new Date(),
           })
           .where(claimFilter);
+        publishTaskListChanges([dbTask], logger);
         await notifyOwner(CronTaskStatus.FAILED, dbTask.displayName);
         return;
       }
@@ -788,6 +791,7 @@ export class PulseHealthRepository {
             updatedAt: new Date(),
           })
           .where(claimFilter);
+        publishTaskListChanges([dbTask], logger);
         await notifyOwner(CronTaskStatus.FAILED, resolvedTaskName);
         const { emitTaskList, emitTaskQueue } = createTaskEmitters(
           logger,
@@ -1208,6 +1212,7 @@ export class PulseHealthRepository {
             updatedAt: new Date(),
           })
           .where(claimFilter);
+        publishTaskListChanges([dbTask], logger);
         await notifyOwner(finalStatus, resolvedTaskName);
 
         // Emit task-updated (final status) to WS subscribers
@@ -1257,6 +1262,7 @@ export class PulseHealthRepository {
           updatedAt: new Date(),
         })
         .where(claimFilter);
+      publishTaskListChanges([dbTask], logger);
       await notifyOwner(CronTaskStatus.FAILED, resolvedTaskName);
 
       // Emit task-updated (FAILED) to WS subscribers

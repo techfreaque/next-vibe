@@ -4,6 +4,7 @@
  * per-task breakdown with drill-down into run history.
  */
 
+import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { z } from "zod";
 
 import { createEndpoint } from "../../../core/definition/create-i18n";
@@ -31,6 +32,7 @@ import {
   kpiSchema,
   timeSeriesSchema,
 } from "../../../unified-ui/analytics/schema";
+import { TASKS_COLLECTION } from "../../constants";
 import { CronTaskStatus, CronTaskStatusDB } from "../../enum";
 import { CRON_STATS_ALIAS } from "./constants";
 import {
@@ -119,6 +121,8 @@ const { GET } = createEndpoint({
     UserRole.ADMIN,
   ],
   options: {
+    accountCollection: TASKS_COLLECTION,
+    sharedCollection: SharedCollection.ADMIN_TASKS,
     formOptions: {
       autoSubmit: true,
       debounceMs: 0,

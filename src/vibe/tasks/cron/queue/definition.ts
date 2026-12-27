@@ -4,6 +4,7 @@
  * Defaults: enabled tasks only, all visibility (including hidden).
  */
 
+import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { z } from "zod";
 
 import { dateSchema } from "../../../core/definition/common.schema";
@@ -26,6 +27,7 @@ import {
   responseArrayField,
   responseField,
 } from "../../../unified-ui/_shared/utils-i18n";
+import { TASKS_COLLECTION } from "../../constants";
 import {
   CronTaskHiddenFilter,
   CronTaskHiddenFilterDB,
@@ -404,6 +406,8 @@ const { GET } = createEndpoint({
     description: "get.success.retrieved.description",
   },
   options: {
+    accountCollection: TASKS_COLLECTION,
+    sharedCollection: SharedCollection.ADMIN_TASKS,
     formOptions: {
       autoSubmit: true,
       debounceMs: 300,

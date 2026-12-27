@@ -76,6 +76,7 @@ import {
   leadCollectionChannel,
   type LeadCollectionValue,
   sharedCollectionChannel,
+  sharedCollectionRequiresAdmin,
   type SharedCollectionValue,
 } from "../../realtime/core/account-collection";
 import {
@@ -368,6 +369,8 @@ export function useEndpointSubscription(
   const leadId = user?.leadId;
   const isGuest = user?.isPublic === true;
   const isLeadlessGuest = isGuest && !userId;
+  const isAdmin =
+    user?.roles.some((role) => role === UserPermissionRole.ADMIN) === true;
 
   // The socket asks this provider for an upgrade ticket when the browser's
   // upgrade requests reach the server without cookies.
@@ -398,7 +401,10 @@ export function useEndpointSubscription(
         accountCollectionChannel(userId, accountCollection),
       );
     }
-    if (sharedCollection) {
+    if (
+      sharedCollection &&
+      (!sharedCollectionRequiresAdmin(sharedCollection) || isAdmin)
+    ) {
       collectionChannels.push(sharedCollectionChannel(sharedCollection));
     }
     if (leadCollection && leadId) {
@@ -1023,6 +1029,7 @@ export function useEndpointSubscription(
     userId,
     isGuest,
     isLeadlessGuest,
+    isAdmin,
     locale,
     subscriptionSource,
     accountCollection,

@@ -22,6 +22,7 @@ import {
   cronTasks,
   dbUserIdToOwner,
 } from "../../tasks/cron/db";
+import { publishTaskListChanges } from "../../tasks/cron/list-invalidation";
 import { resolveTaskOwnerUser } from "../../tasks/cron/resolve-task-user";
 import { CronTaskStatus } from "../../tasks/enum";
 import type { CallbackModeValue } from "../constants";
@@ -380,6 +381,7 @@ export class TaskReportRepository {
         });
       }
 
+      publishTaskListChanges([task], logger);
       return success({ processed: true });
     } catch (error) {
       logger.error("Failed to apply task report", parseError(error));

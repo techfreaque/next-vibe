@@ -3,6 +3,7 @@
  * Endpoints for managing individual cron tasks
  */
 
+import { SharedCollection } from "next-vibe/realtime/core/account-collection";
 import { z } from "zod";
 
 import { dateSchema } from "../../../core/definition/common.schema";
@@ -26,6 +27,7 @@ import {
   submitButton,
   widgetField,
 } from "../../../unified-ui/_shared/utils-i18n";
+import { TASKS_COLLECTION } from "../../constants";
 import {
   CronTaskPriority,
   CronTaskPriorityOptions,
@@ -78,6 +80,10 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["vibe", "tasks", "cron", "[id]"],
+  options: {
+    accountCollection: TASKS_COLLECTION,
+    sharedCollection: SharedCollection.ADMIN_TASKS,
+  },
   aliases: [CRON_GET_ALIAS],
   title: "get.title",
   titleShort: "get.titleShort",

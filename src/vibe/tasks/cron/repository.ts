@@ -36,6 +36,7 @@ import type { CronTaskRow } from "./db";
 import { cronTaskExecutions, cronTasks, dbUserIdToOwner } from "./db";
 import { createTaskEmitters } from "./emitter";
 import type { CronTaskRecentExecution } from "./history/definition";
+import { publishTaskListChanges } from "./list-invalidation";
 import { translateTaskFields } from "./task-names";
 import type {
   CronTaskItem,
@@ -337,6 +338,7 @@ export class CronTasksRepository {
       serialized.lastExecutionError = summaries.get(task.id) ?? null;
 
       // Emit task-updated to WS subscribers (cross-tab sync)
+      publishTaskListChanges([task], logger);
       if (user && !user.isPublic) {
         const { emitTaskList, emitTaskQueue } = createTaskEmitters(
           logger,
@@ -425,7 +427,11 @@ export class CronTasksRepository {
       }
 
       logger.debug("Deleting cron task", { id: canonicalId });
-      await db.delete(cronTasks).where(eq(cronTasks.id, canonicalId));
+      const deleted = await db
+        .delete(cronTasks)
+        .where(eq(cronTasks.id, canonicalId))
+        .returning({ userId: cronTasks.userId });
+      publishTaskListChanges(deleted, logger);
       logger.info("Successfully deleted cron task", { id });
 
       // Emit task-removed to WS subscribers
@@ -676,6 +682,9 @@ export class CronTasksRepository {
       taskInput: cronTaskInputSchema.parse(parsed),
     };
     await (transaction ?? db).insert(cronTasks).values(row);
+    if (!transaction) {
+      publishTaskListChanges([{ userId: row.userId }]);
+    }
     return parsed;
   }
 
@@ -694,7 +703,12 @@ export class CronTasksRepository {
       ...values,
       taskInput: cronTaskInputSchema.parse(parsed),
     };
-    await db.insert(cronTasks).values(row).onConflictDoNothing();
+    const inserted = await db
+      .insert(cronTasks)
+      .values(row)
+      .onConflictDoNothing()
+      .returning({ userId: cronTasks.userId });
+    publishTaskListChanges(inserted);
     return parsed;
   }
 
@@ -744,8 +758,9 @@ export class CronTasksRepository {
           sql`${cronTasks.taskInput}->>${settledKey} IS NULL`,
         ),
       )
-      .returning({ id: cronTasks.id });
+      .returning({ userId: cronTasks.userId });
     if (merged.length > 0) {
+      publishTaskListChanges(merged);
       return "merged";
     }
     const [existing] = await db
@@ -784,7 +799,8 @@ export class CronTasksRepository {
           condition,
         ),
       )
-      .returning({ id: cronTasks.id });
+      .returning({ userId: cronTasks.userId });
+    publishTaskListChanges(settled);
     return settled.length > 0;
   }
 
@@ -793,6 +809,10 @@ export class CronTasksRepository {
     if (ids.length === 0) {
       return;
     }
-    await db.delete(cronTasks).where(inArray(cronTasks.id, ids));
+    const deleted = await db
+      .delete(cronTasks)
+      .where(inArray(cronTasks.id, ids))
+      .returning({ userId: cronTasks.userId });
+    publishTaskListChanges(deleted);
   }
 }

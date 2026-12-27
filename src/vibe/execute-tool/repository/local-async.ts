@@ -50,6 +50,7 @@ import type {
 import { withRouteFailureSource } from "../../logger/security-event";
 import { CLI_BYPASS_USER_ID } from "../../platforms/cli/auth/cli-bypass-user";
 import { cronTaskExecutions, cronTasks } from "../../tasks/cron/db";
+import { publishTaskListChanges } from "../../tasks/cron/list-invalidation";
 import { TASK_RUN_OWNER } from "../../tasks/cron/run-owner";
 import type { CronTaskStatusDB } from "../../tasks/enum";
 import {
@@ -947,8 +948,8 @@ export class LocalExecutionAsync {
       completedAt: Date;
     },
   ): Promise<boolean> {
-    return await db.transaction(async (tx) => {
-      const [claimed] = await tx
+    const claimed = await db.transaction(async (tx) => {
+      const [row] = await tx
         .update(cronTasks)
         .set({
           lastExecutionStatus: params.finalStatus,
@@ -961,15 +962,19 @@ export class LocalExecutionAsync {
             eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
           ),
         )
-        .returning({ id: cronTasks.id });
-      if (!claimed) {
-        return false;
+        .returning({ userId: cronTasks.userId });
+      if (!row) {
+        return null;
       }
       await tx
         .insert(cronTaskExecutions)
         .values(LocalExecutionAsync.executionHistoryRow(params));
-      return true;
+      return row;
     });
+    if (claimed) {
+      publishTaskListChanges([claimed]);
+    }
+    return claimed !== null;
   }
 
   /**
@@ -1039,7 +1044,7 @@ export class LocalExecutionAsync {
     status: (typeof CronTaskStatusDB)[number],
   ): Promise<void> {
     const settledAt = new Date();
-    await db
+    const settled = await db
       .update(cronTasks)
       .set({
         lastExecutionStatus: status,
@@ -1051,7 +1056,9 @@ export class LocalExecutionAsync {
           eq(cronTasks.id, taskId),
           eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
         ),
-      );
+      )
+      .returning({ userId: cronTasks.userId });
+    publishTaskListChanges(settled);
   }
 
   /**

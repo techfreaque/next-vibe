@@ -37,6 +37,7 @@ import { Platform } from "../../platforms/platforms";
 import { splitTaskArgs } from "../cron/arg-splitter";
 import { cronTasks, dbUserIdToOwner } from "../cron/db";
 import { createTaskEmitters } from "../cron/emitter";
+import { publishTaskListChanges } from "../cron/list-invalidation";
 import { CronTasksRepository } from "../cron/repository";
 import { resolveTaskOwnerUser } from "../cron/resolve-task-user";
 import { TASK_RUN_OWNER } from "../cron/run-owner";
@@ -152,6 +153,7 @@ export class TaskExecuteRepository {
       });
     }
 
+    publishTaskListChanges([claimed], logger);
     // Emit task-updated (RUNNING) to WS subscribers
     {
       const { emitTaskList, emitTaskQueue } = createTaskEmitters(logger, user);
@@ -184,6 +186,7 @@ export class TaskExecuteRepository {
           updatedAt: new Date(),
         })
         .where(eq(cronTasks.id, task.id));
+      publishTaskListChanges([task], logger);
 
       return fail({
         message: t("errors.executeTask"),
@@ -211,6 +214,7 @@ export class TaskExecuteRepository {
           updatedAt: new Date(),
         })
         .where(eq(cronTasks.id, task.id));
+      publishTaskListChanges([task], logger);
 
       return fail({
         message: t("errors.executeTask"),
@@ -434,6 +438,7 @@ export class TaskExecuteRepository {
       })
       .where(eq(cronTasks.id, task.id));
 
+    publishTaskListChanges([task], logger);
     // Emit task-updated (final status) to WS subscribers
     {
       const { emitTaskList, emitTaskQueue } = createTaskEmitters(logger, user);

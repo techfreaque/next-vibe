@@ -45,6 +45,7 @@ import {
 } from "../../enum";
 import type { NotificationTarget } from "../../unified-runner/types";
 import { cronTasks, dbUserIdToOwner } from "../db";
+import { publishTaskListChanges } from "../list-invalidation";
 import { CronTasksRepository } from "../repository";
 import { translateTaskFields } from "../task-names";
 import { CRON_LIST_PAGE_SIZE } from "./constants";
@@ -572,6 +573,7 @@ export class CronTasksListRepository {
         });
       }
 
+      publishTaskListChanges([createdTask], logger);
       logger.info("Task created successfully", {
         id: createdTask.id,
         routeId: createdTask.routeId,
