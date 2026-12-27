@@ -23,6 +23,7 @@ import { z } from "zod";
 import { parseMp3 } from "../../audio-concat/mp3";
 import { resolveWalletProviderApiKey } from "../../env";
 import { MediaJobPoll } from "../../shared/media-job-poll";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 
 const VENICE_AUDIO_QUEUE_URL = "https://api.venice.ai/api/v1/audio/queue";
@@ -103,8 +104,10 @@ export async function generateMusicWithVenice(params: {
     onProviderJobId,
     logger,
     locale,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   const apiKey = resolveWalletProviderApiKey("veniceAI");
@@ -260,6 +263,7 @@ export async function generateMusicWithVenice(params: {
     logger.error("[Venice Music] Request failed", {
       providerModel,
       error: errorMessage,
+      ...requests.receipt(),
     });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),

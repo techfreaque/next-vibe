@@ -13,6 +13,7 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 
 interface OpenAIImageResponse {
@@ -68,8 +69,10 @@ export async function generateWithOpenAI(params: {
     logger,
     locale,
     onProviderJobId,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   if (!agentEnv.OPENAI_API_KEY) {
@@ -143,7 +146,10 @@ export async function generateWithOpenAI(params: {
     return success({ imageUrl, providerJobId });
   } catch (error) {
     const errorMessage = parseError(error).message;
-    logger.error("[OpenAI Images] Request failed", { error: errorMessage });
+    logger.error("[OpenAI Images] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

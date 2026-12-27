@@ -39,6 +39,7 @@ import {
   isDeadLinkKind,
 } from "../../shared/remote-media-reference";
 import { parseRetryAfterMs } from "../../shared/retry-after";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
@@ -283,9 +284,11 @@ export async function generateWithVenice(params: {
     onProviderJobId,
     logger,
     locale,
-    fetchImpl,
+    fetchImpl: providerFetch,
     abortSignal,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   if (!resolveWalletProviderApiKey("veniceAI")) {
@@ -527,6 +530,7 @@ export async function generateWithVenice(params: {
     logger.error("[Venice Images] Request failed", {
       error: errorMessage,
       ...describeRequestFailure(error, abortSignal),
+      ...requests.receipt(),
     });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),

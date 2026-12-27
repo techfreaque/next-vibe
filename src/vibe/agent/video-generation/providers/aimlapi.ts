@@ -34,6 +34,7 @@ import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation, type VideoGenerationT } from "../i18n";
 import { withPendingVideoJob } from "./pending-job";
 
@@ -408,8 +409,10 @@ export async function generateVideoWithAimlapi(params: {
     onProviderJobId,
     logger,
     locale,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   if (!agentEnv.AIMLAPI_API_KEY) {
@@ -821,7 +824,10 @@ export async function generateVideoWithAimlapi(params: {
     );
   } catch (error) {
     const errorMessage = parseError(error).message;
-    logger.error("[AIMLAPI Video] Request failed", { error: errorMessage });
+    logger.error("[AIMLAPI Video] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     return fail({
       message: t("post.errors.providerError", { error: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

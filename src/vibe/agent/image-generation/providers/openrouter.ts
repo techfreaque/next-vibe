@@ -21,6 +21,7 @@ import {
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
 import { parseRetryAfterMs } from "../../shared/retry-after";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 import {
   classifyImageProviderError,
@@ -192,8 +193,10 @@ export async function generateWithOpenRouter(params: {
     nextRouteAvailable = false,
     signal,
     onProviderJobId,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   if (!agentEnv.OPENROUTER_API_KEY) {
@@ -557,7 +560,10 @@ export async function generateWithOpenRouter(params: {
     });
   } catch (error) {
     const errorMessage = parseError(error).message;
-    logger.error("[OpenRouter Image] Request failed", { error: errorMessage });
+    logger.error("[OpenRouter Image] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

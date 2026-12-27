@@ -899,6 +899,7 @@ it.each(["stop", "replacement", "watchdog"])(
           callerSignalAborted: true,
           abortReason: `AbortError:${AbortReason.USER_CANCELLED}:watchdog`,
           isCallerAbortReason: true,
+          openRequest: expect.objectContaining({ phase: "before-headers" }),
         });
         expect(
           info.mock.calls.some(

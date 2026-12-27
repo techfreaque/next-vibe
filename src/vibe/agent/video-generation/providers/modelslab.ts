@@ -32,6 +32,7 @@ import {
   extractModelsLabJobId,
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
 import { withPendingVideoJob } from "./pending-job";
@@ -477,8 +478,10 @@ export async function generateVideoWithModelsLab(params: {
     inputImageUrl,
     onProviderJobId,
     nextRouteAvailable,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   const apiKey = resolveWalletProviderApiKey("modelsLab");
@@ -1132,7 +1135,10 @@ export async function generateVideoWithModelsLab(params: {
       });
     }
     const errorMessage = parseError(error).message;
-    logger.error("[ModelsLab Video] Request failed", { error: errorMessage });
+    logger.error("[ModelsLab Video] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     return fail({
       message: t("post.errors.generationFailed", { error: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

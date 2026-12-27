@@ -15,6 +15,7 @@ import { resolveWalletProviderApiKey } from "../../env";
 import { markMediaFailureLogged } from "../../shared/media-tool-timing";
 import { pollDelay } from "../../shared/poll-delay";
 import { extractModelsLabJobId } from "../../shared/provider-job-id";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 import {
   classifyMusicProviderFailure,
@@ -124,8 +125,10 @@ export async function generateMusicWithModelsLab(params: {
     signal,
     inputMediaUrl,
     onProviderJobId,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   const key = resolveWalletProviderApiKey("modelsLab");
@@ -374,7 +377,10 @@ export async function generateMusicWithModelsLab(params: {
       key,
       "[redacted]",
     );
-    logger.error("[ModelsLab Music] Request failed", { error: errorMessage });
+    logger.error("[ModelsLab Music] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     const failure = {
       ...fail({
         message: t("post.errors.requestFailed", { message: errorMessage }),

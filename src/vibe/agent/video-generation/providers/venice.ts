@@ -29,6 +29,7 @@ import {
   normalizeProviderJobId,
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation, type VideoGenerationT } from "../i18n";
 import { withPendingVideoJob } from "./pending-job";
 
@@ -336,10 +337,12 @@ export async function generateVideoWithVenice(params: {
     onProviderJobId,
     logger,
     locale,
-    fetchImpl,
+    fetchImpl: providerFetch,
     // oxlint-disable-next-line restricted/restricted-syntax -- external keyless pricing API
     fetchQuote = fetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   const apiKey = resolveWalletProviderApiKey("veniceAI");
@@ -719,7 +722,10 @@ export async function generateVideoWithVenice(params: {
     );
   } catch (error) {
     const errorMessage = parseError(error).message;
-    logger.error("[Venice Video] Request failed", { error: errorMessage });
+    logger.error("[Venice Video] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     return fail({
       message: t("post.errors.providerError", { error: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

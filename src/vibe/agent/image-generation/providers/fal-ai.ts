@@ -19,6 +19,7 @@ import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 
 interface FalAiResponse {
@@ -79,8 +80,10 @@ export async function generateWithFalAi(params: {
     signal,
     inputMediaUrl,
     onProviderJobId,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   if (!agentEnv.FAL_AI_API_KEY) {
@@ -229,7 +232,10 @@ export async function generateWithFalAi(params: {
     });
   } catch (error) {
     const errorMessage = parseError(error).message;
-    logger.error("[Fal.ai] Request failed", { error: errorMessage });
+    logger.error("[Fal.ai] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     return fail({
       message: t("post.errors.requestFailed", { message: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

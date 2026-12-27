@@ -306,6 +306,8 @@ describe("generateWithAimlapi", () => {
         attempt: 1,
         elapsedMs: expect.any(Number),
         startedAt: expect.any(String),
+        method: "POST",
+        host: "api.aimlapi.com",
       };
       expect(error.mock.calls.map((call) => call[1])).toEqual([
         expect.objectContaining({

@@ -32,6 +32,7 @@ import {
   normalizeProviderJobId,
   readProviderResponseDate,
 } from "../../shared/provider-job-id";
+import { MediaRequestTrace } from "../../shared/media-request-trace";
 import { scopedTranslation } from "../i18n";
 import { prepareInlineFrameImage } from "./inline-frame-image";
 import { withPendingVideoJob } from "./pending-job";
@@ -341,8 +342,10 @@ export async function generateVideoWithOpenRouter(params: {
     onProviderJobId,
     logger,
     locale,
-    fetchImpl,
+    fetchImpl: providerFetch,
   } = params;
+  const requests = new MediaRequestTrace(providerFetch);
+  const fetchImpl = requests.fetch;
   const { t } = scopedTranslation.scopedT(locale);
 
   const accountKey = agentEnv.OPENROUTER_API_KEY;
@@ -963,7 +966,10 @@ export async function generateVideoWithOpenRouter(params: {
     );
   } catch (error) {
     const errorMessage = redactReferenceSignatures(parseError(error).message);
-    logger.error("[OpenRouter Video] Request failed", { error: errorMessage });
+    logger.error("[OpenRouter Video] Request failed", {
+      error: errorMessage,
+      ...requests.receipt(),
+    });
     return fail({
       message: t("post.errors.providerError", { error: errorMessage }),
       errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
