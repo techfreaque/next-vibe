@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  retiredModel:
+    "{{model}} è stato ritirato. Scegli {{successor}} per continuare.",
   mediaRefusal: {
     warning:
       "{{provider}} può rifiutare la generazione e addebitare comunque il tentativo. In caso di rifiuto, il costo è di circa {{credits}} crediti.",

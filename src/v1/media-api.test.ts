@@ -636,19 +636,40 @@ describe("OpenAI-compatible media API", () => {
       try {
         const own = await V1AudioSpeechRepository.speak({
           ...(await call("/audio/speech", aliceKey)),
-          data: { model: "tts-1", voice: voiceId, input: "Hello there." },
+          data: {
+            model: PRIMARY_VOICE_CLONE_ROUTE.id,
+            voice: voiceId,
+            input: "Hello there.",
+          },
         });
         expect(own.response.status).toBe(200);
         expect(own.response.headers.get("x-voice")).toBe(voiceId);
         expect(clone).toHaveBeenCalledTimes(1);
+        expect(clone.mock.calls[0]?.[0].routes).toEqual([
+          PRIMARY_VOICE_CLONE_ROUTE,
+        ]);
+        const mismatched = await V1AudioSpeechRepository.speak({
+          ...(await call("/audio/speech", aliceKey)),
+          data: { model: "tts-1", voice: voiceId, input: "Hi." },
+        });
+        expect(mismatched.response.status).toBe(404);
+        expect(clone).toHaveBeenCalledTimes(1);
         const foreign = await V1AudioSpeechRepository.speak({
           ...(await call("/audio/speech", bobKey)),
-          data: { model: "tts-1", voice: voiceId, input: "Hello there." },
+          data: {
+            model: PRIMARY_VOICE_CLONE_ROUTE.id,
+            voice: voiceId,
+            input: "Hello there.",
+          },
         });
         expect(foreign.response.status).toBe(404);
         const unknown = await V1AudioSpeechRepository.speak({
           ...(await call("/audio/speech", bobKey)),
-          data: { model: "tts-1", voice: crypto.randomUUID(), input: "Hi." },
+          data: {
+            model: PRIMARY_VOICE_CLONE_ROUTE.id,
+            voice: crypto.randomUUID(),
+            input: "Hi.",
+          },
         });
         const foreignError = await errorOf(foreign.response);
         const unknownError = await errorOf(unknown.response);
@@ -673,6 +694,27 @@ describe("OpenAI-compatible media API", () => {
           .delete(voiceCloneConsents)
           .where(eq(voiceCloneConsents.userId, alice.user.id));
       }
+    });
+
+    it("refuses retired image and video IDs with successors and no debit", async () => {
+      const since = new Date();
+      const image = await V1ImagesRepository.generate({
+        ...(await call("/images/generations", aliceKey)),
+        data: { model: ImageGenModelId.GEN4_T2I_TURBO, prompt: "A boat" },
+      });
+      expect(image.response.status).toBe(404);
+      const imageError = await errorOf(image.response);
+      expect(imageError.error.code).toBe("model_retired");
+      expect(imageError.error.message).toContain("Gen4 Image");
+
+      const video = await V1VideosRepository.create({
+        ...(await call("/videos", aliceKey)),
+        data: { model: VideoGenModelId.SORA_2, prompt: "A boat" },
+      });
+      expect(video.response.status).toBe(404);
+      const videoError = await errorOf(video.response);
+      expect(videoError.error.code).toBe("model_retired");
+      expect(await chargedSince(alice.user, since)).toBe(0);
     });
 
     it("400 for a bad size, a mask, a missing image, and image input on a text-only model", async () => {

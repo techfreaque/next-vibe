@@ -1,4 +1,5 @@
 export const translations = {
+  retiredModel: "{{model}} has been retired. Choose {{successor}} to continue.",
   mediaRefusal: {
     warning:
       "{{provider}} may refuse a generation and still bill the attempt. A refusal costs about {{credits}} credits.",

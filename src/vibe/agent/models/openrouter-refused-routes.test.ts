@@ -12,6 +12,7 @@ import { describe, expect, it } from "bun:test";
 import { chatModelDefinitions } from "../ai-stream/models-definitions";
 import {
   getImageGenModelById,
+  getImageModelRetirement,
   getImageGenRoutes,
   ImageGenModelId,
   imageGenModelDefinitions,
@@ -78,18 +79,15 @@ describe("OpenRouter account-level refusal", () => {
     expect(gptOss.length).toBeGreaterThan(0);
   });
 
-  it("GPT-5 image models that only had the OpenRouter route resolve to GPT Image 2.6", () => {
-    expect(getImageGenModelById(ImageGenModelId.GPT_5_IMAGE_MINI)?.id).toBe(
-      ImageGenModelId.GPT_IMAGE_2_6_FLARE,
-    );
-    expect(getImageGenModelById(ImageGenModelId.GPT_5_IMAGE)?.id).toBe(
-      ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
-    );
-    expect(getImageGenModelById(ImageGenModelId.GPT_5_4_IMAGE_2)?.id).toBe(
-      ImageGenModelId.GPT_IMAGE_2_6_SUNBURST,
-    );
-    expect(
-      getImageGenRoutes(ImageGenModelId.GPT_5_IMAGE).length,
-    ).toBeGreaterThan(0);
+  it("GPT-5 image IDs have no callable route and suggest GPT Image 2.6", () => {
+    for (const id of [
+      ImageGenModelId.GPT_5_IMAGE_MINI,
+      ImageGenModelId.GPT_5_IMAGE,
+      ImageGenModelId.GPT_5_4_IMAGE_2,
+    ]) {
+      expect(getImageGenModelById(id)).toBeUndefined();
+      expect(getImageGenRoutes(id)).toEqual([]);
+      expect(getImageModelRetirement(id)?.successor).toContain("GPT Image 2.6");
+    }
   });
 });

@@ -63,6 +63,7 @@ import {
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
+import { retiredModelMessage } from "../models/retired-model-message";
 import {
   ApiProvider,
   isModelOptionImageBased,
@@ -131,13 +132,12 @@ import { type ImageDimensions, readImageDimensions } from "./image-dimensions";
 import {
   filterImageGenModels,
   getImageGenModelById,
+  getImageModelRetirement,
   getImageGenRoutes,
   type ImageGenModelId,
   type ImageGenModelOption,
-  imageGenModelOptions,
   imageGenModelsAcceptingReference,
   type ImageGenModelSelection,
-  resolveImageGenSelection,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
 import { getImagePromptLimit } from "./prompt-limits";
@@ -521,6 +521,13 @@ export class ImageGenerationRepository {
       ? getImageGenModelById(data.model)
       : undefined;
     if (!data.model || !modelConfig) {
+      const retirement = data.model && getImageModelRetirement(data.model);
+      if (retirement) {
+        return fail({
+          message: retiredModelMessage(locale, retirement),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
       return withRouteFailureSource(
         fail({
           message: t("post.errors.not_found.title"),
@@ -2157,8 +2164,8 @@ export class ImageGenerationRepository {
   }
 
   /**
-   * A human's explicit model pick wins; AI/MCP callers (or an empty pick) get
-   * the favorite → saved Studio default → skill → system model. Format fields
+   * An omitted model uses the favorite → saved Studio default → skill →
+   * system cascade. Format fields
    * the call leaves out get the account's saved Studio defaults when the model
    * supports them; anything set in the call (incl. ratio "auto") stays.
    */
@@ -2210,13 +2217,7 @@ export class ImageGenerationRepository {
     requestedModel: string | undefined,
     studioModel: StudioImageDefaults["model"],
   ): Promise<ImageGenModelId | undefined> {
-    if (
-      keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
-        imageGenModelOptions.some(
-          (option: { id: string }) => option.id === model,
-        ),
-      )
-    ) {
+    if (keepsExplicitMediaModel(requestedModel)) {
       return undefined;
     }
     const availability = await getEnvAvailability();
@@ -2251,11 +2252,10 @@ export class ImageGenerationRepository {
     }
     // A MANUAL pick is the request's model even when it cannot run here:
     // the run then refuses it by name, never with another model.
-    const picked = resolveImageGenSelection(sel);
     return (
       filterImageGenModels(sel, ctx.user, availability)[0]?.id ??
-      (picked?.selectionType === ModelSelectionType.MANUAL
-        ? picked.manualModelId
+      (sel?.selectionType === ModelSelectionType.MANUAL
+        ? sel.manualModelId
         : undefined)
     );
   }

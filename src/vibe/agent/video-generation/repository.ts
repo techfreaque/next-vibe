@@ -64,6 +64,7 @@ import {
   mediaRefusalCredits,
   mediaRefusalProvider,
 } from "../models/media-refusal";
+import { retiredModelMessage } from "../models/retired-model-message";
 import {
   ApiProvider,
   isModelProviderAvailable,
@@ -109,14 +110,13 @@ import {
   filterVideoGenModels,
   getVideoGenModelById,
   getVideoGenRoutes,
-  isRetiredVideoModel,
+  getVideoModelRetirement,
   resolveVideoGenRouteForFrames,
   resolveVideoRequest,
   videoClipCredits,
   type VideoFrameNeeds,
   videoFrameNeeds,
   videoGenModelCapabilities,
-  videoGenModelDefinitions,
   type VideoGenModelId,
   type VideoGenModelOption,
   videoGenModelRequiresImage,
@@ -492,11 +492,10 @@ export class VideoGenerationRepository {
     const catalogModel = getVideoGenModelById(data.model);
 
     if (!catalogModel) {
+      const retirement = getVideoModelRetirement(data.model);
       return fail({
-        message: isRetiredVideoModel(data.model)
-          ? t("post.errors.modelDiscontinued", {
-              model: videoGenModelDefinitions[data.model].name,
-            })
+        message: retirement
+          ? retiredModelMessage(locale, retirement)
           : t("post.errors.not_found.title"),
         errorType: ErrorResponseTypes.NOT_FOUND,
       });
@@ -761,7 +760,9 @@ export class VideoGenerationRepository {
       locale,
       logger,
       videoModel,
-      { reserve: true },
+      {
+        reserve: true,
+      },
     );
     if (!balanceCheck.success) {
       return balanceCheck;
@@ -891,7 +892,10 @@ export class VideoGenerationRepository {
           user,
           logger,
           locale,
-          { caller: VIDEO_GEN_ALIAS, onFailure: seedMissing.onFailure },
+          {
+            caller: VIDEO_GEN_ALIAS,
+            onFailure: seedMissing.onFailure,
+          },
         );
         const prepared =
           source?.kind === "remote" ? await prepareLink(source.url) : null;
@@ -1886,11 +1890,7 @@ export class VideoGenerationRepository {
     studioModel: StudioVideoDefaults["model"],
     input: "text" | VideoFrameNeeds,
   ): Promise<VideoGenModelId | undefined> {
-    if (
-      keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
-        Object.hasOwn(videoGenModelDefinitions, model),
-      )
-    ) {
+    if (keepsExplicitMediaModel(requestedModel)) {
       return undefined;
     }
     const availability = await getEnvAvailability();

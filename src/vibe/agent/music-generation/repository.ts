@@ -67,7 +67,6 @@ import type { MusicGenerationT } from "./i18n";
 import {
   filterMusicGenModels,
   getMusicGenModelById,
-  musicGenModelOptions,
   type MusicGenModelSelection,
 } from "./models";
 import { getMusicPromptLimit } from "./prompt-limits";
@@ -577,13 +576,7 @@ export class MusicGenerationRepository {
     },
     requestedModel: string | undefined,
   ): Promise<Partial<MusicGenerationPostRequestInput>> {
-    if (
-      keepsExplicitMediaModel(ctx.platform, requestedModel, (model) =>
-        musicGenModelOptions.some(
-          (option: { id: string }) => option.id === model,
-        ),
-      )
-    ) {
+    if (keepsExplicitMediaModel(requestedModel)) {
       return {};
     }
     const { getEnvAvailability } = await import("../env-availability");

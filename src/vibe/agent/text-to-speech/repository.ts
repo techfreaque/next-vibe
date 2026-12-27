@@ -73,7 +73,7 @@ import {
   getBestTtsModel,
   isTtsVoiceServable,
   ttsModelDefinitions,
-  TtsModelId,
+  type TtsModelId,
   ttsModelOptions,
   type VoiceModelSelection,
 } from "./models";
@@ -86,6 +86,7 @@ import {
 import {
   calculateVoiceCloneCredits,
   PRIMARY_VOICE_CLONE_ROUTE,
+  type VoiceCloneRoute,
   VOICE_CLONE_ROUTES,
 } from "./voices/clone-models";
 import { VoicesRepository } from "./voices/repository";
@@ -102,8 +103,7 @@ export class TextToSpeechRepository {
     const selection =
       ctx.toolExecutionContext.resolvedMediaSelections?.voiceModelSelection;
     // A cloned voice picked in the running skill or favorite: the tool speaks
-    // in it when the AI names no voice. The owner check runs at synthesis, so
-    // for anyone but the owner this falls back to the stock voice.
+    // in it when the AI names no voice. Synthesis checks owner access.
     const clonedDefault =
       selection?.selectionType === ModelSelectionType.MANUAL &&
       selection.customVoiceId &&
@@ -111,12 +111,7 @@ export class TextToSpeechRepository {
       !requestedCustomVoice
         ? { customVoiceId: selection.customVoiceId }
         : {};
-    if (
-      !selection ||
-      keepsExplicitMediaModel(ctx.platform, requestedVoice, (id) =>
-        Object.values(TtsModelId).some((voice: string) => voice === id),
-      )
-    ) {
+    if (!selection || keepsExplicitMediaModel(requestedVoice)) {
       return clonedDefault;
     }
 
@@ -179,7 +174,7 @@ export class TextToSpeechRepository {
     /** Fixture chain of the calling stream — provider calls bind it. */
     toolExecutionContext: ToolExecutionContext,
     /** Audio format + speed (the /v1/audio/speech API); default mp3, 1x. */
-    output: TtsOutputOptions = {},
+    output: TtsOutputOptions & { cloneRoute?: VoiceCloneRoute } = {},
     callbacks: StudioRunCallbacks = {},
     /**
      * Hand the audio over before its cost receipt is there and bill it
@@ -197,11 +192,8 @@ export class TextToSpeechRepository {
       });
     }
     if (data.customVoiceId) {
-      // Owner-only: the voice loads only for its owner and only while not
-      // blocked (no admin bypass). A direct request (Studio, CLI, API) fails
-      // with NOT_FOUND. A tool call inside a chat (a shared thread, a skill,
-      // a copied tool call) speaks in the default voice instead, so nobody
-      // ever synthesizes with someone else's voice.
+      // Only the owner can synthesize with this clone. Preserve an explicit
+      // clone pick even when the caller can no longer use it.
       const voice = await VoicesRepository.resolveForSynthesis(
         user,
         data.customVoiceId,
@@ -220,24 +212,10 @@ export class TextToSpeechRepository {
           output,
           callbacks,
           billLater,
+          output.cloneRoute ? [output.cloneRoute] : VOICE_CLONE_ROUTES,
         );
       }
-      const inConversation =
-        toolExecutionContext.threadId !== undefined ||
-        toolExecutionContext.aiMessageId !== undefined;
-      if (
-        !inConversation ||
-        voice.errorType.errorKey !== ErrorResponseTypes.NOT_FOUND.errorKey
-      ) {
-        return voice;
-      }
-      logger.info(
-        "[TTS] Cloned voice not usable by the caller, default voice used",
-        {
-          customVoiceId: data.customVoiceId,
-          threadId: toolExecutionContext.threadId ?? null,
-        },
-      );
+      return voice;
     }
     const availability = await getEnvAvailability();
     const selection: VoiceModelSelection = {
@@ -701,12 +679,13 @@ export class TextToSpeechRepository {
     output: TtsOutputOptions,
     callbacks: StudioRunCallbacks,
     billLater: boolean,
+    routes: readonly VoiceCloneRoute[],
   ): Promise<
     ResponseType<TextToSpeechPostResponseOutput & { voiceId: TtsModelId }>
   > {
     const characterCount = data.text.length;
     const estimatedCredits = Math.max(
-      ...VOICE_CLONE_ROUTES.map((route) =>
+      ...routes.map((route) =>
         calculateVoiceCloneCredits(characterCount, route),
       ),
     );
@@ -715,7 +694,7 @@ export class TextToSpeechRepository {
       estimatedCredits,
       locale,
       logger,
-      PRIMARY_VOICE_CLONE_ROUTE,
+      routes[0] ?? PRIMARY_VOICE_CLONE_ROUTE,
       {
         reserve: true,
         speech: {
@@ -740,7 +719,7 @@ export class TextToSpeechRepository {
         deferCost: billLater,
         text: data.text,
         voice,
-        routes: VOICE_CLONE_ROUTES,
+        routes,
         logger,
         t,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),

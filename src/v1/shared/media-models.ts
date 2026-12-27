@@ -15,7 +15,7 @@ import {
   ImageGenModelId,
   type ImageGenModelOption,
   imageGenModelOptions,
-  resolveImageGenModelSuccessor,
+  getImageModelRetirement,
 } from "next-vibe/agent/image-generation/models";
 import {
   ApiProvider,
@@ -26,6 +26,7 @@ import {
   filterRoleModels,
   type ModelOptionBase,
 } from "next-vibe/agent/models/models";
+import type { ModelRetirement } from "next-vibe/agent/models/requested-model";
 import {
   filterMusicGenModels,
   getMusicGenModelById,
@@ -40,13 +41,16 @@ import {
   type SttModelOption,
 } from "next-vibe/agent/speech-to-text/models";
 import {
+  getTtsEngineId,
   TtsModelId,
+  ttsModelDefinitions,
   type TtsModelOption,
   ttsModelOptions,
 } from "next-vibe/agent/text-to-speech/models";
 import {
   filterVideoGenModels,
   getVideoGenModelById,
+  getVideoModelRetirement,
   VideoGenModelId,
   type VideoGenModelOption,
   videoGenModelOptions,
@@ -117,6 +121,19 @@ function routeServable<TOption extends ModelOptionBase>(
   );
 }
 
+export function getV1MediaModelRetirement(
+  modality: "image" | "video",
+  requested: string,
+): ModelRetirement | undefined {
+  const name = stripVendor(requested);
+  if (modality === "image") {
+    const id = enumValue(Object.values(ImageGenModelId), name);
+    return id && getImageModelRetirement(id);
+  }
+  const id = enumValue(Object.values(VideoGenModelId), name);
+  return id && getVideoModelRetirement(id);
+}
+
 // ---------------------------------------------------------------- images
 
 export function resolveV1ImageModel(
@@ -128,14 +145,13 @@ export function resolveV1ImageModel(
   if (!id) {
     return undefined;
   }
-  const current = resolveImageGenModelSuccessor(id);
-  const indexed = getImageGenModelById(current);
-  const available = filterImageGenModels(manual(current), user, availability);
+  const indexed = getImageGenModelById(id);
+  const available = filterImageGenModels(manual(id), user, availability);
   return routeServable(indexed, available)
     ? indexed
     : available.find(
         (option) =>
-          option.id === current && option.apiProvider !== ApiProvider.UNBOTTLED,
+          option.id === id && option.apiProvider !== ApiProvider.UNBOTTLED,
       );
 }
 
@@ -181,8 +197,18 @@ export function resolveV1MusicModel(
 
 // ---------------------------------------------------------------- speech
 
-/** OpenAI speech model names; with a `voice` they map to our OpenAI voices. */
-const OPENAI_SPEECH_MODELS = ["tts-1", "tts-1-hd", "gpt-4o-mini-tts"];
+/** Public engine spellings that differ from their catalog ID or preset prefix. */
+const speechEngines = new Map([
+  ["tts-1", { engine: "tts-1", prefix: "openai" }],
+  ["openai/tts-1", { engine: "tts-1", prefix: "openai" }],
+  ["gpt-4o-mini-tts", { engine: "gpt-4o-mini-tts", prefix: "openai-mini" }],
+  [
+    "openai/gpt-4o-mini-tts",
+    { engine: "gpt-4o-mini-tts", prefix: "openai-mini" },
+  ],
+  ["kokoro", { engine: "hexgrad/kokoro-82m", prefix: "kokoro" }],
+  ["hexgrad/kokoro-82m", { engine: "hexgrad/kokoro-82m", prefix: "kokoro" }],
+]);
 const speechIds = new Map<string, TtsModelId>(
   Object.values(TtsModelId).map((id) => [id, id]),
 );
@@ -200,7 +226,8 @@ for (const option of ttsModelOptions) {
  * The voice a /v1/audio/speech request runs: our voice id in `model`
  * ("openai-nova", "kokoro-bella"), or a family + voice pair: OpenAI's
  * `model: "tts-1", voice: "nova"` -> openai-nova, `model: "kokoro",
- * voice: "bella"` -> kokoro-bella. A voice id in `voice` also works.
+ * voice: "bella"` -> kokoro-bella. A full preset id in `voice` must belong
+ * to the requested engine.
  * Returns the route the TTS tool will run (cheapest available provider).
  */
 export function resolveV1SpeechVoice(
@@ -209,27 +236,26 @@ export function resolveV1SpeechVoice(
   user: JwtPayloadType,
   availability: AgentEnvAvailability,
 ): TtsModelOption | undefined {
-  const candidates: string[] = [model];
-  if (voice) {
-    candidates.push(voice);
-    const family = OPENAI_SPEECH_MODELS.includes(model.trim().toLowerCase())
-      ? "openai"
-      : stripVendor(model).toLowerCase();
-    candidates.push(`${family}-${voice.trim().toLowerCase()}`);
-  }
-  for (const candidate of candidates) {
-    const id = speechIds.get(candidate.trim().toLowerCase());
-    if (!id) {
-      continue;
+  const modelName = model.trim().toLowerCase();
+  const voiceName = voice?.trim().toLowerCase();
+  let id = speechIds.get(modelName);
+  if (!id && voiceName) {
+    const engine = speechEngines.get(modelName);
+    const preset =
+      speechIds.get(voiceName) ??
+      (engine && speechIds.get(`${engine.prefix}-${voiceName}`));
+    if (
+      preset &&
+      getTtsEngineId(ttsModelDefinitions[preset]) ===
+        (engine?.engine ?? modelName)
+    ) {
+      id = preset;
     }
-    const routes = speechRoutes.get(id);
-    // The API accepts only the requested voice. Passing its own route slice
-    // avoids a full catalog fallback for every unavailable voice in /v1/models.
-    return routes
-      ? filterRoleModels(routes, manual(id), user, availability)[0]
-      : undefined;
   }
-  return undefined;
+  const routes = id && speechRoutes.get(id);
+  return id && routes
+    ? filterRoleModels(routes, manual(id), user, availability)[0]
+    : undefined;
 }
 
 // ---------------------------------------------------------- transcription

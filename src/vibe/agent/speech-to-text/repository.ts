@@ -532,12 +532,7 @@ export class SpeechToTextRepository {
   ): Promise<Partial<SpeechToTextPostRequestInput>> {
     const selection =
       ctx.toolExecutionContext.resolvedMediaSelections?.sttModelSelection;
-    if (
-      !selection ||
-      keepsExplicitMediaModel(ctx.platform, requestedModel, (id) =>
-        Object.values(SttModelId).some((model: string) => model === id),
-      )
-    ) {
+    if (!selection || keepsExplicitMediaModel(requestedModel)) {
       return {};
     }
 

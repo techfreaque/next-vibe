@@ -1,7 +1,12 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
-import { ChatModelId, chatModelOptionsIndex } from "../ai-stream/models";
+import {
+  ChatModelId,
+  chatModelDefinitions,
+  chatModelOptionsIndex,
+  isChatModelId,
+} from "../ai-stream/models";
 import type { AgentEnvAvailability } from "../env-availability";
 import {
   commercialUse,
@@ -22,6 +27,7 @@ import {
   type ModelProviderConfigImageBased,
   type ModelProviderConfigTokenBased,
 } from "../models/models";
+import type { ModelRetirement } from "../models/requested-model";
 import type { FiltersModelSelection } from "../models/selection";
 import {
   filtersSelectionSchema,
@@ -670,7 +676,7 @@ export const imageGenModelDefinitions: Record<
       },
     ],
     // LEGACY 2026-11-16: superseded by Gen4 Image. ModelsLab gen4_image_turbo fails text-only requests ("expected array": Runway Turbo needs reference images); no other provider serves it.
-    // Disabled (out of the picker); stored picks resolve via imageGenModelSuccessors.
+    // Disabled. The catalog retains its ID for saved picks and refusals.
     enabled: false,
     utilities: [
       ModelUtility.LEGACY,
@@ -812,7 +818,7 @@ export const imageGenModelDefinitions: Record<
       },
     ],
     // LEGACY 2026-11-16: superseded by Grok Imagine Image 2.0. ModelsLab v6 dropped grok-t2i ("Model not found"); 2.0 runs on OpenRouter.
-    // Disabled (out of the picker); stored picks resolve via imageGenModelSuccessors.
+    // Disabled. The catalog retains its ID for saved picks and refusals.
     enabled: false,
     utilities: [
       ModelUtility.LEGACY,
@@ -992,7 +998,7 @@ export const imageGenModelDefinitions: Record<
       },
     ],
     // LEGACY 2026-11-16: superseded by Nano Banana Pro. ModelsLab v6 dropped Imagen 4 ("Model not found"); no other provider of ours serves Imagen.
-    // Disabled (out of the picker); stored picks resolve via imageGenModelSuccessors.
+    // Disabled. The catalog retains its ID for saved picks and refusals.
     enabled: false,
     utilities: [
       ModelUtility.LEGACY,
@@ -1039,7 +1045,7 @@ export const imageGenModelDefinitions: Record<
       },
     ],
     // LEGACY 2026-11-16: superseded by Nano Banana 2.1. ModelsLab v6 dropped Imagen 4 ("Model not found"); no other provider of ours serves Imagen.
-    // Disabled (out of the picker); stored picks resolve via imageGenModelSuccessors.
+    // Disabled. The catalog retains its ID for saved picks and refusals.
     enabled: false,
     utilities: [
       ModelUtility.LEGACY,
@@ -1086,7 +1092,7 @@ export const imageGenModelDefinitions: Record<
       },
     ],
     // LEGACY 2026-11-16: superseded by Nano Banana 2.1. ModelsLab v6 dropped Imagen 4 Fast ("Model not found"); no other provider of ours serves Imagen.
-    // Disabled (out of the picker); stored picks resolve via imageGenModelSuccessors.
+    // Disabled. The catalog retains its ID for saved picks and refusals.
     enabled: false,
     utilities: [ModelUtility.LEGACY, ModelUtility.IMAGE_GEN, ModelUtility.FAST],
     supportsTools: false,
@@ -1126,7 +1132,7 @@ export const imageGenModelDefinitions: Record<
       },
     ],
     // LEGACY 2026-11-16: superseded by Qwen Image 3. ModelsLab v6 dropped qwen-t2i ("Model not found"); Qwen Image 3 runs on OpenRouter.
-    // Disabled (out of the picker); stored picks resolve via imageGenModelSuccessors.
+    // Disabled. The catalog retains its ID for saved picks and refusals.
     enabled: false,
     utilities: [ModelUtility.LEGACY, ModelUtility.IMAGE_GEN, ModelUtility.FAST],
     supportsTools: false,
@@ -1166,7 +1172,7 @@ export const imageGenModelDefinitions: Record<
       },
     ],
     // LEGACY 2026-11-16: superseded by Z Image Turbo (same price tier). ModelsLab v6 dropped realtime-t2i ("Model not found").
-    // Disabled (out of the picker); stored picks resolve via imageGenModelSuccessors.
+    // Disabled. The catalog retains its ID for saved picks and refusals.
     enabled: false,
     utilities: [ModelUtility.LEGACY, ModelUtility.IMAGE_GEN, ModelUtility.FAST],
     supportsTools: false,
@@ -2072,7 +2078,7 @@ function chatModelToImageGenOption(
 // since 2026-12-08 (403 "violation of provider Terms Of Service", account
 // level): the Gemini image models run on AI/ML API or ModelsLab. GPT-5 Image,
 // GPT-5 Image Mini and GPT-5.4 Image 2 had only the OpenRouter route, so they
-// resolve to GPT Image 2.6 via imageGenModelSuccessors until it serves them again.
+// have no callable image route. GPT Image 2.6 is a suggested replacement.
 const llmImageGenModelOptions: ImageGenModelOption[] = (
   [
     chatModelToImageGenOption(
@@ -2240,7 +2246,7 @@ function buildImageGenModelOptionsPool(): ImageGenModelOption[] {
       !(llmImageGenModelIds as readonly string[]).includes(id),
   )) {
     const def = imageGenModelDefinitions[modelId];
-    // Disabled definitions stay resolvable by id through their successor.
+    // Keep retired IDs in the catalog while excluding their runtime routes.
     if (def.enabled === false && def.enabledWithoutPrice !== true) {
       continue;
     }
@@ -2331,10 +2337,7 @@ export function getImageGenRoutes(
 export function getImageGenModelById(
   modelId: ImageGenModelId,
 ): ImageGenModelOption | undefined {
-  return (
-    imageGenModelOptionsIndex[modelId] ??
-    imageGenModelOptionsIndex[resolveImageGenModelSuccessor(modelId)]
-  );
+  return imageGenModelOptionsIndex[modelId];
 }
 
 // ============================================================
@@ -2342,9 +2345,8 @@ export function getImageGenModelById(
 // ============================================================
 
 /**
- * Retired image models → closest working successor. Stored picks (skills,
- * favorites, old threads, tool calls) that name a retired id generate with the
- * successor instead of failing.
+ * Suggested successors for retired image models. Execution keeps the original
+ * selection until the caller explicitly switches.
  */
 export const imageGenModelSuccessors: Partial<
   Record<ImageGenModelId, ImageGenModelId>
@@ -2379,24 +2381,21 @@ export function resolveImageGenModelSuccessor(
   return current;
 }
 
-/**
- * A MANUAL pick of a retired model becomes a pick of its successor; every other
- * selection passes through unchanged.
- */
-export function resolveImageGenSelection(
-  selection: ImageGenModelSelection | null | undefined,
-): ImageGenModelSelection | null | undefined {
-  if (
-    !selection ||
-    selection.selectionType !== ModelSelectionType.MANUAL ||
-    !selection.manualModelId
-  ) {
-    return selection;
+export function getImageModelRetirement(
+  modelId: ImageGenModelId,
+): ModelRetirement | undefined {
+  const successorId = resolveImageGenModelSuccessor(modelId);
+  if (successorId === modelId || getImageGenModelById(modelId)) {
+    return undefined;
   }
-  const successorId = resolveImageGenModelSuccessor(selection.manualModelId);
-  return successorId === selection.manualModelId
-    ? selection
-    : { ...selection, manualModelId: successorId };
+  const id: string = modelId;
+  const model =
+    Object.entries(imageGenModelDefinitions).find(([key]) => key === id)?.[1] ??
+    (isChatModelId(id) ? chatModelDefinitions[id] : undefined);
+  const successor = getImageGenModelById(successorId);
+  return model && successor
+    ? { model: model.name, successor: successor.name }
+    : undefined;
 }
 
 // ============================================================
@@ -2440,12 +2439,7 @@ export function filterImageGenModels(
         (m) => m.apiProvider === ApiProvider.UNBOTTLED,
       )
     : imageGenModelOptionsPool;
-  return filterRoleModels(
-    pool,
-    resolveImageGenSelection(selection),
-    user,
-    availability,
-  );
+  return filterRoleModels(pool, selection, user, availability);
 }
 
 export function getBestImageGenModel(

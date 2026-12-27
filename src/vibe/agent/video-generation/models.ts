@@ -1,3 +1,5 @@
+import type { ModelRetirement } from "../models/requested-model";
+
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
@@ -3714,10 +3716,27 @@ function videoRouteInputs(
 // VIDEO GEN MODEL RESOLUTION
 // ============================================================
 
+const retiredVideoSuccessors: Partial<
+  Record<VideoGenModelId, VideoGenModelId>
+> = {
+  [VideoGenModelId.SORA_2]: VideoGenModelId.VEO_3_1_FAST,
+  [VideoGenModelId.SORA_2_PRO]: VideoGenModelId.VEO_3_1,
+};
+
 export function isRetiredVideoModel(modelId: VideoGenModelId): boolean {
-  return (
-    modelId === VideoGenModelId.SORA_2 || modelId === VideoGenModelId.SORA_2_PRO
-  );
+  return retiredVideoSuccessors[modelId] !== undefined;
+}
+
+export function getVideoModelRetirement(
+  modelId: VideoGenModelId,
+): ModelRetirement | undefined {
+  const successorId = retiredVideoSuccessors[modelId];
+  return successorId
+    ? {
+        model: videoGenModelDefinitions[modelId].name,
+        successor: videoGenModelDefinitions[successorId].name,
+      }
+    : undefined;
 }
 
 /**

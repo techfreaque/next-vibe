@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  retiredModel:
+    "{{model}} sudah dihentikan. Pilih {{successor}} untuk melanjutkan.",
   mediaRefusal: {
     warning:
       "{{provider}} dapat menolak pembuatan konten dan tetap menagih biaya percobaan. Percobaan yang ditolak dikenai biaya sekitar {{credits}} kredit.",

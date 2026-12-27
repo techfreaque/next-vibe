@@ -1,6 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  retiredModel:
+    "Model {{model}} bol vyradený. Ak chceš pokračovať, vyber {{successor}}.",
   mediaRefusal: {
     warning:
       "{{provider}} môže generovanie odmietnuť a pokus aj tak spoplatniť. Odmietnutý pokus stojí približne {{credits}} kreditov.",

@@ -6,7 +6,10 @@
  */
 
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
-import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import {
+  rootlessToolExecutionContext,
+  type ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -23,6 +26,7 @@ import {
 import { ImageGenerationRepository } from "../image-generation/repository";
 import { isModelOptionImageBased } from "../models/models";
 import * as consent from "../models/uncensored-consent/repository";
+import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../music-generation/constants";
 import musicDefinition from "../music-generation/definition";
 import { scopedTranslation as musicI18n } from "../music-generation/i18n";
 import {
@@ -33,6 +37,7 @@ import { MusicGenerationRepository } from "../music-generation/repository";
 import { ModelSelectionType } from "../skills/enum";
 import { sttModelDefinitions, SttModelId } from "../speech-to-text/models";
 import { SpeechToTextRepository } from "../speech-to-text/repository";
+import { DEFAULT_VIDEO_GEN_MODEL_SELECTION } from "../video-generation/constants";
 import videoDefinition from "../video-generation/definition";
 import { scopedTranslation as videoI18n } from "../video-generation/i18n";
 import {
@@ -80,7 +85,9 @@ const nothing: AgentEnvAvailability = {
   unbottledForce: false,
 };
 
-function isolate(): ReturnType<typeof spyOn<typeof media, "checkMediaBalance">> {
+function isolate(): ReturnType<
+  typeof spyOn<typeof media, "checkMediaBalance">
+> {
   spyOn(env, "getEnvAvailability").mockResolvedValue(nothing);
   spyOn(consent.UncensoredConsentRepository, "gate").mockResolvedValue({
     success: true,
@@ -92,6 +99,64 @@ function isolate(): ReturnType<typeof spyOn<typeof media, "checkMediaBalance">> 
 const logger = createEndpointLogger(false, "en-US");
 
 describe("a picked model that cannot run is refused by name", () => {
+  it("preserves an explicitly retired image ID in AI defaults and refuses it before billing", async () => {
+    const balance = isolate();
+    const toolExecutionContext: ToolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      resolvedMediaSelections: {
+        musicGenModelSelection: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
+        videoGenModelSelection: DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+        imageGenModelSelection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ImageGenModelId.GEN4_IMAGE,
+        },
+      },
+    };
+    const request = {
+      prompt: "A lighthouse at dusk",
+      model: ImageGenModelId.GEN4_T2I_TURBO,
+    };
+    const defaults = await ImageGenerationRepository.getRequestDefaults(
+      { user, locale: "en-US", toolExecutionContext, platform: Platform.AI },
+      request,
+    );
+    expect(defaults.model).toBeUndefined();
+    const { t } = imageI18n.scopedT("en-US");
+    const result = await ImageGenerationRepository.generateImage(
+      imageDefinition.POST.requestSchema.parse({ ...request, ...defaults }),
+      user,
+      "en-US",
+      logger,
+      t,
+      toolExecutionContext,
+      Platform.AI,
+    );
+    expect(result.success).toBe(false);
+    expect(result.success ? "" : result.message).toBe(
+      "Gen4 T2I Turbo has been retired. Choose Gen4 Image to continue.",
+    );
+    expect(balance).not.toHaveBeenCalled();
+  });
+
+  it("fills an omitted request from a retired skill pick without replacing it", async () => {
+    const toolExecutionContext: ToolExecutionContext = {
+      ...rootlessToolExecutionContext(),
+      resolvedMediaSelections: {
+        musicGenModelSelection: DEFAULT_MUSIC_GEN_MODEL_SELECTION,
+        videoGenModelSelection: DEFAULT_VIDEO_GEN_MODEL_SELECTION,
+        imageGenModelSelection: {
+          selectionType: ModelSelectionType.MANUAL,
+          manualModelId: ImageGenModelId.GEN4_T2I_TURBO,
+        },
+      },
+    };
+    const defaults = await ImageGenerationRepository.getRequestDefaults(
+      { user, locale: "en-US", toolExecutionContext, platform: Platform.MCP },
+      { prompt: "A lighthouse at dusk" },
+    );
+    expect(defaults.model).toBe(ImageGenModelId.GEN4_T2I_TURBO);
+  });
+
   it("image generation", async () => {
     const balance = isolate();
     const id = Object.values(ImageGenModelId).find((candidate) => {

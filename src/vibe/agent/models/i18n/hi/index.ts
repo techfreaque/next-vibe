@@ -1,6 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  retiredModel: "{{model}} अब उपलब्ध नहीं है। जारी रखने के लिए {{successor}} चुनें।",
   mediaRefusal: {
     warning:
       "{{provider}} जनरेशन से इनकार करने पर भी कोशिश का शुल्क ले सकता है। ऐसी कोशिश में करीब {{credits}} क्रेडिट लगते हैं।",

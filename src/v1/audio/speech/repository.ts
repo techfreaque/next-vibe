@@ -16,7 +16,7 @@ import {
   TTS_FORMATS_BY_PROVIDER,
   TTS_SPEED_PROVIDERS,
 } from "next-vibe/agent/text-to-speech/repository";
-import { PRIMARY_VOICE_CLONE_ROUTE } from "next-vibe/agent/text-to-speech/voices/clone-models";
+import { VOICE_CLONE_ROUTES } from "next-vibe/agent/text-to-speech/voices/clone-models";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -79,7 +79,9 @@ export class V1AudioSpeechRepository {
     // anyone else it is the same 404 as an unknown voice.
     const clonedVoiceId = z.uuid().safeParse(data.voice).data;
     const route = clonedVoiceId
-      ? PRIMARY_VOICE_CLONE_ROUTE
+      ? VOICE_CLONE_ROUTES.find(({ id, providerModel }) =>
+          [id, providerModel].includes(data.model),
+        )
       : resolveV1SpeechVoice(
           data.model,
           data.voice,
@@ -153,6 +155,7 @@ export class V1AudioSpeechRepository {
           // Always name it: some OpenAI-compatible providers (NanoGPT Kokoro)
           // default to wav, not OpenAI's mp3.
           format,
+          cloneRoute: "content" in route ? undefined : route,
           speed:
             data.speed !== undefined &&
             data.speed !== 1 &&
@@ -194,7 +197,9 @@ export class V1AudioSpeechRepository {
           "server_error",
           "upstream_error",
           null,
-          { [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR },
+          {
+            [HANDLED_OUTCOME_HEADER]: HANDLED_OUTCOME_EXTERNAL_SERVICE_ERROR,
+          },
         ),
       );
     }

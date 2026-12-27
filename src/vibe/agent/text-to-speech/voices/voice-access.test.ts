@@ -5,12 +5,12 @@
  * - direct requests (Media Studio speech, CLI, MCP, remote calls) from another
  *   user, a guest or an admin without impersonation get NOT_FOUND, the same
  *   answer as for a voice that does not exist;
- * - tool calls inside a chat (shared or public threads, skills, a tool call
- *   copied from someone else's message) speak in the default voice instead;
+ * - tool calls inside a chat that explicitly name an inaccessible clone get
+ *   the same refusal;
  * - the owner hears it everywhere they pick a voice: chat replies (streamed
  *   and call mode via resolveChatVoice), read-aloud, their own skills and
- *   favorites, the AI speech tool; a skill shared with others speaks in its
- *   stock voice for them;
+ *   favorites, and the AI speech tool; other users cannot run the skill
+ *   with its owner’s clone;
  * - a blocked voice is unusable for its owner too.
  * No provider is called: synthesis is stubbed, refusals happen before it.
  */
@@ -130,8 +130,17 @@ describe("cloned voices are owner-only", () => {
     other = await createE2ECreditUser("voice-other", 50);
     guestLead = await createE2EFreeGuest("voice-guest");
     guest.leadId = guestLead.leadId;
-    const stt = spyOn(SpeechToTextRepository, "transcribeAudio").mockResolvedValue(
-      success({ response: { success: true, text: "Owner voice sample", provider: "test" } }),
+    const stt = spyOn(
+      SpeechToTextRepository,
+      "transcribeAudio",
+    ).mockResolvedValue(
+      success({
+        response: {
+          success: true,
+          text: "Owner voice sample",
+          provider: "test",
+        },
+      }),
     );
     const saved = await VoicesRepository.upload(
       {
@@ -200,7 +209,11 @@ describe("cloned voices are owner-only", () => {
     ctx: ReturnType<typeof makeHeadlessContext>,
   ): ReturnType<typeof TextToSpeechRepository.convertTextToSpeech> {
     return TextToSpeechRepository.convertTextToSpeech(
-      { text: "Say this.", voiceId: TtsModelId.OPENAI_NOVA, customVoiceId: voiceId },
+      {
+        text: "Say this.",
+        voiceId: TtsModelId.OPENAI_NOVA,
+        customVoiceId: voiceId,
+      },
       user,
       defaultLocale,
       logger,
@@ -213,7 +226,6 @@ describe("cloned voices are owner-only", () => {
   function stubSynthesis(): {
     cloneCalls: () => number;
     stockCalls: () => number;
-    stockMessage: string;
   } {
     const failure = fail({
       message: ttsT("post.errors.audioFetchFailed"),
@@ -224,7 +236,6 @@ describe("cloned voices are owner-only", () => {
     return {
       cloneCalls: () => clone.mock.calls.length,
       stockCalls: () => stock.mock.calls.length,
-      stockMessage: failure.message,
     };
   }
 
@@ -248,14 +259,14 @@ describe("cloned voices are owner-only", () => {
       expect(stub.stockCalls()).toBe(0);
     });
 
-    it(`speaks in the default voice for ${name} in a shared thread, never the clone`, async () => {
+    it(`refuses the requested clone for ${name} in a shared thread`, async () => {
       const stub = stubSynthesis();
       const result = await speak(who(), inThread());
       expect(stub.cloneCalls()).toBe(0);
-      expect(stub.stockCalls()).toBe(1);
+      expect(stub.stockCalls()).toBe(0);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(String(result.message)).toBe(stub.stockMessage);
+        expect(result.message).toBe(NOT_FOUND);
       }
     });
   }
@@ -327,7 +338,10 @@ describe("cloned voices are owner-only", () => {
     expect(fromSkill?.referenceAudio.startsWith("data:audio/")).toBe(true);
     const noClone = await VoicesRepository.resolveChatVoice(
       owner!.user,
-      { selectionType: ModelSelectionType.MANUAL, manualModelId: TtsModelId.OPENAI_NOVA },
+      {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: TtsModelId.OPENAI_NOVA,
+      },
       defaultLocale,
       logger,
     );
@@ -343,7 +357,10 @@ describe("cloned voices are owner-only", () => {
     expect(readAloud.success).toBe(true);
     const fromReadAloud = await VoicesRepository.resolveChatVoice(
       owner!.user,
-      { selectionType: ModelSelectionType.MANUAL, manualModelId: TtsModelId.OPENAI_NOVA },
+      {
+        selectionType: ModelSelectionType.MANUAL,
+        manualModelId: TtsModelId.OPENAI_NOVA,
+      },
       defaultLocale,
       logger,
     );
@@ -384,7 +401,7 @@ describe("cloned voices are owner-only", () => {
     expect(stub.stockCalls()).toBe(0);
   });
 
-  it("gives another user running the owner's shared skill the default voice", async () => {
+  it("refuses an unavailable clone when another user runs the shared skill", async () => {
     const chat = await VoicesRepository.resolveChatVoice(
       other!.user,
       ownerSkillVoice(voiceId),
@@ -403,7 +420,7 @@ describe("cloned voices are owner-only", () => {
       undefined,
     );
     const stub = stubSynthesis();
-    await TextToSpeechRepository.convertTextToSpeech(
+    const result = await TextToSpeechRepository.convertTextToSpeech(
       {
         text: "Say this.",
         voiceId: defaults.voiceId ?? TtsModelId.OPENAI_NOVA,
@@ -416,7 +433,8 @@ describe("cloned voices are owner-only", () => {
       ctx,
     );
     expect(stub.cloneCalls()).toBe(0);
-    expect(stub.stockCalls()).toBe(1);
+    expect(stub.stockCalls()).toBe(0);
+    expect(result.success ? "" : result.message).toBe(NOT_FOUND);
   });
 
   it("keeps the picked clone in a skill selection", () => {
@@ -458,7 +476,7 @@ describe("cloned voices are owner-only", () => {
     }
     const inChat = await speak(owner!.user, inThread());
     expect(stub.cloneCalls()).toBe(0);
-    expect(stub.stockCalls()).toBe(1);
+    expect(stub.stockCalls()).toBe(0);
     expect(inChat.success).toBe(false);
   });
 });

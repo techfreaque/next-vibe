@@ -1,3 +1,8 @@
+export interface ModelRetirement {
+  model: string;
+  successor: string;
+}
+
 export interface ModelRequest {
   name: string;
   pausedUntil?: number;

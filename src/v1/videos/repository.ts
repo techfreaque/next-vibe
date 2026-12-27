@@ -8,6 +8,7 @@
 import "server-only";
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
 import { checkMediaBalance } from "next-vibe/agent/shared/media-generation";
 import { scopedTranslation as videoScopedTranslation } from "next-vibe/agent/video-generation/i18n";
 import {
@@ -50,7 +51,10 @@ import {
   type V1MediaJobParams,
   V1MediaJobsRepository,
 } from "../shared/media-jobs-repository";
-import { resolveV1VideoModel } from "../shared/media-models";
+import {
+  getV1MediaModelRetirement,
+  resolveV1VideoModel,
+} from "../shared/media-models";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import {
   V1_VIDEO_ASPECT_RATIOS,
@@ -113,12 +117,15 @@ export class V1VideosRepository {
       await getEnvAvailability(),
     );
     if (!model) {
+      const retirement = getV1MediaModelRetirement("video", data.model);
       return openAiErrorResponse(
         v1Error(
           404,
-          t("openai.modelNotFound", { model: data.model }),
+          retirement
+            ? retiredModelMessage(locale, retirement)
+            : t("openai.modelNotFound", { model: data.model }),
           "not_found_error",
-          "model_not_found",
+          retirement ? "model_retired" : "model_not_found",
           "model",
         ),
       );

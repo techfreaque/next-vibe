@@ -10,6 +10,7 @@ import "server-only";
 
 import { createFixtureFetch } from "next-vibe/agent/ai-stream/testing/fetch-cache";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { retiredModelMessage } from "next-vibe/agent/models/retired-model-message";
 import {
   IMAGE_ASPECT_RATIOS,
   type ImageAspectRatio,
@@ -50,7 +51,10 @@ import {
   unixSeconds,
   v1ErrorFromToolFailure,
 } from "../shared/media";
-import { resolveV1ImageModel } from "../shared/media-models";
+import {
+  getV1MediaModelRetirement,
+  resolveV1ImageModel,
+} from "../shared/media-models";
 import { openAiErrorResponse, openAiJson } from "../shared/openai";
 import type { V1ImagesEditsPostRequestOutput } from "./edits/definition";
 import type { V1ImagesGenerationsPostRequestOutput } from "./generations/definition";
@@ -317,12 +321,15 @@ export class V1ImagesRepository {
       await getEnvAvailability(),
     );
     if (!model) {
+      const retirement = getV1MediaModelRetirement("image", call.model);
       return openAiErrorResponse(
         v1Error(
           404,
-          t("openai.modelNotFound", { model: call.model }),
+          retirement
+            ? retiredModelMessage(locale, retirement)
+            : t("openai.modelNotFound", { model: call.model }),
           "not_found_error",
-          "model_not_found",
+          retirement ? "model_retired" : "model_not_found",
           "model",
         ),
       );
