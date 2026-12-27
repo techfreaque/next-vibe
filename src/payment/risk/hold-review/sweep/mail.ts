@@ -2,6 +2,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
+import { scopedTranslation as productTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
 import { scopedTranslation as dossierTranslation } from "../../attempt-dossier/i18n";
@@ -38,7 +39,7 @@ export function buildOverdueHoldMail(
   const headline = amount ? t("mail.amountState", { amount, state }) : t("mail.state", { state });
   const plan = getSubscriptionTiers(locale).find(
     (tier) => tier.planId === metadata.holdPlanId || tier.productId === metadata.holdProductId,
-  )?.name;
+  );
   const ageMinutes = typeof metadata.holdAgeMs === "number" ? Math.floor(metadata.holdAgeMs / 60_000) : null;
   const duration = (value: number, unit: "hour" | "minute"): string =>
     new Intl.NumberFormat(intl, { style: "unit", unit, unitDisplay: "short" }).format(value);
@@ -66,7 +67,10 @@ export function buildOverdueHoldMail(
             : "",
         },
         { label: t("mail.account"), value: userId.slice(0, 8) },
-        { label: t("mail.plan"), value: plan ?? "" },
+        {
+          label: t("mail.plan"),
+          value: plan ? productTranslation.scopedT(locale).t(plan.name) : "",
+        },
       ],
       sections: [{ title: t("mail.why"), paragraphs: overview }],
       buttons: appUrl && userId ? [{

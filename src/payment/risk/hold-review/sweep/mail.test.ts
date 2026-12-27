@@ -1,6 +1,8 @@
 import { render } from "@react-email/render";
 import { expect, it } from "bun:test";
 
+import { SubscriptionPlan } from "@/subscription/enum";
+
 import { HoldOutcome, HoldReason } from "../enum";
 import { buildOverdueHoldMail } from "./mail";
 
@@ -11,6 +13,7 @@ const payment = {
   holdAmountMinor: 2000,
   holdCurrency: "USD",
   holdRiskScore: 91,
+  holdPlanId: SubscriptionPlan.PLUS,
   holdReason: HoldReason.CHECKOUT_POLICY,
 };
 
@@ -25,6 +28,8 @@ it("reports the observed void with its duration and no operator action", async (
   expect(mail.text).toContain("Risk score: 91 / 100");
   expect(mail.text).toContain("Account: 1234abcd\n");
   expect(mail.text).toContain("Card checkout policy");
+  expect(mail.text).toContain("Plan: Plus");
+  expect(mail.text).not.toContain("subscriptionPlus.name");
   expect(mail.text).toContain("No further action");
   expect(mail.text).not.toContain(payment.paymentId);
   expect(mail.text).not.toContain("Needs you");
