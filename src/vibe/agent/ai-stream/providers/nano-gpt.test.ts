@@ -59,6 +59,46 @@ function completion(): Response {
   });
 }
 
+it.each(["chat", "route failover"])(
+  "asks for Entrim first on GLM 5.3 Uncensored and keeps the fallback (%s)",
+  async (path) => {
+    const sent = mock(async (_input: RequestInfo | URL, _init?: RequestInit) => completion(),
+    );
+    const provider = createNanoGPT(
+      createEndpointLogger(false, "en-US"),
+      Object.assign(sent, { preconnect: fetch.preconnect }),
+    );
+    const providerOf = z.object({ provider: z.json().optional() });
+    const sentProvider = (call: number): z.infer<typeof providerOf> => {
+      const body = sent.mock.calls[call]?.[1]?.body;
+      return providerOf.parse(
+        JSON.parse(typeof body === "string" ? body : "{}"),
+      );
+    };
+    const ask = async (model: string): Promise<void> => {
+      if (path === "chat") {
+        await generateText({
+          model: provider.chat(model),
+          prompt: "Offline fixture",
+          maxRetries: 0,
+        });
+        return;
+      }
+      await provider.chatCompletionRequest(
+        model,
+        JSON.stringify({ model, messages: [] }),
+        undefined,
+      );
+    };
+
+    await ask("z-ai/glm-5.3-uncensored");
+    // No `only` and no `allow_fallbacks: false`: another host may answer.
+    expect(sentProvider(0)).toEqual({ provider: { order: ["entrim"] } });
+    await ask("google/gemini-4-neon");
+    expect(sentProvider(1)).toEqual({});
+  },
+);
+
 it("sends Muse Ember answer-only steps without declaring tools", async () => {
   const modelId = "meta/muse-ember-1.1";
   const schema = z.object({
