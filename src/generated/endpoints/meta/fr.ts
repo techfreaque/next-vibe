@@ -8046,7 +8046,7 @@ const chunk0: EndpointMeta[] = [
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
     title: "Répondre à un ticket de support (support)",
-    titleShort: "Réponse du support",
+    titleShort: "Répondre",
     description:
       "Répondre au ticket d'un client : la réponse est enregistrée sur le ticket et envoyée par e-mail avec un lien vers celui-ci. Type 'note interne' pour une note réservée au support, 'e-mail du client' pour classer un e-mail envoyé par le client. Le courriel part de la boîte du support, la réponse du client revient donc au support. Le support répond aux tickets avec cet outil.",
     icon: "send",
@@ -8097,6 +8097,10 @@ const chunk0: EndpointMeta[] = [
         rows: "tickets",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "requesterName",
+          priority: ["waitingSince", "status", "lastActivityAt"],
+        },
         columns: [
           "title",
           "requesterName",
@@ -8166,6 +8170,16 @@ const chunk0: EndpointMeta[] = [
           path: ["contact", "tickets", "admin", "[ticketId]"],
           bind: { urlPathParams: { ticketId: "id" } },
         },
+        actions: [
+          {
+            method: "POST",
+            path: ["contact", "tickets", "admin", "[ticketId]", "reply"],
+            bind: { urlPathParams: { ticketId: "id" } },
+            ask: ["body"],
+            placement: "button",
+            when: { field: "waitingOnSupport", in: [true] },
+          },
+        ],
       },
       recordOf: "support-ticket",
       scope: "platform",
@@ -8735,6 +8749,7 @@ const chunk0: EndpointMeta[] = [
         rows: "partners",
         identity: "id",
         title: "name",
+        presentation: { priority: ["city", "kind", "email"] },
         columns: [
           "name",
           "parentName",
@@ -9606,6 +9621,10 @@ const chunk0: EndpointMeta[] = [
         rows: "contracts",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "partnerName",
+          priority: ["endDate", "status", "totalValue"],
+        },
         columns: [
           "contractNumber",
           "title",
@@ -12166,6 +12185,10 @@ const chunk1: EndpointMeta[] = [
         rows: "opportunities",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "customer",
+          priority: ["expectedCloseDate", "stageName", "expectedRevenue"],
+        },
         columns: [
           "title",
           "customer",
@@ -12776,6 +12799,7 @@ const chunk1: EndpointMeta[] = [
         rows: "attachments",
         identity: "id",
         title: "filename",
+        presentation: { compactOpen: "record" },
         columns: [
           "filename",
           "recordType",
@@ -13527,6 +13551,11 @@ const chunk1: EndpointMeta[] = [
         rows: "reports",
         identity: "id",
         title: "reportNumber",
+        presentation: {
+          heading: "employeeName",
+          reference: "reportNumber",
+          priority: ["title", "status", "total"],
+        },
         columns: [
           "reportNumber",
           "employeeName",
@@ -14097,8 +14126,6 @@ const chunk1: EndpointMeta[] = [
           totalAttempts: 412,
           sharePct: 4.7,
           unsettledAttempts: 38,
-          replacedAnswers: 3,
-          replacedAnswerUsd: 0.0412,
           daily: [
             {
               day: "2026-12-05",
@@ -29191,6 +29218,11 @@ const chunk2: EndpointMeta[] = [
         rows: "bills",
         identity: "id",
         title: "billNumber",
+        presentation: {
+          heading: "supplierName",
+          reference: "billNumber",
+          priority: ["dueDate", "status", "openAmount"],
+        },
         columns: [
           "billNumber",
           "supplierName",
@@ -31758,6 +31790,11 @@ const chunk3: EndpointMeta[] = [
         rows: "estimates",
         identity: "id",
         title: "estimateNumber",
+        presentation: {
+          heading: "customerName",
+          reference: "estimateNumber",
+          priority: ["validUntil", "status", "total"],
+        },
         columns: [
           "estimateNumber",
           "customerName",
@@ -35372,6 +35409,11 @@ const chunk3: EndpointMeta[] = [
         rows: "notes",
         identity: "id",
         title: "creditNoteNumber",
+        presentation: {
+          heading: "supplierName",
+          reference: "creditNoteNumber",
+          priority: ["issueDate", "status", "remaining"],
+        },
         columns: [
           "creditNoteNumber",
           "supplierName",
@@ -37223,6 +37265,10 @@ const chunk3: EndpointMeta[] = [
         rows: "projects",
         identity: "id",
         title: "name",
+        presentation: {
+          reference: "partnerName",
+          priority: ["managerName", "status", "toInvoiceAmount"],
+        },
         columns: [
           "name",
           "partnerName",
@@ -37583,6 +37629,10 @@ const chunk3: EndpointMeta[] = [
         rows: "tasks",
         identity: "id",
         title: "title",
+        presentation: {
+          reference: "projectName",
+          priority: ["deadline", "status", "assigneeName"],
+        },
         columns: [
           "title",
           "projectName",
@@ -38504,6 +38554,11 @@ const chunk3: EndpointMeta[] = [
         rows: "result",
         identity: "id",
         title: "poNumber",
+        presentation: {
+          heading: "vendorName",
+          reference: "poNumber",
+          priority: ["expectedDeliveryDate", "status", "total"],
+        },
         columns: [
           "poNumber",
           "vendorName",
@@ -42084,6 +42139,11 @@ const chunk4: EndpointMeta[] = [
         rows: "orders",
         identity: "id",
         title: "orderNumber",
+        presentation: {
+          heading: "partnerName",
+          reference: "orderNumber",
+          priority: ["commitmentDate", "invoiceStatus", "total"],
+        },
         columns: [
           "orderNumber",
           "partnerName",
@@ -42135,11 +42195,23 @@ const chunk4: EndpointMeta[] = [
             method: "POST",
             path: ["sales", "order", "[orderId]", "confirm"],
             bind: { urlPathParams: { orderId: "id" } },
+            placement: "button",
+            openForm: true,
+            when: { field: "canConfirm", in: [true] },
+          },
+          {
+            method: "POST",
+            path: ["sales", "order", "[orderId]", "invoice"],
+            bind: { urlPathParams: { orderId: "id" } },
+            placement: "button",
+            openForm: true,
+            when: { field: "canInvoice", in: [true] },
           },
           {
             method: "POST",
             path: ["sales", "order", "[orderId]", "cancel"],
             bind: { urlPathParams: { orderId: "id" } },
+            when: { field: "canCancel", in: [true] },
           },
         ],
       },
@@ -42553,6 +42625,11 @@ const chunk4: EndpointMeta[] = [
         rows: "sales",
         identity: "id",
         title: "number",
+        presentation: {
+          heading: "customerName",
+          reference: "number",
+          priority: ["day", "kind", "total"],
+        },
         columns: [
           "day",
           "number",

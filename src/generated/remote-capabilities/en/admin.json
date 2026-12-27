@@ -129127,7 +129127,7 @@
   {
     "toolName": "support-ticket-admin-reply",
     "title": "Reply to a support ticket (support)",
-    "titleShort": "Support reply",
+    "titleShort": "Reply",
     "description": "Answer a customer's ticket: the reply is saved on the ticket and mailed to them with a link to it. Use kind 'note' for an internal note, or 'customer's email' to file a mail the customer sent. The mail goes out from the support mailbox, so the customer's answer comes back to support. Support answers tickets with this tool.",
     "fields": {
       "usage": {
@@ -223394,50 +223394,6 @@
                 },
                 {}
               ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "replacedAnswers": {
-          "type": "text",
-          "label": "Replaced answers",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "replacedAnswerUsd": {
-          "type": "text",
-          "label": "Cost of replaced answers",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
             },
             "type": "number",
             "isFinite": true
@@ -601701,6 +601657,66 @@
                 },
                 "schemaType": "primitive"
               },
+              "canConfirm": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canInvoice": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canCancel": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "orderNumber": {
                 "type": "text",
                 "label": "Order",
@@ -601770,6 +601786,7 @@
               },
               "orderDate": {
                 "type": "text",
+                "fieldType": "date",
                 "label": "Order date",
                 "schema": {
                   "def": {

@@ -129127,7 +129127,7 @@
   {
     "toolName": "support-ticket-admin-reply",
     "title": "Odpovedať na tiket podpory (podpora)",
-    "titleShort": "Odpoveď podpory",
+    "titleShort": "Odpovedať",
     "description": "Odpovedzte na tiket zákazníka: odpoveď sa uloží k tiketu a zákazník ju dostane e-mailom s odkazom. Druh 'poznámka' je interná poznámka, 'e-mail od zákazníka' založí e-mail, ktorý zákazník poslal. E-mail odchádza zo schránky podpory, takže odpoveď zákazníka sa vráti podpore. Týmto nástrojom podpora odpovedá na tikety.",
     "fields": {
       "usage": {
@@ -223394,50 +223394,6 @@
                 },
                 {}
               ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "replacedAnswers": {
-          "type": "text",
-          "label": "Nahradené odpovede",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": [
-                {
-                  "def": {
-                    "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {}
-              ]
-            },
-            "type": "number",
-            "isFinite": true
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "replacedAnswerUsd": {
-          "type": "text",
-          "label": "Náklady na nahradené odpovede",
-          "schema": {
-            "def": {
-              "type": "number",
-              "checks": []
             },
             "type": "number",
             "isFinite": true
@@ -601695,6 +601651,66 @@
                 },
                 "schemaType": "primitive"
               },
+              "canConfirm": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canInvoice": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "canCancel": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "boolean"
+                      },
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "orderNumber": {
                 "type": "text",
                 "label": "Objednávka",
@@ -601764,6 +601780,7 @@
               },
               "orderDate": {
                 "type": "text",
+                "fieldType": "date",
                 "label": "Dátum objednávky",
                 "schema": {
                   "def": {
