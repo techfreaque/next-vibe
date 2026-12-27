@@ -33,6 +33,14 @@ const { POST } = createEndpoint({
   icon: "receipt",
   tags: ["tags.bank", "tags.reconciliation"],
   allowedRoles: [UserRole.ADMIN, UserRole.CUSTOMER],
+  options: {
+    mutationOptions: {
+      onSuccess: async (context) => {
+        const { refreshBankLines } = await import("@/finance/document-cache");
+        await refreshBankLines(context.logger);
+      },
+    },
+  },
   fields: customWidgetObject({
     render: FollowupWidget,
     usage: { request: "data", response: true },

@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Esamina uno per uno ({{count}})",
+    accepted: "Accettati: {{count}}",
+    overview: "{{open}} da assegnare, {{done}} di {{total}} completati",
+    check: "Controlla",
+    none: "Nessuna corrispondenza per ora",
+    suggestion: "Abbinamento proposto",
+    accept: "Accetta",
+    acceptMany: "Accetta {{count}} proposte",
+    confirmSummary:
+      "I pagamenti selezionati vengono registrati come indicato. Tolga la spunta a ciò che non va. Subito dopo può annullare.",
+    partial:
+      "Proposte accettate: {{count}}. Da ricontrollare dopo la modifica: {{remaining}}.",
+    target: {
+      journal_line: "Già registrato: {{target}}",
+      invoice: "Incasso della fattura {{target}}",
+      bill: "Pagamento della fattura fornitore {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Confermi per collegare il movimento bancario e contabilizzare le rettifiche indicate.",
@@ -38,7 +57,7 @@ export const translations: typeof enTranslations = {
     releaseHint:
       "Rimuovi il collegamento e storna la rettifica in un periodo aperto.",
     releaseSuccess: "Riconciliazione annullata",
-    draft: "Bozza fornitore da movimento bancario",
+    draft: "Crea una fattura fornitore",
     draftHint:
       "Usa l’importo registrato come prova provvisoria. Aggiungi la fattura originale prima di detrarre l’imposta.",
     draftReady: "Bozza fornitore pronta",
@@ -47,6 +66,13 @@ export const translations: typeof enTranslations = {
       "Giustificativo bancario {{reference}}. Fattura originale in attesa.",
   },
   statement: {
+    textColumnHint:
+      "Scelga la colonna con il nome di chi paga o la causale. Senza, i pagamenti non si possono abbinare alle fatture.",
+    changeFormat: "Cambia il formato",
+    readAs: "File riconosciuto. Date o importi sbagliati?",
+    otherFile: "Scegli un altro file",
+    dropHint:
+      "Trascini qui l'estratto conto: CSV, CAMT.053, MT940 o PDF della banca. Il formato viene riconosciuto da solo.",
     projected: "Pronte per l’importazione",
     localPreview:
       "L’anteprima mostra date e importi prima del filtro di riservatezza.",
@@ -132,13 +158,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Punto e virgola",
     sameDay: "Stesso importo, stesso giorno",
     upload: "Scegli file dell’estratto",
-    dropCsv: "Oppure trascina qui un estratto",
     pasteCsv: "Incolla il testo dell’estratto",
     supportedFormat: "Formati supportati",
     mapping: "Associa colonne",
     chooseColumn: "Scegli una colonna CSV",
     preview: "Anteprima (prime 5 operazioni)",
-    matchRow: "Abbina",
+    matchRow: "Assegna",
     unmatched: "Da abbinare",
     matched: "Abbinata",
     allLines: "Tutte",
@@ -236,7 +261,6 @@ export const translations: typeof enTranslations = {
     period: "Periodo dell’estratto conto",
     allImports: "Tutti i movimenti importati",
     verified: "Saldi dell’estratto verificati",
-    unverified: "Saldo non verificato",
     unverifiedHint:
       "Questo import ha saldi iniziale e finale non verificati. Puoi comunque abbinare i movimenti.",
     bankOpening: "Saldo bancario iniziale",
@@ -305,6 +329,11 @@ export const translations: typeof enTranslations = {
     difference: "Differenza",
   },
   autoMatch: {
+    undoReason: "Suggerimento accettato e poi annullato",
+    undoChanged:
+      "Uno di questi movimenti è cambiato nel frattempo. Non è stato annullato nulla. Lo apra e tolga lì l'abbinamento.",
+    undone: "Annullati: {{count}}. I movimenti sono di nuovo da assegnare.",
+    undo: "Annulla",
     title: "Abbinamento automatico",
     description:
       "Abbina le righe bancarie aperte a fatture, spese e pagamenti registrati usando importo, riferimento, IBAN, finestra temporale e tolleranza cambi.",
@@ -334,10 +363,10 @@ export const translations: typeof enTranslations = {
       bill: "Spesa fornitore",
     },
     basis: {
-      reference: "Riferimento documento",
+      reference: "Stessa causale",
       iban: "IBAN",
-      amount_date: "Importo e data",
-      fx_tolerance: "Tolleranza cambi o commissioni",
+      amount_date: "Stesso importo, data vicina",
+      fx_tolerance: "Piccola differenza di commissione o cambio",
     },
   },
   split: {
@@ -363,7 +392,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Importa estratto conto",
-    description: "Carichi o incolli un estratto per un conto bancario.",
+    description: "Riporti i movimenti di un conto da un file.",
     success: "Estratto conto elaborato",
   },
   list: {
@@ -384,21 +413,21 @@ export const translations: typeof enTranslations = {
     success: "Riga bancaria riconciliata",
   },
   reconcile: {
-    start: "Abbina ({{count}})",
+    others: "Mostra altri documenti aperti ({{count}})",
     progress: "{{done}} di {{total}} abbinati",
     list: "Tutti i movimenti",
     nextLine: "Movimento successivo",
     allDone: "Tutti i movimenti di questo conto sono abbinati.",
     suggested: "Prima l'abbinamento migliore",
     noSuggestionHint:
-      "Nessuna registrazione, fattura o ricevuta corrisponde. Lo registri su un conto, lo segni come privato o lo suddivida.",
+      "Nei suoi conti non c'è ancora nulla che corrisponda. Di cosa si tratta?",
     confirm: "Conferma abbinamento",
     skip: "Salta",
-    otherwise: "Nessun abbinamento? Registra subito",
-    bookTo: "Registra su conto",
+    otherwise: "È altro? Indichi cosa",
+    bookTo: "Scelga per cosa era",
     book: "Registra",
     private: "Privato ({{account}})",
-    createDrawing: "Crea un conto prelievi del titolare",
+    createDrawing: "Spesa privata? Crei un conto dedicato",
     ownerDrawings: "Prelievi del titolare",
     privateDescription: "Uso privato",
     enterKey: "Invio",

@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "Não foi possível salvar a conexão. Registramos a causa. Tente de novo em alguns minutos.",
   },
-  check: "Verificar aplicativo",
+  check: "Testar o serviço de conexão bancária",
   active: "Aplicativo ativo para consultar dados de contas.",
   inactive: "Aplicativo inativo para consultar dados de contas.",
   appUnavailable: "Status do aplicativo indisponível.",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Ver prévia da importação",
   dailyHint:
     "Escolha uma data inicial e confira as correspondências com fornecedores antes de confirmar a importação.",
+  importFile: "Importar um arquivo",
   title: "Contas bancárias conectadas",
-  description:
-    "Veja uma prévia ou importe as transações lançadas em uma conta bancária com acesso autorizado.",
+  description: "Seu banco envia as novas transações para cá sozinho.",
   select: "Escolha uma integração bancária",
   preview: "Ver só a prévia",
   sync: "Sincronizar transações bancárias",

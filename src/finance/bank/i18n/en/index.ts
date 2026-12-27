@@ -1,4 +1,22 @@
 export const translations = {
+  workList: {
+    start: "Go through them one by one ({{count}})",
+    accepted: "Accepted: {{count}}",
+    overview: "{{open}} still to assign, {{done}} of {{total}} done",
+    check: "Check",
+    none: "No match found yet",
+    suggestion: "Suggested answer",
+    accept: "Accept",
+    acceptMany: "Accept {{count}} suggestions",
+    confirmSummary:
+      "Ticked payments are booked as shown. Untick what is wrong. You can undo this right afterwards.",
+    partial: "{{count}} accepted. {{remaining}} changed and still need review.",
+    target: {
+      journal_line: "Already in the books: {{target}}",
+      invoice: "Pays invoice {{target}}",
+      bill: "Pays supplier bill {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Confirm to link the bank line and post the adjustments shown above.",
@@ -36,7 +54,7 @@ export const translations = {
     releaseHint:
       "Release this link and reverse its posted adjustment in an open period.",
     releaseSuccess: "Bank match released",
-    draft: "Draft supplier bill from bank line",
+    draft: "Write a supplier bill for it",
     draftHint:
       "Use the booked amount as provisional evidence. Add the original invoice before claiming tax.",
     draftReady: "Supplier draft ready",
@@ -45,6 +63,13 @@ export const translations = {
       "Bank statement evidence {{reference}}. Original supplier invoice pending.",
   },
   statement: {
+    textColumnHint:
+      "Choose the column that says who paid or what for. Without it, payments cannot be matched to invoices.",
+    changeFormat: "Change the format",
+    readAs: "File recognised. Dates or amounts look wrong?",
+    otherFile: "Choose another file",
+    dropHint:
+      "Drop the statement here. CSV, CAMT.053, MT940 or a PDF from your bank. The format is recognised by itself.",
     projected: "Ready to import",
     localPreview:
       "This file preview shows dates and amounts before privacy screening.",
@@ -129,13 +154,12 @@ export const translations = {
     semicolonFormat: "Semicolon",
     sameDay: "Same amount, same day",
     upload: "Choose statement file",
-    dropCsv: "Or drop a statement here",
     pasteCsv: "Paste statement text",
     supportedFormat: "Supported formats",
     mapping: "Map columns",
     chooseColumn: "Choose a CSV column",
     preview: "Preview (first 5 transactions)",
-    matchRow: "Match",
+    matchRow: "Assign",
     unmatched: "Unmatched",
     matched: "Matched",
     allLines: "All",
@@ -233,7 +257,6 @@ export const translations = {
     period: "Statement period",
     allImports: "All imported lines",
     verified: "Statement totals verified",
-    unverified: "Unverified balance",
     unverifiedHint:
       "This import has no verified opening and closing balances. You can still match its transactions.",
     bankOpening: "Bank opening",
@@ -302,6 +325,11 @@ export const translations = {
     difference: "Difference",
   },
   autoMatch: {
+    undoReason: "Accepted suggestion taken back",
+    undoChanged:
+      "One of these transactions was changed since. Nothing was undone. Open it and release its match there.",
+    undone: "Taken back: {{count}}. The transactions are open again.",
+    undo: "Undo",
     title: "Auto-match bank lines",
     description:
       "Match open bank lines against invoices, bills and posted payments using amount, reference, IBAN, date window and FX tolerance.",
@@ -331,10 +359,10 @@ export const translations = {
       bill: "Bill",
     },
     basis: {
-      reference: "Document reference",
+      reference: "Same reference",
       iban: "IBAN",
-      amount_date: "Amount and date",
-      fx_tolerance: "FX or fee tolerance",
+      amount_date: "Same amount, close date",
+      fx_tolerance: "Small fee or exchange rate difference",
     },
   },
   split: {
@@ -360,7 +388,7 @@ export const translations = {
   },
   import: {
     title: "Import bank statement",
-    description: "Upload or paste a statement for one bank account.",
+    description: "Bring in the transactions of one bank account from a file.",
     success: "Statement processed",
   },
   list: {
@@ -381,21 +409,21 @@ export const translations = {
     success: "Bank line matched",
   },
   reconcile: {
-    start: "Start matching ({{count}})",
+    others: "Show other open documents ({{count}})",
     progress: "{{done}} of {{total}} matched",
     list: "All transactions",
     nextLine: "Next transaction",
     allDone: "Every transaction on this account is matched.",
     suggested: "Best match first",
     noSuggestionHint:
-      "No posted entry, invoice or bill fits. Book it to an account, mark it private or split it.",
+      "Nothing in your books fits this transaction yet. What was it?",
     confirm: "Confirm match",
     skip: "Skip",
-    otherwise: "No match? Book it directly",
-    bookTo: "Book to account",
+    otherwise: "Something else? Say what it was",
+    bookTo: "Choose what it was for",
     book: "Book",
     private: "Private ({{account}})",
-    createDrawing: "Create an owner drawings account",
+    createDrawing: "Private money? Set up an account for it",
     ownerDrawings: "Owner drawings",
     privateDescription: "Private use",
     enterKey: "Enter",

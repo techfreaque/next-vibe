@@ -91,6 +91,13 @@ export function BankAutoMatchWidget(): JSX.Element {
 
   const runMode = (previewOnly: boolean): void => {
     form.setValue("dryRun", previewOnly, { shouldDirty: true });
+    form.setValue("undo", undefined, { shouldDirty: true });
+    onSubmit?.();
+  };
+  const applied = (data?.items ?? []).filter((item) => item.applied);
+  const undoApplied = (): void => {
+    form.setValue("dryRun", false, { shouldDirty: true });
+    form.setValue("undo", applied, { shouldDirty: true });
     onSubmit?.();
   };
 
@@ -177,16 +184,31 @@ export function BankAutoMatchWidget(): JSX.Element {
           <ResultBanner
             variant={data.preview ? "info" : "success"}
             title={
-              data.preview
-                ? t("autoMatch.previewBanner", { count: data.matchedCount })
-                : t("autoMatch.appliedBanner", { count: data.matchedCount })
+              data.undoneCount !== undefined
+                ? t("autoMatch.undone", { count: data.undoneCount })
+                : data.preview
+                  ? t("autoMatch.previewBanner", { count: data.matchedCount })
+                  : t("autoMatch.appliedBanner", { count: data.matchedCount })
             }
             message={
               data.skippedAmbiguous > 0
                 ? t("autoMatch.skippedHint", { count: data.skippedAmbiguous })
                 : undefined
             }
-          />
+          >
+            {interactive && applied.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="mt-1 w-fit"
+                disabled={isSubmitting}
+                onClick={undoApplied}
+              >
+                {t("autoMatch.undo")}
+              </Button>
+            )}
+          </ResultBanner>
           <Div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-4">
             <MetricCard
               label={t("autoMatch.matchedCount")}

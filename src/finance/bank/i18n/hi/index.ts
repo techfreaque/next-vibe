@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "एक-एक करके देखें ({{count}})",
+    accepted: "स्वीकार किए गए: {{count}}",
+    overview: "{{open}} बाकी, {{total}} में से {{done}} पूरे",
+    check: "जाँचें",
+    none: "अभी कोई मेल नहीं मिला",
+    suggestion: "सुझाया गया मिलान",
+    accept: "स्वीकार करें",
+    acceptMany: "{{count}} सुझाव स्वीकार करें",
+    confirmSummary:
+      "चुने गए भुगतान दिखाए अनुसार दर्ज होंगे। जो गलत है उसका निशान हटाएं। इसके तुरंत बाद आप इसे वापस ले सकते हैं।",
+    partial:
+      "{{count}} स्वीकार किए गए। {{remaining}} में बदलाव हुआ है और उनकी जाँच बाकी है।",
+    target: {
+      journal_line: "पहले से दर्ज: {{target}}",
+      invoice: "इनवॉइस {{target}} का भुगतान",
+      bill: "सप्लायर बिल {{target}} का भुगतान",
+    },
+  },
   adjustment: {
     confirmHint: "बैंक लाइन लिंक करने और ऊपर दिखे एडजस्टमेंट पोस्ट करने की पुष्टि करें।",
     autoMatch: "जाँचे हुए सप्लायर पेमेंट अपने आप मिलाएँ",
@@ -33,13 +52,20 @@ export const translations: typeof enTranslations = {
     release: "बैंक मिलान रिलीज़ करें",
     releaseHint: "यह लिंक रिलीज़ करें और खुली अवधि में इसका पोस्ट किया एडजस्टमेंट उलटें।",
     releaseSuccess: "बैंक मिलान रिलीज़ हुआ",
-    draft: "बैंक लाइन से ड्राफ़्ट सप्लायर बिल",
+    draft: "इसके लिए सप्लायर बिल बनाएँ",
     draftHint: "बुक की रकम को अस्थायी सबूत मानें। टैक्स क्लेम करने से पहले मूल इनवॉइस जोड़ें।",
     draftReady: "सप्लायर ड्राफ़्ट तैयार",
     confirmDraft: "अस्थायी सप्लायर बिल बनाएँ",
     sourceMemo: "बैंक स्टेटमेंट का सबूत {{reference}}। मूल सप्लायर इनवॉइस लंबित है।",
   },
   statement: {
+    textColumnHint:
+      "वह कॉलम चुनें जिसमें भुगतान करने वाले का नाम या कारण लिखा है। इसके बिना भुगतान को बिल से नहीं जोड़ा जा सकता।",
+    changeFormat: "फ़ॉर्मैट बदलें",
+    readAs: "फ़ाइल पहचानी गई। तारीख या राशि गलत है?",
+    otherFile: "दूसरी फ़ाइल चुनें",
+    dropHint:
+      "स्टेटमेंट यहाँ छोड़ें: बैंक का CSV, CAMT.053, MT940 या PDF। फ़ॉर्मैट अपने आप पहचाना जाता है।",
     projected: "इम्पोर्ट के लिए तैयार",
     localPreview:
       "यह फ़ाइल प्रीव्यू प्राइवेसी स्क्रीनिंग से पहले की तारीख़ें और रकम दिखाता है।",
@@ -122,13 +148,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "सेमीकोलन",
     sameDay: "वही रकम, वही दिन",
     upload: "स्टेटमेंट फ़ाइल चुनें",
-    dropCsv: "या स्टेटमेंट यहाँ छोड़ें",
     pasteCsv: "स्टेटमेंट टेक्स्ट पेस्ट करें",
     supportedFormat: "सपोर्टेड फ़ॉर्मेट",
     mapping: "कॉलम मैप करें",
     chooseColumn: "CSV का कॉलम चुनें",
     preview: "प्रीव्यू (पहले 5 ट्रांज़ैक्शन)",
-    matchRow: "मिलाएँ",
+    matchRow: "तय करें",
     unmatched: "बिना मिलान",
     matched: "मिलान हुआ",
     allLines: "सभी",
@@ -222,7 +247,6 @@ export const translations: typeof enTranslations = {
     period: "स्टेटमेंट की अवधि",
     allImports: "सभी आयातित लेन-देन",
     verified: "स्टेटमेंट की शेष राशियों की पुष्टि हुई",
-    unverified: "शेष राशि की पुष्टि बाकी",
     unverifiedHint:
       "इस आयात में शुरुआत और अंत की शेष राशियों की पुष्टि नहीं हुई है। आप फिर भी इसके लेन-देन का मिलान कर सकते हैं।",
     bankOpening: "बैंक की शुरुआती शेष राशि",
@@ -288,6 +312,11 @@ export const translations: typeof enTranslations = {
     difference: "अंतर",
   },
   autoMatch: {
+    undoReason: "स्वीकार किया गया सुझाव वापस लिया",
+    undoChanged:
+      "इनमें से एक लेनदेन इस बीच बदल गया। कुछ भी वापस नहीं लिया गया। उसे खोलें और वहीं मिलान हटाएं।",
+    undone: "वापस लिए गए: {{count}}। लेनदेन फिर से खुले हैं।",
+    undo: "वापस लें",
     title: "बैंक लाइनें ऑटो-मैच करें",
     description:
       "खुली बैंक लाइनों को इनवॉइस, बिल और पोस्ट किए पेमेंट से रकम, रेफ़रेंस, IBAN, तारीख़ विंडो और FX सहनशीलता के आधार पर मिलाएँ।",
@@ -317,10 +346,10 @@ export const translations: typeof enTranslations = {
       bill: "बिल",
     },
     basis: {
-      reference: "दस्तावेज़ रेफ़रेंस",
+      reference: "वही संदर्भ",
       iban: "IBAN",
-      amount_date: "रकम और तारीख़",
-      fx_tolerance: "FX या शुल्क सहनशीलता",
+      amount_date: "वही राशि, आसपास की तारीख",
+      fx_tolerance: "शुल्क या विनिमय दर का छोटा अंतर",
     },
   },
   split: {
@@ -346,7 +375,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "बैंक स्टेटमेंट इम्पोर्ट करें",
-    description: "एक बैंक अकाउंट का स्टेटमेंट अपलोड या पेस्ट करें।",
+    description: "फ़ाइल से एक बैंक खाते के लेनदेन लाएँ।",
     success: "स्टेटमेंट प्रोसेस हुआ",
   },
   list: {
@@ -366,21 +395,20 @@ export const translations: typeof enTranslations = {
     success: "बैंक लाइन मिलाई गई",
   },
   reconcile: {
-    start: "मिलाना शुरू करें ({{count}})",
+    others: "दूसरे खुले दस्तावेज़ देखें ({{count}})",
     progress: "{{total}} में से {{done}} मिलाए गए",
     list: "सभी लेन-देन",
     nextLine: "अगला लेन-देन",
     allDone: "इस खाते के सभी लेन-देन मिल गए हैं।",
     suggested: "सबसे अच्छा मेल सबसे ऊपर",
-    noSuggestionHint:
-      "कोई एंट्री, इनवॉइस या बिल मेल नहीं खाता। इसे किसी खाते में बुक करें, निजी चुनें या बाँटें।",
+    noSuggestionHint: "आपके खातों में अभी इससे मेल खाता कुछ नहीं है। यह क्या था?",
     confirm: "मेल पक्का करें",
     skip: "छोड़ें",
-    otherwise: "मेल नहीं मिला? सीधे बुक करें",
-    bookTo: "खाते में बुक करें",
+    otherwise: "कुछ और था? बताइए क्या",
+    bookTo: "यह किसके लिए था, चुनें",
     book: "बुक करें",
     private: "निजी ({{account}})",
-    createDrawing: "मालिक की निकासी का खाता बनाएँ",
+    createDrawing: "निजी पैसा? इसके लिए खाता बनाएँ",
     ownerDrawings: "मालिक की निकासी",
     privateDescription: "निजी उपयोग",
     enterKey: "Enter",

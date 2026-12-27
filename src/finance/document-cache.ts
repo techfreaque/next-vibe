@@ -67,3 +67,18 @@ export async function refreshEstimateDocuments(
       : undefined,
   ]);
 }
+
+/** Everything a bank match, its release or its undo changes on other pages. */
+export async function refreshBankLines(logger: EndpointLogger): Promise<void> {
+  const [{ apiClient }, list, candidates] = await Promise.all([
+    import("next-vibe/unified-ui/hooks/store"),
+    import("@/finance/bank/list/definition"),
+    import("@/finance/bank/candidates/definition"),
+  ]);
+  await Promise.all([
+    apiClient.refetchEndpointVariants(list.default.GET, logger),
+    apiClient.refetchEndpointVariants(candidates.default.GET, logger),
+    refreshInvoiceDocuments(logger),
+    refreshBillDocuments(logger),
+  ]);
+}

@@ -6,13 +6,24 @@ import {
   filterUserPermissionRoles,
   UserRole,
 } from "next-vibe/identity/roles/enum";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
+import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Label } from "next-vibe/ui/components/label";
 import { ListItem } from "next-vibe/ui/components/list-item";
-import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import {
   Select,
@@ -26,29 +37,35 @@ import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { downloadFile } from "next-vibe/ui/lib/download";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetResponseOnly,
-  useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { scopedTranslation as frameworkTranslation } from "next-vibe/unified-ui/hooks/i18n";
+import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { ControlPanelActionsMenu } from "next-vibe/unified-ui/templates/control-panel";
 import { scopedTranslation as panelTranslation } from "next-vibe/unified-ui/templates/control-panel/i18n";
 import { ControlPanelSearch } from "next-vibe/unified-ui/templates/control-panel/search";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
+import { refreshBankLines } from "@/finance/document-cache";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import bankConnectionsDefinition from "../../bank-connections/definition";
 import { scopedTranslation as privacyTranslation } from "../../bank-connections/privacy/i18n";
 import { BankAccountPicker } from "../account-picker";
+import autoMatchDefinition from "../auto-match/definition";
+import { scopedTranslation } from "../i18n";
 import { BankPageHeader } from "../page-header";
 import {
   formatStatementMoney,
@@ -56,9 +73,12 @@ import {
 } from "../statement-display";
 import type definition from "./definition";
 
+type BankLine = (typeof definition.GET.types.ResponseOutput)["lines"][number];
+type Suggestion = NonNullable<BankLine["suggestion"]>;
+
 export function BankListWidget(): JSX.Element {
-  const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
+  const { t } = scopedTranslation.scopedT(locale);
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
@@ -91,6 +111,22 @@ export function BankListWidget(): JSX.Element {
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const mutation = useApiMutation(autoMatchDefinition.POST, logger, user, {
+    onSuccess: () => refreshBankLines(logger),
+  });
+  const [pending, setPending] = useState<{
+    companyId: string;
+    accountId: string;
+    suggestions: Suggestion[];
+  }>();
+  const [skipped, setSkipped] = useState<readonly string[]>([]);
+  const [outcome, setOutcome] = useState<{
+    title: string;
+    warning: boolean;
+    undo?: { companyId: string; accountId: string; matches: Suggestion[] };
+  }>();
+
   const platformAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
   // Bank feeds are offered only to users the connect endpoint lets in; the
   // rest see how to get transactions in by statement import.
@@ -292,49 +328,190 @@ export function BankListWidget(): JSX.Element {
       "text/csv;charset=utf-8",
     );
   };
+  const beginAccept = (suggestions: Suggestion[]): void => {
+    if (
+      data?.selectedCompanyId &&
+      data.selectedAccountId &&
+      suggestions.length
+    ) {
+      setOutcome(undefined);
+      setSkipped([]);
+      setPending({
+        companyId: data.selectedCompanyId,
+        accountId: data.selectedAccountId,
+        suggestions,
+      });
+    }
+  };
+  const chosen = (pending?.suggestions ?? []).filter(
+    ({ lineId }) => !skipped.includes(lineId),
+  );
+  const accept = async (): Promise<void> => {
+    if (!pending || chosen.length === 0 || mutation.isPending) {
+      return;
+    }
+    const { companyId: bookedCompany, accountId: bookedAccount } = pending;
+    const result = await mutation.mutateAsync({
+      requestData: {
+        companyId: bookedCompany,
+        accountId: bookedAccount,
+        selected: chosen,
+        dryRun: false,
+      },
+    });
+    setPending(undefined);
+    if (!result.success) {
+      setOutcome({ title: result.message, warning: true });
+      return;
+    }
+    const booked = new Set(
+      result.data.items.flatMap(({ applied, lineId }) =>
+        applied ? [lineId] : [],
+      ),
+    );
+    const count = result.data.matchedCount;
+    const remaining = chosen.length - count;
+    setOutcome({
+      title:
+        remaining > 0
+          ? t("workList.partial", { count, remaining })
+          : t("workList.accepted", { count }),
+      warning: remaining > 0,
+      undo:
+        booked.size > 0
+          ? {
+              companyId: bookedCompany,
+              accountId: bookedAccount,
+              matches: chosen.filter(({ lineId }) => booked.has(lineId)),
+            }
+          : undefined,
+    });
+  };
+  const undoAccepted = async (): Promise<void> => {
+    const undo = outcome?.undo;
+    if (!undo || mutation.isPending) {
+      return;
+    }
+    const result = await mutation.mutateAsync({
+      requestData: {
+        companyId: undo.companyId,
+        accountId: undo.accountId,
+        undo: undo.matches,
+        dryRun: false,
+      },
+    });
+    setOutcome(
+      result.success
+        ? {
+            title: t("autoMatch.undone", {
+              count: result.data.undoneCount ?? undo.matches.length,
+            }),
+            warning: false,
+          }
+        : { title: result.message, warning: true, undo },
+    );
+  };
+  const acceptable = lines.flatMap(({ suggestion }) =>
+    suggestion?.canAccept ? [suggestion] : [],
+  );
   const rows = lines.map((line) => {
-    const amount = formatStatementMoney(line.amount, line.currency, locale);
-    const amountCell = (
+    const { suggestion } = line;
+    const target = suggestion?.targetDescription ?? suggestion?.targetLabel;
+    const date = formatDocDate(line.bookedDate, locale);
+    const amount = (
       <Span
-        className={
-          Number(line.amount) > 0 ? "text-success tabular-nums" : "tabular-nums"
-        }
+        className={cn(
+          "font-medium tabular-nums",
+          !line.amount.startsWith("-") && "text-success",
+        )}
       >
-        {amount}
+        {formatStatementMoney(line.amount, line.currency, locale)}
       </Span>
     );
-    const date = formatDocDate(line.bookedDate, locale);
-    const onOpen =
+    const open =
       interactive && !companyWide
         ? (): void => openCandidates(line.id)
         : undefined;
     const isMatched = isMatchedLine(line);
-    const statusPill = (
-      <Div className="flex flex-wrap gap-1">
-        <StatusPill
-          status={isMatched ? (line.matchKind ?? "matched") : "unmatched"}
-          variant={isMatched ? "success" : "warning"}
-          label={statusLabel(line)}
-        />
+    const summary = [line.description, line.sourceReference]
+      .filter((part) => part && part !== lineLabel(line))
+      .join(" · ");
+    const party = (
+      <Div className="flex min-w-0 flex-col gap-0.5">
+        {open ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="unset"
+            className="h-auto justify-start whitespace-normal p-0 text-start font-medium hover:bg-transparent hover:underline"
+            onClick={(event) => {
+              event.stopPropagation();
+              open();
+            }}
+          >
+            {lineLabel(line)}
+          </Button>
+        ) : (
+          <Span className="font-medium">{lineLabel(line)}</Span>
+        )}
+        {summary && (
+          <Span className="text-xs text-muted-foreground">{summary}</Span>
+        )}
       </Div>
     );
-    const matchButton = onOpen ? (
-      <Button type="button" size="sm" variant="outline" onClick={onOpen}>
-        {isMatched ? t("ui.review") : t("ui.matchRow")}
-      </Button>
-    ) : undefined;
+    const answer = isMatched ? (
+      <StatusPill
+        status="matched"
+        variant="success"
+        label={statusLabel(line)}
+      />
+    ) : suggestion && target ? (
+      <Div className="flex min-w-0 flex-col gap-0.5">
+        <Span>{t(`workList.target.${suggestion.targetType}`, { target })}</Span>
+        <Span className="text-xs text-muted-foreground">
+          {t(`autoMatch.basis.${suggestion.basis}`)}
+        </Span>
+      </Div>
+    ) : (
+      <Span className="text-muted-foreground">{t("workList.none")}</Span>
+    );
+    const action =
+      !open || isMatched ? undefined : (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (suggestion?.canAccept) {
+              beginAccept([suggestion]);
+            } else {
+              open();
+            }
+          }}
+        >
+          {t(
+            suggestion?.canAccept
+              ? "workList.accept"
+              : suggestion
+                ? "workList.check"
+                : "ui.matchRow",
+          )}
+        </Button>
+      );
+    const day = <Span className="whitespace-nowrap">{date}</Span>;
+    const step = action && <Div className="flex justify-end">{action}</Div>;
     return {
       id: line.id,
+      onOpen: open,
       cells: {
+        date: day,
         account: line.accountName,
-        transactionId: lineLabel(line),
-        date,
-        amount: amountCell,
-        status: statusPill,
-        action: matchButton,
+        party,
+        amount,
+        answer,
+        action: step,
       },
-      amount,
-      onOpen,
     };
   });
 
@@ -347,13 +524,17 @@ export function BankListWidget(): JSX.Element {
     Boolean(companyId) &&
     data?.selectedCompanyId === companyId &&
     data?.accountStatuses?.length === 0;
-  const openCount = count - matches;
   const firstOpen = companyWide
     ? undefined
-    : data?.lines.find(
-        (line) =>
-          !(line.isMatched ?? Boolean(line.matchedAt || line.matchKind)),
-      );
+    : lines.find((line) => !isMatchedLine(line));
+  const acceptAll = Boolean(data?.canManage) && acceptable.length > 1;
+  const startMatching =
+    data?.canManage && firstOpen && !data.appliedSearch
+      ? {
+          label: t("workList.start", { count: count - matches }),
+          run: (): void => openCandidates(firstOpen.id),
+        }
+      : undefined;
   const accountRows = (data?.accountStatuses ?? []).map((acct) => {
     const selectButton = interactive ? (
       <Button
@@ -387,73 +568,82 @@ export function BankListWidget(): JSX.Element {
             : data?.selectedAccountName) ?? t("list.description")
         }
         actions={
-          interactive && !companyWide && (!noBankAccounts || platformAdmin) ? (
-            <Div className="flex flex-wrap gap-2">
-              {platformAdmin && data?.selectedCompanyId && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={openPrivateReview}
-                >
-                  {privacyT("openInbox")}
-                </Button>
-              )}
-              {canConnectBank && !noBankAccounts && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={openConnections}
-                >
-                  {t("ui.connectionsAction")}
-                </Button>
-              )}
-              {platformAdmin && data?.canManage && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={openSettings}
-                >
-                  {t("adjustment.settings")}
-                </Button>
-              )}
-              {data?.canManage && accountId && !isEmptyAccount && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={openAutoMatch}
-                >
-                  {t("autoMatch.action")}
-                </Button>
-              )}
-              {data?.canManage && firstOpen && !data.appliedSearch && (
+          interactive && !companyWide ? (
+            <Div className="flex flex-wrap items-center gap-2">
+              {data?.canManage && !isEmptyAccount && !noBankAccounts && (
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => openCandidates(firstOpen.id)}
-                >
-                  {t("reconcile.start", { count: openCount })}
-                </Button>
-              )}
-              {data?.canManage && !isEmptyAccount && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={firstOpen ? "outline" : "default"}
+                  variant={acceptAll || startMatching ? "outline" : "default"}
                   onClick={openImport}
                 >
                   {t("ui.importAction")}
                 </Button>
               )}
+              {acceptAll ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => beginAccept(acceptable)}
+                >
+                  {t("workList.acceptMany", { count: acceptable.length })}
+                </Button>
+              ) : startMatching ? (
+                <Button type="button" size="sm" onClick={startMatching.run}>
+                  {startMatching.label}
+                </Button>
+              ) : null}
+              <ControlPanelActionsMenu
+                locale={locale}
+                labelled
+                actions={[
+                  ...(acceptAll && startMatching
+                    ? [{ id: "start", ...startMatching }]
+                    : []),
+                  ...(platformAdmin && data?.selectedCompanyId
+                    ? [
+                        {
+                          id: "private",
+                          label: privacyT("openInbox"),
+                          run: openPrivateReview,
+                        },
+                      ]
+                    : []),
+                  ...(canConnectBank && !noBankAccounts
+                    ? [
+                        {
+                          id: "connections",
+                          label: t("ui.connectionsAction"),
+                          run: openConnections,
+                        },
+                      ]
+                    : []),
+                  ...(platformAdmin && data?.canManage
+                    ? [
+                        {
+                          id: "settings",
+                          label: t("adjustment.settings"),
+                          run: openSettings,
+                        },
+                      ]
+                    : []),
+                  ...(data?.canManage && accountId && !isEmptyAccount
+                    ? [
+                        {
+                          id: "auto-match",
+                          label: t("autoMatch.action"),
+                          run: openAutoMatch,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             </Div>
           ) : undefined
         }
       />
       {interactive && !companyWide && (
-        <Div className="flex min-w-0 flex-wrap items-start gap-2 rounded-lg border bg-card p-3">
+        <Div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
           <DocumentScopePicker
             kind="company"
             required
@@ -485,6 +675,15 @@ export function BankListWidget(): JSX.Element {
             }
             onSelect={selectAccount}
           />
+          {recon && hasBankActivity && (
+            <Span className="text-sm text-muted-foreground tabular-nums">
+              {t("workList.overview", {
+                open: count - matches,
+                done: matches,
+                total: count,
+              })}
+            </Span>
+          )}
         </Div>
       )}
       <FormAlertWidget field={{}} />
@@ -593,6 +792,14 @@ export function BankListWidget(): JSX.Element {
                 locale,
               )}
             />
+            <DetailField
+              label={t("reconciliation.statementNet")}
+              value={formatStatementMoney(
+                statement.movement,
+                statement.currency,
+                locale,
+              )}
+            />
           </DetailGrid>
           {interactive && (
             <Div className="flex flex-wrap gap-2">
@@ -630,42 +837,7 @@ export function BankListWidget(): JSX.Element {
             {t("balances.differenceHint")}
           </P>
         </SectionGroup>
-      ) : (
-        recon &&
-        count > 0 &&
-        !data?.statementPeriods?.length && (
-          // One notice for the whole import (not a badge on every row).
-          <Div className="flex flex-wrap items-center gap-2">
-            <StatusPill status="unverified" label={t("balances.unverified")} />
-            <P className="text-sm text-muted-foreground">
-              {t("balances.unverifiedHint")}
-            </P>
-          </Div>
-        )
-      )}
-      {recon && hasBankActivity && (
-        <Div className="grid gap-3 @sm:grid-cols-3">
-          <MetricCard
-            label={t("reconciliation.unmatchedLines")}
-            value={count - matches}
-            variant={count > matches ? "warning" : "success"}
-          />
-          <MetricCard
-            label={t("reconciliation.matchedLines")}
-            value={`${matches} / ${count}`}
-          />
-          {statement && (
-            <MetricCard
-              label={t("reconciliation.statementNet")}
-              value={formatStatementMoney(
-                statement.movement,
-                statement.currency,
-                locale,
-              )}
-            />
-          )}
-        </Div>
-      )}
+      ) : null}
       {!data?.bookingRange && accountRows.length > 1 && (
         <SectionGroup title={t("reconciliation.accountsTitle")}>
           <RecordTable
@@ -701,11 +873,46 @@ export function BankListWidget(): JSX.Element {
           />
         </SectionGroup>
       )}
+      {outcome && (
+        <ResultBanner
+          variant={outcome.warning ? "warning" : "success"}
+          title={outcome.title}
+        >
+          {outcome.undo && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="mt-1 w-fit"
+              disabled={mutation.isPending}
+              onClick={() => void undoAccepted()}
+            >
+              {t("autoMatch.undo")}
+            </Button>
+          )}
+        </ResultBanner>
+      )}
       {interactive &&
         (companyWide || (data?.selectedAccountId && !isEmptyAccount)) && (
-          <Div className="flex flex-wrap items-start gap-2">
+          <Div className="flex flex-wrap items-center gap-2">
             {!companyWide && (
-              <Div className="min-w-0 flex-1">
+              <Div className="flex flex-wrap gap-1">
+                {(["open", "matched", "all"] as const).map((status) => (
+                  <Button
+                    key={status}
+                    type="button"
+                    size="sm"
+                    variant={status === activeStatus ? "secondary" : "ghost"}
+                    aria-pressed={status === activeStatus}
+                    onClick={() => submitStatus(status)}
+                  >
+                    {statusLabels[status]}
+                  </Button>
+                ))}
+              </Div>
+            )}
+            {!companyWide && (
+              <Div className="min-w-0 basis-full @2xl:flex-1 @2xl:basis-0">
                 <ControlPanelSearch
                   locale={locale}
                   searchable
@@ -729,14 +936,6 @@ export function BankListWidget(): JSX.Element {
                         ]
                       : []
                   }
-                  filters={(["open", "matched", "all"] as const).map(
-                    (status) => ({
-                      id: status,
-                      label: statusLabels[status],
-                      active: status === activeStatus,
-                      onSelect: () => submitStatus(status),
-                    }),
-                  )}
                   favorites={
                     preference.saved
                       ? [
@@ -769,7 +968,7 @@ export function BankListWidget(): JSX.Element {
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                variant="ghost"
                 onClick={exportPage}
               >
                 {t("ui.downloadPage")}
@@ -786,27 +985,42 @@ export function BankListWidget(): JSX.Element {
               ...(companyWide
                 ? [{ id: "account", label: t("fields.account") }]
                 : []),
-              { id: "transactionId", label: t("fields.description") },
+              { id: "party", label: t("statement.columns.counterparty") },
               { id: "amount", label: t("fields.amount"), numeric: true },
-              { id: "status", label: t("fields.status") },
+              {
+                id: "answer",
+                label: t(
+                  activeStatus === "open"
+                    ? "workList.suggestion"
+                    : "fields.status",
+                ),
+              },
               ...(companyWide ? [] : [{ id: "action", label: "" }]),
             ]}
-            rows={rows.map(({ id, cells }) => ({ id, cells }))}
+            rows={rows}
             compact={
-              <Div className="flex flex-col gap-2">
-                {rows.map((row) => (
-                  <ListItem
-                    key={row.id}
-                    title={row.cells.transactionId}
-                    subtitle={
-                      companyWide && row.cells.account
-                        ? `${row.cells.date} · ${row.cells.account}`
-                        : row.cells.date
-                    }
-                    badges={row.cells.status}
-                    meta={row.cells.amount}
-                    onClick={row.onOpen}
-                  />
+              <Div className="flex flex-col divide-y rounded-lg border bg-card">
+                {rows.map(({ id, cells }) => (
+                  <Div key={id} className="flex flex-col gap-2 p-3 text-sm">
+                    <Div className="flex items-start justify-between gap-3">
+                      {cells.party}
+                      <Div className="flex shrink-0 flex-col items-end gap-0.5">
+                        {cells.amount}
+                        <Span className="text-xs text-muted-foreground">
+                          {cells.date}
+                        </Span>
+                      </Div>
+                    </Div>
+                    {companyWide && cells.account && (
+                      <Span className="text-xs text-muted-foreground">
+                        {cells.account}
+                      </Span>
+                    )}
+                    <Div className="flex items-center justify-between gap-3">
+                      {cells.answer}
+                      <Div className="shrink-0">{cells.action}</Div>
+                    </Div>
+                  </Div>
                 ))}
               </Div>
             }
@@ -930,6 +1144,101 @@ export function BankListWidget(): JSX.Element {
           }
         />
       )}
+      {recon && !statement && count > 0 && !data?.statementPeriods?.length && (
+        <P className="text-xs text-muted-foreground">
+          {t("balances.unverifiedHint")}
+        </P>
+      )}
+      <AlertDialog
+        open={Boolean(pending)}
+        onOpenChange={(open) => {
+          if (!open && !mutation.isPending) {
+            setPending(undefined);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pending?.suggestions.length === 1
+                ? t("workList.accept")
+                : t("workList.acceptMany", {
+                    count: pending?.suggestions.length ?? 0,
+                  })}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("workList.confirmSummary")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Div className="flex max-h-[50vh] flex-col divide-y overflow-y-auto rounded-lg border">
+            {pending?.suggestions.map((suggestion) => {
+              const { lineId } = suggestion;
+              const line = lines.find(({ id }) => id === lineId);
+              const name = line ? lineLabel(line) : suggestion.targetLabel;
+              const included = !skipped.includes(lineId);
+              return (
+                <Div key={lineId} className="flex items-start gap-3 p-3">
+                  <Checkbox
+                    id={`accept-${lineId}`}
+                    className="mt-0.5"
+                    checked={included}
+                    disabled={mutation.isPending}
+                    onCheckedChange={(checked) =>
+                      setSkipped((ids) =>
+                        checked
+                          ? ids.filter((id) => id !== lineId)
+                          : [...ids, lineId],
+                      )
+                    }
+                  />
+                  <Label
+                    htmlFor={`accept-${lineId}`}
+                    className={cn(
+                      "flex min-w-0 flex-1 cursor-pointer flex-col gap-1 font-normal",
+                      !included && "opacity-50",
+                    )}
+                  >
+                    <Span className="flex items-baseline justify-between gap-3">
+                      <Span className="min-w-0 font-medium">{name}</Span>
+                      <Span className="shrink-0 font-medium tabular-nums">
+                        {formatStatementMoney(
+                          suggestion.amount,
+                          suggestion.currency,
+                          locale,
+                        )}
+                      </Span>
+                    </Span>
+                    <Span className="text-xs text-muted-foreground">
+                      {[
+                        formatDocDate(suggestion.bookedDate, locale),
+                        t(`workList.target.${suggestion.targetType}`, {
+                          target:
+                            suggestion.targetDescription ??
+                            suggestion.targetLabel,
+                        }),
+                      ].join(" · ")}
+                    </Span>
+                  </Label>
+                </Div>
+              );
+            })}
+          </Div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={mutation.isPending}>
+              {frameworkT("widgets.endpointRenderer.cancel")}
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={mutation.isPending || chosen.length === 0}
+              onClick={() => void accept()}
+            >
+              {chosen.length > 1
+                ? t("workList.acceptMany", { count: chosen.length })
+                : t("workList.accept")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {data && data.pageCount > 1 && (
         <Div className="flex flex-wrap items-center justify-end gap-2">
           <Button

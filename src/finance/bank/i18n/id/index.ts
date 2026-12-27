@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Periksa satu per satu ({{count}})",
+    accepted: "Diterima: {{count}}",
+    overview: "{{open}} belum ditetapkan, {{done}} dari {{total}} selesai",
+    check: "Periksa",
+    none: "Belum ada yang cocok",
+    suggestion: "Usulan pencocokan",
+    accept: "Terima",
+    acceptMany: "Terima {{count}} usulan",
+    confirmSummary:
+      "Pembayaran yang dicentang dibukukan seperti tertera. Hapus centang yang salah. Setelah itu Anda bisa langsung mengurungkannya.",
+    partial:
+      "{{count}} diterima. {{remaining}} berubah dan masih perlu ditinjau.",
+    target: {
+      journal_line: "Sudah dibukukan: {{target}}",
+      invoice: "Pembayaran faktur {{target}}",
+      bill: "Pembayaran tagihan pemasok {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Konfirmasikan untuk menautkan transaksi bank dan membukukan penyesuaian di atas.",
@@ -39,7 +58,7 @@ export const translations: typeof enTranslations = {
     releaseHint:
       "Hapus tautan ini dan balik penyesuaian yang sudah dibukukan pada periode yang masih terbuka.",
     releaseSuccess: "Pencocokan bank dibatalkan",
-    draft: "Buat draf tagihan pemasok dari transaksi bank",
+    draft: "Buat tagihan pemasok untuk ini",
     draftHint:
       "Gunakan nominal yang dibukukan sebagai bukti sementara. Tambahkan faktur asli sebelum mengajukan klaim pajak.",
     draftReady: "Draf tagihan pemasok siap",
@@ -48,6 +67,13 @@ export const translations: typeof enTranslations = {
       "Bukti rekening koran {{reference}}. Faktur asli dari pemasok masih ditunggu.",
   },
   statement: {
+    textColumnHint:
+      "Pilih kolom yang berisi nama pembayar atau keterangan. Tanpa itu, pembayaran tidak bisa dicocokkan dengan faktur.",
+    changeFormat: "Ubah format",
+    readAs: "File dikenali. Tanggal atau jumlahnya salah?",
+    otherFile: "Pilih file lain",
+    dropHint:
+      "Letakkan rekening koran di sini: CSV, CAMT.053, MT940, atau PDF dari bank. Formatnya dikenali otomatis.",
     projected: "Siap diimpor",
     localPreview:
       "Pratinjau ini menampilkan tanggal dan nominal sebelum penyaringan data pribadi.",
@@ -133,13 +159,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Titik koma",
     sameDay: "Nominal dan tanggal sama",
     upload: "Pilih file rekening koran",
-    dropCsv: "Atau seret file rekening koran ke sini",
     pasteCsv: "Tempel teks rekening koran",
     supportedFormat: "Format yang didukung",
     mapping: "Petakan kolom",
     chooseColumn: "Pilih kolom CSV",
     preview: "Pratinjau (5 transaksi pertama)",
-    matchRow: "Cocokkan",
+    matchRow: "Tetapkan",
     unmatched: "Belum cocok",
     matched: "Sudah cocok",
     allLines: "Semua",
@@ -238,7 +263,6 @@ export const translations: typeof enTranslations = {
     period: "Periode rekening koran",
     allImports: "Semua transaksi yang diimpor",
     verified: "Saldo rekening koran telah diperiksa",
-    unverified: "Saldo belum terverifikasi",
     unverifiedHint:
       "Impor ini tidak memiliki saldo awal dan akhir yang terverifikasi. Transaksinya tetap bisa dicocokkan.",
     bankOpening: "Saldo awal di bank",
@@ -310,6 +334,11 @@ export const translations: typeof enTranslations = {
     difference: "Selisih",
   },
   autoMatch: {
+    undoReason: "Saran yang diterima diurungkan",
+    undoChanged:
+      "Salah satu transaksi ini sudah berubah. Tidak ada yang diurungkan. Buka transaksi itu dan lepaskan kecocokannya di sana.",
+    undone: "Diurungkan: {{count}}. Transaksi kembali terbuka.",
+    undo: "Urungkan",
     title: "Cocokkan transaksi bank otomatis",
     description:
       "Cocokkan transaksi bank yang belum dipasangkan dengan faktur, tagihan, dan pembayaran yang sudah dibukukan. Pencocokan memakai nominal, referensi, IBAN, rentang tanggal, dan batas selisih kurs.",
@@ -340,10 +369,10 @@ export const translations: typeof enTranslations = {
       bill: "Tagihan",
     },
     basis: {
-      reference: "Referensi dokumen",
+      reference: "Referensi sama",
       iban: "IBAN",
-      amount_date: "Nominal dan tanggal",
-      fx_tolerance: "Batas selisih kurs atau biaya",
+      amount_date: "Jumlah sama, tanggal berdekatan",
+      fx_tolerance: "Selisih kecil biaya atau kurs",
     },
   },
   split: {
@@ -369,7 +398,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Impor rekening koran",
-    description: "Unggah atau tempel rekening koran untuk satu rekening bank.",
+    description: "Ambil transaksi satu rekening bank dari file.",
     success: "Rekening koran selesai diproses",
   },
   list: {
@@ -390,21 +419,21 @@ export const translations: typeof enTranslations = {
     success: "Transaksi bank sudah dicocokkan",
   },
   reconcile: {
-    start: "Mulai cocokkan ({{count}})",
+    others: "Tampilkan dokumen terbuka lain ({{count}})",
     progress: "{{done}} dari {{total}} cocok",
     list: "Semua transaksi",
     nextLine: "Transaksi berikutnya",
     allDone: "Semua transaksi di akun ini sudah cocok.",
     suggested: "Kecocokan terbaik di atas",
     noSuggestionHint:
-      "Tidak ada jurnal, faktur, atau tagihan yang cocok. Bukukan ke akun, tandai pribadi, atau pecah.",
+      "Belum ada catatan yang cocok dengan transaksi ini. Ini transaksi apa?",
     confirm: "Konfirmasi kecocokan",
     skip: "Lewati",
-    otherwise: "Tidak ada yang cocok? Bukukan langsung",
-    bookTo: "Bukukan ke akun",
+    otherwise: "Bukan itu? Pilih jenisnya",
+    bookTo: "Pilih untuk apa",
     book: "Bukukan",
     private: "Pribadi ({{account}})",
-    createDrawing: "Buat akun prive pemilik",
+    createDrawing: "Uang pribadi? Buat akun untuk itu",
     ownerDrawings: "Prive pemilik",
     privateDescription: "Penggunaan pribadi",
     enterKey: "Enter",

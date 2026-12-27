@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Einzeln durchgehen ({{count}})",
+    accepted: "Übernommen: {{count}}",
+    overview: "{{open}} noch zuzuordnen, {{done}} von {{total}} erledigt",
+    check: "Prüfen",
+    none: "Noch keine Zuordnung gefunden",
+    suggestion: "Vorgeschlagene Zuordnung",
+    accept: "Übernehmen",
+    acceptMany: "{{count}} Vorschläge übernehmen",
+    confirmSummary:
+      "Angehakte Zahlungen werden wie gezeigt gebucht. Nehmen Sie den Haken bei allem weg, was nicht stimmt. Danach können Sie es sofort wieder rückgängig machen.",
+    partial:
+      "{{count}} übernommen. {{remaining}} haben sich geändert und müssen geprüft werden.",
+    target: {
+      journal_line: "Schon gebucht: {{target}}",
+      invoice: "Zahlung für Rechnung {{target}}",
+      bill: "Zahlung für Lieferantenrechnung {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Bestätigen Sie den Abgleich, um die Bankbuchung zu verknüpfen und die angegebenen Korrekturen zu buchen.",
@@ -38,7 +57,7 @@ export const translations: typeof enTranslations = {
     releaseHint:
       "Lösen Sie die Zuordnung und stornieren Sie die Ausgleichsbuchung in einer offenen Periode.",
     releaseSuccess: "Bankabgleich aufgehoben",
-    draft: "Rechnungsentwurf aus Bankumsatz",
+    draft: "Lieferantenrechnung dazu anlegen",
     draftHint:
       "Verwenden Sie den Buchungsbetrag als vorläufigen Nachweis. Ergänzen Sie für den Steuerabzug die Originalrechnung.",
     draftReady: "Lieferantenentwurf erstellt",
@@ -47,6 +66,13 @@ export const translations: typeof enTranslations = {
       "Kontoauszug {{reference}} als Nachweis. Originalrechnung steht aus.",
   },
   statement: {
+    textColumnHint:
+      "Wählen Sie die Spalte mit Zahler oder Verwendungszweck. Ohne sie lassen sich Zahlungen keiner Rechnung zuordnen.",
+    changeFormat: "Format ändern",
+    readAs: "Datei erkannt. Datum oder Betrag falsch?",
+    otherFile: "Andere Datei wählen",
+    dropHint:
+      "Kontoauszug hier ablegen: CSV, CAMT.053, MT940 oder PDF von Ihrer Bank. Das Format wird automatisch erkannt.",
     projected: "Bereit zum Import",
     localPreview:
       "Die Dateivorschau zeigt Datum und Betrag vor der Datenschutzprüfung.",
@@ -132,7 +158,6 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Semikolon",
     sameDay: "Gleicher Betrag, gleicher Tag",
     upload: "Kontoauszug auswählen",
-    dropCsv: "Oder Kontoauszug hier ablegen",
     pasteCsv: "Auszugstext einfügen",
     supportedFormat: "Unterstützte Formate",
     mapping: "Spalten zuordnen",
@@ -236,7 +261,6 @@ export const translations: typeof enTranslations = {
     period: "Auszugszeitraum",
     allImports: "Alle importierten Umsätze",
     verified: "Auszugssalden geprüft",
-    unverified: "Saldo ungeprüft",
     unverifiedHint:
       "Für diesen Import fehlen geprüfte Anfangs- und Endsalden. Die Umsätze lassen sich trotzdem zuordnen.",
     bankOpening: "Bank zu Beginn",
@@ -308,6 +332,11 @@ export const translations: typeof enTranslations = {
     difference: "Differenz",
   },
   autoMatch: {
+    undoReason: "Übernommener Vorschlag zurückgenommen",
+    undoChanged:
+      "Einer dieser Umsätze wurde inzwischen geändert. Es wurde nichts zurückgenommen. Öffnen Sie ihn und lösen Sie die Zuordnung dort.",
+    undone: "Zurückgenommen: {{count}}. Die Umsätze sind wieder offen.",
+    undo: "Rückgängig machen",
     title: "Bankzeilen automatisch abgleichen",
     description:
       "Offene Bankzeilen anhand von Betrag, Referenz, IBAN, Datumsfenster und FX-Toleranz mit Rechnungen, Belegen und Zahlungen abgleichen.",
@@ -338,10 +367,10 @@ export const translations: typeof enTranslations = {
       bill: "Eingangsrechnung",
     },
     basis: {
-      reference: "Belegreferenz",
+      reference: "Gleicher Verwendungszweck",
       iban: "IBAN",
-      amount_date: "Betrag und Datum",
-      fx_tolerance: "FX- oder Gebührentoleranz",
+      amount_date: "Gleicher Betrag, ähnliches Datum",
+      fx_tolerance: "Kleine Gebühren- oder Kursdifferenz",
     },
   },
   split: {
@@ -367,8 +396,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Kontoauszug importieren",
-    description:
-      "Laden Sie einen Auszug für ein Bankkonto hoch oder fügen Sie ihn ein.",
+    description: "Bankbewegungen eines Kontos aus einer Datei übernehmen.",
     success: "Kontoauszug verarbeitet",
   },
   list: {
@@ -389,21 +417,20 @@ export const translations: typeof enTranslations = {
     success: "Bankzeile abgeglichen",
   },
   reconcile: {
-    start: "Zuordnen ({{count}})",
+    others: "Andere offene Belege zeigen ({{count}})",
     progress: "{{done}} von {{total}} zugeordnet",
     list: "Alle Umsätze",
     nextLine: "Nächster Umsatz",
     allDone: "Alle Umsätze dieses Kontos sind zugeordnet.",
     suggested: "Bester Treffer zuerst",
-    noSuggestionHint:
-      "Keine Buchung, Rechnung oder Eingangsrechnung passt. Buchen Sie direkt auf ein Konto, als Privatentnahme oder aufgeteilt.",
+    noSuggestionHint: "In Ihren Büchern passt noch nichts dazu. Was war das?",
     confirm: "Zuordnung bestätigen",
     skip: "Überspringen",
-    otherwise: "Kein Treffer? Direkt buchen",
-    bookTo: "Auf Konto buchen",
+    otherwise: "Etwas anderes? Direkt buchen",
+    bookTo: "Wofür war das?",
     book: "Buchen",
     private: "Privat ({{account}})",
-    createDrawing: "Konto für Privatentnahmen anlegen",
+    createDrawing: "Privat? Konto für Privatentnahmen anlegen",
     ownerDrawings: "Privatentnahmen",
     privateDescription: "Privatentnahme",
     enterKey: "Enter",

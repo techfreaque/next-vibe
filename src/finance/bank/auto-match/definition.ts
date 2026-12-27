@@ -42,14 +42,8 @@ const { POST } = createEndpoint({
         if (context.responseData.preview) {
           return;
         }
-        const [{ apiClient }, list] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../list/definition"),
-        ]);
-        await apiClient.refetchEndpointVariants(
-          list.default.GET,
-          context.logger,
-        );
+        const { refreshBankLines } = await import("@/finance/document-cache");
+        await refreshBankLines(context.logger);
       },
     },
   },
@@ -88,6 +82,22 @@ const { POST } = createEndpoint({
         label: "autoMatch.items",
         hidden: true,
         schema: z.array(selectedBankSuggestionSchema).min(1).max(25).optional(),
+      }),
+      undo: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.JSON,
+        label: "autoMatch.undo",
+        hidden: true,
+        schema: z
+          .array(selectedBankSuggestionSchema)
+          .min(1)
+          .max(500)
+          .optional(),
+      }),
+      undoneCount: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "autoMatch.undone",
+        schema: z.number().int().optional(),
       }),
       preview: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -187,28 +187,18 @@ describe("Bank CSV reconciliation", () => {
           await fixtures.page.locator("[data-hydrated]").first().waitFor();
         },
       });
-      const review = fixtures.page.getByRole("button", {
-        name: t("ui.review"),
+      // The best match is picked already; one button confirms it.
+      const confirmMatch = fixtures.page.getByRole("button", {
+        name: t("reconcile.confirm"),
         exact: true,
       });
-      if (await review.isVisible()) {
-        await review.click();
-      }
-      await fixtures.page
-        .getByRole("button", { name: t("ui.matchRow"), exact: true })
-        .first()
-        .click();
-      await fixtures.page
-        .getByRole("button", { name: t("ui.matchAction"), exact: true })
-        .waitFor();
+      await confirmMatch.waitFor();
       await saveWorkflowScreenshots(
         fixtures,
         "bank-review-before-confirmation",
       );
       const submitted = await fixtures.capture(match.POST, () =>
-        fixtures.page
-          .getByRole("button", { name: t("ui.matchAction"), exact: true })
-          .click(),
+        confirmMatch.click(),
       );
       expect(submitted.response).toMatchObject({
         success: true,

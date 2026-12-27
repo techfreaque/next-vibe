@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "Nie udało się zapisać połączenia. Przyczynę zapisaliśmy. Spróbuj ponownie za kilka minut.",
   },
-  check: "Sprawdź aplikację",
+  check: "Sprawdź usługę łączenia z bankiem",
   active: "Aplikacja ma dostęp do informacji o rachunkach.",
   inactive: "Dostęp aplikacji do informacji o rachunkach jest nieaktywny.",
   appUnavailable: "Nie można sprawdzić stanu aplikacji.",
@@ -124,9 +124,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Podgląd importu",
   dailyHint:
     "Wybierz datę początkową i sprawdź dopasowania dostawców przed importem.",
+  importFile: "Zaimportuj plik",
   title: "Połączone rachunki bankowe",
-  description:
-    "Sprawdź lub zaimportuj zaksięgowane operacje z udostępnionego rachunku.",
+  description: "Bank sam przesyła tu nowe transakcje.",
   select: "Wybierz połączenie bankowe",
   preview: "Tylko podgląd",
   sync: "Pobierz operacje bankowe",

@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Prejsť po jednej ({{count}})",
+    accepted: "Prijaté: {{count}}",
+    overview: "Zostáva priradiť: {{open}}, hotové: {{done}} z {{total}}",
+    check: "Skontrolovať",
+    none: "Zatiaľ bez zhody",
+    suggestion: "Navrhované priradenie",
+    accept: "Prijať",
+    acceptMany: "Prijať návrhy ({{count}})",
+    confirmSummary:
+      "Označené platby sa zaúčtujú tak, ako vidíte. Zrušte označenie pri tom, čo nesedí. Hneď potom to môžete vrátiť späť.",
+    partial:
+      "Prijaté: {{count}}. Po zmene ešte treba skontrolovať: {{remaining}}.",
+    target: {
+      journal_line: "Už zaúčtované: {{target}}",
+      invoice: "Úhrada faktúry {{target}}",
+      bill: "Úhrada dodávateľskej faktúry {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Potvrďte prepojenie položky výpisu a zaúčtovanie zobrazených úprav.",
@@ -38,7 +57,7 @@ export const translations: typeof enTranslations = {
     releaseHint:
       "Zrušte prepojenie a stornujte vyrovnávací zápis v otvorenom období.",
     releaseSuccess: "Bankové párovanie je zrušené",
-    draft: "Návrh dodávateľskej faktúry z banky",
+    draft: "Vytvoriť k tomu dodávateľskú faktúru",
     draftHint:
       "Ako dočasný doklad použite zaúčtovanú sumu. Pred odpočtom dane pridajte originál faktúry.",
     draftReady: "Návrh dodávateľskej faktúry je pripravený",
@@ -46,6 +65,13 @@ export const translations: typeof enTranslations = {
     sourceMemo: "Doklad z výpisu {{reference}}. Originál faktúry zatiaľ chýba.",
   },
   statement: {
+    textColumnHint:
+      "Vyberte stĺpec s platiteľom alebo účelom platby. Bez neho sa platby nedajú priradiť k faktúram.",
+    changeFormat: "Zmeniť formát",
+    readAs: "Súbor rozpoznaný. Nesedia dátumy alebo sumy?",
+    otherFile: "Vybrať iný súbor",
+    dropHint:
+      "Presuňte sem výpis: CSV, CAMT.053, MT940 alebo PDF z banky. Formát sa rozpozná sám.",
     projected: "Pripravené na import",
     localPreview:
       "Náhľad súboru zobrazuje dátumy a sumy pred kontrolou súkromia.",
@@ -131,13 +157,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Bodkočiarka",
     sameDay: "Rovnaká suma aj dátum",
     upload: "Vybrať súbor výpisu",
-    dropCsv: "Alebo sem presuňte výpis",
     pasteCsv: "Vložiť text výpisu",
     supportedFormat: "Podporované formáty",
     mapping: "Priradiť stĺpce",
     chooseColumn: "Vyberte stĺpec CSV",
     preview: "Náhľad prvých piatich transakcií",
-    matchRow: "Spárovať",
+    matchRow: "Priradiť",
     unmatched: "Nespárované",
     matched: "Spárované",
     allLines: "Všetky",
@@ -235,7 +260,6 @@ export const translations: typeof enTranslations = {
     period: "Obdobie výpisu",
     allImports: "Všetky importované položky",
     verified: "Zostatky výpisu overené",
-    unverified: "Neoverený zostatok",
     unverifiedHint:
       "Tento import nemá overený počiatočný a konečný zostatok. Transakcie môžete aj tak priradiť.",
     bankOpening: "Počiatočný zostatok v banke",
@@ -304,6 +328,11 @@ export const translations: typeof enTranslations = {
     difference: "Rozdiel",
   },
   autoMatch: {
+    undoReason: "Prijatý návrh vrátený späť",
+    undoChanged:
+      "Jedna z týchto transakcií sa medzitým zmenila. Nič sa nevrátilo späť. Otvorte ju a zrušte priradenie tam.",
+    undone: "Vrátené späť: {{count}}. Transakcie sú znova otvorené.",
+    undo: "Vrátiť späť",
     title: "Automatické párovanie banky",
     description:
       "Spárujte nespárované bankové riadky s faktúrami, dodávateľskými dokladmi a zaúčtovanými platbami podľa sumy, referencie, IBAN, časového okna a kurzovej tolerancie.",
@@ -334,10 +363,10 @@ export const translations: typeof enTranslations = {
       bill: "Dodávateľská faktúra",
     },
     basis: {
-      reference: "Referencia dokladu",
+      reference: "Rovnaká referencia",
       iban: "IBAN",
-      amount_date: "Suma a dátum",
-      fx_tolerance: "Kurzová alebo poplatková tolerancia",
+      amount_date: "Rovnaká suma, blízky dátum",
+      fx_tolerance: "Malý rozdiel v poplatku alebo kurze",
     },
   },
   split: {
@@ -363,7 +392,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Import bankového výpisu",
-    description: "Nahrajte alebo vložte výpis pre jeden bankový účet.",
+    description: "Načítajte pohyby jedného účtu zo súboru.",
     success: "Bankový výpis spracovaný",
   },
   list: {
@@ -384,21 +413,20 @@ export const translations: typeof enTranslations = {
     success: "Riadok bankového výpisu spárovaný",
   },
   reconcile: {
-    start: "Priradiť ({{count}})",
+    others: "Zobraziť ďalšie otvorené doklady ({{count}})",
     progress: "Priradené {{done}} z {{total}}",
     list: "Všetky pohyby",
     nextLine: "Ďalší pohyb",
     allDone: "Všetky pohyby na tomto účte sú priradené.",
     suggested: "Najlepšia zhoda navrchu",
-    noSuggestionHint:
-      "Nesedí žiadny zápis, faktúra ani doklad. Zaúčtujte ho na účet, označte ako súkromný alebo rozdeľte.",
+    noSuggestionHint: "V účtovníctve zatiaľ nič nesedí. Čo to bolo?",
     confirm: "Potvrdiť priradenie",
     skip: "Preskočiť",
-    otherwise: "Žiadna zhoda? Zaúčtujte priamo",
-    bookTo: "Zaúčtovať na účet",
+    otherwise: "Bolo to niečo iné? Zaúčtujte to priamo",
+    bookTo: "Vyberte, na čo to bolo",
     book: "Zaúčtovať",
     private: "Súkromné ({{account}})",
-    createDrawing: "Vytvoriť účet súkromných výberov",
+    createDrawing: "Súkromné? Vytvorte na to účet",
     ownerDrawings: "Súkromné výbery",
     privateDescription: "Súkromné použitie",
     enterKey: "Enter",

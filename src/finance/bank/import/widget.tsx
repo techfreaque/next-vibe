@@ -4,7 +4,6 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
-import { Input, type InputRefObject } from "next-vibe/ui/components/input";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -15,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "next-vibe/ui/components/select";
+import { Span } from "next-vibe/ui/components/span";
 import { Textarea } from "next-vibe/ui/components/textarea";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
@@ -45,6 +45,7 @@ import { useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { DocumentScopePicker } from "@/finance/document-list-ui";
+import { FileDropArea } from "@/finance/file-drop-area";
 
 import { BankAccountPicker } from "../account-picker";
 import {
@@ -64,6 +65,7 @@ import {
   formatStatementPeriod,
 } from "../statement-display";
 import {
+  detectStatementCsv,
   detectStatementFormatFromName,
   encodePdfBase64,
   parseStatementFile,
@@ -142,12 +144,12 @@ export function BankImportWidget({
     () => form.getValues("pdfBase64") ?? "",
   );
   const [fileName, setFileName] = useState<string>();
-  const fileInput = useRef<InputRefObject>(null);
   const [fileError, setFileError] = useState<
     "size" | "encoding" | "pdfSize" | "pdfFormat"
   >();
   const uploadAttempt = useRef(0);
   const [showPaste, setShowPaste] = useState(false);
+  const [showSettings, setShowSettings] = useState<boolean>();
   const [showFormat, setShowFormat] = useState(false);
   const [separator, setSeparator] = useState<BankCsvSeparator>(
     () =>
@@ -155,6 +157,8 @@ export function BankImportWidget({
       (form.getValues("format") === "c24" ? ";" : ","),
   );
   const [mapping, setMapping] = useState<BankCsvMapping>({});
+  // Known column names fill themselves in; the person is asked for the rest.
+  const [askColumns, setAskColumns] = useState(true);
   const [customMapping, setCustomMapping] = useState<StatementMapping>(
     () => form.getValues("fileOptions")?.mapping ?? {},
   );
@@ -240,8 +244,13 @@ export function BankImportWidget({
         updateInput(contents, file.name);
         if (detected === "camt053" || detected === "mt940") {
           form.setValue("format", detected, { shouldDirty: true });
-        } else if (format === "pdf") {
-          form.setValue("format", "normalized", { shouldDirty: true });
+        } else {
+          const layout = detectStatementCsv(contents);
+          form.setValue("format", layout.format, { shouldDirty: true });
+          setSeparator(layout.separator);
+          setDecimal(layout.decimal);
+          setCustomMapping(layout.mapping ?? {});
+          setAskColumns(!layout.complete);
         }
       }
     } catch {
@@ -394,6 +403,11 @@ export function BankImportWidget({
                                 : t("check.row", { row: mapped.row ?? 0 })
                     : undefined;
 
+  // The layout is recognised from the file; it opens by itself only when the
+  // file could not be read or its columns have to be assigned.
+  const hasFile = Boolean(fileName || input || pdfBase64);
+  const formatOpen =
+    showSettings ?? (!web || (hasFile && Boolean(errorMessage)));
   const previewRows = mapped?.success ? mapped.rows.slice(0, 5) : [];
   const statementRows = advanced?.success ? advanced.rows.slice(0, 5) : [];
   if (data) {
@@ -622,7 +636,7 @@ export function BankImportWidget({
         title={t("import.title")}
         subtitle={t("import.description")}
       />
-      <SectionGroup title={t("fields.account")}>
+      <Div className="flex min-w-0 flex-col gap-5">
         <Div className="flex min-w-0 flex-wrap gap-2">
           <DocumentScopePicker
             kind="company"
@@ -645,118 +659,119 @@ export function BankImportWidget({
             }
           />
         </Div>
-      </SectionGroup>
-      <SectionGroup title={t("fields.csv")}>
         {web && (
-          <Div
-            className="flex flex-col gap-2 rounded-lg border border-dashed p-3"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              void readFile(event.dataTransfer.files[0]);
-            }}
-          >
+          <FileDropArea
+            accept=".csv,.xml,.sta,.mt940,.txt,.pdf,text/csv,text/plain,application/xml,application/pdf"
+            chooseLabel={t("ui.upload")}
+            replaceLabel={t("statement.otherFile")}
+            hint={t("statement.dropHint")}
+            fileName={fileName}
+            onFile={(file) => void readFile(file)}
+          />
+        )}
+        {hasFile && (
+          <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            <Span>
+              {t(errorMessage ? "statement.format" : "statement.readAs")}
+            </Span>
             <Button
               type="button"
-              variant="outline"
-              className="self-start"
-              onClick={() => fileInput.current?.click?.()}
+              variant="link"
+              className="h-auto px-0"
+              aria-expanded={formatOpen}
+              onClick={() => setShowSettings(!formatOpen)}
             >
-              {t("ui.upload")}
+              {t("statement.changeFormat")}
             </Button>
-            <Input
-              ref={fileInput}
-              type="file"
-              accept=".csv,.xml,.sta,.mt940,.txt,.pdf,text/csv,text/plain,application/xml,application/pdf"
-              aria-label={t("ui.upload")}
-              className="hidden"
-              onChange={(event) => {
-                void readFile(event.target.files?.[0]);
-                if (fileInput.current) {
-                  fileInput.current.value = "";
-                }
-              }}
-            />
-            {fileName && <P className="break-all text-sm">{fileName}</P>}
-            <P className="text-xs text-muted-foreground">{t("ui.dropCsv")}</P>
           </Div>
         )}
-        <Div className="flex min-w-0 flex-col items-start gap-1">
-          <P className="text-sm font-medium">{t("statement.format")}</P>
-          <Select
-            value={format}
-            onValueChange={(value) => {
-              const parsed = bankStatementFormatSchema.safeParse(value);
-              if (parsed.success) {
-                setFileError(undefined);
-                form.setValue("format", parsed.data, { shouldDirty: true });
-                setSeparator(parsed.data === "c24" ? ";" : ",");
-                setDecimal(parsed.data === "c24" ? "," : ".");
-                setCustomMapping({});
-                if (parsed.data === "pdf") {
-                  setInput("");
-                  form.setValue("csv", "");
-                } else {
-                  setPdfBase64("");
-                  form.setValue("pdfBase64", undefined);
-                }
-              }
-            }}
-          >
-            <SelectTrigger aria-label={t("statement.format")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {bankStatementFormats.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {t(`statement.formats.${value}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Div>
-        {format !== "mt940" && format !== "camt053" && format !== "pdf" && (
-          <Div className="flex min-w-0 flex-col items-start gap-1">
-            <P className="text-sm font-medium">{t("ui.csvFormat")}</P>
-            <Select
-              value={separator}
-              onValueChange={(value) => {
-                if (value === "," || value === ";") {
-                  setMapping({});
-                  setSeparator(value);
-                }
-              }}
-            >
-              <SelectTrigger aria-label={t("ui.csvFormat")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value=",">{t("ui.commaFormat")}</SelectItem>
-                <SelectItem value=";">{t("ui.semicolonFormat")}</SelectItem>
-              </SelectContent>
-            </Select>
+        {formatOpen && (
+          <Div className="grid gap-4 @md:grid-cols-3">
+            <Div className="flex min-w-0 flex-col items-start gap-1">
+              <P className="text-sm font-medium">{t("statement.format")}</P>
+              <Select
+                value={format}
+                onValueChange={(value) => {
+                  const parsed = bankStatementFormatSchema.safeParse(value);
+                  if (parsed.success) {
+                    setFileError(undefined);
+                    form.setValue("format", parsed.data, { shouldDirty: true });
+                    setSeparator(parsed.data === "c24" ? ";" : ",");
+                    setDecimal(parsed.data === "c24" ? "," : ".");
+                    setCustomMapping({});
+                    if (parsed.data === "pdf") {
+                      setInput("");
+                      form.setValue("csv", "");
+                    } else {
+                      setPdfBase64("");
+                      form.setValue("pdfBase64", undefined);
+                    }
+                  }
+                }}
+              >
+                <SelectTrigger aria-label={t("statement.format")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {bankStatementFormats.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {t(`statement.formats.${value}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Div>
+            {format !== "mt940" && format !== "camt053" && format !== "pdf" && (
+              <Div className="flex min-w-0 flex-col items-start gap-1">
+                <P className="text-sm font-medium">{t("ui.csvFormat")}</P>
+                <Select
+                  value={separator}
+                  onValueChange={(value) => {
+                    if (value === "," || value === ";") {
+                      setMapping({});
+                      setSeparator(value);
+                    }
+                  }}
+                >
+                  <SelectTrigger aria-label={t("ui.csvFormat")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value=",">{t("ui.commaFormat")}</SelectItem>
+                    <SelectItem value=";">{t("ui.semicolonFormat")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Div>
+            )}
+            {(format === "mapped" ||
+              format === "revolut" ||
+              format === "revolutBusiness" ||
+              format === "c24") && (
+              <Div className="flex min-w-0 flex-col items-start gap-1">
+                <P className="text-sm font-medium">{t("statement.decimal")}</P>
+                <Select
+                  value={decimal}
+                  onValueChange={(value) => {
+                    if (value === "," || value === ".") {
+                      setDecimal(value);
+                    }
+                  }}
+                >
+                  <SelectTrigger aria-label={t("statement.decimal")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value=".">
+                      {t("statement.dotDecimal")}
+                    </SelectItem>
+                    <SelectItem value=",">
+                      {t("statement.commaDecimal")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </Div>
+            )}
           </Div>
-        )}
-        {(format === "mapped" ||
-          format === "revolut" ||
-          format === "revolutBusiness" ||
-          format === "c24") && (
-          <Select
-            value={decimal}
-            onValueChange={(value) => {
-              if (value === "," || value === ".") {
-                setDecimal(value);
-              }
-            }}
-          >
-            <SelectTrigger aria-label={t("statement.decimal")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value=".">{t("statement.dotDecimal")}</SelectItem>
-              <SelectItem value=",">{t("statement.commaDecimal")}</SelectItem>
-            </SelectContent>
-          </Select>
         )}
         {format !== "pdf" && (!web || showPaste) && (
           <Textarea
@@ -801,7 +816,7 @@ export function BankImportWidget({
             {t("statement.pdfReadyHint")}
           </P>
         )}
-      </SectionGroup>
+      </Div>
       {format === "normalized" && source?.success && (
         <SectionGroup title={t("ui.mapping")}>
           <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @xl:grid-cols-4">
@@ -839,8 +854,14 @@ export function BankImportWidget({
           </Div>
         </SectionGroup>
       )}
-      {format === "mapped" && source?.success && (
+      {format === "mapped" && source?.success && (askColumns || formatOpen) && (
         <SectionGroup title={t("statement.mapping")}>
+          {customMapping.description === undefined &&
+            customMapping.counterparty === undefined && (
+              <P className="text-sm text-muted-foreground">
+                {t("statement.textColumnHint")}
+              </P>
+            )}
           <Div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @xl:grid-cols-4">
             {statementColumns.map((field) => (
               <Div key={field} className="flex min-w-0 flex-col gap-1">

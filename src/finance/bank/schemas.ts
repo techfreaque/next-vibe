@@ -18,6 +18,7 @@ export const autoMatchItemSchema = z.object({
   targetType: z.enum(["journal_line", "invoice", "bill"]),
   targetId: z.uuid(),
   targetLabel: z.string(),
+  targetDescription: z.string().optional(),
   matchKind: z.enum(["exact", "fee", "fx"]),
   basis: z.enum(["reference", "iban", "amount_date", "fx_tolerance"]),
   fee: z.number(),

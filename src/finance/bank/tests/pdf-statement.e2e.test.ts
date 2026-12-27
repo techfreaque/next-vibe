@@ -269,13 +269,12 @@ describe("PDF bank statement import on Atlas", () => {
       // Open Bank Import in real browser as the ordinary CUSTOMER ACCOUNTANT
       await page.setViewportSize({ width: 1440, height: 900 });
       const importPath = `/tools/bank-statement-import?arg.companyId=${companyId}&arg.accountId=${accountId}`;
-      const importHeading = page.getByRole("heading", {
-        name: t("import.title"),
-        exact: true,
-      });
+      // The heading stands in the page header, outside the form.
       const importForm = page
         .locator("form")
-        .filter({ has: importHeading, visible: true });
+        .filter({ visible: true })
+        .filter({ has: page.getByRole("button") })
+        .last();
       const uploadButton = importForm.getByRole("button", {
         name: t("ui.upload"),
         exact: true,
@@ -386,10 +385,12 @@ describe("PDF bank statement import on Atlas", () => {
 
       // Navigate to Bank list and verify imported statement is displayed
       await showBankLines.click();
-      const collection = page.locator("form").filter({
-        has: page.getByRole("heading", { name: t("list.title"), exact: true }),
-        visible: true,
-      });
+      await page
+        .getByRole("heading", { name: t("list.title"), exact: true })
+        .filter({ visible: true })
+        .first()
+        .waitFor();
+      const collection = page;
       await collection
         .getByText(t("balances.closingDifference"), { exact: true })
         .waitFor();

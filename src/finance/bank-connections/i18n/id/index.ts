@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "Koneksi tidak bisa disimpan. Penyebabnya sudah dicatat. Coba lagi dalam beberapa menit.",
   },
-  check: "Periksa aplikasi",
+  check: "Uji layanan koneksi bank",
   active: "Aplikasi aktif untuk mengakses informasi rekening.",
   inactive: "Aplikasi tidak aktif untuk mengakses informasi rekening.",
   appUnavailable: "Status aplikasi tidak tersedia.",
@@ -125,9 +125,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Pratinjau impor",
   dailyHint:
     "Pilih tanggal mulai dan tinjau kecocokan pemasok sebelum menjalankan impor.",
+  importFile: "Impor file saja",
   title: "Rekening bank terhubung",
-  description:
-    "Tinjau atau impor transaksi yang sudah dibukukan dari rekening bank yang telah memberi izin akses.",
+  description: "Bank mengirim transaksi baru ke sini secara otomatis.",
   select: "Pilih sinkronisasi bank",
   preview: "Hanya pratinjau",
   sync: "Sinkronkan transaksi bank",

@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "Pripojenie sa nepodarilo uložiť. Príčinu sme zaznamenali. Skúste to znova o pár minút.",
   },
-  check: "Overiť aplikáciu",
+  check: "Otestovať službu pripojenia banky",
   active: "Aplikácia má povolený prístup k informáciám o účtoch.",
   inactive: "Prístup aplikácie k informáciám o účtoch nie je aktívny.",
   appUnavailable: "Stav aplikácie sa nepodarilo overiť.",
@@ -125,9 +125,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Náhľad importu",
   dailyHint:
     "Vyberte počiatočný dátum a pred importom skontrolujte priradenie dodávateľov.",
+  importFile: "Radšej importovať súbor",
   title: "Pripojené bankové účty",
-  description:
-    "Skontrolujte alebo importujte zaúčtované pohyby z bankového účtu s udeleným súhlasom.",
+  description: "Banka sem posiela nové pohyby sama.",
   select: "Vyberte bankové pripojenie",
   preview: "Iba náhľad",
   sync: "Načítať bankové pohyby",

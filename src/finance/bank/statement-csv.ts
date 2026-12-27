@@ -51,7 +51,7 @@ const c24Headers: Record<Column, readonly string[]> = {
 };
 
 const revolutHeaders: Record<Column, readonly string[]> = {
-  id: ["Transaction ID", "ID", "Reference", "Transaktions-ID"],
+  id: ["Transaction ID", "transactionId", "ID", "Reference", "Transaktions-ID"],
   date: ["Completed Date", "Date", "Abschlussdatum"],
   valueDate: ["Value Date", "Wertstellung"],
   amount: ["Amount", "Betrag"],
@@ -78,6 +78,139 @@ const businessHeaders: Record<Column, readonly string[]> = {
   id: ["Transaction ID", "ID", "Transaction reference", "Reference"],
   counterparty: ["Counterparty", "Payer", "Beneficiary", "Merchant"],
 };
+
+/** Column names banks use in exports we have no fixed layout for. */
+const knownHeaders: Partial<Record<Column, readonly string[]>> = {
+  id: ["transactionId", "Transaction ID", ...c24Headers.id],
+  date: [
+    ...c24Headers.date,
+    "Date",
+    "Booking date",
+    "Transaction date",
+    "Fecha",
+    "Fecha de operación",
+    "Date de l'opération",
+    "Date opération",
+    "Data",
+    "Data operazione",
+    "Data operacji",
+    "Data księgowania",
+    "Data do lançamento",
+    "Dátum",
+    "Dátum zaúčtovania",
+    "Tanggal",
+    "तारीख",
+  ],
+  valueDate: [
+    ...c24Headers.valueDate,
+    "Valuta",
+    "Value date",
+    "Fecha valor",
+    "Date de valeur",
+    "Data valuta",
+    "Data waluty",
+    "Data-valor",
+    "Dátum valuty",
+  ],
+  amount: [
+    ...c24Headers.amount,
+    "Umsatz",
+    "Amount",
+    "Importe",
+    "Montant",
+    "Importo",
+    "Kwota",
+    "Valor",
+    "Montante",
+    "Suma",
+    "Čiastka",
+    "Jumlah",
+    "राशि",
+  ],
+  currency: [
+    ...c24Headers.currency,
+    "Currency",
+    "Divisa",
+    "Moneda",
+    "Devise",
+    "Divisa conto",
+    "Waluta",
+    "Moeda",
+    "Mena",
+    "Mata uang",
+    "मुद्रा",
+  ],
+  description: [
+    ...c24Headers.description,
+    "Text",
+    "Zweck",
+    "Zahlungsreferenz",
+    "Description",
+    "Details",
+    "Memo",
+    "Narrative",
+    "Payment reference",
+    "Concepto",
+    "Descripción",
+    "Libellé",
+    "Motif",
+    "Descrizione",
+    "Causale",
+    "Opis",
+    "Tytuł",
+    "Descrição",
+    "Popis",
+    "Účel platby",
+    "Keterangan",
+    "विवरण",
+  ],
+  counterparty: [
+    ...c24Headers.counterparty,
+    "Empfänger",
+    "Auftraggeber",
+    "Counterparty",
+    "Payer",
+    "Payee",
+    "Beneficiary",
+    "Beneficiario",
+    "Ordenante",
+    "Bénéficiaire",
+    "Tiers",
+    "Controparte",
+    "Kontrahent",
+    "Nadawca/Odbiorca",
+    "Beneficiário",
+    "Protistrana",
+    "Názov protiúčtu",
+  ],
+  counterpartyIban: [
+    ...c24Headers.counterpartyIban,
+    "Counterparty IBAN",
+    "Beneficiary IBAN",
+  ],
+};
+
+/** The columns whose name says what they hold; the person assigns the rest. */
+export function guessStatementMapping(
+  headers: readonly string[],
+): StatementMapping {
+  const names = headers.map((header) => header.trim().toLowerCase());
+  const mapping: StatementMapping = {};
+  const taken = new Set<number>();
+  for (const key of statementColumns) {
+    const labels = new Set(
+      (knownHeaders[key] ?? []).map((label) => label.toLowerCase()),
+    );
+    const index = names.findIndex(
+      (name, position) => labels.has(name) && !taken.has(position),
+    );
+    if (index >= 0) {
+      mapping[key] = index;
+      taken.add(index);
+    }
+  }
+  return mapping;
+}
 
 export function parseStatementCsv(
   raw: string,

@@ -1,10 +1,55 @@
 import { describe, expect, it } from "vitest";
 
-import { parseStatementFile } from "../statement-file";
+import { detectStatementCsv, parseStatementFile } from "../statement-file";
 import { normalizedStatementRowsSchema } from "../statement-format";
 import { keyStatementRows } from "../statement-identity";
 
 describe("bank statement interchange", () => {
+  it("recognises the layout of a CSV without asking", () => {
+    expect(
+      detectStatementCsv(
+        "Buchungstag;Betrag;Verwendungszweck\n25.11.2026;-1.250,35;Rechnung 8",
+      ),
+    ).toEqual({ format: "c24", separator: ";", decimal: "," });
+    expect(
+      detectStatementCsv(
+        "Type,Completed Date,Description,Amount,Fee,Currency,State\nCARD_PAYMENT,2026-11-25 11:04:22,Hosting,-18.90,1.00,EUR,COMPLETED",
+      ),
+    ).toEqual({ format: "revolut", separator: ",", decimal: "." });
+    expect(
+      detectStatementCsv("transactionId,date,amount,currency\na-1,2026-11-25,5,EUR")
+        .format,
+    ).toBe("normalized");
+    // An unknown text column is assigned, never dropped without a word.
+    const own = "Datum;Text;Betrag\n25.11.2026;Muster INV-5;297,50";
+    const layout = detectStatementCsv(own);
+    expect(layout).toEqual({
+      format: "mapped",
+      separator: ";",
+      decimal: ",",
+      mapping: { date: 0, description: 1, amount: 2 },
+      complete: true,
+    });
+    expect(parseStatementFile(own, layout.format, layout, "EUR")).toMatchObject({
+      success: true,
+      rows: [{ amount: "297.5000", description: "Muster INV-5" }],
+    });
+    const keyed =
+      "transactionId,date,amount,currency,description\na-1,2026-11-25,5,EUR,Rent";
+    const keyedLayout = detectStatementCsv(keyed);
+    expect(
+      parseStatementFile(keyed, keyedLayout.format, keyedLayout),
+    ).toMatchObject({
+      success: true,
+      rows: [{ transactionId: "a-1", description: "Rent" }],
+    });
+    expect(detectStatementCsv("When;Movement\n25.11.2026;5,00")).toEqual({
+      format: "mapped",
+      separator: ";",
+      decimal: ",",
+    });
+  });
+
   it("reads C24 dates, decimal commas, and values with grouping separators", () => {
     const source =
       "Buchungstag;Wertstellung;Betrag;Verwendungszweck;Zahlungspartner\n25.11.2026;26.11.2026;-1.250,35;Rechnung 8;Lieferant";

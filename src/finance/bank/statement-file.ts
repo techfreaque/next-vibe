@@ -1,9 +1,18 @@
 import { z } from "zod";
 
 import { parseCamt053 } from "./camt053";
-import { parseBankStatementCsv } from "./csv";
+import {
+  BANK_CSV_FIELDS,
+  parseBankStatementCsv,
+  readMappedRecord,
+} from "./csv";
 import { parseMt940 } from "./mt940";
-import { parseStatementCsv, statementColumns } from "./statement-csv";
+import {
+  guessStatementMapping,
+  parseStatementCsv,
+  statementColumns,
+  type StatementMapping,
+} from "./statement-csv";
 import type {
   bankStatementFormatSchema,
   StatementRows,
@@ -95,4 +104,59 @@ export function parseStatementFile(
           format === "c24" ? (accountCurrency ?? "EUR") : accountCurrency,
       });
   }
+}
+
+type StatementCsvFormat = Extract<
+  z.infer<typeof bankStatementFormatSchema>,
+  "normalized" | "c24" | "revolut" | "revolutBusiness" | "mapped"
+>;
+
+/**
+ * The CSV layout that reads this file. A layout that would drop who paid and
+ * what for does not count: then the columns are assigned, with the known names
+ * already filled in.
+ */
+export function detectStatementCsv(raw: string): {
+  format: StatementCsvFormat;
+  separator: "," | ";";
+  decimal: "," | ".";
+  mapping?: StatementMapping;
+  /** Every column of the file has its place, so nobody has to be asked. */
+  complete?: boolean;
+} {
+  const header = raw.replace(/^\uFEFF/u, "").split(/\r?\n/u, 1)[0] ?? "";
+  const separator =
+    header.split(";").length > header.split(",").length ? ";" : ",";
+  const layouts = [
+    { format: "revolut", decimal: "." },
+    { format: "revolutBusiness", decimal: "." },
+    { format: "c24", decimal: "," },
+  ] as const;
+  for (const { format, decimal } of layouts) {
+    const parsed = parseStatementFile(raw, format, { separator, decimal });
+    if (
+      parsed.success &&
+      parsed.rows.some((row) => row.description || row.counterparty)
+    ) {
+      return { format, separator, decimal };
+    }
+  }
+  const decimal = separator === ";" ? "," : ".";
+  const columns = readMappedRecord(header, separator) ?? [];
+  if (
+    columns.length === BANK_CSV_FIELDS.length &&
+    BANK_CSV_FIELDS.every((name) => columns.includes(name))
+  ) {
+    return { format: "normalized", separator, decimal };
+  }
+  const mapping = guessStatementMapping(columns);
+  return {
+    format: "mapped",
+    separator,
+    decimal,
+    ...(Object.keys(mapping).length > 0 ? { mapping } : {}),
+    ...(Object.keys(mapping).length === columns.length
+      ? { complete: true }
+      : {}),
+  };
 }

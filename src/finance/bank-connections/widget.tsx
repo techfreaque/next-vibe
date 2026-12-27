@@ -421,14 +421,16 @@ export function BankFeedListWidget(): JSX.Element {
                   {t("balances.openCheck")}
                 </Button>
               )}
-              <Button
-                variant={accounts.length ? "outline" : "default"}
-                type="button"
-                size="sm"
-                onClick={connect}
-              >
-                {t("connect")}
-              </Button>
+              {accounts.length > 0 && (
+                <Button
+                  variant="outline"
+                  type="button"
+                  size="sm"
+                  onClick={connect}
+                >
+                  {t("connect")}
+                </Button>
+              )}
             </>
           ) : undefined
         }
@@ -470,31 +472,9 @@ export function BankFeedListWidget(): JSX.Element {
               submit?.();
             }}
           />
-          {companyId && notice !== "connected" && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                form.setValue("checkApplication", true);
-                submit?.();
-              }}
-            >
-              {t("check")}
-            </Button>
-          )}
         </Div>
       )}
       <FormAlertWidget field={{}} />
-      {data?.application && (
-        <P className="text-sm">
-          {t(
-            data.application === "unavailable"
-              ? "appUnavailable"
-              : data.application,
-          )}
-        </P>
-      )}
       {data && !accounts.length && (
         <EmptyBlock
           className="rounded-lg border bg-card"
@@ -503,6 +483,18 @@ export function BankFeedListWidget(): JSX.Element {
           action={
             interactive && companyId
               ? { label: t("connect"), onClick: connect }
+              : undefined
+          }
+          secondaryAction={
+            interactive && companyId
+              ? {
+                  label: t("importFile"),
+                  variant: "outline",
+                  onClick: () =>
+                    void import("../bank/import/definition").then((m) =>
+                      push(m.default.POST, { data: { companyId } }),
+                    ),
+                }
               : undefined
           }
         />
@@ -517,6 +509,33 @@ export function BankFeedListWidget(): JSX.Element {
             onChanged={refresh}
           />
         ))}
+      {interactive && (
+        <Div className="flex flex-wrap items-center gap-3">
+          {companyId && notice !== "connected" && (
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="px-0 text-muted-foreground"
+              onClick={() => {
+                form.setValue("checkApplication", true);
+                submit?.();
+              }}
+            >
+              {t("check")}
+            </Button>
+          )}
+        </Div>
+      )}
+      {data?.application && (
+        <P className="text-sm">
+          {t(
+            data.application === "unavailable"
+              ? "appUnavailable"
+              : data.application,
+          )}
+        </P>
+      )}
     </WidgetShell>
   );
 }

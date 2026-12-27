@@ -726,6 +726,14 @@ describe("bank auto-match, split and reconciliation status", () => {
     });
     expect(await list()).toMatchObject({
       success: true,
+      data: { total: 2, statementComparison: undefined },
+    });
+    const latestPeriod = (await currentStatements()).find(
+      ({ startDate }) => startDate === "2026-11-27",
+    );
+    expect(latestPeriod).toBeDefined();
+    expect(await list(latestPeriod?.id)).toMatchObject({
+      success: true,
       data: {
         total: 0,
         statementComparison: {

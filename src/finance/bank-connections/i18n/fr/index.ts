@@ -114,7 +114,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "La connexion n'a pas pu être enregistrée. La cause est enregistrée. Réessayez dans quelques minutes.",
   },
-  check: "Vérifier l’application",
+  check: "Tester le service de connexion bancaire",
   active: "L’application est activée pour consulter les comptes.",
   inactive: "L’accès aux informations sur les comptes est inactif.",
   appUnavailable: "État de l’application indisponible.",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Aperçu de l’import",
   dailyHint:
     "Choisissez une date de début et vérifiez les fournisseurs reconnus avant de lancer l’import.",
+  importFile: "Importer un fichier à la place",
   title: "Comptes bancaires connectés",
-  description:
-    "Vérifiez ou importez les opérations comptabilisées sur un compte bancaire autorisé.",
+  description: "Votre banque envoie ici les nouvelles opérations toute seule.",
   select: "Sélectionner une connexion bancaire",
   preview: "Aperçu uniquement",
   sync: "Synchroniser les opérations",

@@ -108,7 +108,8 @@ export class BankFollowupRepository {
     }
   }
 
-  private static async release(
+  /** Take one confirmed match back, with every entry it wrote. */
+  static async release(
     tx: LedgerTransaction,
     statement: typeof bankStatementLines.$inferSelect,
     data: BankFollowupInput,

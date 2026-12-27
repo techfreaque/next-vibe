@@ -229,21 +229,14 @@ describe("Bank FX and supplier evidence", () => {
           await fixtures.page.locator("[data-hydrated]").first().waitFor();
         },
       });
-      const review = fixtures.page.getByRole("button", {
-        name: t("ui.review"),
-        exact: true,
-      });
-      if (await review.isVisible()) {
-        await review.click();
-      }
-      await fixtures.page.getByText(t("adjustment.fxDifference"), { exact: false }).first().waitFor();
-      expect(await fixtures.page.getByText(t("ui.sameDay"), { exact: true }).count()).toBe(0);
+      // The card names the rate difference and the fee it books on top.
       await fixtures.page
-        .getByRole("button", { name: t("ui.matchRow"), exact: true })
-        .first()
-        .click();
+        .getByRole("button", { pressed: true })
+        .filter({ hasText: t("adjustment.fxDifference") })
+        .filter({ hasText: t("statement.columns.feeAmount") })
+        .waitFor();
       await fixtures.page
-        .getByText(t("adjustment.fxDifference"), { exact: true })
+        .getByRole("button", { name: t("reconcile.confirm"), exact: true })
         .waitFor();
       await fixtures.page.getByText(t("adjustment.confirmHint"), { exact: true }).waitFor();
       expect(await fixtures.page.getByText(t("ui.confirmHint"), { exact: true }).count()).toBe(0);

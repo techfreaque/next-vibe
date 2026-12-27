@@ -110,7 +110,7 @@ export const translations = {
     unexpected:
       "The connection could not be saved. We logged the cause. Try again in a few minutes.",
   },
-  check: "Check application",
+  check: "Test the bank link service",
   active: "Application active for account information.",
   inactive: "Application inactive for account information.",
   appUnavailable: "Application status unavailable.",
@@ -122,9 +122,9 @@ export const translations = {
   previewAction: "Preview import",
   dailyHint:
     "Choose a start date and review supplier matches before applying an import.",
+  importFile: "Import a file instead",
   title: "Connected bank accounts",
-  description:
-    "Preview or import booked transactions from a consented bank account.",
+  description: "Your bank sends new transactions here by itself.",
   select: "Choose a bank feed",
   preview: "Preview only",
   sync: "Sync bank transactions",

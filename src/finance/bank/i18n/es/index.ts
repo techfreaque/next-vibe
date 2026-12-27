@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Revisar uno por uno ({{count}})",
+    accepted: "Aceptadas: {{count}}",
+    overview: "{{open}} por asignar, {{done}} de {{total}} listos",
+    check: "Revisar",
+    none: "Sin coincidencia por ahora",
+    suggestion: "Propuesta de conciliación",
+    accept: "Aceptar",
+    acceptMany: "Aceptar {{count}} propuestas",
+    confirmSummary:
+      "Los pagos marcados se registran como se muestra. Desmarque lo que no sea correcto. Después puede deshacerlo al momento.",
+    partial:
+      "Se aceptaron {{count}}. Hay {{remaining}} que han cambiado y siguen pendientes de revisión.",
+    target: {
+      journal_line: "Ya contabilizado: {{target}}",
+      invoice: "Cobro de la factura {{target}}",
+      bill: "Pago de la factura de proveedor {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Confirme para vincular el movimiento bancario y contabilizar los ajustes indicados.",
@@ -38,7 +57,7 @@ export const translations: typeof enTranslations = {
     releaseHint:
       "Desvincula la línea y revierte el ajuste en un período abierto.",
     releaseSuccess: "Conciliación anulada",
-    draft: "Borrador de factura desde movimiento bancario",
+    draft: "Crear una factura de proveedor",
     draftHint:
       "Usa el importe contabilizado como justificante provisional. Añade la factura original antes de deducir impuestos.",
     draftReady: "Borrador de proveedor listo",
@@ -47,6 +66,13 @@ export const translations: typeof enTranslations = {
       "Justificante bancario {{reference}}. Factura original pendiente.",
   },
   statement: {
+    textColumnHint:
+      "Elija la columna que indica quién paga o el concepto. Sin ella, los pagos no se pueden asociar a facturas.",
+    changeFormat: "Cambiar el formato",
+    readAs: "Archivo reconocido. ¿Fechas o importes incorrectos?",
+    otherFile: "Elegir otro archivo",
+    dropHint:
+      "Suelte aquí el extracto: CSV, CAMT.053, MT940 o PDF de su banco. El formato se reconoce solo.",
     projected: "Listas para importar",
     localPreview:
       "La vista previa muestra fechas e importes antes del filtro de privacidad.",
@@ -132,13 +158,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Punto y coma",
     sameDay: "Mismo importe y fecha",
     upload: "Elegir archivo del extracto",
-    dropCsv: "O suelta un extracto aquí",
     pasteCsv: "Pegar texto del extracto",
     supportedFormat: "Formatos compatibles",
     mapping: "Asignar columnas",
     chooseColumn: "Elegir columna del CSV",
     preview: "Vista previa (primeros 5 movimientos)",
-    matchRow: "Conciliar",
+    matchRow: "Asignar",
     unmatched: "Pendiente",
     matched: "Conciliado",
     allLines: "Todos",
@@ -236,7 +261,6 @@ export const translations: typeof enTranslations = {
     period: "Periodo del extracto",
     allImports: "Todos los movimientos importados",
     verified: "Saldos del extracto verificados",
-    unverified: "Saldo sin verificar",
     unverifiedHint:
       "Esta importación no tiene saldos de apertura y cierre verificados. Aun así, puedes conciliar sus movimientos.",
     bankOpening: "Saldo bancario de apertura",
@@ -306,6 +330,11 @@ export const translations: typeof enTranslations = {
     difference: "Diferencia",
   },
   autoMatch: {
+    undoReason: "Sugerencia aceptada y deshecha",
+    undoChanged:
+      "Uno de estos movimientos ha cambiado desde entonces. No se ha deshecho nada. Ábralo y quite allí la asignación.",
+    undone: "Deshechos: {{count}}. Los movimientos vuelven a estar pendientes.",
+    undo: "Deshacer",
     title: "Conciliación automática",
     description:
       "Concilia movimientos bancarios abiertos con facturas, gastos y pagos contabilizados por importe, referencia, IBAN, ventana de fechas y tolerancia de divisa.",
@@ -337,10 +366,10 @@ export const translations: typeof enTranslations = {
       bill: "Factura de proveedor",
     },
     basis: {
-      reference: "Referencia de documento",
+      reference: "Misma referencia",
       iban: "IBAN",
-      amount_date: "Importe y fecha",
-      fx_tolerance: "Tolerancia FX o comisión",
+      amount_date: "Mismo importe, fecha cercana",
+      fx_tolerance: "Pequeña diferencia de comisión o cambio",
     },
   },
   split: {
@@ -366,7 +395,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Importar extracto bancario",
-    description: "Cargue o pegue el extracto de una cuenta bancaria.",
+    description: "Traiga los movimientos de una cuenta desde un archivo.",
     success: "Extracto procesado",
   },
   list: {
@@ -388,21 +417,21 @@ export const translations: typeof enTranslations = {
     success: "Movimiento bancario conciliado",
   },
   reconcile: {
-    start: "Conciliar ({{count}})",
+    others: "Ver otros documentos abiertos ({{count}})",
     progress: "{{done}} de {{total}} conciliados",
     list: "Todos los movimientos",
     nextLine: "Siguiente movimiento",
     allDone: "Todos los movimientos de esta cuenta están conciliados.",
     suggested: "La mejor coincidencia primero",
     noSuggestionHint:
-      "Ningún asiento, factura emitida o recibida encaja. Contabilícelo en una cuenta, márquelo como privado o divídalo.",
+      "Nada en sus libros encaja todavía con este movimiento. ¿Qué fue?",
     confirm: "Confirmar conciliación",
     skip: "Saltar",
-    otherwise: "¿Sin coincidencia? Contabilícelo directamente",
-    bookTo: "Contabilizar en cuenta",
+    otherwise: "¿Era otra cosa? Indique qué",
+    bookTo: "Elija el concepto",
     book: "Contabilizar",
     private: "Privado ({{account}})",
-    createDrawing: "Crear una cuenta de retiros del titular",
+    createDrawing: "¿Era privado? Cree una cuenta para ello",
     ownerDrawings: "Retiros del titular",
     privateDescription: "Uso privado",
     enterKey: "Intro",

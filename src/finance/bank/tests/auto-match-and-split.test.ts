@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 
 import {
   containsDocumentReference,
+  sharesDocumentNumber,
   dateDistanceDays,
   extractTextCorpus,
   normalizeIban,
@@ -9,6 +10,17 @@ import {
 } from "../auto-match-engine";
 
 describe("bank auto-match scoring engine", () => {
+  it("matches a document number the payer wrote against a booking that names it", () => {
+    const booking = "Bank payment for Tech Components GmbH TC-77310";
+    expect(sharesDocumentNumber(["TC-77310", null], booking)).toBe(true);
+    expect(sharesDocumentNumber(["Payment tc-77310 thanks"], booking)).toBe(true);
+    expect(sharesDocumentNumber(["TC-77311"], booking)).toBe(false);
+    expect(sharesDocumentNumber(["Tech Components"], booking)).toBe(false);
+    expect(sharesDocumentNumber(["77310"], booking)).toBe(false);
+    expect(sharesDocumentNumber([undefined], booking)).toBe(false);
+    expect(sharesDocumentNumber(["TC-77310"], null)).toBe(false);
+  });
+
   test("normalizes IBANs and strips spaces", () => {
     expect(normalizeIban("de89 3704 0044 0532 0130 00")).toBe(
       "DE89370400440532013000",

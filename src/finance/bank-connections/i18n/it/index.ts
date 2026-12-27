@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "Non è stato possibile salvare il collegamento. Abbiamo registrato la causa. Riprovi tra qualche minuto.",
   },
-  check: "Verifica applicazione",
+  check: "Prova il servizio di collegamento bancario",
   active: "L’applicazione è attiva per la consultazione dei conti.",
   inactive:
     "L’accesso dell’applicazione alle informazioni sui conti è inattivo.",
@@ -128,9 +128,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Anteprima importazione",
   dailyHint:
     "Scegli la data iniziale e controlla i fornitori riconosciuti prima di importare.",
+  importFile: "Importa invece un file",
   title: "Conti bancari collegati",
-  description:
-    "Verifichi o importi i movimenti contabilizzati su un conto bancario autorizzato.",
+  description: "La banca invia qui i nuovi movimenti da sola.",
   select: "Selezioni un collegamento bancario",
   preview: "Solo anteprima",
   sync: "Sincronizza movimenti bancari",

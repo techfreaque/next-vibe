@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "No se pudo guardar la conexión. Hemos registrado la causa. Inténtelo de nuevo en unos minutos.",
   },
-  check: "Comprobar aplicación",
+  check: "Probar el servicio de conexión bancaria",
   active: "La aplicación está activa para consultar cuentas.",
   inactive:
     "El acceso de la aplicación a la información de cuentas está inactivo.",
@@ -128,9 +128,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Vista previa",
   dailyHint:
     "Seleccione la fecha de inicio y revise los proveedores identificados antes de importar.",
+  importFile: "Importar un archivo",
   title: "Cuentas bancarias conectadas",
-  description:
-    "Revise o importe los movimientos contabilizados en una cuenta bancaria autorizada.",
+  description: "Su banco envía aquí los movimientos nuevos por sí solo.",
   select: "Seleccione una conexión bancaria",
   preview: "Solo vista previa",
   sync: "Sincronizar movimientos bancarios",

@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Rever uma a uma ({{count}})",
+    accepted: "Aceitas: {{count}}",
+    overview: "{{open}} a atribuir, {{done}} de {{total}} prontas",
+    check: "Conferir",
+    none: "Nenhuma correspondência ainda",
+    suggestion: "Conciliação sugerida",
+    accept: "Aceitar",
+    acceptMany: "Aceitar {{count}} sugestões",
+    confirmSummary:
+      "Os pagamentos marcados são lançados como mostrado. Desmarque o que estiver errado. Logo depois você pode desfazer.",
+    partial:
+      "{{count}} aceitas. {{remaining}} mudaram e ainda precisam de revisão.",
+    target: {
+      journal_line: "Já lançado: {{target}}",
+      invoice: "Recebimento da fatura {{target}}",
+      bill: "Pagamento da conta do fornecedor {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Confirme para vincular a transação do extrato e contabilizar os ajustes acima.",
@@ -39,7 +58,7 @@ export const translations: typeof enTranslations = {
     releaseHint:
       "Remova o vínculo e estorne o ajuste contabilizado em um período em aberto.",
     releaseSuccess: "Conciliação bancária desfeita",
-    draft: "Criar rascunho de conta a pagar a partir do extrato",
+    draft: "Criar uma conta de fornecedor",
     draftHint:
       "Use o valor do lançamento como comprovante provisório. Anexe a fatura original antes de apurar o crédito fiscal.",
     draftReady: "Rascunho da conta a pagar pronto",
@@ -48,6 +67,13 @@ export const translations: typeof enTranslations = {
       "Comprovante do extrato bancário {{reference}}. Fatura original do fornecedor pendente.",
   },
   statement: {
+    textColumnHint:
+      "Escolha a coluna que mostra quem pagou ou o motivo. Sem ela, não dá para associar pagamentos a faturas.",
+    changeFormat: "Alterar o formato",
+    readAs: "Arquivo reconhecido. Datas ou valores errados?",
+    otherFile: "Escolher outro arquivo",
+    dropHint:
+      "Solte o extrato aqui: CSV, CAMT.053, MT940 ou PDF do banco. O formato é reconhecido sozinho.",
     projected: "Pronto para importar",
     localPreview:
       "Esta prévia mostra as datas e os valores antes da triagem de privacidade.",
@@ -133,13 +159,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Ponto e vírgula",
     sameDay: "Mesmo dia, mesmo valor",
     upload: "Selecionar arquivo de extrato",
-    dropCsv: "Ou arraste o extrato para cá",
     pasteCsv: "Colar extrato como texto",
     supportedFormat: "Formatos aceitos",
     mapping: "Mapear colunas",
     chooseColumn: "Selecione uma coluna do CSV",
     preview: "Prévia (5 primeiras transações)",
-    matchRow: "Conciliar",
+    matchRow: "Atribuir",
     unmatched: "Pendentes",
     matched: "Conciliadas",
     allLines: "Todas",
@@ -237,7 +262,6 @@ export const translations: typeof enTranslations = {
     period: "Período do extrato",
     allImports: "Todos os lançamentos importados",
     verified: "Saldos do extrato conferidos",
-    unverified: "Saldo não verificado",
     unverifiedHint:
       "Esta importação não tem saldos de abertura e fechamento verificados. Você ainda pode conciliar os lançamentos.",
     bankOpening: "Saldo inicial no banco",
@@ -308,6 +332,11 @@ export const translations: typeof enTranslations = {
     difference: "Diferença",
   },
   autoMatch: {
+    undoReason: "Sugestão aceita e desfeita",
+    undoChanged:
+      "Uma destas transações mudou desde então. Nada foi desfeito. Abra-a e remova a associação ali.",
+    undone: "Desfeitos: {{count}}. As transações voltaram a ficar em aberto.",
+    undo: "Desfazer",
     title: "Conciliar transações bancárias automaticamente",
     description:
       "Concilie transações pendentes com faturas, contas a pagar e pagamentos contabilizados. A comparação usa valor, referência, IBAN, intervalo de datas e tolerância cambial.",
@@ -339,10 +368,10 @@ export const translations: typeof enTranslations = {
       bill: "Conta a pagar",
     },
     basis: {
-      reference: "Referência do documento",
+      reference: "Mesma referência",
       iban: "IBAN",
-      amount_date: "Valor e data",
-      fx_tolerance: "Tolerância de câmbio ou tarifa",
+      amount_date: "Mesmo valor, data próxima",
+      fx_tolerance: "Pequena diferença de tarifa ou câmbio",
     },
   },
   split: {
@@ -368,7 +397,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Importar extrato bancário",
-    description: "Envie ou cole o extrato de uma conta bancária.",
+    description: "Traga as transações de uma conta a partir de um arquivo.",
     success: "Extrato processado",
   },
   list: {
@@ -389,21 +418,21 @@ export const translations: typeof enTranslations = {
     success: "Transação bancária conciliada",
   },
   reconcile: {
-    start: "Conciliar ({{count}})",
+    others: "Mostrar outros documentos em aberto ({{count}})",
     progress: "{{done}} de {{total}} conciliadas",
     list: "Todas as movimentações",
     nextLine: "Próxima movimentação",
     allDone: "Todas as movimentações desta conta estão conciliadas.",
     suggested: "Melhor correspondência primeiro",
     noSuggestionHint:
-      "Nenhum lançamento, fatura ou conta corresponde. Lance numa conta, marque como pessoal ou divida.",
+      "Nada nos seus registros combina com esta transação. O que foi?",
     confirm: "Confirmar conciliação",
     skip: "Pular",
-    otherwise: "Sem correspondência? Lance direto",
-    bookTo: "Lançar na conta",
+    otherwise: "Era outra coisa? Diga o que foi",
+    bookTo: "Escolha para que foi",
     book: "Lançar",
     private: "Pessoal ({{account}})",
-    createDrawing: "Criar conta de retiradas do titular",
+    createDrawing: "Dinheiro pessoal? Crie uma conta para isso",
     ownerDrawings: "Retiradas do titular",
     privateDescription: "Uso pessoal",
     enterKey: "Enter",

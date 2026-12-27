@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
@@ -19,7 +18,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -42,6 +44,7 @@ import type { z } from "zod";
 import accountsDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype, AccountType } from "@/chart-of-accounts/enum";
 import { pickOwnerDrawingAccount } from "@/chart-of-accounts/shared/owner-equity";
+import { refreshBankLines } from "@/finance/document-cache";
 
 import listDefinition from "../list/definition";
 import matchDefinition from "../match/definition";
@@ -111,6 +114,8 @@ export function BankCandidatesWidget(): JSX.Element {
 
 type Candidates = BankCandidatesResponse;
 type Suggestion = {
+  /** What confirming books on top of the link: bank fee, rate difference. */
+  adjustments?: string[];
   key: string;
   title: string;
   subtitle: string;
@@ -150,6 +155,7 @@ function ReconcileLine({
   const [error, setError] = useState<string>();
   const [skipped, setSkipped] = useState<string[]>([]);
   const [picked, setPicked] = useState<{ line: string; key: string }>();
+  const [othersFor, setOthersFor] = useState<string>();
   const [bookTo, setBookTo] = useState<string>();
   const queueOptions = useMemo(
     () => ({
@@ -205,12 +211,26 @@ function ReconcileLine({
     locale,
   );
   const outgoing = Number(statementLine.amount) < 0;
-  const suggestions: Suggestion[] = [
+  const allSuggestions: Suggestion[] = [
     ...data.matches.map((row): Suggestion => ({
       key: `journal-${row.id}`,
-      title: `${row.entryNumber} · ${row.description}`,
-      subtitle: formatDocDate(row.journalDate, locale),
+      title: row.description || row.entryNumber,
+      subtitle: [formatDocDate(row.journalDate, locale), row.entryNumber].join(
+        " · ",
+      ),
       reasons: row.reasons ?? (row.kind === "exact" ? ["amount"] : []),
+      adjustments: [
+        ...(row.fee
+          ? [
+              `${t("statement.columns.feeAmount")}: ${formatMoney(row.fee, statementLine.currency, locale)}`,
+            ]
+          : []),
+        ...(row.fx
+          ? [
+              `${t("adjustment.fxDifference")}: ${formatMoney(row.fx, statementLine.currency, locale)}`,
+            ]
+          : []),
+      ],
       confirm: { kind: "journal", id: row.id },
     })),
     ...(data.documentCandidates ?? []).map((doc): Suggestion => ({
@@ -228,6 +248,15 @@ function ReconcileLine({
         : undefined,
     })),
   ];
+  // A date close by says nothing on its own: only what shares the amount, the
+  // reference or the name counts as a suggestion.
+  const fitting = allSuggestions.filter(
+    ({ confirm, reasons }) =>
+      confirm !== undefined || reasons.some((reason) => reason !== "date"),
+  );
+  const showOthers = othersFor === statementLine.id;
+  const suggestions = showOthers ? allSuggestions : fitting.slice(0, 6);
+  const otherCount = allSuggestions.length - suggestions.length;
   const selectedKey =
     picked?.line === statementLine.id ? picked.key : suggestions[0]?.key;
   const selected = suggestions.find(({ key }) => key === selectedKey);
@@ -236,7 +265,7 @@ function ReconcileLine({
   // Each new line takes the keyboard, so Enter confirms without a click.
   useEffect(() => {
     if (currentLineId) {
-      card.current?.focus?.();
+      card.current?.focus?.({ preventScroll: true });
     }
   }, [currentLineId]);
 
@@ -256,6 +285,7 @@ function ReconcileLine({
       return;
     }
     await queue?.refetch();
+    void refreshBankLines(logger);
     if (next) {
       goTo(next.id);
     } else {
@@ -381,6 +411,32 @@ function ReconcileLine({
       setPicked({ line: statementLine.id, key: target.key });
     }
   };
+
+  const othersButton = otherCount > 0 && (
+    <Button
+      type="button"
+      variant="link"
+      className="h-auto justify-start self-start px-0"
+      onClick={() => setOthersFor(statementLine.id)}
+    >
+      {t("reconcile.others", { count: otherCount })}
+    </Button>
+  );
+  const skipButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      className="min-h-11"
+      aria-label={t("reconcile.skip")}
+      disabled={busy || !next}
+      onClick={skip}
+    >
+      {t("reconcile.skip")}
+      <Kbd className="ms-2 hidden rounded border px-1.5 text-xs @md:inline-flex">
+        N
+      </Kbd>
+    </Button>
+  );
 
   return (
     <Div className="flex min-w-0 flex-col gap-4">
@@ -524,20 +580,19 @@ function ReconcileLine({
         ) : (
           <>
             <Div className="flex flex-col gap-2">
-              <P
-                className={cn(
-                  "text-sm",
-                  suggestions.length
-                    ? "font-medium"
-                    : "rounded-lg border border-dashed p-3 text-muted-foreground",
-                )}
-              >
-                {suggestions.length
-                  ? t("reconcile.suggested")
-                  : t("reconcile.noSuggestionHint")}
-              </P>
+              {suggestions.length > 0 ? (
+                <P className="text-sm font-medium">
+                  {t("reconcile.suggested")}
+                </P>
+              ) : (
+                !canAct && (
+                  <P className="text-sm text-muted-foreground">
+                    {t("reconcile.noSuggestionHint")}
+                  </P>
+                )
+              )}
               <Div className="flex flex-col gap-2">
-                {suggestions.slice(0, 6).map((row) => {
+                {suggestions.map((row) => {
                   const active = row.key === selectedKey;
                   return (
                     <Button
@@ -568,63 +623,70 @@ function ReconcileLine({
                       <Span className="text-xs text-muted-foreground">
                         {row.subtitle}
                       </Span>
+                      {row.adjustments?.map((adjustment) => (
+                        <Span key={adjustment} className="text-xs">
+                          {adjustment}
+                        </Span>
+                      ))}
                       {row.reasons.length > 0 && (
-                        <Span className="flex flex-wrap gap-1">
-                          {row.reasons.map((reason) => (
-                            <Badge key={reason} variant="success">
-                              {t(`reconcile.reasons.${reason}`)}
-                            </Badge>
-                          ))}
+                        <Span className="text-xs text-success">
+                          {row.reasons
+                            .map((reason) => t(`reconcile.reasons.${reason}`))
+                            .join(" · ")}
                         </Span>
                       )}
                     </Button>
                   );
                 })}
+                {suggestions.length > 0 && othersButton}
               </Div>
             </Div>
             {error && <P className="text-sm text-destructive">{error}</P>}
             {canAct && (
               <Div className="flex flex-col gap-3">
-                <Div className="flex flex-wrap gap-2">
-                  {suggestions.length > 0 && (
-                    <Button
-                      type="button"
-                      className="min-h-11"
-                      aria-label={t("reconcile.confirm")}
-                      disabled={busy || !selected?.confirm}
-                      onClick={() => void confirm()}
-                    >
-                      {t("reconcile.confirm")}
-                      <Kbd className="ms-2 rounded border border-current/30 px-1.5 text-xs">
-                        {t("reconcile.enterKey")}
-                      </Kbd>
-                    </Button>
+                {suggestions.length > 0 && (
+                  <Div className="flex flex-wrap items-center gap-2">
+                    {Boolean(selected?.adjustments?.length) && (
+                      <P className="w-full text-sm text-muted-foreground">
+                        {t("adjustment.confirmHint")}
+                      </P>
+                    )}
+                    {selected?.confirm && (
+                      <Button
+                        type="button"
+                        className="min-h-11"
+                        aria-label={t("reconcile.confirm")}
+                        disabled={busy}
+                        onClick={() => void confirm()}
+                      >
+                        {t("reconcile.confirm")}
+                        <Kbd className="ms-2 hidden rounded border border-current/30 px-1.5 text-xs @md:inline-flex">
+                          {t("reconcile.enterKey")}
+                        </Kbd>
+                      </Button>
+                    )}
+                    {selected && !selected.confirm && (
+                      <Button
+                        type="button"
+                        className="min-h-11"
+                        onClick={openSplit}
+                      >
+                        {t("split.openAction")}
+                      </Button>
+                    )}
+                    {skipButton}
+                  </Div>
+                )}
+                <Div
+                  className={cn(
+                    "flex flex-col gap-2",
+                    suggestions.length > 0 && "border-t pt-3",
                   )}
-                  {selected && !selected.confirm && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-11"
-                      onClick={openSplit}
-                    >
-                      {t("split.openAction")}
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="min-h-11"
-                    aria-label={t("reconcile.skip")}
-                    disabled={busy || !next}
-                    onClick={skip}
-                  >
-                    {t("reconcile.skip")}
-                    <Kbd className="ms-2 rounded border px-1.5 text-xs">N</Kbd>
-                  </Button>
-                </Div>
-                <Div className="flex flex-col gap-2 border-t pt-3">
+                >
                   <P className="text-sm font-medium">
-                    {t("reconcile.otherwise")}
+                    {suggestions.length > 0
+                      ? t("reconcile.otherwise")
+                      : t("reconcile.noSuggestionHint")}
                   </P>
                   <Div className="flex flex-wrap items-center gap-2">
                     <Select value={bookTo ?? ""} onValueChange={setBookTo}>
@@ -665,7 +727,7 @@ function ReconcileLine({
                         onClick={() => void book(drawing.id, true)}
                       >
                         {t("reconcile.private", { account: drawing.name })}
-                        <Kbd className="ms-2 rounded border px-1.5 text-xs">
+                        <Kbd className="ms-2 hidden rounded border px-1.5 text-xs @md:inline-flex">
                           P
                         </Kbd>
                       </Button>
@@ -681,18 +743,20 @@ function ReconcileLine({
                         </Button>
                       )
                     )}
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-11"
-                      aria-label={t("split.openAction")}
-                      onClick={openSplit}
-                    >
-                      {t("split.openAction")}
-                      <Kbd className="ms-2 rounded border px-1.5 text-xs">
-                        S
-                      </Kbd>
-                    </Button>
+                    {(!selected || selected.confirm) && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        aria-label={t("split.openAction")}
+                        onClick={openSplit}
+                      >
+                        {t("split.openAction")}
+                        <Kbd className="ms-2 hidden rounded border px-1.5 text-xs @md:inline-flex">
+                          S
+                        </Kbd>
+                      </Button>
+                    )}
                     {outgoing && !statementLine.supplierBillId && (
                       <Button
                         type="button"
@@ -705,7 +769,13 @@ function ReconcileLine({
                     )}
                   </Div>
                 </Div>
-                <P className="text-xs text-muted-foreground">
+                {suggestions.length === 0 && (
+                  <Div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                    {othersButton}
+                    {skipButton}
+                  </Div>
+                )}
+                <P className="hidden text-xs text-muted-foreground @md:block">
                   {t("reconcile.keys")}
                 </P>
               </Div>

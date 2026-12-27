@@ -102,7 +102,6 @@ describe("Bank import presentation on Atlas", () => {
         const amount = page.getByText(localMoney.format(-1250.35), { exact: true })
           .filter({ visible: true }).first();
         await amount.waitFor();
-        await page.getByText("Fixture current account", { exact: true }).filter({ visible: true }).first().waitFor();
         if (process.env["BANK_PRESENTATION_SHOTS"] === "1") {
           await amount.scrollIntoViewIfNeeded();
         }

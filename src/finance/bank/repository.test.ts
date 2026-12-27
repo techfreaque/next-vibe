@@ -513,7 +513,12 @@ it("paginates company close evidence with both booking days included", async () 
      VALUES ($1, $2, $3, 'newer-verified', '2026-11-29', 1, 'EUR')`,
     [companyId, accountId, statementId],
   );
+  // Other transactions still wait, so the newest statement does not hide them.
   expect(await list({ companyId, accountId, page: 1 })).toMatchObject({
+    success: true,
+    data: { total: 19, statementComparison: undefined },
+  });
+  expect(await list({ companyId, accountId, page: 1, statementId })).toMatchObject({
     success: true,
     data: {
       total: 1,

@@ -36,18 +36,8 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (context) => {
-        const [{ apiClient }, list, candidates] = await Promise.all([
-          import("next-vibe/unified-ui/hooks/store"),
-          import("../list/definition"),
-          import("../candidates/definition"),
-        ]);
-        await Promise.all([
-          apiClient.refetchEndpointVariants(list.default.GET, context.logger),
-          apiClient.refetchEndpointVariants(
-            candidates.default.GET,
-            context.logger,
-          ),
-        ]);
+        const { refreshBankLines } = await import("@/finance/document-cache");
+        await refreshBankLines(context.logger);
       },
     },
   },

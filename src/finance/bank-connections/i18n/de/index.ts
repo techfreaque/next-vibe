@@ -115,7 +115,7 @@ export const translations: typeof enTranslations = {
     unexpected:
       "Die Verbindung konnte nicht gespeichert werden. Die Ursache ist protokolliert. Versuchen Sie es in ein paar Minuten erneut.",
   },
-  check: "Anwendung prüfen",
+  check: "Bankanbindung testen",
   active: "Die Anwendung ist für Kontoinformationen freigeschaltet.",
   inactive: "Die Anwendung ist für Kontoinformationen nicht freigeschaltet.",
   appUnavailable: "Anwendungsstatus nicht verfügbar.",
@@ -127,9 +127,9 @@ export const translations: typeof enTranslations = {
   previewAction: "Importvorschau",
   dailyHint:
     "Wählen Sie das Startdatum und prüfen Sie die Lieferantentreffer vor dem Import.",
+  importFile: "Stattdessen Datei importieren",
   title: "Verbundene Bankkonten",
-  description:
-    "Prüfen oder importieren Sie gebuchte Umsätze eines freigegebenen Bankkontos.",
+  description: "Ihre Bank liefert neue Umsätze automatisch hierher.",
   select: "Bankverbindung wählen",
   preview: "Nur Vorschau",
   sync: "Bankumsätze abrufen",

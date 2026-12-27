@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Passer en revue une à une ({{count}})",
+    accepted: "Acceptées : {{count}}",
+    overview: "{{open}} à attribuer, {{done}} sur {{total}} traitées",
+    check: "Vérifier",
+    none: "Aucune correspondance pour l'instant",
+    suggestion: "Rapprochement proposé",
+    accept: "Accepter",
+    acceptMany: "Accepter {{count}} propositions",
+    confirmSummary:
+      "Les paiements cochés sont comptabilisés comme indiqué. Décochez ce qui est faux. Vous pourrez annuler juste après.",
+    partial:
+      "{{count}} acceptées. {{remaining}} ont changé et restent à vérifier.",
+    target: {
+      journal_line: "Déjà comptabilisé : {{target}}",
+      invoice: "Règlement de la facture {{target}}",
+      bill: "Paiement de la facture fournisseur {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Confirmez pour lier la ligne bancaire et comptabiliser les ajustements affichés.",
@@ -38,7 +57,7 @@ export const translations: typeof enTranslations = {
     releaseHint:
       "Dissociez la ligne et extournez l’écriture dans une période ouverte.",
     releaseSuccess: "Rapprochement annulé",
-    draft: "Brouillon depuis un mouvement bancaire",
+    draft: "Créer une facture fournisseur",
     draftHint:
       "Utilisez le montant comptabilisé comme justificatif provisoire. Ajoutez la facture originale avant toute déduction fiscale.",
     draftReady: "Brouillon fournisseur prêt",
@@ -47,6 +66,13 @@ export const translations: typeof enTranslations = {
       "Justificatif bancaire {{reference}}. Facture fournisseur originale en attente.",
   },
   statement: {
+    textColumnHint:
+      "Choisissez la colonne qui indique le payeur ou le motif. Sans elle, impossible de rattacher les paiements aux factures.",
+    changeFormat: "Changer le format",
+    readAs: "Fichier reconnu. Dates ou montants incorrects ?",
+    otherFile: "Choisir un autre fichier",
+    dropHint:
+      "Déposez le relevé ici : CSV, CAMT.053, MT940 ou PDF de votre banque. Le format est reconnu tout seul.",
     projected: "Prêtes à importer",
     localPreview:
       "L’aperçu du fichier affiche les dates et les montants avant le filtrage de confidentialité.",
@@ -132,13 +158,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Point-virgule",
     sameDay: "Même montant, même jour",
     upload: "Choisir le fichier du relevé",
-    dropCsv: "Ou déposez un relevé ici",
     pasteCsv: "Coller le texte du relevé",
     supportedFormat: "Formats pris en charge",
     mapping: "Associer les colonnes",
     chooseColumn: "Choisir une colonne CSV",
     preview: "Aperçu (5 premières opérations)",
-    matchRow: "Rapprocher",
+    matchRow: "Attribuer",
     unmatched: "En attente",
     matched: "Rapproché",
     allLines: "Toutes",
@@ -235,7 +260,6 @@ export const translations: typeof enTranslations = {
     period: "Période du relevé",
     allImports: "Toutes les opérations importées",
     verified: "Soldes du relevé vérifiés",
-    unverified: "Solde non vérifié",
     unverifiedHint:
       "Cet import ne contient pas de soldes d’ouverture et de clôture vérifiés. Vous pouvez quand même rapprocher les opérations.",
     bankOpening: "Solde bancaire d’ouverture",
@@ -306,6 +330,11 @@ export const translations: typeof enTranslations = {
     difference: "Écart",
   },
   autoMatch: {
+    undoReason: "Suggestion acceptée puis annulée",
+    undoChanged:
+      "L'une de ces opérations a été modifiée entre-temps. Rien n'a été annulé. Ouvrez-la et retirez-y le rapprochement.",
+    undone: "Annulées : {{count}}. Les opérations sont de nouveau à traiter.",
+    undo: "Annuler",
     title: "Rapprochement automatique",
     description:
       "Associez les lignes bancaires ouvertes aux factures, dépenses et paiements comptabilisés selon le montant, la référence, l’IBAN, la fenêtre de dates et la tolérance de change.",
@@ -336,10 +365,10 @@ export const translations: typeof enTranslations = {
       bill: "Facture fournisseur",
     },
     basis: {
-      reference: "Référence document",
+      reference: "Même référence",
       iban: "IBAN",
-      amount_date: "Montant et date",
-      fx_tolerance: "Tolérance change ou frais",
+      amount_date: "Même montant, date proche",
+      fx_tolerance: "Petit écart de frais ou de change",
     },
   },
   split: {
@@ -365,7 +394,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Importer un relevé bancaire",
-    description: "Importez ou collez un relevé pour un compte bancaire.",
+    description: "Reprenez les opérations d'un compte depuis un fichier.",
     success: "Relevé traité",
   },
   list: {
@@ -386,21 +415,21 @@ export const translations: typeof enTranslations = {
     success: "Ligne bancaire rapprochée",
   },
   reconcile: {
-    start: "Rapprocher ({{count}})",
+    others: "Voir les autres documents ouverts ({{count}})",
     progress: "{{done}} sur {{total}} rapprochées",
     list: "Toutes les opérations",
     nextLine: "Opération suivante",
     allDone: "Toutes les opérations de ce compte sont rapprochées.",
     suggested: "Meilleure correspondance en premier",
     noSuggestionHint:
-      "Aucune écriture, facture client ou fournisseur ne correspond. Comptabilisez-la sur un compte, marquez-la privée ou répartissez-la.",
+      "Rien dans vos livres ne correspond encore. De quoi s'agit-il ?",
     confirm: "Confirmer le rapprochement",
     skip: "Passer",
-    otherwise: "Pas de correspondance ? Comptabilisez directement",
-    bookTo: "Comptabiliser sur un compte",
+    otherwise: "Autre chose ? Précisez",
+    bookTo: "Choisir le motif",
     book: "Comptabiliser",
     private: "Privé ({{account}})",
-    createDrawing: "Créer un compte de prélèvements de l'exploitant",
+    createDrawing: "Dépense privée ? Créer un compte dédié",
     ownerDrawings: "Prélèvements de l'exploitant",
     privateDescription: "Usage privé",
     enterKey: "Entrée",

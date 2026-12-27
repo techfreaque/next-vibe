@@ -74,6 +74,7 @@ export interface AutoMatchItem {
   targetType: AutoMatchTargetType;
   targetId: string;
   targetLabel: string;
+  targetDescription?: string;
   matchKind: "exact" | "fee" | "fx";
   basis: AutoMatchBasis;
   fee: number;
@@ -149,6 +150,31 @@ export function containsDocumentReference(
     return false;
   }
   return corpus.includes(normalized);
+}
+
+function documentNumbers(text: string): string[] {
+  return (
+    text.toUpperCase().match(/[A-Z0-9]+(?:[-/][A-Z0-9]+)*/gu) ?? []
+  ).filter(
+    (word) => word.length >= 6 && /[A-Z]/u.test(word) && /\d{3}/u.test(word),
+  );
+}
+
+/**
+ * Document numbers a payer wrote on the transfer ("TC-77310"), so a booking
+ * that names the same number counts as the same reference.
+ */
+export function sharesDocumentNumber(
+  lineTexts: readonly (string | null | undefined)[],
+  target: string | null | undefined,
+): boolean {
+  if (!target) {
+    return false;
+  }
+  const known = new Set(documentNumbers(target));
+  return lineTexts.some((text) =>
+    documentNumbers(text ?? "").some((number) => known.has(number)),
+  );
 }
 
 export function dateDistanceDays(dateA: string, dateB: Date): number {
@@ -539,7 +565,11 @@ export async function runBankAutoMatch(
       }
       const refMatch =
         containsDocumentReference(lineCorpus, candidate.entryNumber) ||
-        containsDocumentReference(lineCorpus, candidate.description);
+        containsDocumentReference(lineCorpus, candidate.description) ||
+        sharesDocumentNumber(
+          [line.description, line.sourceReference],
+          candidate.description,
+        );
       const score =
         (plan.kind === "exact" ? 50 : 35) +
         (refMatch ? 40 : 0) +
@@ -608,6 +638,7 @@ export async function runBankAutoMatch(
           targetId: best.candidate.id,
           targetLabel:
             `${best.candidate.entryNumber} ${best.candidate.description}`.trim(),
+          targetDescription: best.candidate.description?.trim() || undefined,
           matchKind: best.plan.kind,
           basis: best.basis,
           fee: Number(best.plan.fee) / 10_000,

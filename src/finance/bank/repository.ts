@@ -42,6 +42,7 @@ import {
 } from "@/chart-of-accounts/enum";
 import {
   type LedgerTransaction,
+  ledgerTransaction,
   lockLedgerCompany,
 } from "@/chart-of-accounts/shared/ledger-write";
 import { companies } from "@/companies/db";
@@ -66,6 +67,7 @@ import type {
   BankAutoMatchRequest,
   BankAutoMatchResponse,
 } from "./auto-match/definition";
+import { undoAcceptedMatches } from "./auto-match/undo";
 import {
   canAcceptBankSuggestion,
   dateDistanceDays,
@@ -723,7 +725,7 @@ export class BankReconciliationRepository {
       return auth;
     }
     try {
-      return await db.transaction(async (tx) => {
+      return await ledgerTransaction(async (tx) => {
         const company = await lockLedgerCompany(tx, data.companyId);
         const access = await getDocumentAccess(
           userId,
@@ -746,6 +748,15 @@ export class BankReconciliationRepository {
           return fail({
             message: t("errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
+        if (data.undo) {
+          return await undoAcceptedMatches(tx, {
+            companyId: data.companyId,
+            accountId: data.accountId,
+            matches: data.undo,
+            userId,
+            locale,
           });
         }
         const summary = await runBankAutoMatch(tx, {
@@ -916,12 +927,36 @@ export class BankReconciliationRepository {
         companyId,
         accountId,
       );
+      // The newest statement opens by itself only while nothing waits outside
+      // it: open transactions of other imports must not drop out of sight.
+      const [newest] = periods;
+      const [openElsewhere] =
+        newest && !data.statementId && !bookingRange
+          ? await db
+              .select({ id: bankStatementLines.id })
+              .from(bankStatementLines)
+              .where(
+                and(
+                  eq(bankStatementLines.companyId, companyId),
+                  eq(bankStatementLines.accountId, accountId),
+                  isNull(bankStatementLines.matchedJournalLineId),
+                  isNull(bankStatementLines.matchedAt),
+                  or(
+                    isNull(bankStatementLines.statementId),
+                    ne(bankStatementLines.statementId, newest.id),
+                  ),
+                ),
+              )
+              .limit(1)
+          : [];
       const statement =
         data.statementId && data.statementId !== "all"
           ? periods.find(({ id }) => id === data.statementId)
           : data.statementId === "all" || bookingRange
             ? undefined
-            : periods[0];
+            : openElsewhere
+              ? undefined
+              : newest;
       if (data.statementId && data.statementId !== "all" && !statement) {
         return fail({
           message: t("errors.notFound.title"),

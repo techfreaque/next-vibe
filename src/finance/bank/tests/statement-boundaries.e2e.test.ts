@@ -294,7 +294,7 @@ describe("Bank statement boundaries on Atlas", () => {
       expect(await startImport.count()).toBe(1);
       expect(
         await page
-          .getByText(t("balances.unverified"), { exact: true })
+          .getByText(t("balances.unverifiedHint"), { exact: true })
           .filter({ visible: true })
           .count(),
       ).toBe(0);
@@ -424,11 +424,11 @@ describe("Bank statement boundaries on Atlas", () => {
 
       await fixture.gotoReady(path, () => closingDifference.waitFor());
       const bankRow = collection
-        .getByRole("row")
-        .filter({ hasText: "Statement fixture bank fee" });
-      await bankRow
-        .getByRole("button", { name: t("ui.matchRow"), exact: true })
-        .click();
+        .getByRole("button")
+        .filter({ hasText: "Statement fixture bank fee", visible: true })
+        .first();
+      // The whole row opens the transaction, whatever answer it suggests.
+      await bankRow.getByText("Statement fixture bank fee").first().click();
       await page
         .getByRole("button", { name: t("split.openAction"), exact: true })
         .last()

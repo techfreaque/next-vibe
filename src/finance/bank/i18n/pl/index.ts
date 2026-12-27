@@ -1,6 +1,25 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  workList: {
+    start: "Przejdź po kolei ({{count}})",
+    accepted: "Przyjęto: {{count}}",
+    overview: "Do przypisania: {{open}}, gotowe: {{done}} z {{total}}",
+    check: "Sprawdź",
+    none: "Brak dopasowania",
+    suggestion: "Proponowane dopasowanie",
+    accept: "Zaakceptuj",
+    acceptMany: "Zaakceptuj sugestie ({{count}})",
+    confirmSummary:
+      "Zaznaczone płatności zostaną zaksięgowane tak, jak widać. Odznacz to, co się nie zgadza. Zaraz potem możesz to cofnąć.",
+    partial:
+      "Zaakceptowano: {{count}}. Do ponownego sprawdzenia po zmianach: {{remaining}}.",
+    target: {
+      journal_line: "Już zaksięgowane: {{target}}",
+      invoice: "Zapłata za fakturę {{target}}",
+      bill: "Zapłata faktury dostawcy {{target}}",
+    },
+  },
   adjustment: {
     confirmHint:
       "Potwierdź, aby powiązać pozycję bankową i zaksięgować widoczne korekty.",
@@ -36,7 +55,7 @@ export const translations: typeof enTranslations = {
     release: "Cofnij uzgodnienie bankowe",
     releaseHint: "Usuń powiązanie i odwróć korektę w otwartym okresie.",
     releaseSuccess: "Cofnięto uzgodnienie",
-    draft: "Szkic faktury z wyciągu",
+    draft: "Utwórz do tego fakturę dostawcy",
     draftHint:
       "Użyj kwoty z wyciągu jako dowodu tymczasowego. Dodaj oryginał faktury przed odliczeniem podatku.",
     draftReady: "Szkic faktury jest gotowy",
@@ -44,6 +63,13 @@ export const translations: typeof enTranslations = {
     sourceMemo: "Dowód z wyciągu {{reference}}. Oryginał faktury w toku.",
   },
   statement: {
+    textColumnHint:
+      "Wybierz kolumnę z nazwą płatnika lub tytułem przelewu. Bez niej nie da się dopasować płatności do faktur.",
+    changeFormat: "Zmień format",
+    readAs: "Plik rozpoznany. Błędna data lub kwota?",
+    otherFile: "Wybierz inny plik",
+    dropHint:
+      "Upuść tu wyciąg: CSV, CAMT.053, MT940 lub PDF z banku. Format rozpoznamy sami.",
     projected: "Gotowe do importu",
     localPreview:
       "Podgląd pliku pokazuje daty i kwoty przed filtrowaniem danych prywatnych.",
@@ -128,13 +154,12 @@ export const translations: typeof enTranslations = {
     semicolonFormat: "Średnik",
     sameDay: "Ta sama kwota i data",
     upload: "Wybierz plik wyciągu",
-    dropCsv: "Lub upuść tutaj wyciąg",
     pasteCsv: "Wklej tekst wyciągu",
     supportedFormat: "Obsługiwane formaty",
     mapping: "Przypisz kolumny",
     chooseColumn: "Wybierz kolumnę CSV",
     preview: "Podgląd (pierwsze 5 operacji)",
-    matchRow: "Dopasuj",
+    matchRow: "Przypisz",
     unmatched: "Do dopasowania",
     matched: "Dopasowane",
     allLines: "Wszystkie",
@@ -230,7 +255,6 @@ export const translations: typeof enTranslations = {
     period: "Okres wyciągu",
     allImports: "Wszystkie zaimportowane pozycje",
     verified: "Salda wyciągu sprawdzone",
-    unverified: "Saldo niezweryfikowane",
     unverifiedHint:
       "Ten import nie ma zweryfikowanego salda otwarcia i zamknięcia. Nadal możesz dopasować transakcje.",
     bankOpening: "Saldo otwarcia w banku",
@@ -300,6 +324,11 @@ export const translations: typeof enTranslations = {
     difference: "Różnica",
   },
   autoMatch: {
+    undoReason: "Cofnięto przyjętą propozycję",
+    undoChanged:
+      "Jedna z tych transakcji zmieniła się w międzyczasie. Niczego nie cofnięto. Otwórz ją i usuń tam przypisanie.",
+    undone: "Cofnięto: {{count}}. Transakcje są znów do przypisania.",
+    undo: "Cofnij",
     title: "Automatyczne dopasowanie bankowe",
     description:
       "Dopasuj otwarte pozycje bankowe do faktur, rachunków i zaksięgowanych płatności według kwoty, numeru referencyjnego, IBAN, okna dat i tolerancji kursowej.",
@@ -330,10 +359,10 @@ export const translations: typeof enTranslations = {
       bill: "Rachunek",
     },
     basis: {
-      reference: "Numer dokumentu",
+      reference: "Ten sam tytuł przelewu",
       iban: "IBAN",
-      amount_date: "Kwota i data",
-      fx_tolerance: "Tolerancja FX lub opłat",
+      amount_date: "Ta sama kwota, zbliżona data",
+      fx_tolerance: "Mała różnica prowizji lub kursu",
     },
   },
   split: {
@@ -359,7 +388,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     title: "Import wyciągu bankowego",
-    description: "Wgraj lub wklej wyciąg dla jednego rachunku bankowego.",
+    description: "Wczytaj z pliku transakcje jednego konta.",
     success: "Wyciąg przetworzony",
   },
   list: {
@@ -378,21 +407,21 @@ export const translations: typeof enTranslations = {
     success: "Pozycja bankowa dopasowana",
   },
   reconcile: {
-    start: "Dopasuj ({{count}})",
+    others: "Pokaż inne otwarte dokumenty ({{count}})",
     progress: "Dopasowano {{done}} z {{total}}",
     list: "Wszystkie transakcje",
     nextLine: "Następna transakcja",
     allDone: "Wszystkie transakcje na tym koncie są dopasowane.",
     suggested: "Najlepsze dopasowanie na górze",
     noSuggestionHint:
-      "Nie pasuje żaden zapis, faktura ani rachunek. Zaksięguj na konto, oznacz jako prywatne albo podziel.",
+      "W księgach nic jeszcze nie pasuje do tej transakcji. Co to było?",
     confirm: "Potwierdź dopasowanie",
     skip: "Pomiń",
-    otherwise: "Brak dopasowania? Zaksięguj od razu",
-    bookTo: "Zaksięguj na konto",
+    otherwise: "Coś innego? Wskaż, co to było",
+    bookTo: "Wybierz, za co to było",
     book: "Zaksięguj",
     private: "Prywatne ({{account}})",
-    createDrawing: "Utwórz konto wypłat właściciela",
+    createDrawing: "Prywatne? Utwórz na to konto",
     ownerDrawings: "Wypłaty właściciela",
     privateDescription: "Wydatek prywatny",
     enterKey: "Enter",
