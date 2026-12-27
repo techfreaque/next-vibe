@@ -1,14 +1,16 @@
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
+import { looseTable } from "next-vibe/tooling/testing/testing-suite/loose-table";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { AnalyticsRange } from "../../../unified-ui/analytics/enum";
+import { httpFailureSource } from "../../security-event";
 import { createEndpointLogger } from "../../server";
 import { upsertedMetadataSql } from "../cleared-details";
 import type { recordErrorLogDaily as RecordErrorLogDaily } from "../daily";
-import { errorLogs } from "../db";
+import { errorLogDaily, errorLogs } from "../db";
 import { type ErrorLogsPatchRequestOutput, GET, PATCH } from "./definition";
 import {
   ErrorLogSourceFilter,
@@ -34,31 +36,12 @@ beforeAll(async () => {
   ({ ErrorLogsRepository } = await import("./repository"));
   ({ recordErrorLogDaily } = await import("../daily"));
   await pg.exec(`
-    CREATE TABLE error_logs (
-      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      message text NOT NULL,
-      fingerprint text NOT NULL UNIQUE,
-      error_type text,
-      stack_trace text,
-      metadata jsonb,
-      recent_evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
-      occurrences integer NOT NULL DEFAULT 1,
-      resolved boolean NOT NULL DEFAULT false,
-      resolution_note text,
-      resolved_by text,
-      resolved_at timestamp,
-      level text NOT NULL DEFAULT 'error',
-      first_seen timestamp NOT NULL DEFAULT now(),
-      created_at timestamp NOT NULL DEFAULT now()
-    );
-    CREATE TABLE error_log_daily (
-      fingerprint text NOT NULL REFERENCES error_logs(fingerprint) ON DELETE cascade,
-      day timestamp NOT NULL,
-      occurrences integer NOT NULL DEFAULT 0,
-      user_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
-      lead_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
-      PRIMARY KEY (fingerprint, day)
-    )
+    ${looseTable(errorLogs)}
+    ${looseTable(errorLogDaily)}
+    ALTER TABLE error_logs ADD UNIQUE (fingerprint);
+    ALTER TABLE error_log_daily ADD PRIMARY KEY (fingerprint, day);
+    ALTER TABLE error_log_daily ADD FOREIGN KEY (fingerprint)
+      REFERENCES error_logs(fingerprint) ON DELETE CASCADE;
   `);
   await db.insert(errorLogs).values([
     {
@@ -86,6 +69,37 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pg.close();
+});
+
+it("records which operation or target was missing from an error log update", async () => {
+  const missingOperation = await ErrorLogsRepository.updateStatus(
+    { fingerprint: "6f7c1b82d9e1" },
+    firstId,
+    t,
+    logger,
+  );
+  const missingTarget = await ErrorLogsRepository.updateStatus(
+    { resolved: true },
+    firstId,
+    t,
+    logger,
+  );
+  expect(missingOperation).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  expect(httpFailureSource(missingOperation)).toMatchObject({
+    stage: "handler-result",
+    denialCode: "error-log-update-needs-one-operation",
+  });
+  expect(missingTarget).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  expect(httpFailureSource(missingTarget)).toMatchObject({
+    stage: "handler-result",
+    denialCode: "error-log-update-missing-target",
+  });
 });
 
 it("looks up a fingerprint or partial log ID and matches case-insensitive message text", async () => {

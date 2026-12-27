@@ -43,6 +43,7 @@ import {
   inWindowSql,
   utcSql,
 } from "../../../unified-ui/analytics/window-sql";
+import { withRouteFailureSource } from "../../security-event";
 import type { EndpointLogger } from "../../types";
 import type { LoggerMetadata } from "../../types";
 import {
@@ -776,10 +777,14 @@ export class ErrorLogsRepository {
       data.handoverNote !== undefined ||
       data.resolutionNote !== undefined
     ) {
-      return fail({
-        message: t("errors.clearAlone"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("errors.clearAlone"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "error-log-update-clear-must-be-separate",
+      );
     }
     const named = [
       ...new Set([
@@ -788,10 +793,14 @@ export class ErrorLogsRepository {
       ]),
     ];
     if (named.length === 0 || data.similarTo || data.id) {
-      return fail({
-        message: t("errors.clearNeedsFingerprint"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("errors.clearNeedsFingerprint"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "error-log-update-clear-needs-fingerprint",
+      );
     }
     const detailsClearedAt = new Date().toISOString();
     try {
@@ -851,10 +860,14 @@ export class ErrorLogsRepository {
     }
     const noteOnly = data.handoverNote !== undefined;
     if (noteOnly ? data.resolved !== undefined : data.resolved === undefined) {
-      return fail({
-        message: t("errors.chooseUpdate"),
-        errorType: ErrorResponseTypes.VALIDATION_ERROR,
-      });
+      return withRouteFailureSource(
+        fail({
+          message: t("errors.chooseUpdate"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        }),
+        "handler-result",
+        "error-log-update-needs-one-operation",
+      );
     }
     const resolved = data.resolved ?? false;
     const change = noteOnly
@@ -943,13 +956,17 @@ export class ErrorLogsRepository {
           .where(sql`${errorLogs.id}::text LIKE ${`${idPrefix}%`}`)
           .limit(2);
         if (matches.length > 1) {
-          return fail({
-            message: t("errors.idNotUnique", {
-              id: data.id,
-              count: matches.length,
+          return withRouteFailureSource(
+            fail({
+              message: t("errors.idNotUnique", {
+                id: data.id,
+                count: matches.length,
+              }),
+              errorType: ErrorResponseTypes.VALIDATION_ERROR,
             }),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+            "handler-result",
+            "error-log-update-ambiguous-id",
+          );
         }
         fingerprint = matches[0]?.fingerprint;
         if (!fingerprint) {
@@ -962,10 +979,14 @@ export class ErrorLogsRepository {
         }
       }
       if (!fingerprint) {
-        return fail({
-          message: t("errors.missingTarget"),
-          errorType: ErrorResponseTypes.VALIDATION_ERROR,
-        });
+        return withRouteFailureSource(
+          fail({
+            message: t("errors.missingTarget"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          "handler-result",
+          "error-log-update-missing-target",
+        );
       }
 
       const result = await db
