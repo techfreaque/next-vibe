@@ -36,7 +36,10 @@ export async function releaseQueuedRows(
         eq(chatMessages.role, ChatMessageRole.USER),
         sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
         reason === "replied-under"
-          ? sql`EXISTS (SELECT 1 FROM chat_messages reply WHERE reply.parent_id = ${chatMessages.id})`
+          ? // A message queued below this one waits too: it is no reply that
+            // moved the conversation on.
+            sql`EXISTS (SELECT 1 FROM chat_messages reply WHERE reply.parent_id = ${chatMessages.id}
+              AND reply.metadata->>'isQueued' IS DISTINCT FROM 'true')`
           : undefined,
       ),
     )

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 
 import {
@@ -11,9 +11,10 @@ import {
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 
 /**
- * Persist the loser of a main-thread admission while holding the thread lock.
- * The owner either sees this row on finalization, or has already settled and
- * the caller must retry admission. Client retries never requeue an old message.
+ * Store a send that waits, once per message ID. Its caller then calls
+ * processNextQueuedMessage, which starts it when no run holds the thread.
+ * A send for a native run is refused when that run no longer holds the claim
+ * it was routed by.
  */
 export async function persistBackgroundQueuedMessage(params: {
   threadId: string;
@@ -23,11 +24,10 @@ export async function persistBackgroundQueuedMessage(params: {
   content: string;
   parentId: string | null;
   metadata: MessageMetadata;
-  fromQueue?: boolean;
   expectedNativeClaim?: { ownerKey: string; runId: string };
 }): Promise<
   | {
-      status: "retry" | "existing" | "conflict";
+      status: "claim-lost" | "existing" | "conflict";
     }
   | {
       status: "queued";
@@ -50,9 +50,6 @@ export async function persistBackgroundQueuedMessage(params: {
     if (!thread) {
       return { status: "conflict" };
     }
-    if (thread.state === ThreadStreamingState.IDLE) {
-      return { status: "retry" };
-    }
     if (
       params.expectedNativeClaim &&
       (thread.state !== ThreadStreamingState.STREAMING ||
@@ -61,15 +58,13 @@ export async function persistBackgroundQueuedMessage(params: {
         thread.loopInstanceId !== null ||
         thread.originInstanceId !== null)
     ) {
-      return { status: "retry" };
+      return { status: "claim-lost" };
     }
 
     const [existing] = await tx
       .select({
         threadId: chatMessages.threadId,
         role: chatMessages.role,
-        parentId: chatMessages.parentId,
-        metadata: chatMessages.metadata,
       })
       .from(chatMessages)
       .where(eq(chatMessages.id, params.messageId));
@@ -80,21 +75,7 @@ export async function persistBackgroundQueuedMessage(params: {
       ) {
         return { status: "conflict" };
       }
-      if (!params.fromQueue || existing.metadata?.isQueued) {
-        return { status: "existing" };
-      }
-      await tx
-        .update(chatMessages)
-        .set({
-          metadata: sql`coalesce(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify(params.metadata)}::jsonb`,
-          updatedAt: new Date(),
-        })
-        .where(eq(chatMessages.id, params.messageId));
-      return {
-        status: "queued",
-        parentId: existing.parentId,
-        state: thread.state,
-      };
+      return { status: "existing" };
     }
 
     const [parent] = params.parentId

@@ -3,9 +3,8 @@
  * the same send (the browser resends once when an upload died on the wire and
  * the first copy may still have arrived). It is answered as accepted: no new
  * message, no second run and no second credit hold, because the stream setup
- * after runAutoQueueBranch is never reached. The queue processor's own run
- * for a message it just dequeued is the exception: that row is stored by
- * design and must reach the stream.
+ * after runAutoQueueBranch is never reached. A run for a
+ * dequeued message holds the thread already and never asks this branch.
  */
 
 import { eq } from "drizzle-orm";
@@ -18,10 +17,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { UserPermissionRole } from "../../../../identity/roles/enum";
 import { chatMessages, chatThreads } from "../../../chat/db";
-import { ChatMessageRole } from "../../../chat/enum";
+import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import definitions from "../../stream/definition";
 import { scopedTranslation } from "../../stream/i18n";
+import { releaseOwnedRun } from "../core/run-heartbeat";
 import { runAutoQueueBranch } from "./queue";
+import type { TurnLease } from "./turn-admission";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -72,6 +73,7 @@ describe("runAutoQueueBranch duplicate send", () => {
   const run = (
     userMessageId: string,
     operation: "send" | "retry" | "edit" = "send",
+    lease: TurnLease = {},
   ) =>
     runAutoQueueBranch({
       data: sendData(userMessageId, operation),
@@ -80,6 +82,7 @@ describe("runAutoQueueBranch duplicate send", () => {
       t,
       logger,
       fixtureScopeId: undefined,
+      lease,
     });
 
   it("answers a stored userMessageId as accepted without storing a second message", async () => {
@@ -103,22 +106,21 @@ describe("runAutoQueueBranch duplicate send", () => {
     });
   }
 
-  it("lets the queue processor's dequeued message through to the normal stream path", async () => {
-    // The dequeued row is stored by design. Answering it as a duplicate
-    // started no run and stranded the message (support report 2026-12-19).
-    const result = await runAutoQueueBranch({
-      data: sendData(storedId),
-      user: caller,
-      userId: undefined,
-      t,
-      logger,
-      fixtureScopeId: undefined,
-      fromQueue: true,
-    });
-    expect(result).toBeNull();
-  });
-
   it("lets a new userMessageId on an idle thread through to the normal stream path", async () => {
-    expect(await run(freshId)).toBeNull();
+    const lease: TurnLease = {};
+    expect(await run(freshId, "send", lease)).toBeNull();
+    // The send holds the thread from here on: no other request can start.
+    const [thread] = await db
+      .select({
+        state: chatThreads.streamingState,
+        runId: chatThreads.streamingRunId,
+      })
+      .from(chatThreads)
+      .where(eq(chatThreads.id, threadId));
+    expect(thread).toEqual({
+      state: ThreadStreamingState.STREAMING,
+      runId: lease.claim?.runId ?? "no claim",
+    });
+    releaseOwnedRun(lease.claim?.runId ?? "");
   });
 });

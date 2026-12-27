@@ -61,6 +61,8 @@ export interface SystemPromptServerParams {
   excludeMemories?: boolean;
   /** No tool schemas reach the model, so the prompt must omit tool instructions. */
   toolsDisabled?: boolean;
+  /** The model cannot call a tool after its answer (ModelFeatures). */
+  answerEndsTurn?: boolean;
   /** Whether running in headless mode (no human present) */
   headless?: boolean;
   /** Sub-agent nesting depth (0 = top-level, 1+ = sub-agent) */

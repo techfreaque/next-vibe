@@ -6,3 +6,6 @@
  */
 export const RELAY_RECEIVER_NO_PROVIDER_KEY =
   "[relay-receiver-no-provider-key]";
+
+/** finishReason of a relayed message the executor stored behind a running turn. */
+export const RELAY_RECEIVER_QUEUED = "queued";

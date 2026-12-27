@@ -37,6 +37,7 @@ import { createFixtureFetch } from "../../testing/fetch-cache";
 import { buildToolResultOutput } from "../context/tool-output";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { type ToolExecutionContextImpl } from "../core/stream";
+import { releaseThreadRun, type ThreadRunClaim } from "../core/streaming-state";
 import { walkToLeafMessage } from "../core/tree-walk";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { deliverRemoteWakeUp, listenForRemoteWakeUps } from "./wake-up-signal";
@@ -399,6 +400,8 @@ export interface FireWakeUpRevivalParams {
   turnStepLimitOverride?: number;
   turnCreditLimitOverride?: number;
   drainRevivalRunId?: string;
+  /** The thread's claim, when its owner already holds it for this revival. */
+  turnClaim?: ThreadRunClaim;
 }
 
 /**
@@ -467,6 +470,7 @@ export async function fireWakeUpRevival(
     turnStepLimitOverride: params.turnStepLimitOverride,
     turnCreditLimitOverride: params.turnCreditLimitOverride,
     drainRevivalRunId: params.drainRevivalRunId,
+    turnClaim: params.turnClaim,
   });
 }
 
@@ -486,8 +490,11 @@ export async function handleWakeUpRevivalBatch(params: {
   locale: CountryLanguage;
   logger: EndpointLogger;
   aiStreamT: AiStreamT;
+  /** The thread's claim, passed on by the turn that just ended. */
+  turnClaim?: ThreadRunClaim;
 }): Promise<void> {
   const {
+    turnClaim,
     payloads,
     threadId,
     rootFolderId,
@@ -509,16 +516,25 @@ export async function handleWakeUpRevivalBatch(params: {
 
   // Insert all deferred messages sequentially so they form a linear chain
   // (each walkToLeafMessage finds the previous deferred as the new leaf).
-  for (const payload of payloads) {
-    const { deferredId } = await insertDeferredWakeUpMessage(
-      threadId,
-      payload,
-      logger,
-      user,
-      batchSequenceId,
-    );
-    lastDeferredId = deferredId;
-    lastPayload = payload;
+  let stored = false;
+  try {
+    for (const payload of payloads) {
+      const { deferredId } = await insertDeferredWakeUpMessage(
+        threadId,
+        payload,
+        logger,
+        user,
+        batchSequenceId,
+      );
+      lastDeferredId = deferredId;
+      lastPayload = payload;
+    }
+    stored = true;
+  } finally {
+    // The revival below releases the claim itself; without it, nobody would.
+    if (!stored && turnClaim) {
+      await releaseThreadRun(turnClaim, user, logger);
+    }
   }
 
   logger.debug("[WakeUp] Firing revival after stream yield", {
@@ -540,6 +556,7 @@ export async function handleWakeUpRevivalBatch(params: {
     locale,
     logger,
     t: aiStreamT,
+    turnClaim,
   }).catch((err: Error) => {
     logger.error("[WakeUp] Revival failed", {
       threadId,

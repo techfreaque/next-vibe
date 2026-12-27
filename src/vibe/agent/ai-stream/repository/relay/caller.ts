@@ -71,10 +71,16 @@ import {
   usesPlainHeadlessPrompt,
 } from "../../system-prompt/builder";
 import { withUserWords } from "../compacting/user-words";
+import { registerOwnedRun } from "../core/run-heartbeat";
+import { StreamControl } from "../core/stream-control";
 import { createUserMessageWithAttachments } from "../intake/messages";
+import type { TurnLease } from "../intake/turn-admission";
 import type { HeadlessAiStreamResult } from "../setup/setup";
 import { settleInferenceRelay } from "./billing";
-import { RELAY_RECEIVER_NO_PROVIDER_KEY } from "./constants";
+import {
+  RELAY_RECEIVER_NO_PROVIDER_KEY,
+  RELAY_RECEIVER_QUEUED,
+} from "./constants";
 
 async function buildRelayToolSchemas(
   pinnedToolIds: ReadonlyArray<string>,
@@ -146,6 +152,14 @@ export interface RelayBranchParams {
   aiStreamT: AiStreamT;
   subAgentDepth: number;
   isRevival?: boolean;
+  /** Receives the claim of a thread this instance owns during the relay. */
+  lease: TurnLease;
+  /**
+   * The normal turn admission. An inference relay is a turn of our own thread
+   * whose model runs elsewhere, so it takes the thread like a local turn does.
+   * Returns the answer of a send that has to wait.
+   */
+  admitTurn: () => Promise<ResponseType<AiStreamPostResponseOutput> | null>;
   /** Saved slot the caller of a headless run names. */
   favoriteIdOverride?: string;
   extraInstructions?: string;
@@ -383,6 +397,15 @@ export async function runRelayBranch(
   // inference-provider mode (a pure model pipe acting with the CALLER's
   // identity and the caller's tool belt).
   const isRemoteFolderRelay = viaLoopRouting && threadMirrorMode === "both";
+  if (!isRemoteFolderRelay && threadMirrorMode === "both") {
+    const waiting = await params.admitTurn();
+    if (waiting) {
+      return waiting;
+    }
+    if (params.lease.claim) {
+      StreamControl.replace(params.lease.claim, user, logger);
+    }
+  }
   // The remote folder's executor owns the turn, its billing and the mirror
   // events. Its result need not hold a dead browser POST open. An inference
   // relay still needs the receipt here to settle the calling wallet.
@@ -551,6 +574,7 @@ export async function runRelayBranch(
     // NB: originInstanceId stays NULL on the CALLER — a non-null origin marks a
     // MIRROR (the relay guard above returns early for those). This IS the origin
     // (source) copy; the receiver stamps its own origin on the landing.
+    const runId = crypto.randomUUID();
     const [inserted] = await db
       .insert(chatThreads)
       .values({
@@ -564,10 +588,23 @@ export async function runRelayBranch(
         // so follow-up turns route by COLUMN, never by placement.
         loopInstanceId: viaLoopRouting ? remoteTarget.instanceId : null,
         streamingState: ThreadStreamingState.STREAMING,
+        streamingRunId: runId,
+        streamingHeartbeatAt: new Date(),
       })
       .onConflictDoNothing()
       .returning({ id: chatThreads.id });
     insertedThread = inserted !== undefined;
+    if (inserted) {
+      registerOwnedRun(runId, localThreadId, logger);
+      params.lease.claim = {
+        threadId: localThreadId,
+        runId,
+        rootFolderId: data.rootFolderId,
+        folderId: data.subFolderId ?? null,
+        backgroundMain: false,
+        restoreState: ThreadStreamingState.IDLE,
+      };
+    }
   }
   if (userId && slot && !skipLocalWrites && (interactive || insertedThread)) {
     await rememberThreadSlot({ threadId: localThreadId, userId, slot });
@@ -716,18 +753,6 @@ export async function runRelayBranch(
 
   if (!relayResult.success) {
     if (relayResult.inferenceAccess) {
-      if (insertedThread) {
-        await db
-          .update(chatThreads)
-          .set({ streamingState: ThreadStreamingState.IDLE })
-          .where(
-            and(
-              eq(chatThreads.id, localThreadId),
-              isNull(chatThreads.streamingRunId),
-            ),
-          );
-      }
-
       const verificationUrl = inferenceVerificationUrl(
         remoteTarget.remoteUrl,
         locale,
@@ -778,10 +803,7 @@ export async function runRelayBranch(
         );
       const localThreadResetCompleted = await db
         .update(chatThreads)
-        .set({
-          loopInstanceId: null,
-          streamingState: ThreadStreamingState.IDLE,
-        })
+        .set({ loopInstanceId: null })
         .where(eq(chatThreads.id, localThreadId))
         .then(
           () => true,
@@ -847,11 +869,17 @@ export async function runRelayBranch(
   // every observer (the real client polling the mirror, and the test's
   // waitForThreadSettled) relies on. clearStreamingState re-evaluates any
   // genuinely-pending local work, so it returns 'waiting' only when appropriate.
-  if (!skipLocalWrites) {
+  // A message the executor queued behind its running turn ended nothing.
+  const waitsAtExecutor =
+    relayResult.data.finishReason === RELAY_RECEIVER_QUEUED;
+  if (!skipLocalWrites && !waitsAtExecutor) {
     const { clearStreamingState } = await import("../core/stream");
-    await clearStreamingState(localThreadId, logger, user, undefined).catch(
-      () => undefined,
-    );
+    await clearStreamingState(
+      localThreadId,
+      logger,
+      user,
+      params.lease.claim?.runId,
+    ).catch(() => undefined);
     // PUSH the caller's OWN placement to the receiver: the source thread lives
     // under REMOTE/<peer>/private/tests/<case> (folderId set) and the receiver
     // must land its mirror in the SAME-ID folder, not at the REMOTE root. The

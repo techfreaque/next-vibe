@@ -33,6 +33,13 @@ export const threadRenameFragment: SystemPromptFragment = {
       // Text-only run: there is no rename tool to call.
       return null;
     }
+    if (params.answerEndsTurn) {
+      // This model cannot call a tool after its answer: asked for both, it
+      // wrote the call into the answer. Calling first held the first visible
+      // word back by a whole model step (about 5 s, 2026-12-27). The thread
+      // keeps its opening words as title; a user can still ask for a rename.
+      return null;
+    }
     if (!threadId && params.threadlessPreview) {
       // system-prompt-debug preview of a chat that does not exist yet: there
       // is no thread to rename, so the fragment has nothing to say.

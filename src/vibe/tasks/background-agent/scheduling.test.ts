@@ -769,7 +769,7 @@ test("the setup schema and normal filtered pulse use the durable schedule path",
 });
 
 test("the scheduler wins admission once and a racing owner send is durably queued once", async () => {
-  const { claimBackgroundMainStream, releaseBackgroundMainStream } =
+  const { claimBackgroundMainStream, releaseThreadRun } =
     await import("next-vibe/agent/ai-stream/repository/core/streaming-state");
   const { ownedRunIds } =
     await import("next-vibe/agent/ai-stream/repository/core/run-heartbeat");
@@ -855,7 +855,7 @@ test("the scheduler wins admission once and a racing owner send is durably queue
       try {
         return await finishTurn(params);
       } finally {
-        await releaseBackgroundMainStream(winner.claim, first, logger);
+        await releaseThreadRun(winner.claim, first, logger);
       }
     },
   );
@@ -922,16 +922,6 @@ test("the scheduler wins admission once and a racing owner send is durably queue
         })
       ).status,
     ).toBe("duplicate");
-    // The existing drain clears its queue flag before calling stream intake.
-    // If that handoff loses to the reservation, requeue the same row.
-    await db
-      .update(chatMessages)
-      .set({ metadata: {} })
-      .where(eq(chatMessages.id, messageId));
-    expect(
-      (await persistBackgroundQueuedMessage({ ...input, fromQueue: true }))
-        .status,
-    ).toBe("queued");
   } finally {
     proceed.resolve();
   }
@@ -1007,10 +997,12 @@ test("the registered revival forwards the stable occurrence and owner to headles
 });
 
 test("a stale scheduler attempt leaves its event pending and preserves a replacement owner's heartbeat", async () => {
-  const { claimBackgroundMainStream, releaseBackgroundMainStream } =
+  const { claimBackgroundMainStream, releaseThreadRun } =
     await import("next-vibe/agent/ai-stream/repository/core/streaming-state");
   const { ownedRunIds, registerOwnedRun } =
     await import("next-vibe/agent/ai-stream/repository/core/run-heartbeat");
+  const { takeNextQueued } =
+    await import("next-vibe/agent/ai-stream/repository/intake/turn-admission");
   const { persistBackgroundQueuedMessage } =
     await import("next-vibe/agent/ai-stream/run/scheduling/queue");
   const { runNextBackgroundDelivery } = await import("./deliveries");
@@ -1096,11 +1088,13 @@ test("a stale scheduler attempt leaves its event pending and preserves a replace
     .from(backgroundAgentDeliveries)
     .where(eq(backgroundAgentDeliveries.id, occurrenceId));
   expect(event?.consumedAt).toBeNull();
-  await releaseBackgroundMainStream(
+  await releaseThreadRun(
     {
       threadId,
       runId: replacementId,
+      rootFolderId: DefaultFolderId.BACKGROUND,
       folderId: null,
+      backgroundMain: true,
       restoreState: ThreadStreamingState.IDLE,
     },
     second,
@@ -1114,20 +1108,26 @@ test("a stale scheduler attempt leaves its event pending and preserves a replace
         messageId: textId,
         authorId: second.id,
         authorName: null,
-        content: "Synthetic retry after idle",
+        content: "Synthetic send after idle",
         parentId: null,
         metadata: { isQueued: true },
       })
     ).status,
-  ).toBe("retry");
-  const interactive = await claimBackgroundMainStream({
-    threadId,
-    user: second,
-    logger,
-    userMessageId: textId,
-  });
-  expect(interactive.status).toBe("claimed");
-  if (interactive.status !== "claimed") {
+  ).toBe("queued");
+  // A later send never passes the waiting one, idle thread or not.
+  expect(
+    (
+      await claimBackgroundMainStream({
+        threadId,
+        user: second,
+        logger,
+        userMessageId: crypto.randomUUID(),
+      })
+    ).status,
+  ).toBe("busy");
+  const { next: interactive } = await takeNextQueued({ threadId, logger });
+  expect(interactive?.message.id).toBe(textId);
+  if (!interactive) {
     return;
   }
   try {
@@ -1140,7 +1140,7 @@ test("a stale scheduler attempt leaves its event pending and preserves a replace
       ),
     ).toBe(false);
   } finally {
-    await releaseBackgroundMainStream(interactive.claim, second, logger);
+    await releaseThreadRun(interactive.claim, second, logger);
   }
   expect(
     await runNextBackgroundDelivery(

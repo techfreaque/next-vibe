@@ -78,6 +78,14 @@ export interface ModelFeatures {
    * same prompt on every host, also those that ignore template options.
    */
   dropsEarlierThinking?: boolean;
+  /**
+   * The model's chat format ends the turn with the visible answer: no tool
+   * call can follow it in the same response. Asked for one, the model writes
+   * the call into the answer as text (gpt-oss: calls go to its commentary
+   * channel, the answer to its final channel, and generation stops there:
+   * https://developers.openai.com/cookbook/articles/openai-harmony).
+   */
+  answerEndsTurn?: boolean;
 }
 
 export interface ModelSampling {

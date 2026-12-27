@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -22,7 +22,6 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import {
-  CHAT_MESSAGE_COLUMNS,
   chatMessages,
   chatThreads,
   type MessageMetadata,
@@ -51,11 +50,12 @@ import {
   steerNativeChat,
 } from "../core/native-chat-lifecycle/steer";
 import { QueueRegistry } from "../core/stream";
+import { releaseThreadRun } from "../core/streaming-state";
 import { FileAttachmentHandler } from "../handlers/attachments";
 import type { StoredAttachment } from "./attachment-upload";
-import { getQueueAction } from "./queue-action";
 import { releaseQueuedRows } from "./queue-release";
 import { resolveStoredAttachments } from "./stored-attachments";
+import { admitSend, takeNextQueued, type TurnLease } from "./turn-admission";
 
 /**
  * Store the files of a send that waits in the queue, so the queued row carries
@@ -228,7 +228,8 @@ function carriesFiles(
 /**
  * Auto-queue branch: if the thread is already streaming, persist the user
  * message with `isQueued` metadata and return immediately — no AI stream, no
- * credits, no tools. The running stream's prepareStep injects it as the next
+ * credits, no tools. A free thread is claimed for this send (params.lease).
+ * The running stream's prepareStep injects a queued message as the next
  * user turn. Queue detection is entirely server-side via StreamRegistry; the
  * client sends a normal "send".
  *
@@ -246,12 +247,10 @@ export async function runAutoQueueBranch(params: {
   allowNativeSteering?: boolean;
   /** TEST-ONLY browser E2E fixture scope (see CreateAiStreamParams). */
   fixtureScopeId: string | undefined;
-  backgroundMain?: { fromQueue: boolean };
-  /**
-   * The queue processor starts this run for a message it just dequeued. Its
-   * row is stored by design, so it is never a duplicate send.
-   */
-  fromQueue?: boolean;
+  /** The main chat of a background agent, already found busy. */
+  backgroundMain?: boolean;
+  /** Receives the thread's claim when this send starts its own run. */
+  lease: TurnLease;
 }): Promise<ResponseType<AiStreamPostResponseOutput> | null> {
   const { data, user, userId, t, logger } = params;
 
@@ -271,24 +270,18 @@ export async function runAutoQueueBranch(params: {
   // same userMessageId when the first upload died on the wire and the admission proof found nothing. If the
   // first copy did arrive late, its message and run already exist: answer the
   // copy as accepted instead of starting a second run.
-  // A dequeued message is stored by design (processNextQueuedMessage), so its
-  // run skips this check: answering it as a duplicate started no run at all
-  // and left the user's queued message unanswered with the thread idle
-  // (support report 2026-12-19: 31 min until the user stopped and resent).
-  const fromQueue =
-    params.fromQueue === true || params.backgroundMain?.fromQueue === true;
-  const [alreadyStored] = fromQueue
-    ? []
-    : await db
-        .select({ id: chatMessages.id })
-        .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.id, data.userMessageId),
-            eq(chatMessages.threadId, data.threadId),
-          ),
-        )
-        .limit(1);
+  // A dequeued message is stored by design; its run already holds the thread
+  // and never gets here.
+  const [alreadyStored] = await db
+    .select({ id: chatMessages.id })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.id, data.userMessageId),
+        eq(chatMessages.threadId, data.threadId),
+      ),
+    )
+    .limit(1);
   if (alreadyStored) {
     logger.info("[AI Stream] Duplicate send ignored (message already stored)", {
       messageId: data.userMessageId,
@@ -325,7 +318,6 @@ export async function runAutoQueueBranch(params: {
     .from(chatThreads)
     .where(eq(chatThreads.id, data.threadId))
     .limit(1);
-  const action = getQueueAction(threadRow?.streamingState);
   const nativeText = data.content ?? "";
   let expectedNativeClaim: { ownerKey: string; runId: string } | undefined;
   if (
@@ -407,8 +399,15 @@ export async function runAutoQueueBranch(params: {
       };
     }
   }
-  if (!threadRow || (action === "start" && !params.backgroundMain)) {
+  if (!threadRow) {
     return null;
+  }
+  if (!params.backgroundMain && !expectedNativeClaim) {
+    const admitted = await admitSend(data.threadId, logger);
+    if (admitted !== "wait") {
+      params.lease.claim = admitted;
+      return null;
+    }
   }
 
   // Queued messages bypass normal stream setup, including the reply gate.
@@ -509,17 +508,13 @@ export async function runAutoQueueBranch(params: {
       content: data.content,
       parentId,
       metadata: extraMetadata,
-      fromQueue: params.backgroundMain?.fromQueue,
       expectedNativeClaim,
     });
-    if (stored.status === "retry") {
-      if (expectedNativeClaim) {
-        return fail({
-          message: t("outOfCredits.inFlight.title"),
-          errorType: ErrorResponseTypes.CONFLICT,
-        });
-      }
-      return null;
+    if (stored.status === "claim-lost") {
+      return fail({
+        message: t("outOfCredits.inFlight.title"),
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
     }
     if (stored.status === "existing") {
       return response;
@@ -532,29 +527,27 @@ export async function runAutoQueueBranch(params: {
     }
     parentId = stored.parentId;
     streamingState = stored.state;
-    if (!params.backgroundMain?.fromQueue) {
-      const { embedMessageContent } =
-        await import("../../../cortex/embeddings/message-embed");
-      void embedMessageContent(
-        { role: ChatMessageRole.USER, content: data.content, metadata: null },
-        queueEmbedContext,
-      )
-        .then(async (fields) => {
-          if (fields) {
-            await db
-              .update(chatMessages)
-              .set(fields)
-              .where(eq(chatMessages.id, messageId));
-          }
-          return fields;
-        })
-        .catch((error: Error) => {
-          logger.warn("[Queue] Background message embedding failed", {
-            messageId,
-            error: error.message,
-          });
+    const { embedMessageContent } =
+      await import("../../../cortex/embeddings/message-embed");
+    void embedMessageContent(
+      { role: ChatMessageRole.USER, content: data.content, metadata: null },
+      queueEmbedContext,
+    )
+      .then(async (fields) => {
+        if (fields) {
+          await db
+            .update(chatMessages)
+            .set(fields)
+            .where(eq(chatMessages.id, messageId));
+        }
+        return fields;
+      })
+      .catch((error: Error) => {
+        logger.warn("[Queue] Background message embedding failed", {
+          messageId,
+          error: error.message,
         });
-    }
+      });
   } else {
     const stored = await MessagesRepository.createUserMessage({
       messageId: data.userMessageId,
@@ -648,8 +641,9 @@ export async function runAutoQueueBranch(params: {
  */
 
 /**
- * Check for queued messages in a thread and start processing the next one.
- * Called from the stream completion .finally() block.
+ * Start the oldest waiting message of a thread, if no run holds the thread.
+ * Safe to call at any time: the message and the thread's claim are taken in
+ * one step (turn-admission), so two callers never start it twice.
  *
  * Returns true if a queued message was found and stream was triggered.
  */
@@ -661,106 +655,32 @@ export async function processNextQueuedMessage(
   aiStreamT: AiStreamT,
   rootFolderId: DefaultFolderId,
   subAgentDepth: number,
+  /** Set by the end of a run: the message may start over a background wait. */
+  endedRunId?: string,
 ): Promise<boolean> {
-  // A queued message the user already replied under is no longer waiting:
-  // the conversation moved on below it. Starting a turn for it would answer
-  // an old message nobody just sent and branch the thread off it (prod
-  // 2026-12-06: two such ghost turns minutes after a stop). Release those
-  // first, then take the oldest message that is still truly queued.
-  await releaseQueuedMessages({
+  const { released, next } = await takeNextQueued({
+    threadId,
+    logger,
+    endedRunId,
+  });
+  await announceReleasedRows({
+    released,
     threadId,
     logger,
     user,
     rootFolderId,
     reason: "replied-under",
   });
-
-  // Find the oldest queued message in this thread
-  const [queuedMessage] = await db
-    .select(CHAT_MESSAGE_COLUMNS)
-    .from(chatMessages)
-    .where(
-      and(
-        eq(chatMessages.threadId, threadId),
-        eq(chatMessages.role, ChatMessageRole.USER),
-        sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
-      ),
-    )
-    .orderBy(asc(chatMessages.createdAt), asc(chatMessages.id))
-    .limit(1);
-
-  if (!queuedMessage) {
-    logger.debug("[Queue] No queued messages found", { threadId });
+  if (!next) {
     return false;
   }
+  const { message: queuedMessage, parentId: resolvedParentId } = next;
+  const queuedSettings = queuedMessage.metadata?.queuedSettings;
 
   logger.info("[Queue] Processing queued message", {
     messageId: queuedMessage.id,
     threadId,
   });
-
-  // The queued message's parentId is advanced by advanceQueuedMessages()
-  // fire-and-forget during the stream. On slow runs this is already accurate.
-  // On fast fixture replay, advanceQueuedMessages may not have committed yet,
-  // leaving parentId as null. In that case, find the last non-queued message
-  // in the thread to use as parent so the chain stays connected.
-  let resolvedParentId = queuedMessage.parentId;
-  if (!resolvedParentId) {
-    const [lastMsg] = await db
-      .select({ id: chatMessages.id })
-      .from(chatMessages)
-      .where(
-        and(
-          eq(chatMessages.threadId, threadId),
-          sql`${chatMessages.metadata}->>'isQueued' IS DISTINCT FROM 'true'`,
-        ),
-      )
-      .orderBy(desc(chatMessages.createdAt))
-      .limit(1);
-    if (lastMsg) {
-      resolvedParentId = lastMsg.id;
-      logger.debug(
-        "[Queue] advanceQueuedMessages race: resolved parent from last thread message",
-        {
-          resolvedParentId,
-          messageId: queuedMessage.id,
-        },
-      );
-    }
-  }
-
-  // Remove queue-specific fields from metadata before re-saving
-  const metadata = queuedMessage.metadata;
-  const queuedSettings = metadata?.queuedSettings;
-  const cleanMetadata: MessageMetadata = {
-    ...metadata,
-    // The reply ended before a next step read it: it runs as its own turn.
-    queueDelivery: "after-reply",
-  };
-  delete cleanMetadata.isQueued;
-  delete cleanMetadata.queuedSettings;
-
-  const dequeueNow = new Date();
-  const [dequeued] = await db
-    .update(chatMessages)
-    .set({
-      parentId: resolvedParentId,
-      metadata: cleanMetadata,
-      // Update createdAt to now so the UI (which sorts by createdAt) places this
-      // message after the last message in the chain, not at its original enqueue time.
-      createdAt: dequeueNow,
-      updatedAt: dequeueNow,
-    })
-    .where(
-      and(
-        eq(chatMessages.id, queuedMessage.id),
-        sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
-      ),
-    )
-    .returning({ id: chatMessages.id });
-  if (!dequeued) {
-    return false;
-  }
 
   // Emit message-created with updated parentId so the frontend moves
   // the message to the correct position in the branch tree
@@ -780,11 +700,11 @@ export async function processNextQueuedMessage(
           parentId: resolvedParentId,
           // Explicitly set isQueued: false so the client cache deep-merge clears
           // the flag (absent keys are not removed by the merge; false overrides true).
-          metadata: { ...cleanMetadata, isQueued: false },
+          metadata: { ...next.metadata, isQueued: false },
           authorId: queuedMessage.authorId,
           authorName: queuedMessage.authorName,
-          createdAt: dequeueNow,
-          updatedAt: dequeueNow,
+          createdAt: next.startedAt,
+          updatedAt: next.startedAt,
         }),
       ],
     },
@@ -824,7 +744,17 @@ export async function processNextQueuedMessage(
       })
     : null;
   if (recording && !recordingInput) {
-    return false;
+    await releaseThreadRun(next.claim, user, logger);
+    return processNextQueuedMessage(
+      threadId,
+      logger,
+      user,
+      locale,
+      aiStreamT,
+      rootFolderId,
+      subAgentDepth,
+      endedRunId,
+    );
   }
 
   // Start the AI stream for this dequeued message using its saved settings
@@ -862,7 +792,7 @@ export async function processNextQueuedMessage(
     // Consent was checked when the message was enqueued (the gate runs before
     // the auto-queue branch) - never strand an accepted message here.
     skipUncensoredConsentGate: true,
-    fromQueue: true,
+    turnClaim: next.claim,
   });
 
   if (!streamResult.success) {
@@ -896,7 +826,8 @@ export async function processNextQueuedMessage(
         streamFailureEvidence: {
           threadId,
           model: queuedModel,
-          queuedForMs: dequeueNow.getTime() - queuedMessage.createdAt.getTime(),
+          queuedForMs:
+            next.startedAt.getTime() - queuedMessage.createdAt.getTime(),
           hasSavedSettings: queuedSettings !== undefined,
           hasParent: resolvedParentId !== null,
         },
@@ -937,11 +868,24 @@ export async function releaseQueuedMessages(params: {
   rootFolderId: DefaultFolderId;
   reason: "turn-ended" | "replied-under";
 }): Promise<number> {
-  const { threadId, logger, user, rootFolderId, reason } = params;
-  const now = new Date();
-  const released = await releaseQueuedRows(db, threadId, reason, now);
+  const { threadId, reason } = params;
+  const released = await releaseQueuedRows(db, threadId, reason, new Date());
+  await announceReleasedRows({ ...params, released });
+  return released.length;
+}
+
+/** Tell the open views that these messages no longer wait. */
+async function announceReleasedRows(params: {
+  released: Awaited<ReturnType<typeof releaseQueuedRows>>;
+  threadId: string;
+  logger: EndpointLogger;
+  user: JwtPayloadType;
+  rootFolderId: DefaultFolderId;
+  reason: "turn-ended" | "replied-under";
+}): Promise<void> {
+  const { released, threadId, logger, user, rootFolderId, reason } = params;
   if (released.length === 0) {
-    return 0;
+    return;
   }
 
   logger.info("[Queue] Released queued messages without starting a turn", {
@@ -977,11 +921,10 @@ export async function releaseQueuedMessages(params: {
             authorId: row.authorId,
             authorName: row.authorName,
             createdAt: row.createdAt,
-            updatedAt: now,
+            updatedAt: new Date(),
           }),
         ],
       },
     });
   }
-  return released.length;
 }

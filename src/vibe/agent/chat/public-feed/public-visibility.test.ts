@@ -212,38 +212,42 @@ describe("public root visibility", () => {
     }
   }, TEST_TIMEOUT);
 
-  it("shows a signed-in reply's public name to a guest", async () => {
-    const posted = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: messagesEndpoints.POST,
-      urlPathParams: { threadId: publicThreadId },
-      data: {
-        rootFolderId: DefaultFolderId.PUBLIC,
-        role: ChatMessageRole.USER,
-        content: "A public reply",
-      },
-      user: customer,
-    });
-    expect(posted.success, JSON.stringify(posted)).toBe(true);
-    if (!posted.success) {
-      return;
-    }
+  it(
+    "shows a signed-in reply's public name to a guest",
+    async () => {
+      const posted = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: messagesEndpoints.POST,
+        urlPathParams: { threadId: publicThreadId },
+        data: {
+          rootFolderId: DefaultFolderId.PUBLIC,
+          role: ChatMessageRole.USER,
+          content: "A public reply",
+        },
+        user: customer,
+      });
+      expect(posted.success, JSON.stringify(posted)).toBe(true);
+      if (!posted.success) {
+        return;
+      }
 
-    const read = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint: messagesEndpoints.GET,
-      urlPathParams: { threadId: publicThreadId },
-      data: { rootFolderId: DefaultFolderId.PUBLIC },
-      user: guest,
-    });
-    expect(read.success, JSON.stringify(read)).toBe(true);
-    if (read.success) {
-      expect(
-        read.data.messages.find(({ id }) => id === posted.data.messageId)
-          ?.authorName,
-      ).toBe(`${stamp} customer`);
-    }
-  }, TEST_TIMEOUT);
+      const read = await sendTestRequest({
+        toolExecutionContext: undefined,
+        endpoint: messagesEndpoints.GET,
+        urlPathParams: { threadId: publicThreadId },
+        data: { rootFolderId: DefaultFolderId.PUBLIC },
+        user: guest,
+      });
+      expect(read.success, JSON.stringify(read)).toBe(true);
+      if (read.success) {
+        expect(
+          read.data.messages.find(({ id }) => id === posted.data.messageId)
+            ?.authorName,
+        ).toBe(`${stamp} customer`);
+      }
+    },
+    TEST_TIMEOUT,
+  );
 
   async function listedTitles(user: JwtPayloadType): Promise<string[]> {
     const listed = await sendTestRequest({
@@ -332,7 +336,12 @@ describe("public root visibility", () => {
 
       // Start a new thread in a Public category; the bare root is refused
       expect(
-        await ensure(guest, crypto.randomUUID(), DefaultFolderId.PUBLIC, announcementsId),
+        await ensure(
+          guest,
+          crypto.randomUUID(),
+          DefaultFolderId.PUBLIC,
+          announcementsId,
+        ),
       ).toEqual({
         success: false,
         forbidden: true,
@@ -344,7 +353,14 @@ describe("public root visibility", () => {
         });
         const newThreadId = crypto.randomUUID();
         expect(
-          (await ensure(user, newThreadId, DefaultFolderId.PUBLIC, announcementsId)).success,
+          (
+            await ensure(
+              user,
+              newThreadId,
+              DefaultFolderId.PUBLIC,
+              announcementsId,
+            )
+          ).success,
         ).toBe(true);
         const [created] = await db
           .select({ userId: chatThreads.userId })
@@ -429,7 +445,9 @@ describe("public root visibility", () => {
       const result = await runHeadlessIntakePhase({
         data: streamData(threadId, DefaultFolderId.BACKGROUND, null),
         intake: {
-          preCalls: [{ routeId: "fixture", args: {}, result: {}, success: true }],
+          preCalls: [
+            { routeId: "fixture", args: {}, result: {}, success: true },
+          ],
         },
         isRevival: false,
         allowGuestBackgroundCreation: true,
@@ -443,15 +461,19 @@ describe("public root visibility", () => {
         .from(chatThreads)
         .where(eq(chatThreads.id, threadId));
       expect(thread).toEqual({ leadId: guest.leadId, userId: null });
-      expect(await ensure(guest, threadId, DefaultFolderId.BACKGROUND)).toEqual({
-        success: true,
-        forbidden: false,
-      });
+      expect(await ensure(guest, threadId, DefaultFolderId.BACKGROUND)).toEqual(
+        {
+          success: true,
+          forbidden: false,
+        },
+      );
       const privateThreadId = crypto.randomUUID();
       const denied = await runHeadlessIntakePhase({
         data: streamData(privateThreadId, DefaultFolderId.PRIVATE, null),
         intake: {
-          preCalls: [{ routeId: "fixture", args: {}, result: {}, success: true }],
+          preCalls: [
+            { routeId: "fixture", args: {}, result: {}, success: true },
+          ],
         },
         isRevival: false,
         allowGuestBackgroundCreation: true,
@@ -483,7 +505,9 @@ describe("public root visibility", () => {
       if (!cron) return;
       const threadId = crypto.randomUUID();
       try {
-        expect(await ensure(cron.user, threadId, DefaultFolderId.BACKGROUND)).toEqual({
+        expect(
+          await ensure(cron.user, threadId, DefaultFolderId.BACKGROUND),
+        ).toEqual({
           success: true,
           forbidden: false,
         });
@@ -509,6 +533,7 @@ describe("public root visibility", () => {
         t: aiStreamTranslation.scopedT(defaultLocale).t,
         logger,
         fixtureScopeId: undefined,
+        lease: {},
       });
       expect(queued?.success).toBe(false);
       expect(queued && !queued.success && queued.errorType.errorKey).toBe(

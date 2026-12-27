@@ -99,6 +99,26 @@ export class StreamControl {
     });
   }
 
+  /** Tell exactly the run a new claim replaced to stop. */
+  static replace(
+    claim: { threadId: string; runId: string; replacedRunId?: string },
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+  ): void {
+    if (!claim.replacedRunId) {
+      return;
+    }
+    logger.info("[AI Stream] Dispatching replacement cancellation", {
+      replacingRunId: claim.runId,
+      replacedRunId: claim.replacedRunId,
+    });
+    StreamControl.deliver(claim.threadId, "cancel", user, logger, undefined, {
+      source: "replacement",
+      replacingRunId: claim.runId,
+      replacedRunId: claim.replacedRunId,
+    });
+  }
+
   /**
    * Emit a `stream-control` event to a thread's channel. Set `targetInstanceId`
    * to reach a stream running on another instance. Fire-and-forget: a thread not

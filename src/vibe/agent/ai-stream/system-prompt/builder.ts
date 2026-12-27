@@ -161,6 +161,8 @@ export interface SystemPromptParams {
   excludeMemories?: boolean;
   /** Whether the model receives no tool schemas. */
   toolsDisabled?: boolean;
+  /** The model cannot call a tool after its answer (ModelFeatures). */
+  answerEndsTurn?: boolean;
   memoryLimit?: number | null;
   mediaCapabilities?: MediaCapabilitiesParams;
   /** Fired user-message embed — awaited by the cortex search (see server params). */
@@ -303,6 +305,7 @@ export async function buildSystemPrompt(
     isExposedFolder,
     excludeMemories,
     toolsDisabled: params.toolsDisabled,
+    answerEndsTurn: params.answerEndsTurn,
     headless: headless ?? false,
     suppressSelfIdentity: suppressSelfIdentity ?? false,
     relayCallerInstanceId: params.relayCallerInstanceId ?? null,

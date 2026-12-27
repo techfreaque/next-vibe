@@ -828,6 +828,7 @@ async function child(
         locale: defaultLocale,
         allowNativeSteering: true,
         fixtureScopeId: undefined,
+        lease: {},
       });
     expect((await send())?.success).toBe(true);
     expect((await send())?.success).toBe(true);
@@ -1247,7 +1248,10 @@ async function runPhase(
   const proc = spawn(
     process.execPath,
     ["--no-env-file", "test", "--isolate", import.meta.path],
-    { env, stdio: ["ignore", "pipe", "pipe", workerLifetimes ? "pipe" : "ignore"] },
+    {
+      env,
+      stdio: ["ignore", "pipe", "pipe", workerLifetimes ? "pipe" : "ignore"],
+    },
   );
   workerLifetimes?.push(holdNativeTestLifetime(proc));
   let diagnostics = "";

@@ -749,6 +749,22 @@ export class MessagesRepository {
     const insertedMessage =
       insertResult === PARENT_GONE ? undefined : insertResult.value;
     const now = new Date();
+    if (!insertedMessage && !metadata.isQueued) {
+      // A second copy of this send queued the row while this run was being
+      // set up. This run answers it, so it no longer waits.
+      await db
+        .update(chatMessages)
+        .set({
+          metadata: sql`${chatMessages.metadata} - 'isQueued' - 'queuedSettings'`,
+        })
+        .where(
+          and(
+            eq(chatMessages.id, params.messageId),
+            eq(chatMessages.threadId, params.threadId),
+            sql`${chatMessages.metadata}->>'isQueued' = 'true'`,
+          ),
+        );
+    }
 
     // A resumed queue item can belong to a different participant than the
     // stream runner. Its existing row is authoritative.
@@ -2782,7 +2798,9 @@ export class MessagesRemoteRepository {
         logger,
         user,
       )
-    )("error", { responseData });
+    )("error", {
+      responseData,
+    });
   }
 
   static async applyRemoteContentDone({
@@ -2920,7 +2938,9 @@ export class MessagesRemoteRepository {
       });
     (await MessagesRemoteRepository.mirrorEmitter(threadId, logger, user))(
       "content-delta",
-      { responseData },
+      {
+        responseData,
+      },
     );
   }
 
@@ -2979,7 +2999,9 @@ export class MessagesRemoteRepository {
       });
     (await MessagesRemoteRepository.mirrorEmitter(threadId, logger, user))(
       "reasoning-delta",
-      { responseData },
+      {
+        responseData,
+      },
     );
   }
 
@@ -3038,7 +3060,9 @@ export class MessagesRemoteRepository {
     }
     (await MessagesRemoteRepository.mirrorEmitter(threadId, logger, user))(
       "reasoning-done",
-      { responseData },
+      {
+        responseData,
+      },
     );
   }
 

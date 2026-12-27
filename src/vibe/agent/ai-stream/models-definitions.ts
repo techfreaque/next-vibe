@@ -2707,6 +2707,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ...defaultFeatures,
       sampling: GPT_OSS_NO_SAMPLING,
       toolCalling: true,
+      answerEndsTurn: true,
     },
   },
   // eslint-disable-next-line i18next/no-literal-string

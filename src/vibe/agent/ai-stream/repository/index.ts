@@ -163,11 +163,11 @@ import {
   setStreamingStateWaiting,
 } from "./core/stream";
 import {
-  type BackgroundStreamClaim,
   claimBackgroundMainStream,
   clearSettledBackgroundHeartbeat,
   emitStreamingState,
-  releaseBackgroundMainStream,
+  releaseThreadRun,
+  type ThreadRunClaim,
 } from "./core/streaming-state";
 import { estimateModelMessageTokens } from "./core/token-estimator";
 import {
@@ -187,6 +187,11 @@ import { StreamStartHandler } from "./handlers/stream-start-handler";
 import { isDuplicateIncognitoSend } from "./intake/incognito-send-claim";
 import { runAutoQueueBranch } from "./intake/queue";
 import { shouldDrainQueueAfterTurn } from "./intake/queue-action";
+import {
+  admitReplacing,
+  passThread,
+  type TurnLease,
+} from "./intake/turn-admission";
 import { type ActiveRunPhase, trackActiveRun } from "./loop/active-loops";
 import { measuredPromptOfHistory } from "./loop/cut-off-prompt";
 import { StreamLoop } from "./loop/loop";
@@ -215,12 +220,6 @@ import { type HeadlessAiStreamResult, setupAiStream } from "./setup/setup";
  * and had drifted between the copies).
  */
 
-interface BackgroundAdmission {
-  claim?: BackgroundStreamClaim;
-  handedOff?: boolean;
-  releaseStreamControl?: () => void;
-}
-
 /** Progress sink until the drain registry tracks the run. */
 function noRunProgress(): void {
   return undefined;
@@ -231,8 +230,8 @@ export interface CreateAiStreamParams {
   interactiveChat?: boolean;
   /** Internal outbox handoff. The occurrence and the owned thread must match. */
   backgroundOccurrence?: { attemptId: string; messageId: string };
-  /** Queue drain has already written this user message and cleared its flag. */
-  fromQueue?: boolean;
+  /** The queue took this stored message together with the thread's claim. */
+  turnClaim?: ThreadRunClaim;
   /** A browser approval can return once its decision and run are durable. */
   onConfirmationAccepted?: (messageId: string) => void;
   data: AiStreamPostRequestOutput;
@@ -1129,7 +1128,7 @@ export class AiStreamRepository {
     | ResponseType<AiStreamPostResponseOutput>
     | ResponseType<HeadlessAiStreamResult>
   > {
-    const lease: BackgroundAdmission = {};
+    const lease: TurnLease = { claim: params.turnClaim };
     try {
       const usageChannel =
         currentCreditUsageChannel() ??
@@ -1149,23 +1148,20 @@ export class AiStreamRepository {
         const claim = lease.claim;
         lease.releaseStreamControl?.();
         try {
-          if (
-            (await releaseBackgroundMainStream(claim, user, logger)) ===
-            ThreadStreamingState.IDLE
-          ) {
-            const { processNextQueuedMessage } = await import("./intake/queue");
-            await processNextQueuedMessage(
-              claim.threadId,
-              logger,
-              user,
-              locale,
-              t,
-              DefaultFolderId.BACKGROUND,
-              subAgentDepth,
-            );
-          }
+          await releaseThreadRun(claim, user, logger);
+          // Sends that waited behind this request still need their turn.
+          const { processNextQueuedMessage } = await import("./intake/queue");
+          await processNextQueuedMessage(
+            claim.threadId,
+            logger,
+            user,
+            locale,
+            t,
+            claim.rootFolderId,
+            subAgentDepth,
+          );
         } catch (error) {
-          logger.error("[AI Stream] Failed to release background setup claim", {
+          logger.error("[AI Stream] Failed to release setup claim", {
             threadId: claim.threadId,
             runId: claim.runId,
             error: parseError(error).message,
@@ -1223,11 +1219,10 @@ export class AiStreamRepository {
       skipUncensoredConsentGate,
       onConfirmationAccepted,
       backgroundOccurrence,
-      fromQueue,
     }: CreateAiStreamParams & {
       awaitResult?: boolean;
     },
-    backgroundLease: BackgroundAdmission,
+    lease: TurnLease,
   ): Promise<
     | ResponseType<AiStreamPostResponseOutput>
     | ResponseType<HeadlessAiStreamResult>
@@ -1358,8 +1353,24 @@ export class AiStreamRepository {
       return threadAccess;
     }
     let threadUncreated = !threadAccess.data?.threadExists;
-    const onThreadEnsured = (): void => {
+    const onThreadEnsured = (claim?: ThreadRunClaim): void => {
       threadUncreated = false;
+      lease.claim ??= claim;
+    };
+
+    // The run a send waited for can end while the send is being stored. Its
+    // end then found nothing to start, so the send starts itself.
+    const startWaiting = async (threadId: string): Promise<void> => {
+      const { processNextQueuedMessage } = await import("./intake/queue");
+      await processNextQueuedMessage(
+        threadId,
+        logger,
+        user,
+        locale,
+        aiStreamT,
+        data.rootFolderId,
+        subAgentDepth,
+      );
     };
 
     if (
@@ -1385,13 +1396,10 @@ export class AiStreamRepository {
       ) {
         return conflict;
       }
-      // If the queue loses its chance to persist because the live owner just
-      // ended, take a fresh claim. Each retry follows an observed state change.
-      let retryingMain = false;
-      while (true) {
-        const admission = await timing.timeAccessStage(
-          "backgroundAdmission",
-          () =>
+      // A message the queue took already holds the thread's claim.
+      const admission = lease.claim
+        ? { status: "unmanaged" as const }
+        : await timing.timeAccessStage("backgroundAdmission", () =>
             claimBackgroundMainStream({
               threadId,
               user,
@@ -1401,29 +1409,21 @@ export class AiStreamRepository {
                 data.operation === "send"
                   ? (data.userMessageId ?? undefined)
                   : undefined,
-              fromQueue,
               toolRevival: isRevival,
               canResumeWaiting:
                 isRevival || Boolean(data.toolConfirmations?.length),
             }),
-        );
-        if (admission.status === "unmanaged") {
-          if (retryingMain) {
-            return conflict;
-          }
-          break;
+          );
+      if (admission.status === "claimed") {
+        lease.claim = admission.claim;
+        if (
+          data.rootFolderId !== DefaultFolderId.BACKGROUND ||
+          data.executionContext.mode !== "local" ||
+          relayReceiver
+        ) {
+          return conflict;
         }
-        if (admission.status === "claimed") {
-          backgroundLease.claim = admission.claim;
-          if (
-            data.rootFolderId !== DefaultFolderId.BACKGROUND ||
-            data.executionContext.mode !== "local" ||
-            relayReceiver
-          ) {
-            return conflict;
-          }
-          break;
-        }
+      } else if (admission.status !== "unmanaged") {
         if (
           admission.status === "lost" ||
           backgroundOccurrence ||
@@ -1453,13 +1453,15 @@ export class AiStreamRepository {
             locale,
             // A send competing with main admission must reach the durable queue.
             allowNativeSteering: false,
-            backgroundMain: { fromQueue: fromQueue === true },
+            backgroundMain: true,
+            lease,
           }),
         );
-        if (queued) {
-          return queued;
+        if (!queued) {
+          return conflict;
         }
-        retryingMain = true;
+        await startWaiting(threadId);
+        return queued;
       }
     }
 
@@ -1605,10 +1607,53 @@ export class AiStreamRepository {
       turnCreditLimitOverride ??
       DEFAULT_TURN_CREDIT_LIMIT;
 
-    if (!relayReceiver && !backgroundLease.claim && !drainRevivalRunId) {
+    const admitTurn =
+      async (): Promise<ResponseType<AiStreamPostResponseOutput> | null> => {
+        if (lease.claim) {
+          return null;
+        }
+        const queued = await timing.timeAccessStage("queueAdmission", () =>
+          runAutoQueueBranch({
+            data,
+            user,
+            userId,
+            locale,
+            allowNativeSteering:
+              !inboundRemoteLoad && !relayReceiver && !originInstanceId,
+            t: aiStreamT,
+            logger,
+            fixtureScopeId,
+            lease,
+          }),
+        );
+        if (queued) {
+          if (data.threadId) {
+            await startWaiting(data.threadId);
+          }
+          return queued;
+        }
+        if (
+          !lease.claim &&
+          data.threadId &&
+          threadAccess.data?.threadExists &&
+          data.rootFolderId !== DefaultFolderId.INCOGNITO &&
+          !drainRevivalRunId &&
+          // Taken once its message accepted the answer (setup): a second click
+          // on the same confirmation must not end the run of the first.
+          !data.toolConfirmations?.length
+        ) {
+          lease.claim =
+            (await admitReplacing(data.threadId, logger)) ?? undefined;
+        }
+        return null;
+      };
+
+    if (!relayReceiver && !lease.claim?.backgroundMain && !drainRevivalRunId) {
       const relayResult = await timing.timeAccessStage("relayResolution", () =>
         runRelayBranch({
           data,
+          lease,
+          admitTurn,
           inboundRemoteLoad,
           locale,
           logger,
@@ -1668,22 +1713,7 @@ export class AiStreamRepository {
       });
       return duplicate;
     }
-    const queueResult = backgroundLease.claim
-      ? null
-      : await timing.timeAccessStage("queueAdmission", () =>
-          runAutoQueueBranch({
-            data,
-            user,
-            userId,
-            locale,
-            allowNativeSteering:
-              !inboundRemoteLoad && !relayReceiver && !originInstanceId,
-            t: aiStreamT,
-            logger,
-            fixtureScopeId,
-            fromQueue: fromQueue === true,
-          }),
-        );
+    const queueResult = await admitTurn();
     if (queueResult !== null) {
       return queueResult;
     }
@@ -1728,8 +1758,8 @@ export class AiStreamRepository {
       headless: awaitResult,
       childFolder: effectiveHeadlessIntake?.childFolder,
       allowGuestBackgroundCreation,
-      backgroundRunId: backgroundLease.claim?.runId ?? drainRevivalRunId,
-      backgroundReplacedRunId: backgroundLease.claim?.replacedRunId,
+      claimedRunId: lease.claim?.runId ?? drainRevivalRunId,
+      replacedRunId: lease.claim?.replacedRunId,
       subAgentDepth,
       isRevival,
       relayReceiver,
@@ -1928,9 +1958,8 @@ export class AiStreamRepository {
           });
     }
 
-    if (backgroundLease.claim) {
-      backgroundLease.releaseStreamControl =
-        setupResult.data.cancelStreamControlSub;
+    if (lease.claim) {
+      lease.releaseStreamControl = setupResult.data.cancelStreamControlSub;
     }
 
     const {
@@ -3131,7 +3160,7 @@ export class AiStreamRepository {
               !relayReceiver &&
               !inboundRemoteLoad &&
               !originInstanceId &&
-              !backgroundLease.claim &&
+              !lease.claim?.backgroundMain &&
               !ttsHandler,
             userId,
             emittedToolResultIds,
@@ -3444,19 +3473,37 @@ export class AiStreamRepository {
             resolvedRelayContext,
           });
         }
-        const clearResult: ClearStreamingResult = handoffAt
+        // A finished background result continues in a run of its own, which
+        // takes the thread straight from this one.
+        const revivalClaim =
+          pendingWakeUps.length > 0 && !wasAborted && !handoffAt && ownerRunId
+            ? await passThread({
+                threadId: threadResultThreadId,
+                endedRunId: ownerRunId,
+                logger,
+              })
+            : null;
+        const clearResult: Omit<ClearStreamingResult, "state"> & {
+          state: ThreadStreamingState;
+        } = handoffAt
           ? {
               state: ThreadStreamingState.WAITING,
               updatedAt: handoffAt,
               superseded: false,
             }
-          : await clearStreamingState(
-              threadResultThreadId,
-              logger,
-              user,
-              toolExecutionContext.streamRunId,
-            );
-        if (backgroundLease.claim && !clearResult.superseded) {
+          : revivalClaim
+            ? {
+                state: ThreadStreamingState.STREAMING,
+                updatedAt: new Date(),
+                superseded: false,
+              }
+            : await clearStreamingState(
+                threadResultThreadId,
+                logger,
+                user,
+                toolExecutionContext.streamRunId,
+              );
+        if (lease.claim && !clearResult.superseded) {
           await clearSettledBackgroundHeartbeat(threadResultThreadId);
         }
         if (incognitoDelivery && !clearResult.superseded) {
@@ -3516,6 +3563,7 @@ export class AiStreamRepository {
           setPhase("reviving");
           await handleWakeUpRevivalBatch({
             payloads: pendingWakeUps,
+            turnClaim: revivalClaim ?? undefined,
             threadId: threadResultThreadId,
             rootFolderId: data.rootFolderId,
             subAgentDepth,
@@ -3579,6 +3627,7 @@ export class AiStreamRepository {
             aiStreamT,
             data.rootFolderId,
             subAgentDepth,
+            toolExecutionContext.streamRunId,
           ).catch((err: Error) => {
             logger.error("[Queue] Failed to process queued message", {
               error: err.message,
@@ -3744,7 +3793,7 @@ export class AiStreamRepository {
           },
         );
 
-      backgroundLease.handedOff = true;
+      lease.handedOff = true;
       if (awaitResult) {
         // Relay, cron and ai-run callers treat this return as "thread settled".
         try {
@@ -3872,7 +3921,7 @@ export class AiStreamRepository {
             },
           );
         });
-        if (backgroundLease.claim) {
+        if (lease.claim) {
           await clearSettledBackgroundHeartbeat(threadResultThreadId);
         }
       }

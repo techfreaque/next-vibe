@@ -121,11 +121,12 @@ import {
   initialChatAdmissionCeiling,
 } from "../core/output-cost-cap";
 import { AbortControllerSetup, clearStreamingState } from "../core/stream";
+import { registerOwnedRun } from "../core/run-heartbeat";
 import { StreamControl } from "../core/stream-control";
 import {
   clearSettledBackgroundHeartbeat,
   emitStreamingState,
-  transitionStreamingState,
+  type ThreadRunClaim,
 } from "../core/streaming-state";
 import { ToolsSetupHandler } from "../core/tools-setup-handler";
 import type { TurnTiming } from "../core/turn-timing";
@@ -133,6 +134,7 @@ import {
   createUserMessageWithAttachments,
   processOperation,
 } from "../intake/messages";
+import { admitReplacing } from "../intake/turn-admission";
 import { emitStreamFinished } from "../revival/revival";
 import { resolveEffectiveCompactTrigger } from "./compact-trigger";
 import { runConfirmationsPhase } from "./confirmations-phase";
@@ -573,8 +575,10 @@ interface AiStreamSetupParams {
   excludeMemories: boolean | undefined;
   headless: boolean | undefined;
   allowGuestBackgroundCreation: boolean;
-  backgroundRunId?: string;
-  backgroundReplacedRunId?: string;
+  /** The streaming claim taken before setup (turn lease, drain revival). */
+  claimedRunId?: string;
+  /** The run that claim replaced. */
+  replacedRunId?: string;
   childFolder?:
     | { id: string; name: string; threadTitle?: string | undefined }
     | undefined;
@@ -626,7 +630,8 @@ interface AiStreamSetupParams {
   enclosingCall?: EnclosingCall;
   resolvedRelayContext?: ResolvedRelayContext;
   onCreditRefusal: (evidence: SetupCreditRefusal) => void;
-  onThreadEnsured?: () => void;
+  /** Carries the claim a thread created here was inserted with. */
+  onThreadEnsured?: (claim?: ThreadRunClaim) => void;
   onConfirmationAccepted?: (messageId: string) => void;
   timing: TurnTiming;
 }
@@ -668,7 +673,7 @@ export async function setupAiStream(
         run.runId,
       );
       if (!state.superseded) {
-        if (params.backgroundRunId) {
+        if (params.claimedRunId) {
           await clearSettledBackgroundHeartbeat(run.threadId);
         }
         await emitStreamFinished({
@@ -694,8 +699,8 @@ export async function setupAiStream(
         setupRun = run;
       },
       () => {
-        // A background run's claim is released by its admission lease.
-        if (setupRun && !params.backgroundRunId) {
+        // A claim taken before setup is released by its lease.
+        if (setupRun && !params.claimedRunId) {
           void settleRun(setupRun).catch((error: Error) => {
             params.logger.error("[Setup] Settling an aborted run failed", {
               threadId: setupRun?.threadId,
@@ -721,7 +726,7 @@ export async function setupAiStream(
     if (setupRun) {
       releaseRun(setupRun);
     }
-    if (setupRun && (!params.backgroundRunId || setupSucceeded)) {
+    if (setupRun && (!params.claimedRunId || setupSucceeded)) {
       await settleRun(setupRun);
     }
     if (unusedReservation) {
@@ -870,7 +875,7 @@ async function prepareAiStream(
   const streamAbortController = AbortControllerSetup.setupAbortController(
     params.parentAbortSignal,
   );
-  const streamRunId = params.backgroundRunId ?? crypto.randomUUID();
+  const streamRunId = params.claimedRunId ?? crypto.randomUUID();
   const aiMessageId = crypto.randomUUID();
   let releaseStreamControl: (() => void) | undefined;
   const activateStream = async (
@@ -880,14 +885,6 @@ async function prepareAiStream(
     if (releaseStreamControl) {
       return;
     }
-    const [previous] =
-      isIncognito || isNew || params.backgroundRunId
-        ? []
-        : await db
-            .select({ runId: chatThreads.streamingRunId })
-            .from(chatThreads)
-            .where(eq(chatThreads.id, threadId))
-            .limit(1);
     const control = StreamControl.subscribe(
       threadId,
       streamRunId,
@@ -924,41 +921,29 @@ async function prepareAiStream(
         runId: streamRunId,
         release: releaseStreamControl,
       });
-      if (params.backgroundRunId) {
-        await emitStreamingState({
-          threadId,
-          state: ThreadStreamingState.STREAMING,
-          logger,
-          user,
-          resolvedRelayContext,
-        });
-      } else {
-        await transitionStreamingState({
-          threadId,
-          state: ThreadStreamingState.STREAMING,
-          logger,
-          user,
-          streamingRunId: streamRunId,
-          resolvedRelayContext,
-        });
-      }
-      const replacedRunId = params.backgroundReplacedRunId ?? previous?.runId;
-      if (replacedRunId) {
-        logger.info("[AI Stream] Dispatching replacement cancellation", {
-          replacingRunId: streamRunId,
-          replacedRunId,
-          operation: data.operation,
-        });
-        StreamControl.deliver(threadId, "cancel", user, logger, undefined, {
-          source: "replacement",
-          replacingRunId: streamRunId,
-          replacedRunId,
-        });
-      }
+      // Admission took an existing thread and creation a new one. A confirmed
+      // tool call takes it only now, after its message accepted the answer.
+      const replacedRunId =
+        params.claimedRunId || isNew
+          ? params.replacedRunId
+          : (await admitReplacing(threadId, logger, streamRunId))
+              ?.replacedRunId;
+      await emitStreamingState({
+        threadId,
+        state: ThreadStreamingState.STREAMING,
+        logger,
+        user,
+        resolvedRelayContext,
+      });
+      StreamControl.replace(
+        { threadId, runId: streamRunId, replacedRunId },
+        user,
+        logger,
+      );
     }
   };
 
-  if (params.backgroundRunId) {
+  if (params.claimedRunId) {
     // Admission has already written the owner token. Never write another token
     // here, even if a cancellation or a reaper won before setup was reached.
     const [ownsMain] = await db
@@ -967,7 +952,7 @@ async function prepareAiStream(
       .where(
         and(
           eq(chatThreads.id, data.threadId),
-          eq(chatThreads.streamingRunId, params.backgroundRunId),
+          eq(chatThreads.streamingRunId, params.claimedRunId),
           eq(chatThreads.streamingState, ThreadStreamingState.STREAMING),
         ),
       );
@@ -1194,6 +1179,7 @@ async function prepareAiStream(
     ...(params.originInstanceId ? { loopInstanceId: null } : {}),
     syncEligible: params.syncEligible ?? true,
     parentThreadId: params.parentThreadId ?? null,
+    streamingRunId: streamRunId,
   });
   const ensureThreadMs = Math.round(performance.now() - threadStartedAt);
 
@@ -1227,7 +1213,19 @@ async function prepareAiStream(
     });
   }
 
-  params.onThreadEnsured?.();
+  if (threadResult.data.isNew && !isIncognito) {
+    registerOwnedRun(streamRunId, threadResult.data.threadId, logger);
+    params.onThreadEnsured?.({
+      threadId: threadResult.data.threadId,
+      runId: streamRunId,
+      rootFolderId: data.rootFolderId,
+      folderId: data.subFolderId ?? null,
+      backgroundMain: false,
+      restoreState: ThreadStreamingState.IDLE,
+    });
+  } else {
+    params.onThreadEnsured?.();
+  }
   // A run's named slot is remembered only by the chat that run created.
   if (
     userId &&
@@ -1393,6 +1391,7 @@ async function prepareAiStream(
     relayCallerInstanceId: params.relayCallerInstanceId ?? null,
     subAgentDepth: params.subAgentDepth,
     excludeMemories: params.excludeMemories,
+    answerEndsTurn: modelConfig.features.answerEndsTurn,
     toolsDisabled:
       !modelConfig.supportsTools ||
       (params.toolsOverride !== undefined &&

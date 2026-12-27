@@ -102,6 +102,7 @@ describe("runAutoQueueBranch keeps the whole send while a reply runs", () => {
       t,
       logger,
       fixtureScopeId: undefined,
+      lease: {},
     });
   };
 
@@ -258,6 +259,7 @@ describe("the dequeued run gets the queued send's files", () => {
       t,
       logger,
       fixtureScopeId: undefined,
+      lease: {},
     });
     expect(result?.success).toBe(true);
   };

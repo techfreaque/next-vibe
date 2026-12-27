@@ -24,16 +24,13 @@
 
 import "server-only";
 
-import { and, eq, exists, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import { BACKGROUND_AGENT_RUN_PREFIX } from "next-vibe/tasks/background-agent/constants";
-import {
-  backgroundAgentDeliveries,
-  backgroundAgentMains,
-} from "next-vibe/tasks/background-agent/db";
+import { backgroundAgentDeliveries } from "next-vibe/tasks/background-agent/db";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../../chat/db";
@@ -41,12 +38,17 @@ import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { createFolderContentsEmitter } from "../../../chat/folder-contents/[rootFolderId]/emitter";
 import { createMessagesGetEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { createThreadsGetEmitter } from "../../../chat/threads/emitter";
+import { hasWaitingMessage, isBackgroundMain } from "../intake/turn-admission";
 import { registerOwnedRun, releaseOwnedRun } from "./run-heartbeat";
 
-export interface BackgroundStreamClaim {
+/** A request that took a thread's streaming claim before its setup. */
+export interface ThreadRunClaim {
   threadId: string;
   runId: string;
+  rootFolderId: DefaultFolderId;
   folderId: string | null;
+  /** The main chat of a background agent: it never relays or parks its turn. */
+  backgroundMain: boolean;
   replacedRunId?: string;
   restoreState: ThreadStreamingState.IDLE | ThreadStreamingState.WAITING;
 }
@@ -63,7 +65,6 @@ export async function claimBackgroundMainStream(params: {
   logger: EndpointLogger;
   occurrence?: { attemptId: string; messageId: string };
   userMessageId?: string;
-  fromQueue?: boolean;
   toolRevival?: boolean;
   canResumeWaiting?: boolean;
 }): Promise<
@@ -72,7 +73,7 @@ export async function claimBackgroundMainStream(params: {
     }
   | {
       status: "claimed";
-      claim: BackgroundStreamClaim;
+      claim: ThreadRunClaim;
     }
 > {
   const { threadId, user, logger, occurrence } = params;
@@ -88,32 +89,12 @@ export async function claimBackgroundMainStream(params: {
         state: chatThreads.streamingState,
       })
       .from(chatThreads)
-      .where(
-        and(
-          eq(chatThreads.id, threadId),
-          eq(chatThreads.rootFolderId, DefaultFolderId.BACKGROUND),
-          isNull(chatThreads.parentThreadId),
-          isNull(chatThreads.originInstanceId),
-          isNull(chatThreads.loopInstanceId),
-          eq(chatThreads.archived, false),
-          exists(
-            tx
-              .select({ one: sql`1` })
-              .from(backgroundAgentMains)
-              .where(
-                and(
-                  eq(backgroundAgentMains.threadId, chatThreads.id),
-                  eq(backgroundAgentMains.ownerId, chatThreads.userId),
-                ),
-              ),
-          ),
-        ),
-      )
+      .where(isBackgroundMain(tx, threadId))
       .for("no key update");
     if (!thread) {
       return occurrence ? "lost" : "unmanaged";
     }
-    if (params.userMessageId && !params.fromQueue && !occurrence) {
+    if (params.userMessageId && !occurrence) {
       const [existing] = await tx
         .select({ id: chatMessages.id })
         .from(chatMessages)
@@ -127,6 +108,15 @@ export async function claimBackgroundMainStream(params: {
       if (existing) {
         return "duplicate";
       }
+    }
+
+    if (
+      params.userMessageId &&
+      !occurrence &&
+      (await hasWaitingMessage(tx, threadId))
+    ) {
+      // A send never passes a message that already waits (turn-admission).
+      return "busy";
     }
 
     let replacedRunId: string | undefined;
@@ -213,13 +203,15 @@ export async function claimBackgroundMainStream(params: {
     return {
       threadId,
       runId,
+      rootFolderId: DefaultFolderId.BACKGROUND,
       folderId: thread.folderId,
+      backgroundMain: true,
       replacedRunId,
       restoreState:
         thread.state === ThreadStreamingState.WAITING
           ? ThreadStreamingState.WAITING
           : ThreadStreamingState.IDLE,
-    } satisfies BackgroundStreamClaim;
+    } satisfies ThreadRunClaim;
   });
   if (typeof result === "string") {
     return { status: result };
@@ -235,8 +227,8 @@ export async function claimBackgroundMainStream(params: {
 }
 
 /** Undo only our own early claim when intake or setup never reaches a turn. */
-export async function releaseBackgroundMainStream(
-  claim: BackgroundStreamClaim,
+export async function releaseThreadRun(
+  claim: ThreadRunClaim,
   user: JwtPayloadType,
   logger: EndpointLogger,
 ): Promise<ThreadStreamingState | null> {
@@ -266,7 +258,7 @@ export async function releaseBackgroundMainStream(
       state: released.state,
       user,
       logger,
-      rootFolderId: DefaultFolderId.BACKGROUND,
+      rootFolderId: claim.rootFolderId,
       subFolderId: claim.folderId,
     });
   }
@@ -389,37 +381,22 @@ export async function emitStreamingState(
  */
 export async function transitionStreamingState(params: {
   threadId: string;
-  state: ThreadStreamingState;
+  /** Never STREAMING: a run takes its thread through turn-admission. */
+  state: ThreadStreamingState.IDLE | ThreadStreamingState.WAITING;
   logger: EndpointLogger;
   user: JwtPayloadType;
-  /** Ownership token to stamp/clear alongside the state (streaming_run_id). */
-  streamingRunId?: string | null;
   resolvedRelayContext?: ResolvedRelayContext;
 }): Promise<{
   rootFolderId: DefaultFolderId | null;
   subFolderId: string | null;
 }> {
-  const {
-    threadId,
-    state,
-    logger,
-    user,
-    streamingRunId,
-    resolvedRelayContext,
-  } = params;
+  const { threadId, state, logger, user, resolvedRelayContext } = params;
   const updatedAt = new Date();
-  // Taking a STREAMING claim: stamp its first heartbeat in the same write and
-  // keep beating while this process owns it (see run-heartbeat.ts).
-  const claimsRun =
-    state === ThreadStreamingState.STREAMING &&
-    typeof streamingRunId === "string";
   const [row] = await db
     .update(chatThreads)
     .set({
       streamingState: state,
       updatedAt,
-      ...(streamingRunId !== undefined ? { streamingRunId } : {}),
-      ...(claimsRun ? { streamingHeartbeatAt: updatedAt } : {}),
     })
     .where(eq(chatThreads.id, threadId))
     .returning({
@@ -429,9 +406,6 @@ export async function transitionStreamingState(params: {
 
   const rootFolderId = row?.rootFolderId ?? null;
   const subFolderId = row?.folderId ?? null;
-  if (claimsRun && row) {
-    registerOwnedRun(streamingRunId, threadId, logger);
-  }
   await emitStreamingState({
     threadId,
     state,

@@ -369,6 +369,7 @@ export class ThreadsRepository {
     allowGuestBackgroundCreation = false,
     childFolder,
     openingText,
+    streamingRunId,
   }: {
     threadId: string;
     rootFolderId: DefaultFolderId;
@@ -394,6 +395,8 @@ export class ThreadsRepository {
       | undefined;
     /** First message of the chat: a new chat is titled after its opening words. */
     openingText?: string;
+    /** The run a new thread is created for: it holds the thread from the start. */
+    streamingRunId?: string;
   }): Promise<
     ResponseType<{
       threadId: string;
@@ -644,6 +647,13 @@ export class ThreadsRepository {
       loopInstanceId: effectiveLoopInstanceId,
       syncEligible: syncEligible ?? true,
       parentThreadId: parentThreadId ?? null,
+      ...(streamingRunId
+        ? {
+            streamingState: ThreadStreamingState.STREAMING,
+            streamingRunId,
+            streamingHeartbeatAt: new Date(),
+          }
+        : {}),
       // Thread creation is fixture-agnostic: record/replay bookkeeping lives in
       // the dedicated `fixtures` table (keyed by threadId), written by the test
       // harness up front on every instance. A fresh thread with a provided id

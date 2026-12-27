@@ -52,7 +52,10 @@ import { usesPlainHeadlessPrompt } from "../../system-prompt/builder";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
 import type { CreateAiStreamParams } from "../index";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
-import { RELAY_RECEIVER_NO_PROVIDER_KEY } from "./constants";
+import {
+  RELAY_RECEIVER_NO_PROVIDER_KEY,
+  RELAY_RECEIVER_QUEUED,
+} from "./constants";
 
 const relayModelSchema = z.enum(ChatModelId);
 
@@ -687,8 +690,10 @@ export async function runWsProviderStream(params: {
       responseThreadId: result.data.threadId ?? threadId,
       totalTokens: undefined,
       finishReason:
-        result.data.providerFailureFinishReason ??
-        (result.data.providerErrorText ? "error" : undefined),
+        "lastAiMessageId" in result.data
+          ? (result.data.providerFailureFinishReason ??
+            (result.data.providerErrorText ? "error" : undefined))
+          : RELAY_RECEIVER_QUEUED,
       lastAiMessageContent: result.data.lastAiMessageContent ?? null,
       lastGeneratedMediaUrl: result.data.lastGeneratedMediaUrl ?? null,
       totalCreditsDeducted: result.data.totalCreditsDeducted,
