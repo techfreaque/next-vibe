@@ -390,6 +390,9 @@ const media = (
   data: Buffer.from(`${kind}-${n}`).toString("base64"),
 });
 
+const imagesInRange = (from: number, to: number): ReturnType<typeof media>[] =>
+  Array.from({ length: to - from + 1 }, (...[, i]) => media("image", from + i));
+
 const toolImageMsg = (id: number): ModelMessage => ({
   role: "tool",
   content: [
@@ -478,10 +481,6 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
       option.apiProvider === ApiProvider.NANO_GPT &&
       option.providerModel === "google/gemini-4-argon",
   );
-  const images = (from: number, to: number): ReturnType<typeof media>[] =>
-    Array.from({ length: to - from + 1 }, (...[, i]) =>
-      media("image", from + i),
-    );
 
   it("bridges the oldest images beyond 10 while a video is native", () => {
     expect(argon).toBeDefined();
@@ -490,8 +489,8 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
     }
     const over = attachmentsOverNativeCap(
       [
-        userMessage([...images(1, 5), media("video", 1)], []),
-        userMessage(images(6, 13), []),
+        userMessage([...imagesInRange(1, 5), media("video", 1)], []),
+        userMessage(imagesInRange(6, 13), []),
       ],
       argon,
     );
@@ -503,7 +502,8 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
       return;
     }
     expect(
-      attachmentsOverNativeCap([userMessage(images(1, 39), [])], argon).size,
+      attachmentsOverNativeCap([userMessage(imagesInRange(1, 39), [])], argon)
+        .size,
     ).toBe(0);
   });
 
@@ -519,7 +519,7 @@ describe("NanoGPT Gemini 4 Argon takes at most 10 images next to a video (probe 
     }
     expect(
       attachmentsOverNativeCap(
-        [userMessage([...images(1, 20), media("video", 1)], [])],
+        [userMessage([...imagesInRange(1, 20), media("video", 1)], [])],
         other,
       ).size,
     ).toBe(0);

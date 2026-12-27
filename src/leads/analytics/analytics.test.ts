@@ -27,7 +27,7 @@ import {
 } from "./enum";
 
 const pg = new PGlite();
-await mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
+void mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 
 const now = new Date("2026-11-21T12:00:00Z");
 const win = resolveAnalyticsWindow({ range: AnalyticsRange.LAST_7_DAYS }, now);
@@ -38,7 +38,7 @@ const id = (n: number): string =>
 const macUa = (major: number): string =>
   `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 
-const chrome = (major: number): string =>
+const windowsChromeUa = (major: number): string =>
   `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
 
 const minute = (m: number): string =>
@@ -912,10 +912,10 @@ test("crawler_visits buckets count verified crawler visits as bots without creat
     LeadDimension.BOT_FAMILY,
   );
   expect(
-    agents.map(({ key, metrics: { visits, leads, botLeads } }) => ({
+    agents.map(({ key, metrics: { visits, leads: leadCount, botLeads } }) => ({
       key,
       visits,
-      leads,
+      leads: leadCount,
       botLeads,
     })),
   ).toEqual([
@@ -929,10 +929,10 @@ test("crawler_visits buckets count verified crawler visits as bots without creat
     LeadDimension.DEVICE,
   );
   expect(
-    devices.map(({ key, metrics: { visits, leads } }) => ({
+    devices.map(({ key, metrics: { visits, leads: leadCount } }) => ({
       key,
       visits,
-      leads,
+      leads: leadCount,
     })),
   ).toEqual([{ key: LeadDeviceFilter.BOT, visits: 57, leads: 0 }]);
 });
@@ -1159,14 +1159,24 @@ test("an automated signup wave is counted on its own line", async () => {
   };
   // The week before: most people are on Chrome 160, one on a broken version.
   for (let i = 0; i < 12; i++) {
-    await signUp(6000 + i, `2027-02-08 ${10 + i}:00:00`, chrome(160), true);
+    await signUp(
+      6000 + i,
+      `2027-02-08 ${10 + i}:00:00`,
+      windowsChromeUa(160),
+      true,
+    );
   }
-  await signUp(6012, "2027-02-08 23:00:00", chrome(99_999_999_999), true);
+  await signUp(
+    6012,
+    "2027-02-08 23:00:00",
+    windowsChromeUa(99_999_999_999),
+    true,
+  );
   // The wave: 12 accounts on Chrome 141. One paid, one more used the page.
   for (let i = 0; i < 12; i++) {
-    await signUp(6100 + i, minute(i * 4), chrome(141));
+    await signUp(6100 + i, minute(i * 4), windowsChromeUa(141));
   }
-  await signUp(6112, minute(50), chrome(141), true);
+  await signUp(6112, minute(50), windowsChromeUa(141), true);
   await pg.query(
     `INSERT INTO payment_transactions (user_id, amount, currency, status, created_at)
      VALUES ($1, 8, 'USD', $2, $3::timestamp)`,
@@ -1180,10 +1190,10 @@ test("an automated signup wave is counted on its own line", async () => {
   );
   // Strangers on the current version, and too few on another old one.
   for (let i = 0; i < 12; i++) {
-    await signUp(6200 + i, minute(i * 4), chrome(160));
+    await signUp(6200 + i, minute(i * 4), windowsChromeUa(160));
   }
   for (let i = 0; i < 9; i++) {
-    await signUp(6300 + i, minute(i * 4), chrome(150));
+    await signUp(6300 + i, minute(i * 4), windowsChromeUa(150));
   }
 
   const { computeAcquisitionCore } = await import("./acquisition/repository");

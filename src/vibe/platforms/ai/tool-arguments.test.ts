@@ -1260,11 +1260,11 @@ describe("model tool arguments", () => {
       "Choose from detach, wakeUp, endLoop, approve.",
     );
     // The envelope and what each mode does reach the model once, on the tool.
-    const dispatchTool = privateTools.tools?.["execute-tool"];
-    expect(dispatchTool?.description).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
+    const privateDispatch = privateTools.tools?.["execute-tool"];
+    expect(privateDispatch?.description).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
     expect(privateTools.systemPrompt).not.toContain(EXECUTE_TOOL_ENVELOPE_HINT);
     expect(
-      JSON.stringify(await asSchema(dispatchTool?.inputSchema).jsonSchema),
+      JSON.stringify(await asSchema(privateDispatch?.inputSchema).jsonSchema),
     ).toContain("result is automatically injected into the thread");
     // No safe-integer noise, no fields only our own pages set, and a general
     // note shared by two tools (download links) stands once.
@@ -2352,16 +2352,9 @@ describe("model tool arguments", () => {
         const checked = await schema.validate?.(envelope);
         // The model reads the completed call back in its history.
         expect(checked?.success, JSON.stringify(envelope)).toBe(true);
-        const value = checked?.success ? checked.value : undefined;
-        expect(
-          value && typeof value === "object" && "input" in value && value.input,
-        ).toEqual(input);
-        expect(
-          value &&
-            typeof value === "object" &&
-            "toolName" in value &&
-            value.toolName,
-        ).toContain(target);
+        const value = dispatch.safeParse(checked?.success && checked.value);
+        expect(value.data?.input).toEqual(input);
+        expect(value.data?.toolName).toContain(target);
       }
     }
     for (const [input, names] of [
