@@ -10,13 +10,17 @@ export const translations: typeof enTranslations = {
     read: "{{read}} fichiers lus sur {{total}}",
     changed: "Modifiés : {{count}}",
     rules: "Règles actives : {{count}}",
-    title: "Ce que cette conversation a lu dans votre Cortex, ce que cette réponse a modifié et les fichiers épinglés qui s'appliquent",
+    title:
+      "Ce que cette conversation a lu dans votre Cortex, ce que cette réponse a modifié et les fichiers épinglés qui s'appliquent",
   },
   pin: {
     loaded: "Règle : ce fichier est chargé dans chaque conversation.",
-    notLoaded: "Enregistré, mais ce n’est pas une règle : une conversation ne voit ce fichier que s’il correspond au sujet ou s’il est ouvert. Épingle-le pour le charger dans chaque conversation.",
-    archived: "Ce fichier est archivé, il n’est donc pas chargé dans les conversations. Épingle-le pour qu’il redevienne une règle.",
-    others: "{{note}} Les fichiers épinglés se partagent {{totalLimit}} caractères, les plus récents d’abord. Pas entièrement chargés : {{paths}}.",
+    notLoaded:
+      "Enregistré, mais ce n’est pas une règle : une conversation ne voit ce fichier que s’il correspond au sujet ou s’il est ouvert. Épingle-le pour le charger dans chaque conversation.",
+    archived:
+      "Ce fichier est archivé, il n’est donc pas chargé dans les conversations. Épingle-le pour qu’il redevienne une règle.",
+    others:
+      "{{note}} Les fichiers épinglés se partagent {{totalLimit}} caractères, les plus récents d’abord. Pas entièrement chargés : {{paths}}.",
     turnOn: "Charger dans chaque conversation",
     on: "Règle dans chaque conversation",
     turnOff: "Ne plus charger dans chaque conversation",
@@ -29,11 +33,18 @@ export const translations: typeof enTranslations = {
       "Ce fichier est épinglé, mais l’ensemble des fichiers épinglés est limité à {{totalLimit}} caractères, les plus récents d’abord. Les lignes {{from}}-{{to}} n’arrivent pas dans les conversations. Raccourcis ou désépingle d’autres fichiers.",
   },
   refused: {
-    locked: "{{path}} est verrouillé. Seul l'utilisateur peut le modifier, le déplacer, le supprimer ou le déverrouiller dans Cortex. Dis à l'utilisateur ce que tu voulais changer.",
-    needsApproval: "{{path}} est protégé : toute modification demande l'accord de l'utilisateur dans le chat, et personne n'est là pour répondre pendant cette exécution. Dis à l'utilisateur ce que tu voulais changer.",
-    loosen: "Seul l'utilisateur peut alléger la protection de {{path}}. Tu peux en ajouter, pas en retirer.",
-    isFolder: "{{path}} est un dossier. Choisis un nom de fichier à l'intérieur.",
-    skillRules: "Ce skill contient des règles pour l'assistant que seul l'utilisateur peut retirer. Laisse-les telles quelles ou demande à l'utilisateur de les changer dans le skill.",
+    needsProposal:
+      'L\'utilisateur n\'a pas nommé {{path}}. Supprimer ou déplacer un tel fichier, ou en modifier plus de {{limit}}, demande son accord. Rien n\'a été modifié. Appelez {{tool}} avec {"changes":[{"path":"...","action":"change","what":"..."}]} et indiquez chaque fichier que vous voulez modifier, déplacer ou supprimer : l\'utilisateur voit la liste et la confirme. Les nouveaux fichiers n\'en ont pas besoin.',
+    locked:
+      "{{path}} est verrouillé. Seul l'utilisateur peut le modifier, le déplacer, le supprimer ou le déverrouiller dans Cortex. Dis à l'utilisateur ce que tu voulais changer.",
+    needsApproval:
+      "{{path}} est protégé : toute modification demande l'accord de l'utilisateur dans le chat, et personne n'est là pour répondre pendant cette exécution. Dis à l'utilisateur ce que tu voulais changer.",
+    loosen:
+      "Seul l'utilisateur peut alléger la protection de {{path}}. Tu peux en ajouter, pas en retirer.",
+    isFolder:
+      "{{path}} est un dossier. Choisis un nom de fichier à l'intérieur.",
+    skillRules:
+      "Ce skill contient des règles pour l'assistant que seul l'utilisateur peut retirer. Laisse-les telles quelles ou demande à l'utilisateur de les changer dans le skill.",
   },
   scaffold: {
     roots: {

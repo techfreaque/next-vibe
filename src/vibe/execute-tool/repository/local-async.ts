@@ -31,7 +31,10 @@ import {
   StreamAbortError,
 } from "../../agent/ai-stream/repository/core/constants";
 import { getPreferredName } from "../../core/core-utils/path";
-import type { EnclosingCall } from "../../core/execution-context";
+import {
+  cortexChangeScope,
+  type EnclosingCall,
+} from "../../core/execution-context";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -249,7 +252,11 @@ export class LocalExecutionAsync {
         abortSignal: goroutineAbortController.signal,
         // Budget guard + watchdog attribute every billed step to this task.
         cronTaskId: taskId,
-        enclosingCall: { taskId, outer: toolExecutionContext.enclosingCall },
+        enclosingCall: {
+          taskId,
+          outer: toolExecutionContext.enclosingCall,
+          changeScope: cortexChangeScope(toolExecutionContext) ?? undefined,
+        },
         escalateToTask: wrappedEscalateToTask,
         // Per-dispatch identity/hook — must NOT leak into tools this goroutine
         // itself dispatches (a nested async dispatch would reuse the callId as

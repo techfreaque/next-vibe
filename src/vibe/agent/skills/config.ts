@@ -139,6 +139,11 @@ export interface Skill {
   deniedTools?: ToolConfigItem[] | null;
   /** Platform-enforced guardrails checked before AI tool calls execute. */
   toolGuardrails?: SkillToolGuardrails | null;
+  /**
+   * May change, move and delete files the user did not name without showing
+   * the list first (cortex/_shared/change-scope.ts). In code only.
+   */
+  changesFilesUnasked?: true;
   /** Publishing status: DRAFT (private), PUBLISHED (public store), UNLISTED (link-only). */
   status?: string;
   /** When this skill was last published. */

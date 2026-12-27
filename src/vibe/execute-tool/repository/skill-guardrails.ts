@@ -19,6 +19,7 @@
 import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { db } from "next-vibe/database";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import {
@@ -39,7 +40,10 @@ import type {
 } from "../../agent/skills/db";
 import { resolveFavoriteConfig } from "../../agent/skills/favorites/repository";
 import { combineGuardrails } from "../../agent/skills/guardrail-changes";
-import { resolveSkillGuardrails } from "../../agent/skills/resolver";
+import {
+  resolveSkillGuardrails,
+  skillChangesFilesUnasked,
+} from "../../agent/skills/resolver";
 import { getPreferredName } from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
 import { ErrorResponseTypes, fail } from "../../core/route/response.schema";
@@ -202,6 +206,42 @@ export function extractCortexMutationTargets(
     }));
 }
 
+/** What the user of the calling chat said about the files of a remote call. */
+export async function callerFileWord(params: {
+  toolName: string;
+  input: Record<string, WidgetData>;
+  user: JwtPayloadType;
+  locale: CountryLanguage;
+  toolExecutionContext: ToolExecutionContext;
+}): Promise<ToolExecutionContext["callerFileWord"]> {
+  const { input, user, locale, toolExecutionContext } = params;
+  const toolName = getPreferredName(params.toolName);
+  // A move asks for the file it takes away, not for the place it goes to.
+  const [target] = extractCortexMutationTargets(toolName, input, locale);
+  if (
+    !target ||
+    (await changesFilesUnasked({
+      favoriteId: toolExecutionContext.favoriteId,
+      skillId: toolExecutionContext.skillId,
+      user,
+    }))
+  ) {
+    return undefined;
+  }
+  const { fileWordFor } =
+    await import("../../agent/cortex/_shared/change-scope");
+  return await fileWordFor(
+    db,
+    toolExecutionContext,
+    [target.path],
+    toolName === CORTEX_MOVE_ALIAS
+      ? "move"
+      : toolName === CORTEX_DELETE_ALIAS
+        ? "delete"
+        : "change",
+  );
+}
+
 /** Pure evaluator for skill toolGuardrails (no DB access). */
 export function evaluateSkillToolGuardrails(params: {
   guardrails: SkillToolGuardrails | null | undefined;
@@ -361,24 +401,45 @@ export function evaluateSkillToolGuardrails(params: {
   return { kind: "allow" };
 }
 
-/**
- * The rules that bind this turn: those of the skill it started with and those
- * of the favorite as it is now. Both, so a turn cannot drop its rules by
- * pointing the favorite at another skill.
- */
-export async function resolveActiveSkillGuardrails(params: {
+interface ActiveSkill {
   favoriteId: string | undefined;
   skillId: string | undefined;
   user: JwtPayloadType;
-}): Promise<SkillToolGuardrails | null> {
+}
+
+/** The skill of a run and the one behind its favorite. */
+async function activeSkillIds(params: ActiveSkill): Promise<Set<string>> {
   const { favoriteId, skillId, user } = params;
   const userId = user.isPublic ? undefined : user.id;
   const favorite = favoriteId
     ? await resolveFavoriteConfig(favoriteId, userId)
     : null;
-  const skillIds = new Set(
-    [skillId, favorite?.skillId].filter((id) => id !== undefined && id !== null),
+  return new Set(
+    [skillId, favorite?.skillId].filter(
+      (id) => id !== undefined && id !== null,
+    ),
   );
+}
+
+/** The job of the skill is to tend the files: it does not ask for each list. */
+export async function changesFilesUnasked(
+  params: ActiveSkill,
+): Promise<boolean> {
+  // The skill the run started with: pointing the favorite at another one
+  // during the turn gives nothing.
+  const [active] = await activeSkillIds(params);
+  return active !== undefined && skillChangesFilesUnasked(active);
+}
+
+/**
+ * The rules that bind this turn: those of the skill it started with and those
+ * of the favorite as it is now. Both, so a turn cannot drop its rules by
+ * pointing the favorite at another skill.
+ */
+export async function resolveActiveSkillGuardrails(
+  params: ActiveSkill,
+): Promise<SkillToolGuardrails | null> {
+  const skillIds = await activeSkillIds(params);
   const sets = await Promise.all(
     [...skillIds].map((id) => resolveSkillGuardrails(id)),
   );

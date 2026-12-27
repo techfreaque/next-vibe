@@ -8,13 +8,17 @@ export const translations = {
     read: "{{read}} of {{total}} files read",
     changed: "changed: {{count}}",
     rules: "active rules: {{count}}",
-    title: "What this chat read in your Cortex, what this answer changed, and the pinned files it follows",
+    title:
+      "What this chat read in your Cortex, what this answer changed, and the pinned files it follows",
   },
   pin: {
     loaded: "Rule: this file is loaded in every chat.",
-    notLoaded: "Saved, but not a rule: a chat only sees this file when it fits the topic or is opened. Pin it to load it in every chat.",
-    archived: "This file is archived, so chats do not load it. Pin it to bring it back as a rule.",
-    others: "{{note}} The pinned files share {{totalLimit}} characters, newest first. Not fully loaded: {{paths}}.",
+    notLoaded:
+      "Saved, but not a rule: a chat only sees this file when it fits the topic or is opened. Pin it to load it in every chat.",
+    archived:
+      "This file is archived, so chats do not load it. Pin it to bring it back as a rule.",
+    others:
+      "{{note}} The pinned files share {{totalLimit}} characters, newest first. Not fully loaded: {{paths}}.",
     turnOn: "Load in every chat",
     on: "Rule in every chat",
     turnOff: "Stop loading in every chat",
@@ -27,11 +31,17 @@ export const translations = {
       "This file is pinned, but all pinned files together load up to {{totalLimit}} characters and newer ones come first. Lines {{from}}-{{to}} are not loaded into conversations. Shorten or unpin other pinned files.",
   },
   refused: {
-    locked: "{{path}} is locked. Only the user can change, move or delete it, or unlock it in Cortex. Tell the user what you wanted to change.",
-    needsApproval: "{{path}} is protected: a change needs the user's approval in the chat, and this run has no one to ask. Tell the user what you wanted to change.",
-    loosen: "Only the user can loosen the protection of {{path}}. You can add protection, not remove it.",
+    needsProposal:
+      'The user has not named {{path}}. Deleting or moving such a file, or changing more than {{limit}} of them, needs the user\'s OK. Nothing was changed. Call {{tool}} with {"changes":[{"path":"...","action":"change","what":"..."}]} and list every file you want to change, move or delete: the user sees the list and confirms it. New files need no OK.',
+    locked:
+      "{{path}} is locked. Only the user can change, move or delete it, or unlock it in Cortex. Tell the user what you wanted to change.",
+    needsApproval:
+      "{{path}} is protected: a change needs the user's approval in the chat, and this run has no one to ask. Tell the user what you wanted to change.",
+    loosen:
+      "Only the user can loosen the protection of {{path}}. You can add protection, not remove it.",
     isFolder: "{{path}} is a folder. Choose a file name inside it.",
-    skillRules: "This skill has rules for the assistant, and only the user can remove them. Keep them as they are, or ask the user to change them in the skill.",
+    skillRules:
+      "This skill has rules for the assistant, and only the user can remove them. Keep them as they are, or ask the user to change them in the skill.",
   },
   scaffold: {
     roots: {

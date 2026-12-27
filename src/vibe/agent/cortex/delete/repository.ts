@@ -47,6 +47,7 @@ import {
   isProtectionRefusal,
   keepMountVersion,
   refuseProtectedPath,
+  refuseUnnamed,
 } from "../store";
 import deleteDefinitions from "./definition";
 import { type CortexDeleteT, scopedTranslation } from "./i18n";
@@ -178,9 +179,9 @@ export class CortexDeleteRepository {
         });
       }
       try {
-        const refusal = await refuseProtectedPath(caller, [
-          { path, subtree: true },
-        ]);
+        const refusal =
+          (await refuseProtectedPath(caller, [{ path, subtree: true }])) ??
+          (await refuseUnnamed(caller, [path], "delete"));
         if (refusal) {
           return refusal;
         }
@@ -190,7 +191,13 @@ export class CortexDeleteRepository {
         const previous =
           mountPrefix === "/ssh"
             ? null
-            : await resolveVirtualRead(userId, path, mountPrefix, false, locale);
+            : await resolveVirtualRead(
+                userId,
+                path,
+                mountPrefix,
+                false,
+                locale,
+              );
         const result = await resolveVirtualDelete(
           {
             userId,

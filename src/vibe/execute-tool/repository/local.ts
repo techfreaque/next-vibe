@@ -18,9 +18,10 @@
 
 import "server-only";
 
-import type {
-  EnclosingCall,
-  ToolExecutionContext,
+import {
+  cortexChangeScope,
+  type EnclosingCall,
+  type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
 import { getPreferredName } from "../../core/core-utils/path";
@@ -77,6 +78,7 @@ export class LocalExecution {
     );
     const enclosingCall: EnclosingCall = {
       outer: toolExecutionContext.enclosingCall,
+      changeScope: cortexChangeScope(toolExecutionContext) ?? undefined,
     };
     const exectoolExecutionContext: ToolExecutionContext = {
       ...toolExecutionContext,

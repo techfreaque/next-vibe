@@ -26,20 +26,22 @@ import { KNOWLEDGE_ROOT } from "../chat/folders/subfolders/[subFolderId]/project
 import type { FavoriteSummaryItem } from "../skills/favorites/favorites-formatter";
 import { PINNED_RULES_FILE_CHARS } from "./_shared/pin-note";
 import { loadPinnedRules } from "./_shared/pinned-rules";
-import { renderCortexReceipt } from "./_shared/read-ledger";
 import { stripFrontmatter, truncateContent } from "./_shared/text-utils";
+import { renderCortexReceipt } from "./_shared/turn-receipt";
 import { cosineSimilarity } from "./_shared/vector-utils";
 import {
   CORTEX_AUDIT_ALIAS,
   CORTEX_EXEC_ALIAS,
   CORTEX_LIST_ALIAS,
   CORTEX_PIN_ALIAS,
+  CORTEX_PROPOSE_ALIAS,
   CORTEX_PROTECT_ALIAS,
   CORTEX_READ_ALIAS,
   CORTEX_SAVE_MEDIA_ALIAS,
   CORTEX_SEARCH_ALIAS,
   CORTEX_TERMINALS_ALIAS,
   CORTEX_WRITE_ALIAS,
+  UNNAMED_CHANGES,
 } from "./constants";
 import type { cortexNodes as cortexNodesTable } from "./db";
 import {
@@ -156,17 +158,16 @@ export async function renderPinnedRules({
   // capped; the prompt names every line it leaves out (T-243).
   const rules = await loadPinnedRules(user.id);
   recordCarriedRules?.(rules);
-  const memories = rules.map(
-    ({ path, shown, notLoadedFromLine, totalLines }) =>
-      notLoadedFromLine === null
-        ? `### ${path}\n\n${shown}`
-        : [
-            `### ${path}`,
-            shown,
-            `(Not loaded here: lines ${notLoadedFromLine}-${totalLines} of ${path}. They hold standing rules too: read the file with ${CORTEX_READ_ALIAS} before work they could cover, and tell the user the file is too long to load whole.)`,
-          ]
-            .filter(Boolean)
-            .join("\n\n"),
+  const memories = rules.map(({ path, shown, notLoadedFromLine, totalLines }) =>
+    notLoadedFromLine === null
+      ? `### ${path}\n\n${shown}`
+      : [
+          `### ${path}`,
+          shown,
+          `(Not loaded here: lines ${notLoadedFromLine}-${totalLines} of ${path}. They hold standing rules too: read the file with ${CORTEX_READ_ALIAS} before work they could cover, and tell the user the file is too long to load whole.)`,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
   );
   if (memories.length === 0) {
     return null;
@@ -584,7 +585,7 @@ ${treeStr}
 **Standing instructions:** When the user gives a lasting rule (file or folder names, thread titles, formats, conventions, things to always or never do), save it in the same turn to \`${memoriesPath}/context/preferences.md\` with \`pinned: true\` frontmatter: one rule per line, newest first. When a rule changes, edit that line instead of adding a new file. Pinned files appear in this prompt on every turn, so follow them without being reminded. Keep each pinned file under ${PINNED_RULES_FILE_CHARS} characters: what is longer is not loaded.
 **Read arguments:** Use \`${CORTEX_READ_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","maxLines":100}\`. Omit \`maxLines\` for the whole file. Use \`startLine\` only for line replacement with \`cortex-edit\`.
 **File arguments:** The tree names every file by its full path. Copy that path exactly: a bare filename is not a path. Only call \`cortex-edit\` on a path already in the tree (or returned by \`${CORTEX_LIST_ALIAS}\`). For a new file or full rewrite, call \`${CORTEX_WRITE_ALIAS}\` with \`{"path":"${documentsPath}/notes.md","content":"New file text"}\` (never \`cortex-edit\` with only \`path\` and \`newContent\`). For a text edit send \`{"path":"${documentsPath}/notes.md","find":"old text","replace":"new text"}\`. For line replacement, send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. For one line, make both line numbers equal, for example \`{"path":"${documentsPath}/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}\`. Use one edit form per call. When using \`execute-tool\`, put the complete file arguments in \`input\`.
-**Check everything:** When the user asks to check, review or tidy all files (or a whole folder), use \`${CORTEX_AUDIT_ALIAS}\` (\`{"path":"/"}\`). It names the open files; read each one whole, send its finding, and go on until nothing is open. Report the counts it returns.
+**Check everything:** When the user asks to check, review or tidy all files (or a whole folder), use \`${CORTEX_AUDIT_ALIAS}\` (\`{"path":"/"}\` or the folder). It hands you the text of the files in batches; send your findings back and it hands you the next ones, until none is open. Report the counts it returns. **Many files:** You may create files and change what the task needs. Before you delete or move files the user did not name, or change more than ${UNNAMED_CHANGES} of them, call \`${CORTEX_PROPOSE_ALIAS}\` with \`{"changes":[{"path":"${documentsPath}/plan.md","action":"change","what":"New title"}]}\` and every file on the list: the user confirms it, and then you make the changes. When it is open what or how much you shall create, ask one short question with the choices and end your answer there.
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive over deleting, pin critical files (always shown). Pin or unpin an existing file with \`${CORTEX_PIN_ALIAS}\` (\`{"path":"${memoriesPath}/context/preferences.md","pinned":true}\`) or its \`pinned: true\` frontmatter line; archive with an \`archived: true\` frontmatter line. When the user says a file must never change, lock it with \`${CORTEX_PROTECT_ALIAS}\` (\`{"path":"...","protectionMode":"${CortexProtectionMode.BLOCK}"}\`); only the user can unlock it. A file is a rule only when it is pinned: read the \`pinned\` value and \`note\` in each result before you tell the user a rule is active.
 **Downloads:** \`${CORTEX_WRITE_ALIAS}\` and \`${CORTEX_READ_ALIAS}\` return the file's \`downloadUrl\`. To hand a file to the user, give that link verbatim as a markdown link (\`[name.ext](downloadUrl)\`); never build one yourself.
 **Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (existing custom skills only; create new skills with \`skill-create\`)

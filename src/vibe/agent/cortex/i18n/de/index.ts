@@ -8,13 +8,17 @@ export const translations: typeof enTranslations = {
     read: "{{read}} von {{total}} Dateien gelesen",
     changed: "geändert: {{count}}",
     rules: "aktive Regeln: {{count}}",
-    title: "Was dieser Chat in deinem Cortex gelesen hat, was diese Antwort geändert hat und welche angehefteten Dateien gelten",
+    title:
+      "Was dieser Chat in deinem Cortex gelesen hat, was diese Antwort geändert hat und welche angehefteten Dateien gelten",
   },
   pin: {
     loaded: "Regel: Diese Datei wird in jedes Gespräch geladen.",
-    notLoaded: "Gespeichert, aber keine Regel: Ein Gespräch sieht diese Datei nur, wenn sie zum Thema passt oder geöffnet wird. Hefte sie an, damit sie in jedes Gespräch geladen wird.",
-    archived: "Diese Datei ist archiviert und wird deshalb nicht in Gespräche geladen. Hefte sie an, damit sie wieder als Regel gilt.",
-    others: "{{note}} Alle angehefteten Dateien teilen sich {{totalLimit}} Zeichen, neuere zuerst. Nicht vollständig geladen: {{paths}}.",
+    notLoaded:
+      "Gespeichert, aber keine Regel: Ein Gespräch sieht diese Datei nur, wenn sie zum Thema passt oder geöffnet wird. Hefte sie an, damit sie in jedes Gespräch geladen wird.",
+    archived:
+      "Diese Datei ist archiviert und wird deshalb nicht in Gespräche geladen. Hefte sie an, damit sie wieder als Regel gilt.",
+    others:
+      "{{note}} Alle angehefteten Dateien teilen sich {{totalLimit}} Zeichen, neuere zuerst. Nicht vollständig geladen: {{paths}}.",
     turnOn: "In jedes Gespräch laden",
     on: "Regel in jedem Gespräch",
     turnOff: "Nicht mehr in jedes Gespräch laden",
@@ -27,11 +31,17 @@ export const translations: typeof enTranslations = {
       "Diese Datei ist angeheftet, aber alle angehefteten Dateien zusammen dürfen höchstens {{totalLimit}} Zeichen füllen, neuere zuerst. Die Zeilen {{from}}-{{to}} fehlen in Gesprächen. Kürze andere angeheftete Dateien oder löse sie.",
   },
   refused: {
-    locked: "{{path}} ist gesperrt. Nur der Nutzer kann hier etwas ändern, verschieben, löschen oder die Sperre in Cortex aufheben. Sag dem Nutzer, was du ändern wolltest.",
-    needsApproval: "{{path}} ist geschützt: Eine Änderung braucht die Zustimmung des Nutzers im Chat, und in diesem Lauf ist niemand da, den man fragen kann. Sag dem Nutzer, was du ändern wolltest.",
-    loosen: "Nur der Nutzer kann den Schutz von {{path}} lockern. Du kannst Schutz hinzufügen, aber nicht entfernen.",
+    needsProposal:
+      'Der Nutzer hat {{path}} nicht genannt. So eine Datei zu löschen oder zu verschieben, oder mehr als {{limit}} davon zu ändern, braucht sein OK. Es wurde nichts geändert. Ruf {{tool}} mit {"changes":[{"path":"...","action":"change","what":"..."}]} auf und nenne jede Datei, die du ändern, verschieben oder löschen willst: Der Nutzer sieht die Liste und bestätigt sie. Neue Dateien brauchen kein OK.',
+    locked:
+      "{{path}} ist gesperrt. Nur der Nutzer kann hier etwas ändern, verschieben, löschen oder die Sperre in Cortex aufheben. Sag dem Nutzer, was du ändern wolltest.",
+    needsApproval:
+      "{{path}} ist geschützt: Eine Änderung braucht die Zustimmung des Nutzers im Chat, und in diesem Lauf ist niemand da, den man fragen kann. Sag dem Nutzer, was du ändern wolltest.",
+    loosen:
+      "Nur der Nutzer kann den Schutz von {{path}} lockern. Du kannst Schutz hinzufügen, aber nicht entfernen.",
     isFolder: "{{path}} ist ein Ordner. Wähle einen Dateinamen darin.",
-    skillRules: "Dieser Skill enthält Regeln für den Assistenten, die nur der Nutzer entfernen kann. Lass sie stehen oder bitte den Nutzer, sie im Skill zu ändern.",
+    skillRules:
+      "Dieser Skill enthält Regeln für den Assistenten, die nur der Nutzer entfernen kann. Lass sie stehen oder bitte den Nutzer, sie im Skill zu ändern.",
   },
   scaffold: {
     roots: {

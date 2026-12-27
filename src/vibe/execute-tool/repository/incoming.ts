@@ -270,6 +270,7 @@ export async function handleIncomingToolRequest(
     remoteInbound: true,
     skillId: callerSkillId,
     favoriteId: roundtrip.callerFavoriteId ?? undefined,
+    callerFileWord: roundtrip.callerFileWord,
     ...(isAsyncMode
       ? {
           remoteDispatchCallId: roundtrip.callId,

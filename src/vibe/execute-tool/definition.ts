@@ -208,6 +208,11 @@ const { POST } = createEndpoint({
         callerSkillId: z.string().optional(),
         callerFavoriteId: z.string().optional(),
         callerPlatform: z.enum(Platform).optional(),
+        // What the user in the caller's chat said about the files of this call
+        // (ToolExecutionContext.callerFileWord). The answer, never the chat.
+        callerFileWord: z
+          .object({ named: z.boolean(), room: z.boolean() })
+          .optional(),
         // Tests only: the caller's fixture-scope thread id. The receiver reads
         // that thread's fixture prefix + ordinal counter from its OWN synced
         // copy (the thread syncs cross-instance), so its external calls

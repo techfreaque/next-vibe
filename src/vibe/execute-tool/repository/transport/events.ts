@@ -28,6 +28,7 @@ export async function emitToolRequest(params: {
   callerPlatform: Platform;
   callerSkillId: string | null;
   callerFavoriteId: string | null;
+  callerFileWord: ToolExecutionContext["callerFileWord"];
   /**
    * The dispatching execution's fixture thread id — forwarded on the wire so
    * the receiver records/replays the relayed execution's external calls
@@ -71,6 +72,7 @@ export async function emitToolRequest(params: {
       callerSkillId: params.callerSkillId ?? undefined,
       callerFavoriteId: params.callerFavoriteId ?? undefined,
       callerPlatform: params.callerPlatform,
+      callerFileWord: params.callerFileWord,
       ...(threadId ? { toolExecutionContext: threadId } : {}),
     },
   });

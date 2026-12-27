@@ -39,6 +39,7 @@ import {
   cortexCaller,
   isProtectionRefusal,
   refuseProtectedPath,
+  refuseUnnamed,
 } from "../store";
 import moveDefinitions from "./definition";
 import { type CortexMoveT, scopedTranslation } from "./i18n";
@@ -129,10 +130,11 @@ export class CortexMoveRepository {
         );
       }
       try {
-        const refusal = await refuseProtectedPath(caller, [
-          { path: from, subtree: true },
-          { path: to, subtree: true },
-        ]);
+        const refusal =
+          (await refuseProtectedPath(caller, [
+            { path: from, subtree: true },
+            { path: to, subtree: true },
+          ])) ?? (await refuseUnnamed(caller, [from], "move"));
         if (refusal) {
           return refusal;
         }

@@ -10,13 +10,17 @@ export const translations: typeof enTranslations = {
     read: "{{read}} de {{total}} archivos leídos",
     changed: "Modificados: {{count}}",
     rules: "Reglas activas: {{count}}",
-    title: "Lo que este chat leyó en tu Cortex, lo que cambió esta respuesta y los archivos fijados que se aplican",
+    title:
+      "Lo que este chat leyó en tu Cortex, lo que cambió esta respuesta y los archivos fijados que se aplican",
   },
   pin: {
     loaded: "Regla: este archivo se carga en cada conversación.",
-    notLoaded: "Guardado, pero no es una regla: una conversación solo ve este archivo si encaja con el tema o si se abre. Fíjalo para cargarlo en cada conversación.",
-    archived: "Este archivo está archivado, por eso no se carga en las conversaciones. Fíjalo para que vuelva a ser una regla.",
-    others: "{{note}} Los archivos fijados comparten {{totalLimit}} caracteres, primero los más recientes. No se cargan enteros: {{paths}}.",
+    notLoaded:
+      "Guardado, pero no es una regla: una conversación solo ve este archivo si encaja con el tema o si se abre. Fíjalo para cargarlo en cada conversación.",
+    archived:
+      "Este archivo está archivado, por eso no se carga en las conversaciones. Fíjalo para que vuelva a ser una regla.",
+    others:
+      "{{note}} Los archivos fijados comparten {{totalLimit}} caracteres, primero los más recientes. No se cargan enteros: {{paths}}.",
     turnOn: "Cargar en cada conversación",
     on: "Regla en cada conversación",
     turnOff: "Dejar de cargar en cada conversación",
@@ -29,11 +33,18 @@ export const translations: typeof enTranslations = {
       "Este archivo está fijado, pero entre todos los archivos fijados se cargan hasta {{totalLimit}} caracteres, primero los más recientes. Las líneas {{from}}-{{to}} no llegan a las conversaciones. Acorta o desfija otros archivos.",
   },
   refused: {
-    locked: "{{path}} está bloqueado. Solo el usuario puede cambiarlo, moverlo, borrarlo o quitar el bloqueo en Cortex. Dile al usuario qué querías cambiar.",
-    needsApproval: "{{path}} está protegido: para cambiarlo hace falta que el usuario lo apruebe en el chat, y en esta ejecución no hay nadie a quien preguntar. Dile al usuario qué querías cambiar.",
-    loosen: "Solo el usuario puede rebajar la protección de {{path}}. Puedes añadir protección, no quitarla.",
-    isFolder: "{{path}} es una carpeta. Elige un nombre de archivo dentro de ella.",
-    skillRules: "Esta skill tiene reglas para el asistente que solo el usuario puede quitar. Déjalas como están o pide al usuario que las cambie en la skill.",
+    needsProposal:
+      'El usuario no ha nombrado {{path}}. Borrar o mover un archivo así, o cambiar más de {{limit}}, necesita su visto bueno. No se ha cambiado nada. Llama a {{tool}} con {"changes":[{"path":"...","action":"change","what":"..."}]} y pon todos los archivos que quieres cambiar, mover o borrar: el usuario ve la lista y la confirma. Los archivos nuevos no lo necesitan.',
+    locked:
+      "{{path}} está bloqueado. Solo el usuario puede cambiarlo, moverlo, borrarlo o quitar el bloqueo en Cortex. Dile al usuario qué querías cambiar.",
+    needsApproval:
+      "{{path}} está protegido: para cambiarlo hace falta que el usuario lo apruebe en el chat, y en esta ejecución no hay nadie a quien preguntar. Dile al usuario qué querías cambiar.",
+    loosen:
+      "Solo el usuario puede rebajar la protección de {{path}}. Puedes añadir protección, no quitarla.",
+    isFolder:
+      "{{path}} es una carpeta. Elige un nombre de archivo dentro de ella.",
+    skillRules:
+      "Esta skill tiene reglas para el asistente que solo el usuario puede quitar. Déjalas como están o pide al usuario que las cambie en la skill.",
   },
   scaffold: {
     roots: {

@@ -33,10 +33,7 @@ import { scopedTranslation as pinT } from "../pin/i18n";
 import { CortexPinRepository } from "../pin/repository";
 import { CortexRevisionOperation } from "../revisions/enum";
 import writeEndpoint from "../write/definition";
-import {
-  PINNED_RULES_FILE_CHARS,
-  PINNED_RULES_TOTAL_CHARS,
-} from "./pin-note";
+import { PINNED_RULES_FILE_CHARS, PINNED_RULES_TOTAL_CHARS } from "./pin-note";
 import {
   planPinnedRules,
   resolvePinFlags,
@@ -125,7 +122,9 @@ describe("pinned rule files end to end", () => {
   let user: JwtPrivatePayloadType;
 
   beforeAll(async () => {
-    const account = await createTestUser(`cortex-pins-${Date.now()}@example.com`);
+    const account = await createTestUser(
+      `cortex-pins-${Date.now()}@example.com`,
+    );
     expect(account.success, account.message).toBe(true);
     if (account.success) {
       user = account.data.user;
@@ -327,9 +326,10 @@ describe("pinned rule files end to end", () => {
         ),
       );
     expect(
-      operations.filter(({ operation }) =>
-        operation === CortexRevisionOperation.PIN ||
-        operation === CortexRevisionOperation.UNPIN,
+      operations.filter(
+        ({ operation }) =>
+          operation === CortexRevisionOperation.PIN ||
+          operation === CortexRevisionOperation.UNPIN,
       ),
     ).toHaveLength(2);
 

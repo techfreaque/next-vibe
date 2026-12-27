@@ -69,6 +69,7 @@ import {
   isProtectionRefusal,
   keepMountVersion,
   refuseProtectedPath,
+  refuseUnnamed,
 } from "../store";
 import writeDefinitions from "./definition";
 import { type CortexWriteT, scopedTranslation } from "./i18n";
@@ -193,9 +194,10 @@ export class CortexWriteRepository {
         const { resolveVirtualRead, resolveVirtualWrite } =
           await import("../mounts/resolver");
         // Snapshot the version being overwritten so the widget can diff and
-        // revert. Skipped for /ssh: a second remote round-trip per write.
+        // revert. For /ssh, a second remote round-trip, only to tell a new
+        // file from one the user may have to be asked about.
         const previous =
-          relayed || mountPrefix === "/ssh"
+          relayed || (mountPrefix === "/ssh" && !caller.changeScope)
             ? null
             : await resolveVirtualRead(
                 userId,
@@ -204,6 +206,14 @@ export class CortexWriteRepository {
                 !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
                 locale,
               );
+        if (!previous) {
+          caller.changeScope?.made(path);
+        } else if (previous.content !== content) {
+          const unnamed = await refuseUnnamed(caller, [path], "change");
+          if (unnamed) {
+            return unnamed;
+          }
+        }
         let sshFailure: VirtualSshWriteFailure | undefined;
         let skillFailure: VirtualSkillWriteFailure | undefined;
         const result = await resolveVirtualWrite(
@@ -260,14 +270,16 @@ export class CortexWriteRepository {
             errorType: ErrorResponseTypes.INTERNAL_ERROR,
           });
         }
-        const revisionId = previous
-          ? await keepMountVersion(caller, {
-              path: result.path,
-              before: previous.content,
-              after: content,
-              operation: revisionOperation,
-            })
-          : null;
+        // A machine keeps its own files.
+        const revisionId =
+          previous && mountPrefix !== "/ssh"
+            ? await keepMountVersion(caller, {
+                path: result.path,
+                before: previous.content,
+                after: content,
+                operation: revisionOperation,
+              })
+            : null;
         return success({
           responsePath: result.path,
           size: Buffer.byteLength(content, "utf8"),

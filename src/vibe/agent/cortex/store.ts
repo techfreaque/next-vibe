@@ -14,7 +14,10 @@ import "server-only";
  * single connection, so a query through `db` would wait for itself.
  */
 import { and, desc, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
-import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import type {
+  CortexChangeAction,
+  ToolExecutionContext,
+} from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -32,7 +35,9 @@ import {
 import { Platform } from "next-vibe/platforms/platforms";
 
 import type { SkillProtectedPathRule } from "../skills/db";
+import { type ChangeScope, changeScope } from "./_shared/change-scope";
 import { isRule, withPin } from "./_shared/pinned-rules";
+import { CORTEX_PROPOSE_ALIAS, UNNAMED_CHANGES } from "./constants";
 import { type CortexNode, cortexNodeRevisions, cortexNodes } from "./db";
 import {
   CortexNodeType,
@@ -73,6 +78,8 @@ export interface CortexCaller {
   confirmed: boolean;
   /** Paths the active skill protects. */
   skillRules: readonly SkillProtectedPathRule[];
+  /** Set when the user is there to be asked before many files change. */
+  changeScope?: ChangeScope;
   /** Told which files a commit changed. Set for an AI run with a ledger. */
   onCommitted?: (paths: readonly string[]) => void;
 }
@@ -132,19 +139,26 @@ export async function cortexCaller({
   const actor = relayed
     ? CortexRevisionSource.SYNC
     : cortexActor({ toolExecutionContext, platform });
+  const confirmed = toolExecutionContext.isConfirmedReExecution === true;
   let skillRules: readonly SkillProtectedPathRule[] = [];
+  let scope: ChangeScope | null = null;
   if (
     actor === CortexRevisionSource.AI ||
     actor === CortexRevisionSource.BACKGROUND
   ) {
-    const { resolveActiveSkillGuardrails } =
+    const { changesFilesUnasked, resolveActiveSkillGuardrails } =
       await import("../../execute-tool/repository/skill-guardrails");
-    const guardrails = await resolveActiveSkillGuardrails({
+    const skill = {
       favoriteId: toolExecutionContext.favoriteId,
       skillId: toolExecutionContext.skillId,
-      user,
-    });
+    };
+    const guardrails = await resolveActiveSkillGuardrails({ ...skill, user });
     skillRules = guardrails?.protectedPaths ?? [];
+    // Asked last: most calls have no chat to ask in, or a skill that may.
+    scope = confirmed ? null : changeScope(toolExecutionContext);
+    if (scope && (await changesFilesUnasked({ ...skill, user }))) {
+      scope = null;
+    }
   }
   return {
     userId,
@@ -154,8 +168,9 @@ export async function cortexCaller({
       actor === CortexRevisionSource.USER &&
       !user.isPublic &&
       user.id === userId,
-    confirmed: toolExecutionContext.isConfirmedReExecution === true,
+    confirmed,
     skillRules,
+    ...(scope && { changeScope: scope }),
     ...(toolExecutionContext.cortexLedger && {
       onCommitted: (paths): void => {
         for (const path of paths) {
@@ -327,6 +342,42 @@ function refusalFor(
   return caller.confirmed ? null : refuse(caller, "needsApproval", rule);
 }
 
+/**
+ * The refusal when these existing files need the user's word first
+ * (change-scope.ts). New files and pinned rules never do: the owner wants no
+ * question before a rule changes. For files the commit below does not write
+ * (mounts), like refuseProtectedPath.
+ */
+export async function refuseUnnamed(
+  caller: CortexCaller,
+  paths: readonly string[],
+  action: CortexChangeAction,
+  reader: Pick<typeof db, "select"> = db,
+): Promise<ErrorResponseType | null> {
+  const refused =
+    (await caller.changeScope?.unnamed(reader, paths, action)) ?? [];
+  const [first] = refused;
+  if (first === undefined) {
+    return null;
+  }
+  const { t } = scopedTranslation.scopedT(caller.locale);
+  const refusal = withRouteFailureSource(
+    fail({
+      message: t("refused.needsProposal", {
+        path: first,
+        tool: CORTEX_PROPOSE_ALIAS,
+        limit: UNNAMED_CHANGES,
+      }),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    }),
+    "handler-result",
+    "cortex-needs-proposal",
+    { files: refused.length },
+  );
+  markHttpRefusalReported(refusal);
+  return refusal;
+}
+
 // ─── Commit ───────────────────────────────────────────────────────────────────
 
 /** A file as it is now: its row, or the template shown until it is written. */
@@ -447,6 +498,22 @@ export class CortexStore {
 
   private refusal(...targets: CortexTarget[]): ErrorResponseType | null {
     return refusalFor(this.caller, this.rules, targets);
+  }
+
+  /** The live files at or below a path. */
+  private async filesBelow(path: string): Promise<string[]> {
+    const rows = await this.tx
+      .select({ path: cortexNodes.path })
+      .from(cortexNodes)
+      .where(
+        and(
+          eq(cortexNodes.userId, this.caller.userId),
+          eq(cortexNodes.isDeleted, false),
+          eq(cortexNodes.nodeType, CortexNodeType.FILE),
+          atOrUnderPath(cortexNodes.path, path),
+        ),
+      );
+    return rows.map((row) => row.path);
   }
 
   /** The row at a path, deleted ones included. */
@@ -580,6 +647,14 @@ export class CortexStore {
     const { content } = decided.data;
     const frontmatter =
       decided.data.frontmatter ?? parseFrontmatter(content).frontmatter;
+    if (existing === null || existing.isDeleted) {
+      this.caller.changeScope?.made(path);
+    } else if (existing.content !== content && !isRule(existing.frontmatter)) {
+      const ask = await refuseUnnamed(this.caller, [path], "change", this.tx);
+      if (ask) {
+        return ask;
+      }
+    }
     if (createParents) {
       await this.ensureFolders(path);
     }
@@ -625,10 +700,7 @@ export class CortexStore {
               before === null ? CortexRevisionOperation.CREATE : operation,
           });
     if (kept !== null) {
-      await pruneVersions(
-        this.tx,
-        eq(cortexNodeRevisions.nodeId, saved.id),
-      );
+      await pruneVersions(this.tx, eq(cortexNodeRevisions.nodeId, saved.id));
     }
     return success({
       id: saved.id,
@@ -706,6 +778,15 @@ export class CortexStore {
     if (refusal) {
       return refusal;
     }
+    const ask = await refuseUnnamed(
+      this.caller,
+      await this.filesBelow(path),
+      "delete",
+      this.tx,
+    );
+    if (ask) {
+      return ask;
+    }
     const { userId, locale, actor } = this.caller;
     const templates = await getVirtualTemplateEntries(
       userId,
@@ -776,7 +857,9 @@ export class CortexStore {
               ? {}
               : parseFrontmatter(entry.content).frontmatter,
         })
-        .onConflictDoNothing({ target: [cortexNodes.userId, cortexNodes.path] });
+        .onConflictDoNothing({
+          target: [cortexNodes.userId, cortexNodes.path],
+        });
     }
   }
 
@@ -794,6 +877,15 @@ export class CortexStore {
     );
     if (refusal) {
       return refusal;
+    }
+    const ask = await refuseUnnamed(
+      this.caller,
+      await this.filesBelow(from),
+      "move",
+      this.tx,
+    );
+    if (ask) {
+      return ask;
     }
     const { userId, locale, actor } = this.caller;
     const templates = await getVirtualTemplateEntries(
@@ -955,9 +1047,9 @@ export class CortexStore {
   }
 
   /** Read sync candidates while holding this user's Cortex write lock. */
-  async syncCandidates(condition: SQL | undefined): Promise<
-    Pick<CortexNode, "id" | "syncId" | "path" | "updatedAt">[]
-  > {
+  async syncCandidates(
+    condition: SQL | undefined,
+  ): Promise<Pick<CortexNode, "id" | "syncId" | "path" | "updatedAt">[]> {
     return await this.tx
       .select({
         id: cortexNodes.id,
@@ -1141,7 +1233,12 @@ export async function commitCortex<T>(
     await adoptVersions(tx, caller.userId);
     const changeSetId = crypto.randomUUID();
     const result = await change(
-      new CortexStore(tx, caller, await loadProtection(tx, caller), changeSetId),
+      new CortexStore(
+        tx,
+        caller,
+        await loadProtection(tx, caller),
+        changeSetId,
+      ),
     );
     if (caller.onCommitted) {
       // Read back what is stored: the receipt can never claim more.

@@ -503,6 +503,14 @@ export class RemoteDispatch {
       return { kind: "fallthrough" };
     }
     const user = rawUser;
+    const { callerFileWord } = await import("./skill-guardrails");
+    const fileWord = await callerFileWord({
+      toolName,
+      input: strippedInput ?? {},
+      user,
+      locale,
+      toolExecutionContext,
+    });
 
     const callId = generateTaskId("remote-ws", {
       instanceId,
@@ -631,6 +639,7 @@ export class RemoteDispatch {
         // operator's --yes): carry the approval so the peer, which has no
         // confirmation UI for this HTTP call, does not park it again.
         confirmed: toolExecutionContext.isConfirmedReExecution === true,
+        callerFileWord: fileWord,
       });
       // No transport attestation here: this inline leg also serves
       // control-plane reads (mirror-back GETs, connection PATCHes) that would
@@ -815,6 +824,7 @@ export class RemoteDispatch {
         callerPlatform: platform,
         callerSkillId: toolExecutionContext.skillId ?? null,
         callerFavoriteId: toolExecutionContext.favoriteId ?? null,
+        callerFileWord: fileWord,
         toolExecutionContext: toolExecutionContext,
         locale,
         logger,
@@ -976,6 +986,7 @@ export class RemoteDispatch {
           callerPlatform: platform,
           callerSkillId: toolExecutionContext.skillId ?? null,
           callerFavoriteId: toolExecutionContext.favoriteId ?? null,
+          callerFileWord: fileWord,
           toolExecutionContext,
           locale,
           logger,

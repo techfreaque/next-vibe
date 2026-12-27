@@ -25,22 +25,20 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStatus } from "../../chat/enum";
+import { checkState, latestCheck } from "../audit/state";
 import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
 import listEndpoint from "../list/definition";
 import readEndpoint from "../read/definition";
 import searchEndpoint from "../search/definition";
 import auditEndpoint, {
+  type CortexAuditRequestInput,
   type CortexAuditResponseOutput,
 } from "../audit/definition";
 import treeEndpoint from "../tree/definition";
 import writeEndpoint from "../write/definition";
-import {
-  isFullyRead,
-  readPageForModel,
-  recordCortexRead,
-  renderCortexReceipt,
-} from "./read-ledger";
+import { isFullyRead, readPageForModel, recordCortexRead } from "./read-ledger";
+import { renderCortexReceipt } from "./turn-receipt";
 
 const FOLDER = "/documents/audit";
 const FILES = 30;
@@ -245,7 +243,10 @@ describe("coverage of an AI run", () => {
     }
     // A repeated read is not a second file.
     const last = await read(context, file(0));
-    expect(last.coverage).toMatchObject({ folder: "/documents", filesRead: 22 });
+    expect(last.coverage).toMatchObject({
+      folder: "/documents",
+      filesRead: 22,
+    });
     expect(last.coverage).not.toHaveProperty("unread");
     expect(JSON.stringify({ coverage: last.coverage }).length).toBeLessThan(90);
 
@@ -375,7 +376,10 @@ describe("coverage of an AI run", () => {
   }, 60_000);
 
   it("marks a search that left matches out", async () => {
-    const search = async (maxResults: number, context?: ToolExecutionContext) => {
+    const search = async (
+      maxResults: number,
+      context?: ToolExecutionContext,
+    ) => {
       const result = await sendTestRequest({
         endpoint: searchEndpoint.GET,
         data: { query: "zebra", path: FOLDER, maxResults },
@@ -398,63 +402,175 @@ describe("coverage of an AI run", () => {
     expect((await list(undefined, FOLDER)).coverage).toBeUndefined();
   }, 60_000);
 
-  it("checks everything with one finding per file that was read", async () => {
-    const context = run();
-    const audit = async (
-      findings?: Array<{ path: string; finding: string }>,
-    ): Promise<CortexAuditResponseOutput> => {
-      const result = await sendTestRequest({
-        endpoint: auditEndpoint.POST,
-        data: { path: FOLDER, findings },
-        user,
-        platform: Platform.AI,
-        toolExecutionContext: context,
-      });
-      if (!result.success) {
-        expect.unreachable(result.message);
-      }
-      return result.data;
-    };
-    const start = await audit();
-    expect(start.filesDone).toBe(0);
-    expect(start.complete).toBe(false);
-    expect(start.toCheck.length).toBeGreaterThan(0);
+  const prompt = (context: ToolExecutionContext): Promise<string | null> =>
+    renderCortexReceipt({
+      context,
+      user,
+      locale: "en-GLOBAL",
+      logger: createEndpointLogger(false, "en-GLOBAL"),
+    });
+  const check = async (
+    context: ToolExecutionContext,
+    data: CortexAuditRequestInput,
+  ): Promise<CortexAuditResponseOutput> => {
+    const result = await sendTestRequest({
+      endpoint: auditEndpoint.POST,
+      data,
+      user,
+      platform: Platform.AI,
+      toolExecutionContext: context,
+    });
+    if (!result.success) {
+      expect.unreachable(result.message);
+    }
+    return result.data;
+  };
+  /** Where the check stands, as the prompt and the next call read it. */
+  const stored = async () => {
+    const row = await latestCheck(db, { userId: user.id, threadId });
+    return checkState(row ?? expect.unreachable("no check"), user, "en-GLOBAL");
+  };
 
-    expect(
-      await renderCortexReceipt({
-        context,
-        user,
-        locale: "en-GLOBAL",
-        logger: createEndpointLogger(false, "en-GLOBAL"),
-      }),
-    ).toContain(`not finished: 0 of ${start.filesTotal} files`);
+  it("works through every file of a check without a single other call", async () => {
+    const context = run();
+    const start = await check(context, { path: FOLDER });
+    expect(start).toMatchObject({ filesDone: 0, complete: false });
+    expect(start.toCheck.every(({ content }) => content !== undefined)).toBe(
+      true,
+    );
+    // The answer holds the call that goes on, ready to send.
+    expect(start.next).toContain(
+      `cortex-audit {"path":"${FOLDER}","findings":[{"path":"${start.toCheck[0]?.path}","status":"finding"`,
+    );
+    expect(await prompt(context)).toContain(
+      `not finished: 0 of ${start.filesTotal} files are checked. Go on with`,
+    );
+
+    // Asked again without findings, the texts do not come twice.
+    const again = await check(context, { path: FOLDER });
+    expect(again.toCheck.map(({ path }) => path)).toEqual(
+      start.toCheck.map(({ path }) => path),
+    );
+    expect(again.toCheck.every(({ read: had }) => had)).toBe(true);
+    expect(again.toCheck.some(({ content }) => content !== undefined)).toBe(
+      false,
+    );
 
     // A finding about a file nobody read is not taken.
-    const unread = start.toCheck[0]?.path ?? "";
-    const refused = await audit([{ path: unread, finding: "fine" }]);
+    const handed = new Set(start.toCheck.map(({ path }) => path));
+    const unread =
+      Array.from({ length: FILES }, (_, n) => file(n)).find(
+        (path) => !handed.has(path),
+      ) ?? expect.unreachable("one batch held everything");
+    const refused = await check(context, {
+      path: FOLDER,
+      findings: [{ path: unread, status: "finding", finding: "fine" }],
+    });
     expect(refused.filesDone).toBe(0);
     expect(refused.rejected.map(({ path }) => path)).toEqual([unread]);
 
-    let state = refused;
+    let state = start;
+    let calls = 0;
     while (!state.complete) {
-      const findings = [];
-      for (const { path } of state.toCheck) {
-        await read(context, path);
-        findings.push({ path, finding: `checked ${path}` });
-      }
-      const next = await audit(findings);
-      expect(next.filesDone).toBe(state.filesDone + findings.length);
-      state = next;
+      state = await check(context, {
+        findings: state.toCheck.map(({ path }, index) =>
+          index === 0
+            ? { path, status: "finding", finding: `about ${path}` }
+            : // The words of a clean file count for nothing.
+              { path, status: "clean", finding: "nothing found" },
+        ),
+      });
+      calls++;
+      expect(calls).toBeLessThan(FILES);
     }
-    expect(state.filesDone).toBe(state.filesTotal);
-    expect(state.allFindings).toHaveLength(state.filesTotal);
+    expect(state).toMatchObject({
+      folder: FOLDER,
+      filesDone: state.filesTotal,
+    });
+    // Files without a finding are checked, but there is nothing to list.
+    expect(state.allFindings).toHaveLength(calls);
+    expect(await prompt(context)).not.toContain("not finished");
 
-    // Someone else changes a file: it is open again.
+    const done = await stored();
+    expect(done.closedAt).not.toBeNull();
+    expect(done.checked.filter(({ finding }) => finding)).toHaveLength(calls);
+    expect(done.checked).toHaveLength(state.filesTotal);
+    expect(done.open).toEqual([]);
+
+    // A finished check stays finished. Asked again later, a new one starts.
     await write(undefined, unread, "# changed later");
-    expect(await audit()).toMatchObject({
+    expect((await stored()).open).toEqual([]);
+    expect(await prompt(run())).toBeNull();
+    expect(await check(run(), { path: FOLDER })).toMatchObject({
       complete: false,
-      filesDone: state.filesTotal - 1,
-      toCheck: [{ path: unread, read: false }],
+      filesDone: 0,
     });
   }, 120_000);
+
+  it("stays open when the turn ends early, and goes on in the next one", async () => {
+    const first = run();
+    const start = await check(first, { path: FOLDER, restart: true });
+    const paths = start.toCheck.map(({ path }) => ({
+      path,
+      status: "clean" as const,
+    }));
+    await check(first, { findings: paths });
+    const open = await stored();
+    expect(open.closedAt).toBeNull();
+    expect(open.checked).toEqual(
+      paths.map(({ path }) => ({ path, finding: "" })),
+    );
+    expect(open.open).toHaveLength(start.filesTotal - paths.length);
+
+    // The next turn knows the state before it has called anything.
+    const second = run();
+    expect(await prompt(second)).toContain(
+      `not finished: ${paths.length} of ${start.filesTotal} files are checked. When the user wants`,
+    );
+    let state = await check(second, {});
+    expect(state).toMatchObject({ folder: FOLDER, filesDone: paths.length });
+    while (!state.complete) {
+      state = await check(second, {
+        findings: state.toCheck.map(({ path }) => ({ path, status: "clean" })),
+      });
+    }
+    expect(state.filesDone).toBe(start.filesTotal);
+  }, 120_000);
+
+  it("hands a long file over in parts and takes its finding at the end", async () => {
+    const folder = `${FOLDER}-long`;
+    const text = Array.from({ length: 400 }, (_, n) => `line ${n} of it`);
+    await write(undefined, `${folder}/long.md`, text.join("\n"));
+    const context = run();
+    let state = await check(context, { path: folder });
+    const seen: string[] = [];
+    while (state.toCheck[0]?.page?.next) {
+      seen.push(state.toCheck[0].content ?? "");
+      state = await check(context, {
+        findings: [
+          {
+            path: `${folder}/long.md`,
+            status: "finding",
+            finding: "too early",
+          },
+        ],
+      });
+      expect(state.filesDone).toBe(0);
+      expect(state.rejected).toMatchObject([{ state: "partly" }]);
+    }
+    seen.push(state.toCheck[0]?.content ?? "");
+    expect(seen.length).toBeGreaterThan(1);
+    expect(seen.join("\n")).toBe(text.join("\n"));
+    expect(
+      await check(context, {
+        findings: [
+          {
+            path: `${folder}/long.md`,
+            status: "finding",
+            finding: "all of it",
+          },
+        ],
+      }),
+    ).toMatchObject({ complete: true, filesDone: 1 });
+  }, 60_000);
 });

@@ -81,6 +81,7 @@ import {
   isProtectionRefusal,
   keepMountVersion,
   refuseProtectedPath,
+  refuseUnnamed,
 } from "../store";
 import editDefinitions from "./definition";
 import { resolveEditReplacement } from "./edit-params";
@@ -805,6 +806,10 @@ export class CortexEditRepository {
       });
       if (!applied.ok) {
         return { kind: "refused" as const, failure: applied.failure };
+      }
+      const unnamed = await refuseUnnamed(caller, [path], "change");
+      if (unnamed) {
+        return { kind: "refused" as const, failure: unnamed };
       }
       const written = await resolveVirtualWrite(
         {

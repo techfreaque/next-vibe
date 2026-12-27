@@ -8,13 +8,17 @@ export const translations: typeof enTranslations = {
     read: "Przeczytane pliki: {{read}} z {{total}}",
     changed: "Zmienione: {{count}}",
     rules: "Aktywne zasady: {{count}}",
-    title: "Co ten czat przeczytał w Twoim Cortex, co zmieniła ta odpowiedź i które przypięte pliki obowiązują",
+    title:
+      "Co ten czat przeczytał w Twoim Cortex, co zmieniła ta odpowiedź i które przypięte pliki obowiązują",
   },
   pin: {
     loaded: "Reguła: ten plik jest wczytywany w każdej rozmowie.",
-    notLoaded: "Zapisano, ale to nie jest reguła: rozmowa widzi ten plik tylko wtedy, gdy pasuje do tematu albo zostanie otwarty. Przypnij go, aby był wczytywany w każdej rozmowie.",
-    archived: "Ten plik jest zarchiwizowany, więc rozmowy go nie wczytują. Przypnij go, aby znów był regułą.",
-    others: "{{note}} Przypięte pliki mają razem {{totalLimit}} znaków, nowsze mają pierwszeństwo. Nie w całości wczytane: {{paths}}.",
+    notLoaded:
+      "Zapisano, ale to nie jest reguła: rozmowa widzi ten plik tylko wtedy, gdy pasuje do tematu albo zostanie otwarty. Przypnij go, aby był wczytywany w każdej rozmowie.",
+    archived:
+      "Ten plik jest zarchiwizowany, więc rozmowy go nie wczytują. Przypnij go, aby znów był regułą.",
+    others:
+      "{{note}} Przypięte pliki mają razem {{totalLimit}} znaków, nowsze mają pierwszeństwo. Nie w całości wczytane: {{paths}}.",
     turnOn: "Wczytuj w każdej rozmowie",
     on: "Reguła w każdej rozmowie",
     turnOff: "Nie wczytuj już w każdej rozmowie",
@@ -27,11 +31,17 @@ export const translations: typeof enTranslations = {
       "Ten plik jest przypięty, ale wszystkie przypięte pliki razem mogą mieć najwyżej {{totalLimit}} znaków, a nowsze mają pierwszeństwo. Wiersze {{from}}-{{to}} nie trafiają do rozmów. Skróć lub odepnij inne pliki.",
   },
   refused: {
-    locked: "{{path}} jest zablokowany. Tylko użytkownik może go zmienić, przenieść, usunąć albo odblokować w Cortex. Powiedz użytkownikowi, co chcesz zmienić.",
-    needsApproval: "{{path}} jest chroniony: zmiana wymaga zgody użytkownika na czacie, a w tym uruchomieniu nie ma kogo zapytać. Powiedz użytkownikowi, co chcesz zmienić.",
-    loosen: "Tylko użytkownik może osłabić ochronę {{path}}. Możesz dodać ochronę, ale nie możesz jej zdjąć.",
+    needsProposal:
+      'Użytkownik nie wymienił {{path}}. Usunięcie lub przeniesienie takiego pliku albo zmiana więcej niż {{limit}} takich plików wymaga jego zgody. Nic nie zostało zmienione. Wywołaj {{tool}} z {"changes":[{"path":"...","action":"change","what":"..."}]} i podaj każdy plik, który chcesz zmienić, przenieść lub usunąć: użytkownik zobaczy listę i ją zatwierdzi. Nowe pliki nie wymagają zgody.',
+    locked:
+      "{{path}} jest zablokowany. Tylko użytkownik może go zmienić, przenieść, usunąć albo odblokować w Cortex. Powiedz użytkownikowi, co chcesz zmienić.",
+    needsApproval:
+      "{{path}} jest chroniony: zmiana wymaga zgody użytkownika na czacie, a w tym uruchomieniu nie ma kogo zapytać. Powiedz użytkownikowi, co chcesz zmienić.",
+    loosen:
+      "Tylko użytkownik może osłabić ochronę {{path}}. Możesz dodać ochronę, ale nie możesz jej zdjąć.",
     isFolder: "{{path}} to folder. Wybierz nazwę pliku w jego środku.",
-    skillRules: "Ten skill ma zasady dla asystenta, które może usunąć tylko użytkownik. Zostaw je bez zmian albo poproś użytkownika, żeby zmienił je w skillu.",
+    skillRules:
+      "Ten skill ma zasady dla asystenta, które może usunąć tylko użytkownik. Zostaw je bez zmian albo poproś użytkownika, żeby zmienił je w skillu.",
   },
   scaffold: {
     roots: {

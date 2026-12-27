@@ -11,6 +11,7 @@ import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { remoteConnections } from "../../../remote-connection/db";
 import {
+  REMOTE_FILE_WORD_HEADER,
   REMOTE_ORIGIN_INSTANCE_HEADER,
   REMOTE_TOOL_CONFIRMED_HEADER,
 } from "../../constants";
@@ -36,9 +37,18 @@ export async function withDirectDispatchContext(
   // The caller cleared the target's confirmation gate on its side (approved
   // AI call or CLI --yes). An HTTP call has no confirmation UI here, so the
   // gate would otherwise park it as waiting_for_confirmation for good.
+  const fileWord = headers?.get(REMOTE_FILE_WORD_HEADER);
   const remoteContext: ToolExecutionContext = {
     ...context,
     remoteHttpDispatch: true,
+    ...(fileWord
+      ? {
+          callerFileWord: {
+            named: fileWord === "named",
+            room: fileWord === "named" || fileWord === "room",
+          },
+        }
+      : {}),
     ...(headers?.get(REMOTE_TOOL_CONFIRMED_HEADER) === "1"
       ? { isConfirmedReExecution: true }
       : {}),

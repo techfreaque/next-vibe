@@ -1,0 +1,1 @@
+ALTER TABLE "cortex_audits" ADD COLUMN "closed_at" timestamp;

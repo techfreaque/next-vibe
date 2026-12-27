@@ -13,6 +13,9 @@ export const theaDreamerSkill: Skill = {
   ownershipType: SkillOwnershipType.SYSTEM,
   skillType: "SPECIALIST",
 
+  // Tending the files is the job the user switched it on for.
+  changesFilesUnasked: true,
+
   // Background agents don't show in the public skills browser
   userRole: [],
 

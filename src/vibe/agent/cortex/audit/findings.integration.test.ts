@@ -72,12 +72,18 @@ const remove = async (path: string): Promise<void> => {
   });
   expect(result.success, result.message).toBe(true);
 };
-const audit = async (paths: string[] = []): Promise<CortexAuditResponseOutput> => {
+const audit = async (
+  paths: string[] = [],
+): Promise<CortexAuditResponseOutput> => {
   const result = await sendTestRequest({
     endpoint: auditEndpoint.POST,
     data: {
       path: FOLDER,
-      findings: paths.map((path) => ({ path, finding: `about ${path}` })),
+      findings: paths.map((path) => ({
+        path,
+        status: "finding" as const,
+        finding: `about ${path}`,
+      })),
     },
     user,
     platform: Platform.AI,

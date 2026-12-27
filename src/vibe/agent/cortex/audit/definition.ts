@@ -1,8 +1,10 @@
 /**
  * Cortex Audit Definition
- * "Check everything": the server makes the work list and counts the findings.
+ * "Check everything": the server makes the work list, hands over the files and
+ * keeps the findings.
  */
 
+import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
   EndpointErrorTypes,
@@ -21,6 +23,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { readPageSchema } from "../_shared/coverage-schema";
 import { CORTEX_AUDIT_ALIAS } from "../constants";
 import { scopedTranslation } from "./i18n";
 
@@ -43,6 +46,18 @@ const { POST } = createEndpoint({
   title: "post.title" as const,
   titleShort: "post.titleShort" as const,
   description: "post.description" as const,
+  dynamicTitle: ({ response }) =>
+    response?.filesTotal === undefined
+      ? undefined
+      : {
+          message: response.complete
+            ? ("post.view.complete" as const)
+            : ("post.view.open" as const),
+          messageParams: {
+            done: response.filesDone ?? 0,
+            total: response.filesTotal,
+          },
+        },
   statusBadge: {
     loading: {
       label: "post.status.loading" as const,
@@ -67,7 +82,8 @@ const { POST } = createEndpoint({
         label: "post.fields.path.label" as const,
         description: "post.fields.path.description" as const,
         columns: 12,
-        schema: z.string().optional().default("/"),
+        // Left out: the check this chat is working on, else everything.
+        schema: z.string().optional(),
       }),
       findings: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
@@ -79,7 +95,9 @@ const { POST } = createEndpoint({
           .array(
             z.object({
               path: z.string().min(1),
-              finding: z.string().min(1).max(2_000),
+              // The status decides, never the words of the finding.
+              status: z.enum(["clean", "finding"]),
+              finding: z.string().max(2_000).optional(),
             }),
           )
           .max(50)
@@ -127,7 +145,14 @@ const { POST } = createEndpoint({
         label: "post.response.note.content" as const,
         schema: z.string(),
       }),
-      // The next files without a finding. "read" ones need only the finding.
+      // What to do now, with the call that does it.
+      next: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.next.content" as const,
+        schema: z.string(),
+      }),
+      // The next files without a finding, with their text. "read": the text
+      // was handed over before, only the finding is missing.
       toCheck: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {
@@ -143,6 +168,32 @@ const { POST } = createEndpoint({
               type: WidgetType.BADGE,
               text: "post.response.read.text" as const,
               schema: z.boolean(),
+            }),
+            content: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "post.response.content.content" as const,
+              schema: z.string().optional(),
+            }),
+            // Which lines the text holds; a long file comes in several parts.
+            startByte: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.number().int().optional(),
+            }),
+            totalLines: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: z.number().int().optional(),
+            }),
+            page: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: readPageSchema.optional(),
+            }),
+            updatedAt: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: dateSchema.optional(),
             }),
           },
         }),
@@ -167,12 +218,19 @@ const { POST } = createEndpoint({
             state: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
               hidden: true,
-              schema: z.enum(["partly", "changed", "unread", "missing"]),
+              schema: z.enum([
+                "partly",
+                "changed",
+                "unread",
+                "missing",
+                "unreadable",
+                "empty",
+              ]),
             }),
           },
         }),
       }),
-      // Everything found, once no file is open (or from findingsFrom on).
+      // Files with a finding, once no file is open (or from findingsFrom on).
       allFindings: responseArrayField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         child: objectField(scopedTranslation, {
@@ -252,8 +310,10 @@ const { POST } = createEndpoint({
         findings: [
           {
             path: "/memories/context/preferences.md",
-            finding: "Up to date, no contradictions.",
+            status: "finding",
+            finding: "Names the old project title.",
           },
+          { path: "/documents/plan.md", status: "clean" },
         ],
       },
     },
@@ -263,28 +323,42 @@ const { POST } = createEndpoint({
         filesDone: 0,
         filesTotal: 2,
         complete: false,
-        note: "0 of 2 files checked. 2 are open.",
+        note: "0 of 2 files are checked. Still open: 2.",
+        next: 'Check the files below, then call cortex-audit with {"path":"/","findings":[{"path":"/documents/plan.md","status":"clean"}]}.',
         toCheck: [
-          { path: "/memories/context/preferences.md", read: true },
-          { path: "/documents/plan.md", read: false },
+          {
+            path: "/documents/plan.md",
+            read: false,
+            content: "# Plan",
+            totalLines: 1,
+            page: { firstLine: 1, lastLine: 1, returnedBytes: 6 },
+            updatedAt: "2026-12-01T10:00:00Z",
+          },
         ],
         rejected: [],
         allFindings: [],
       },
       findings: {
         folder: "/",
-        filesDone: 1,
+        filesDone: 2,
         filesTotal: 2,
-        complete: false,
-        note: "1 of 2 files checked. 1 is open.",
-        toCheck: [{ path: "/documents/plan.md", read: false }],
+        complete: true,
+        note: "All 2 files are checked.",
+        next: "Write the report.",
+        toCheck: [],
         rejected: [],
-        allFindings: [],
+        allFindings: [
+          {
+            path: "/memories/context/preferences.md",
+            finding: "Names the old project title.",
+          },
+        ],
       },
     },
   },
 });
 
+export type CortexAuditRequestInput = typeof POST.types.RequestInput;
 export type CortexAuditRequestOutput = typeof POST.types.RequestOutput;
 export type CortexAuditResponseOutput = typeof POST.types.ResponseOutput;
 

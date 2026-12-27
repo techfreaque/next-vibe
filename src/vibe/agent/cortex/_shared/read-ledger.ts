@@ -9,7 +9,7 @@ import "server-only";
  * AI run therefore carries the count. A file counts as read only when every
  * line of its current state reached the model.
  */
-import { and, desc, eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type {
   CortexFileReads,
@@ -25,16 +25,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages } from "../../chat/db";
 import { ChatMessageRole } from "../../chat/enum";
-import {
-  type AuditFinding,
-  cortexAuditFindings,
-  cortexAudits,
-} from "../audit/db";
-import {
-  CORTEX_AUDIT_ALIAS,
-  CORTEX_READ_ALIAS,
-  CORTEX_WRITE_ALIAS,
-} from "../constants";
+import { CORTEX_READ_ALIAS, CORTEX_WRITE_ALIAS } from "../constants";
 import {
   CORTEX_READ_MAX_BYTES,
   type ReadLineRange,
@@ -61,8 +52,6 @@ const COUNTED_ROOTS: readonly string[] = [
 const UNCOUNTED_ROOTS = ["/threads", "/uploads", "/searches", "/gens"];
 /** Unread files named per listing; the numbers give the rest. */
 const UNREAD_SHOWN = 20;
-/** Changed files named in the prompt; the number gives the rest. */
-const CHANGED_SHOWN = 20;
 /** Room the path, the link and the other fields take next to the content. */
 const RESULT_ENVELOPE_CHARS = 2_000;
 /** Messages walked back for earlier reads. More would only undercount. */
@@ -101,11 +90,22 @@ export function readPageForModel(
   range: ReadLineRange,
   ledger: CortexLedger | undefined,
 ): ReturnType<typeof readLineRange> {
+  return ledger
+    ? readPageWithin(
+        content,
+        range,
+        ledger.resultCharLimit - RESULT_ENVELOPE_CHARS,
+      )
+    : readLineRange(content, range);
+}
+
+/** The page of a file whose JSON text takes at most `room` characters. */
+export function readPageWithin(
+  content: string,
+  range: ReadLineRange,
+  room: number,
+): ReturnType<typeof readLineRange> {
   let page = readLineRange(content, range);
-  if (!ledger) {
-    return page;
-  }
-  const room = ledger.resultCharLimit - RESULT_ENVELOPE_CHARS;
   let chars = JSON.stringify(page.content).length;
   while (chars > room) {
     const bytes = Buffer.byteLength(page.content);
@@ -194,9 +194,7 @@ export function recordCortexRead(
     next: read.page.next,
     // A live file has no state of its own here: what changes after this
     // moment is unread.
-    seenAt: isStored(read.responsePath)
-      ? read.updatedAt.getTime()
-      : Date.now(),
+    seenAt: isStored(read.responsePath) ? read.updatedAt.getTime() : Date.now(),
   });
 }
 
@@ -249,6 +247,7 @@ async function loadEarlierReads(
   // A result is stored plain or as { result: ... }. Only numbers leave the
   // database, never the file text.
   const { rows } = await db.execute<{
+    handed: boolean;
     tool: string | null;
     wrapped: string | null;
     path: string | null;
@@ -285,8 +284,19 @@ async function loadEarlierReads(
         CASE WHEN jsonb_typeof(call->'result'->'result') = 'object'
           THEN call->'result'->'result' ELSE call->'result' END AS result
       FROM calls
+    ), lookups AS (
+      SELECT depth, created_at, tool, wrapped, args, result, false AS handed
+      FROM results
+      UNION ALL
+      -- The files a check of many files handed over (cortex-audit).
+      SELECT depth, created_at, tool, wrapped, item,
+        item || jsonb_build_object('responsePath', item->'path'), true
+      FROM results, jsonb_array_elements(
+        CASE WHEN jsonb_typeof(result->'toCheck') = 'array'
+          THEN result->'toCheck' ELSE '[]'::jsonb END) AS item
+      WHERE item->'content' IS NOT NULL
     )
-    SELECT tool, wrapped, result->>'responsePath' AS path,
+    SELECT handed, tool, wrapped, result->>'responsePath' AS path,
       length((result->'content')::text) AS content,
       result->>'totalLines' AS "totalLines",
       result->'page'->>'firstLine' AS "firstLine",
@@ -298,7 +308,7 @@ async function loadEarlierReads(
       extract(epoch FROM created_at) * 1000 AS "readAt",
       length(result->>'responseContent')
         - length(replace(result->>'responseContent', chr(10), '')) + 1 AS written
-    FROM results
+    FROM lookups
     WHERE result->>'responsePath' IS NOT NULL
       AND (jsonb_typeof(result->'page') = 'object'
         OR result->>'responseContent' IS NOT NULL)
@@ -328,7 +338,7 @@ async function loadEarlierReads(
     // A page over the limit was cut after it was read, by older versions of
     // cortex-read or for a smaller model. How much arrived is not known.
     if (
-      !names.includes(CORTEX_READ_ALIAS) ||
+      (!row.handed && !names.includes(CORTEX_READ_ALIAS)) ||
       !Number(row.totalLines) ||
       !Number(row.firstLine) ||
       Number(row.content) > room
@@ -364,33 +374,30 @@ async function loadLedger(
   await ledger.earlier;
 }
 
-export interface FileReadState {
+export interface CountedFile {
   path: string;
   size: number | null;
   updatedAt: Date;
+}
+
+export interface FileReadState extends CountedFile {
   /** "changed": read, but in an older state. */
   state: "read" | "partly" | "changed" | "unread";
 }
 
 /**
- * Every file under a folder with what this conversation knows of it, or null
- * outside an AI run and for roots that are not counted.
+ * Every file under a folder that counts as the user's own, or null for a root
+ * that is not counted.
  */
-export async function readStates({
-  context,
+export async function countedFiles({
   user,
   folder: rawFolder,
   locale,
 }: {
-  context: ToolExecutionContext | undefined;
   user: JwtPrivatePayloadType;
   folder: string;
   locale: CountryLanguage;
-}): Promise<{ folder: string; files: FileReadState[] } | null> {
-  const ledger = context?.cortexLedger;
-  if (!ledger) {
-    return null;
-  }
+}): Promise<{ folder: string; files: CountedFile[] } | null> {
   const folder = normalizeToCanonicalPath(normalizePath(rawFolder), locale);
   const roots =
     folder === "/"
@@ -406,31 +413,83 @@ export async function readStates({
     locale,
     isAdmin: user.roles.includes(UserPermissionRole.ADMIN),
   };
-  const [listings] = await Promise.all([
-    Promise.all(roots.map((root) => indexPath(scope, root))),
-    loadLedger(context, ledger),
-  ]);
+  const listings = await Promise.all(
+    roots.map((root) => indexPath(scope, root)),
+  );
   const files = listings
     .flatMap(({ entries }) => entries)
     // An unwritten template holds nothing of the user's.
     .filter((entry) => entry.nodeType === "file" && !entry.template)
-    .map((entry): FileReadState => {
-      const file = ledger.files.get(readKey(entry.path));
-      const state = !file
-        ? "unread"
-        : entry.updatedAt.getTime() > file.seenAt
-          ? "changed"
-          : isFullyRead(file)
-            ? "read"
-            : "partly";
-      return {
-        path: entry.path,
-        size: entry.size,
-        updatedAt: entry.updatedAt,
-        state,
-      };
-    });
+    .map(({ path, size, updatedAt }) => ({ path, size, updatedAt }));
   return { folder, files };
+}
+
+/** Whether a file has another text now than at `seenAt`. */
+export function changedSince(
+  file: Pick<CountedFile, "path" | "updatedAt">,
+  seenAt: number,
+): boolean {
+  // Every run of a task moves its time without changing what it says.
+  return !file.path.startsWith("/tasks/") && file.updatedAt.getTime() > seenAt;
+}
+
+/** Where the first line this conversation has not read begins. */
+export function unreadFrom(
+  ledger: CortexLedger,
+  file: Pick<CountedFile, "path" | "updatedAt">,
+): { startLine: number; startByte: number } {
+  const known = ledger.files.get(readKey(file.path));
+  if (!known || changedSince(file, known.seenAt)) {
+    return { startLine: 1, startByte: 0 };
+  }
+  let covered = 0;
+  for (const [first, last] of known.spans.toSorted((a, b) => a[0] - b[0])) {
+    if (first <= covered + 1) {
+      covered = Math.max(covered, last);
+    }
+  }
+  return known.openAt?.line === covered + 1
+    ? { startLine: known.openAt.line, startByte: known.openAt.byte }
+    : { startLine: covered + 1, startByte: 0 };
+}
+
+/**
+ * Every file under a folder with what this conversation knows of it, or null
+ * outside an AI run and for roots that are not counted.
+ */
+export async function readStates({
+  context,
+  ...scope
+}: {
+  context: ToolExecutionContext | undefined;
+  user: JwtPrivatePayloadType;
+  folder: string;
+  locale: CountryLanguage;
+}): Promise<{ folder: string; files: FileReadState[] } | null> {
+  const ledger = context?.cortexLedger;
+  if (!ledger) {
+    return null;
+  }
+  const [counted] = await Promise.all([
+    countedFiles(scope),
+    loadLedger(context, ledger),
+  ]);
+  return (
+    counted && {
+      folder: counted.folder,
+      files: counted.files.map((entry): FileReadState => {
+        const file = ledger.files.get(readKey(entry.path));
+        const state = !file
+          ? "unread"
+          : changedSince(entry, file.seenAt)
+            ? "changed"
+            : isFullyRead(file)
+              ? "read"
+              : "partly";
+        return { ...entry, state };
+      }),
+    }
+  );
 }
 
 /**
@@ -476,108 +535,4 @@ export async function cortexCoverage({
     logger.error("Cortex coverage count failed", parseError(error));
     return undefined;
   }
-}
-
-/** The newest "check everything" of this chat, when files are still open. */
-async function openAudit(
-  params: Parameters<typeof readStates>[0],
-): Promise<string | null> {
-  const threadId = params.context?.threadId;
-  if (!threadId) {
-    return null;
-  }
-  const [audit] = await db
-    .select({ id: cortexAudits.id, folder: cortexAudits.folder })
-    .from(cortexAudits)
-    .where(
-      and(
-        eq(cortexAudits.threadId, threadId),
-        eq(cortexAudits.userId, params.user.id),
-      ),
-    )
-    .orderBy(desc(cortexAudits.updatedAt))
-    .limit(1);
-  const counted = audit
-    ? await readStates({ ...params, folder: audit.folder })
-    : null;
-  if (!audit || !counted) {
-    return null;
-  }
-  const findings = await auditFindings(db, audit.id);
-  const done = counted.files.filter((file) => isAudited(file, findings)).length;
-  return done < counted.files.length
-    ? `The check of ${audit.folder} started with ${CORTEX_AUDIT_ALIAS} is not finished: ${done} of ${counted.files.length} files have a finding.`
-    : null;
-}
-
-/** The findings of one "check everything" by file. */
-export async function auditFindings(
-  store: Pick<typeof db, "select">,
-  auditId: string,
-): Promise<Map<string, AuditFinding>> {
-  const rows = await store
-    .select({
-      path: cortexAuditFindings.path,
-      finding: cortexAuditFindings.finding,
-      checkedAt: cortexAuditFindings.checkedAt,
-    })
-    .from(cortexAuditFindings)
-    .where(eq(cortexAuditFindings.auditId, auditId));
-  return new Map(rows.map(({ path, ...finding }) => [path, finding]));
-}
-
-/** Whether the finding is about the file as it is now, whoever changed it. */
-export function isAudited(
-  file: Pick<FileReadState, "path" | "updatedAt">,
-  findings: ReadonlyMap<string, AuditFinding>,
-): boolean {
-  const kept = findings.get(file.path);
-  return (
-    kept !== undefined && file.updatedAt.getTime() <= kept.checkedAt.getTime()
-  );
-}
-
-/**
- * The true numbers of this run, in front of the model before it writes its
- * answer. Null until the run has read or changed something.
- */
-export async function renderCortexReceipt(params: {
-  context: ToolExecutionContext | undefined;
-  user: JwtPrivatePayloadType;
-  locale: CountryLanguage;
-  logger: EndpointLogger;
-}): Promise<string | null> {
-  const ledger = params.context?.cortexLedger;
-  if (!ledger) {
-    return null;
-  }
-  const audit = await openAudit({ ...params, folder: "/" }).catch(
-    (error) => {
-      params.logger.error("Open Cortex audit lookup failed", parseError(error));
-      return null;
-    },
-  );
-  if (!audit && ledger.files.size === 0 && ledger.changes.size === 0) {
-    return null;
-  }
-  const coverage = await cortexCoverage({
-    ...params,
-    folder: "/",
-    nameUnread: false,
-  });
-  const changed = [...ledger.changes];
-  const more = changed.length - CHANGED_SHOWN;
-  return [
-    "**Counted by the server (not an estimate):**",
-    coverage
-      ? `This conversation has read ${coverage.filesRead} of ${coverage.filesTotal} files completely${coverage.filesPartlyRead ? `, ${coverage.filesPartlyRead} partly` : ""}${coverage.filesChangedSince ? `, ${coverage.filesChangedSince} changed after they were read` : ""}. Chats, uploads, searches and generated files are not counted.`
-      : null,
-    changed.length > 0
-      ? `This turn changed ${changed.length} ${changed.length === 1 ? "file" : "files"}: ${changed.slice(0, CHANGED_SHOWN).join(", ")}${more > 0 ? ` and ${more} more` : ""}.`
-      : "This turn changed no files.",
-    audit,
-    "Use these numbers when you say what you checked or changed. Do not call files checked that were not read.",
-  ]
-    .filter(Boolean)
-    .join(" ");
 }

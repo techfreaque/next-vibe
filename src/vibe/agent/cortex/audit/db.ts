@@ -11,6 +11,7 @@ import { users } from "next-vibe/identity/user/db";
 import { chatThreads } from "../../chat/db";
 
 export interface AuditFinding {
+  /** What was found. Empty: the file was checked and nothing was found. */
   finding: string;
   /** updatedAt of the file when it was checked. A newer file is open again. */
   checkedAt: Date;
@@ -33,6 +34,8 @@ export const cortexAudits = pgTable(
     folder: text("folder").notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    /** When the last file got its finding. Null: files are still open. */
+    closedAt: timestamp("closed_at"),
   },
   (table) => [
     index("cortex_audits_thread_idx").on(

@@ -487,6 +487,14 @@ export async function resolveSlotModel(
   return null;
 }
 
+/** Whether a built-in skill may change files without showing the list first. */
+export function skillChangesFilesUnasked(skillId: string): boolean {
+  const { skillId: bareId } = parseSkillId(skillId);
+  return DEFAULT_SKILLS.some(
+    (skill) => skill.id === bareId && skill.changesFilesUnasked === true,
+  );
+}
+
 /** The rules a skill binds the assistant with, built-in or custom. */
 export async function resolveSkillGuardrails(
   skillId: string,

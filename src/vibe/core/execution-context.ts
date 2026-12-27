@@ -80,6 +80,26 @@ export interface CortexFileReads {
   openAt?: { line: number; byte: number };
 }
 
+/** What an assistant wants to do with a file. */
+export type CortexChangeAction = "change" | "move" | "delete";
+
+/**
+ * The chat whose user decides about files (agent/cortex/_shared/
+ * change-scope.ts), and what was done there without that user's word.
+ */
+export interface CortexChangeScope {
+  threadId: string;
+  /** Files this request made. */
+  made: Set<string>;
+  /** Existing files it changed that the user did not name. */
+  changed: Set<string>;
+  /** What the user wrote and approved in the chat, once it was needed. */
+  word?: {
+    texts: string[];
+    approved: { path: string; action: CortexChangeAction }[];
+  };
+}
+
 /**
  * What a conversation has really read and changed in Cortex, kept by the
  * server from the calls that ran (see agent/cortex/_shared/read-ledger.ts).
@@ -94,6 +114,10 @@ export interface CortexLedger {
   earlier?: Promise<void>;
   /** Paths of the files this run changed, as the store committed them. */
   changes: Set<string>;
+  /** The check of many files this run works on, and the files it handed over. */
+  check?: { id: string; handed: Set<string> };
+  /** Whose word counts for the files this run changes. */
+  scope?: CortexChangeScope;
 }
 
 /**
@@ -110,7 +134,36 @@ export interface EnclosingCall {
   taskId?: string;
   /** The chat this call streams on, once its run has one. */
   threadId?: string;
+  /** The live chat the call was made in, for the files it changes. */
+  changeScope?: CortexChangeScope;
   outer?: EnclosingCall;
+}
+
+/**
+ * The chat this context works for: its own while somebody watches it, else the
+ * one that started it. Null for a run nobody started from a chat.
+ */
+export function cortexChangeScope(
+  context: ToolExecutionContext,
+): CortexChangeScope | null {
+  const { cortexLedger: ledger, threadId } = context;
+  if (
+    ledger &&
+    threadId &&
+    (context.headless !== true || context.relayReceiver === true)
+  ) {
+    return (ledger.scope ??= {
+      threadId,
+      made: new Set(),
+      changed: new Set(),
+    });
+  }
+  for (let call = context.enclosingCall; call; call = call.outer) {
+    if (call.changeScope) {
+      return call.changeScope;
+    }
+  }
+  return null;
 }
 
 /** True when `taskId` is the task this context runs inside, at any depth. */
@@ -393,6 +446,12 @@ export interface ToolExecutionContext {
    * (REMOTE_TOOL_CONFIRMED_HEADER). Never set from AI-controlled input.
    */
   isConfirmedReExecution?: boolean;
+  /**
+   * Set on a call another instance sent for a live chat there: the user named
+   * or approved the files of this call, and there is room to change more
+   * unnamed ones.
+   */
+  callerFileWord?: { named: boolean; room: boolean };
   /**
    * The stream's abort signal - set when streaming, undefined for non-stream contexts.
    * Tool executions check this before starting to bail out if the stream was cancelled.

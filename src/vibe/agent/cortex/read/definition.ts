@@ -21,7 +21,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { coverageSchema } from "../_shared/coverage-schema";
+import { coverageSchema, readPageSchema } from "../_shared/coverage-schema";
 import { CORTEX_READ_ALIAS, resolveCortexIcon } from "../constants";
 import { CortexProtectionModeDB } from "../enum";
 import { scopedTranslation } from "./i18n";
@@ -177,19 +177,7 @@ const { GET } = createEndpoint({
       page: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.page.content" as const,
-        schema: z
-          .object({
-            firstLine: z.number().int(),
-            lastLine: z.number().int(),
-            returnedBytes: z.number().int(),
-            next: z
-              .object({
-                startLine: z.number().int(),
-                startByte: z.number().int(),
-              })
-              .optional(),
-          })
-          .optional(),
+        schema: readPageSchema.optional(),
       }),
       readonly: responseField(scopedTranslation, {
         type: WidgetType.BADGE,

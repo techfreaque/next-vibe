@@ -80,14 +80,24 @@ describe("applyTolerantFindReplace", () => {
   });
 
   it("strips copied line-number prefixes from closestLines when uniquely matching", () => {
-    const file = ["# Profile", "Name: Sam", "Likes green tea", "Lives in Graz"].join("\n");
+    const file = [
+      "# Profile",
+      "Name: Sam",
+      "Likes green tea",
+      "Lives in Graz",
+    ].join("\n");
     const result = applyTolerantFindReplace(
       file,
       "2: Name: Sam\n3: Likes green tea",
       "Name: Sam\nLikes black tea",
     );
     expect(result).toEqual({
-      content: ["# Profile", "Name: Sam", "Likes black tea", "Lives in Graz"].join("\n"),
+      content: [
+        "# Profile",
+        "Name: Sam",
+        "Likes black tea",
+        "Lives in Graz",
+      ].join("\n"),
       replacements: 1,
       tolerant: true,
     });
@@ -117,7 +127,12 @@ describe("applyTolerantFindReplace", () => {
 
 describe("closestLines", () => {
   it("returns the best window with line numbers", () => {
-    const file = ["# Profile", "Name: Sam", "Likes green tea", "Lives in Graz"].join("\n");
+    const file = [
+      "# Profile",
+      "Name: Sam",
+      "Likes green tea",
+      "Lives in Graz",
+    ].join("\n");
     expect(closestLines(file, "Likes black tea")).toEqual({
       startLine: 3,
       endLine: 3,

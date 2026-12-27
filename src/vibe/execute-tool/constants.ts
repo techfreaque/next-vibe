@@ -15,6 +15,14 @@ export const REMOTE_ORIGIN_INSTANCE_HEADER = "x-vibe-origin-instance";
 export const REMOTE_TOOL_CONFIRMED_HEADER = "x-vibe-tool-confirmed";
 
 /**
+ * What the user in the caller's chat said about the files of this call, for a
+ * peer that has the files but not the chat: "named", "room" or "none" (see
+ * ToolExecutionContext.callerFileWord). Only ever holds a call up; without it
+ * the call is a person's or an older release's and goes through.
+ */
+export const REMOTE_FILE_WORD_HEADER = "x-vibe-file-word";
+
+/**
  * Controls how the stream and thread behave after a tool call.
  * All values are mutually exclusive. See ai-stream/spec.md for full details.
  */

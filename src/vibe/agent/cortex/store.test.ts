@@ -6,7 +6,15 @@
  */
 import "server-only";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  spyOn,
+} from "bun:test";
 import { and, asc, eq, like } from "drizzle-orm";
 import {
   DefaultFolderId,
@@ -42,7 +50,11 @@ import { chatFavorites } from "../skills/favorites/db";
 import { SkillsRepository } from "../skills/repository";
 import { skillsSyncProvider } from "../skills/sync-provider";
 import { saveWorkspaceFile } from "./_shared/workspace-files";
-import { type CortexNodeRevision, cortexNodeRevisions, cortexNodes } from "./db";
+import {
+  type CortexNodeRevision,
+  cortexNodeRevisions,
+  cortexNodes,
+} from "./db";
 import { scopedTranslation as deleteT } from "./delete/i18n";
 import { CortexDeleteRepository } from "./delete/repository";
 import { scopedTranslation as editT } from "./edit/i18n";
@@ -131,7 +143,10 @@ const write = (
 const protect = (
   caller: Caller,
   path: string,
-  protectionMode: typeof CortexProtectionMode.BLOCK | typeof CortexProtectionMode.NONE | typeof CortexProtectionMode.CONFIRM,
+  protectionMode:
+    | typeof CortexProtectionMode.BLOCK
+    | typeof CortexProtectionMode.NONE
+    | typeof CortexProtectionMode.CONFIRM,
 ): ReturnType<typeof CortexProtectRepository.setProtection> =>
   CortexProtectRepository.setProtection({
     ...caller,
@@ -227,7 +242,9 @@ async function must<T>(result: Promise<ResponseType<T>>): Promise<T> {
 }
 
 beforeAll(async () => {
-  const created = await createTestUser(`cortex-store-${Date.now()}@example.com`);
+  const created = await createTestUser(
+    `cortex-store-${Date.now()}@example.com`,
+  );
   if (!created.success) {
     expect.unreachable(created.message);
   }
@@ -249,36 +266,51 @@ beforeEach(async () => {
   await must(protect(inPerson(), LOCKED, CortexProtectionMode.BLOCK));
 }, TIMEOUT);
 
-it("keeps one file and one creation revision when two sync exchanges deliver it", async () => {
-  const path = `${ROOT}/concurrent-sync.md`;
-  const syncId = crypto.randomUUID();
-  const content = "The same new file in both exchanges";
-  const payload = JSON.stringify([{
-    syncId,
-    path,
-    content,
-    size: Buffer.byteLength(content),
-    frontmatter: {},
-    tags: [],
-    nodeType: CortexNodeType.FILE,
-    updatedAt: new Date().toISOString(),
-  }]);
-  const errors = spyOn(logger, "error");
-  try {
-    expect(await Promise.all([
-      documentsSyncProvider.upsertFromJson(payload, user.id, logger),
-      documentsSyncProvider.upsertFromJson(payload, user.id, logger),
-    ])).toEqual([1, 1]);
-    expect(await row(path)).toMatchObject({ syncId, content, isDeleted: false });
-    expect(await versions(path)).toHaveLength(1);
-    expect(errors).not.toHaveBeenCalled();
-  } finally {
-    errors.mockRestore();
-  }
-}, TIMEOUT);
+it(
+  "keeps one file and one creation revision when two sync exchanges deliver it",
+  async () => {
+    const path = `${ROOT}/concurrent-sync.md`;
+    const syncId = crypto.randomUUID();
+    const content = "The same new file in both exchanges";
+    const payload = JSON.stringify([
+      {
+        syncId,
+        path,
+        content,
+        size: Buffer.byteLength(content),
+        frontmatter: {},
+        tags: [],
+        nodeType: CortexNodeType.FILE,
+        updatedAt: new Date().toISOString(),
+      },
+    ]);
+    const errors = spyOn(logger, "error");
+    try {
+      expect(
+        await Promise.all([
+          documentsSyncProvider.upsertFromJson(payload, user.id, logger),
+          documentsSyncProvider.upsertFromJson(payload, user.id, logger),
+        ]),
+      ).toEqual([1, 1]);
+      expect(await row(path)).toMatchObject({
+        syncId,
+        content,
+        isDeleted: false,
+      });
+      expect(await versions(path)).toHaveLength(1);
+      expect(errors).not.toHaveBeenCalled();
+    } finally {
+      errors.mockRestore();
+    }
+  },
+  TIMEOUT,
+);
 
 describe("a locked file stays, whoever writes", () => {
-  const byAssistant: Record<string, (caller: Caller) => Promise<ResponseType<object>>> = {
+  const byAssistant: Record<
+    string,
+    (caller: Caller) => Promise<ResponseType<object>>
+  > = {
     "cortex-write": (caller) => write(caller, LOCKED, "REPLACED"),
     "cortex-edit": (caller) => edit(caller, LOCKED, "HHv2", "X"),
     "cortex-delete on the file": (caller) => remove(caller, LOCKED),
@@ -530,13 +562,8 @@ describe("who may do what", () => {
       expect((await write(background(), OPEN, "x")).success).toBe(false);
       await must(write(assistant({ isConfirmedReExecution: true }), OPEN, "x"));
       expect(
-        (
-          await write(
-            assistant({ isConfirmedReExecution: true }),
-            LOCKED,
-            "x",
-          )
-        ).success,
+        (await write(assistant({ isConfirmedReExecution: true }), LOCKED, "x"))
+          .success,
       ).toBe(false);
     },
     TIMEOUT,
@@ -620,10 +647,7 @@ describe("every change keeps the version before it", () => {
           .where(
             and(
               eq(cortexNodeRevisions.userId, user.id),
-              eq(
-                cortexNodeRevisions.operation,
-                CortexRevisionOperation.DELETE,
-              ),
+              eq(cortexNodeRevisions.operation, CortexRevisionOperation.DELETE),
             ),
           )
       ).filter((version) => version.path.startsWith(`${ROOT}/set/`));
@@ -666,9 +690,9 @@ describe("every change keeps the version before it", () => {
         CortexRevisionOperation.WRITE,
         CortexRevisionOperation.CREATE,
       ]);
-      expect(
-        history.revisions.filter((entry) => entry.isCurrent),
-      ).toHaveLength(1);
+      expect(history.revisions.filter((entry) => entry.isCurrent)).toHaveLength(
+        1,
+      );
 
       // Another file under the old name has its own history.
       await must(write(inPerson(), OPEN, "someone else"));
@@ -857,6 +881,49 @@ describe("every change keeps the version before it", () => {
   );
 });
 
+describe("a delete that goes around the store", () => {
+  const deletes = async (): Promise<CortexNodeRevision[]> =>
+    (await versions(OPEN)).filter(
+      ({ operation }) => operation === CortexRevisionOperation.DELETE,
+    );
+
+  it(
+    "leaves the text as a version, whether the row stays or goes",
+    async () => {
+      const here = and(
+        eq(cortexNodes.userId, user.id),
+        eq(cortexNodes.path, OPEN),
+      );
+      // As the release before the store did it.
+      await db
+        .update(cortexNodes)
+        .set({ isDeleted: true, content: null, size: 0 })
+        .where(here);
+      expect((await deletes()).map((kept) => kept.beforeContent)).toEqual([
+        ORIGINAL,
+      ]);
+      await must(write(inPerson(), OPEN, "again"));
+      await db.delete(cortexNodes).where(here);
+      expect((await deletes()).map((kept) => kept.beforeContent)).toEqual([
+        ORIGINAL,
+        "again",
+      ]);
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "adds nothing when the store kept one",
+    async () => {
+      await must(remove(assistant(), OPEN));
+      expect((await deletes()).map((kept) => kept.source)).toEqual([
+        CortexRevisionSource.AI,
+      ]);
+    },
+    TIMEOUT,
+  );
+});
+
 describe("project files", () => {
   let folderId = "";
 
@@ -954,7 +1021,9 @@ describe("the rules of a skill", () => {
   const stored = async (): Promise<
     typeof customSkills.$inferSelect | undefined
   > =>
-    (await db.select().from(customSkills).where(eq(customSkills.id, skillId)))[0];
+    (
+      await db.select().from(customSkills).where(eq(customSkills.id, skillId))
+    )[0];
 
   beforeEach(async () => {
     await db.delete(customSkills).where(eq(customSkills.userId, user.id));
@@ -979,9 +1048,9 @@ describe("the rules of a skill", () => {
       expect(
         (await write(assistant({ skillId: slug }), LOCKED, "x")).success,
       ).toBe(false);
-      expect(
-        (await remove(assistant({ skillId: slug }), ROOT)).success,
-      ).toBe(false);
+      expect((await remove(assistant({ skillId: slug }), ROOT)).success).toBe(
+        false,
+      );
       await expectUntouched(LOCKED);
     },
     TIMEOUT,
@@ -1059,7 +1128,12 @@ describe("the rules of a skill", () => {
 
       const [favorite] = await db
         .insert(chatFavorites)
-        .values({ position: 0, userId: user.id, skillId: slug, slug: `fav-${slug}` })
+        .values({
+          position: 0,
+          userId: user.id,
+          skillId: slug,
+          slug: `fav-${slug}`,
+        })
         .returning({ id: chatFavorites.id });
       const favoriteId = favorite?.id ?? "";
       const { t } = favoriteT.scopedT(locale);
@@ -1094,9 +1168,9 @@ describe("the rules of a skill", () => {
         { skillId: slug, favoriteId: undefined },
         { skillId: "default", favoriteId },
       ]) {
-        expect(
-          await resolveActiveSkillGuardrails({ ...turn, user }),
-        ).toEqual(guardrails);
+        expect(await resolveActiveSkillGuardrails({ ...turn, user })).toEqual(
+          guardrails,
+        );
       }
 
       // Leaving the rules out keeps them; adding one is fine.
@@ -1132,9 +1206,9 @@ it(
         ),
       );
     expect(rows.length).toBeGreaterThan(0);
-    expect(rows.every(({ content, size }) => content === null && size === 0)).toBe(
-      true,
-    );
+    expect(
+      rows.every(({ content, size }) => content === null && size === 0),
+    ).toBe(true);
   },
   TIMEOUT,
 );

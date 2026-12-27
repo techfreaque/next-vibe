@@ -3,6 +3,13 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { CONTACT_FORM_ALIAS } from "@/contact/constants";
 
+import {
+  CORTEX_DELETE_ALIAS,
+  CORTEX_EDIT_ALIAS,
+  CORTEX_MOVE_ALIAS,
+  CORTEX_PROPOSE_ALIAS,
+  CORTEX_WRITE_ALIAS,
+} from "../cortex/constants";
 import type { ToolConfigItem } from "../chat/settings/definition";
 import { THREAD_RENAME_ALIAS } from "../chat/threads/rename/constants";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
@@ -50,6 +57,18 @@ const MEDIA_MODEL_LOOKUP_TRIGGER_TOOL_IDS: readonly string[] = [
 ];
 
 /**
+ * Tools that change files. The store asks for the user's word first
+ * for some of them and names `cortex-propose`, so that tool has to be callable
+ * next to them.
+ */
+const FILE_CHANGE_TOOL_IDS: readonly string[] = [
+  CORTEX_WRITE_ALIAS,
+  CORTEX_EDIT_ALIAS,
+  CORTEX_MOVE_ALIAS,
+  CORTEX_DELETE_ALIAS,
+];
+
+/**
  * What a non-empty tool list can call on top of its own entries. The run and
  * the tool editor both ask here, so the editor's count is the run's count.
  */
@@ -65,9 +84,16 @@ export function platformTools(params: {
   const lookup = MEDIA_MODEL_LOOKUP_TRIGGER_TOOL_IDS.some((id) =>
     listed.has(nameOf(id)),
   );
+  const changesFiles = FILE_CHANGE_TOOL_IDS.some((id) =>
+    listed.has(nameOf(id)),
+  );
   return [
     ...HOUSEKEEPING_TOOL_IDS.map((id) => ({ id, requiresConfirmation: false })),
     ...(lookup ? [{ id: MODEL_LIST_ALIAS, requiresConfirmation: false }] : []),
+    // Its own definition asks for the confirmation.
+    ...(changesFiles
+      ? [{ id: CORTEX_PROPOSE_ALIAS, requiresConfirmation: true }]
+      : []),
     ...(withConfirmed
       ? CONFIRMED_EVERYWHERE_TOOL_IDS.map((id) => ({
           id,

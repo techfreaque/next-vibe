@@ -10,13 +10,17 @@ export const translations: typeof enTranslations = {
     read: "{{read}} dari {{total}} file dibaca",
     changed: "{{count}} diubah",
     rules: "{{count}} aturan aktif",
-    title: "Yang dibaca chat ini di Cortex Anda, yang diubah jawaban ini, dan file tersemat yang berlaku",
+    title:
+      "Yang dibaca chat ini di Cortex Anda, yang diubah jawaban ini, dan file tersemat yang berlaku",
   },
   pin: {
     loaded: "Aturan: file ini dimuat di setiap percakapan.",
-    notLoaded: "Tersimpan, tapi bukan aturan: percakapan hanya melihat file ini kalau cocok dengan topiknya atau dibuka. Sematkan agar dimuat di setiap percakapan.",
-    archived: "File ini diarsipkan, jadi tidak dimuat ke percakapan. Sematkan agar menjadi aturan lagi.",
-    others: "{{note}} Semua file sematan berbagi {{totalLimit}} karakter, yang terbaru lebih dulu. Tidak dimuat utuh: {{paths}}.",
+    notLoaded:
+      "Tersimpan, tapi bukan aturan: percakapan hanya melihat file ini kalau cocok dengan topiknya atau dibuka. Sematkan agar dimuat di setiap percakapan.",
+    archived:
+      "File ini diarsipkan, jadi tidak dimuat ke percakapan. Sematkan agar menjadi aturan lagi.",
+    others:
+      "{{note}} Semua file sematan berbagi {{totalLimit}} karakter, yang terbaru lebih dulu. Tidak dimuat utuh: {{paths}}.",
     turnOn: "Muat di setiap percakapan",
     on: "Aturan di setiap percakapan",
     turnOff: "Berhenti memuat di setiap percakapan",
@@ -29,11 +33,17 @@ export const translations: typeof enTranslations = {
       "File ini disematkan, tapi semua file sematan bersama-sama dimuat paling banyak {{totalLimit}} karakter, yang terbaru lebih dulu. Baris {{from}}-{{to}} tidak masuk ke percakapan. Persingkat atau lepas sematan file lain.",
   },
   refused: {
-    locked: "{{path}} terkunci. Hanya pengguna yang bisa mengubah, memindahkan, menghapus, atau membuka kuncinya di Cortex. Beri tahu pengguna apa yang ingin kamu ubah.",
-    needsApproval: "{{path}} dilindungi: perubahan perlu persetujuan pengguna di chat, dan pada proses ini tidak ada yang bisa ditanya. Beri tahu pengguna apa yang ingin kamu ubah.",
-    loosen: "Hanya pengguna yang bisa melonggarkan perlindungan {{path}}. Kamu bisa menambah perlindungan, bukan menghapusnya.",
+    needsProposal:
+      'Pengguna tidak menyebut {{path}}. Menghapus atau memindahkan file seperti itu, atau mengubah lebih dari {{limit}} file seperti itu, perlu persetujuannya. Tidak ada yang diubah. Panggil {{tool}} dengan {"changes":[{"path":"...","action":"change","what":"..."}]} dan tulis setiap file yang ingin Anda ubah, pindahkan, atau hapus: pengguna melihat daftarnya dan menyetujuinya. File baru tidak perlu persetujuan.',
+    locked:
+      "{{path}} terkunci. Hanya pengguna yang bisa mengubah, memindahkan, menghapus, atau membuka kuncinya di Cortex. Beri tahu pengguna apa yang ingin kamu ubah.",
+    needsApproval:
+      "{{path}} dilindungi: perubahan perlu persetujuan pengguna di chat, dan pada proses ini tidak ada yang bisa ditanya. Beri tahu pengguna apa yang ingin kamu ubah.",
+    loosen:
+      "Hanya pengguna yang bisa melonggarkan perlindungan {{path}}. Kamu bisa menambah perlindungan, bukan menghapusnya.",
     isFolder: "{{path}} adalah folder. Pilih nama file di dalamnya.",
-    skillRules: "Skill ini punya aturan untuk asisten yang hanya bisa dihapus oleh pengguna. Biarkan apa adanya atau minta pengguna mengubahnya di skill.",
+    skillRules:
+      "Skill ini punya aturan untuk asisten yang hanya bisa dihapus oleh pengguna. Biarkan apa adanya atau minta pengguna mengubahnya di skill.",
   },
   scaffold: {
     roots: {

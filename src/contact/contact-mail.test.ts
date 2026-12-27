@@ -113,7 +113,7 @@ describe("contact mail", () => {
 
   it("uses the operator locale for staff and the request locale for the customer", async () => {
     const operatorLocale = "en-US";
-    const locale = "de-DE";
+    const locale: CountryLanguage = "de-DE";
     const previousLocale = cliEnv.VIBE_CLI_LOCALE;
     cliEnv.VIBE_CLI_LOCALE = operatorLocale;
     try {

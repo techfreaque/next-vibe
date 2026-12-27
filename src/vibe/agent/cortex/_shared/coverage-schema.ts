@@ -18,3 +18,16 @@ export const coverageSchema = z.object({
 });
 
 export type CortexCoverage = z.infer<typeof coverageSchema>;
+
+/** Which lines of a file one page holds, and where the next one begins. */
+export const readPageSchema = z.object({
+  firstLine: z.number().int(),
+  lastLine: z.number().int(),
+  returnedBytes: z.number().int(),
+  next: z
+    .object({
+      startLine: z.number().int(),
+      startByte: z.number().int(),
+    })
+    .optional(),
+});

@@ -57,15 +57,17 @@ export function withPin(
       }
     }
   }
-  const content = file.content.replace(/^---\n[\s\S]*?\n---(?=\n|$)/, (header) =>
-    header
-      .split("\n")
-      .map((line) => {
-        const flag = line.slice(0, Math.max(line.indexOf(":"), 0)).trim();
-        const value = flags.get(flag);
-        return value === undefined ? line : `${flag}: ${value}`;
-      })
-      .join("\n"),
+  const content = file.content.replace(
+    /^---\n[\s\S]*?\n---(?=\n|$)/,
+    (header) =>
+      header
+        .split("\n")
+        .map((line) => {
+          const flag = line.slice(0, Math.max(line.indexOf(":"), 0)).trim();
+          const value = flags.get(flag);
+          return value === undefined ? line : `${flag}: ${value}`;
+        })
+        .join("\n"),
   );
   return { content, frontmatter };
 }
