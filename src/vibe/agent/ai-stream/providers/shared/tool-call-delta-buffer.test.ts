@@ -1342,9 +1342,9 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         completion_tokens_details: { reasoning_tokens: 10 },
       },
     });
-    const original = sse([malformedEvent(64)]);
+    const original = sse([text("First partial answer"), malformedEvent(64)]);
     original.headers.set("x-request-id", "first-malformed");
-    const replacement = sse([malformedEvent(0)]);
+    const replacement = sse([text("Second partial answer"), malformedEvent(0)]);
     replacement.headers.set("x-request-id", "second-malformed");
     const resend = mock(async () => replacement);
 
@@ -1368,6 +1368,18 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           upstreamErrorCode: "malformed_tool_call",
           upstreamFailureKind: "malformed-tool-call",
           recovered: false,
+          occurrenceEvidence: expect.objectContaining({
+            providerRequestId: id,
+            providerAttempt: id === "first-malformed" ? 1 : 2,
+            previousRequestId:
+              id === "first-malformed" ? null : "first-malformed",
+            replacementRequestId:
+              id === "first-malformed" ? "second-malformed" : null,
+            retryBlockedBy:
+              id === "first-malformed" ? null : "attempt-already-retried",
+            failoverBlockedBy: "no-failover-route",
+            recovered: false,
+          }),
           streamFailureEvidence: expect.objectContaining({
             reportedUsage: {
               promptTokens: 120,
@@ -2825,13 +2837,15 @@ describe("socket closed on the first request and its re-send", () => {
             nativeCauseCode: "ECONNRESET",
           }),
           recovered: true,
-          occurrenceEvidence: {
+          occurrenceEvidence: expect.objectContaining({
             model: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
             providerRequestId,
+            providerAttempt,
             replacementRequestId: "alternate-complete",
             replacementFinish: "stop",
+            replacementTerminal: "completed",
             recovered: true,
-          },
+          }),
           replacementReceipt: expect.objectContaining({
             attempt: 3,
             providerRequestId: "alternate-complete",
@@ -2858,13 +2872,14 @@ describe("socket closed on the first request and its re-send", () => {
     expect(error).toHaveBeenCalledWith(
       "[NanoGPT] Upstream response body read failed",
       expect.objectContaining({
-        occurrenceEvidence: {
+        occurrenceEvidence: expect.objectContaining({
           model: "openuncensored/deepseek-v4.1-flash-1214-uncensored",
           providerRequestId: "initial-reset",
           replacementRequestId: null,
           replacementFinish: null,
+          retryBlockedBy: "cannot-replace-forwarded-output",
           recovered: false,
-        },
+        }),
       }),
     );
   });

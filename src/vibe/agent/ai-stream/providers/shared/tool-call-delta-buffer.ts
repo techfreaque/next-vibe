@@ -1213,6 +1213,8 @@ async function* transformEvents(
   ): void {
     const failedProgress = readProgress;
     const failedTerminal = failedProgress.failure;
+    const failedAfterRequestId = firstFailure?.providerRequestId ?? null;
+    const failedEdgeId = providerEdgeId ?? null;
     const report = (recovered: boolean, endedBy?: string): void => {
       if (!recovered && typeof evidence["providerRequestId"] === "string") {
         // This row is the request's error row: the turn's empty-answer line
@@ -1221,32 +1223,31 @@ async function* transformEvents(
       }
       const replacement =
         readProgress === failedProgress ? null : streamOutcome(recovered);
-      const keepOccurrence =
-        evidence["occurrenceEvidence"] !== undefined ||
-        (opts.provider === "NanoGPT" &&
-          (evidence["upstreamFailureKind"] === "upstream-busy" ||
-            evidence["upstreamFailureKind"] === "upstream-timeout") &&
-          evidence["upstreamReason"] === "errors.providerBusy" &&
-          evidence["upstreamStatus"] === undefined &&
-          evidence["upstreamErrorCode"] === undefined &&
-          !evidence["host"] &&
-          !evidence["responseHost"]);
       opts.logger.error(message, {
         ...evidence,
         providerAttempt: failedProgress.attempt,
         ...(failedTerminal && { terminal: failedTerminal }),
         recovered,
-        ...(keepOccurrence && {
-          // A provider group can contain successful and failed replacements.
-          // Keep the outcome tied to each original request beyond the last sample.
-          occurrenceEvidence: {
-            model: evidence["model"] ?? model,
-            providerRequestId: evidence["providerRequestId"],
-            replacementRequestId: replacement?.providerRequestId ?? null,
-            replacementFinish: replacement?.finishBoundary ?? null,
-            recovered,
-          },
-        }),
+        // A group can contain a recovered request and a terminal failure from
+        // another model. Preserve each attempt's recovery decision and receipt.
+        occurrenceEvidence: {
+          model: evidence["model"],
+          providerRequestId: evidence["providerRequestId"],
+          providerEdgeId: failedEdgeId,
+          providerAttempt: failedProgress.attempt,
+          attemptElapsedMs: evidence["attemptElapsedMs"],
+          previousRequestId: failedAfterRequestId,
+          upstreamFailureKind: evidence["upstreamFailureKind"],
+          terminal: failedTerminal?.kind,
+          retrying: evidence["retrying"],
+          retryBlockedBy: evidence["retryBlockedBy"],
+          failingOver: evidence["failingOver"],
+          failoverBlockedBy: evidence["failoverBlockedBy"],
+          replacementRequestId: replacement?.providerRequestId ?? null,
+          replacementFinish: replacement?.finishBoundary ?? null,
+          replacementTerminal: replacement?.terminal.kind ?? null,
+          recovered,
+        },
         ...(replacement && {
           // Keep the replacement's terminal cause when the recovery fails.
           replacementReceipt: {
@@ -1900,18 +1901,6 @@ async function* transformEvents(
           providerRequestId,
           upstreamFailureKind: upstreamFailure ? "body-terminated" : undefined,
           firstFailure,
-          ...(upstreamFailure &&
-          !upstreamAborted &&
-          !signal.aborted &&
-          (bodyReadCause.nativeErrorCode === "ECONNRESET" ||
-            bodyReadCause.nativeCauseCode === "ECONNRESET")
-            ? {
-                occurrenceEvidence: {
-                  model,
-                  providerRequestId,
-                },
-              }
-            : {}),
           streamFailureEvidence: {
             enabled: retry !== undefined,
             upstreamAborted,

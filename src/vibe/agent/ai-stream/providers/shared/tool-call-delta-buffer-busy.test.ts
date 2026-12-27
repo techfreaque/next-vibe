@@ -49,13 +49,16 @@ it.each([
     "[NanoGPT] Upstream reported busy mid-stream",
     expect.objectContaining({
       upstreamFailureKind: kind,
-      occurrenceEvidence: {
+      occurrenceEvidence: expect.objectContaining({
         model: "fixture-model",
         providerRequestId: "req-busy-fixture",
+        providerAttempt: 1,
+        upstreamFailureKind: kind,
         replacementRequestId: "req-recovery-fixture",
         replacementFinish: "stop",
+        replacementTerminal: "completed",
         recovered: true,
-      },
+      }),
     }),
   );
 });
