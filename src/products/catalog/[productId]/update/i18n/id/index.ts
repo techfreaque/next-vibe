@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     update: "Perbarui",
   },
   patch: {
-    title: "Perbarui produk",
-    titleShort: "Perbarui produk",
+    title: "Ubah produk",
+    titleShort: "Ubah produk",
     description: "Perbarui kolom pada produk katalog yang sudah ada.",
     productId: {
       label: "ID produk",
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Desain situs web lengkap hingga 5 halaman",
     },
     sku: {
-      label: "SKU",
-      description: "Kode unit penyimpanan stok yang diperbarui",
+      label: "Kode barang",
+      description: "Kode Anda sendiri untuk produk ini",
       placeholder: "WD-001",
     },
     type: {
@@ -43,12 +43,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Satuan",
-      description: "Satuan penagihan yang diperbarui",
+      description: "Satuan harga: jam, buah, lisensi",
       placeholder: "jam",
     },
     basePrice: {
-      label: "Harga dasar",
-      description: "Harga dasar yang diperbarui",
+      label: "Harga bersih",
+      description: "Tanpa PPN, per satuan",
       placeholder: "150.00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Tarif pajak bawaan",
-      description: "Tarif pajak bawaan dalam bentuk desimal",
+      label: "PPN",
+      description: "Dipakai pada penawaran dan faktur baru. Dalam desimal: 0,19 untuk 19%",
       placeholder: "0.19",
     },
     categoryId: {
       label: "Kategori",
-      description: "Kategori produk yang diperbarui",
+      description: "Mengelompokkan produk Anda di daftar",
     },
     imageUrl: {
       label: "URL gambar",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "Nama produk",
     },
     widget: {
+      save: "Simpan perubahan",
       catalogCompany: "Perusahaan katalog",
       billingCadence: "Siklus penagihan",
       oneTime: "Pembelian sekali bayar",

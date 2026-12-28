@@ -12,8 +12,8 @@ export const translations = {
     update: "Update",
   },
   patch: {
-    title: "Update product",
-    titleShort: "Update product",
+    title: "Edit product",
+    titleShort: "Edit product",
     description: "Update fields on an existing catalog product.",
     productId: {
       label: "Product ID",
@@ -30,8 +30,8 @@ export const translations = {
       placeholder: "Full website design including up to 5 pages",
     },
     sku: {
-      label: "SKU",
-      description: "Updated stock keeping unit code",
+      label: "Article number",
+      description: "Your own number for this product (SKU)",
       placeholder: "WD-001",
     },
     type: {
@@ -41,12 +41,12 @@ export const translations = {
     },
     unit: {
       label: "Unit",
-      description: "Updated billing unit",
+      description: "What the price is for: hour, piece, license",
       placeholder: "hour",
     },
     basePrice: {
-      label: "Base price",
-      description: "Updated base price",
+      label: "Net price",
+      description: "Without VAT, per unit",
       placeholder: "150.00",
     },
     currency: {
@@ -55,13 +55,13 @@ export const translations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Default tax rate",
-      description: "Updated default tax rate as a decimal",
+      label: "VAT",
+      description: "Used on new quotes and invoices. As a decimal: 0.19 for 19%",
       placeholder: "0.19",
     },
     categoryId: {
       label: "Category",
-      description: "Updated product category",
+      description: "Groups your products in lists",
     },
     imageUrl: {
       label: "Image URL",
@@ -119,6 +119,7 @@ export const translations = {
       name: "Product name",
     },
     widget: {
+      save: "Save changes",
       catalogCompany: "Catalog company",
       billingCadence: "Billing cadence",
       oneTime: "One-time purchase",

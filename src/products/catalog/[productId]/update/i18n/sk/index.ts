@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Kompletný návrh webu s najviac 5 stránkami",
     },
     sku: {
-      label: "SKU",
-      description: "Nový interný kód produktu (SKU)",
+      label: "Číslo položky",
+      description: "Vaše vlastné číslo produktu",
       placeholder: "WD-001",
     },
     type: {
@@ -42,13 +42,13 @@ export const translations: typeof enTranslations = {
       placeholder: "Vyberte typ",
     },
     unit: {
-      label: "Merná jednotka",
-      description: "Nová fakturačná jednotka",
+      label: "Jednotka",
+      description: "Na čo platí cena: hodina, kus, licencia",
       placeholder: "hodina",
     },
     basePrice: {
-      label: "Základná cena",
-      description: "Nová základná cena",
+      label: "Cena bez DPH",
+      description: "Bez DPH, za jednotku",
       placeholder: "150.00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Predvolená sadzba dane",
-      description: "Nová predvolená sadzba dane ako desatinné číslo",
+      label: "DPH",
+      description: "Použije sa v nových ponukách a faktúrach. Desatinne: 0,19 pre 19 %",
       placeholder: "0.19",
     },
     categoryId: {
       label: "Kategória",
-      description: "Nová kategória produktu",
+      description: "Zoskupuje produkty v zoznamoch",
     },
     imageUrl: {
       label: "Adresa URL obrázka",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "Názov produktu",
     },
     widget: {
+      save: "Uložiť zmeny",
       catalogCompany: "Firma priradená ku katalógu",
       billingCadence: "Interval fakturácie",
       oneTime: "Jednorazový nákup",

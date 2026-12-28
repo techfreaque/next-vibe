@@ -139,7 +139,7 @@ const { PATCH } = createEndpoint({
           }),
           currency: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
-            fieldType: FieldDataType.TEXT,
+            fieldType: FieldDataType.CURRENCY_SELECT,
             label: "patch.currency.label",
             description: "patch.currency.description",
             placeholder: "patch.currency.placeholder",
@@ -161,7 +161,7 @@ const { PATCH } = createEndpoint({
             labelField: "name",
             label: "patch.categoryId.label",
             description: "patch.categoryId.description",
-            schema: z.uuid().optional(),
+            schema: z.uuid().nullable().optional(),
           }),
           imageUrl: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,

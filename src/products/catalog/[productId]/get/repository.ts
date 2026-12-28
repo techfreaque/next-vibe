@@ -20,9 +20,15 @@ import { accountNodes } from "@/chart-of-accounts/db";
 import { companies } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
 import { CompanyAuthRepository } from "@/companies/repository";
+import { stockLevels, warehouses } from "@/inventory/db";
 import { paymentAccountingOffers } from "@/payment/accounting/db";
 
-import { catalogProducts, productPrices } from "../../../db";
+import {
+  catalogProducts,
+  productCategories,
+  productPrices,
+} from "../../../db";
+import { ProductType } from "../../../enum";
 import type { CatalogGetResponseOutput } from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -96,7 +102,8 @@ export class CatalogGetRepository {
         role === CompanyMemberRole.OWNER ||
         role === CompanyMemberRole.ADMIN ||
         role === CompanyMemberRole.ACCOUNTANT;
-      const [prices, companyRows, offers] = await Promise.all([
+      const [prices, companyRows, offers, categories, levels] =
+        await Promise.all([
         db
           .select({
             id: productPrices.id,
@@ -152,6 +159,28 @@ export class CatalogGetRepository {
               .orderBy(asc(paymentAccountingOffers.offerId))
               .limit(25)
           : [],
+        product.categoryId
+          ? db
+              .select({ name: productCategories.name })
+              .from(productCategories)
+              .where(eq(productCategories.id, product.categoryId))
+              .limit(1)
+          : [],
+        companyId && role && product.type === ProductType.PHYSICAL
+          ? db
+              .select({
+                onHand: stockLevels.quantityOnHand,
+                reserved: stockLevels.quantityReserved,
+              })
+              .from(stockLevels)
+              .innerJoin(warehouses, eq(warehouses.id, stockLevels.warehouseId))
+              .where(
+                and(
+                  eq(stockLevels.productId, productId),
+                  eq(warehouses.companyId, companyId),
+                ),
+              )
+          : undefined,
       ]);
       const [company] = companyRows;
 
@@ -159,6 +188,11 @@ export class CatalogGetRepository {
         commerce: {
           companyName: company?.name,
           companyCurrency: company?.currency ?? undefined,
+          categoryName: categories[0]?.name,
+          stock: levels && {
+            onHand: levels.reduce((sum, level) => sum + level.onHand, 0),
+            reserved: levels.reduce((sum, level) => sum + level.reserved, 0),
+          },
           canEdit,
           canConfigure,
           canViewStock: !!role,

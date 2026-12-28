@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "Criar",
   },
   post: {
-    title: "Criar produto",
-    titleShort: "Criar produto",
+    title: "Novo produto",
+    titleShort: "Novo produto",
     description: "Adicione um produto ou serviço ao seu catálogo.",
     name: {
       label: "Nome do produto",
@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Design completo de site com até 5 páginas",
     },
     sku: {
-      label: "SKU",
-      description: "Código interno do produto no seu controle de estoque",
+      label: "Código do artigo",
+      description: "Seu próprio código para este produto",
       placeholder: "WD-001",
     },
     type: {
@@ -39,12 +39,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Unidade",
-      description: "Unidade de cobrança (ex.: hora, unidade, licença)",
+      description: "A que se refere o preço: hora, peça, licença",
       placeholder: "hora",
     },
     basePrice: {
-      label: "Preço base",
-      description: "Preço padrão na moeda selecionada",
+      label: "Preço líquido",
+      description: "Sem IVA, por unidade",
       placeholder: "150.00",
     },
     currency: {
@@ -53,9 +53,9 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Alíquota padrão",
+      label: "IVA",
       description:
-        "Alíquota padrão de IVA/imposto em decimal (ex.: 0.19 para 19%)",
+        "Usado em novos orçamentos e faturas. Em decimal: 0,19 para 19%",
       placeholder: "0.19",
     },
     companyId: {
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Categoria",
-      description: "Categoria do produto",
+      description: "Agrupa seus produtos nas listas",
     },
     imageUrl: {
       label: "URL da imagem",
@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       name: "Nome do produto",
     },
     widget: {
+      save: "Salvar produto",
+      otherRate: "Outra taxa",
       viewProduct: "Ver produto",
       backToList: "Voltar para produtos",
       back: "Voltar",

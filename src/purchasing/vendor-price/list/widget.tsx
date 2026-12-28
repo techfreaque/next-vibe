@@ -257,7 +257,7 @@ export function VendorPriceListWidget(): JSX.Element {
   return (
     <WidgetShell layout="page">
       <WidgetHeader
-        size="page"
+        size={productId || vendorId ? "section" : "page"}
         title={title}
         backButton={
           interactive &&
@@ -326,6 +326,8 @@ export function VendorPriceListWidget(): JSX.Element {
  * The vendor prices of one product or one vendor, embedded in its record
  * page. Web and native only; the CLI and AI read the list endpoint.
  */
+const panel = <VendorPriceListWidget />;
+
 export function RecordVendorPricesPanel({
   companyId,
   productId,
@@ -350,6 +352,8 @@ export function RecordVendorPricesPanel({
       user={user}
       logger={logger}
       platform={platform}
+      // Inside a record the short panel, not the whole search page.
+      widget={panel}
       endpointOptions={{
         read: { initialState: { companyId, productId, vendorId } },
       }}

@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "Créer",
   },
   post: {
-    title: "Créer un produit",
-    titleShort: "Créer un produit",
+    title: "Nouveau produit",
+    titleShort: "Nouveau produit",
     description: "Ajoutez un produit ou un service à votre catalogue.",
     name: {
       label: "Nom du produit",
@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Conception complète d'un site web, jusqu'à 5 pages",
     },
     sku: {
-      label: "SKU",
-      description: "Référence produit (SKU) : votre code produit interne",
+      label: "Référence",
+      description: "Votre propre code pour ce produit",
       placeholder: "WD-001",
     },
     type: {
@@ -39,12 +39,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Unité",
-      description: "Unité de facturation (ex. heure, pièce, licence)",
+      description: "Ce que couvre le prix : heure, pièce, licence",
       placeholder: "heure",
     },
     basePrice: {
-      label: "Prix de base",
-      description: "Prix par défaut dans la devise sélectionnée",
+      label: "Prix net",
+      description: "Hors TVA, par unité",
       placeholder: "150.00",
     },
     currency: {
@@ -53,9 +53,9 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Taux de taxe par défaut",
+      label: "TVA",
       description:
-        "Taux de TVA/taxe par défaut en décimal (ex. 0.19 pour 19 %)",
+        "Reprise sur les nouveaux devis et factures. En décimal : 0,19 pour 19 %",
       placeholder: "0.19",
     },
     companyId: {
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Catégorie",
-      description: "Catégorie du produit",
+      description: "Regroupe vos produits dans les listes",
     },
     imageUrl: {
       label: "URL de l'image",
@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       name: "Nom du produit",
     },
     widget: {
+      save: "Enregistrer le produit",
+      otherRate: "Autre taux",
       viewProduct: "Voir le produit",
       backToList: "Retour aux produits",
       back: "Retour",

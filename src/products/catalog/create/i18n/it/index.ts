@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "Creare",
   },
   post: {
-    title: "Creare un prodotto",
-    titleShort: "Creare un prodotto",
+    title: "Nuovo prodotto",
+    titleShort: "Nuovo prodotto",
     description: "Aggiungi un prodotto o un servizio al tuo catalogo.",
     name: {
       label: "Nome del prodotto",
@@ -29,8 +29,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Progettazione completa del sito web con fino a 5 pagine",
     },
     sku: {
-      label: "SKU",
-      description: "Unità di stoccaggio. il vostro codice del prodotto interno",
+      label: "Codice articolo",
+      description: "Il tuo codice per questo prodotto",
       placeholder: "WD-001",
     },
     type: {
@@ -41,12 +41,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Unità",
-      description: "Unità di fatturazione (ad esempio ora, pezzo, licenza)",
+      description: "A cosa si riferisce il prezzo: ora, pezzo, licenza",
       placeholder: "ora",
     },
     basePrice: {
-      label: "Prezzo base",
-      description: "Prezzo predefinito nella valuta selezionata",
+      label: "Prezzo netto",
+      description: "IVA esclusa, per unità",
       placeholder: "150.00",
     },
     currency: {
@@ -55,9 +55,9 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Tasso di imposta predefinito",
+      label: "IVA",
       description:
-        "Valuta di default VAT /tax come decimale (ad esempio 0.19 per 19%)",
+        "Usata su nuovi preventivi e fatture. In decimale: 0,19 per il 19%",
       placeholder: "0.19",
     },
     companyId: {
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Categoria",
-      description: "Categoria prodotto",
+      description: "Raggruppa i tuoi prodotti negli elenchi",
     },
     imageUrl: {
       label: "Immagine URL",
@@ -131,6 +131,8 @@ export const translations: typeof enTranslations = {
       name: "Nome del prodotto",
     },
     widget: {
+      save: "Salva prodotto",
+      otherRate: "Altra aliquota",
       viewProduct: "Visualizza prodotto",
       backToList: "Torna ai prodotti",
       back: "Indietro",

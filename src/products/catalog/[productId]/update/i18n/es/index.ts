@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     update: "Actualización",
   },
   patch: {
-    title: "Actualización del producto",
-    titleShort: "Actualización del producto",
+    title: "Editar producto",
+    titleShort: "Editar producto",
     description: "Actualizar campos en un producto de catálogo existente.",
     productId: {
       label: "Producto ID",
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Diseño completo del sitio web incluyendo hasta 5 páginas",
     },
     sku: {
-      label: "SKU",
-      description: "Código de unidad de almacenamiento actualizado",
+      label: "Referencia",
+      description: "Tu propio código para este producto",
       placeholder: "WD-001",
     },
     type: {
@@ -42,13 +42,13 @@ export const translations: typeof enTranslations = {
       placeholder: "Seleccione el tipo",
     },
     unit: {
-      label: "Dependencia",
-      description: "Unidad de facturación actualizada",
+      label: "Unidad",
+      description: "A qué se refiere el precio: hora, pieza, licencia",
       placeholder: "hora",
     },
     basePrice: {
-      label: "Precio básico",
-      description: "Precio básico actualizado",
+      label: "Precio neto",
+      description: "Sin IVA, por unidad",
       placeholder: "150.00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Tasa de impuestos por defecto",
-      description: "Tasa de impuestos por defecto actualizada como decimal",
+      label: "IVA",
+      description: "Se usa en presupuestos y facturas nuevos. En decimal: 0.19 para el 19 %",
       placeholder: "0.19",
     },
     categoryId: {
       label: "Categoría",
-      description: "Categoría de productos actualizados",
+      description: "Agrupa tus productos en las listas",
     },
     imageUrl: {
       label: "Imagen URL",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "Nombre del producto",
     },
     widget: {
+      save: "Guardar cambios",
       catalogCompany: "Empresa del catálogo",
       billingCadence: "Frecuencia de facturación",
       oneTime: "Compra única",

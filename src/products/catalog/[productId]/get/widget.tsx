@@ -7,6 +7,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
+import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -15,6 +16,7 @@ import {
   formatDocDate,
   formatMoney,
   formatPercent,
+  formatQuantity,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
   useWidgetIsInteractive,
@@ -24,6 +26,11 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  RecordFieldGroup,
+  RecordFieldGroups,
+  RecordSheet,
+} from "next-vibe/unified-ui/templates/record/form-view";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
@@ -131,12 +138,94 @@ export function CatalogProductGetWidget({
     );
   };
 
+  const openEditor = (activate: boolean): void => {
+    void import("../update/definition").then(({ default: editor }) => {
+      push(editor.PATCH, {
+        urlPathParams: { productId: product.id },
+        // Deactivate only ever sets isActive=false; reactivation goes through
+        // the edit form with the active switch pre-set.
+        ...(activate ? { data: { fields: { isActive: true } } } : {}),
+        popNavigationOnSuccess: 1,
+      });
+      return undefined;
+    });
+  };
+  const deactivate = (): void => {
+    void import("../deactivate/definition").then(({ default: endpoint }) => {
+      push(endpoint.POST, {
+        urlPathParams: { productId: product.id },
+        popNavigationOnSuccess: 1,
+      });
+      return undefined;
+    });
+  };
+  const addToInvoice = (): void => {
+    void import("@/payment/invoice/line/add/definition").then(
+      ({ default: invoice }) => {
+        push(invoice.POST, {
+          data: {
+            productId: product.id,
+            description: product.name,
+            quantity: 1,
+          },
+        });
+        return undefined;
+      },
+    );
+  };
+  const openStock = (): void => {
+    void import("@/inventory/stock/list/definition").then(
+      ({ default: stock }) => {
+        push(stock.GET, { data: { companyId, productId: product.id } });
+        return undefined;
+      },
+    );
+  };
+  const stock = commerce?.stock;
+  const actions =
+    interactive && (product.isActive || commerce?.canEdit) ? (
+      <Div className="flex flex-wrap gap-2">
+        {commerce?.canEdit && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() =>
+              product.isActive ? deactivate() : openEditor(true)
+            }
+          >
+            {t(
+              product.isActive
+                ? "get.widget.deactivate"
+                : "get.widget.activate",
+            )}
+          </Button>
+        )}
+        {physical && commerce?.canViewStock && companyId && (
+          <Button type="button" variant="outline" onClick={openStock}>
+            {t("get.widget.viewStock")}
+          </Button>
+        )}
+        {product.isActive && (
+          <Button type="button" variant="outline" onClick={addToInvoice}>
+            {t("get.widget.addToInvoice")}
+          </Button>
+        )}
+        {commerce?.canEdit && (
+          <Button type="button" onClick={() => openEditor(false)}>
+            {t("get.widget.edit")}
+          </Button>
+        )}
+      </Div>
+    ) : undefined;
+
   return (
-    <WidgetShell layout="page">
+    <WidgetShell layout="page" className="mx-auto w-full max-w-7xl">
       <WidgetHeader
         size="page"
         title={product.name}
-        subtitle={product.description ?? commerce?.companyName}
+        subtitle={[typeLabel, commerce?.categoryName, commerce?.companyName]
+          .filter(Boolean)
+          .join(" · ")}
         backButton={back}
         titleAccessory={
           <StatusPill
@@ -149,114 +238,111 @@ export function CatalogProductGetWidget({
             variant={product.isActive ? "success" : "muted"}
           />
         }
-        actions={
-          interactive && commerce?.canEdit ? (
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                void import("../update/definition").then(
-                  ({ default: editor }) => {
-                    push(editor.PATCH, {
-                      urlPathParams: { productId: product.id },
-                      popNavigationOnSuccess: 1,
-                    });
-                    return undefined;
-                  },
-                );
-              }}
-            >
-              {t("get.widget.edit")}
-            </Button>
-          ) : undefined
-        }
+        actions={actions}
       />
 
-      <SectionGroup title={t("get.widget.details")}>
-        <DetailGrid columns={3}>
-          <DetailField
-            label={t("get.response.sku")}
-            value={product.sku ?? undefined}
-          />
-          <DetailField label={t("get.response.type")} value={typeLabel} />
-          {commerce?.companyName && (
-            <DetailField
-              label={t("get.response.companyId")}
-              value={commerce.companyName}
-            />
-          )}
-          {product.isSubscription && (
-            <DetailField label={t("get.widget.recurring")} value={interval} />
-          )}
-          <DetailField
-            label={t("get.response.basePrice")}
-            value={formatMoney(product.basePrice, product.currency, locale)}
-          />
-          <DetailField
-            label={t("get.response.currency")}
-            value={product.currency}
-          />
-          <DetailField
-            label={t("get.response.defaultTaxRate")}
-            value={
-              product.defaultTaxRate !== null
-                ? formatPercent(product.defaultTaxRate, locale)
-                : undefined
-            }
-          />
-          {product.unit && (
-            <DetailField label={t("get.response.unit")} value={product.unit} />
-          )}
-          <DetailField
-            label={t("get.response.updatedAt")}
-            value={formatDocDate(product.updatedAt, locale)}
-          />
-        </DetailGrid>
-      </SectionGroup>
-
-      {commerce && commerce.prices.length > 0 && (
-        <SectionGroup title={t("get.widget.prices")}>
-          <DetailGrid columns={3}>
-            {commerce.prices.map((price) => (
-              <DetailField
-                key={price.id}
-                label={
-                  price.tierName
-                    ? `${price.tierName} · ${price.currency}`
-                    : price.currency
-                }
-                value={formatMoney(price.price, price.currency, locale)}
+      <Div className="@container/rf grid min-w-0 items-start gap-4 @4xl:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <Div className="flex min-w-0 flex-col gap-4">
+          <RecordSheet>
+            <Div className="flex min-w-0 flex-wrap items-end gap-x-10 gap-y-3">
+              <Div className="flex flex-col">
+                <Span className="text-sm text-muted-foreground">
+                  {t("get.response.basePrice")}
+                </Span>
+                <Span className="text-2xl font-semibold tabular-nums">
+                  {formatMoney(product.basePrice, product.currency, locale)}
+                  {product.unit && (
+                    <Span className="text-sm font-normal text-muted-foreground">
+                      {" "}
+                      {t("get.widget.perUnit", { unit: product.unit })}
+                    </Span>
+                  )}
+                </Span>
+              </Div>
+              {stock && (
+                <Div className="flex flex-col">
+                  <Span className="text-sm text-muted-foreground">
+                    {t("get.widget.inStock")}
+                  </Span>
+                  <Span className="text-2xl font-semibold tabular-nums">
+                    {formatQuantity(stock.onHand, locale)}
+                    {stock.reserved > 0 && (
+                      <Span className="text-sm font-normal text-muted-foreground">
+                        {" "}
+                        {t("get.widget.reserved", {
+                          quantity: formatQuantity(stock.reserved, locale),
+                        })}
+                      </Span>
+                    )}
+                  </Span>
+                </Div>
+              )}
+            </Div>
+            {product.description && (
+              <P className="text-sm whitespace-pre-wrap">
+                {product.description}
+              </P>
+            )}
+            <RecordFieldGroups>
+              <RecordFieldGroup
+                title={t("get.widget.sales")}
+                fields={[
+                  {
+                    id: "tax",
+                    label: t("get.response.defaultTaxRate"),
+                    value:
+                      product.defaultTaxRate === null
+                        ? null
+                        : formatPercent(product.defaultTaxRate, locale),
+                  },
+                  ...(product.isSubscription
+                    ? [
+                        {
+                          id: "recurring",
+                          label: t("get.widget.recurring"),
+                          value: interval,
+                        },
+                      ]
+                    : []),
+                  ...(commerce?.prices ?? []).map((price) => ({
+                    id: price.id,
+                    label: [price.tierName, price.currency]
+                      .filter(Boolean)
+                      .join(" · "),
+                    value: formatMoney(price.price, price.currency, locale),
+                  })),
+                ]}
               />
-            ))}
-          </DetailGrid>
-        </SectionGroup>
-      )}
-
-      {interactive && physical && commerce?.canViewStock && companyId && (
-        <SectionGroup title={t("get.widget.stock")}>
-          <Button
-            type="button"
-            variant="outline"
-            className="self-start"
-            onClick={() => {
-              void import("@/inventory/stock/list/definition").then(
-                ({ default: stock }) => {
-                  push(stock.GET, {
-                    data: {
-                      companyId,
-                      productId: product.id,
-                    },
-                  });
-                  return undefined;
-                },
-              );
-            }}
-          >
-            {t("get.widget.viewStock")}
-          </Button>
-        </SectionGroup>
-      )}
-
+              <RecordFieldGroup
+                title={t("get.widget.organization")}
+                fields={[
+                  {
+                    id: "sku",
+                    label: t("get.response.sku"),
+                    value: product.sku,
+                  },
+                  {
+                    id: "category",
+                    label: t("get.response.categoryId"),
+                    value: commerce?.categoryName,
+                  },
+                  {
+                    id: "updated",
+                    label: t("get.response.updatedAt"),
+                    value: formatDocDate(product.updatedAt, locale),
+                  },
+                ]}
+              />
+            </RecordFieldGroups>
+          </RecordSheet>
+      {interactive && product.companyId ? (
+        <Div className="min-w-0 rounded-xl border bg-card">
+        <RecordVendorPricesPanel
+          companyId={product.companyId}
+          productId={product.id}
+        />
+        </Div>
+      ) : null}
       {commerce?.canConfigure && (
         <SectionGroup title={t("get.widget.offers")}>
           {commerce.offers.length > 0 ? (
@@ -315,70 +401,17 @@ export function CatalogProductGetWidget({
         </SectionGroup>
       )}
 
-      {interactive && (product.isActive || commerce?.canEdit) && (
-        <Div className="flex flex-wrap gap-2">
-          {product.isActive && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                void import("@/payment/invoice/line/add/definition").then(
-                  ({ default: invoice }) => {
-                    push(invoice.POST, {
-                      data: {
-                        productId: product.id,
-                        description: product.name,
-                        quantity: 1,
-                      },
-                    });
-                    return undefined;
-                  },
-                );
-              }}
-            >
-              {t("get.widget.addToInvoice")}
-            </Button>
-          )}
-          {commerce?.canEdit && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                if (!product.isActive) {
-                  // Deactivate only ever sets isActive=false; reactivation goes
-                  // through the edit form with the active switch pre-set.
-                  void import("../update/definition").then(
-                    ({ default: editor }) => {
-                      push(editor.PATCH, {
-                        urlPathParams: { productId: product.id },
-                        data: { fields: { isActive: true } },
-                        popNavigationOnSuccess: 1,
-                      });
-                      return undefined;
-                    },
-                  );
-                  return;
-                }
-                void import("../deactivate/definition").then(
-                  ({ default: deactivate }) => {
-                    push(deactivate.POST, {
-                      urlPathParams: { productId: product.id },
-                      popNavigationOnSuccess: 1,
-                    });
-                    return undefined;
-                  },
-                );
-              }}
-            >
-              {t(
-                product.isActive
-                  ? "get.widget.deactivate"
-                  : "get.widget.activate",
-              )}
-            </Button>
-          )}
         </Div>
-      )}
+        <Div className="flex min-w-0 flex-col gap-4">
+      {interactive && product.companyId ? (
+        <Div className="min-w-0 rounded-xl border bg-card">
+        <RecordAttachmentsPanel
+          companyId={product.companyId}
+          recordType={AttachmentRecordType.PRODUCT}
+          recordId={product.id}
+        />
+        </Div>
+      ) : null}
       {interactive && product.companyId ? (
         <RecordCustomFieldsPanel
           companyId={product.companyId}
@@ -386,19 +419,8 @@ export function CatalogProductGetWidget({
           recordId={product.id}
         />
       ) : null}
-      {interactive && product.companyId ? (
-        <RecordAttachmentsPanel
-          companyId={product.companyId}
-          recordType={AttachmentRecordType.PRODUCT}
-          recordId={product.id}
-        />
-      ) : null}
-      {interactive && product.companyId ? (
-        <RecordVendorPricesPanel
-          companyId={product.companyId}
-          productId={product.id}
-        />
-      ) : null}
+        </Div>
+      </Div>
     </WidgetShell>
   );
 }

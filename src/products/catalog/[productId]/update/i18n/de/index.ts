@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     update: "Aktualisieren",
   },
   patch: {
-    title: "Produkt aktualisieren",
-    titleShort: "Produkt aktualisieren",
+    title: "Produkt bearbeiten",
+    titleShort: "Produkt bearbeiten",
     description: "Felder eines bestehenden Katalogprodukts aktualisieren.",
     productId: {
       label: "Produkt-ID",
@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     },
     sku: {
       label: "Artikelnummer",
-      description: "Aktualisierte interne Produktnummer",
+      description: "Ihre eigene Nummer für das Produkt",
       placeholder: "WD-001",
     },
     type: {
@@ -43,12 +43,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Einheit",
-      description: "Aktualisierte Abrechnungseinheit",
+      description: "Wofür der Preis gilt: Stunde, Stück, Lizenz",
       placeholder: "Stunde",
     },
     basePrice: {
-      label: "Grundpreis",
-      description: "Aktualisierter Grundpreis",
+      label: "Preis netto",
+      description: "Ohne MwSt., je Einheit",
       placeholder: "150,00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Standard-Steuersatz",
-      description: "Aktualisierter Standard-MwSt-Satz als Dezimalzahl",
+      label: "MwSt.",
+      description: "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
       placeholder: "0,19",
     },
     categoryId: {
       label: "Kategorie",
-      description: "Aktualisierte Produktkategorie",
+      description: "Gruppiert Ihre Produkte in Listen",
     },
     imageUrl: {
       label: "Bild-URL",
@@ -122,6 +122,7 @@ export const translations: typeof enTranslations = {
       name: "Produktname",
     },
     widget: {
+      save: "Änderungen speichern",
       catalogCompany: "Katalogunternehmen",
       billingCadence: "Abrechnungsintervall",
       oneTime: "Einmalkauf",

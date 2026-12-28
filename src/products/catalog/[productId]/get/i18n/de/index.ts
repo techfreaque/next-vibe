@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     get: "Abrufen",
   },
   get: {
-    title: "Katalogprodukt abrufen",
+    title: "Produkt ansehen",
     titleShort: "Produktdetails",
     description: "Ein einzelnes Katalogprodukt per ID abrufen.",
     productId: {
@@ -63,9 +63,9 @@ export const translations: typeof enTranslations = {
       sku: "Artikelnummer",
       type: "Typ",
       unit: "Einheit",
-      basePrice: "Grundpreis",
+      basePrice: "Preis netto",
       currency: "Währung",
-      defaultTaxRate: "Standard-Steuersatz",
+      defaultTaxRate: "MwSt.",
       categoryId: "Kategorie",
       imageUrl: "Bild-URL",
       isActive: "Aktiv",
@@ -75,6 +75,11 @@ export const translations: typeof enTranslations = {
       updatedAt: "Aktualisiert",
     },
     widget: {
+      inStock: "Auf Lager",
+      reserved: "{{quantity}} reserviert",
+      sales: "Verkauf",
+      organization: "Organisation",
+      perUnit: "je {{unit}}",
       unavailable: "Produkt nicht verfügbar",
       prices: "Aktive Preisstufen",
       stock: "Lagerbestand",
@@ -83,7 +88,7 @@ export const translations: typeof enTranslations = {
       noOffers: "Mit diesem Produkt ist kein aktives Angebot verknüpft.",
       configureOffer: "Zahlungsangebot konfigurieren",
       offerNeedsSku:
-        "Aktivieren Sie das Produkt und hinterlegen Sie eine Artikelnummer.",
+        "Aktivieren Sie das Produkt und ergänzen Sie eine Artikelnummer, um ein Angebot zu verknüpfen.",
       revenueAccount: "Erlöskonto",
       liabilityAccount: "Konto für abgegrenzte Erlöse",
       edit: "Bearbeiten",

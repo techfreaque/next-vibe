@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     update: "Aggiornamento",
   },
   patch: {
-    title: "Aggiornamento del prodotto",
-    titleShort: "Aggiornamento del prodotto",
+    title: "Modifica prodotto",
+    titleShort: "Modifica prodotto",
     description: "Campi di aggiornamento su un prodotto di catalogo esistente.",
     productId: {
       label: "Prodotto ID",
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Progettazione completa del sito web con fino a 5 pagine",
     },
     sku: {
-      label: "SKU",
-      description: "Codice unità di conservazione delle scorte aggiornato",
+      label: "Codice articolo",
+      description: "Il tuo codice per questo prodotto",
       placeholder: "WD-001",
     },
     type: {
@@ -43,12 +43,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Unità",
-      description: "Unità di fatturazione aggiornata",
+      description: "A cosa si riferisce il prezzo: ora, pezzo, licenza",
       placeholder: "ora",
     },
     basePrice: {
-      label: "Prezzo base",
-      description: "Prezzo base aggiornato",
+      label: "Prezzo netto",
+      description: "IVA esclusa, per unità",
       placeholder: "150.00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Tasso di imposta predefinito",
-      description: "Tasso di imposta predefinito aggiornato come decimale",
+      label: "IVA",
+      description: "Usata su nuovi preventivi e fatture. In decimale: 0,19 per il 19%",
       placeholder: "0.19",
     },
     categoryId: {
       label: "Categoria",
-      description: "Categoria di prodotto aggiornata",
+      description: "Raggruppa i tuoi prodotti negli elenchi",
     },
     imageUrl: {
       label: "Immagine URL",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "Nome del prodotto",
     },
     widget: {
+      save: "Salva modifiche",
       catalogCompany: "Azienda del catalogo",
       billingCadence: "Frequenza di fatturazione",
       oneTime: "Acquisto singolo",

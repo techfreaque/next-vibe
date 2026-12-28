@@ -54,6 +54,23 @@ describe("Catalog lifecycle operator", () => {
       const { t: helpT } = helpCopy.scopedT(locale);
       const button = (name: string) => page.getByRole("button", { name, exact: true }).filter({ visible: true });
       const textbox = (name: string) => page.getByRole("textbox", { name, exact: true }).filter({ visible: true });
+      // The rate is chosen by name; any other one is typed after "Other rate".
+      const setVat = async (rate: string): Promise<void> => {
+        const label = createT("post.defaultTaxRate.label");
+        const choices = page.getByRole("combobox", { name: label, exact: true });
+        await choices.or(textbox(label)).first().waitFor();
+        if (await choices.isVisible()) {
+          await choices.click();
+          await page
+            .getByRole("option", {
+              name: createT("post.widget.otherRate"),
+              exact: true,
+            })
+            .click();
+        }
+        await textbox(label).fill(rate);
+        await textbox(label).press("Tab");
+      };
       const visibleText = (text: string) => page.getByText(text, { exact: true }).filter({ visible: true }).first();
       // The /tools header shows the active company as a chip; with several
       // companies it opens the account menu with one radio item per company.
@@ -81,11 +98,9 @@ describe("Catalog lifecycle operator", () => {
       await textbox(createT("post.sku.label")).fill(`lifecycle-${companyId}`);
       await page.getByRole("combobox", { name: createT("post.type.label"), exact: true }).click();
       await page.getByRole("option", { name: typesT(ProductType.PHYSICAL), exact: true }).click();
-      await textbox(createT("post.currency.label")).fill("EUR");
       await textbox(createT("post.basePrice.label")).fill(new Intl.NumberFormat(locale).format(12.5));
-      await textbox(createT("post.defaultTaxRate.label")).fill("20");
-      await textbox(createT("post.defaultTaxRate.label")).press("Tab");
-      const made = await capture(create.POST, () => button(createT("post.title")).click());
+      await setVat("20");
+      const made = await capture(create.POST, () => button(createT("post.widget.save")).click());
       expect(made.response.success).toBe(true);
       if (!made.response.success) return;
       const productId = made.response.data.result.id;
@@ -115,14 +130,14 @@ describe("Catalog lifecycle operator", () => {
         await activate.waitFor();
       });
 
-      // 4. Reactivate: the edit form opens with Active pre-set, save sends only isActive.
+      // 4. Reactivate: the edit form opens with Active pre-set, save switches it on.
       await activate.click();
       const active = page.getByRole("checkbox", { name: updateT("patch.isActive.label"), exact: true });
       await active.waitFor();
       expect(await active.isChecked()).toBe(true);
-      const on = await capture(update.PATCH, () => button(updateT("patch.title")).click());
+      const on = await capture(update.PATCH, () => button(updateT("patch.widget.save")).click());
       expect(on.response.success).toBe(true);
-      expect(on.requestBody).toEqual({ fields: { isActive: true } });
+      expect(on.requestBody).toMatchObject({ fields: { isActive: true, name: productName } });
       expect((await db.select().from(catalogProducts).where(eq(catalogProducts.id, productId)))[0]?.isActive).toBe(true);
       await button(detailT("get.widget.deactivate")).waitFor();
 

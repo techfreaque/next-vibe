@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "बनाएँ",
   },
   post: {
-    title: "प्रोडक्ट बनाएँ",
-    titleShort: "प्रोडक्ट बनाएँ",
+    title: "नया प्रोडक्ट",
+    titleShort: "नया प्रोडक्ट",
     description: "अपने कैटलॉग में कोई प्रोडक्ट या सर्विस जोड़ें।",
     name: {
       label: "प्रोडक्ट का नाम",
@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
       placeholder: "5 पेज तक की पूरी वेबसाइट डिज़ाइन",
     },
     sku: {
-      label: "SKU",
-      description: "स्टॉक कीपिंग यूनिट: आपका आंतरिक प्रोडक्ट कोड",
+      label: "आइटम नंबर",
+      description: "इस प्रोडक्ट के लिए आपका अपना नंबर",
       placeholder: "WD-001",
     },
     type: {
@@ -39,12 +39,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "यूनिट",
-      description: "बिलिंग यूनिट (जैसे घंटा, नग, लाइसेंस)",
+      description: "कीमत किसकी है: घंटा, पीस, लाइसेंस",
       placeholder: "घंटा",
     },
     basePrice: {
-      label: "बेस प्राइस",
-      description: "चुनी हुई करेंसी में डिफ़ॉल्ट कीमत",
+      label: "नेट कीमत",
+      description: "VAT के बिना, प्रति यूनिट",
       placeholder: "150.00",
     },
     currency: {
@@ -53,8 +53,8 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "डिफ़ॉल्ट टैक्स दर",
-      description: "डिफ़ॉल्ट VAT/टैक्स दर दशमलव में (जैसे 19% के लिए 0.19)",
+      label: "VAT",
+      description: "नए कोटेशन और इनवॉइस पर यही दर लगती है। दशमलव में: 19% के लिए 0.19",
       placeholder: "0.19",
     },
     companyId: {
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "कैटेगरी",
-      description: "प्रोडक्ट कैटेगरी",
+      description: "लिस्ट में प्रोडक्ट को समूहों में रखती है",
     },
     imageUrl: {
       label: "इमेज URL",
@@ -128,6 +128,8 @@ export const translations: typeof enTranslations = {
       name: "प्रोडक्ट का नाम",
     },
     widget: {
+      save: "प्रोडक्ट सेव करें",
+      otherRate: "दूसरी दर",
       viewProduct: "प्रोडक्ट देखें",
       backToList: "प्रोडक्ट पर वापस",
       back: "वापस",

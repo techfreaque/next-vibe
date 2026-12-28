@@ -68,6 +68,11 @@ const { GET } = createEndpoint({
           .object({
             companyName: z.string().optional(),
             companyCurrency: z.string().optional(),
+            categoryName: z.string().optional(),
+            /** On hand and reserved over all warehouses; physical goods only. */
+            stock: z
+              .object({ onHand: z.number(), reserved: z.number() })
+              .optional(),
             canEdit: z.boolean(),
             canConfigure: z.boolean(),
             canViewStock: z.boolean(),

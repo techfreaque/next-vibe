@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     update: "Atualizar",
   },
   patch: {
-    title: "Atualizar produto",
-    titleShort: "Atualizar produto",
+    title: "Editar produto",
+    titleShort: "Editar produto",
     description: "Atualize os campos de um produto existente no catálogo.",
     productId: {
       label: "ID do produto",
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Design completo de site com até 5 páginas",
     },
     sku: {
-      label: "SKU",
-      description: "Novo código interno de estoque (SKU)",
+      label: "Código do artigo",
+      description: "Seu próprio código para este produto",
       placeholder: "WD-001",
     },
     type: {
@@ -43,12 +43,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Unidade",
-      description: "Nova unidade de cobrança",
+      description: "A que se refere o preço: hora, peça, licença",
       placeholder: "hora",
     },
     basePrice: {
-      label: "Preço base",
-      description: "Novo preço base",
+      label: "Preço líquido",
+      description: "Sem IVA, por unidade",
       placeholder: "150.00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Alíquota padrão",
-      description: "Nova alíquota padrão em formato decimal",
+      label: "IVA",
+      description: "Usado em novos orçamentos e faturas. Em decimal: 0,19 para 19%",
       placeholder: "0.19",
     },
     categoryId: {
       label: "Categoria",
-      description: "Nova categoria do produto",
+      description: "Agrupa seus produtos nas listas",
     },
     imageUrl: {
       label: "URL da imagem",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "Nome do produto",
     },
     widget: {
+      save: "Salvar alterações",
       catalogCompany: "Empresa do catálogo",
       billingCadence: "Frequência de cobrança",
       oneTime: "Compra avulsa",

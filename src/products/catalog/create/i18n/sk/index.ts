@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "Vytvoriť",
   },
   post: {
-    title: "Vytvoriť produkt",
-    titleShort: "Vytvoriť produkt",
+    title: "Nový produkt",
+    titleShort: "Nový produkt",
     description: "Pridať produkt alebo službu do katalógu.",
     name: {
       label: "Názov produktu",
@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Kompletný návrh webu s najviac 5 stránkami",
     },
     sku: {
-      label: "SKU",
-      description: "SKU, interný kód produktu",
+      label: "Číslo položky",
+      description: "Vaše vlastné číslo produktu",
       placeholder: "WD-001",
     },
     type: {
@@ -38,13 +38,13 @@ export const translations: typeof enTranslations = {
       placeholder: "Vyberte typ",
     },
     unit: {
-      label: "Merná jednotka",
-      description: "Fakturačná jednotka (napr. hodina, kus, licencia)",
+      label: "Jednotka",
+      description: "Na čo platí cena: hodina, kus, licencia",
       placeholder: "hodina",
     },
     basePrice: {
-      label: "Základná cena",
-      description: "Predvolená cena vo vybranej mene",
+      label: "Cena bez DPH",
+      description: "Bez DPH, za jednotku",
       placeholder: "150.00",
     },
     currency: {
@@ -53,9 +53,9 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Predvolená sadzba dane",
+      label: "DPH",
       description:
-        "Predvolená sadzba DPH alebo inej dane ako desatinné číslo (napr. 0.19 pre 19 %)",
+        "Použije sa v nových ponukách a faktúrach. Desatinne: 0,19 pre 19 %",
       placeholder: "0.19",
     },
     companyId: {
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Kategória",
-      description: "Kategória produktu",
+      description: "Zoskupuje produkty v zoznamoch",
     },
     imageUrl: {
       label: "Adresa URL obrázka",
@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       name: "Názov produktu",
     },
     widget: {
+      save: "Uložiť produkt",
+      otherRate: "Iná sadzba",
       viewProduct: "Zobraziť produkt",
       backToList: "Späť na produkty",
       back: "Späť",

@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "Utwórz",
   },
   post: {
-    title: "Utwórz produkt",
-    titleShort: "Utwórz produkt",
+    title: "Nowy produkt",
+    titleShort: "Nowy produkt",
     description: "Dodaj produkt lub usługę do swojego katalogu.",
     name: {
       label: "Nazwa produktu",
@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Pełny projekt strony internetowej do 5 podstron",
     },
     sku: {
-      label: "SKU",
-      description: "Wewnętrzny kod produktu",
+      label: "Numer artykułu",
+      description: "Własny numer tego produktu",
       placeholder: "WD-001",
     },
     type: {
@@ -39,12 +39,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Jednostka",
-      description: "Jednostka rozliczeniowa (np. godzina, sztuka, licencja)",
+      description: "Czego dotyczy cena: godzina, sztuka, licencja",
       placeholder: "godzina",
     },
     basePrice: {
-      label: "Cena bazowa",
-      description: "Domyślna cena w wybranej walucie",
+      label: "Cena netto",
+      description: "Bez VAT, za jednostkę",
       placeholder: "150,00",
     },
     currency: {
@@ -53,9 +53,9 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Domyślna stawka podatku",
+      label: "VAT",
       description:
-        "Domyślna stawka VAT jako ułamek dziesiętny (np. 0,23 dla 23%)",
+        "Trafia na nowe oferty i faktury. Jako ułamek: 0,19 dla 19%",
       placeholder: "0,23",
     },
     companyId: {
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Kategoria",
-      description: "Kategoria produktu",
+      description: "Grupuje produkty na listach",
     },
     imageUrl: {
       label: "URL obrazu",
@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       name: "Nazwa produktu",
     },
     widget: {
+      save: "Zapisz produkt",
+      otherRate: "Inna stawka",
       viewProduct: "Zobacz produkt",
       backToList: "Powrót do produktów",
       back: "Wróć",

@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "Buat",
   },
   post: {
-    title: "Buat produk",
-    titleShort: "Buat produk",
+    title: "Produk baru",
+    titleShort: "Produk baru",
     description: "Tambahkan produk atau jasa ke katalog Anda.",
     name: {
       label: "Nama produk",
@@ -28,8 +28,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Desain situs web lengkap hingga 5 halaman",
     },
     sku: {
-      label: "SKU",
-      description: "Unit penyimpanan stok: kode produk internal Anda",
+      label: "Kode barang",
+      description: "Kode Anda sendiri untuk produk ini",
       placeholder: "WD-001",
     },
     type: {
@@ -39,12 +39,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Satuan",
-      description: "Satuan penagihan (mis. jam, buah, lisensi)",
+      description: "Satuan harga: jam, buah, lisensi",
       placeholder: "jam",
     },
     basePrice: {
-      label: "Harga dasar",
-      description: "Harga bawaan dalam mata uang terpilih",
+      label: "Harga bersih",
+      description: "Tanpa PPN, per satuan",
       placeholder: "150.00",
     },
     currency: {
@@ -53,8 +53,8 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Tarif pajak bawaan",
-      description: "Tarif PPN/pajak bawaan dalam desimal (mis. 0.19 untuk 19%)",
+      label: "PPN",
+      description: "Dipakai pada penawaran dan faktur baru. Dalam desimal: 0,19 untuk 19%",
       placeholder: "0.19",
     },
     companyId: {
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Kategori",
-      description: "Kategori produk",
+      description: "Mengelompokkan produk Anda di daftar",
     },
     imageUrl: {
       label: "URL gambar",
@@ -128,6 +128,8 @@ export const translations: typeof enTranslations = {
       name: "Nama produk",
     },
     widget: {
+      save: "Simpan produk",
+      otherRate: "Tarif lain",
       viewProduct: "Lihat produk",
       backToList: "Kembali ke produk",
       back: "Kembali",

@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     create: "Erstellen",
   },
   post: {
-    title: "Produkt erstellen",
-    titleShort: "Produkt erstellen",
+    title: "Neues Produkt",
+    titleShort: "Neues Produkt",
     description:
       "Fügen Sie ein Produkt oder eine Dienstleistung zu Ihrem Katalog hinzu.",
     name: {
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     },
     sku: {
       label: "Artikelnummer",
-      description: "Interne Produktnummer",
+      description: "Ihre eigene Nummer für das Produkt",
       placeholder: "WD-001",
     },
     type: {
@@ -41,12 +41,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Einheit",
-      description: "Abrechnungseinheit (z.B. Stunde, Stück, Lizenz)",
+      description: "Wofür der Preis gilt: Stunde, Stück, Lizenz",
       placeholder: "Stunde",
     },
     basePrice: {
-      label: "Grundpreis",
-      description: "Standardpreis in der gewählten Währung",
+      label: "Preis netto",
+      description: "Ohne MwSt., je Einheit",
       placeholder: "150,00",
     },
     currency: {
@@ -55,8 +55,8 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Standard-Steuersatz",
-      description: "Standard-MwSt-Satz als Dezimalzahl (z.B. 0,19 für 19%)",
+      label: "MwSt.",
+      description: "Steht so auf neuen Angeboten und Rechnungen. Als Dezimalzahl: 0,19 für 19 %",
       placeholder: "0,19",
     },
     companyId: {
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     },
     categoryId: {
       label: "Kategorie",
-      description: "Produktkategorie",
+      description: "Gruppiert Ihre Produkte in Listen",
     },
     imageUrl: {
       label: "Bild-URL",
@@ -131,6 +131,8 @@ export const translations: typeof enTranslations = {
       name: "Produktname",
     },
     widget: {
+      save: "Produkt speichern",
+      otherRate: "Anderer Satz",
       viewProduct: "Produkt anzeigen",
       backToList: "Zurück zu Produkten",
       back: "Zurück",

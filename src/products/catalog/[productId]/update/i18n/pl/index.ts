@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     update: "Aktualizuj",
   },
   patch: {
-    title: "Aktualizuj produkt",
-    titleShort: "Zaktualizuj produkt",
+    title: "Edytuj produkt",
+    titleShort: "Edytuj produkt",
     description: "Zaktualizuj pola istniejącego produktu w katalogu.",
     productId: {
       label: "ID produktu",
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Pełny projekt strony internetowej do 5 podstron",
     },
     sku: {
-      label: "SKU",
-      description: "Zaktualizowany wewnętrzny kod produktu",
+      label: "Numer artykułu",
+      description: "Własny numer tego produktu",
       placeholder: "WD-001",
     },
     type: {
@@ -43,12 +43,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Jednostka",
-      description: "Zaktualizowana jednostka rozliczeniowa",
+      description: "Czego dotyczy cena: godzina, sztuka, licencja",
       placeholder: "godzina",
     },
     basePrice: {
-      label: "Cena bazowa",
-      description: "Zaktualizowana cena bazowa",
+      label: "Cena netto",
+      description: "Bez VAT, za jednostkę",
       placeholder: "150,00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Domyślna stawka podatku",
-      description: "Zaktualizowana domyślna stawka VAT jako ułamek dziesiętny",
+      label: "VAT",
+      description: "Trafia na nowe oferty i faktury. Jako ułamek: 0,19 dla 19%",
       placeholder: "0,23",
     },
     categoryId: {
       label: "Kategoria",
-      description: "Zaktualizowana kategoria produktu",
+      description: "Grupuje produkty na listach",
     },
     imageUrl: {
       label: "URL obrazu",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "Nazwa produktu",
     },
     widget: {
+      save: "Zapisz zmiany",
       catalogCompany: "Firma przypisana do katalogu",
       billingCadence: "Cykl rozliczeniowy",
       oneTime: "Zakup jednorazowy",

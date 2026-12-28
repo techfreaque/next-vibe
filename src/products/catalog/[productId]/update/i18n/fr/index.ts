@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "Conception complète d'un site web, jusqu'à 5 pages",
     },
     sku: {
-      label: "SKU",
-      description: "Nouvelle référence produit (SKU)",
+      label: "Référence",
+      description: "Votre propre code pour ce produit",
       placeholder: "WD-001",
     },
     type: {
@@ -43,12 +43,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "Unité",
-      description: "Nouvelle unité de facturation",
+      description: "Ce que couvre le prix : heure, pièce, licence",
       placeholder: "heure",
     },
     basePrice: {
-      label: "Prix de base",
-      description: "Nouveau prix de base",
+      label: "Prix net",
+      description: "Hors TVA, par unité",
       placeholder: "150.00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Taux de taxe par défaut",
-      description: "Nouveau taux de taxe par défaut en décimal",
+      label: "TVA",
+      description: "Reprise sur les nouveaux devis et factures. En décimal : 0,19 pour 19 %",
       placeholder: "0.19",
     },
     categoryId: {
       label: "Catégorie",
-      description: "Nouvelle catégorie du produit",
+      description: "Regroupe vos produits dans les listes",
     },
     imageUrl: {
       label: "URL de l'image",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "Nom du produit",
     },
     widget: {
+      save: "Enregistrer les modifications",
       catalogCompany: "Entreprise du catalogue",
       billingCadence: "Fréquence de facturation",
       oneTime: "Achat unique",

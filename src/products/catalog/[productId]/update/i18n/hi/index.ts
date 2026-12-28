@@ -14,8 +14,8 @@ export const translations: typeof enTranslations = {
     update: "अपडेट",
   },
   patch: {
-    title: "प्रोडक्ट अपडेट करें",
-    titleShort: "प्रोडक्ट अपडेट करें",
+    title: "प्रोडक्ट बदलें",
+    titleShort: "प्रोडक्ट बदलें",
     description: "मौजूदा कैटलॉग प्रोडक्ट के फ़ील्ड अपडेट करें।",
     productId: {
       label: "प्रोडक्ट ID",
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       placeholder: "5 पेज तक की पूरी वेबसाइट डिज़ाइन",
     },
     sku: {
-      label: "SKU",
-      description: "नया स्टॉक कीपिंग यूनिट कोड",
+      label: "आइटम नंबर",
+      description: "इस प्रोडक्ट के लिए आपका अपना नंबर",
       placeholder: "WD-001",
     },
     type: {
@@ -43,12 +43,12 @@ export const translations: typeof enTranslations = {
     },
     unit: {
       label: "यूनिट",
-      description: "नई बिलिंग यूनिट",
+      description: "कीमत किसकी है: घंटा, पीस, लाइसेंस",
       placeholder: "घंटा",
     },
     basePrice: {
-      label: "बेस कीमत",
-      description: "नई बेस कीमत",
+      label: "नेट कीमत",
+      description: "VAT के बिना, प्रति यूनिट",
       placeholder: "150.00",
     },
     currency: {
@@ -57,13 +57,13 @@ export const translations: typeof enTranslations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "डिफ़ॉल्ट टैक्स दर",
-      description: "दशमलव में नई डिफ़ॉल्ट टैक्स दर",
+      label: "VAT",
+      description: "नए कोटेशन और इनवॉइस पर यही दर लगती है। दशमलव में: 19% के लिए 0.19",
       placeholder: "0.19",
     },
     categoryId: {
       label: "कैटेगरी",
-      description: "प्रोडक्ट की नई कैटेगरी",
+      description: "लिस्ट में प्रोडक्ट को समूहों में रखती है",
     },
     imageUrl: {
       label: "इमेज URL",
@@ -121,6 +121,7 @@ export const translations: typeof enTranslations = {
       name: "प्रोडक्ट का नाम",
     },
     widget: {
+      save: "बदलाव सेव करें",
       catalogCompany: "कैटलॉग कंपनी",
       billingCadence: "बिलिंग अंतराल",
       oneTime: "एक बार की खरीद",

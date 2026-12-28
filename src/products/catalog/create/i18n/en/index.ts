@@ -12,8 +12,8 @@ export const translations = {
     create: "Create",
   },
   post: {
-    title: "Create product",
-    titleShort: "Create product",
+    title: "New product",
+    titleShort: "New product",
     description: "Add a product or service to your catalog.",
     name: {
       label: "Product name",
@@ -26,8 +26,8 @@ export const translations = {
       placeholder: "Full website design including up to 5 pages",
     },
     sku: {
-      label: "SKU",
-      description: "Stock keeping unit: your internal product code",
+      label: "Article number",
+      description: "Your own number for this product (SKU)",
       placeholder: "WD-001",
     },
     type: {
@@ -37,12 +37,12 @@ export const translations = {
     },
     unit: {
       label: "Unit",
-      description: "Billing unit (e.g. hour, piece, license)",
+      description: "What the price is for: hour, piece, license",
       placeholder: "hour",
     },
     basePrice: {
-      label: "Base price",
-      description: "Default price in the selected currency",
+      label: "Net price",
+      description: "Without VAT, per unit",
       placeholder: "150.00",
     },
     currency: {
@@ -51,8 +51,8 @@ export const translations = {
       placeholder: "EUR",
     },
     defaultTaxRate: {
-      label: "Default tax rate",
-      description: "Default VAT/tax rate as a decimal (e.g. 0.19 for 19%)",
+      label: "VAT",
+      description: "Used on new quotes and invoices. As a decimal: 0.19 for 19%",
       placeholder: "0.19",
     },
     companyId: {
@@ -61,7 +61,7 @@ export const translations = {
     },
     categoryId: {
       label: "Category",
-      description: "Product category",
+      description: "Groups your products in lists",
     },
     imageUrl: {
       label: "Image URL",
@@ -126,6 +126,8 @@ export const translations = {
       name: "Product name",
     },
     widget: {
+      save: "Save product",
+      otherRate: "Other rate",
       viewProduct: "View product",
       backToList: "Back to products",
       back: "Back",
