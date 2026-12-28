@@ -43,6 +43,8 @@ export const CustomerNoticeKind = {
   PLAN_ENDED: "planEnded",
   RENEWAL_REMINDER: "renewalReminder",
   PLAN_ENDS_SOON: "planEndsSoon",
+  PLAN_CHANGE_SCHEDULED: "planChangeScheduled",
+  PLAN_CHANGE_REMINDER: "planChangeReminder",
 } as const;
 
 const customerNoticePropsSchema = z.object({
@@ -56,6 +58,8 @@ const customerNoticePropsSchema = z.object({
     CustomerNoticeKind.PLAN_ENDED,
     CustomerNoticeKind.RENEWAL_REMINDER,
     CustomerNoticeKind.PLAN_ENDS_SOON,
+    CustomerNoticeKind.PLAN_CHANGE_SCHEDULED,
+    CustomerNoticeKind.PLAN_CHANGE_REMINDER,
   ]),
   privateName: z.string(),
   /** Plan or pack name in the recipient's locale */
@@ -236,6 +240,14 @@ export const customerNoticeEmailTemplate: EmailTemplateDefinition<
         defaultValue: CustomerNoticeKind.RECEIPT,
         required: true,
         options: [
+          {
+            value: CustomerNoticeKind.PLAN_CHANGE_SCHEDULED,
+            label: "emailTemplate.preview.kind.planChangeScheduled",
+          },
+          {
+            value: CustomerNoticeKind.PLAN_CHANGE_REMINDER,
+            label: "emailTemplate.preview.kind.planChangeReminder",
+          },
           {
             value: CustomerNoticeKind.RECEIPT,
             label: "emailTemplate.preview.kind.receipt",

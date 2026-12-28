@@ -18,6 +18,7 @@ import { whopFingerprintCardSchema } from "../../risk/card-identity/whop";
 import { getWhopCredentials } from "./config";
 
 export const WHOP_API_VERSION_DATE = "2026-11-25";
+const WHOP_SCHEDULE_API_VERSION_DATE = "2026-12-23";
 
 /** Money object since 2026-09-02-1; older pins and some fields send numbers. */
 export const whopMoneySchema = z.union([
@@ -148,6 +149,12 @@ export const whopMembershipSchema = z.object({
     .nullable()
     .optional(),
   billing_period_days: z.number().nullable().optional(),
+  cancels_at: z.string().nullish(),
+  collection_method: z.string().nullish(),
+  promo_code_id: z.string().nullish(),
+  renewal_price: whopMoneySchema.nullish(),
+  scheduled_variant_id: z.string().nullish(),
+  variant_id: z.string().nullish(),
   manage_url: z.string().nullable().optional(),
   metadata: metadataSchema,
 });
@@ -238,6 +245,7 @@ export const whopVariantSchema = z.object({
   billing_period: z.number().nullable().optional(),
   initial_price: whopMoneySchema.nullable().optional(),
   renewal_price: whopMoneySchema.nullable().optional(),
+  tax_type: z.string().nullish(),
   currency: z.string().nullable().optional(),
   visibility: z.string().nullable().optional(),
   purchase_url: z.string().nullable().optional(),
@@ -295,6 +303,7 @@ export async function whopRequest<T extends z.ZodType>(params: {
   query?: Record<string, string>;
   idempotencyKey?: string;
   signal?: AbortSignal;
+  apiVersionDate?: string;
 }): Promise<WhopResult<z.infer<T>>> {
   const { apiKey, baseUrl: base } = getWhopCredentials();
   if (!apiKey) {
@@ -310,7 +319,7 @@ export async function whopRequest<T extends z.ZodType>(params: {
       signal: params.signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
-        "Api-Version-Date": WHOP_API_VERSION_DATE,
+        "Api-Version-Date": params.apiVersionDate ?? WHOP_API_VERSION_DATE,
         ...(params.body ? { "Content-Type": "application/json" } : {}),
         ...(params.idempotencyKey
           ? { "Idempotency-Key": params.idempotencyKey }
@@ -357,6 +366,40 @@ export function getWhopMembership(
   });
 }
 
+export function getWhopPlanChangeMembership(
+  membershipId: string,
+): Promise<WhopResult<WhopMembership>> {
+  return whopRequest({
+    method: "GET",
+    path: `/memberships/${encodeURIComponent(membershipId)}`,
+    schema: whopMembershipSchema,
+    apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+  });
+}
+
+export function getWhopVariant(
+  variantId: string,
+): Promise<WhopResult<WhopVariant>> {
+  return whopRequest({
+    method: "GET",
+    path: `/variants/${encodeURIComponent(variantId)}`,
+    schema: whopVariantSchema,
+  });
+}
+
+export function scheduleWhopMembershipVariant(
+  membershipId: string,
+  variantId: string | null,
+): Promise<WhopResult<WhopMembership>> {
+  return whopRequest({
+    method: "PATCH",
+    path: `/memberships/${encodeURIComponent(membershipId)}`,
+    schema: whopMembershipSchema,
+    apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+    body: { scheduled_variant_id: variantId },
+  });
+}
+
 export function getWhopPayment(
   paymentId: string,
 ): Promise<WhopResult<WhopPayment>> {
@@ -378,6 +421,8 @@ export type WhopPaymentPage = z.infer<typeof whopPaymentPageSchema>;
 
 export function listWhopPayments(params: {
   accountId: string;
+  membershipId?: string;
+  paidRenewalsOnly?: boolean;
   since?: string;
   before?: string;
   cursor?: string;
@@ -389,8 +434,17 @@ export function listWhopPayments(params: {
     path: "/payments",
     schema: whopPaymentPageSchema,
     signal: params.signal,
+    ...(params.paidRenewalsOnly && {
+      apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+    }),
     query: {
       account_id: params.accountId,
+      ...(params.membershipId && { membership_id: params.membershipId }),
+      ...(params.paidRenewalsOnly && {
+        statuses: "paid",
+        substatuses: "succeeded",
+        billing_reasons: "subscription_cycle",
+      }),
       ...(params.since && { created_after: params.since }),
       ...(params.before && { created_before: params.before }),
       ...(params.heldOnly && {

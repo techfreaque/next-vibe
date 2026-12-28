@@ -888,6 +888,31 @@ export const translations: typeof enTranslations = {
     error: "Nie udało się otworzyć płatności. Spróbuj ponownie.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Zanim zmienisz częstotliwość płatności, anuluj zaplanowaną zmianę na stronie bieżącego planu.",
+      nextAfterCheckout:
+        "Jeśli zapłacisz dziś, kolejne odnowienie za {{price}} powinno nastąpić {{date}}. Ostateczne warunki zobaczysz przy płatności.",
+      replacesSchedule:
+        "Przejście do płatności anuluje wcześniej zaplanowaną zmianę.",
+      checking: "Sprawdzamy cenę odnowienia…",
+      laterUpgrade: "Przejdź na wyższy plan {{date}}",
+      heading: "Kiedy chcesz zmienić plan?",
+      downgradeHeading:
+        "Nowy plan zacznie obowiązywać po zakończeniu bieżącego okresu rozliczeniowego.",
+      now: "Zmień plan teraz",
+      nowBody:
+        "Zapłacisz dziś {{price}}. Nowy okres rozliczeniowy zacznie się dziś z pulą {{credits}} kredytów. Niewykorzystane dni obecnego planu przepadną. Dotychczasowe kredyty zachowają daty ważności.",
+      later: "Zmień plan {{date}}",
+      laterBody:
+        "Dziś nic nie płacisz. Zapłacisz {{price}} w dniu {{date}} i otrzymasz {{credits}} kredytów. Do tego czasu zachowasz obecny plan i kredyty.",
+      planned: "Zmiana na {{plan}} w dniu {{date}} · {{price}}",
+      nowInstead: "Zmień plan od razu",
+      cancel: "Anuluj zmianę",
+      canceled: "Zaplanowana zmiana została anulowana.",
+      unavailable: "Zmiana przy odnowieniu jest obecnie niedostępna.",
+      keepCurrent: "Zachowaj obecny plan",
+    },
     examples: {
       heading: "Co dają {{credits}} kredytów miesięcznie",
       subheading:
@@ -958,6 +983,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Teraz płacisz różnicę za resztę tego okresu, a dodatkowe kredyty wpadają od razu. Od następnego odnowienia: {{price}} miesięcznie za {{credits}} kredytów.",
       upgradeButton: "Zapłać i przejdź",
+      downgradeAt: "Zmień plan {{date}}",
+      downgradeAtBody:
+        "Do {{date}} zachowasz obecny plan i kredyty. Dziś nie pobierzemy opłaty. Od tego dnia zapłacisz {{price}} {{period}} i otrzymasz co miesiąc {{credits}} kredytów zamiast {{previousCredits}}. Zachowasz dostęp do tych samych funkcji.",
       downgradeTitle: "Przejść na {{plan}}?",
       downgradeBody:
         "Zmiana wchodzi przy następnym odnowieniu, {{date}}. Do tego czasu zostajesz przy obecnym planie i kredytach. Potem: {{price}} miesięcznie za {{credits}} kredytów.",
@@ -967,9 +995,9 @@ export const translations: typeof enTranslations = {
         "Okres rozliczeniowy zaczyna się dziś od nowa, a Stripe rozlicza proporcjonalną różnicę. Nowy plan: {{plan}}, {{price}}{{period}}, {{credits}} kredytów miesięcznie.",
       intervalButton: "Zmień rozliczenie",
       checkoutNowBody:
-        "Otworzy się płatność kartą za {{plan}}: {{price}} {{period}}. Nowy plan startuje dziś z {{credits}} kredytami na miesiąc. Kredyty, które już masz, zostają do końca ważności, a obecny plan przestaje się odnawiać.",
+        "Zapłacisz kartą {{price}} {{period}}. Plan {{plan}} zacznie obowiązywać dziś i będzie przyznawać {{credits}} kredytów miesięcznie. Dotychczasowe kredyty zachowają terminy ważności, a poprzedni plan się nie odnowi.",
       checkoutLaterBody:
-        "Otworzy się płatność kartą za {{plan}}: {{price}} {{period}}. Płacisz teraz, a nowy plan startuje {{date}}, gdy kończy się obecny okres. Do tego czasu masz obecny plan i kredyty. Żaden dzień nie jest liczony podwójnie.",
+        "Zapłacisz dziś kartą {{price}} {{period}}. Plan {{plan}} zacznie obowiązywać {{date}}, gdy skończy się opłacony okres. Do tego czasu zachowasz dotychczasowy plan i kredyty.",
       checkoutButton: "Przejdź do płatności",
       cancel: "Nie teraz",
       working: "Zmieniam...",

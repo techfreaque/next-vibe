@@ -65,10 +65,10 @@ import { ensureWhopVariant, whopVariantSpec } from "./catalog";
 import { getWhopCredentials, isWhopConfigured } from "./config";
 import {
   mapWhopWebhook,
+  WHOP_UNEXPECTED_EVENT,
   whopEnvelopeSchema,
   type WhopRelated,
   whopRelatedLookups,
-  WHOP_UNEXPECTED_EVENT,
 } from "./events";
 import { scopedTranslation } from "./i18n";
 import {
@@ -569,6 +569,32 @@ export class WhopProvider implements PaymentProvider {
         message: t("errors.cancelFailed", { error: result.message }),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
+    }
+    if (
+      atPeriodEnd &&
+      result.data.current_period_end &&
+      result.data.metadata?.userId
+    ) {
+      const { clearWhopPlanChangeForCancellation } =
+        await import("@/subscription/planned-change");
+      const userId = result.data.metadata.userId;
+      const end = new Date(result.data.current_period_end);
+      if (typeof userId === "string" && Number.isFinite(end.getTime())) {
+        const cleared = await clearWhopPlanChangeForCancellation(
+          userId,
+          subscriptionId,
+          end,
+        );
+        if (!cleared.ok) {
+          logger.error(
+            "Whop canceled renewal but could not clear the planned variant",
+            {
+              subscriptionId,
+              status: cleared.status,
+            },
+          );
+        }
+      }
     }
     logger.info("Canceled Whop membership", { subscriptionId, atPeriodEnd });
     return success();

@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Zahlungen",
     preview: {
       kind: {
+        planChangeScheduled: "Tarifwechsel geplant",
+        planChangeReminder: "Dein Tarifwechsel steht bevor",
         partialCryptoCredit: "Kryptozahlung gutgeschrieben",
         label: "Art",
         description: "Um welches Zahlungsereignis es in der Mail geht",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Tarifwechsel geplant",
+      subject: "Tarifwechsel geplant",
+      headline: "Tarifwechsel geplant",
+      previewText:
+        "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      body: "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      next: "Heute zahlst du nichts. Bis zum Wechsel behältst du deinen aktuellen Tarif und deine Credits. Du kannst den Wechsel auf deiner Abo-Seite stornieren, bevor er wirksam wird.",
+      cta: "Abo verwalten",
+    },
+    planChangeReminder: {
+      subject: "Dein Tarifwechsel steht bevor",
+      headline: "Dein Tarifwechsel steht bevor",
+      previewText:
+        "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      body: "Am {{date}} wechselst du zu {{itemName}}. An diesem Tag werden {{amount}} abgebucht.",
+      next: "Du kannst den Wechsel auf deiner Abo-Seite stornieren, bevor er wirksam wird.",
+      cta: "Abo verwalten",
+    },
     partialCryptoCredit: {
       reference: "NOWPayments-Referenz {{itemName}}.",
       details:

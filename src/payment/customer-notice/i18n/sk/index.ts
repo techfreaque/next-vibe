@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Platby",
     preview: {
       kind: {
+        planChangeScheduled: "Zmena plánu je naplánovaná",
+        planChangeReminder: "Zmena plánu sa blíži",
         partialCryptoCredit: "Platba kryptomenou bola pripísaná",
         label: "Druh",
         description: "O akej platobnej udalosti e-mail je",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Naplánovaná zmena predplatného",
+      subject: "Zmena plánu je naplánovaná",
+      headline: "Zmena plánu je naplánovaná",
+      previewText:
+        "Dňa {{date}} prejdete na plán {{itemName}}. V ten deň zaplatíte {{amount}}.",
+      body: "Dňa {{date}} prejdete na plán {{itemName}}. V ten deň zaplatíte {{amount}}.",
+      next: "Dnes nič neplatíte. Dovtedy vám zostáva aktuálny plán aj kredity. Zmenu môžete zrušiť na stránke predplatného, kým nenadobudne účinnosť.",
+      cta: "Spravovať predplatné",
+    },
+    planChangeReminder: {
+      subject: "Zmena plánu sa blíži",
+      headline: "Zmena plánu sa blíži",
+      previewText:
+        "Dňa {{date}} prejdete na plán {{itemName}}. V ten deň zaplatíte {{amount}}.",
+      body: "Dňa {{date}} prejdete na plán {{itemName}}. V ten deň zaplatíte {{amount}}.",
+      next: "Zmenu môžete zrušiť na stránke predplatného, kým nenadobudne účinnosť.",
+      cta: "Spravovať predplatné",
+    },
     partialCryptoCredit: {
       reference: "Referenčné číslo NOWPayments {{itemName}}.",
       details:

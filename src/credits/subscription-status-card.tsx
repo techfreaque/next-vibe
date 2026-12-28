@@ -37,6 +37,7 @@ import {
   getTierProductForPlan,
 } from "@/products/repository-client";
 import { SubscriptionAutoRenewSwitch } from "@/subscription/cancel/widget";
+import { PlannedSubscriptionChange } from "@/subscription/create/plan-timing";
 import { type SubscriptionGetResponseOutput } from "@/subscription/definition";
 import { SubscriptionStatus } from "@/subscription/enum";
 import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
@@ -309,6 +310,13 @@ export function SubscriptionStatusCard({
               )}
             </Div>
           )}
+
+          <PlannedSubscriptionChange
+            subscription={initialSubscription}
+            locale={locale}
+            user={user}
+            logger={logger}
+          />
 
           {isCanceling && (
             <Div className="mt-4 p-4 rounded-lg bg-warning/10 border border-warning/30">

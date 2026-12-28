@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Paiements",
     preview: {
       kind: {
+        planChangeScheduled: "Changement d’offre programmé",
+        planChangeReminder: "Votre offre va bientôt changer",
         partialCryptoCredit: "Paiement en cryptomonnaie crédité",
         label: "Type",
         description: "L'événement de paiement dont parle l'e-mail",
@@ -54,6 +56,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Changement d’abonnement prévu",
+      subject: "Changement d’offre programmé",
+      headline: "Changement d’offre programmé",
+      previewText:
+        "Vous passerez à l’offre {{itemName}} le {{date}}. Vous serez débité de {{amount}} ce jour-là.",
+      body: "Vous passerez à l’offre {{itemName}} le {{date}}. Vous serez débité de {{amount}} ce jour-là.",
+      next: "Aucun paiement aujourd’hui. Vous gardez votre offre et vos crédits actuels jusqu’au changement. Vous pouvez annuler le changement depuis la page de votre abonnement avant sa prise d’effet.",
+      cta: "Gérer mon abonnement",
+    },
+    planChangeReminder: {
+      subject: "Votre offre va bientôt changer",
+      headline: "Votre offre va bientôt changer",
+      previewText:
+        "Vous passerez à l’offre {{itemName}} le {{date}}. Vous serez débité de {{amount}} ce jour-là.",
+      body: "Vous passerez à l’offre {{itemName}} le {{date}}. Vous serez débité de {{amount}} ce jour-là.",
+      next: "Vous pouvez annuler le changement depuis la page de votre abonnement avant sa prise d’effet.",
+      cta: "Gérer mon abonnement",
+    },
     partialCryptoCredit: {
       reference: "Référence NOWPayments {{itemName}}.",
       details:

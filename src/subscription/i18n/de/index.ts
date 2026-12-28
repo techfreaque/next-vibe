@@ -896,6 +896,32 @@ export const translations: typeof enTranslations = {
     error: "Checkout ließ sich nicht öffnen. Bitte erneut versuchen.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Storniere zuerst die geplante Änderung bei deinem aktuellen Abo. Danach kannst du den Abrechnungszeitraum ändern.",
+      nextAfterCheckout:
+        "Wenn du heute zahlst, wird dein Abo voraussichtlich am {{date}} für {{price}} verlängert. Die endgültigen Konditionen siehst du beim Bezahlen.",
+      replacesSchedule:
+        "Sobald du zur Kasse gehst, wird die bisherige geplante Änderung storniert.",
+      checking: "Preis für die Verlängerung wird geprüft…",
+      laterUpgrade: "Am {{date}} upgraden",
+      heading: "Wann möchtest du deinen Tarif wechseln?",
+      downgradeHeading:
+        "Dein neuer Tarif beginnt am Ende deines aktuellen Abrechnungszeitraums.",
+      now: "Jetzt upgraden",
+      nowBody:
+        "Du zahlst heute {{price}}. Dein neuer Abrechnungszeitraum beginnt heute mit {{credits}} Credits. Die restlichen Tage deines aktuellen Tarifs verfallen. Deine bisherigen Credits behalten ihr Ablaufdatum.",
+      later: "Am {{date}} wechseln",
+      laterBody:
+        "Heute zahlst du nichts. Am {{date}} zahlst du {{price}} und erhältst {{credits}} Credits. Bis dahin behältst du deinen aktuellen Tarif und deine Credits.",
+      planned: "Wechsel zu {{plan}} am {{date}} · {{price}}",
+      nowInstead: "Stattdessen jetzt upgraden",
+      cancel: "Wechsel stornieren",
+      canceled: "Dein geplanter Wechsel wurde storniert.",
+      unavailable:
+        "Ein Wechsel bei der nächsten Verlängerung ist derzeit nicht möglich.",
+      keepCurrent: "Aktuellen Tarif behalten",
+    },
     examples: {
       heading: "Was {{credits}} Credits im Monat bringen",
       subheading: "Nachrichten pro Monat mit ein paar beliebten Modellen.",
@@ -965,6 +991,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Du zahlst jetzt die Differenz für den Rest dieses Zeitraums, die zusätzlichen Credits sind sofort da. Ab der nächsten Verlängerung: {{price}} im Monat für {{credits}} Credits.",
       upgradeButton: "Zahlen und upgraden",
+      downgradeAt: "Am {{date}} wechseln",
+      downgradeAtBody:
+        "Bis zum {{date}} behältst du dein aktuelles Abo und deine Credits. Heute wird nichts abgebucht. Ab diesem Datum zahlst du {{price}} {{period}} und erhältst monatlich {{credits}} statt {{previousCredits}} Credits. Deine Funktionen bleiben verfügbar.",
       downgradeTitle: "Zu {{plan}} wechseln?",
       downgradeBody:
         "Gilt ab deiner nächsten Verlängerung am {{date}}. Bis dahin behältst du dein Abo und deine Credits. Danach: {{price}} im Monat für {{credits}} Credits.",
@@ -974,9 +1003,9 @@ export const translations: typeof enTranslations = {
         "Dein Abrechnungszeitraum startet heute neu, Stripe verrechnet die Differenz anteilig. Neues Abo: {{plan}}, {{price}}{{period}}, {{credits}} Credits im Monat.",
       intervalButton: "Abrechnung wechseln",
       checkoutNowBody:
-        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Das neue Abo startet heute mit {{credits}} Credits im Monat. Deine vorhandenen Credits bleiben bis zu ihrem Ablauf, dein bisheriges Abo verlängert sich nicht mehr.",
+        "Du zahlst {{price}} {{period}} beim Checkout mit Karte. {{plan}} startet heute mit {{credits}} Credits im Monat. Deine vorhandenen Credits behalten ihr Ablaufdatum und dein bisheriges Abo verlängert sich nicht mehr.",
       checkoutLaterBody:
-        "Der Karten-Checkout für {{plan}} öffnet sich: {{price}} {{period}}. Du zahlst jetzt, das neue Abo startet am {{date}}, wenn dein aktueller Zeitraum endet. Bis dahin behältst du Abo und Credits. Kein Tag wird doppelt berechnet.",
+        "Du zahlst heute {{price}} {{period}} beim Checkout mit Karte. {{plan}} startet am {{date}}, wenn dein bezahlter Zeitraum endet. Bis dahin behältst du dein aktuelles Abo und deine Credits.",
       checkoutButton: "Weiter zum Checkout",
       cancel: "Jetzt nicht",
       working: "Wird gewechselt...",

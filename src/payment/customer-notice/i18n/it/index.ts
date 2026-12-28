@@ -8,6 +8,8 @@ export const translations: typeof enTranslations = {
     category: "Pagamenti",
     preview: {
       kind: {
+        planChangeScheduled: "Cambio di piano programmato",
+        planChangeReminder: "Il tuo piano sta per cambiare",
         partialCryptoCredit: "Pagamento in criptovaluta accreditato",
         label: "Tipo",
         description: "L'evento di pagamento di cui parla l'email",
@@ -53,6 +55,25 @@ export const translations: typeof enTranslations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Cambio di abbonamento programmato",
+      subject: "Cambio di piano programmato",
+      headline: "Cambio di piano programmato",
+      previewText:
+        "Il {{date}} passerai al piano {{itemName}}. Quel giorno ti verranno addebitati {{amount}}.",
+      body: "Il {{date}} passerai al piano {{itemName}}. Quel giorno ti verranno addebitati {{amount}}.",
+      next: "Oggi non paghi nulla. Fino al cambio mantieni il piano e i crediti attuali. Puoi annullare il cambio dalla pagina dell’abbonamento prima che entri in vigore.",
+      cta: "Gestisci l’abbonamento",
+    },
+    planChangeReminder: {
+      subject: "Il tuo piano sta per cambiare",
+      headline: "Il tuo piano sta per cambiare",
+      previewText:
+        "Il {{date}} passerai al piano {{itemName}}. Quel giorno ti verranno addebitati {{amount}}.",
+      body: "Il {{date}} passerai al piano {{itemName}}. Quel giorno ti verranno addebitati {{amount}}.",
+      next: "Puoi annullare il cambio dalla pagina dell’abbonamento prima che entri in vigore.",
+      cta: "Gestisci l’abbonamento",
+    },
     partialCryptoCredit: {
       reference: "Riferimento NOWPayments {{itemName}}.",
       details:

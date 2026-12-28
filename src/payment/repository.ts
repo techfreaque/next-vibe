@@ -1615,6 +1615,21 @@ export class PaymentRepository {
     if (data.status !== "paid") {
       return success();
     }
+    const billedVariant =
+      provider === PaymentProvider.WHOP && data.whopRenewalVariantId
+        ? await (
+            await import("./providers/whop/catalog")
+          ).getWhopTierForVariant(data.whopRenewalVariantId)
+        : null;
+    if (billedVariant && !billedVariant.ok) {
+      return fail({
+        message: scopedTranslation.scopedT(locale).t("errors.server.detail", {
+          error: `Missing billed variant for ${data.id}`,
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const billedWhopTier = billedVariant?.data ?? undefined;
     const whopAttempts =
       provider === PaymentProvider.WHOP
         ? await import("./providers/whop/attempt-repository")
@@ -1624,6 +1639,7 @@ export class PaymentRepository {
     const recorded = await PaymentRenewalRepository.recordPaidRenewal(
       {
         invoiceId: data.id,
+        billedTier: billedWhopTier,
         paidAt: data.invoicePaidAt
           ? new Date(data.invoicePaidAt * 1000)
           : undefined,
@@ -1668,6 +1684,7 @@ export class PaymentRepository {
       logger,
       locale,
       recorded.data.transactionId,
+      billedWhopTier,
     );
   }
 

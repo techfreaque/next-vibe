@@ -6,6 +6,8 @@ export const translations = {
     category: "Payments",
     preview: {
       kind: {
+        planChangeScheduled: "Plan change scheduled",
+        planChangeReminder: "Upcoming plan change",
         partialCryptoCredit: "Crypto payment credited",
         label: "Kind",
         description: "Which billing event the mail is about",
@@ -50,6 +52,25 @@ export const translations = {
   },
 
   email: {
+    planChangeScheduled: {
+      internalTitle: "Planned subscription change",
+      subject: "Plan change scheduled",
+      headline: "Plan change scheduled",
+      previewText:
+        "Your plan changes to {{itemName}} on {{date}}. You’ll be charged {{amount}} that day.",
+      body: "Your plan changes to {{itemName}} on {{date}}. You’ll be charged {{amount}} that day.",
+      next: "There’s no charge today. Your current plan and credits run until the change. You can cancel the change from your subscription page before it takes effect.",
+      cta: "Manage your subscription",
+    },
+    planChangeReminder: {
+      subject: "Upcoming plan change",
+      headline: "Upcoming plan change",
+      previewText:
+        "Your plan changes to {{itemName}} on {{date}}. You’ll be charged {{amount}} that day.",
+      body: "Your plan changes to {{itemName}} on {{date}}. You’ll be charged {{amount}} that day.",
+      next: "You can cancel the change from your subscription page before it takes effect.",
+      cta: "Manage your subscription",
+    },
     partialCryptoCredit: {
       reference: "NOWPayments reference {{itemName}}.",
       details:

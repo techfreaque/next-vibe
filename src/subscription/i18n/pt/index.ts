@@ -894,6 +894,31 @@ export const translations: typeof enTranslations = {
     error: "O checkout não abriu. Tente de novo.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Para alterar a frequência de pagamento, primeiro cancele a alteração agendada no plano atual.",
+      nextAfterCheckout:
+        "Se pagar hoje, a próxima renovação está prevista para {{date}}, por {{price}}. As condições finais aparecem na página de pagamento.",
+      replacesSchedule:
+        "Ao abrir a página de pagamento, a alteração já agendada será cancelada.",
+      checking: "Consultando o preço da renovação…",
+      laterUpgrade: "Fazer upgrade em {{date}}",
+      heading: "Quando você quer mudar de plano?",
+      downgradeHeading:
+        "Seu novo plano começa quando o período de cobrança atual terminar.",
+      now: "Fazer upgrade agora",
+      nowBody:
+        "Pague {{price}} hoje. O novo ciclo de cobrança começa hoje com {{credits}} créditos. Você perde os dias restantes do plano atual. Seus créditos atuais mantêm as datas de vencimento.",
+      later: "Mudar em {{date}}",
+      laterBody:
+        "Você não paga nada hoje. Em {{date}}, você paga {{price}} e recebe {{credits}} créditos. Até lá, você mantém seu plano e seus créditos atuais.",
+      planned: "Mudança para {{plan}} em {{date}} · {{price}}",
+      nowInstead: "Fazer upgrade agora",
+      cancel: "Cancelar mudança",
+      canceled: "Sua mudança agendada foi cancelada.",
+      unavailable: "A mudança na renovação está indisponível no momento.",
+      keepCurrent: "Manter meu plano atual",
+    },
     examples: {
       heading: "O que dá para fazer com {{credits}} créditos por mês?",
       subheading:
@@ -964,6 +989,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Você paga agora a diferença até o fim deste período e recebe os créditos extras na hora. A partir da próxima renovação, serão {{price}} por mês por {{credits}} créditos.",
       upgradeButton: "Pagar e mudar de plano",
+      downgradeAt: "Mudar em {{date}}",
+      downgradeAtBody:
+        "Você mantém seu plano e seus créditos atuais até {{date}}. Hoje não haverá cobrança. A partir dessa data, você paga {{price}} {{period}} e recebe {{credits}} créditos por mês em vez de {{previousCredits}}. Você mantém acesso aos mesmos recursos.",
       downgradeTitle: "Mudar para {{plan}}?",
       downgradeBody:
         "O novo plano começa na próxima renovação, em {{date}}. Até lá, você mantém seu plano e créditos atuais. Depois, serão {{price}} por mês por {{credits}} créditos.",
@@ -973,9 +1001,9 @@ export const translations: typeof enTranslations = {
         "Seu período de cobrança recomeça hoje, e o Stripe acerta a diferença proporcional. Novo plano: {{plan}}, {{price}}{{period}} e {{credits}} créditos por mês.",
       intervalButton: "Alterar cobrança",
       checkoutNowBody:
-        "Abre o pagamento com cartão de {{plan}}: {{price}} {{period}}. O novo plano começa hoje com {{credits}} créditos por mês. Os créditos que você já tem ficam até expirarem, e o plano atual deixa de renovar.",
+        "Pague {{price}} {{period}} com cartão. O plano {{plan}} começa hoje e inclui {{credits}} créditos por mês. Os créditos que você já tem mantêm a validade, e o plano anterior deixa de ser renovado.",
       checkoutLaterBody:
-        "Abre o pagamento com cartão de {{plan}}: {{price}} {{period}}. Você paga agora e o novo plano começa em {{date}}, quando o período atual termina. Até lá, você mantém seu plano e créditos. Nenhum dia é cobrado duas vezes.",
+        "Você paga hoje {{price}} {{period}} com cartão. O plano {{plan}} começa em {{date}}, quando termina o período já pago. Até lá, você mantém seu plano e seus créditos atuais.",
       checkoutButton: "Ir para o pagamento",
       cancel: "Agora não",
       working: "Aplicando a mudança...",

@@ -889,6 +889,30 @@ export const translations: typeof enTranslations = {
     error: "Platobná stránka sa neotvorila. Skús znova.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Ak chceš zmeniť frekvenciu platieb, najprv zruš naplánovanú zmenu v aktuálnom programe.",
+      nextAfterCheckout:
+        "Ak zaplatíš dnes, ďalšie obnovenie za {{price}} je predbežne naplánované na {{date}}. Konečné podmienky uvidíš pri platbe.",
+      replacesSchedule: "Prechod na platbu zruší už naplánovanú zmenu.",
+      checking: "Overujeme cenu pri obnovení…",
+      laterUpgrade: "Prejsť na vyšší plán {{date}}",
+      heading: "Kedy chcete zmeniť plán?",
+      downgradeHeading:
+        "Nový plán začne platiť po skončení aktuálneho fakturačného obdobia.",
+      now: "Prejsť na vyšší plán hneď",
+      nowBody:
+        "Dnes zaplatíte {{price}}. Nové fakturačné obdobie sa začne dnes s {{credits}} kreditmi. Nevyužité dni aktuálneho plánu prepadnú. Doterajším kreditom zostáva pôvodná platnosť.",
+      later: "Zmeniť plán {{date}}",
+      laterBody:
+        "Dnes neplatíte nič. Dňa {{date}} zaplatíte {{price}} a získate {{credits}} kreditov. Dovtedy vám zostáva aktuálny plán aj kredity.",
+      planned: "Prechod na {{plan}} dňa {{date}} · {{price}}",
+      nowInstead: "Prejsť na vyšší plán už teraz",
+      cancel: "Zrušiť zmenu",
+      canceled: "Naplánovaná zmena bola zrušená.",
+      unavailable: "Zmena pri obnovení momentálne nie je dostupná.",
+      keepCurrent: "Ponechať aktuálny plán",
+    },
     examples: {
       heading: "Na čo stačia mesačné kredity ({{credits}})",
       subheading: "Počet správ za mesiac pri niekoľkých obľúbených modeloch.",
@@ -958,6 +982,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Rozdiel za zvyšok obdobia zaplatíš teraz a kredity navyše dostaneš ihneď. Od najbližšieho obnovenia zaplatíš {{price}} mesačne. Mesačné kredity: {{credits}}.",
       upgradeButton: "Zaplatiť a prejsť na vyšší plán",
+      downgradeAt: "Zmeniť program {{date}}",
+      downgradeAtBody:
+        "Do {{date}} ti zostane súčasný program aj kredity. Dnes ti nič nenaúčtujeme. Od tohto dátumu zaplatíš {{price}} {{period}} a mesačne dostaneš {{credits}} namiesto {{previousCredits}} kreditov. Prístup k funkciám ti zostane.",
       downgradeTitle: "Prejsť na {{plan}}?",
       downgradeBody:
         "Nový plán začne pri najbližšom obnovení {{date}}. Dovtedy si ponecháš aktuálny plán aj kredity. Potom zaplatíš {{price}} mesačne. Mesačné kredity: {{credits}}.",
@@ -967,9 +994,9 @@ export const translations: typeof enTranslations = {
         "Dnes začne nové fakturačné obdobie a Stripe vyrovná pomerný rozdiel. Nový plán: {{plan}}, cena {{price}}{{period}}. Mesačné kredity: {{credits}}.",
       intervalButton: "Zmeniť fakturáciu",
       checkoutNowBody:
-        "Otvorí sa platba kartou za {{plan}}: {{price}} {{period}}. Nový plán začína dnes s {{credits}} kreditmi mesačne. Kredity, ktoré už máš, ostávajú do konca platnosti a aktuálny plán sa už neobnoví.",
+        "Kartou zaplatíš {{price}} {{period}}. Program {{plan}} začne platiť dnes a zahŕňa {{credits}} kreditov mesačne. Platnosť doterajších kreditov sa nemení a pôvodný program sa už neobnoví.",
       checkoutLaterBody:
-        "Otvorí sa platba kartou za {{plan}}: {{price}} {{period}}. Platíš teraz, nový plán začne {{date}}, keď sa skončí aktuálne obdobie. Dovtedy si ponecháš aktuálny plán aj kredity. Žiadny deň sa neplatí dvakrát.",
+        "Dnes kartou zaplatíš {{price}} {{period}}. Program {{plan}} začne platiť {{date}}, po skončení zaplateného obdobia. Dovtedy ti zostane súčasný program aj kredity.",
       checkoutButton: "Pokračovať na platbu",
       cancel: "Teraz nie",
       working: "Plán sa mení…",

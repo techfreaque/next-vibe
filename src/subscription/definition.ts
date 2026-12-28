@@ -24,6 +24,7 @@ import {
   SubscriptionStatus,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { plannedChangeSchema } from "./planned-change-schema";
 
 const SubscriptionOverviewContainer = lazyWidget(() =>
   import("./widget").then((m) => ({
@@ -91,6 +92,11 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "response.currentPeriodEnd",
         schema: dateSchema.optional(),
+      }),
+      plannedChange: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "tiers.timing.heading",
+        schema: plannedChangeSchema.optional(),
       }),
       cancelAtPeriodEnd: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

@@ -33,11 +33,12 @@ import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
-import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLogger,
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import type { JSX } from "react";
 import { useState } from "react";
@@ -45,6 +46,7 @@ import { useState } from "react";
 import { isCardPaymentsBlockedError } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 import { navigateToCheckout } from "@/payment/utils/redirect";
+import { PaymentProvider } from "@/payment/enum";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
@@ -53,7 +55,11 @@ import {
 } from "@/products/repository-client";
 
 import type { SubscriptionGetResponseOutput } from "../definition";
-import { BillingInterval, type SubscriptionPlanValue } from "../enum";
+import {
+  BillingInterval,
+  type SubscriptionPlanValue,
+  SubscriptionStatus,
+} from "../enum";
 import { scopedTranslation } from "../i18n";
 import { ONE_TIME_PLAN_DAYS } from "../one-time-plan";
 import {
@@ -65,9 +71,15 @@ import {
   RECOMMENDED_TIER,
   type TierChangeKind,
 } from "../plan-offers";
+import {
+  estimateCheckoutRenewalDate,
+  formatPlannedChange,
+} from "../planned-change-format";
+import type { PlannedChange } from "../planned-change-schema";
 import updateDefinitions from "../update/definition";
 import { refreshAfterTierChange } from "../update/refresh";
 import { CreditExamples } from "./credit-examples";
+import { PlanChangeConfirmation, PlanTimingOptions } from "./plan-timing";
 
 export type PlanInterval =
   | typeof BillingInterval.MONTHLY
@@ -85,7 +97,7 @@ interface PlanPickerProps {
   /** UPI is offered for the monthly plans (visitor in India). */
   upiAvailable?: boolean;
   /** Checkout is opening (keeps the button busy). */
-  startPending: boolean;
+  startPending?: boolean;
   /** True when card checkout is blocked on this account. */
   cardPaymentsBlocked?: boolean;
   /** True when crypto-only checkout is available. */
@@ -109,7 +121,7 @@ export function PlanPicker({
   onStart,
   onPayAgain,
   upiAvailable = false,
-  startPending,
+  startPending = false,
   cardPaymentsBlocked = false,
   cryptoAvailable = true,
   onCardPaymentsBlocked,
@@ -120,8 +132,17 @@ export function PlanPicker({
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const update = useApiMutation(updateDefinitions.PUT, logger, user);
+  const quoteChange = useApiMutation(updateDefinitions.PUT, logger, user);
 
   const tiers = getSubscriptionTiers(locale);
+  const canScheduleWhop =
+    subscription?.provider === PaymentProvider.WHOP &&
+    subscription.status === SubscriptionStatus.ACTIVE &&
+    !subscription.oneTime &&
+    !subscription.cancelAtPeriodEnd &&
+    !subscription.cancelAt &&
+    !cardPaymentsBlocked &&
+    (state.changePath === "checkout" || state.changePath === "yearlyAtRenewal");
   const [picked, setPicked] = useState<SubscriptionTierProductId>(() =>
     subscription?.canPayAgain && state.currentTier
       ? state.currentTier
@@ -131,11 +152,14 @@ export function PlanPicker({
     state.currentInterval ?? BillingInterval.MONTHLY,
   );
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [quotedChange, setPlannedQuote] = useState<PlannedChange>();
   const [result, setResult] = useState<ChangeResult>({ kind: "idle" });
   // Checkout path: the browser is leaving for the card checkout.
   const [redirecting, setRedirecting] = useState(false);
 
   const tier = tiers.find((entry) => entry.productId === picked) ?? tiers[0];
+  const plannedQuote =
+    quotedChange?.plan === tier.planId ? quotedChange : undefined;
   const paidOnce = subscription?.oneTime === true && state.mode === "topUp";
   const paidOnceMonth =
     paidOnce && state.currentInterval !== BillingInterval.YEARLY;
@@ -149,6 +173,11 @@ export function PlanPicker({
   const planName = productsT(tier.name);
   const priceLabel =
     isYearly && tier.yearlyPriceLabel ? tier.yearlyPriceLabel : tier.priceLabel;
+  const checkoutPrice = formatMoney(
+    (isYearly ? tier.yearlyPrice : tier.price) ?? tier.price,
+    tier.currency,
+    locale,
+  );
   const periodLabel = isYearly ? t("tiers.perYear") : t("tiers.perMonth");
 
   const changeKind: TierChangeKind | null =
@@ -174,13 +203,58 @@ export function PlanPicker({
     viaCheckout && state.currentTier
       ? planChangeStartsNow(state.currentTier, tier.productId)
       : false;
+  const isDowngrade =
+    state.currentTier !== null &&
+    planChangeStartsNow(tier.productId, state.currentTier);
+  const requiresSchedule =
+    (viaCheckout && isDowngrade) || state.changePath === "yearlyAtRenewal";
+  const cancelBeforeInterval =
+    viaCheckout &&
+    changeKind === "interval" &&
+    Boolean(subscription?.plannedChange);
+  const canScheduleSelection =
+    canScheduleWhop &&
+    tier.productId !== state.currentTier &&
+    effectiveInterval === state.currentInterval;
   const busy = update.isPending || redirecting;
 
-  const applyChange = async (): Promise<void> => {
+  const openConfirmation = async (): Promise<void> => {
+    if (quoteChange.isPending) {
+      return;
+    }
+    setPlannedQuote(undefined);
+    setConfirmOpen(true);
+    if (!canScheduleSelection) {
+      return;
+    }
+    const response = await quoteChange.mutateAsync({
+      requestData: {
+        plan: tier.planId,
+        billingInterval: effectiveInterval,
+        changeAction: "quote",
+      },
+    });
+    if (response.success) {
+      setPlannedQuote(response.data.plannedChange);
+    }
+  };
+
+  const applyChange = async (planAtRenewal = false): Promise<void> => {
     setResult({ kind: "idle" });
     // mutateAsync resolves with the ErrorResponseType on failure
     const response = await update.mutateAsync({
-      requestData: { plan: tier.planId, billingInterval: effectiveInterval },
+      requestData: {
+        plan: tier.planId,
+        billingInterval: effectiveInterval,
+        ...(planAtRenewal && plannedQuote
+          ? { changeAction: "schedule", quoteKey: plannedQuote.quoteKey }
+          : subscription?.plannedChange && checkoutStartsNow
+            ? {
+                changeAction: "nowInstead",
+                quoteKey: subscription.plannedChange.quoteKey,
+              }
+            : {}),
+      },
     });
     if (response.success && response.data.checkoutUrl) {
       // Keep the dialog busy while the browser leaves for checkout.
@@ -190,7 +264,15 @@ export function PlanPicker({
     }
     setConfirmOpen(false);
     if (response.success) {
-      setResult({ kind: "done", message: response.data.message });
+      setResult({
+        kind: "done",
+        message: response.data.plannedChange
+          ? t("tiers.timing.planned", {
+              plan: planName,
+              ...formatPlannedChange(response.data.plannedChange, locale),
+            })
+          : response.data.message,
+      });
       await refreshAfterTierChange(logger);
       return;
     }
@@ -340,7 +422,10 @@ export function PlanPicker({
                   }
                 : null
             }
-            onChange={(): void => setConfirmOpen(true)}
+            canSchedule={canScheduleSelection}
+            onChange={(): void => {
+              void openConfirmation();
+            }}
           />
         </Div>
       </Div>
@@ -367,14 +452,7 @@ export function PlanPicker({
         ) : null)}
       {startError}
       {result.kind === "done" && (
-        <Div
-          aria-live="polite"
-          data-testid="plan-change-result"
-          className="flex items-start gap-2 rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm"
-        >
-          <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-          <Span>{result.message}</Span>
-        </Div>
+        <PlanChangeConfirmation message={result.message} />
       )}
       {result.kind === "error" && (
         <Div
@@ -390,45 +468,100 @@ export function PlanPicker({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {changeKind === "upgrade"
-                ? t("tiers.confirm.upgradeTitle", { plan: planName })
-                : changeKind === "downgrade"
-                  ? t("tiers.confirm.downgradeTitle", { plan: planName })
-                  : t("tiers.confirm.intervalTitle")}
+              {isDowngrade
+                ? t("tiers.confirm.downgradeTitle", { plan: planName })
+                : changeKind === "upgrade"
+                  ? t("tiers.confirm.upgradeTitle", { plan: planName })
+                  : changeKind === "downgrade"
+                    ? t("tiers.confirm.downgradeTitle", { plan: planName })
+                    : t("tiers.confirm.intervalTitle")}
             </DialogTitle>
             <DialogDescription>
-              {viaCheckout
-                ? t(
-                    checkoutStartsNow
-                      ? "tiers.confirm.checkoutNowBody"
-                      : "tiers.confirm.checkoutLaterBody",
-                    {
-                      plan: planName,
-                      price: priceLabel,
-                      period: periodLabel,
-                      credits: tier.creditsLabel,
-                      date: renewalDate,
-                    },
-                  )
-                : changeKind === "upgrade"
-                  ? t("tiers.confirm.upgradeBody", {
-                      price: tier.priceLabel,
-                      credits: tier.creditsLabel,
-                    })
-                  : changeKind === "downgrade"
-                    ? t("tiers.confirm.downgradeBody", {
-                        date: renewalDate,
-                        price: tier.priceLabel,
-                        credits: tier.creditsLabel,
-                      })
-                    : t("tiers.confirm.intervalBody", {
-                        plan: planName,
-                        price: priceLabel,
-                        period: periodLabel,
-                        credits: tier.creditsLabel,
-                      })}
+              {quoteChange.isPending
+                ? t("tiers.timing.checking")
+                : plannedQuote
+                  ? t(
+                      isDowngrade
+                        ? "tiers.timing.downgradeHeading"
+                        : "tiers.timing.heading",
+                    )
+                  : requiresSchedule
+                    ? t("tiers.timing.unavailable")
+                    : cancelBeforeInterval
+                      ? t("tiers.timing.cancelBeforeInterval")
+                      : checkoutStartsNow && changeKind !== "interval"
+                        ? t("tiers.timing.nowBody", {
+                            price: checkoutPrice,
+                            credits: tier.creditsLabel,
+                          }) +
+                          " " +
+                          t("tiers.timing.nextAfterCheckout", {
+                            price: checkoutPrice,
+                            date: estimateCheckoutRenewalDate(
+                              effectiveInterval,
+                              locale,
+                            ),
+                          }) +
+                          (subscription?.plannedChange
+                            ? ` ${t("tiers.timing.replacesSchedule")}`
+                            : "")
+                        : viaCheckout
+                          ? t(
+                              checkoutStartsNow
+                                ? "tiers.confirm.checkoutNowBody"
+                                : "tiers.confirm.checkoutLaterBody",
+                              {
+                                plan: planName,
+                                price: checkoutPrice,
+                                period: periodLabel,
+                                credits: tier.creditsLabel,
+                                date: renewalDate,
+                              },
+                            )
+                          : changeKind === "upgrade"
+                            ? t("tiers.confirm.upgradeBody", {
+                                price: tier.priceLabel,
+                                credits: tier.creditsLabel,
+                              })
+                            : changeKind === "downgrade"
+                              ? t("tiers.confirm.downgradeBody", {
+                                  date: renewalDate,
+                                  price: tier.priceLabel,
+                                  credits: tier.creditsLabel,
+                                })
+                              : t("tiers.confirm.intervalBody", {
+                                  plan: planName,
+                                  price: priceLabel,
+                                  period: periodLabel,
+                                  credits: tier.creditsLabel,
+                                })}
             </DialogDescription>
           </DialogHeader>
+          {plannedQuote && (
+            <PlanTimingOptions
+              change={plannedQuote}
+              credits={tier.creditsLabel}
+              locale={locale}
+              nowPrice={checkoutPrice}
+              interval={effectiveInterval}
+              replacesSchedule={Boolean(subscription?.plannedChange)}
+              downgradeFrom={
+                isDowngrade ? currentTierData?.creditsLabel : undefined
+              }
+              periodLabel={periodLabel}
+              busy={busy}
+              onNow={
+                checkoutStartsNow
+                  ? () => {
+                      void applyChange();
+                    }
+                  : undefined
+              }
+              onSchedule={() => {
+                void applyChange(true);
+              }}
+            />
+          )}
           <DialogFooter className="gap-2">
             <Button
               type="button"
@@ -436,33 +569,39 @@ export function PlanPicker({
               disabled={busy}
               onClick={(): void => setConfirmOpen(false)}
             >
-              {t("tiers.confirm.cancel")}
-            </Button>
-            <Button
-              type="button"
-              data-testid="plan-change-confirm"
-              disabled={busy}
-              onClick={(): void => {
-                void applyChange();
-              }}
-            >
-              {busy ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {viaCheckout
-                    ? t("quickCheckout.opening")
-                    : t("tiers.confirm.working")}
-                </>
-              ) : viaCheckout ? (
-                t("tiers.confirm.checkoutButton")
-              ) : changeKind === "upgrade" ? (
-                t("tiers.confirm.upgradeButton")
-              ) : changeKind === "downgrade" ? (
-                t("tiers.confirm.downgradeButton")
-              ) : (
-                t("tiers.confirm.intervalButton")
+              {t(
+                plannedQuote
+                  ? "tiers.timing.keepCurrent"
+                  : "tiers.confirm.cancel",
               )}
             </Button>
+            {!plannedQuote && !requiresSchedule && !cancelBeforeInterval && (
+              <Button
+                type="button"
+                data-testid="plan-change-confirm"
+                disabled={busy || quoteChange.isPending}
+                onClick={(): void => {
+                  void applyChange();
+                }}
+              >
+                {busy ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {viaCheckout
+                      ? t("quickCheckout.opening")
+                      : t("tiers.confirm.working")}
+                  </>
+                ) : viaCheckout ? (
+                  t("tiers.confirm.checkoutButton")
+                ) : changeKind === "upgrade" ? (
+                  t("tiers.confirm.upgradeButton")
+                ) : changeKind === "downgrade" ? (
+                  t("tiers.confirm.downgradeButton")
+                ) : (
+                  t("tiers.confirm.intervalButton")
+                )}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -558,6 +697,7 @@ interface PlanActionProps {
   onStart: () => void;
   /** Set when the current plan was paid once and ends soon. */
   payAgain: { date: string; onSelect: () => void } | null;
+  canSchedule: boolean;
   onChange: () => void;
 }
 
@@ -572,6 +712,7 @@ function PlanAction({
   cryptoAvailable,
   onStart,
   payAgain,
+  canSchedule,
   onChange,
 }: PlanActionProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -635,16 +776,7 @@ function PlanAction({
     );
   }
 
-  if (changeKind === "current" || changeKind === null) {
-    return (
-      <Div className="flex h-11 items-center justify-center gap-2 rounded-md border border-success/30 bg-success/10 px-4 text-sm font-medium md:justify-end">
-        <CheckCircle className="h-4 w-4 text-success" />
-        {t("tiers.cta.current")}
-      </Div>
-    );
-  }
-
-  const blocked = changeBlockedReason(state.changePath);
+  const blocked = canSchedule ? null : changeBlockedReason(state.changePath);
   if (blocked) {
     if (
       cardPaymentsBlocked &&
@@ -666,6 +798,15 @@ function PlanAction({
       >
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <Span>{t(blocked)}</Span>
+      </Div>
+    );
+  }
+
+  if (changeKind === "current" || changeKind === null) {
+    return (
+      <Div className="flex h-11 items-center justify-center gap-2 rounded-md border border-success/30 bg-success/10 px-4 text-sm font-medium md:justify-end">
+        <CheckCircle className="h-4 w-4 text-success" />
+        {t("tiers.cta.current")}
       </Div>
     );
   }

@@ -49,10 +49,7 @@ import {
   resolveCheckoutCountry,
 } from "@/payment/risk/repository";
 import { knownCountry } from "@/payment/risk/rules";
-import {
-  cardRiskLabels,
-  purchaseRiskLabels,
-} from "@/payment/risk/signals";
+import { cardRiskLabels, purchaseRiskLabels } from "@/payment/risk/signals";
 import { loadSignupNetwork } from "@/payment/risk/signup-evidence";
 import { referralCodes, userReferrals } from "@/referral/db";
 import { isDisposableEmail } from "@/user/public/signup/email-identity";
@@ -90,6 +87,7 @@ export interface ConversionMailInput {
   whopPaymentId?: string;
   isUpgrade?: boolean;
   creditsDeferred?: boolean;
+  plannedLabel?: string;
 }
 
 // Search engines (same set as the acquisition report) and AI assistants.
@@ -307,7 +305,9 @@ export function formatTimeline(
   const parts: string[] = [];
   if (times.firstVisitAt) {
     parts.push(
-      t("value.firstVisit", { date: formatOperatorTime(times.firstVisitAt, locale) }),
+      t("value.firstVisit", {
+        date: formatOperatorTime(times.firstVisitAt, locale),
+      }),
       t("value.signup", {
         duration: formatDuration(
           times.signedUpAt.getTime() - times.firstVisitAt.getTime(),
@@ -316,7 +316,9 @@ export function formatTimeline(
     );
   } else {
     parts.push(
-      t("value.signupAt", { date: formatOperatorTime(times.signedUpAt, locale) }),
+      t("value.signupAt", {
+        date: formatOperatorTime(times.signedUpAt, locale),
+      }),
     );
   }
   if (times.paidAt) {
@@ -524,7 +526,7 @@ export async function loadConversionContext(
   if (!user) {
     return null;
   }
-  const paid = input.kind !== ConversionKind.SIGNUP;
+  const paid = input.kind !== ConversionKind.SIGNUP && !input.plannedLabel;
 
   const { journey, leadId } = await safe(
     "journey",
@@ -742,6 +744,7 @@ export async function loadConversionContext(
 
   return {
     kind: input.kind,
+    plannedLabel: input.plannedLabel,
     userId: input.userId,
     maskedEmail: maskEmail(user.email),
     offer: input.offer ?? "",
@@ -789,10 +792,13 @@ export async function loadConversionContext(
         : Math.round(balance).toLocaleString(stableIntlLocale(locale)),
     balanceAfterPurchase: Boolean(providerSessionId) && !input.creditsDeferred,
     customerMedia,
-    firstModel: journey?.firstModel ? getInternalMailModelName(journey.firstModel) ?? "" : "",
+    firstModel: journey?.firstModel
+      ? (getInternalMailModelName(journey.firstModel) ?? "")
+      : "",
     topModel: topModel
       ? t("value.topModel", {
-          model: getInternalMailModelName(topModel.modelId) ?? t("value.unknown"),
+          model:
+            getInternalMailModelName(topModel.modelId) ?? t("value.unknown"),
           credits: Math.round(topModel.credits).toLocaleString(
             stableIntlLocale(locale),
           ),
@@ -803,10 +809,13 @@ export async function loadConversionContext(
     paymentNetwork,
     attemptActivity,
     cardholderAttemptCounts: showCardholderAttempts
-      ? (activity?.cardholderAttempts ?? []).reduce((counts, { status }) => {
-          counts[status] += 1;
-          return counts;
-        }, { failed: 0, open: 0, paid: 0, refunded: 0 })
+      ? (activity?.cardholderAttempts ?? []).reduce(
+          (counts, { status }) => {
+            counts[status] += 1;
+            return counts;
+          },
+          { failed: 0, open: 0, paid: 0, refunded: 0 },
+        )
       : undefined,
     adminUserUrl: adminUserUrl(input.userId, appUrl, undefined, locale),
     adminBillingUrl: paid

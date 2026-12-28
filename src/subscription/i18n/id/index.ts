@@ -889,6 +889,31 @@ export const translations: typeof enTranslations = {
     error: "Halaman pembayaran gagal dibuka. Coba lagi.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Sebelum mengubah frekuensi pembayaran, batalkan dulu perubahan yang dijadwalkan di paketmu saat ini.",
+      nextAfterCheckout:
+        "Jika kamu membayar hari ini, perpanjangan berikutnya diperkirakan pada {{date}} dengan biaya {{price}}. Ketentuan akhir akan ditampilkan saat pembayaran.",
+      replacesSchedule:
+        "Membuka halaman pembayaran akan membatalkan perubahan yang sudah dijadwalkan.",
+      checking: "Memeriksa harga perpanjangan…",
+      laterUpgrade: "Upgrade pada {{date}}",
+      heading: "Kapan Anda ingin mengganti paket?",
+      downgradeHeading:
+        "Paket baru mulai berlaku saat periode penagihan saat ini berakhir.",
+      now: "Upgrade sekarang",
+      nowBody:
+        "Bayar {{price}} hari ini. Periode tagihan baru dimulai hari ini dengan {{credits}} kredit. Sisa hari pada paket saat ini hangus. Kredit yang sudah Anda miliki tetap berlaku hingga tanggal kedaluwarsanya.",
+      later: "Ganti pada {{date}}",
+      laterBody:
+        "Tidak ada tagihan hari ini. Pada {{date}}, Anda membayar {{price}} dan mendapat {{credits}} kredit. Sampai saat itu, paket dan kredit Anda saat ini tetap berlaku.",
+      planned: "Beralih ke {{plan}} pada {{date}} · {{price}}",
+      nowInstead: "Upgrade sekarang saja",
+      cancel: "Batalkan perubahan",
+      canceled: "Perubahan yang dijadwalkan telah dibatalkan.",
+      unavailable: "Perubahan saat perpanjangan belum tersedia.",
+      keepCurrent: "Pertahankan paket saat ini",
+    },
     examples: {
       heading: "Cukup untuk apa {{credits}} kredit per bulan?",
       subheading: "Perkiraan jumlah pesan per bulan di beberapa model populer.",
@@ -959,6 +984,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Bayar selisih untuk sisa periode ini dan kredit tambahan langsung masuk. Mulai perpanjangan berikutnya, biayanya {{price}} per bulan untuk {{credits}} kredit.",
       upgradeButton: "Bayar dan naikkan paket",
+      downgradeAt: "Ubah paket pada {{date}}",
+      downgradeAtBody:
+        "Paket dan kredit saat ini tetap berlaku sampai {{date}}. Tidak ada tagihan hari ini. Mulai tanggal itu, Anda membayar {{price}} {{period}} dan menerima {{credits}} kredit per bulan, dari sebelumnya {{previousCredits}}. Akses ke fitur tetap sama.",
       downgradeTitle: "Beralih ke {{plan}}?",
       downgradeBody:
         "Paket baru mulai saat perpanjangan pada {{date}}. Paket dan kredit saat ini tetap berlaku sampai saat itu. Setelahnya, biayanya {{price}} per bulan untuk {{credits}} kredit.",
@@ -968,9 +996,9 @@ export const translations: typeof enTranslations = {
         "Periode tagihan dimulai ulang hari ini. Stripe menghitung selisih sesuai sisa periode. Paket baru {{plan}} seharga {{price}}{{period}} dengan {{credits}} kredit tiap bulan.",
       intervalButton: "Ubah periode tagihan",
       checkoutNowBody:
-        "Pembayaran kartu untuk {{plan}} akan terbuka: {{price}} {{period}}. Paket baru mulai hari ini dengan {{credits}} kredit per bulan. Kredit yang sudah kamu punya tetap ada sampai kedaluwarsa, dan paket saat ini tidak diperpanjang lagi.",
+        "Bayar {{price}} {{period}} dengan kartu. Paket {{plan}} mulai hari ini dengan {{credits}} kredit per bulan. Masa berlaku kredit yang sudah Anda miliki tetap sama, dan paket lama berhenti diperpanjang.",
       checkoutLaterBody:
-        "Pembayaran kartu untuk {{plan}} akan terbuka: {{price}} {{period}}. Kamu bayar sekarang, paket baru mulai pada {{date}} saat periode ini berakhir. Sampai saat itu paket dan kredit saat ini tetap berlaku. Tidak ada hari yang ditagih dua kali.",
+        "Hari ini Anda membayar {{price}} {{period}} dengan kartu. Paket {{plan}} mulai pada {{date}}, saat periode yang sudah dibayar berakhir. Sampai saat itu, paket dan kredit Anda saat ini tetap berlaku.",
       checkoutButton: "Lanjut ke pembayaran",
       cancel: "Nanti saja",
       working: "Mengganti paket…",

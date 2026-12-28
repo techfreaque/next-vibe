@@ -40,6 +40,7 @@ import {
   getTierCredits,
   getTierProductForPlan,
   ProductIds,
+  type SubscriptionTierProductId,
 } from "@/products/repository-client";
 import { paidMinorToUsdCents } from "@/referral/commission";
 import { ReferralRepository } from "@/referral/repository";
@@ -63,6 +64,8 @@ const INITIAL_BILLING_REASON = "subscription_create";
 const INVOICE_PAYMENT_PAID_EVENT = "invoice_payment.paid";
 
 export interface PaidRenewalInvoice {
+  /** Tier on the paid provider variant, when the signed payment specifies it. */
+  billedTier?: SubscriptionTierProductId;
   /** Provider invoice id (Stripe `in_...`) */
   invoiceId: string;
   /** Provider subscription id */
@@ -399,9 +402,13 @@ export class PaymentRenewalRepository {
         logger,
         locale,
         getTierCredits(
-          (subscription ? getTierProductForPlan(subscription.planId) : null) ??
+          invoice.billedTier ??
+            (subscription
+              ? getTierProductForPlan(subscription.planId)
+              : null) ??
             ProductIds.SUBSCRIPTION,
         ),
+        invoice.paidAt,
       );
       if (!payout.success) {
         return payout;

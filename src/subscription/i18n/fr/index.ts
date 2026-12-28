@@ -899,6 +899,32 @@ export const translations: typeof enTranslations = {
     error: "Le paiement ne s'est pas ouvert. Réessayez.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Pour changer la fréquence de paiement, annule d’abord le changement prévu depuis ton offre actuelle.",
+      nextAfterCheckout:
+        "Si tu paies aujourd’hui, le prochain renouvellement est prévu le {{date}} pour {{price}}. Les conditions définitives s’afficheront au moment de payer.",
+      replacesSchedule:
+        "Le passage au paiement annule le changement déjà prévu.",
+      checking: "Vérification du prix au renouvellement…",
+      laterUpgrade: "Passer à l’offre supérieure le {{date}}",
+      heading: "Quand souhaitez-vous changer d’abonnement ?",
+      downgradeHeading:
+        "Votre nouvelle formule prendra effet à la fin de la période de facturation en cours.",
+      now: "Passer à l’offre supérieure",
+      nowBody:
+        "Vous payez {{price}} aujourd’hui. La nouvelle période de facturation commence aujourd’hui avec {{credits}} crédits. Les jours restants de l’offre actuelle sont perdus. Vos crédits actuels gardent leur date d’expiration.",
+      later: "Changer le {{date}}",
+      laterBody:
+        "Vous ne payez rien aujourd’hui. Le {{date}}, vous paierez {{price}} et recevrez {{credits}} crédits. D’ici là, vous gardez votre offre et vos crédits actuels.",
+      planned: "Passage à {{plan}} le {{date}} · {{price}}",
+      nowInstead: "Passer à l’offre supérieure maintenant",
+      cancel: "Annuler le changement",
+      canceled: "Votre changement programmé a été annulé.",
+      unavailable:
+        "Le changement au renouvellement est actuellement indisponible.",
+      keepCurrent: "Garder mon offre actuelle",
+    },
     examples: {
       heading: "Ce que {{credits}} crédits par mois vous offrent",
       subheading: "Messages par mois avec quelques modèles populaires.",
@@ -968,6 +994,9 @@ export const translations: typeof enTranslations = {
       upgradeBody:
         "Vous payez maintenant la différence pour le reste de la période, et les crédits en plus arrivent tout de suite. Dès le prochain renouvellement : {{price}} par mois pour {{credits}} crédits.",
       upgradeButton: "Payer et changer",
+      downgradeAt: "Changer le {{date}}",
+      downgradeAtBody:
+        "Vous conservez votre offre et vos crédits actuels jusqu’au {{date}}. Aucun prélèvement aujourd’hui. À partir de cette date, vous payez {{price}} {{period}} et recevez {{credits}} crédits par mois au lieu de {{previousCredits}}. Vous gardez accès aux mêmes fonctionnalités.",
       downgradeTitle: "Passer à {{plan}} ?",
       downgradeBody:
         "Prend effet à votre prochain renouvellement, le {{date}}. D'ici là, vous gardez votre formule et vos crédits. Ensuite : {{price}} par mois pour {{credits}} crédits.",
@@ -977,9 +1006,9 @@ export const translations: typeof enTranslations = {
         "Votre période de facturation repart aujourd'hui et Stripe règle la différence au prorata. Nouvelle formule : {{plan}}, {{price}}{{period}}, {{credits}} crédits par mois.",
       intervalButton: "Changer la facturation",
       checkoutNowBody:
-        "Le paiement par carte s'ouvre pour {{plan}} : {{price}} {{period}}. La nouvelle formule démarre aujourd'hui avec {{credits}} crédits par mois. Vos crédits actuels restent jusqu'à leur expiration, et votre formule actuelle ne se renouvelle plus.",
+        "Vous payez {{price}} {{period}} par carte. L’offre {{plan}} commence aujourd’hui et comprend {{credits}} crédits par mois. Vos crédits actuels gardent leur date d’expiration et votre ancien abonnement cesse de se renouveler.",
       checkoutLaterBody:
-        "Le paiement par carte s'ouvre pour {{plan}} : {{price}} {{period}}. Vous payez maintenant, la nouvelle formule démarre le {{date}}, à la fin de votre période actuelle. D'ici là, vous gardez votre formule et vos crédits. Aucun jour n'est facturé deux fois.",
+        "Vous payez aujourd’hui {{price}} {{period}} par carte. L’offre {{plan}} commence le {{date}}, à la fin de votre période déjà payée. Vous conservez votre offre et vos crédits actuels jusque-là.",
       checkoutButton: "Continuer vers le paiement",
       cancel: "Pas maintenant",
       working: "Changement en cours...",

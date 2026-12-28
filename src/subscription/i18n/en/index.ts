@@ -880,6 +880,31 @@ export const translations = {
     error: "Checkout didn't open. Try again.",
   },
   tiers: {
+    timing: {
+      cancelBeforeInterval:
+        "Cancel your scheduled change on your current plan before changing how often you pay.",
+      nextAfterCheckout:
+        "If you pay today, your next renewal is expected on {{date}} for {{price}}. Checkout confirms the final terms.",
+      replacesSchedule:
+        "Opening checkout cancels the existing scheduled change.",
+      checking: "Checking the renewal price…",
+      laterUpgrade: "Upgrade on {{date}}",
+      heading: "When should your plan change?",
+      downgradeHeading:
+        "Your new plan starts when your current billing period ends.",
+      now: "Upgrade now",
+      nowBody:
+        "Pay {{price}} today. A new billing period starts today with {{credits}} credits. You give up the unused days of your current plan. Credits you already have keep their expiry dates.",
+      later: "Change on {{date}}",
+      laterBody:
+        "Pay nothing today. Pay {{price}} on {{date}} and get {{credits}} credits. Until then, keep your current plan and credits.",
+      planned: "Changes to {{plan}} on {{date}} · {{price}}",
+      nowInstead: "Upgrade now instead",
+      cancel: "Cancel the change",
+      canceled: "Your planned change was canceled.",
+      unavailable: "This change at renewal is currently unavailable.",
+      keepCurrent: "Keep my current plan",
+    },
     examples: {
       heading: "What {{credits}} credits a month buy",
       subheading: "Messages per month with a few popular models.",
@@ -949,6 +974,9 @@ export const translations = {
       upgradeBody:
         "You pay the difference for the rest of this period now, and the extra credits land right away. From your next renewal: {{price}} a month for {{credits}} credits.",
       upgradeButton: "Pay and upgrade",
+      downgradeAt: "Downgrade on {{date}}",
+      downgradeAtBody:
+        "You keep your current plan and credits until {{date}}. There’s no charge today. From that date you pay {{price}} {{period}} and receive {{credits}} credits a month instead of {{previousCredits}}. You keep access to the same features.",
       downgradeTitle: "Switch to {{plan}}?",
       downgradeBody:
         "Starts at your next renewal on {{date}}. Until then you keep your current plan and credits. After that: {{price}} a month for {{credits}} credits.",
@@ -958,9 +986,9 @@ export const translations = {
         "Your billing period restarts today and Stripe settles the prorated difference. New plan: {{plan}}, {{price}}{{period}}, {{credits}} credits a month.",
       intervalButton: "Switch billing",
       checkoutNowBody:
-        "Card checkout opens for {{plan}}: {{price}} {{period}}. The new plan starts today with {{credits}} credits a month. Credits you already have stay until they expire, and your current plan stops renewing.",
+        "You pay {{price}} {{period}} at card checkout. {{plan}} starts today with {{credits}} credits a month. Your existing credits keep their expiry dates and your old plan stops renewing.",
       checkoutLaterBody:
-        "Card checkout opens for {{plan}}: {{price}} {{period}}. You pay now, the new plan starts on {{date}} when your current period ends. Until then you keep your current plan and credits. No day is billed twice.",
+        "You pay {{price}} {{period}} at card checkout today. {{plan}} starts on {{date}}, when your current paid period ends. You keep your current plan and credits until then.",
       checkoutButton: "Continue to checkout",
       cancel: "Not now",
       working: "Switching...",
