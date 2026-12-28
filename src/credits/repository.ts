@@ -6650,19 +6650,33 @@ export class CreditRepository {
 
       let expiredCount = 0;
 
-      for (const pack of expiredPacks) {
+      for (const expired of expiredPacks) {
         try {
-          // Wrap each pack expiration in a transaction for atomicity
-          await withTransaction(logger, async (tx) => {
+          const removed = await withTransaction(logger, async (tx) => {
+            // Use the same wallet-before-pack order as deductions and refunds.
+            const [wallet] = await tx
+              .select()
+              .from(creditWallets)
+              .where(eq(creditWallets.id, expired.walletId))
+              .for("no key update")
+              .limit(1);
+            // The list was read without a lock. Another run, a balance read
+            // or a refund may have settled this pack since.
+            const [pack] = await tx
+              .select()
+              .from(creditPacks)
+              .where(
+                and(
+                  eq(creditPacks.id, expired.id),
+                  lt(creditPacks.expiresAt, new Date()),
+                ),
+              )
+              .for("update")
+              .limit(1);
+            if (!pack) {
+              return false;
+            }
             if (pack.remaining > 0) {
-              // Lock wallet to prevent concurrent modifications
-              const [wallet] = await tx
-                .select()
-                .from(creditWallets)
-                .where(eq(creditWallets.id, pack.walletId))
-                .for("no key update")
-                .limit(1);
-
               if (wallet) {
                 // Atomic balance update with floor
                 await tx
@@ -6699,17 +6713,20 @@ export class CreditRepository {
 
             // Delete the expired pack
             await tx.delete(creditPacks).where(eq(creditPacks.id, pack.id));
+            return true;
           });
 
-          expiredCount++;
+          if (removed) {
+            expiredCount++;
+          }
         } catch (packError) {
           // Log individual pack failure but continue with other packs
           logger.error(
             "Failed to expire individual pack",
             parseError(packError),
             {
-              packId: pack.id,
-              walletId: pack.walletId,
+              packId: expired.id,
+              walletId: expired.walletId,
             },
           );
         }
