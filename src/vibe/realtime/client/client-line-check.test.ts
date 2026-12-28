@@ -45,7 +45,10 @@ class TestSocket implements RealtimeSocket {
     type: "close",
     listener: (event: RealtimeCloseEvent) => void,
   ): void;
-  addEventListener(type: string, listener: (event: FixtureEvent) => void): void {
+  addEventListener(
+    type: string,
+    listener: (event: FixtureEvent) => void,
+  ): void {
     const listeners = this.listeners.get(type) ?? new Set();
     listeners.add(listener);
     this.listeners.set(type, listeners);
@@ -179,7 +182,9 @@ it("asks over a socket of its own when HTTP leaves the question waiting", async 
   await pass(200);
   const socket = latest();
   expect(TestSocket.sockets.length).toBe(before + 1);
-  expect(socket.url).toContain("/ws/events?lp=1&streamId=line-check&connection=a-connection");
+  expect(socket.url).toContain(
+    "/ws/events?lp=1&streamId=line-check&connection=a-connection",
+  );
   socket.open();
   socket.receive({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 11_000 });
   expect(await answer).toEqual({ answered: true, heardMsAgo: 11_000 });
@@ -196,7 +201,10 @@ it("asks no second time when HTTP fails at once", async () => {
 
 it("rejects a hub-shaped answer carried by a failed HTTP response", async () => {
   spyOn(globalThis, "fetch").mockResolvedValueOnce(
-    Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 0 }, { status: 503 }),
+    Response.json(
+      { error: EVENT_STREAM_UNKNOWN, heardMsAgo: 0 },
+      { status: 503 },
+    ),
   );
   expect(await askHub(1_000)).toEqual({ answered: false, heardMsAgo: null });
 });
@@ -239,6 +247,7 @@ async function openPage(): Promise<{ socket: TestSocket; leave: () => void }> {
   const leave = subscribeToChannel(
     channel,
     "__event__",
+    () => undefined,
     () => undefined,
     "en-US",
     logger,
@@ -343,37 +352,45 @@ it("keeps a silent connection while the line itself is silent, and after a late 
 it.each([
   { heard: "before the question", closedAfter3s: true },
   { heard: "after the question", closedAfter3s: false },
-])("a woken page replaces a silent socket early only when the hub never got its question: heard $heard", async ({ closedAfter3s }) => {
-  // An earlier test may have used up the one replacement on proof.
-  await pass(70_000);
-  const { socket: first, leave } = await openPage();
-  // A fresh connection whose quick ack is measured: the question is due in 2 s.
-  first.drop();
-  await pass(600);
-  const socket = latest();
-  socket.open();
-  const before = Date.now();
-  await pass(300);
-  fakeDocument.dispatchEvent(new Event("resume"));
-  heardAt = closedAfter3s ? before : Date.now() + 1;
-  // Once it is closed the page has no connection and asks at a random moment
-  // whether the line is back: only questions about this socket count.
-  let askedAboutSocket = 0;
-  await pass(3_500, () => {
-    if (socket.closeRequest === null) {
-      askedAboutSocket = questions;
+])(
+  "a woken page replaces a silent socket early only when the hub never got its question: heard $heard",
+  async ({ closedAfter3s }) => {
+    // An earlier test may have used up the one replacement on proof.
+    await pass(70_000);
+    const { socket: first, leave } = await openPage();
+    // A fresh connection whose quick ack is measured: the question is due in 2 s.
+    first.drop();
+    await pass(600);
+    const socket = latest();
+    socket.open();
+    const before = Date.now();
+    await pass(300);
+    fakeDocument.dispatchEvent(new Event("resume"));
+    heardAt = closedAfter3s ? before : Date.now() + 1;
+    // Once it is closed the page has no connection and asks at a random moment
+    // whether the line is back: only questions about this socket count.
+    let askedAboutSocket = 0;
+    await pass(3_500, () => {
+      if (socket.closeRequest === null) {
+        askedAboutSocket = questions;
+      }
+    });
+    expect(askedAboutSocket).toBe(1);
+    expect(socket.closeRequest !== null).toBe(closedAfter3s);
+    if (!closedAfter3s) {
+      // The slow phone line delivers the answer after all: nothing reconnects.
+      socket.receive({
+        type: "subscribed",
+        channel,
+        cursor: 5,
+        complete: true,
+      });
+      await pass(8_000);
+      expect(socket.closeRequest).toBeNull();
     }
-  });
-  expect(askedAboutSocket).toBe(1);
-  expect(socket.closeRequest !== null).toBe(closedAfter3s);
-  if (!closedAfter3s) {
-    // The slow phone line delivers the answer after all: nothing reconnects.
-    socket.receive({ type: "subscribed", channel, cursor: 5, complete: true });
-    await pass(8_000);
-    expect(socket.closeRequest).toBeNull();
-  }
-  leave();
-});
+    leave();
+  },
+);
 
 it("a busy page hears the answer that waited behind its own timer", async () => {
   const { socket: first, leave } = await openPage();
@@ -403,48 +420,55 @@ it.each([
   { reason: "", waitMs: 6_500 },
   { reason: "event-stream-read-failed:TypeError", waitMs: 500 },
   { reason: "long-poll-network:response-body", waitMs: 500 },
-])("races a stalled HTTP recovery with a WebSocket: $reason", async ({ reason, waitMs }) => {
-  const reconnectJitter = spyOn(Math, "random").mockReturnValue(0);
-  restore.push(() => reconnectJitter.mockRestore());
-  const { describeRealtimeTransport, registerEventStreamTransport } =
-    await import("./client");
-  const streams: TestSocket[] = [];
-  const unregister = registerEventStreamTransport((url) => {
-    const stream = new TestSocket(url);
-    streams.push(stream);
-    return stream;
-  });
-  const { socket, leave } = await openPage();
-  // Upgrades fail until the page uses the stream.
-  socket.drop();
-  for (let elapsed = 0; elapsed < 30_000 && streams.length === 0; elapsed += 100) {
-    await pass(100, () => {
-      if (latest().url.startsWith("wss:")) {
-        latest().drop();
-      }
+])(
+  "races a stalled HTTP recovery with a WebSocket: $reason",
+  async ({ reason, waitMs }) => {
+    const reconnectJitter = spyOn(Math, "random").mockReturnValue(0);
+    restore.push(() => reconnectJitter.mockRestore());
+    const { describeRealtimeTransport, registerEventStreamTransport } =
+      await import("./client");
+    const streams: TestSocket[] = [];
+    const unregister = registerEventStreamTransport((url) => {
+      const stream = new TestSocket(url);
+      streams.push(stream);
+      return stream;
     });
-  }
-  expect(describeRealtimeTransport().transport).toBe("event-stream");
-  streams.at(-1)?.open();
-  await pass(1_000);
+    const { socket, leave } = await openPage();
+    // Upgrades fail until the page uses the stream.
+    socket.drop();
+    for (
+      let elapsed = 0;
+      elapsed < 30_000 && streams.length === 0;
+      elapsed += 100
+    ) {
+      await pass(100, () => {
+        if (latest().url.startsWith("wss:")) {
+          latest().drop();
+        }
+      });
+    }
+    expect(describeRealtimeTransport().transport).toBe("event-stream");
+    streams.at(-1)?.open();
+    await pass(1_000);
 
-  // Neither replacement HTTP requests nor the line check get an answer.
-  // When the original close identified a failed body, that is enough to race.
-  lineWorks = reason === "";
-  streams.at(-1)?.drop(reason);
-  const before = TestSocket.sockets.length;
-  const upgrades = (): TestSocket[] =>
-    TestSocket.sockets.slice(before).filter((s) => s.url.startsWith("wss:"));
-  await pass(waitMs);
-  expect(upgrades()).toHaveLength(1);
-  upgrades()[0]?.open();
-  await pass(500);
-  expect(describeRealtimeTransport().transport).toBe("websocket");
-  latest().open();
-  await pass(500);
-  leave();
-  unregister();
-});
+    // Neither replacement HTTP requests nor the line check get an answer.
+    // When the original close identified a failed body, that is enough to race.
+    lineWorks = reason === "";
+    streams.at(-1)?.drop(reason);
+    const before = TestSocket.sockets.length;
+    const upgrades = (): TestSocket[] =>
+      TestSocket.sockets.slice(before).filter((s) => s.url.startsWith("wss:"));
+    await pass(waitMs);
+    expect(upgrades()).toHaveLength(1);
+    upgrades()[0]?.open();
+    await pass(500);
+    expect(describeRealtimeTransport().transport).toBe("websocket");
+    latest().open();
+    await pass(500);
+    leave();
+    unregister();
+  },
+);
 
 /** The page runs on the event stream; returns the streams it opened. */
 async function openStreamPage(): Promise<{
@@ -509,9 +533,8 @@ it("opens a WebSocket when a reopened stream never answers its subscriptions", a
 
 it("asks over the HTTP path that just answered, beside the upgrade that answer started", async () => {
   const { registerEventStreamTransport } = await import("./client");
-  const { recordBrowserEdgeResponse } = await import(
-    "../../logger/browser-transport-evidence"
-  );
+  const { recordBrowserEdgeResponse } =
+    await import("../../logger/browser-transport-evidence");
   const streams: TestSocket[] = [];
   const unregister = registerEventStreamTransport((url) => {
     const stream = new TestSocket(url);

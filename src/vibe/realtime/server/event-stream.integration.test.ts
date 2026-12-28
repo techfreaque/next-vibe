@@ -43,7 +43,10 @@ import { getLocalBroadcast } from "../core/local-broadcast";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import { parseWsFrame } from "../core/types";
 import type { WebSocketServerHandle } from "./server";
-import { readRequestReceipt, readThreadFinishDelivery } from "./request-receipts";
+import {
+  readRequestReceipt,
+  readThreadFinishDelivery,
+} from "./request-receipts";
 
 const location = { host: "127.0.0.1:0" };
 vi.mock("next-vibe/ui/lib/location", () => ({
@@ -356,12 +359,16 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         `http://127.0.0.1:${port}${EVENT_STREAM_PATH}?${query.toString()}`,
       );
       expect(response.status).toBe(200);
-      return lineCheckAnswerSchema.parse(await response.json()).heardMsAgo ?? null;
+      return (
+        lineCheckAnswerSchema.parse(await response.json()).heardMsAgo ?? null
+      );
     };
     const stream = await openRawStream(port);
     await delay(400);
     // Nothing arrived since it opened.
-    expect(await heardMsAgo("raw-stream-test-0001")).toBeGreaterThanOrEqual(390);
+    expect(await heardMsAgo("raw-stream-test-0001")).toBeGreaterThanOrEqual(
+      390,
+    );
     await stream.post([subscribeFrame(`user/${LEAD_ID}/ws-line-check`)]);
     expect(await heardMsAgo("raw-stream-test-0001")).toBeLessThan(390);
     // Not on this node, malformed, or not asked: the hub does not guess.
@@ -433,6 +440,7 @@ describe("HTTP event stream fallback (real client + real server)", () => {
       (data) => {
         received.push(tokenOf(data));
       },
+      () => undefined,
       defaultLocale,
       logger,
     );
@@ -619,13 +627,14 @@ describe("HTTP event stream fallback (real client + real server)", () => {
         ) ?? "",
       );
       expect(finish && "seq" in finish && finish.seq > 0).toBe(true);
-      expect(await readThreadFinishDelivery(threadId, rootFolderId))
-        .toMatchObject({
-          sequence: finish && "seq" in finish ? finish.seq : null,
-          accepted: 1,
-          queued: 0,
-          dropped: 0,
-        });
+      expect(
+        await readThreadFinishDelivery(threadId, rootFolderId),
+      ).toMatchObject({
+        sequence: finish && "seq" in finish ? finish.seq : null,
+        accepted: 1,
+        queued: 0,
+        dropped: 0,
+      });
     } finally {
       stream.abort();
       await stream.ended;

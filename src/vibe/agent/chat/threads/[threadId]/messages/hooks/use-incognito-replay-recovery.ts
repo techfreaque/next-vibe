@@ -311,21 +311,7 @@ export function watchIncognitoDeliveryCompletion(
       finishedOnServer,
     });
   };
-  const stopResync = onChannelResync(
-    channel,
-    () => {
-      const active = activeIncognitoThread();
-      const threads = new Set(useAIStreamStore.getState().incognitoStreams);
-      if (active) {
-        threads.add(active);
-      }
-      for (const threadId of threads) {
-        recover(threadId, false);
-      }
-    },
-    () => false,
-  );
-  const unsubscribe = subscribeToChannel(
+  return subscribeToChannel(
     channel,
     "__event__",
     (event) => {
@@ -345,6 +331,16 @@ export function watchIncognitoDeliveryCompletion(
         }
       }
     },
+    () => {
+      const active = activeIncognitoThread();
+      const threads = new Set(useAIStreamStore.getState().incognitoStreams);
+      if (active) {
+        threads.add(active);
+      }
+      for (const threadId of threads) {
+        recover(threadId, false);
+      }
+    },
     locale,
     logger,
     undefined,
@@ -353,10 +349,6 @@ export function watchIncognitoDeliveryCompletion(
     () => false,
     { readStartedAt: Date.now() },
   );
-  return (): void => {
-    unsubscribe();
-    stopResync();
-  };
 }
 
 export function useIncognitoDeliveryCompletion(
