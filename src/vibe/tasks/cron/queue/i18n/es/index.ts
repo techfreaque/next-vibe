@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   priority: {
     critical: "Crítica",
     high: "Alto",
-    medium: "Mediana",
+    medium: "Media",
     low: "Baja",
     background: "Antecedentes",
   },
@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
         category: "Categoría",
         version: "Version",
         timezone: "Zona horaria",
-        timeout: "Hora de salida (ms)",
+        timeout: "Tiempo límite (ms)",
         retries: "Retries",
         retryDelay: "Retry Delay (ms)",
         lastExecutedAt: "Ultima ejecución en",
@@ -224,7 +224,7 @@ export const translations: typeof enTranslations = {
       noTasksDesc: "No hay tareas habilitadas con las carreras programadas",
       noMatches: "No hay tareas que coincidan con sus filtros",
       noMatchesDesc: "Intente ajustar sus criterios de búsqueda o filtro",
-      clearFilters: "Filtros claros",
+      clearFilters: "Quitar filtros",
     },
   },
 };

@@ -454,7 +454,7 @@ export const translations: typeof enTranslations = {
       },
       leadStatus: {
         new: "Nuovo",
-        pending: "Finanziamenti",
+        pending: "In attesa",
         campaignRunning: "Campagna in corso",
         websiteUser: "Utente del Sito",
         newsletterSubscriber: "Iscriviti alla newsletter",
@@ -796,9 +796,9 @@ export const translations: typeof enTranslations = {
       },
       priority: {
         critical: "Critica",
-        high: "Alto.",
-        medium: "Mezzo medio",
-        low: "Basso",
+        high: "Alta",
+        medium: "Media",
+        low: "Bassa",
         background: "Sfondo",
         filter: {
           all: "Tutte le priorità",
@@ -818,7 +818,7 @@ export const translations: typeof enTranslations = {
         guidanceDescription:
           "Impostare l'orario, giorni / ore attive, obiettivi di lead-per-week e le impostazioni delle attività cron.",
         runButton: "Avviare le campagne",
-        running: "Correre...",
+        running: "Esecuzione in corso...",
         done: "Fatto",
         perRunBudget:
           "~ {{perRunBudget}} conduce/correre · {{totalRunsPerWeek}} corre/settimana",
@@ -1072,9 +1072,9 @@ export const translations: typeof enTranslations = {
       },
       priority: {
         critical: "Critica",
-        high: "Alto.",
-        medium: "Mezzo medio",
-        low: "Basso",
+        high: "Alta",
+        medium: "Media",
+        low: "Bassa",
         background: "Sfondo",
       },
       widget: {
@@ -1086,7 +1086,7 @@ export const translations: typeof enTranslations = {
         guidanceDescription:
           "Abilitare o disabilitare l'attività e-mail campagne cron e configurare le impostazioni di pianificazione, dimensione del lotto e esecuzione.",
         runButton: "Correte!",
-        running: "Correre...",
+        running: "Esecuzione in corso...",
         done: "Fatto",
         sections: {
           general: "Generale",
@@ -1095,7 +1095,7 @@ export const translations: typeof enTranslations = {
           schedule: "Pianificazione",
           scheduleDescription:
             "Impostare il programma cron per quando le e-mail vengono inviate.",
-          processing: "Lavorazione",
+          processing: "In elaborazione",
           processingDescription:
             "Configurare quanti lead e-mail elaborare per ogni esecuzione.",
           advanced: "Avanzato",
@@ -1845,7 +1845,7 @@ export const translations: typeof enTranslations = {
       },
       leadStatus: {
         new: "Nuovo",
-        pending: "Finanziamenti",
+        pending: "In attesa",
         campaignRunning: "Campagna in corso",
         websiteUser: "Utente del Sito",
         newsletterSubscriber: "Iscriviti alla newsletter",
@@ -2057,7 +2057,7 @@ export const translations: typeof enTranslations = {
         summaryTitle: "Riepilogo",
         summaryNewLeads: "Nuovi Contatto",
         summaryUpdated: "Aggiornato",
-        summarySkipped: "Asciugata",
+        summarySkipped: "Saltato",
         successRateLabel: "Tasso di successo",
         importErrorsTitle: "Errori di importazione {{count}}",
         errorRowLabel: "Voce {{row}}",
@@ -2136,10 +2136,10 @@ export const translations: typeof enTranslations = {
       },
       filter: {
         all: "Tutti",
-        completed: "Completo",
+        completed: "Completato",
         failed: "Non riuscito",
-        pending: "Finanziamenti",
-        running: "Esecuzione",
+        pending: "In attesa",
+        running: "In corso",
       },
       loading: "Caricamento dei lavori di importazione...",
       empty: {
@@ -2686,13 +2686,13 @@ export const translations: typeof enTranslations = {
             timestampsTitle: "Lampade da terra",
             created: "Creato",
             started: "Iniziato",
-            completed: "Completo",
+            completed: "Completato",
             jobStatus: {
               enums: {
                 csvImportJobStatus: {
-                  pending: "Finanziamenti",
-                  processing: "Lavorazione",
-                  completed: "Completo",
+                  pending: "In attesa",
+                  processing: "In elaborazione",
+                  completed: "Completato",
                   failed: "Non riuscito",
                 },
               },
@@ -2807,17 +2807,17 @@ export const translations: typeof enTranslations = {
       },
       widget: {
         status: {
-          pending: "Finanziamenti",
-          running: "Esecuzione",
-          completed: "Completo",
+          pending: "In attesa",
+          running: "In corso",
+          completed: "Completato",
           failed: "Non riuscito",
-          stopped: "Non ci sono.",
+          stopped: "Interrotto",
         },
         filter: {
           all: "Tutti",
-          pending: "Finanziamenti",
-          running: "Esecuzione",
-          completed: "Completo",
+          pending: "In attesa",
+          running: "In corso",
+          completed: "Completato",
           failed: "Non riuscito",
         },
         progress: {
@@ -3051,15 +3051,15 @@ export const translations: typeof enTranslations = {
     enum: {
       status: {
         pending: {
-          label: "Finanziamenti",
+          label: "In attesa",
           description: "Il lavoro è in attesa di essere elaborato",
         },
         processing: {
-          label: "Lavorazione",
+          label: "In elaborazione",
           description: "Lavoro attualmente in fase di elaborazione",
         },
         completed: {
-          label: "Completo",
+          label: "Completato",
           description: "Lavoro finito con successo",
         },
         failed: {
@@ -3067,11 +3067,11 @@ export const translations: typeof enTranslations = {
           description: "Lavoro incontrato un errore",
         },
         cancelled: {
-          label: "Annullamento",
+          label: "Annullato",
           description: "Il lavoro è stato cancellato dall'utente",
         },
         paused: {
-          label: "Paused",
+          label: "In pausa",
           description: "L'elaborazione del lavoro è temporaneamente sospesa",
         },
       },
@@ -3209,9 +3209,9 @@ export const translations: typeof enTranslations = {
     },
     enums: {
       csvImportJobStatus: {
-        pending: "Finanziamenti",
-        processing: "Lavorazione",
-        completed: "Completo",
+        pending: "In attesa",
+        processing: "In elaborazione",
+        completed: "Completato",
         failed: "Non riuscito",
       },
       csvImportJobAction: {
@@ -3244,16 +3244,16 @@ export const translations: typeof enTranslations = {
         systemError: "Errore di sistema",
       },
       batchProcessingStatus: {
-        pending: "Finanziamenti",
-        processing: "Lavorazione",
-        completed: "Completo",
+        pending: "In attesa",
+        processing: "In elaborazione",
+        completed: "Completato",
         failed: "Non riuscito",
         retrying: "Ripensare",
       },
       importPriority: {
-        low: "Basso",
+        low: "Bassa",
         normal: "Normale",
-        high: "Alto.",
+        high: "Alta",
         urgent: "Urgente",
       },
       importSource: {
@@ -3281,7 +3281,7 @@ export const translations: typeof enTranslations = {
       },
       leadStatus: {
         new: "Nuovo",
-        pending: "Finanziamenti",
+        pending: "In attesa",
         campaignRunning: "Campagna in corso",
         websiteUser: "Utente del Sito",
         newsletterSubscriber: "Iscriviti alla newsletter",
@@ -3901,7 +3901,7 @@ export const translations: typeof enTranslations = {
       enums: {
         leadStatus: {
           new: "Nuovo",
-          pending: "Finanziamenti",
+          pending: "In attesa",
           campaignRunning: "Campagna in corso",
           websiteUser: "Utente del Sito",
           newsletterSubscriber: "Iscriviti alla newsletter",
@@ -4414,7 +4414,7 @@ export const translations: typeof enTranslations = {
       editLeadTitle: "Modificare il comando",
       deleteLeadTitle: "Eliminare il piombo",
       statusNew: "Nuovo",
-      statusPending: "Finanziamenti",
+      statusPending: "In attesa",
       statusCampaign: "Campagna",
       statusWebUser: "Utente web",
       statusNewsletter: "Newsletter",
@@ -4843,7 +4843,7 @@ export const translations: typeof enTranslations = {
       leadStatusFilter: {
         all: "Tutti",
         new: "Nuovo",
-        pending: "Finanziamenti",
+        pending: "In attesa",
         campaignRunning: "Campagna in corso",
         websiteUser: "Utente del Sito",
         newsletterSubscriber: "Iscriviti alla newsletter",
@@ -5131,9 +5131,9 @@ export const translations: typeof enTranslations = {
       },
       enums: {
         engagementLevel: {
-          high: "Alto.",
-          medium: "Mezzo medio",
-          low: "Basso",
+          high: "Alta",
+          medium: "Media",
+          low: "Bassa",
           none: "Nessuno",
         },
       },
@@ -5213,7 +5213,7 @@ export const translations: typeof enTranslations = {
     },
     leadStatus: {
       new: "Nuovo",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       campaignRunning: "Campagna in corso",
       websiteUser: "Utente del Sito",
       newsletterSubscriber: "Iscriviti alla newsletter",
@@ -5234,7 +5234,7 @@ export const translations: typeof enTranslations = {
       reactivation: "Riattivazione",
     },
     emailStatus: {
-      pending: "Finanziamenti",
+      pending: "In attesa",
       sent: "Inviato",
       delivered: "Consegnato",
       opened: "Aperto",
@@ -5315,7 +5315,7 @@ export const translations: typeof enTranslations = {
     leadStatusFilter: {
       all: "Tutti",
       new: "Nuovo",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       campaignRunning: "Campagna in corso",
       websiteUser: "Utente del Sito",
       newsletterSubscriber: "Iscriviti alla newsletter",

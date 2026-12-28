@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
   enums: {
     incidentType: {
       all: "Todos los incidentes",
-      timeout: "Hora de salir",
+      timeout: "Tiempo agotado",
       loop: "Loop",
       budget: "Económico",
       transientRetryExhausted: "Reintentos agotados",

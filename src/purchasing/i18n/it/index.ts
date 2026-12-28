@@ -99,13 +99,13 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     poStatus: {
-      draft: "Progetto",
+      draft: "Bozza",
       sent: "Inviato",
       confirmed: "Confermato",
       partiallyReceived: "Ricevuta parzialmente",
       received: "Ricevuto.",
       billed: "Billed",
-      cancelled: "Annullamento",
+      cancelled: "Annullato",
     },
   },
 

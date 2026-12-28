@@ -678,7 +678,7 @@ export const translations: typeof enTranslations = {
         all: "Tutti",
         active: "Attivo",
         inactive: "Inattivo",
-        pending: "Finanziamenti",
+        pending: "In attesa",
         suspended: "Sospeso",
         emailVerified: "E-mail verificato",
         emailUnverified: "Email Unverified",
@@ -686,7 +686,7 @@ export const translations: typeof enTranslations = {
       userStatus: {
         active: "Attivo",
         inactive: "Inattivo",
-        pending: "Finanziamenti",
+        pending: "In attesa",
         suspended: "Sospeso",
       },
       userRoleFilter: {
@@ -874,10 +874,10 @@ export const translations: typeof enTranslations = {
           label: "Attivo",
         },
         canceledSubscriptions: {
-          label: "Annullamento",
+          label: "Annullato",
         },
         expiredSubscriptions: {
-          label: "Scadenza",
+          label: "Scaduto",
         },
         noSubscription: {
           label: "Nessun abbonamento",
@@ -1130,9 +1130,9 @@ export const translations: typeof enTranslations = {
         active: "Attivo",
         trialing: "Trialing",
         pastDue: "Passato",
-        canceled: "Annullamento",
+        canceled: "Annullato",
         unpaid: "Non pagato",
-        paused: "Paused",
+        paused: "In pausa",
         noSubscription: "Nessun abbonamento",
       },
       paymentMethodFilter: {

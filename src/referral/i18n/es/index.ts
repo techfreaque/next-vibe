@@ -225,7 +225,7 @@ export const translations: typeof enTranslations = {
         },
         response: {
           confirmedCount: "Confirmado",
-          failedCount: "Failed",
+          failedCount: "Fallido",
         },
         success: {
           title: "Earnings Confirmado",
@@ -721,7 +721,7 @@ export const translations: typeof enTranslations = {
       pending: "Pendiente",
       processing: "Procesamiento",
       completed: "Completado",
-      failed: "Failed",
+      failed: "Fallido",
       rejected: "Rechazado",
       approved: "Aprobados",
     },

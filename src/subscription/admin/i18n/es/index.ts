@@ -374,7 +374,7 @@ export const translations: typeof enTranslations = {
       noMatchingPurchases: "No hay compras que coincidan con sus filtros.",
       searchPlaceholder: "Búsqueda por correo electrónico...",
       refresh: "Actualizar",
-      expired: "Gastos",
+      expired: "Caducado",
       neverExpires: "Nunca.",
     },
   },
@@ -659,7 +659,7 @@ export const translations: typeof enTranslations = {
       rejected: "Rechazado",
       processing: "Procesamiento",
       completed: "Completado",
-      failed: "Failed",
+      failed: "Fallido",
     },
     referralSortField: {
       createdAt: "Creado en",

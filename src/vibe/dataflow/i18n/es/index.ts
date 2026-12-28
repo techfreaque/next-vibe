@@ -16,9 +16,9 @@ export const translations: typeof enTranslations = {
       "1M": "1 Mes",
     },
     runStatus: {
-      running: "Corriendo",
+      running: "En curso",
       completed: "Completado",
-      failed: "Failed",
+      failed: "Fallido",
     },
     backtestActionMode: {
       simulate: "Simular",

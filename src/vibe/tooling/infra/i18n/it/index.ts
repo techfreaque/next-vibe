@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
 
   enums: {
     infraStatus: {
-      pending: "Finanziamenti",
+      pending: "In attesa",
       provisioning: "Disposizioni",
       ready: "Pronti",
       degraded: "Degrado",

@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
         import: "Registro de importación",
         loading: "Carga de extensión...",
         allStatuses: "Todos",
-        clearFilters: "Filtros claros",
+        clearFilters: "Quitar filtros",
         kpi: {
           contacts: "Contactos",
           replyRate: "Tasa de respuesta",
@@ -403,7 +403,7 @@ export const translations: typeof enTranslations = {
         touchesAdded: "Emails añadidos",
         touchesDuplicate: "Ya se sabe",
         statusChanges: "Cambios en la situación",
-        skipped: "Líneas saltarinas",
+        skipped: "Líneas omitidas",
         skippedLines: "Detalle eliminado",
       },
       widget: {

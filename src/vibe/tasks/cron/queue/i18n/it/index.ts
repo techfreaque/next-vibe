@@ -3,9 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   priority: {
     critical: "Critica",
-    high: "Alto.",
-    medium: "Mezzo medio",
-    low: "Basso",
+    high: "Alta",
+    medium: "Media",
+    low: "Bassa",
     background: "Sfondo",
   },
   taskCategory: {

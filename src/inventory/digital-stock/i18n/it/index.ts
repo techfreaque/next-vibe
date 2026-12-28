@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
   },
   status: {
     ok: "Disponibile",
-    low: "Basso",
+    low: "Bassa",
     out: "Vuoto",
     unknown: "Nessuna lettura",
   },

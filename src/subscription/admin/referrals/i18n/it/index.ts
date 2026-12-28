@@ -233,11 +233,11 @@ export const translations: typeof enTranslations = {
     currency: { eur: "EUR", usd: "USD", pln: "PLN" },
     payoutStatusFilter: {
       all: "Tutti",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       approved: "Approvazione",
       rejected: "Rifiuti",
-      processing: "Lavorazione",
-      completed: "Completo",
+      processing: "In elaborazione",
+      completed: "Completato",
       failed: "Non riuscito",
     },
     referralSortField: {

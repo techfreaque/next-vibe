@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     noMatchingPurchases: "Nessun acquisto corrisponde ai tuoi filtri.",
     searchPlaceholder: "Cerca per e-mail...",
     refresh: "Aggiorna",
-    expired: "Scadenza",
+    expired: "Scaduto",
     neverExpires: "Nessuna scadenza",
   },
   enums: {

@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     dryRun: "Dry Run",
     staged: "Estacionada",
     partiallyStaged: "Etapa parcial",
-    skipped: "Saltó.",
+    skipped: "Omitido",
     renamed: "Renombrado",
     deleted: "Suprimidos",
     stagedCount: "ficheros escenificados",

@@ -710,9 +710,9 @@ export const translations: typeof enTranslations = {
       creditPack: "Pacchetto di crediti",
     },
     earningStatus: {
-      pending: "Finanziamenti",
+      pending: "In attesa",
       confirmed: "Confermato",
-      canceled: "Annullamento",
+      canceled: "Annullato",
     },
     payoutCurrency: {
       paypal: "PayPal",
@@ -721,9 +721,9 @@ export const translations: typeof enTranslations = {
       credits: "Crediti",
     },
     payoutStatus: {
-      pending: "Finanziamenti",
-      processing: "Lavorazione",
-      completed: "Completo",
+      pending: "In attesa",
+      processing: "In elaborazione",
+      completed: "Completato",
       failed: "Non riuscito",
       rejected: "Rifiuti",
       approved: "Approvazione",

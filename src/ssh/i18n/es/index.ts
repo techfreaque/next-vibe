@@ -829,7 +829,7 @@ export const translations: typeof enTranslations = {
           placeholder: "/home/user",
         },
         timeoutMs: {
-          label: "Hora de salida (ms)",
+          label: "Tiempo límite (ms)",
           description: "Tiempo de salida del comando en milisegundos",
           placeholder: "30000",
         },

@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
   enums: {
     captureStatus: {
       success: "Operación completada",
-      failed: "Failed",
+      failed: "Fallido",
     },
     provider: {
       getresponse: "GetResponse",

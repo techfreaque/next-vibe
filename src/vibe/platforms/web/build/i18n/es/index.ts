@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
         title: "Operación completada",
       },
       skipped: {
-        title: "Saltó.",
+        title: "Omitido",
       },
     },
     errors: {

@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
         title: "Commit de compilación",
       },
       environment: {
-        title: "para el Medio Ambiente",
+        title: "Entorno",
         description: "Información sobre el medio ambiente del servidor",
         name: {
           title: "Environment Name",

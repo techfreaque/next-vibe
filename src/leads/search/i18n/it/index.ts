@@ -113,7 +113,7 @@ export const translations: typeof enTranslations = {
     editLeadTitle: "Modificare il comando",
     deleteLeadTitle: "Elimina il contatto",
     statusNew: "Nuovo",
-    statusPending: "Finanziamenti",
+    statusPending: "In attesa",
     statusCampaign: "Campagna",
     statusWebUser: "Utente web",
     statusNewsletter: "Newsletter",
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
   enums: {
     leadStatus: {
       new: "Nuovo",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       campaignRunning: "Campagna in corso",
       websiteUser: "Utente del Sito",
       newsletterSubscriber: "Iscriviti alla newsletter",

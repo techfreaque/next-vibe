@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
   pageSize: { label: "Por página", description: "Resultados por página" },
   enums: {
     billStatus: {
-      DRAFT: "Proyecto",
+      DRAFT: "Borrador",
       RECEIVED: "Recibidos",
       APPROVED: "Aprobados",
       PAID: "Pagado",

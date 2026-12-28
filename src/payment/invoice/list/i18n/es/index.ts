@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     invoiceStatus: {
-      draft: "Proyecto",
+      draft: "Borrador",
       open: "Abierto",
       paid: "Pagado",
       void: "Vacío",
@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
       cta: "Nueva factura",
     },
     status: {
-      draft: "Proyecto",
+      draft: "Borrador",
       open: "Abierto",
       paid: "Pagado",
       void: "Vacío",

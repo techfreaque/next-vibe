@@ -229,9 +229,9 @@ export const translations: typeof enTranslations = {
       active: "Attivo",
       trialing: "Trialing",
       pastDue: "Passato",
-      canceled: "Annullamento",
+      canceled: "Annullato",
       unpaid: "Non pagato",
-      paused: "Paused",
+      paused: "In pausa",
     },
     billingIntervalFilter: {
       any: "Qualsiasi",

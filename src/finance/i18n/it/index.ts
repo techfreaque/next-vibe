@@ -417,7 +417,7 @@ export const translations: typeof enTranslations = {
     },
     runStatus: {
       ok: "OK",
-      skipped: "Asciugata",
+      skipped: "Saltato",
       failed: "Non riuscito",
     },
     alertType: {
@@ -603,7 +603,7 @@ export const translations: typeof enTranslations = {
     widget: {
       hint: "Legge solo i nostri conti. Una fonte senza un punto finale è saltata e la ragione registrata.",
       submit: "Correre ingest",
-      submitting: "Correre...",
+      submitting: "Esecuzione in corso...",
       result: "Risultato di ingestione",
       resultDry: "Corsa a secco (niente immagazzinato, niente inviato)",
       events: "righe {{count}}",

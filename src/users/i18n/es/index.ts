@@ -633,7 +633,7 @@ export const translations: typeof enTranslations = {
       searchPlaceholder: "Búsqueda por nombre o correo electrónico... (Ctrl+F)",
       roleFilterLabel: "Función",
       sortLabel: "Clasificar:",
-      clearFilters: "Filtros claros",
+      clearFilters: "Quitar filtros",
       noUsersMatchFilters: "Ningún usuario coincide con sus filtros.",
       noUsersFound: "No hay usuarios encontrados.",
       userStatistics: "Estadísticas de usuario",
@@ -876,7 +876,7 @@ export const translations: typeof enTranslations = {
           label: "Cancelado",
         },
         expiredSubscriptions: {
-          label: "Gastos",
+          label: "Caducado",
         },
         noSubscription: {
           label: "No subscripción",
@@ -2100,7 +2100,7 @@ export const translations: typeof enTranslations = {
         totalRevenue: "Ingresos generados",
         payments: "Pagos",
         successful: "Éxito",
-        failed: "Failed",
+        failed: "Fallido",
         totalRefunds: "Total de reembolsos",
         lastPayment: "Último pago",
       },

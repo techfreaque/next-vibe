@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       LOCKED: "Bloqueados",
     },
     journalEntryStatus: {
-      DRAFT: "Proyecto",
+      DRAFT: "Borrador",
       POSTED: "Publicada",
       REVERSED: "Inversa",
     },

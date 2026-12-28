@@ -1309,7 +1309,7 @@ export const translations: typeof enTranslations = {
       result: {
         title: "Risultato",
         description: "Risultato della valutazione dello script",
-        executed: "Esecuzione",
+        executed: "Eseguito",
         result: "Valore di ritorno",
       },
       error: "Messaggio di errore",
@@ -2379,9 +2379,9 @@ export const translations: typeof enTranslations = {
   },
 
   status: {
-    pending: "Finanziamenti",
-    running: "Esecuzione",
-    completed: "Completo",
+    pending: "In attesa",
+    running: "In corso",
+    completed: "Completato",
     failed: "Non riuscito",
   },
 

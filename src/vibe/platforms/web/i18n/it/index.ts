@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   category: "Gestione server",
   enum: {
     processStatus: {
-      running: "Esecuzione",
-      stopped: "Non ci sono.",
+      running: "In corso",
+      stopped: "Interrotto",
       error: "Errore",
     },
     environment: {
@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
           title: "Operazione riuscita",
         },
         skipped: {
-          title: "Asciugata",
+          title: "Saltato",
         },
       },
       errors: {

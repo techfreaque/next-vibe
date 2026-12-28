@@ -299,7 +299,7 @@ export const translations: typeof enTranslations = {
       stats: "Informe de registros",
       refresh: "Actualizar",
       newUser: "Nuevo usuario",
-      clearFilters: "Filtros claros",
+      clearFilters: "Quitar filtros",
       moreFilters: "Filtros",
     },
     kpi: {

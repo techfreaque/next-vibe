@@ -97,8 +97,8 @@ export const translations: typeof enTranslations = {
       success: "Operazione riuscita",
       failure: "Fallimento",
       timeout: "Timeout",
-      cancelled: "Annullamento",
-      pending: "Finanziamenti",
+      cancelled: "Annullato",
+      pending: "In attesa",
     },
   },
   widget: {
@@ -110,10 +110,10 @@ export const translations: typeof enTranslations = {
     due: "{{count}} due",
     succeeded: "{{count}} ok",
     failed: "{{count}} ha fallito",
-    tasksExecuted: "Esecuzione",
+    tasksExecuted: "Eseguito",
     tasksSucceeded: "Accadenze",
     tasksFailed: "Non riuscito",
-    tasksSkipped: "Asciugata",
+    tasksSkipped: "Saltato",
     header: {
       cronHistory: "Cron Storia",
       stats: "Stat",
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       successful: "Successo",
       failed: "Non riuscito",
       successRate: "Tasso di successo",
-      avgDuration: "Durata di Avg",
+      avgDuration: "Durata media",
     },
     filter: {
       all: "Tutti",

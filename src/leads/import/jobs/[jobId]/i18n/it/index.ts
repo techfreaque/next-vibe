@@ -527,13 +527,13 @@ export const translations: typeof enTranslations = {
       timestampsTitle: "Lampade da terra",
       created: "Creato",
       started: "Iniziato",
-      completed: "Completo",
+      completed: "Completato",
       jobStatus: {
         enums: {
           csvImportJobStatus: {
-            pending: "Finanziamenti",
-            processing: "Lavorazione",
-            completed: "Completo",
+            pending: "In attesa",
+            processing: "In elaborazione",
+            completed: "Completato",
             failed: "Non riuscito",
           },
         },

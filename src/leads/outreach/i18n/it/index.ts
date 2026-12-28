@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
       proposed: "Proposta",
       committed: "Impegno",
       paid: "Pagato",
-      canceled: "Annullamento",
+      canceled: "Annullato",
     },
     angleGroup: {
       affiliate: "A · Affiliato",
@@ -400,7 +400,7 @@ export const translations: typeof enTranslations = {
         touchesAdded: "E-mail aggiunte",
         touchesDuplicate: "Già conosciuto",
         statusChanges: "Cambiamenti di stato",
-        skipped: "Linee guidate",
+        skipped: "Righe saltate",
         skippedLines: "Dettaglio asciutto",
       },
       widget: {

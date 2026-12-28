@@ -374,7 +374,7 @@ export const translations: typeof enTranslations = {
     currency: { eur: "EUR", usd: "USD", pln: "PLN" },
     leadStatus: {
       new: "Nuovo",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       campaignRunning: "Campagna in corso",
       websiteUser: "Utente del Sito",
       newsletterSubscriber: "Iscriviti alla newsletter",
@@ -388,7 +388,7 @@ export const translations: typeof enTranslations = {
     leadStatusFilter: {
       all: "Tutti",
       new: "Nuovo",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       campaignRunning: "Campagna in corso",
       websiteUser: "Utente del Sito",
       newsletterSubscriber: "Iscriviti alla newsletter",

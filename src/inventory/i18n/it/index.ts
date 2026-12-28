@@ -45,10 +45,10 @@ export const translations: typeof enTranslations = {
       return: "Ritorno",
     },
     transferStatus: {
-      draft: "Progetto",
+      draft: "Bozza",
       inTransit: "In transito",
       received: "Ricevuto.",
-      cancelled: "Annullamento",
+      cancelled: "Annullato",
     },
     valuationSkipReason: {
       missingAccounts:
@@ -932,14 +932,14 @@ export const translations: typeof enTranslations = {
         selectCompany: "Inserire una società ID per caricare i trasferimenti.",
         total: "bonifici",
         view: "Vista",
-        draft: "Progetto",
+        draft: "Bozza",
         inTransit: "In transito",
         viewTransfer: "Visualizza trasferimento",
         tabAll: "Tutti",
-        tabDraft: "Finanziamenti",
+        tabDraft: "In attesa",
         tabInTransit: "In transito",
-        tabReceived: "Completo",
-        tabCancelled: "Annullamento",
+        tabReceived: "Completato",
+        tabCancelled: "Annullato",
         arrowSeparator: "→",
       },
       search: {

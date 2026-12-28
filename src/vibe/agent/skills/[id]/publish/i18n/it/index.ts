@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     skillStatus: {
-      draft: "Progetto",
+      draft: "Bozza",
       published: "Pubblicato",
       unlisted: "Non elencato",
     },

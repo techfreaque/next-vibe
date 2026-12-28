@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     dryRun: "Correre a secco",
     staged: "Fase",
     partiallyStaged: "Particolare allestimento",
-    skipped: "Asciugata",
+    skipped: "Saltato",
     renamed: "Rinominato",
     deleted: "Cancellato",
     stagedCount: "file in fase",

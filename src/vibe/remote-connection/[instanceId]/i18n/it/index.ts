@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
       connectionLost: "Connessione persa",
       inactive: "Inattivo",
       connectedSince: "Da allora",
-      initialSync: "Traduzione:",
+      initialSync: "Sincronizzato",
     },
     // ── Actions ────────────────────────────────────────────────────────────
     reauthButton: "Re-authenticate",

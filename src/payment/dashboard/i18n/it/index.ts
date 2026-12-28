@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     view: "Vista",
     due: "Due",
     status: {
-      draft: "Progetto",
+      draft: "Bozza",
       open: "Aperto",
       paid: "Pagato",
       void: "Void",

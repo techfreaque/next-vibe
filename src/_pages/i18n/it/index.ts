@@ -429,7 +429,7 @@ export const translations: typeof enTranslations = {
     emailCampaigns: "Campagne e-mail",
     emailCampaignsQueue: "Coda",
     emailCampaignsJourneys: "Percorsi",
-    emailCampaignsProcessing: "Lavorazione",
+    emailCampaignsProcessing: "In elaborazione",
     emailCampaignsStats: "Stat",
     messenger: "Messaggistica",
     messengerAccounts: "Account",

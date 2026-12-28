@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       rulesVersion: "Versione delle regole",
       scored: "Valutati in questa esecuzione",
       remaining: "Rimanenti",
-      low: "Basso",
+      low: "Bassa",
       highUnclear: "Verifica dell’identità",
       clear: "Rischio evidente",
     },

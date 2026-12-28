@@ -32,7 +32,7 @@ export const translations: typeof enTranslations = {
     },
     orderStatus: {
       open: "Aperto",
-      completed: "Completo",
+      completed: "Completato",
       voided: "Voi stessi",
     },
     paymentMethod: {

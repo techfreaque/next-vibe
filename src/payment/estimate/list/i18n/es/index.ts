@@ -69,11 +69,11 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     estimateStatus: {
-      DRAFT: "Proyecto",
+      DRAFT: "Borrador",
       SENT: "Sent",
       ACCEPTED: "Aceptado",
       DECLINED: "Declind",
-      EXPIRED: "Gastos",
+      EXPIRED: "Caducado",
       CONVERTED: "Conversión",
     },
   },
@@ -131,11 +131,11 @@ export const translations: typeof enTranslations = {
     line: "línea",
     view: "Vista",
     status: {
-      draft: "Proyecto",
+      draft: "Borrador",
       sent: "Sent",
       accepted: "Aceptado",
       declined: "Declind",
-      expired: "Gastos",
+      expired: "Caducado",
       converted: "Conversión",
     },
   },

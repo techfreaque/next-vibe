@@ -115,8 +115,8 @@ export const translations: typeof enTranslations = {
     status: {
       idle: "Idle",
       recording: "Registrazione",
-      processing: "Lavorazione",
-      completed: "Completo",
+      processing: "In elaborazione",
+      completed: "Completato",
       error: "Errore",
     },
     actions: {
@@ -234,7 +234,7 @@ export const translations: typeof enTranslations = {
       pollFailed:
         "Non sono riuscito a verificare i risultati della trascrizione",
       failed: "Trascrizione fallita",
-      timeout: "Tempo di trascrizione",
+      timeout: "La trascrizione ha richiesto troppo tempo",
       creditsFailed: "Non è riuscito a dedurre i crediti: {{error}}",
       providerError:
         "Errore di servizio di trascrizione. Si prega di riprovare o contattare il supporto se il problema persiste.",

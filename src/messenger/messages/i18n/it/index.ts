@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
     },
     enums: {
       status: {
-        pending: "Finanziamenti",
+        pending: "In attesa",
         sent: "Inviato",
         delivered: "Consegnato",
         opened: "Aperto",
@@ -472,7 +472,7 @@ export const translations: typeof enTranslations = {
           all: "Tutti",
           sent: "Inviato",
           received: "Ricevuto.",
-          draft: "Progetto",
+          draft: "Bozza",
           trash: "Trattamenti",
         },
       },
@@ -687,7 +687,7 @@ export const translations: typeof enTranslations = {
     },
     enums: {
       status: {
-        pending: "Finanziamenti",
+        pending: "In attesa",
         sent: "Inviato",
         delivered: "Consegnato",
         opened: "Aperto",
@@ -727,7 +727,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     status: {
-      pending: "Finanziamenti",
+      pending: "In attesa",
       sent: "Inviato",
       delivered: "Consegnato",
       opened: "Aperto",
@@ -776,10 +776,10 @@ export const translations: typeof enTranslations = {
       sixPlus: "6+ Rettori",
     },
     syncStatus: {
-      pending: "Pending Sync",
+      pending: "In attesa di sincronizzazione",
       syncing: "Sincronizzazione",
-      synced: "Traduzione:",
-      failed: "Traduzione:",
+      synced: "Sincronizzato",
+      failed: "Sincronizzazione non riuscita",
     },
     specialFolder: {
       inbox: "Posta in arrivo",

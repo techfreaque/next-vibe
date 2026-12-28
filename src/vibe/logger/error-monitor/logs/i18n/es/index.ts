@@ -531,7 +531,7 @@ export const translations: typeof enTranslations = {
     },
     action: {
       confirm: "Guardar estado",
-      clear: "Filtros claros",
+      clear: "Quitar filtros",
       resolve: "Resolver",
       reopen: "Reabrir",
     },

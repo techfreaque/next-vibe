@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
       CHOOSE: "Scegli il pagamento",
     },
     billStatus: {
-      DRAFT: "Progetto",
+      DRAFT: "Bozza",
       RECEIVED: "Ricevuto.",
       APPROVED: "Approvazione",
       PAID: "Pagato",
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
     approveConfirmProceed: "Sì, Approvo",
     approveConfirmCancel: "Annulla",
     status: {
-      draft: "Progetto",
+      draft: "Bozza",
       received: "Ricevuto.",
       approved: "Approvazione",
       paid: "Pagato",

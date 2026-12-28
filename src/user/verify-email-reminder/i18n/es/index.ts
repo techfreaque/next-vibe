@@ -27,8 +27,8 @@ export const translations: typeof enTranslations = {
     response: {
       candidates: "Cuentas no verificadas en la ventana",
       sent: "Recordads sent",
-      skipped: "Saltó.",
-      failed: "Failed",
+      skipped: "Omitido",
+      failed: "Fallido",
     },
     errors: {
       unauthorized: {

@@ -42,8 +42,8 @@ export const translations: typeof enTranslations = {
       aiProcessing: "Proceso AI",
       awaitingConfirmation: "Awaiting Confirmation",
       completed: "Completado",
-      failed: "Failed",
-      skipped: "Saltó.",
+      failed: "Fallido",
+      skipped: "Omitido",
     },
     emailAgentActionType: {
       markBounced: "Mark Bounced",
@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
       pending: "Pendiente",
       approved: "Aprobados",
       rejected: "Rechazado",
-      expired: "Gastos",
+      expired: "Caducado",
     },
     processingPriority: {
       low: "Baja",
@@ -104,8 +104,8 @@ export const translations: typeof enTranslations = {
       aiProcessing: "Proceso AI",
       awaitingConfirmation: "Awaiting Confirmation",
       completed: "Completado",
-      failed: "Failed",
-      skipped: "Saltó.",
+      failed: "Fallido",
+      skipped: "Omitido",
     },
     emailAgentActionTypeFilter: {
       all: "Todos",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       pending: "Pendiente",
       approved: "Aprobados",
       rejected: "Rechazado",
-      expired: "Gastos",
+      expired: "Caducado",
     },
     processingPriorityFilter: {
       all: "Todos",
@@ -2661,7 +2661,7 @@ export const translations: typeof enTranslations = {
         pollFailed:
           "No se pudieron consultar los resultados de la transcripción",
         failed: "La transcripción falló",
-        timeout: "Hora de la transcripción",
+        timeout: "La transcripción ha tardado demasiado",
         creditsFailed: "Fallado para deducir créditos: {{error}}",
         providerError:
           "Error del servicio de transcripción. Por favor, intente de nuevo o contacte con soporte si el problema persiste.",

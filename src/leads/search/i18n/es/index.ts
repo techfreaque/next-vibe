@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     createLead: "Crear contacto",
     noLeadsMatchFilter:
       "No hay pistas que coincidan con los filtros seleccionados.",
-    clearFilters: "Filtros claros",
+    clearFilters: "Quitar filtros",
     loadMore: "Carga más",
     openRateSuffix: "% abierto",
     noEmails: "no emails",

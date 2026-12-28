@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Esecuzione del compito",
   tags: {
-    execute: "Esecuzione",
+    execute: "Esegui",
   },
   errors: {
     executeTask: "Non riuscita a eseguire l'attività",
@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
     response: {
       taskId: "Task ID",
       taskName: "Nome del compito",
-      executedAt: "Esecuzione",
+      executedAt: "Eseguito il",
       duration: "Durata (m)",
       status: "Stato",
       output: "Produzione",
@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     submitButton: {
       label: "Esecuzione delle attività",
-      loadingText: "Correre...",
+      loadingText: "Esecuzione in corso...",
     },
     success: {
       title: "Operazione riuscita",

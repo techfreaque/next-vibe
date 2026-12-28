@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     emptyFiltered:
       "Nada coincide con estos filtros. Quita uno para ampliar la lista.",
     emptyAll: "Aún no hay pagos registrados.",
-    clearFilters: "Filtros claros",
+    clearFilters: "Quitar filtros",
     transactionSearch: "Correo, ID de transacción o referencia del proveedor",
     webhookSearch:
       "Buscar tipo de evento o referencia del evento del proveedor.",

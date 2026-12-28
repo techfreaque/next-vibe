@@ -13,10 +13,10 @@ export const translations: typeof enTranslations = {
       uncensored: "Senza censura",
     },
     runStatus: {
-      running: "Esecuzione",
-      completed: "Completo",
+      running: "In corso",
+      completed: "Completato",
       failed: "Non riuscito",
-      cancelled: "Annullamento",
+      cancelled: "Annullato",
     },
     verdict: {
       answered: "Rispondi",

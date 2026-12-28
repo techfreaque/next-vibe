@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
       noPublicId: "No public ID received",
       pollFailed: "Failed to poll transcription results",
       failed: "La transcripción falló",
-      timeout: "Hora de la transcripción",
+      timeout: "La transcripción ha tardado demasiado",
       creditsFailed: "Fallado para deducir créditos: {{error}}",
       providerError:
         "Error del servicio de transcripción. Por favor, intente de nuevo o contacte con soporte si el problema persiste.",

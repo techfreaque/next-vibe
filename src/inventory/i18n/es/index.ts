@@ -45,7 +45,7 @@ export const translations: typeof enTranslations = {
       return: "Devolución",
     },
     transferStatus: {
-      draft: "Proyecto",
+      draft: "Borrador",
       inTransit: "En tránsito",
       received: "Recibidos",
       cancelled: "Cancelada",
@@ -936,7 +936,7 @@ export const translations: typeof enTranslations = {
         selectCompany: "Introduzca una empresa ID para cargar transferencias.",
         total: "Transferencias",
         view: "Vista",
-        draft: "Proyecto",
+        draft: "Borrador",
         inTransit: "En tránsito",
         viewTransfer: "Ver transferencia",
         tabAll: "Todos",

@@ -970,7 +970,7 @@ export const translations: typeof enTranslations = {
     tapToRecord: "Toccare per registrare",
     tapToPlay: "Toccare per ascoltare la risposta",
     recording: {
-      paused: "Paused",
+      paused: "In pausa",
       resume: "Ripresa",
       pause: "Pause",
     },

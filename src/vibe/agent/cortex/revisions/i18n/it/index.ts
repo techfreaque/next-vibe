@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     operation: {
       edit: "Modifica",
       write: "Scrittura",
-      revert: "Annullamento",
+      revert: "Annullato",
       restore: "Ripristino",
       create: "Creazione",
       delete: "Eliminazione",

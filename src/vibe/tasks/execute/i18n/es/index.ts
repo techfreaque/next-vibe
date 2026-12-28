@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     },
     submitButton: {
       label: "Run Task",
-      loadingText: "Corriendo...",
+      loadingText: "Ejecutando...",
     },
     success: {
       title: "Operación completada",

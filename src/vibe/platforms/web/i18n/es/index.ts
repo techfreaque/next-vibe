@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   category: "Gestión de servidores",
   enum: {
     processStatus: {
-      running: "Corriendo",
-      stopped: "Detenido.",
+      running: "En curso",
+      stopped: "Detenido",
       error: "Error",
     },
     environment: {
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
           title: "Operación completada",
         },
         skipped: {
-          title: "Saltó.",
+          title: "Omitido",
         },
       },
       errors: {
@@ -408,7 +408,7 @@ export const translations: typeof enTranslations = {
           description: "Tiempo de actualización del servidor en segundos",
         },
         environment: {
-          title: "para el Medio Ambiente",
+          title: "Entorno",
           description: "Información sobre el medio ambiente del servidor",
           name: {
             title: "Environment Name",

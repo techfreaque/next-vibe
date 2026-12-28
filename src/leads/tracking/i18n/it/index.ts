@@ -263,9 +263,9 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     engagementLevel: {
-      high: "Alto.",
-      medium: "Mezzo medio",
-      low: "Basso",
+      high: "Alta",
+      medium: "Media",
+      low: "Bassa",
       none: "Nessuno",
     },
     engagementTypes: {

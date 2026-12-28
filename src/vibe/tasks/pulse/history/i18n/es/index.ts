@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     execution: {
       success: "Operación completada",
       failure: "Fallo",
-      timeout: "Hora de salir",
+      timeout: "Tiempo agotado",
       cancelled: "Cancelada",
       pending: "Pendiente",
     },
@@ -111,8 +111,8 @@ export const translations: typeof enTranslations = {
     failed: "{{count}} falló",
     tasksExecuted: "Ejecutado",
     tasksSucceeded: "Succedido",
-    tasksFailed: "Failed",
-    tasksSkipped: "Saltó.",
+    tasksFailed: "Fallido",
+    tasksSkipped: "Omitido",
     header: {
       cronHistory: "Historia del Cron",
       stats: "Stats",
@@ -121,15 +121,15 @@ export const translations: typeof enTranslations = {
     summary: {
       total: "Total",
       successful: "Éxito",
-      failed: "Failed",
+      failed: "Fallido",
       successRate: "Tasa de éxito",
-      avgDuration: "Duración de la Avg",
+      avgDuration: "Duración media",
     },
     filter: {
       all: "Todos",
       success: "Operación completada",
-      failure: "Failed",
-      timeout: "Hora de salir",
+      failure: "Fallido",
+      timeout: "Tiempo agotado",
     },
     pagination: {
       info: "Página {{page}} de {{totalPages}} (Total {{total}})",

@@ -13,9 +13,9 @@ export const translations: typeof enTranslations = {
       uncensored: "Sin censura",
     },
     runStatus: {
-      running: "Corriendo",
+      running: "En curso",
       completed: "Completado",
-      failed: "Failed",
+      failed: "Fallido",
       cancelled: "Cancelada",
     },
     verdict: {

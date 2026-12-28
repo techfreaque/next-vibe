@@ -16,13 +16,13 @@ export const translations: typeof enTranslations = {
       "1M": "1 Mese",
     },
     runStatus: {
-      running: "Esecuzione",
-      completed: "Completo",
+      running: "In corso",
+      completed: "Completato",
       failed: "Non riuscito",
     },
     backtestActionMode: {
       simulate: "Simulazione",
-      execute: "Esecuzione",
+      execute: "Esegui",
     },
     graphOwnerType: {
       system: "Sistema",

@@ -138,9 +138,9 @@ export const translations: typeof enTranslations = {
   },
   status: {
     pending: "Pendiente",
-    running: "Corriendo",
+    running: "En curso",
     success: "Operación completada",
-    failed: "Failed",
+    failed: "Fallido",
     rolledBack: "Retrocedido",
   },
   direction: {

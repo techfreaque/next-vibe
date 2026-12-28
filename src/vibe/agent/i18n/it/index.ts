@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
     chat: "Chat",
     ai: "IA",
     status: "Stato",
-    processing: "Lavorazione",
+    processing: "In elaborazione",
     classification: "Classificazione",
     automation: "Automazione",
     execution: "Esecuzione",
@@ -36,14 +36,14 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     emailAgentStatus: {
-      pending: "Finanziamenti",
-      processing: "Lavorazione",
+      pending: "In attesa",
+      processing: "In elaborazione",
       hardRulesComplete: "Regole difficili complete",
       aiProcessing: "Lavorazione AI",
       awaitingConfirmation: "Risveglio della conferma",
-      completed: "Completo",
+      completed: "Completato",
       failed: "Non riuscito",
-      skipped: "Asciugata",
+      skipped: "Saltato",
     },
     emailAgentActionType: {
       markBounced: "Mark Bounced",
@@ -74,15 +74,15 @@ export const translations: typeof enTranslations = {
       contentRejected: "Rifiuto dei contenuti",
     },
     confirmationStatus: {
-      pending: "Finanziamenti",
+      pending: "In attesa",
       approved: "Approvazione",
       rejected: "Rifiuti",
-      expired: "Scadenza",
+      expired: "Scaduto",
     },
     processingPriority: {
-      low: "Basso",
+      low: "Bassa",
       normal: "Normale",
-      high: "Alto.",
+      high: "Alta",
       urgent: "Urgente",
     },
     sortOrder: {
@@ -98,14 +98,14 @@ export const translations: typeof enTranslations = {
     },
     emailAgentStatusFilter: {
       all: "Tutti",
-      pending: "Finanziamenti",
-      processing: "Lavorazione",
+      pending: "In attesa",
+      processing: "In elaborazione",
       hardRulesComplete: "Regole difficili complete",
       aiProcessing: "Lavorazione AI",
       awaitingConfirmation: "Risveglio della conferma",
-      completed: "Completo",
+      completed: "Completato",
       failed: "Non riuscito",
-      skipped: "Asciugata",
+      skipped: "Saltato",
     },
     emailAgentActionTypeFilter: {
       all: "Tutti",
@@ -122,16 +122,16 @@ export const translations: typeof enTranslations = {
     },
     confirmationStatusFilter: {
       all: "Tutti",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       approved: "Approvazione",
       rejected: "Rifiuti",
-      expired: "Scadenza",
+      expired: "Scaduto",
     },
     processingPriorityFilter: {
       all: "Tutti",
-      low: "Basso",
+      low: "Bassa",
       normal: "Normale",
-      high: "Alto.",
+      high: "Alta",
       urgent: "Urgente",
     },
     confirmationResponseAction: {
@@ -961,7 +961,7 @@ export const translations: typeof enTranslations = {
       callModeDescription: "AI risponderà con la voce",
       tapToRecord: "Toccare per registrare",
       recording: {
-        paused: "Paused",
+        paused: "In pausa",
         resume: "Ripresa",
         pause: "Pause",
       },
@@ -2571,8 +2571,8 @@ export const translations: typeof enTranslations = {
       status: {
         idle: "Idle",
         recording: "Registrazione",
-        processing: "Lavorazione",
-        completed: "Completo",
+        processing: "In elaborazione",
+        completed: "Completato",
         error: "Errore",
       },
       actions: {
@@ -2657,7 +2657,7 @@ export const translations: typeof enTranslations = {
         noPublicId: "Nessun ID pubblico ricevuto",
         pollFailed: "Impossibile recuperare i risultati della trascrizione",
         failed: "Trascrizione fallita",
-        timeout: "Tempo di trascrizione",
+        timeout: "La trascrizione ha richiesto troppo tempo",
         creditsFailed: "Non è riuscito a dedurre i crediti: {{error}}",
         providerError:
           "Errore di servizio di trascrizione. Si prega di riprovare o contattare il supporto se il problema persiste.",

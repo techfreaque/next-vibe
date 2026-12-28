@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "Ejecute un comando de shell en una máquina. Sólo funciona en /ssh/ caminos. Terminal persistente. cwd lleva a cabo entre llamadas. Las nuevas sesiones comienzan en el directorio de montaje predeterminado si están configuradas.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
-      loading: "Corriendo...",
+      loading: "Ejecutando...",
       done: "Listo",
     },
     tags: {
@@ -37,14 +37,14 @@ export const translations: typeof enTranslations = {
           "Reutilizar una sesión terminal específica. Si se omite, utiliza el terminal predeterminado para esta conexión.",
       },
       timeoutMs: {
-        label: "Hora de salida (ms)",
+        label: "Tiempo límite (ms)",
         description: "Hora de ejecución máxima. Default 30000ms. Max 300000ms.",
         placeholder: "30000",
       },
     },
     submitButton: {
       label: "Corre",
-      loadingText: "Corriendo...",
+      loadingText: "Ejecutando...",
     },
     response: {
       output: { content: "Producto" },
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     machinePlaceholder: "/ssh/local-machine",
     placeholder: "Escribe un comando...",
     runButton: "Corre",
-    running: "Corriendo...",
+    running: "Ejecutando...",
     clearButton: "Limpiar",
     ctrlEnterHint: "Ctrl+Intro para correr",
     exitCodeLabel: "Código de salida",
@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     manageConnections: "Conexiones",
     viewTerminals: "Terminales",
     successStatus: "Operación completada",
-    failedStatus: "Failed",
+    failedStatus: "Fallido",
     picker: {
       browse: "Navega",
       cancel: "Cancelar",

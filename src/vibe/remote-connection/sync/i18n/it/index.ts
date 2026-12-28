@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
         },
       },
       success: {
-        title: "Traduzione:",
+        title: "Sincronizzato",
         description: "Sync completato con successo",
       },
     },

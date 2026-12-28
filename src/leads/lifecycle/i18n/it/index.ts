@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     },
     enrollmentStatus: {
       active: "Attivo",
-      completed: "Completo",
+      completed: "Completato",
       exited: "Esercizio",
     },
     exitReason: {
@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
       sendFailed: "Invia fallo",
     },
     sendStatus: {
-      pending: "Finanziamenti",
+      pending: "In attesa",
       sent: "Inviato",
     },
     template: {
@@ -500,7 +500,7 @@ export const translations: typeof enTranslations = {
         steps: "Passi",
         enrolled: "Iscritta",
         active: "Attivo",
-        completed: "Completo",
+        completed: "Completato",
         exited: "Esercizio",
         converted: "Convertito",
         unsubscribed: "Iscrizione annullata",

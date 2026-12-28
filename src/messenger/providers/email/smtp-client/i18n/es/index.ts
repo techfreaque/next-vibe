@@ -238,7 +238,7 @@ export const translations: typeof enTranslations = {
       success: "Operación completada",
       authFailed: "Autenticación fallida",
       connectionFailed: "Conexión fallida",
-      timeout: "Hora de salir",
+      timeout: "Tiempo agotado",
       unknownError: "Error desconocido",
     },
   },

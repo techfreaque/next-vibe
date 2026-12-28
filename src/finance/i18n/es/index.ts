@@ -364,7 +364,7 @@ export const translations: typeof enTranslations = {
     allCustomers: "Todos los clientes",
     chooseCustomer: "Seleccione cliente",
     apply: "Aplicar filtros",
-    clear: "Filtros claros",
+    clear: "Quitar filtros",
     page: "Página {{page}} de {{pages}} · Resultados {{total}}",
     previous: "Página anterior",
     next: "Página siguiente",
@@ -414,8 +414,8 @@ export const translations: typeof enTranslations = {
     },
     runStatus: {
       ok: "OK",
-      skipped: "Saltó.",
-      failed: "Failed",
+      skipped: "Omitido",
+      failed: "Fallido",
     },
     alertType: {
       lowBalance: "Saldo prepago bajo",
@@ -602,7 +602,7 @@ export const translations: typeof enTranslations = {
     widget: {
       hint: "Lee nuestras propias cuentas solamente. Se salta una fuente sin un punto final y se registra la razón.",
       submit: "Ejecutar ingest",
-      submitting: "Corriendo...",
+      submitting: "Ejecutando...",
       result: "Resultado ingerido",
       resultDry: "Correción seca (nada almacenada, nada enviado)",
       events: "Renglas {{count}}",

@@ -711,7 +711,7 @@ export const translations: typeof enTranslations = {
           schedule: "Horario",
           enabled: "Enabled",
           priority: "Prioridad",
-          timeout: "Hora de salir",
+          timeout: "Tiempo agotado",
           retries: "Retries",
           retryDelay: "Retry Delay",
         },
@@ -777,7 +777,7 @@ export const translations: typeof enTranslations = {
           description: "Nivel de prioridad para la ejecución de campañas",
         },
         timeout: {
-          label: "Hora de salir",
+          label: "Tiempo límite",
           description: "Valor de tiempo en milisegundos",
         },
         retries: {
@@ -796,7 +796,7 @@ export const translations: typeof enTranslations = {
       priority: {
         critical: "Crítica",
         high: "Alto",
-        medium: "Mediana",
+        medium: "Media",
         low: "Baja",
         background: "Antecedentes",
         filter: {
@@ -817,7 +817,7 @@ export const translations: typeof enTranslations = {
         guidanceDescription:
           "Establezca el horario, días/horas activos, objetivos directos por semana y ajustes de tareas cron.",
         runButton: "Inicio Campañas",
-        running: "Corriendo...",
+        running: "Ejecutando...",
         done: "Listo",
         perRunBudget:
           "~ {{perRunBudget}} leads/run · {{totalRunsPerWeek}} carreras/semana",
@@ -1014,7 +1014,7 @@ export const translations: typeof enTranslations = {
           maxEmailsPerRun: "Max Emails Per Run",
           schedule: "Horario",
           priority: "Prioridad",
-          timeout: "Hora de salir",
+          timeout: "Tiempo agotado",
           retries: "Retries",
           retryDelay: "Retry Delay",
         },
@@ -1056,7 +1056,7 @@ export const translations: typeof enTranslations = {
           description: "Nivel de prioridades para la ejecución de tareas",
         },
         timeout: {
-          label: "Hora de salida (ms)",
+          label: "Tiempo límite (ms)",
           description: "Tiempo máximo de ejecución en milisegundos",
         },
         retries: {
@@ -1076,7 +1076,7 @@ export const translations: typeof enTranslations = {
       priority: {
         critical: "Crítica",
         high: "Alto",
-        medium: "Mediana",
+        medium: "Media",
         low: "Baja",
         background: "Antecedentes",
       },
@@ -1090,7 +1090,7 @@ export const translations: typeof enTranslations = {
         guidanceDescription:
           "Habilitar o desactivar la tarea cron de las campañas de correo electrónico y configurar su calendario, tamaño del lote y configuración de ejecución.",
         runButton: "Corre ahora.",
-        running: "Corriendo...",
+        running: "Ejecutando...",
         done: "Listo",
         sections: {
           general: "General",
@@ -2058,13 +2058,13 @@ export const translations: typeof enTranslations = {
         statTotalRows: "Total Rows",
         statImported: "Importados",
         statDuplicates: "Duplicados",
-        statFailed: "Failed",
+        statFailed: "Fallido",
         viewImportedLeadsButton: "Ver Líderes importados",
         retryFailedWithCountButton: "Retry Failed ({{count}})",
         summaryTitle: "Resumen",
         summaryNewLeads: "Nuevos contactos",
         summaryUpdated: "Actualizado",
-        summarySkipped: "Saltó.",
+        summarySkipped: "Omitido",
         successRateLabel: "Tasa de éxito",
         importErrorsTitle: "Errores de importación {{count}}",
         errorRowLabel: "Row {{row}}",
@@ -2142,9 +2142,9 @@ export const translations: typeof enTranslations = {
       filter: {
         all: "Todos",
         completed: "Completado",
-        failed: "Failed",
+        failed: "Fallido",
         pending: "Pendiente",
-        running: "Corriendo",
+        running: "En curso",
       },
       loading: "Cargando trabajos de importación...",
       empty: {
@@ -2676,7 +2676,7 @@ export const translations: typeof enTranslations = {
             totalRows: "Total Rows",
             processed: "Procesado",
             imported: "Importados",
-            failed: "Failed",
+            failed: "Fallido",
             duplicates: "Duplicados",
             progress: "Progresos",
             configurationTitle: "Configuración",
@@ -2693,7 +2693,7 @@ export const translations: typeof enTranslations = {
                   pending: "Pendiente",
                   processing: "Procesamiento",
                   completed: "Completado",
-                  failed: "Failed",
+                  failed: "Fallido",
                 },
               },
             },
@@ -2807,17 +2807,17 @@ export const translations: typeof enTranslations = {
       widget: {
         status: {
           pending: "Pendiente",
-          running: "Corriendo",
+          running: "En curso",
           completed: "Completado",
-          failed: "Failed",
-          stopped: "Detenido.",
+          failed: "Fallido",
+          stopped: "Detenido",
         },
         filter: {
           all: "Todos",
           pending: "Pendiente",
-          running: "Corriendo",
+          running: "En curso",
           completed: "Completado",
-          failed: "Failed",
+          failed: "Fallido",
         },
         progress: {
           rows: "filas",
@@ -3058,7 +3058,7 @@ export const translations: typeof enTranslations = {
           description: "Job terminó con éxito",
         },
         failed: {
-          label: "Failed",
+          label: "Fallido",
           description: "Job encontró un error",
         },
         cancelled: {
@@ -3208,7 +3208,7 @@ export const translations: typeof enTranslations = {
         pending: "Pendiente",
         processing: "Procesamiento",
         completed: "Completado",
-        failed: "Failed",
+        failed: "Fallido",
       },
       csvImportJobAction: {
         retry: "Retrocedimiento",
@@ -3243,7 +3243,7 @@ export const translations: typeof enTranslations = {
         pending: "Pendiente",
         processing: "Procesamiento",
         completed: "Completado",
-        failed: "Failed",
+        failed: "Fallido",
         retrying: "Retiro",
       },
       importPriority: {
@@ -4404,7 +4404,7 @@ export const translations: typeof enTranslations = {
       createLead: "Crear contacto",
       noLeadsMatchFilter:
         "No hay pistas que coincidan con los filtros seleccionados.",
-      clearFilters: "Filtros claros",
+      clearFilters: "Quitar filtros",
       loadMore: "Carga más",
       openRateSuffix: "% abierto",
       noEmails: "no emails",
@@ -5134,7 +5134,7 @@ export const translations: typeof enTranslations = {
       enums: {
         engagementLevel: {
           high: "Alto",
-          medium: "Mediana",
+          medium: "Media",
           low: "Baja",
           none: "Ninguno",
         },
@@ -5241,7 +5241,7 @@ export const translations: typeof enTranslations = {
       opened: "Abierto",
       clicked: "Seguido",
       bounced: "Bounced",
-      failed: "Failed",
+      failed: "Fallido",
       unsubscribed: "Suscripción cancelada",
     },
     emailJourneyVariant: {

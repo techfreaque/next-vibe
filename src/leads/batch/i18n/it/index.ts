@@ -283,7 +283,7 @@ export const translations: typeof enTranslations = {
     },
     leadStatus: {
       new: "Nuovo",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       campaignRunning: "Campagna in corso",
       websiteUser: "Utente del Sito",
       newsletterSubscriber: "Iscriviti alla newsletter",

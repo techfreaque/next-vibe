@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     poStatus: {
-      draft: "Proyecto",
+      draft: "Borrador",
       sent: "Sent",
       confirmed: "Confirmado",
       partiallyReceived: "Recibido parcialmente",

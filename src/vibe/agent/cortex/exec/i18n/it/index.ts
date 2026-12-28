@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "Eseguire un comando shell su una macchina. Funziona solo su /ssh/ percorsi. Terminale persistente. cwd porta avanti tra le chiamate. Se configurate, si avviano nuove sessioni nella directory di mount predefinita.",
     dynamicTitle: "{{path}}: {{command}}",
     status: {
-      loading: "Correre...",
+      loading: "Esecuzione in corso...",
       done: "Fatto",
     },
     tags: {
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     },
     submitButton: {
       label: "Corri!",
-      loadingText: "Correre...",
+      loadingText: "Esecuzione in corso...",
     },
     response: {
       output: { content: "Produzione" },
@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     machinePlaceholder: "/ssh/local-machine",
     placeholder: "Digitare un comando...",
     runButton: "Corri!",
-    running: "Correre...",
+    running: "Esecuzione in corso...",
     clearButton: "Azzera",
     ctrlEnterHint: "Ctrl+Enter in esecuzione",
     exitCodeLabel: "Codice di uscita",

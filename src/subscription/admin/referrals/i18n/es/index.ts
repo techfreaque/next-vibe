@@ -235,7 +235,7 @@ export const translations: typeof enTranslations = {
       rejected: "Rechazado",
       processing: "Procesamiento",
       completed: "Completado",
-      failed: "Failed",
+      failed: "Fallido",
     },
     referralSortField: {
       createdAt: "Creado en",

@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
       EXISTING_BOOKING: "Collegata alla registrazione bancaria",
     },
     billStatus: {
-      DRAFT: "Progetto",
+      DRAFT: "Bozza",
       RECEIVED: "Ricevuto.",
       APPROVED: "Approvazione",
       PAID: "Pagato",

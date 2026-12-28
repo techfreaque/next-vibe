@@ -95,8 +95,8 @@ export const translations: typeof enTranslations = {
   },
   status: {
     success: "Operación completada",
-    failed: "Failed",
-    timeout: "Hora de salir",
+    failed: "Fallido",
+    timeout: "Tiempo agotado",
     error: "Error",
   },
   connectionType: {

@@ -449,7 +449,7 @@ export const translations: typeof enTranslations = {
       title: "Cuerpo de liberación",
     },
     draft: {
-      title: "Proyecto",
+      title: "Borrador",
     },
     prerelease: {
       title: "Prerrelease",

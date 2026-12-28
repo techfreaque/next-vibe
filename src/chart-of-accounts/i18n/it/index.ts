@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
       LOCKED: "Bloccati",
     },
     journalEntryStatus: {
-      DRAFT: "Progetto",
+      DRAFT: "Bozza",
       POSTED: "Pubblicato",
       REVERSED: "Invertito",
     },
@@ -905,7 +905,7 @@ export const translations: typeof enTranslations = {
       createPeriod: "Creare un periodo",
       totalAccounts: "Account",
       viewAccounts: "Vista",
-      draftEntries: "Progetto",
+      draftEntries: "Registrazioni in bozza",
       viewDrafts: "Vista",
       postedThisMonth: "Pubblicato questo mese",
       configured: "Configurato",

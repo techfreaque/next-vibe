@@ -447,7 +447,7 @@ export const translations: typeof enTranslations = {
       title: "Corpo di rilascio",
     },
     draft: {
-      title: "Progetto",
+      title: "Bozza",
     },
     prerelease: {
       title: "Preregolazione",

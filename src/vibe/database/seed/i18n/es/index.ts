@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
   },
   fields: {
     environment: {
-      title: "para el Medio Ambiente",
+      title: "Entorno",
       description: "Medio ambiente de semillas (dev, test, prod)",
     },
     success: {

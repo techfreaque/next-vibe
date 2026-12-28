@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "Esecuzione del polso",
   tags: {
-    execute: "Esecuzione",
+    execute: "Esegui",
   },
   errors: {
     executePulse: "Non ha eseguito il polso",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       pulseId: "Pulsante ID",
-      executedAt: "Esecuzione",
+      executedAt: "Eseguito il",
       totalTasksDiscovered: "Totale Compiti Scoperti",
       tasksDue: "Compiti Due",
       tasksExecuted: "Compiti esecuti",

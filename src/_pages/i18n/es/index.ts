@@ -477,7 +477,7 @@ export const translations: typeof enTranslations = {
     interfacesMcp: "MCP",
     interfacesFrame: "Frame",
     settings: "Configuración",
-    settingsEnv: "para el Medio Ambiente",
+    settingsEnv: "Entorno",
     settingsHelp: "Ayuda",
     settingsKeys: "Claves",
     userAuth: "Cuenta de usuario",

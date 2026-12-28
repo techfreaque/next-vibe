@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       toolBundle: "Strumento Bundle",
     },
     skillStatus: {
-      draft: "Progetto",
+      draft: "Bozza",
       published: "Pubblicato",
       unlisted: "Non elencato",
     },

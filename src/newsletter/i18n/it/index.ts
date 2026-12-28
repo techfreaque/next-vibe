@@ -490,7 +490,7 @@ export const translations: typeof enTranslations = {
     status: {
       subscribed: "Iscritto",
       unsubscribed: "Iscrizione annullata",
-      pending: "Finanziamenti",
+      pending: "In attesa",
       bounced: "Bounce",
       complained: "Spiegato",
     },

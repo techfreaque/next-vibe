@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
         title: "Operazione riuscita",
       },
       skipped: {
-        title: "Asciugata",
+        title: "Saltato",
       },
     },
     errors: {

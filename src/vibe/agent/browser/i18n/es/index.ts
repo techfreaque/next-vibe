@@ -867,7 +867,7 @@ export const translations: typeof enTranslations = {
           placeholder: "Ignorar caché",
         },
         timeout: {
-          label: "Hora de salir",
+          label: "Tiempo límite",
           description:
             "Tiempo máximo de espera en milisegundos (0 por defecto)",
           placeholder: "Entrar en el tiempo",
@@ -953,7 +953,7 @@ export const translations: typeof enTranslations = {
           description: "Abrir página sin traerla al frente",
         },
         timeout: {
-          label: "Hora de salir",
+          label: "Tiempo límite",
           description:
             "Tiempo máximo de espera en milisegundos (0 por defecto)",
           placeholder: "Entrar en el tiempo",
@@ -2192,7 +2192,7 @@ export const translations: typeof enTranslations = {
           placeholder: "Escriba texto para esperar",
         },
         timeout: {
-          label: "Hora de salir",
+          label: "Tiempo límite",
           description:
             "Tiempo máximo de espera en milisegundos. Si se establece a 0, el tiempo de espera predeterminado será utilizado",
           placeholder: "Ingrese el tiempo (ms)",
@@ -2350,9 +2350,9 @@ export const translations: typeof enTranslations = {
 
   status: {
     pending: "Pendiente",
-    running: "Corriendo",
+    running: "En curso",
     completed: "Completado",
-    failed: "Failed",
+    failed: "Fallido",
   },
 
   response: {

@@ -138,8 +138,8 @@ export const translations: typeof enTranslations = {
     description: "Migrazione del database completata con successo",
   },
   status: {
-    pending: "Finanziamenti",
-    running: "Esecuzione",
+    pending: "In attesa",
+    running: "In corso",
     success: "Operazione riuscita",
     failed: "Non riuscito",
     rolledBack: "Schienale arrotondato",
