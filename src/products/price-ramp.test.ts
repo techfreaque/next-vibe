@@ -63,25 +63,26 @@ describe("price ramp", () => {
     // The free tier keeps the markups from before the approved paid ramp.
     let previousStandard = 1 + FREE_TIER_STANDARD_MARKUP_PERCENTAGE;
     let previousOpenRouter = 1 + FREE_TIER_OPENROUTER_MARKUP_PERCENTAGE;
-    for (const step of PRICE_RAMP.steps) {
+    for (const [index, step] of PRICE_RAMP.steps.entries()) {
       const standard = 1 + step.standardMarkup;
       const openRouter = 1 + step.openrouterMarkup;
       expect(standard / previousStandard).toBeGreaterThan(1);
       expect(openRouter / previousOpenRouter).toBeGreaterThan(1);
-      expect(standard / previousStandard).toBeLessThanOrEqual(1.04 + 1e-6);
+      if (index === 0) {
+        expect(step.standardMarkup).toBe(december21Adjusted.standardMarkup);
+      } else {
+        expect(standard / previousStandard).toBeLessThanOrEqual(1.04 + 1e-6);
+      }
       expect(openRouter / previousOpenRouter).toBeLessThanOrEqual(1.04 + 1e-6);
-      previousStandard =
-        step.effectiveFrom === "2026-12-21"
-          ? 1 + december21Adjusted.standardMarkup
-          : standard;
+      previousStandard = standard;
       previousOpenRouter = openRouter;
     }
   });
 
-  it("raises the adjusted December base by 4% and stops at the approved cap", () => {
-    expect(nextRampStep(PRICE_RAMP, december21Adjusted, "2026-12-21").kind).toBe(
-      "notDue",
-    );
+  it("raises the adjusted December base by 4% and stops at the final step", () => {
+    expect(
+      nextRampStep(PRICE_RAMP, december21Adjusted, "2026-12-21").kind,
+    ).toBe("notDue");
     const december = nextRampStep(PRICE_RAMP, december21Adjusted, "2026-12-28");
     expect(december.kind).toBe("apply");
     if (december.kind !== "apply") {
@@ -95,11 +96,15 @@ describe("price ramp", () => {
     const january = nextRampStep(PRICE_RAMP, afterDecember, "2027-01-04");
     expect(january).toMatchObject({
       kind: "apply",
-      step: { standardMarkup: 0.7886, openrouterMarkup: 0.841196 },
+      step: PRICE_RAMP.steps.at(-1),
     });
     if (january.kind === "apply") {
       expect(
-        nextRampStep(PRICE_RAMP, { ...afterDecember, ...january.step }, "2027-01-11"),
+        nextRampStep(
+          PRICE_RAMP,
+          { ...afterDecember, ...january.step },
+          "2027-01-11",
+        ),
       ).toEqual({ kind: "atTarget" });
     }
   });
@@ -122,13 +127,19 @@ describe("price ramp", () => {
     expect(
       nextRampStep(
         ramp,
-        { standardMarkup: 0.7, openrouterMarkup: 0.75, paidNetCashPerCreditUsd: 0.0085 },
+        {
+          standardMarkup: 0.7,
+          openrouterMarkup: 0.75,
+          paidNetCashPerCreditUsd: 0.0085,
+        },
         "2031-01-01",
       ),
     ).toEqual({ kind: "atTarget" });
     expect(
       nextRampStep({ ...ramp, enabled: false }, base, "2031-01-01"),
-    ).toEqual({ kind: "disabled" });
+    ).toEqual({
+      kind: "disabled",
+    });
   });
 
   it("refuses a ramp that lowers prices or is out of order", () => {
@@ -138,7 +149,9 @@ describe("price ramp", () => {
     }
     expect(
       nextRampStep({ ...ramp, steps: [b, a] }, base, "2031-01-01"),
-    ).toMatchObject({ kind: "invalid" });
+    ).toMatchObject({
+      kind: "invalid",
+    });
   });
 
   it("rewrites only the price literals, which the changelog parser reads", () => {

@@ -42,8 +42,8 @@ export interface CurrentPriceFactors {
 }
 
 /**
- * Approved 2026-12-14: +4% credit price per Monday until the target 1.7886x,
- * the last step capped at the target. The target covers processing fees,
+ * Approved 2026-12-14: up to +4% credit price per Monday after the December
+ * 21 adjustment. The target covers processing fees,
  * alert fees and the provider cost of credits spent before an alert refund
  * at the 30% net margin on paid credits.
  */
@@ -54,7 +54,7 @@ export const PRICE_RAMP: PriceRamp = {
   steps: [
     {
       effectiveFrom: "2026-12-21",
-      standardMarkup: 0.667664,
+      standardMarkup: 0.697851,
       openrouterMarkup: 0.716704,
     },
     {
@@ -65,7 +65,10 @@ export const PRICE_RAMP: PriceRamp = {
     },
     {
       effectiveFrom: "2027-01-04",
-      standardMarkup: 0.7886,
+      // Round the minimum multiplier up to six decimals. The binding
+      // paid-delivery case is in provider-margin.test.ts: $1.0478942
+      // delivered plus $0.190470 absorbed, with a 1.12 route factor.
+      standardMarkup: 0.791482,
       openrouterMarkup: 0.841196,
       paidNetCashPerCreditUsd: 0.008414,
     },

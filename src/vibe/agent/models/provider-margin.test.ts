@@ -8,18 +8,25 @@
 import { describe, expect, it } from "bun:test";
 
 import { toLedgerCredits } from "@/credits/precision";
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
+import { chatModelOptionsPool } from "../ai-stream/models";
+import { ChatModelId } from "../ai-stream/models-definitions";
 import {
   getImageGenRoutes,
   imageGenModelOptions,
 } from "../image-generation/models";
-import { musicGenModelOptions } from "../music-generation/models";
 import {
+  musicGenModelDefinitions,
+  musicGenModelOptions,
+} from "../music-generation/models";
+import { sttModelOptions } from "../speech-to-text/models";
+import { ttsModelOptions } from "../text-to-speech/models";
+import {
+  getVideoGenRoutes,
   videoClipCredits,
   videoGenModelOptions,
 } from "../video-generation/models";
-import { chatModelOptionsPool } from "../ai-stream/models";
-import { ChatModelId } from "../ai-stream/models-definitions";
-import { CREDIT_VALUE_USD } from "@/products/constants";
 
 import { mediaRefusalQuote } from "./media-refusal";
 import {
@@ -29,7 +36,9 @@ import {
   getFreeTierCreditRatio,
   getProviderFundingFactor,
   getRouteFailedJobFactor,
+  isProviderSellable,
   listedTokenRateToCredits,
+  providerUsdToCredits,
   upstreamCostToCredits,
 } from "./models";
 import {
@@ -45,9 +54,13 @@ import {
 /** Allow 1e-4 for rounding at the stated margin floors. */
 const MARGIN_SLACK = 1e-4;
 
+const videoRoutes = videoGenModelOptions.flatMap(({ id }) =>
+  getVideoGenRoutes(id),
+);
+
 /** Credits the live route config charges for one evidence entry. */
 function chargedCredits(evidence: MediaModelCostEvidence): number | null {
-  const video = videoGenModelOptions.find(
+  const video = videoRoutes.find(
     (option) =>
       option.id === evidence.modelId &&
       option.apiProvider === evidence.apiProvider,
@@ -78,6 +91,35 @@ function mediaNetMargin(evidence: MediaModelCostEvidence): number | null {
 describe("provider net margin guard", () => {
   it("keeps every provider at or above 30% net margin", () => {
     expect(providersBelowMarginTarget()).toEqual([]);
+  });
+
+  it("keeps the paid price of every sellable route above the floor on its own tariff", () => {
+    const routes = [
+      ...chatModelOptionsPool,
+      ...imageGenModelOptions.flatMap(({ id }) => getImageGenRoutes(id)),
+      ...videoRoutes,
+      ...Object.values(musicGenModelDefinitions).flatMap((definition) =>
+        definition.providers.filter((route) =>
+          isProviderSellable(definition, route),
+        ),
+      ),
+      ...ttsModelOptions,
+      ...sttModelOptions,
+    ];
+    const below = routes.flatMap((route) => {
+      const { id, apiProvider, providerModel } = route;
+      const cashUsd = Math.max(
+        getProviderFundingFactor(apiProvider),
+        PROVIDER_WALLET_EVIDENCE[apiProvider]?.cashPerTariffUsd ?? 0,
+      );
+      const revenueUsd =
+        providerUsdToCredits(1, route) * PAID_NET_CASH_PER_CREDIT_USD;
+      const netMargin = 1 - cashUsd / revenueUsd;
+      return netMargin < TARGET_NET_MARGIN
+        ? [{ id, apiProvider, providerModel, netMargin }]
+        : [];
+    });
+    expect(below).toEqual([]);
   });
 
   it("targets 32% on OpenRouter and 30% on other providers with the standard funding assumptions", () => {
@@ -135,16 +177,18 @@ describe("NanoGPT chat model net margin", () => {
     const remainingAbsorbedUsd = 0.086588 + 0.103882;
     const credits = upstreamCostToCredits(paidUsd, sonnet);
     const netMargin =
-      1 - (paidUsd + remainingAbsorbedUsd) / (credits * PAID_NET_CASH_PER_CREDIT_USD);
+      1 -
+      (paidUsd + remainingAbsorbedUsd) /
+        (credits * PAID_NET_CASH_PER_CREDIT_USD);
     expect(netMargin).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
 
     // The fallback prices all output, cache reads and both write durations.
     const tariffUsd =
       (5_000 * 2 + 2_000 * 10 + 2_000 * 0.1 + 2_000 * 2.5 + 1_000 * 4) /
       1_000_000;
-    expect(calculateCreditCost(sonnet, 10_000, 2_000, 2_000, 3_000, 0, 1_000)).toBe(
-      upstreamCostToCredits(tariffUsd, sonnet),
-    );
+    expect(
+      calculateCreditCost(sonnet, 10_000, 2_000, 2_000, 3_000, 0, 1_000),
+    ).toBe(upstreamCostToCredits(tariffUsd, sonnet));
   });
 
   it("keeps Neon above target when compaction runs only on demand", () => {
@@ -165,7 +209,9 @@ describe("NanoGPT chat model net margin", () => {
     expect(1 - (deliveredUsd + unusedSummaryUsd) / revenue).toBeLessThan(
       TARGET_NET_MARGIN,
     );
-    expect(1 - deliveredUsd / revenue).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
+    expect(1 - deliveredUsd / revenue).toBeGreaterThanOrEqual(
+      TARGET_NET_MARGIN,
+    );
   });
 
   it("covers Terra's billed refusals on both reported and catalog-priced usage", () => {
@@ -180,8 +226,8 @@ describe("NanoGPT chat model net margin", () => {
     }
 
     // 272K+ context rates: 200K fresh, 50K cache reads, 50K writes, 2K output.
-    const tariffUsd = (200_000 * 2 + 50_000 * 0.1 + 50_000 * 2.5 + 2_000 * 7.5) /
-      1_000_000;
+    const tariffUsd =
+      (200_000 * 2 + 50_000 * 0.1 + 50_000 * 2.5 + 2_000 * 7.5) / 1_000_000;
     expect(calculateCreditCost(terra, 300_000, 2_000, 50_000, 50_000)).toBe(
       upstreamCostToCredits(tariffUsd, terra),
     );
@@ -195,13 +241,14 @@ describe("NanoGPT chat model net margin", () => {
       upstreamCostToCredits(nonFreeUsd, terra) +
       upstreamCostToCredits(freeUsd, terra) * freeRatio;
     const cash = nonFreeUsd + freeUsd + absorbedUsd;
-    expect(1 - cash / (credits * PAID_NET_CASH_PER_CREDIT_USD)).toBeGreaterThanOrEqual(
-      TARGET_NET_MARGIN,
-    );
+    expect(
+      1 - cash / (credits * PAID_NET_CASH_PER_CREDIT_USD),
+    ).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
 
     // Even attributing all of the refusals to subscription-funded usage.
     const paidUsd = 0.18511765;
-    const paidRevenue = upstreamCostToCredits(paidUsd, terra) * PAID_NET_CASH_PER_CREDIT_USD;
+    const paidRevenue =
+      upstreamCostToCredits(paidUsd, terra) * PAID_NET_CASH_PER_CREDIT_USD;
     expect(1 - (paidUsd + absorbedUsd) / paidRevenue).toBeGreaterThanOrEqual(
       TARGET_NET_MARGIN,
     );
@@ -323,22 +370,31 @@ describe("media model net margin guard", () => {
 
 describe("chat route paid margin after unsuccessful attempts", () => {
   // December 19–26 UTC: allocate route overhead in proportion to delivered
-  // provider cost. $0.008414 reflects the pricing ramp's lower cash yield.
+  // provider cost at the cash yield of the price step under test.
   it.each([
     [ChatModelId.GEMINI_4_NEON, ApiProvider.NANO_GPT, 4.75183, 0.568137],
     [ChatModelId.QWEN4_DEALIGNAI, ApiProvider.NANO_GPT, 0.647606, 0.07679013],
     [ChatModelId.QWEN_3_8_FLASH, ApiProvider.OPENROUTER, 0.545893, 0.072404716],
-    [ChatModelId.ABLITERATED_LARGE_FLASH_V2, ApiProvider.VENICE_AI, 0.789674, 0.20415475],
-  ] as const)("covers absorbed costs for %s on %s", (modelId, provider, delivered, absorbed) => {
-    const route = chatModelOptionsPool.find(
-      (option) => option.id === modelId && option.apiProvider === provider,
-    );
-    expect(route).toBeDefined();
-    if (!route) {
-      return;
-    }
-    const cash = (delivered + absorbed) * getProviderFundingFactor(provider);
-    const revenue = upstreamCostToCredits(delivered, route) * 0.008414;
-    expect(1 - cash / revenue).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
-  });
+    [
+      ChatModelId.ABLITERATED_LARGE_FLASH_V2,
+      ApiProvider.VENICE_AI,
+      0.789674,
+      0.20415475,
+    ],
+  ] as const)(
+    "covers absorbed costs for %s on %s",
+    (modelId, provider, delivered, absorbed) => {
+      const route = chatModelOptionsPool.find(
+        (option) => option.id === modelId && option.apiProvider === provider,
+      );
+      expect(route).toBeDefined();
+      if (!route) {
+        return;
+      }
+      const cash = (delivered + absorbed) * getProviderFundingFactor(provider);
+      const revenue =
+        upstreamCostToCredits(delivered, route) * PAID_NET_CASH_PER_CREDIT_USD;
+      expect(1 - cash / revenue).toBeGreaterThanOrEqual(TARGET_NET_MARGIN);
+    },
+  );
 });

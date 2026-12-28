@@ -20,14 +20,18 @@ const provider = {
   absorbedCostUsd: 0,
 } as const;
 
+function creditsAtMargin(cashUsd: number, margin: number): number {
+  return cashUsd / ((1 - margin) * PAID_NET_CASH_PER_CREDIT_USD);
+}
+
 describe("margin guard evaluation", () => {
-  it("lands a provider charged at 1:1 tariff x 1.6035 on 30% net", () => {
-    const credits = (3 * 1.603523265) / 0.01;
+  it("lands a provider charged enough to recover cost and earn 30% net at the floor", () => {
+    const credits = creditsAtMargin(3, 0.3);
     expect(netMargin(3, credits)).toBeCloseTo(0.3, 4);
   });
 
   it("flags a provider whose window wallet debits outrun our charges", () => {
-    const credits = (3 * 1.603523265) / 0.01;
+    const credits = creditsAtMargin(3, 0.3);
     const result = evaluateMargins({
       providers: [{ ...provider, walletUsd: 3.5, credits }],
       models: [],
@@ -38,7 +42,7 @@ describe("margin guard evaluation", () => {
   it("judges window totals only: one costly hour inside a matching day passes", () => {
     // 12-03: one wallet hour read $2.40 against a $0.38 job, but the day's
     // ledger and wallet totals agree.
-    const credits = (3 * 1.603523265 * 1.01) / 0.01;
+    const credits = creditsAtMargin(3, 0.31);
     const result = evaluateMargins({
       providers: [{ ...provider, walletUsd: 3, credits }],
       models: [],
@@ -158,12 +162,24 @@ describe("margin guard evaluation", () => {
   it("merges actual capture intervals and leaves the top-up interval out", () => {
     const periods = walletSpendPeriods([
       { capturedAt: new Date("2026-12-11T04:11:00.000Z"), elapsedHours: null },
-      { capturedAt: new Date("2026-12-11T03:11:00.000Z"), elapsedHours: 61 / 60 },
-      { capturedAt: new Date("2026-12-11T01:12:00.000Z"), elapsedHours: 58 / 60 },
+      {
+        capturedAt: new Date("2026-12-11T03:11:00.000Z"),
+        elapsedHours: 61 / 60,
+      },
+      {
+        capturedAt: new Date("2026-12-11T01:12:00.000Z"),
+        elapsedHours: 58 / 60,
+      },
     ]);
     expect(periods).toEqual([
-      { from: new Date("2026-12-11T00:14:00.000Z"), to: new Date("2026-12-11T01:12:00.000Z") },
-      { from: new Date("2026-12-11T02:10:00.000Z"), to: new Date("2026-12-11T04:11:00.000Z") },
+      {
+        from: new Date("2026-12-11T00:14:00.000Z"),
+        to: new Date("2026-12-11T01:12:00.000Z"),
+      },
+      {
+        from: new Date("2026-12-11T02:10:00.000Z"),
+        to: new Date("2026-12-11T04:11:00.000Z"),
+      },
     ]);
   });
 
@@ -179,16 +195,17 @@ describe("margin guard evaluation", () => {
     });
     expect(reconcile.unexplainedUsd).toBeCloseTo(0, 5);
     expect(reconcile.additionalAttemptCostUsd).toBeCloseTo(0.368894, 6);
-    expect(formatReconcile(reconcile)).toContain("tracked attempts above ledger $0.37");
+    expect(formatReconcile(reconcile)).toContain(
+      "tracked attempts above ledger $0.37",
+    );
   });
 
   it("leaves refusals charged at cost out of the provider margin", () => {
-    // Prod 2026-12-17 OpenRouter: $2.87 of refusals recovered at cost (Max
-    // 2026-12-13) pulled the provider line to 27.5% net; the marked-up rest
-    // of the day earned the target.
+    // Replay the December 17 split at the current cash yield. If refusals
+    // count against the marked-up jobs the provider drops below the floor.
     const atCostUsd = 2.87;
-    const atCostCredits = (atCostUsd * 1.134) / PAID_NET_CASH_PER_CREDIT_USD;
-    const markedUpCredits = (9.8 * 1.134 * 1.650677108) / 0.01;
+    const atCostCredits = creditsAtMargin(atCostUsd * 1.134, 0);
+    const markedUpCredits = creditsAtMargin(9.8 * 1.134, 0.32);
     const result = evaluateMargins({
       providers: [
         {
@@ -223,7 +240,7 @@ describe("margin guard evaluation", () => {
       credits: 0,
       costCashFactor: 1.134,
       atCostUsd: 1.13,
-      atCostCredits: 143.84,
+      atCostCredits: creditsAtMargin(1.13 * 1.134, 0),
       atCostJobs: 1,
     };
     expect(evaluateMargins({ providers: [], models: [model] }).checked).toEqual(
