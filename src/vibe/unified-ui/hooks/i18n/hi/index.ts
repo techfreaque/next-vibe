@@ -106,6 +106,7 @@ export const translations: typeof enTranslations = {
         deferred: "टाला गया",
         denied: "मना किया गया",
         deniedWakeUp: "मना किया गया (वेक अप)",
+        stopped: "रोका गया",
         error: "एरर",
         preparing: "तैयारी हो रही है...",
         executing: "चल रहा है",

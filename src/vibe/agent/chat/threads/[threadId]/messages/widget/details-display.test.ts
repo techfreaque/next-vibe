@@ -521,6 +521,7 @@ describe("summarizeSteps", () => {
       toolCount: 3,
       failedToolCount: 2,
       declinedToolCount: 0,
+      stoppedToolCount: 0,
     });
     // trailing run without timing on its tools: unknown duration
     expect(steps.durationMs).toBeNull();
@@ -612,7 +613,7 @@ it("keeps the preparing box and a wrapped image refusal visible in Compact mode"
   ).toEqual(["pendingTool", "pendingTool"]);
 });
 
-it("counts a call the user declined apart from a call that failed", () => {
+it("counts a declined call and a stopped call apart from a call that failed", () => {
   const refused = {
     isConfirmed: false,
     error: fail({
@@ -624,6 +625,8 @@ it("counts a call the user declined apart from a call that failed", () => {
     assistant("a1", "<think>plan</think>", 0),
     tool("t1", { ...refused, isDeclined: true }, 1),
     tool("t2", refused, 2),
+    tool("t3", { ...refused, isConfirmed: true, isStopped: true }, 3),
+    tool("t4", { status: "failed", isStopped: true }, 4),
   ]);
   const steps = segments.flatMap((segment) =>
     segment.kind === "steps" ? segment.steps : [],
@@ -631,5 +634,6 @@ it("counts a call the user declined apart from a call that failed", () => {
   expect(summarizeSteps(steps)).toMatchObject({
     failedToolCount: 1,
     declinedToolCount: 1,
+    stoppedToolCount: 2,
   });
 });

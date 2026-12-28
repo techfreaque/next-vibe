@@ -14,6 +14,7 @@ import {
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import { withStoppedMark } from "next-vibe/execute-tool/tool-cancel";
 import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -53,6 +54,8 @@ export async function restorePendingToolMessage(params: {
   toolCall: ToolCall;
   logger: EndpointLogger;
   interruptionError?: ErrorResponseType;
+  /** The person ended the turn: the interrupted call was stopped, not failed. */
+  stopped?: boolean;
   isIncognito?: boolean;
 }): Promise<ToolCall | undefined> {
   const { messageId, threadId, parentId, userId, sequenceId, model, toolCall } =
@@ -77,6 +80,7 @@ export async function restorePendingToolMessage(params: {
           status: "failed",
           result: undefined,
           error: params.interruptionError,
+          ...(params.stopped && { isStopped: true }),
           isPartial: false,
           isInputStreaming: false,
         }
@@ -231,6 +235,7 @@ export async function settleInterruptedToolMessages(params: {
       logger,
       isIncognito,
       interruptionError: pending.remoteWait ? undefined : error,
+      stopped: endedByUser,
     });
     if (updated) {
       if (!endedByUser) {
@@ -394,10 +399,10 @@ export async function emitToolResult(
     model,
     skill,
     sequenceId,
-    toolCall,
     toolName,
     skipSseEmit,
   } = params;
+  const toolCall = withStoppedMark(params.toolCall);
 
   // Every failed call is one error row, grouped per tool + error class.
   const failure = params.error ?? toolCall.error;

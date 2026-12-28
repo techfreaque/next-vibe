@@ -401,6 +401,7 @@ export class cancelRepository {
                     toolCall: {
                       ...toolCall,
                       status: "failed" as const,
+                      isStopped: true,
                       result: undefined,
                     },
                   },
@@ -420,6 +421,7 @@ export class cancelRepository {
                         toolCall: {
                           ...toolCall,
                           status: "failed" as const,
+                          isStopped: true,
                           result: undefined,
                         },
                       },

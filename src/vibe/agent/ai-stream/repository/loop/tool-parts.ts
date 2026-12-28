@@ -1784,7 +1784,9 @@ export async function onToolError(
     const errorResponse = fallbackResult.error;
     if (
       errorResponse.errorType.errorKey ===
-      ErrorResponseTypes.VALIDATION_ERROR.errorKey
+        ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
+      // A stopped call uses the validation shape; its input was fine.
+      !isToolCancellation(errorResponse)
     ) {
       await logValidationFailure(
         state,

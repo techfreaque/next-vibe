@@ -98,6 +98,7 @@ import {
   isParkedInBackground,
   isToolCallDone,
   isToolDeclined,
+  isToolStopped,
   resolveInnerCall,
   unwrapDirectToolResult,
 } from "./tool-call-result";
@@ -607,6 +608,7 @@ export function ToolCallRenderer({
   // confirmed by user (approve mode): tool was manually approved and executed
   const isConfirmedByUser = Boolean(toolCall.isConfirmed);
   const isDeniedByUser = isToolDeclined(toolCall);
+  const wasStopped = isToolStopped(toolCall);
   const isLoading =
     isPartial ||
     (!hasResult &&
@@ -1094,7 +1096,12 @@ export function ToolCallRenderer({
                   )}
                 </Div>
               )}
-              {hasError && !isDeniedByUser && (
+              {wasStopped && (
+                <Span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+                  {t("widgets.toolCall.status.stopped")}
+                </Span>
+              )}
+              {hasError && !isDeniedByUser && !wasStopped && (
                 <Span className="text-xs px-2 py-0.5 rounded-full bg-destructive/10 text-destructive">
                   {t("widgets.toolCall.status.error")}
                 </Span>
@@ -1587,6 +1594,7 @@ export function ToolCallRenderer({
 
                       {/* Show error banner when tool was declined */}
                       {isDeclined &&
+                        !wasStopped &&
                         !needsUncensoredConsent &&
                         !imageRefusal && (
                           <Div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">

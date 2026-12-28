@@ -47,6 +47,7 @@ import {
 import {
   hasToolAnswer,
   isToolDeclined,
+  isToolStopped,
   resolveInnerCall,
   type InnerCall,
   unwrapDirectToolResult,
@@ -149,6 +150,7 @@ function useResultSummary(
         step.kind === "tool" &&
         !isToolFailed(step.toolCall) &&
         !isToolDeclined(step.toolCall) &&
+        !isToolStopped(step.toolCall) &&
         !isToolRunning(step.toolCall)
           ? [step.toolCall]
           : [],
@@ -533,6 +535,17 @@ export const StepsGroup = memo(function StepsGroup({
                 ? "widget.steps.declined_one"
                 : "widget.steps.declined_other",
               { count: summary.declinedToolCount },
+            )}
+          </Span>
+        ) : null}
+        {!active && summary.stoppedToolCount > 0 ? (
+          <Span className="flex shrink-0 items-center gap-2">
+            <Span className="h-1 w-1 rounded-full bg-muted-foreground/50" />
+            {t(
+              summary.stoppedToolCount === 1
+                ? "widget.steps.stopped_one"
+                : "widget.steps.stopped_other",
+              { count: summary.stoppedToolCount },
             )}
           </Span>
         ) : null}

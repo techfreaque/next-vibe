@@ -269,6 +269,24 @@ export function isTurnEndedByUser(
   );
 }
 
+/**
+ * The failure a tool reports after the person ended its turn: the request it
+ * was waiting for was cut by that stop. Wrong input, missing credits and
+ * missing access were decided before it and stay what they are.
+ */
+export function isStoppedToolResult(
+  result: ErrorResponseType,
+  signal: AbortSignal,
+): boolean {
+  const failureClass = toolFailureClass(result.errorType.errorKey);
+  return (
+    signal.aborted &&
+    signal.reason instanceof Error &&
+    isTurnEndedByUser(signal.reason) &&
+    (failureClass === "provider" || failureClass === "system")
+  );
+}
+
 export function logToolCallFailure(params: {
   logger: EndpointLogger;
   toolCallId: string;

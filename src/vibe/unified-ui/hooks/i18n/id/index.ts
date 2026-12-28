@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
         deferred: "Ditunda",
         denied: "Ditolak",
         deniedWakeUp: "Ditolak (lanjut otomatis)",
+        stopped: "Dihentikan",
         error: "Kesalahan",
         preparing: "Sedang menyiapkan...",
         executing: "Sedang berjalan",

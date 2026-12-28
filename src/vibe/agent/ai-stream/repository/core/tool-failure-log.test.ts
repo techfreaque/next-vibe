@@ -2,6 +2,10 @@ import { describe, expect, it, mock } from "bun:test";
 import { createHash } from "node:crypto";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { recordToolRefusal } from "next-vibe/core/route/tool-refusal-evidence";
+import {
+  toolCancelledResult,
+  withStoppedMark,
+} from "next-vibe/execute-tool/tool-cancel";
 import { takeOccurrenceEvidence } from "next-vibe/logger/db-persist";
 import { fingerprintFromEvidence } from "next-vibe/logger/fingerprint-evidence";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
@@ -12,8 +16,11 @@ import {
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 
+import type { ToolCall } from "../../../chat/db";
 import { scopedTranslation } from "../../stream/i18n";
+import { AbortReason, StreamAbortError } from "./constants";
 import {
+  isStoppedToolResult,
   logToolCallFailure,
   markToolFailureLogged,
   parseToolFailureOutput,
@@ -50,6 +57,60 @@ function recordingLogger(): {
     },
   };
 }
+
+describe("a call the person stopped", () => {
+  const failure = (
+    errorType: (typeof ErrorResponseTypes)[keyof typeof ErrorResponseTypes],
+  ): ReturnType<typeof fail> =>
+    fail({ message: t("errors.toolExecutionFailed"), errorType });
+  const aborted = (reason: Error): AbortSignal => AbortSignal.abort(reason);
+  const stop = new StreamAbortError(AbortReason.USER_CANCELLED);
+
+  it("takes the cut provider request for the stop, and nothing else", () => {
+    const cut = failure(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR);
+    expect(isStoppedToolResult(cut, aborted(stop))).toBe(true);
+    // Still running, or ended by the provider: a real failure.
+    expect(isStoppedToolResult(cut, new AbortController().signal)).toBe(false);
+    expect(
+      isStoppedToolResult(
+        cut,
+        aborted(new StreamAbortError(AbortReason.PROVIDER_STALL_TIMEOUT)),
+      ),
+    ).toBe(false);
+    // Decided before the stop.
+    for (const errorType of [
+      ErrorResponseTypes.VALIDATION_ERROR,
+      ErrorResponseTypes.PAYMENT_REQUIRED,
+      ErrorResponseTypes.FORBIDDEN,
+    ]) {
+      expect(isStoppedToolResult(failure(errorType), aborted(stop))).toBe(
+        false,
+      );
+    }
+  });
+
+  it("marks the stored call in every language, never a declined or failed one", () => {
+    const call: ToolCall = {
+      toolCallId: "call-1",
+      toolName: "generate_image",
+      args: {},
+      status: "failed",
+    };
+    for (const locale of ["en-US", "de-DE", "hi-IN"] as const) {
+      const error = toolCancelledResult(locale);
+      expect(withStoppedMark({ ...call, error }).isStopped).toBe(true);
+      expect(
+        withStoppedMark({ ...call, error, isDeclined: true }).isStopped,
+      ).toBeUndefined();
+    }
+    expect(
+      withStoppedMark({
+        ...call,
+        error: failure(ErrorResponseTypes.EXTERNAL_SERVICE_ERROR),
+      }).isStopped,
+    ).toBeUndefined();
+  });
+});
 
 describe("toolFailureClass", () => {
   it.each<[string, ToolFailureClass]>([

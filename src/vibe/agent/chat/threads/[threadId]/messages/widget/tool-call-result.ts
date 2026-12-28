@@ -147,6 +147,11 @@ export function isToolDeclined(call: ToolCall): boolean {
   );
 }
 
+/** The call was stopped before it finished: it did not fail. */
+export function isToolStopped(call: ToolCall): boolean {
+  return call.isStopped === true && !isToolDeclined(call);
+}
+
 /** Sent to the background and not back yet: detach never comes back. */
 export function isParkedInBackground({
   callbackMode,

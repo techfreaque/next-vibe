@@ -31,7 +31,7 @@ import {
 import { readStoredChatMediaResult } from "../../../../storage/tool-media-result";
 import type { CollapseStateStore } from "../hooks/use-collapse-state";
 import { readImageToolRefusal } from "./image-tool-refusal";
-import { isToolDeclined } from "./tool-call-result";
+import { isToolDeclined, isToolStopped } from "./tool-call-result";
 import {
   toolNeedsUncensoredConsent,
   toolNeedsVoiceConsent,
@@ -404,7 +404,7 @@ type Atom<M extends StepMessage> =
 
 /** Keep result cards that need their own renderer when the timeline is hidden. */
 export function showsToolInAnswersOnly(toolCall: ToolCall): boolean {
-  if (isToolFailed(toolCall)) {
+  if (isToolFailed(toolCall) || isToolStopped(toolCall)) {
     return true;
   }
   const media = readStoredChatMediaResult(toolCall);
@@ -654,11 +654,12 @@ export interface StepsSummary {
   toolCount: number;
   failedToolCount: number;
   declinedToolCount: number;
+  stoppedToolCount: number;
 }
 
 /** A tool call that ended in an error (structured error, failed status or error result). */
 export function isToolFailed(toolCall: ToolCall): boolean {
-  if (isToolDeclined(toolCall)) {
+  if (isToolDeclined(toolCall) || isToolStopped(toolCall)) {
     return false;
   }
   if (toolCall.error || toolCall.status === "failed") {
@@ -695,6 +696,7 @@ export function summarizeSteps<M extends StepMessage>(
   let toolCount = 0;
   let failedToolCount = 0;
   let declinedToolCount = 0;
+  let stoppedToolCount = 0;
   for (const step of steps) {
     if (step.kind === "thinking") {
       thinkingCount++;
@@ -704,10 +706,18 @@ export function summarizeSteps<M extends StepMessage>(
         failedToolCount++;
       } else if (isToolDeclined(step.toolCall)) {
         declinedToolCount++;
+      } else if (isToolStopped(step.toolCall)) {
+        stoppedToolCount++;
       }
     }
   }
-  return { thinkingCount, toolCount, failedToolCount, declinedToolCount };
+  return {
+    thinkingCount,
+    toolCount,
+    failedToolCount,
+    declinedToolCount,
+    stoppedToolCount,
+  };
 }
 
 export type LiveStep<M extends StepMessage> =

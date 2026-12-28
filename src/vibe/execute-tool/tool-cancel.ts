@@ -3,6 +3,7 @@
  * (the user's per-call Stop, or a remote caller that stopped). Shared so tool
  * implementations can tell that cancel from a real transport failure.
  */
+import type { ToolCall } from "../agent/chat/db";
 import { scopedTranslation as aiStreamTranslation } from "../agent/ai-stream/stream/i18n";
 import {
   type CountryLanguage,
@@ -94,4 +95,18 @@ export function isToolCancellation(error: ErrorResponseType): boolean {
   return (
     STREAM_STOP_MESSAGES.has(error.message) || stopSentences.has(error.message)
   );
+}
+
+/**
+ * Marks a stored call that was stopped, so the chat can say "stopped" without
+ * knowing the cancel sentence of every language. A declined call keeps its own
+ * mark: it never ran.
+ */
+export function withStoppedMark(toolCall: ToolCall): ToolCall {
+  return toolCall.error &&
+    !toolCall.isDeclined &&
+    !toolCall.isStopped &&
+    isToolCancellation(toolCall.error)
+    ? { ...toolCall, isStopped: true }
+    : toolCall;
 }

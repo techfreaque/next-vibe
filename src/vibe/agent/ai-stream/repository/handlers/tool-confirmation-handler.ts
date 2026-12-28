@@ -15,6 +15,7 @@ import {
 import { db } from "next-vibe/database";
 import { CallbackMode } from "next-vibe/execute-tool/constants";
 import { ConfirmedExecution } from "next-vibe/execute-tool/repository/confirmed";
+import { withStoppedMark } from "next-vibe/execute-tool/tool-cancel";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
@@ -259,7 +260,7 @@ class ToolConfirmationHandler {
         };
       }
 
-      const confirmedToolCallBase: Omit<ToolCall, "isDeferred"> = {
+      const confirmedToolCallBase: ToolCall = withStoppedMark({
         ...toolCall,
         // Keep original args (with original callbackMode='approve') so AI sees what it actually called.
         args: baseArgs,
@@ -273,7 +274,7 @@ class ToolConfirmationHandler {
         isConfirmed: true,
         waitingForConfirmation: false,
         originalToolCallId: toolCall.toolCallId,
-      };
+      });
 
       if (isIncognito && messageHistory) {
         // Incognito: update in-place (no DB, no parent chain concept)

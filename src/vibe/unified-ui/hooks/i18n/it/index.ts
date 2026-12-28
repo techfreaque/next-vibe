@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
         deferred: "Rinviato",
         denied: "Rifiutato",
         deniedWakeUp: "Rifiutato, riprendi l’agente",
+        stopped: "Interrotto",
         error: "Errore",
         preparing: "Preparazione...",
         executing: "In esecuzione",
