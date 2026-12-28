@@ -62,6 +62,7 @@ import {
   BillingIntervalAdminFilter,
   type BillingIntervalAdminFilterValue,
   ProviderAdminFilter,
+  ProviderAdminFilterOptions,
   type ProviderAdminFilterValue,
   SortOrder,
   SubscriptionSortField,
@@ -127,10 +128,9 @@ const SORT_FIELDS = [
 const dayOf = (date: Date | undefined): string | undefined =>
   date ? new Date(date).toISOString().slice(0, 10) : undefined;
 
-const PROVIDERS = [
-  ProviderAdminFilter.STRIPE,
-  ProviderAdminFilter.NOWPAYMENTS,
-] as const;
+const PROVIDERS = ProviderAdminFilterOptions.filter(
+  (option) => option.value !== ProviderAdminFilter.ANY,
+);
 
 export function SubscriptionListContainer({
   field: { children },
@@ -690,8 +690,8 @@ export function SubscriptionListContainer({
                 options={[
                   { value: undefined, label: t("widget.all") },
                   ...PROVIDERS.map((option) => ({
-                    value: option,
-                    label: t(option),
+                    value: option.value,
+                    label: t(option.label),
                   })),
                 ]}
               />

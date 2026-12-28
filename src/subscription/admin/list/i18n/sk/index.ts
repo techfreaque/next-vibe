@@ -239,6 +239,7 @@ export const translations: typeof enTranslations = {
     providerFilter: {
       any: "Ľubovoľné",
       stripe: "Stripe",
+      whop: "Whop",
       nowpayments: "NowPayments",
     },
     subscriptionSortField: {

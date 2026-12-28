@@ -87,6 +87,7 @@ const intervalMap = {
 const providerMap = {
   [ProviderAdminFilter.ANY]: null,
   [ProviderAdminFilter.STRIPE]: PaymentProvider.STRIPE,
+  [ProviderAdminFilter.WHOP]: PaymentProvider.WHOP,
   [ProviderAdminFilter.NOWPAYMENTS]: PaymentProvider.NOWPAYMENTS,
 };
 
