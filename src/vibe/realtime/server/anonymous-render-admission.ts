@@ -9,9 +9,9 @@
  * answered real visitors with 503s for minutes.
  *
  * Anonymous page renders (no session cookie) are therefore capped per client
- * network and in total. A request over either cap is answered at once with
- * the proxy's auto-retrying 503 page: it costs no render, no lead and no
- * database connection. Signed-in users, API calls, assets and internal probes
+ * network and in total. A request over either cap can wait in a bounded
+ * queue before the proxy falls back to the auto-retrying 503 page. Waiting
+ * uses no render, lead or database connection. Signed-in users, API calls, assets and internal probes
  * are never capped. The caps sit far above normal traffic (single digits of
  * concurrent anonymous renders per node), so a visitor only meets the retry
  * page while a burst is running.
@@ -56,6 +56,8 @@ import {
 export const ANONYMOUS_RENDERS_PER_NETWORK = 8;
 /** Concurrent anonymous renders the node holds in total. */
 export const ANONYMOUS_RENDERS_TOTAL = 48;
+/** Page renders and queue entries reserved for foreground navigation. */
+const FOREGROUND_RENDER_RESERVATION = 8;
 /** Seconds the shed response asks the client to wait. */
 export const ANONYMOUS_RENDER_RETRY_AFTER_S = 5;
 /**
@@ -103,13 +105,16 @@ export type AnonymousRenderAdmission =
 
 type RefusedRender = Extract<AnonymousRenderAdmission, { admitted: false }>;
 type AdmittedRender = Extract<AnonymousRenderAdmission, { admitted: true }>;
+export type RenderSurface = "app" | "public";
 
 interface WaitingRender {
   headers: Headers;
+  surface: RenderSurface | undefined;
   finish: (admission: AnonymousRenderAdmission) => void;
 }
 
 const networkInFlight = new Map<string, number>();
+const backgroundNetworkInFlight = new Map<string, number>();
 const waitingNavigations = new Set<WaitingRender>();
 const waitingBackground = new Set<WaitingRender>();
 let totalInFlight = 0;
@@ -229,16 +234,24 @@ function isInAppRequest(headers: Headers): boolean {
   );
 }
 
-function isBackgroundRender(headers: Headers): boolean {
-  const family = userAgentFamily(headers.get("user-agent"));
-  return (
-    family.startsWith("bot") ||
-    family.startsWith("script") ||
+function isBackgroundRender(
+  headers: Headers,
+  surface: RenderSurface | undefined,
+): boolean {
+  if (
+    surface === "public" ||
     headers.get("next-router-prefetch") === "1" ||
     headers.has("next-router-segment-prefetch") ||
     headers.get("purpose") === "prefetch" ||
     headers.get("sec-purpose")?.includes("prefetch") === true
-  );
+  ) {
+    return true;
+  }
+  if (surface === "app") {
+    return false;
+  }
+  const family = userAgentFamily(headers.get("user-agent"));
+  return family.startsWith("bot") || family.startsWith("script");
 }
 
 /**
@@ -248,6 +261,7 @@ function isBackgroundRender(headers: Headers): boolean {
  */
 export function admitAnonymousRender(
   headers: Headers,
+  surface?: RenderSurface,
 ): AnonymousRenderAdmission | undefined {
   if (hasCookie(headers.get("cookie"), AUTH_TOKEN_COOKIE_NAME)) {
     return undefined;
@@ -258,15 +272,28 @@ export function admitAnonymousRender(
     return undefined;
   }
   const countsForNetwork = !isInAppRequest(headers);
-  const background = isBackgroundRender(headers);
+  const background = isBackgroundRender(headers, surface);
   const inNetwork = networkInFlight.get(network) ?? 0;
-  const networkFull = countsForNetwork && inNetwork >= currentNetworkLimit();
-  // Leave one network's worth of the adaptive budget available to navigations.
+  const networkLimit = currentNetworkLimit();
+  const inNetworkBackground = backgroundNetworkInFlight.get(network) ?? 0;
+  const networkFull =
+    countsForNetwork &&
+    (background ? inNetwork : inNetwork - inNetworkBackground) >= networkLimit;
+  // Public pages share the low-priority lane even when clients look like
+  // ordinary browsers. Reserve capacity globally for in-app navigations.
   const backgroundFull =
     background &&
     backgroundInFlight >=
-      Math.max(1, currentTotalLimit() - currentNetworkLimit());
-  if (networkFull || backgroundFull || totalInFlight >= currentTotalLimit()) {
+      Math.max(1, currentTotalLimit() - FOREGROUND_RENDER_RESERVATION);
+  // A cut in the adaptive limit cannot take back slots already in use.
+  // Keep the reservation available as those public renders finish.
+  const canUseReservation =
+    !background &&
+    totalInFlight - backgroundInFlight < FOREGROUND_RENDER_RESERVATION;
+  const nodeFull =
+    totalInFlight >= ANONYMOUS_RENDERS_TOTAL ||
+    (totalInFlight >= currentTotalLimit() && !canUseReservation);
+  if (networkFull || backgroundFull || nodeFull) {
     return {
       admitted: false,
       scope: networkFull ? "network" : "total",
@@ -277,6 +304,9 @@ export function admitAnonymousRender(
   }
   if (countsForNetwork) {
     networkInFlight.set(network, inNetwork + 1);
+    if (background) {
+      backgroundNetworkInFlight.set(network, inNetworkBackground + 1);
+    }
   }
   totalInFlight++;
   if (background) {
@@ -301,6 +331,15 @@ export function admitAnonymousRender(
         } else {
           networkInFlight.delete(network);
         }
+        if (background) {
+          const backgroundRemaining =
+            (backgroundNetworkInFlight.get(network) ?? 1) - 1;
+          if (backgroundRemaining > 0) {
+            backgroundNetworkInFlight.set(network, backgroundRemaining);
+          } else {
+            backgroundNetworkInFlight.delete(network);
+          }
+        }
       }
       admitWaitingRenders();
     },
@@ -311,7 +350,7 @@ export function admitAnonymousRender(
 function admitWaitingRenders(): void {
   for (const queue of [waitingNavigations, waitingBackground]) {
     for (const waiter of queue) {
-      const admission = admitAnonymousRender(waiter.headers);
+      const admission = admitAnonymousRender(waiter.headers, waiter.surface);
       if (admission?.admitted) {
         waiter.finish(admission);
       }
@@ -324,8 +363,9 @@ export function waitForAnonymousRender(
   headers: Headers,
   refusal: RefusedRender,
   signal: AbortSignal,
+  surface?: RenderSurface,
 ): Promise<AdmittedRender | RefusedRender> {
-  const background = isBackgroundRender(headers);
+  const background = isBackgroundRender(headers, surface);
   const queue = background ? waitingBackground : waitingNavigations;
   if (
     signal.aborted ||
@@ -333,13 +373,14 @@ export function waitForAnonymousRender(
       ANONYMOUS_RENDERS_TOTAL ||
     (background &&
       waitingBackground.size >=
-        ANONYMOUS_RENDERS_TOTAL - ANONYMOUS_RENDERS_PER_NETWORK)
+        ANONYMOUS_RENDERS_TOTAL - FOREGROUND_RENDER_RESERVATION)
   ) {
     return Promise.resolve(refusal);
   }
   return new Promise((resolve) => {
     const waiter: WaitingRender = {
       headers,
+      surface,
       finish: (admission): void => {
         queue.delete(waiter);
         signal.removeEventListener("abort", cancel);

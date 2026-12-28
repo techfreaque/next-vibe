@@ -80,6 +80,7 @@ import {
   anonymousRenderShedDetail,
   type AnonymousRenderSlot,
   recordAnonymousRenderShed,
+  type RenderSurface,
   reportAnonymousRenderLeadDelay,
   waitForAnonymousRender,
 } from "./anonymous-render-admission";
@@ -510,6 +511,20 @@ function isPageRender(req: Request, pathname: string): boolean {
   );
 }
 
+// Public catalog and editorial pages may wait behind a chat, signup or
+// checkout navigation, even if the public requests have browser headers.
+const PUBLIC_CONTENT_PATH =
+  /^\/[a-z]{2}-[A-Z]+\/(?:models|story|docs|skills?)(?:\/|$)/;
+const APP_NAVIGATION_PATH =
+  /^\/[a-z]{2}-[A-Z]+\/(?:threads|chat|user|create|subscription)(?:\/|$)/;
+
+function renderSurface(path: string): RenderSurface | undefined {
+  if (PUBLIC_CONTENT_PATH.test(path)) {
+    return "public";
+  }
+  return APP_NAVIGATION_PATH.test(path) ? "app" : undefined;
+}
+
 interface HttpProxyContext {
   nextPort: number;
   peerAddress?: string;
@@ -609,8 +624,9 @@ export async function handleHttpProxy(
     ? { timeoutMs, deadline: performance.now() + timeoutMs, coldDevRender }
     : undefined;
   const proxyStartMs = Date.now();
+  const surface = budget ? renderSurface(url.pathname) : undefined;
   const initialAdmission = budget
-    ? admitAnonymousRender(req.headers)
+    ? admitAnonymousRender(req.headers, surface)
     : undefined;
   const admission =
     initialAdmission?.admitted === false
@@ -623,6 +639,7 @@ export async function handleHttpProxy(
                 AbortSignal.timeout(Math.max(0, Math.ceil(timeoutMs))),
               ])
             : req.signal,
+          surface,
         )
       : initialAdmission;
   if (admission?.admitted === false && !req.signal.aborted) {
