@@ -2551,16 +2551,13 @@ async function* transformEvents(
         const canFailOver =
           !terminalErrorFinish && failoverEligible && failoverBlocked === null;
         const tellModel: (() => Promise<Response>) | undefined =
+          malformedOnRetry &&
           nanoGptAssemblyFailure &&
           !terminalErrorFinish &&
           !canFailOver &&
           !failedOver &&
           !brokenCallNoteSent &&
-          // A single-route model cannot escape the supplier that rejected
-          // the call. Give its existing retry the repair instruction.
-          ((canRetry && !opts.failover) ||
-            (malformedOnRetry &&
-              retryBlockedBy === "attempt-already-retried")) &&
+          retryBlockedBy === "attempt-already-retried" &&
           (!visibleForwarded || retry?.replaceVisible === true)
             ? retry?.resendWithBrokenCallNote
             : undefined;

@@ -626,7 +626,10 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
   });
 });
 
-function nanoModel(responses: Array<() => Response>): {
+function nanoModel(
+  responses: Array<() => Response>,
+  supportsCallRepair = false,
+): {
   model: OpenAICompatibleChatLanguageModel;
   calls: { count: number };
   resendWithBrokenCallNote: ReturnType<typeof mock<() => Promise<Response>>>;
@@ -649,7 +652,7 @@ function nanoModel(responses: Array<() => Response>): {
       retry: {
         replaceVisible,
         resend: async () => next(),
-        resendWithBrokenCallNote,
+        ...(supportsCallRepair && { resendWithBrokenCallNote }),
       },
     });
   };
@@ -692,30 +695,33 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
   });
 
   it("re-sends once and the replace marker drops the failed attempt's text", async () => {
-    const { model, calls, resendWithBrokenCallNote } = nanoModel([
-      (): Response =>
-        sse([
-          text("Writing the file now."),
-          toolDelta(0, '{"toolName": "cortex-write", "input": {"pa', {
-            id: "w1",
-            name: "execute-tool",
-          }),
-          malformed,
-        ]),
-      (): Response =>
-        sse([
-          text("Writing it."),
-          toolDelta(
-            0,
-            '{"toolName": "rename-thread", "input": {"title": "Notes"}}',
-            {
-              id: "w2",
+    const { model, calls, resendWithBrokenCallNote } = nanoModel(
+      [
+        (): Response =>
+          sse([
+            text("Writing the file now."),
+            toolDelta(0, '{"toolName": "cortex-write", "input": {"pa', {
+              id: "w1",
               name: "execute-tool",
-            },
-          ),
-          finish("tool_calls"),
-        ]),
-    ]);
+            }),
+            malformed,
+          ]),
+        (): Response =>
+          sse([
+            text("Writing it."),
+            toolDelta(
+              0,
+              '{"toolName": "rename-thread", "input": {"title": "Notes"}}',
+              {
+                id: "w2",
+                name: "execute-tool",
+              },
+            ),
+            finish("tool_calls"),
+          ]),
+      ],
+      true,
+    );
     const result = streamText({
       model,
       prompt: "Save a note.",
@@ -741,7 +747,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       }
     }
     expect(calls.count).toBe(2);
-    expect(resendWithBrokenCallNote).toHaveBeenCalledTimes(1);
+    expect(resendWithBrokenCallNote).not.toHaveBeenCalled();
     expect(errors).toBe(0);
     expect(markers).toBe(1);
     expect(textAfterMarker).toBe("Writing it.");
