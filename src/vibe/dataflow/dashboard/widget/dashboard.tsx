@@ -491,7 +491,7 @@ function EditableBlocks({
             {t("edit.share")}
           </Button>
         )}
-        <P role="status" className="text-xs text-muted-foreground">
+        <P aria-live="polite" className="text-xs text-muted-foreground">
           {message ?? origin}
         </P>
       </Div>
