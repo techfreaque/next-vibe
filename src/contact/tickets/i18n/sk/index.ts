@@ -502,6 +502,7 @@ export const translations: typeof enTranslations = {
     reply: {
       subject: "{{tag}} Re: {{title}}",
       title: "Odpoveď na vašu požiadavku na podporu ({{ticketRef}})",
+      notice: "Podpora odpovedala na vašu požiadavku.",
       previewText: "Nová odpoveď k: {{title}}",
       greeting: "Dobrý deň, {{name}},",
       cta: "Zobraziť odpoveď podpory",

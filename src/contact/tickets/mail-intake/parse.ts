@@ -26,6 +26,7 @@ export interface CustomerMail {
   /** Sender address (From), lower case; null when missing or ambiguous. */
   fromAddress: string | null;
   subject: string;
+  sentAt: Date | undefined;
   /** Out-of-office and other automatic answers are never filed. */
   automated: boolean;
   /** Body text with the quoted history removed. */
@@ -153,6 +154,7 @@ export function customerMail(parsed: ParsedMail, raw: Buffer): CustomerMail {
       `<sha256-${createHash("sha256").update(raw).digest("hex")}@mail-intake>`,
     fromAddress: mailSender(parsed),
     subject: parsed.subject ?? "",
+    sentAt: parsed.date,
     automated: isAutomated(parsed.headers),
     body: stripQuotedReply(mailBodyText(parsed)),
   };

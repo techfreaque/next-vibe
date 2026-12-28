@@ -496,6 +496,7 @@ export const translations: typeof enTranslations = {
     reply: {
       subject: "{{tag}} Re: {{title}}",
       title: "आपके सपोर्ट अनुरोध का जवाब ({{ticketRef}})",
+      notice: "सहायता टीम ने आपके अनुरोध का जवाब दिया है।",
       previewText: "नया जवाब: {{title}}",
       greeting: "नमस्ते {{name}},",
       cta: "सपोर्ट का जवाब देखें",

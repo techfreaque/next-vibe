@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Fijar una regla",
+    title: "Usar un archivo de memoria como regla en todos los chats",
     titleShort: "Fijar",
-    dynamicTitle: "Fijar: {{path}}",
-    unpinTitle: "Dejar de fijar: {{path}}",
+    dynamicTitle: "Usar {{path}} como regla en todos los chats",
+    unpinTitle: "Dejar de usar {{path}} como regla en todos los chats",
     description:
       "Carga un archivo de memoria como regla en cada conversación, o deja de hacerlo. No hace falta escribir ninguna cabecera en el archivo.",
     tags: { cortex: "Cortex" },

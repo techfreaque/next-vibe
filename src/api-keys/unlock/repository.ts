@@ -31,6 +31,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 
+import { accountCorrespondenceLocale } from "@/contact/tickets/requester-locale";
 import { scopedTranslation as systemMailboxTranslation } from "@/messenger/system-mailbox/i18n";
 import { deleteMailByMessageId } from "@/messenger/system-mailbox/imap-ops";
 import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
@@ -895,12 +896,16 @@ export class ApiUnlockRepository {
         .where(eq(users.id, row.userId))
         .limit(1);
       if (account) {
-        const { t: userT } = scopedTranslation.scopedT(account.locale);
+        const locale = await accountCorrespondenceLocale(
+          row.userId,
+          account.locale,
+        );
+        const { t: userT } = scopedTranslation.scopedT(locale);
         const nextAppealAt =
           appeal && !approve
             ? new Date(
                 decidedAt.getTime() + API_UNLOCK_APPEAL_COOLDOWN_DAYS * DAY_MS,
-              ).toLocaleDateString(toIntlLocale(account.locale), {
+              ).toLocaleDateString(toIntlLocale(locale), {
                 dateStyle: "long",
                 timeZone: "UTC",
               })
@@ -909,7 +914,7 @@ export class ApiUnlockRepository {
           {
             email: account.email,
             name: account.name,
-            locale: account.locale,
+            locale,
             kind: target.kind,
             reviewer: target.reviewer,
             status,
@@ -920,7 +925,7 @@ export class ApiUnlockRepository {
                   ? "confirmed"
                   : "unconfirmed",
             nextAppealAt,
-            url: `${buildPublicOrigin(request)}/${account.locale}/${API_KEYS_PAGE_PATH}`,
+            url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
           },
           userT,
           logger,

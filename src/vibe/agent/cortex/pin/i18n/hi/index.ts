@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "नियम पिन करें",
+    title: "मेमोरी की फ़ाइल को हर चैट में नियम की तरह इस्तेमाल करें",
     titleShort: "पिन करें",
-    dynamicTitle: "पिन करें: {{path}}",
-    unpinTitle: "पिन हटाएँ: {{path}}",
+    dynamicTitle: "{{path}} को हर चैट में नियम की तरह इस्तेमाल करें",
+    unpinTitle: "{{path}} को हर चैट में नियम की तरह इस्तेमाल करना बंद करें",
     description:
       "मेमोरी की किसी फ़ाइल को हर बातचीत में नियम के रूप में लोड करता है, या ऐसा करना बंद करता है। फ़ाइल में कोई हेडर लाइन लिखने की ज़रूरत नहीं।",
     tags: { cortex: "Cortex" },

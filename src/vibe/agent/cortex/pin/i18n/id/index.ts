@@ -2,10 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Sematkan aturan",
+    title: "Gunakan file dari memori sebagai aturan di setiap obrolan",
     titleShort: "Sematkan",
-    dynamicTitle: "Sematkan: {{path}}",
-    unpinTitle: "Lepas sematan: {{path}}",
+    dynamicTitle: "Gunakan {{path}} sebagai aturan di setiap obrolan",
+    unpinTitle:
+      "Berhenti menggunakan {{path}} sebagai aturan di setiap obrolan",
     description:
       "Memuat file memori sebagai aturan di setiap percakapan, atau menghentikannya. Tidak perlu menulis baris header di file.",
     tags: { cortex: "Cortex" },

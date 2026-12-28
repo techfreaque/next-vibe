@@ -47,7 +47,7 @@ import {
 import { formatTicketRef } from "./tickets/constants";
 import { contactTicketMessages } from "./tickets/db";
 import { publishSupportTicketChanges } from "./tickets/list-invalidation";
-import { ticketLocaleForMessage } from "./tickets/message-language";
+import { localeForTicketMessages } from "./tickets/message-language";
 import {
   SupportTicketRepository,
   ticketCategoryForSubject,
@@ -242,8 +242,8 @@ export class ContactRepository {
             priority: data.priority,
             userId,
             leadId,
-            // The language the author writes in, not the page's (T-226).
-            locale: ticketLocaleForMessage(locale, data.message),
+            // Keep the opening locale as a regional hint for later replies.
+            locale: localeForTicketMessages([data.message], locale),
             page,
             createdAt: new Date(),
             updatedAt: new Date(),

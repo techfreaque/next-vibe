@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Regel anheften",
+    title: "Eine Datei aus den Erinnerungen als Regel für alle Chats verwenden",
     titleShort: "Anheften",
-    dynamicTitle: "Anheften: {{path}}",
-    unpinTitle: "Nicht mehr anheften: {{path}}",
+    dynamicTitle: "{{path}} als Regel für alle Chats verwenden",
+    unpinTitle: "{{path}} nicht mehr als Regel für alle Chats verwenden",
     description:
       "Lädt eine Datei aus den Erinnerungen als Regel in jedes Gespräch oder beendet das. Eine Kopfzeile in der Datei ist nicht nötig.",
     tags: { cortex: "Cortex" },

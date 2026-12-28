@@ -128,10 +128,15 @@ import type {
 } from "./list/definition";
 import { publishSupportTicketChanges } from "./list-invalidation";
 import {
+  detectMessageLanguage,
+  localeForTicketMessages,
+} from "./message-language";
+import {
   sendTicketReplyMail,
   sendTicketUserMessageMail,
 } from "./notifications";
 import { statusAfterSupportReply } from "./reply-status";
+import { ticketRequesterLocale } from "./requester-locale";
 import { enqueueStaffNotifications } from "./staff-notifications/enqueue";
 import { listStaffNotificationDispositions } from "./staff-notifications/repository";
 import { ticketTitle, truncate } from "./title";
@@ -442,6 +447,7 @@ export interface MailboxSupportReply {
 
 /** A customer's mail answer read from the support mailbox. */
 export interface MailboxCustomerAnswer {
+  sentAt?: Date | undefined;
   /** From "[#T-n]" in the subject. */
   ticketNumber: number;
   /** Sender; must be the ticket's requester address. */
@@ -1047,7 +1053,7 @@ export class SupportTicketRepository {
           })
           .from(contactTicketMessages)
           .where(eq(contactTicketMessages.contactId, contact.id))
-          .orderBy(contactTicketMessages.createdAt),
+          .orderBy(contactTicketMessages.createdAt, contactTicketMessages.id),
         messageStats([contact.id]),
         listSupportAgents(),
         feedbackDetails([contact]),
@@ -1064,6 +1070,10 @@ export class SupportTicketRepository {
         );
       }
       const names = await assigneeNames([contact.assignedToUserId]);
+      const requesterMessages = messages
+        .filter(({ authorType }) => authorType === TicketAuthorType.USER)
+        .map(({ body }) => body)
+        .toReversed();
       return success({
         ticket: {
           ...toSummary(contact, stats.get(contact.id), t),
@@ -1089,7 +1099,10 @@ export class SupportTicketRepository {
           email: contact.email,
           userId: contact.userId,
           leadId: contact.leadId,
-          locale: contact.locale,
+          locale: localeForTicketMessages(
+            requesterMessages.length ? requesterMessages : [contact.message],
+            contact.locale,
+          ),
           page: contact.page,
           isGuest: contact.userId === null,
         },
@@ -1276,7 +1289,7 @@ export class SupportTicketRepository {
           },
         );
         return fail({
-          message: neverContactMessage(contact.locale ?? defaultLocale),
+          message: neverContactMessage(viewerLocale),
           errorType: ErrorResponseTypes.FORBIDDEN,
         });
       }
@@ -1340,10 +1353,9 @@ export class SupportTicketRepository {
           source && !source.endsWith("@mail-intake>")
             ? buildReplyHeaders(source, [])
             : undefined;
-        const title = ticketTitle(contact, t);
-        const { t: requesterT } = scopedTranslation.scopedT(
-          contact.locale ?? defaultLocale,
-        );
+        const requesterLocale = await ticketRequesterLocale(contact);
+        const { t: requesterT } = scopedTranslation.scopedT(requesterLocale);
+        const title = requesterT(contact.subject);
         const subject = requesterT("email.reply.subject", {
           tag: formatTicketSubjectTag(contact.ticketNumber),
           title,
@@ -1351,14 +1363,19 @@ export class SupportTicketRepository {
         const parentId =
           reply?.messageId ?? `ticket:${parent?.id ?? contact.id}`;
         const rewardDetail = (await feedbackDetails([contact]))(contact);
+        const replyLanguage = detectMessageLanguage(data.body);
+        const body =
+          replyLanguage && !requesterLocale.startsWith(`${replyLanguage}-`)
+            ? requesterT("email.reply.notice")
+            : data.body;
         const delivered = await sendTicketReplyMail(
           {
             ticketNumber: contact.ticketNumber,
             title,
             name: contact.name,
             email: contact.email,
-            body: data.body,
-            linkLocale: contact.locale ?? defaultLocale,
+            body,
+            linkLocale: requesterLocale,
             leadId: contact.leadId,
             accessToken: generateTicketAccessToken(contact.id),
             creditsGranted: rewardDetail.feedbackGrantedCredits,
@@ -1524,6 +1541,7 @@ export class SupportTicketRepository {
             .join("\n\n"),
           subject,
           category: ticketCategoryForSubject(subject),
+          locale: localeForTicketMessages([mail.body, mail.subject]),
           userId: account?.id,
           createdAt: mail.sentAt,
           updatedAt: mail.sentAt,
@@ -1621,7 +1639,7 @@ export class SupportTicketRepository {
           sourceMessageId: mail.messageId,
           sourceMailbox: mail.mailbox ?? null,
           staffNotificationIntake: "queued",
-          createdAt: now,
+          createdAt: mail.sentAt ?? now,
         })
         .onConflictDoNothing({ target: contactTicketMessages.sourceMessageId })
         .returning({ id: contactTicketMessages.id });

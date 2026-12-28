@@ -1,9 +1,9 @@
 export const translations = {
   post: {
-    title: "Pin a rule",
+    title: "Use a memory file as a rule in every chat",
     titleShort: "Pin",
-    dynamicTitle: "Pin: {{path}}",
-    unpinTitle: "Unpin: {{path}}",
+    dynamicTitle: "Use {{path}} as a rule in every chat",
+    unpinTitle: "Stop using {{path}} as a rule in every chat",
     description:
       "Load a memory file in every chat as a rule, or stop loading it. The text of the file does not need a header line.",
     tags: { cortex: "Cortex" },

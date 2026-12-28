@@ -508,6 +508,7 @@ export const translations: typeof enTranslations = {
     reply: {
       subject: "{{tag}} Re: {{title}}",
       title: "Jawaban atas permintaan dukungan Anda ({{ticketRef}})",
+      notice: "Tim dukungan sudah membalas tiketmu.",
       previewText: "Balasan baru untuk: {{title}}",
       greeting: "Halo {{name}},",
       cta: "Lihat jawaban dukungan",

@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Przypnij regułę",
+    title: "Używaj pliku z pamięci jako reguły w każdym czacie",
     titleShort: "Przypnij",
-    dynamicTitle: "Przypnij: {{path}}",
-    unpinTitle: "Odepnij: {{path}}",
+    dynamicTitle: "Używaj pliku {{path}} jako reguły w każdym czacie",
+    unpinTitle: "Przestań używać pliku {{path}} jako reguły w każdym czacie",
     description:
       "Wczytuje plik z pamięci jako regułę w każdej rozmowie albo przestaje to robić. W pliku nie trzeba nic dopisywać.",
     tags: { cortex: "Cortex" },

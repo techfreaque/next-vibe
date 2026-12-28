@@ -4,6 +4,8 @@ import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { TicketAuthorType } from "@/contact/tickets/enum";
+
 import type {
   PlatformMailInput,
   PlatformMailResult,
@@ -44,6 +46,12 @@ const logger = createEndpointLogger(false, "en-GB");
 beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE users (id uuid PRIMARY KEY, email text, locale text);
+    CREATE TABLE contact (id uuid PRIMARY KEY, user_id uuid);
+    CREATE TABLE contact_ticket_messages (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(), contact_id uuid,
+      author_type text, body text, created_at timestamp
+    );
+    CREATE TABLE api_unlock_verifications (user_id uuid, appeal_message text, created_at timestamp);
     CREATE TABLE payment_protective_refund_cases (
       id uuid PRIMARY KEY, user_id uuid, mail_claimed_at timestamptz, mail_sent_at timestamptz, completed_at timestamptz
     );
@@ -151,4 +159,30 @@ it("sends a notice the mailer deferred on the next run, once (prod v24dYPo_QMGal
   expect(await sendDeferredProtectiveRefundNotices(20, logger)).toBe(0);
   // One held attempt, one real one; the uncertain case is never sent again.
   expect(messages).toHaveLength(2);
+});
+
+it("uses the buyer's newer written appeal for the refund notice and its links", async () => {
+  const { sendProtectiveRefundNotice } = await import("./send-mail");
+  const languageCase = crypto.randomUUID();
+  await pg.exec(`
+    INSERT INTO payment_protective_refund_cases (id, user_id) VALUES ('${languageCase}', '${owner}');
+    INSERT INTO contact (id, user_id) VALUES ('${languageCase}', '${owner}');
+    INSERT INTO contact_ticket_messages (contact_id, author_type, body, created_at)
+      VALUES ('${languageCase}', '${TicketAuthorType.USER}', 'Ich kann mich nicht mehr anmelden und brauche bitte Hilfe.', now() - interval '1 minute');
+    INSERT INTO api_unlock_verifications (user_id, appeal_message, created_at)
+      VALUES ('${owner}', 'Quiero apelar esta decisión y necesito ayuda para recuperar el acceso a mi cuenta.', now());
+  `);
+  expect(
+    await sendProtectiveRefundNotice(
+      languageCase,
+      owner,
+      [{ amountMinor: 900, currency: "EUR" }],
+      logger,
+    ),
+  ).toBe("sent");
+  const message = messages.at(-1);
+  const html = message?.jsx ? await render(message.jsx) : "";
+  expect(html).toContain('lang="es"');
+  expect(html).toContain("/es-ES/subscription/");
+  expect(html).not.toContain("We refunded your card payment");
 });

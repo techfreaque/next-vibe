@@ -4,7 +4,6 @@ import "server-only";
 
 import { and, desc, eq, gt, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
-import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -38,9 +37,10 @@ import {
 import { scopedTranslation } from "./i18n";
 import { linkedTicketWorkDone } from "./linked-work";
 import { publishSupportTicketChanges } from "./list-invalidation";
+import { detectMessageLanguage } from "./message-language";
 import { sendTicketReplyMail } from "./notifications";
 import { statusAfterSupportReply } from "./reply-status";
-import { ticketTitle } from "./title";
+import { ticketRequesterLocale } from "./requester-locale";
 
 const LEGACY_PREFIX = "support-ticket-feedback:";
 const IMPACT_PREFIX = "support-ticket-impact:";
@@ -362,7 +362,7 @@ export async function settleTicketFeedback(
       if (!recipient) {
         return null;
       }
-      const locale = ticket.locale ?? defaultLocale;
+      const locale = await ticketRequesterLocale(ticket, tx);
       const { t: creditT } = creditsTranslation.scopedT(locale);
       const key = ticketImpactGrantKey(ticket.id);
       const granted = await CreditRepository.addUserCredits(
@@ -393,9 +393,12 @@ export async function settleTicketFeedback(
         return null;
       }
       const { t } = scopedTranslation.scopedT(locale);
-      const title = ticketTitle(ticket, t);
+      const title = t(ticket.subject);
       const body = [
-        ticket.feedbackSummary ?? t("feedback.shipped", { title }),
+        ticket.feedbackSummary &&
+        detectMessageLanguage(ticket.feedbackSummary) === locale.split("-")[0]
+          ? ticket.feedbackSummary
+          : t("feedback.shipped", { title }),
         t("feedback.credited", {
           amount: new Intl.NumberFormat(stableIntlLocale(locale)).format(
             amount,

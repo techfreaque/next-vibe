@@ -2,10 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Épingler une règle",
+    title:
+      "Utiliser un fichier de la mémoire comme règle dans chaque discussion",
     titleShort: "Épingler",
-    dynamicTitle: "Épingler : {{path}}",
-    unpinTitle: "Ne plus épingler : {{path}}",
+    dynamicTitle: "Utiliser {{path}} comme règle dans chaque discussion",
+    unpinTitle: "Cesser d’utiliser {{path}} comme règle dans chaque discussion",
     description:
       "Charge un fichier de mémoire comme règle dans chaque conversation, ou arrête de le faire. Aucune ligne d’en-tête à écrire dans le fichier.",
     tags: { cortex: "Cortex" },

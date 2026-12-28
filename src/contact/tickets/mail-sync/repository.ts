@@ -709,6 +709,9 @@ export class SupportTicketMailSyncRepository {
             return;
           }
         }
+        if (synced.direction === "inbound" && !mail.body) {
+          return;
+        }
         const outcome = await SupportTicketRepository.fileSyncedMail(
           contact,
           synced,

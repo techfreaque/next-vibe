@@ -15,6 +15,7 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { accountCorrespondenceLocale } from "@/contact/tickets/requester-locale";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import {
   PLATFORM_SENDER,
@@ -723,6 +724,18 @@ async function sendVoidNotice(
     });
     return;
   }
+  const [buyer] = await db
+    .select({ email: users.email, locale: users.locale })
+    .from(users)
+    .where(eq(users.id, review.userId))
+    .limit(1);
+  if (!buyer?.email) {
+    logger.error("Voided hold notice not sent: buyer has no email", {
+      reviewId: review.id,
+    });
+    return;
+  }
+  const locale = await accountCorrespondenceLocale(review.userId, buyer.locale);
   const [claimed] = await db
     .update(paymentHoldReviews)
     .set({ noticeClaimedAt: new Date() })
@@ -736,18 +749,7 @@ async function sendVoidNotice(
   if (!claimed) {
     return;
   }
-  const [buyer] = await db
-    .select({ email: users.email, locale: users.locale })
-    .from(users)
-    .where(eq(users.id, review.userId))
-    .limit(1);
-  if (!buyer?.email) {
-    logger.error("Voided hold notice not sent: buyer has no email", {
-      reviewId: review.id,
-    });
-    return;
-  }
-  const { t } = scopedTranslation.scopedT(buyer.locale);
+  const { t } = scopedTranslation.scopedT(locale);
   const highRiskOffer = review.reason === HoldReason.HIGH_RISK_OFFER;
   const sent = await sendViaPlatformMailer(
     {
@@ -755,15 +757,15 @@ async function sendVoidNotice(
       subject: highRiskOffer ? t("reason.highRiskOffer") : t("email.subject"),
       replyToEmail: PLATFORM_SENDER,
       jsx: HoldVoidedEmail({
-        locale: buyer.locale,
+        locale: locale,
         recipientEmail: buyer.email,
-        tracking: createTrackingContext(buyer.locale),
+        tracking: createTrackingContext(locale),
         optionsUrl: new URL(
-          `/${buyer.locale}/subscription/buy`,
+          `/${locale}/subscription/buy`,
           envClient.NEXT_PUBLIC_APP_URL,
         ).href,
         appealUrl: new URL(
-          buildCardPaymentAppealLink(buyer.locale),
+          buildCardPaymentAppealLink(locale),
           envClient.NEXT_PUBLIC_APP_URL,
         ).href,
         amount,
@@ -771,7 +773,7 @@ async function sendVoidNotice(
       }),
     },
     logger,
-    buyer.locale,
+    locale,
   );
   if (!sent.ok) {
     logger.error("Voided hold notice could not be confirmed", {

@@ -497,6 +497,7 @@ export const translations = {
     reply: {
       subject: "{{tag}} Re: {{title}}",
       title: "Answer to your support request ({{ticketRef}})",
+      notice: "Support replied to your ticket.",
       previewText: "New reply on: {{title}}",
       greeting: "Hi {{name}},",
       cta: "View the support answer",

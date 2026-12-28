@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   post: {
-    title: "Pripnúť pravidlo",
+    title: "Používať súbor z pamäte ako pravidlo v každom chate",
     titleShort: "Pripnúť",
-    dynamicTitle: "Pripnúť: {{path}}",
-    unpinTitle: "Odopnúť: {{path}}",
+    dynamicTitle: "Používať súbor {{path}} ako pravidlo v každom chate",
+    unpinTitle: "Prestať používať súbor {{path}} ako pravidlo v každom chate",
     description:
       "Načíta súbor z pamäte ako pravidlo do každej konverzácie alebo to vypne. Do súboru netreba nič dopisovať.",
     tags: { cortex: "Cortex" },

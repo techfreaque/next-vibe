@@ -343,7 +343,7 @@ function rawMail(mail: {
       "To: Support <support@example.com>",
       `Subject: ${mail.subject}`,
       `Message-ID: ${mail.messageId}`,
-      "Date: Thu, 10 Dec 2026 10:00:00 +0000",
+      `Date: ${new Date(Date.now() + 1000).toUTCString()}`,
       "MIME-Version: 1.0",
       "Content-Type: text/plain; charset=utf-8",
       "Content-Transfer-Encoding: 8bit",
@@ -757,17 +757,108 @@ describe("support ticket automation", () => {
     );
   });
 
+  it("uses the newest requester language across app and mailbox, including the English fallback", async () => {
+    const mail = withMailbox();
+    const fixtureEmail = `language-switch-${stamp}@example.com`;
+    stubSmtp();
+    const german = "Seit gestern kann ich mich nicht mehr anmelden. Könnt ihr mir bitte helfen?";
+    const spanish = "Ahora prefiero seguir en español. Todavía no puedo iniciar sesión en mi cuenta.";
+    const russian = "У меня по-прежнему не получается войти в аккаунт. Помогите, пожалуйста.";
+    const opened = await SupportTicketRepository.openFromMailbox(
+      {
+        direction: "inbound",
+        from: fixtureEmail,
+        authorName: "Automation Tester",
+        subject: "Problem mit der Anmeldung",
+        body: german,
+        messageId: `<language-opening-${stamp}@example.com>`,
+        mailbox: mailboxConfig.address,
+        sentAt: new Date(Date.now() - 3_000),
+      },
+      false,
+      owner.user,
+      logger,
+    );
+    expect(opened?.created).toBe(true);
+    if (!opened?.created) {
+      return;
+    }
+    const { contact } = opened;
+    createdContactIds.push(contact.id);
+    const ticketId = formatTicketRef(contact.ticketNumber);
+    const expectReply = async (
+      body: string,
+      locale: "de-DE" | "es-ES" | "en-GLOBAL",
+    ): Promise<void> => {
+      const result = await SupportTicketRepository.replyAdmin(
+        { kind: TicketReplyKind.REPLY, body },
+        { ticketId },
+        answerCall(),
+        logger,
+        t,
+      );
+      expect(result.success, JSON.stringify(result)).toBe(true);
+      const markdown = mail.mock.lastCall?.[0].body;
+      expect(markdown).toContain(`/${locale}/user/support/${ticketId}`);
+      const requester = await SupportTicketRepository.getAdmin({ ticketId }, logger, t);
+      expect(requester.success && requester.data.requester.locale).toBe(locale);
+    };
+    await expectReply("Wir sehen uns die Anmeldung an und melden uns wieder bei dir.", "de-DE");
+
+    const inApp = await SupportTicketRepository.replyOwn(
+      { message: spanish, token: generateTicketAccessToken(contact.id) },
+      { ticketId },
+      owner.user,
+      defaultLocale,
+      logger,
+      t,
+    );
+    expect(inApp.success).toBe(true);
+    const older = await SupportTicketRepository.fileSyncedMail(
+      contact,
+      {
+        direction: "inbound",
+        authorName: null,
+        messageId: `<language-backfill-${stamp}@example.com>`,
+        body: german,
+        sentAt: new Date(contact.createdAt.getTime() + 1_000),
+        mailbox: mailboxConfig.address,
+      },
+      { dryRun: false, recent: false },
+      owner.user,
+      logger,
+    );
+    expect(older).toBe("filed");
+    await expectReply("Wir prüfen den Fehler bei der Anmeldung und melden uns wieder bei dir.", "es-ES");
+    expect(mail.mock.lastCall?.[0].body).toContain("El equipo de soporte ha respondido");
+    expect(mail.mock.lastCall?.[0].body).not.toContain("Wir prüfen");
+
+    const filed = await SupportTicketRepository.recordMailboxCustomerAnswer(
+      {
+        ticketNumber: contact.ticketNumber,
+        fromAddress: fixtureEmail,
+        messageId: `<language-switch-${stamp}@example.com>`,
+        body: russian,
+      },
+      { dryRun: false },
+      owner.user,
+      logger,
+    );
+    expect(filed).toBe("filed");
+    await expectReply("We found the cause and have restored access to your account.", "en-GLOBAL");
+  });
+
   // ─── Feedback credits ──────────────────────────────────────────────────────
 
   it("waits for all linked tasks to ship and grants and replies exactly once", async () => {
     const mail = withMailbox();
     const ticket = await openTicket(
       owner.user,
-      `Bug with two changes. ${stamp}`,
+      `Der Chat bricht beim Laden ab und ich kann meine Nachrichten nicht mehr lesen. ${stamp}`,
     );
     await db
       .update(contacts)
-      .set({ locale: "de-DE", status: ContactStatus.IN_PROGRESS })
+      .set({ locale: "en-GLOBAL", status: ContactStatus.IN_PROGRESS })
       .where(eq(contacts.id, ticket.id));
     const first = await task("Change one");
     const second = await task("Change two");

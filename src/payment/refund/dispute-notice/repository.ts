@@ -20,6 +20,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { accountCorrespondenceLocale } from "@/contact/tickets/requester-locale";
 import { configScopedTranslation } from "@/env/i18n";
 import { type Subscription, subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
@@ -233,7 +234,7 @@ export class PaymentDisputeNoticeRepository {
       if (!user?.email) {
         return false;
       }
-      const locale = user.locale;
+      const locale = await accountCorrespondenceLocale(userId, user.locale);
       const props = PaymentDisputeNoticeRepository.buildProps(
         user.privateName,
         planEnded,

@@ -106,6 +106,7 @@ export class SupportTicketMailIntakeRepository {
               ticketNumber,
               fromAddress: mail.fromAddress,
               body: mail.body,
+              sentAt: mail.sentAt,
               messageId: mail.messageId,
               mailbox: config.address.toLowerCase(),
             },

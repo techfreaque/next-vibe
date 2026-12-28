@@ -7,6 +7,7 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { accountCorrespondenceLocale } from "@/contact/tickets/requester-locale";
 import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import {
   PLATFORM_SENDER,
@@ -64,6 +65,7 @@ export async function sendProtectiveRefundNotice(
         ),
       )
       .limit(1);
+    const locale = await accountCorrespondenceLocale(userId, buyer.locale);
     const [claimed] = await db
       .update(protectiveRefundCases)
       .set({ mailClaimedAt: new Date() })
@@ -95,7 +97,7 @@ export async function sendProtectiveRefundNotice(
       return "unconfirmed";
     }
     ownedNotice = "unconfirmed";
-    const { locale, email } = buyer;
+    const { email } = buyer;
     const { t } = scopedTranslation.scopedT(locale);
     const result = await sendViaPlatformMailer(
       {
