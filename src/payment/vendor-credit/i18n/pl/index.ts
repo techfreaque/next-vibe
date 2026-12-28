@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
       fromBill: "Do faktury",
       free: "Bez faktury (rabat, obniżka ceny)",
       billLines: "Pozycje faktury",
-      creditQuantity: "Ilość korekty",
+      creditQuantity: "Ilość do korekty",
       left: "Zostało",
       addLine: "Dodaj pozycję",
       removeLine: "Usuń",
@@ -281,7 +281,9 @@ export const translations: typeof enTranslations = {
       openNote: "Otwórz korektę",
       back: "Wstecz",
       emptyLinesHint:
-        "Brak pozycji: skorygujemy wszystko, co jeszcze jest otwarte na fakturze.",
+        "Wpisz, ile sztuk koryguje dostawca. Jeśli zostawisz wszystko puste, skorygowana zostanie cała pozostała część faktury.",
+      more: "Waluta i numer VAT",
+      otherRate: "Inna stawka",
     },
   },
   update: {
@@ -333,7 +335,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Księguje zobowiązania po stronie Wn, a konta z faktury i VAT naliczony po stronie Ma. Jeśli korygowana faktura jest otwarta, korekta od razu się z nią rozlicza.",
+        "Jesteś winien dostawcy mniej, a koszt i VAT naliczony maleją o tę samą kwotę. Jeśli faktura jest jeszcze otwarta, nota od razu ją pomniejsza.",
       stockHint:
         "Korekta nie zmienia stanu magazynu. Zwrócony towar zaksięguj jako ruch magazynowy.",
       submit: "Zaksięguj",
@@ -350,7 +352,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Bez nowego księgowania: zobowiązania spadły już przy księgowaniu korekty. Faktura jest opłacona, gdy nic na niej nie zostaje.",
+        "Otwarta kwota faktury maleje o tę sumę. Gdy nic nie zostanie, faktura liczy się jako zapłacona.",
       submit: "Rozlicz",
     },
   },
@@ -360,10 +362,11 @@ export const translations: typeof enTranslations = {
     description: "Dostawca oddał Ci pozostałą kwotę korekty.",
     success: {
       title: "Zwrot zaksięgowany",
-      description: "Wn bank, Ma zobowiązania.",
+      description: "Pieniądze są zaksięgowane na koncie bankowym.",
     },
     widget: {
-      consequence: "Księguje kwotę: Wn bank, Ma zobowiązania.",
+      consequence:
+        "Pieniądze trafiają na konto bankowe, a saldo do wykorzystania u dostawcy maleje o tę samą kwotę.",
       submit: "Zaksięguj zwrot",
     },
   },
@@ -377,22 +380,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Zaksięgowana korekta dostaje zapis storno. Najpierw cofnij jej rozliczenia i zwroty.",
+        "Nota przestaje się liczyć, a jej księgowanie zostaje cofnięte. Najpierw cofnij użycie na fakturach i zwroty.",
       submit: "Anuluj",
     },
   },
   allocationReverse: {
-    title: "Cofnij rozliczenie",
+    title: "Cofnij wykorzystanie noty",
     titleShort: "Cofnij",
     description:
       "Cofnij rozliczenie z fakturą albo zwrot, aby kwota korekty znów była wolna.",
     success: {
-      title: "Rozliczenie cofnięte",
+      title: "Wykorzystanie cofnięte",
       description: "Kwota korekty znów jest do wykorzystania.",
     },
     widget: {
       consequence:
-        "Cofnięcie rozliczenia z fakturą ponownie ją otwiera. Zwrot dostaje zapis storno.",
+        "Jeśli nota pomniejszyła fakturę, faktura znów jest otwarta. Jeśli był to zwrot, księgowanie na koncie bankowym zostaje cofnięte.",
       submit: "Cofnij",
     },
   },
@@ -421,7 +424,7 @@ export const translations: typeof enTranslations = {
       supplier: "Dostawca",
       document: "Korekta",
       tabLines: "Pozycje",
-      tabAllocations: "Rozliczenia",
+      tabAllocations: "Wykorzystano na",
       noLines: "Brak pozycji.",
       noAllocations: "Jeszcze nie rozliczona.",
       colDescription: "Opis",
@@ -448,6 +451,7 @@ export const translations: typeof enTranslations = {
       empty: "Nie masz jeszcze korekt od dostawców.",
       presetOpen: "Nie w pełni rozliczone",
       presetDrafts: "Szkice",
+      noMatch: "Brak not kredytowych o tym statusie.",
     },
   },
   bill: {

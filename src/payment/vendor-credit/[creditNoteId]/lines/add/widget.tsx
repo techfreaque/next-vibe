@@ -58,15 +58,21 @@ export function VendorCreditLineAddWidget({
           />
           <NumberFieldWidget
             fieldName="quantity"
+            presentation="quantity"
             field={withValue(field.children.quantity, undefined, null)}
           />
           <NumberFieldWidget
             fieldName="unitPrice"
+            presentation="money"
             field={withValue(field.children.unitPrice, undefined, null)}
           />
           <NumberFieldWidget
             fieldName="taxRate"
-            field={withValue(field.children.taxRate, undefined, null)}
+            presentation="percent"
+            field={{
+              ...withValue(field.children.taxRate, undefined, null),
+              description: undefined,
+            }}
           />
         </>
       )}

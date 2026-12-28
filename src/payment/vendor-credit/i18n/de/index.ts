@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
       fromBill: "Zu einer Rechnung",
       free: "Freie Gutschrift (Bonus, Preisminderung)",
       billLines: "Rechnungspositionen",
-      creditQuantity: "Menge gutschr.",
+      creditQuantity: "Gutgeschriebene Menge",
       left: "Offen",
       addLine: "Position hinzufügen",
       removeLine: "Entfernen",
@@ -297,7 +297,9 @@ export const translations: typeof enTranslations = {
       openNote: "Gutschrift öffnen",
       back: "Zurück",
       emptyLinesHint:
-        "Keine Positionen erfasst: Alles, was auf der Rechnung noch offen ist, wird gutgeschrieben.",
+        "Tragen Sie ein, wie viele Einheiten der Lieferant gutschreibt. Bleibt alles leer, wird der gesamte noch offene Rest der Rechnung gutgeschrieben.",
+      more: "Währung und USt-IdNr.",
+      otherRate: "Anderer Satz",
     },
   },
   update: {
@@ -351,7 +353,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Bucht Verbindlichkeiten im Soll, die Konten der Rechnung und die Vorsteuer im Haben. Ist die gutgeschriebene Rechnung noch offen, wird die Gutschrift sofort damit verrechnet.",
+        "Sie schulden dem Lieferanten weniger, Aufwand und Vorsteuer sinken um denselben Betrag. Ist die Rechnung noch offen, wird die Gutschrift sofort damit verrechnet.",
       stockHint:
         "Eine Gutschrift ändert den Lagerbestand nicht. Buchen Sie zurückgeschickte Ware als Lagerbewegung.",
       submit: "Buchen",
@@ -368,7 +370,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Keine neue Buchung: Die Verbindlichkeiten sind schon beim Buchen der Gutschrift gesunken. Die Rechnung gilt als bezahlt, sobald nichts mehr offen ist.",
+        "Der offene Betrag der Rechnung sinkt um diese Summe. Ist nichts mehr offen, gilt sie als bezahlt.",
       submit: "Verrechnen",
     },
   },
@@ -378,10 +380,11 @@ export const translations: typeof enTranslations = {
     description: "Der Lieferant hat Ihnen das restliche Guthaben ausgezahlt.",
     success: {
       title: "Erstattung gebucht",
-      description: "Bank an Verbindlichkeiten.",
+      description: "Das Geld steht in Ihren Büchern auf dem Bankkonto.",
     },
     widget: {
-      consequence: "Bucht den Betrag als Bank an Verbindlichkeiten.",
+      consequence:
+        "Der Betrag kommt auf das Bankkonto, das Guthaben beim Lieferanten sinkt um dieselbe Summe.",
       submit: "Erstattung buchen",
     },
   },
@@ -396,22 +399,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Eine gebuchte Gutschrift erhält eine Stornobuchung. Heben Sie vorher ihre Verrechnungen und Erstattungen auf.",
+        "Die Gutschrift zählt nicht mehr, ihre Buchung wird zurückgenommen. Machen Sie vorher die Verrechnung mit Rechnungen und Erstattungen rückgängig.",
       submit: "Stornieren",
     },
   },
   allocationReverse: {
-    title: "Verrechnung aufheben",
+    title: "Verwendung rückgängig machen",
     titleShort: "Aufheben",
     description:
       "Verrechnung mit einer Rechnung oder eine Erstattung rückgängig machen, damit das Guthaben wieder frei ist.",
     success: {
-      title: "Verrechnung aufgehoben",
+      title: "Verwendung rückgängig gemacht",
       description: "Das Guthaben steht wieder zur Verfügung.",
     },
     widget: {
       consequence:
-        "Eine Verrechnung öffnet die Rechnung wieder. Eine Erstattung erhält eine Stornobuchung.",
+        "War die Gutschrift mit einer Rechnung verrechnet, ist diese wieder offen. War es eine Erstattung, wird die Buchung auf dem Bankkonto zurückgenommen.",
       submit: "Aufheben",
     },
   },
@@ -440,7 +443,7 @@ export const translations: typeof enTranslations = {
       supplier: "Lieferant",
       document: "Gutschrift",
       tabLines: "Positionen",
-      tabAllocations: "Verrechnungen",
+      tabAllocations: "Verwendet für",
       noLines: "Noch keine Positionen.",
       noAllocations: "Noch nicht verrechnet.",
       colDescription: "Beschreibung",
@@ -467,6 +470,7 @@ export const translations: typeof enTranslations = {
       empty: "Noch keine Lieferantengutschriften.",
       presetOpen: "Nicht voll verrechnet",
       presetDrafts: "Entwürfe",
+      noMatch: "Keine Gutschriften mit diesem Status.",
     },
   },
   bill: {

@@ -280,7 +280,7 @@ export const translations: typeof enTranslations = {
       fromBill: "A partir de una factura",
       free: "Abono libre (rappel, rebaja de precio)",
       billLines: "Líneas de la factura",
-      creditQuantity: "Cant. a abonar",
+      creditQuantity: "Cantidad abonada",
       left: "Pendiente",
       addLine: "Añadir línea",
       removeLine: "Quitar",
@@ -288,7 +288,9 @@ export const translations: typeof enTranslations = {
       openNote: "Abrir nota de crédito",
       back: "Volver",
       emptyLinesHint:
-        "Sin líneas: se abona todo lo que sigue pendiente en la factura.",
+        "Indique cuántas unidades abona el proveedor. Si lo deja todo vacío, se abona todo lo que queda pendiente de la factura.",
+      more: "Moneda y NIF-IVA",
+      otherRate: "Otro tipo",
     },
   },
   update: {
@@ -343,7 +345,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Carga la cuenta del proveedor y abona las cuentas de la factura y el IVA soportado. Si la factura abonada sigue pendiente, el abono se aplica a ella al momento.",
+        "Debe menos al proveedor, y el gasto y el IVA soportado bajan en el mismo importe. Si la factura sigue pendiente, el abono se aplica enseguida.",
       stockHint:
         "Una nota de crédito no cambia las existencias. Registra la mercancía devuelta como movimiento de almacén.",
       submit: "Contabilizar",
@@ -360,7 +362,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Sin asiento nuevo: la deuda con proveedores ya bajó al contabilizar la nota de crédito. La factura queda pagada cuando no le queda nada pendiente.",
+        "El importe pendiente de la factura baja en esta cantidad. Cuando no quede nada pendiente, cuenta como pagada.",
       submit: "Aplicar",
     },
   },
@@ -370,11 +372,11 @@ export const translations: typeof enTranslations = {
     description: "El proveedor te ha devuelto el saldo pendiente.",
     success: {
       title: "Reembolso contabilizado",
-      description: "Cargo en bancos, abono en proveedores.",
+      description: "El dinero figura en la cuenta bancaria de sus libros.",
     },
     widget: {
       consequence:
-        "Contabiliza el importe con cargo a bancos y abono a proveedores.",
+        "El dinero se suma a la cuenta bancaria y el saldo a favor con el proveedor baja en el mismo importe.",
       submit: "Contabilizar reembolso",
     },
   },
@@ -389,22 +391,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Una nota de crédito contabilizada recibe un asiento de anulación. Deshaz antes sus aplicaciones y reembolsos.",
+        "El abono deja de contar y se deshace lo que contabilizó. Antes, deshaga su uso en facturas y los reembolsos.",
       submit: "Anular",
     },
   },
   allocationReverse: {
-    title: "Deshacer aplicación",
+    title: "Deshacer el uso de este abono",
     titleShort: "Deshacer",
     description:
       "Deshaz la aplicación a una factura o un reembolso para que el saldo vuelva a estar libre.",
     success: {
-      title: "Aplicación deshecha",
+      title: "Uso deshecho",
       description: "El saldo vuelve a estar disponible.",
     },
     widget: {
       consequence:
-        "Deshacer una aplicación reabre la factura. Un reembolso recibe un asiento de anulación.",
+        "Si el abono se usó en una factura, esta vuelve a quedar pendiente. Si fue un reembolso, se deshace el apunte en la cuenta bancaria.",
       submit: "Deshacer",
     },
   },
@@ -433,7 +435,7 @@ export const translations: typeof enTranslations = {
       supplier: "Proveedor",
       document: "Nota de crédito",
       tabLines: "Líneas",
-      tabAllocations: "Aplicaciones",
+      tabAllocations: "Usado en",
       noLines: "Todavía no hay líneas.",
       noAllocations: "Todavía sin aplicar.",
       colDescription: "Descripción",
@@ -460,6 +462,7 @@ export const translations: typeof enTranslations = {
       empty: "Todavía no hay notas de crédito de proveedores.",
       presetOpen: "Con saldo pendiente",
       presetDrafts: "Borradores",
+      noMatch: "No hay abonos con este estado.",
     },
   },
   bill: {

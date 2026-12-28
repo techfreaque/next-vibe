@@ -187,7 +187,10 @@ export function VendorCreditListWidget(): JSX.Element {
       ) : !ready ? (
         <LoadingBlock />
       ) : rows.length === 0 ? (
-        <EmptyBlock title={t("list.widget.empty")} />
+        <EmptyBlock
+          title={t(filter ? "list.widget.noMatch" : "list.widget.empty")}
+          message={filter ? undefined : t("create.description")}
+        />
       ) : (
         <RecordTable
           label={title}

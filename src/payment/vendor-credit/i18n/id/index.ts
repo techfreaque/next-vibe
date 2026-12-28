@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       fromBill: "Dari tagihan",
       free: "Kredit bebas (rabat, potongan harga)",
       billLines: "Baris tagihan",
-      creditQuantity: "Kuantitas kredit",
+      creditQuantity: "Jumlah yang dikreditkan",
       left: "Sisa",
       addLine: "Tambah baris",
       removeLine: "Hapus",
@@ -282,7 +282,9 @@ export const translations: typeof enTranslations = {
       openNote: "Buka nota kredit",
       back: "Kembali",
       emptyLinesHint:
-        "Belum ada baris: semua sisa di tagihan akan dikreditkan.",
+        "Isi berapa unit yang dikreditkan pemasok. Jika semua kosong, seluruh sisa tagihan dikreditkan.",
+      more: "Mata uang dan nomor PPN",
+      otherRate: "Tarif lain",
     },
   },
   update: {
@@ -334,7 +336,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Mendebit utang usaha, mengkredit akun-akun tagihan dan PPN masukan. Jika tagihan yang dikreditkan masih terbuka, kredit langsung dipotongkan ke tagihan itu.",
+        "Utang Anda ke pemasok berkurang, begitu juga biaya dan PPN masukan. Jika tagihan masih terbuka, kredit langsung dipakai untuk tagihan itu.",
       stockHint:
         "Nota kredit tidak mengubah persediaan. Catat barang retur sebagai mutasi persediaan.",
       submit: "Posting",
@@ -351,7 +353,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Tanpa jurnal baru: utang usaha sudah berkurang saat nota kredit diposting. Tagihan lunas jika tidak ada sisa lagi.",
+        "Sisa tagihan berkurang sebesar ini. Tagihan dianggap lunas jika tidak ada sisa.",
       submit: "Potongkan",
     },
   },
@@ -361,10 +363,11 @@ export const translations: typeof enTranslations = {
     description: "Pemasok sudah mentransfer sisa kredit kepada Anda.",
     success: {
       title: "Pengembalian dana dicatat",
-      description: "Debit bank, kredit utang usaha.",
+      description: "Uang sudah tercatat di rekening bank pada pembukuan Anda.",
     },
     widget: {
-      consequence: "Mencatat jumlahnya: debit bank, kredit utang usaha.",
+      consequence:
+        "Uang masuk ke rekening bank dan sisa kredit di pemasok ini berkurang sebesar itu.",
       submit: "Catat pengembalian",
     },
   },
@@ -379,22 +382,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Nota kredit yang sudah diposting mendapat jurnal pembalik. Batalkan dulu pemotongan dan pengembalian dananya.",
+        "Nota kredit tidak berlaku lagi dan pembukuannya dibatalkan. Batalkan dulu pemakaiannya pada tagihan dan pengembalian dananya.",
       submit: "Batalkan",
     },
   },
   allocationReverse: {
-    title: "Batalkan pemotongan",
+    title: "Batalkan pemakaian kredit ini",
     titleShort: "Batalkan",
     description:
       "Batalkan pemotongan ke tagihan atau pengembalian dana agar kreditnya bisa dipakai lagi.",
     success: {
-      title: "Pemotongan dibatalkan",
+      title: "Pemakaian dibatalkan",
       description: "Kreditnya bisa dipakai lagi.",
     },
     widget: {
       consequence:
-        "Membatalkan pemotongan membuka kembali tagihannya. Pengembalian dana mendapat jurnal pembalik.",
+        "Jika kredit dipakai untuk tagihan, tagihan itu terbuka lagi. Jika berupa pengembalian dana, pembukuan di rekening bank dibatalkan.",
       submit: "Batalkan",
     },
   },
@@ -423,7 +426,7 @@ export const translations: typeof enTranslations = {
       supplier: "Pemasok",
       document: "Nota kredit",
       tabLines: "Baris",
-      tabAllocations: "Pemotongan",
+      tabAllocations: "Dipakai untuk",
       noLines: "Belum ada baris.",
       noAllocations: "Belum dipakai.",
       colDescription: "Deskripsi",
@@ -450,6 +453,7 @@ export const translations: typeof enTranslations = {
       empty: "Belum ada nota kredit pemasok.",
       presetOpen: "Masih bersisa",
       presetDrafts: "Draf",
+      noMatch: "Tidak ada nota kredit dengan status ini.",
     },
   },
   bill: {

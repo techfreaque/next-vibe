@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
       fromBill: "À partir d'une facture",
       free: "Avoir libre (remise, réduction de prix)",
       billLines: "Lignes de la facture",
-      creditQuantity: "Qté créditée",
+      creditQuantity: "Quantité créditée",
       left: "Restant",
       addLine: "Ajouter une ligne",
       removeLine: "Supprimer",
@@ -289,7 +289,9 @@ export const translations: typeof enTranslations = {
       openNote: "Ouvrir l'avoir",
       back: "Retour",
       emptyLinesHint:
-        "Aucune ligne saisie : tout ce qui reste ouvert sur la facture sera crédité.",
+        "Indiquez combien d’unités le fournisseur crédite. Si tout reste vide, tout ce qui reste ouvert sur la facture est crédité.",
+      more: "Devise et numéro de TVA",
+      otherRate: "Autre taux",
     },
   },
   update: {
@@ -342,7 +344,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Passe une écriture au débit du compte fournisseur, au crédit des comptes de la facture et de la TVA déductible. Si la facture concernée est encore ouverte, l'avoir y est imputé immédiatement.",
+        "Vous devez moins au fournisseur ; la charge et la TVA déductible baissent d’autant. Si la facture est encore ouverte, l’avoir lui est imputé tout de suite.",
       stockHint:
         "Un avoir ne modifie pas le stock. Enregistrez les marchandises retournées comme mouvement de stock.",
       submit: "Comptabiliser",
@@ -359,7 +361,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Aucune nouvelle écriture : les dettes fournisseurs ont déjà baissé lors de la comptabilisation de l'avoir. La facture est réglée quand plus rien ne reste dû.",
+        "Le montant ouvert de la facture baisse d’autant. Quand il ne reste rien, elle est considérée comme payée.",
       submit: "Imputer",
     },
   },
@@ -369,11 +371,11 @@ export const translations: typeof enTranslations = {
     description: "Le fournisseur vous a reversé le solde de l'avoir.",
     success: {
       title: "Remboursement comptabilisé",
-      description: "Débit banque, crédit fournisseur.",
+      description: "L’argent figure sur le compte bancaire dans vos livres.",
     },
     widget: {
       consequence:
-        "Passe le montant au débit de la banque et au crédit du compte fournisseur.",
+        "L’argent est ajouté au compte bancaire et votre crédit chez ce fournisseur diminue d’autant.",
       submit: "Comptabiliser le remboursement",
     },
   },
@@ -388,22 +390,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Un avoir comptabilisé reçoit une écriture de contrepassation. Annulez d'abord ses imputations et remboursements.",
+        "L’avoir ne compte plus et son écriture est annulée. Annulez d’abord son imputation sur les factures et les remboursements.",
       submit: "Annuler",
     },
   },
   allocationReverse: {
-    title: "Annuler l'imputation",
+    title: "Annuler l’utilisation de cet avoir",
     titleShort: "Annuler",
     description:
       "Annulez l'imputation sur une facture ou un remboursement pour libérer à nouveau le solde de l'avoir.",
     success: {
-      title: "Imputation annulée",
+      title: "Utilisation annulée",
       description: "Le solde de l'avoir est de nouveau disponible.",
     },
     widget: {
       consequence:
-        "Annuler une imputation rouvre la facture. Un remboursement reçoit une écriture de contrepassation.",
+        "Si l’avoir était imputé à une facture, celle-ci est de nouveau ouverte. S’il s’agissait d’un remboursement, l’écriture sur le compte bancaire est annulée.",
       submit: "Annuler",
     },
   },
@@ -432,7 +434,7 @@ export const translations: typeof enTranslations = {
       supplier: "Fournisseur",
       document: "Avoir",
       tabLines: "Lignes",
-      tabAllocations: "Imputations",
+      tabAllocations: "Utilisé pour",
       noLines: "Aucune ligne pour l'instant.",
       noAllocations: "Pas encore imputé.",
       colDescription: "Désignation",
@@ -459,6 +461,7 @@ export const translations: typeof enTranslations = {
       empty: "Aucun avoir fournisseur pour l'instant.",
       presetOpen: "Non soldés",
       presetDrafts: "Brouillons",
+      noMatch: "Aucun avoir avec ce statut.",
     },
   },
   bill: {

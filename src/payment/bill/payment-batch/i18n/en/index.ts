@@ -354,7 +354,7 @@ export const translations = {
         label: "Review note",
         description:
           "Optional audit note explaining your approval or rejection",
-        placeholder: "Verified vendor IBANs and invoice totals",
+        placeholder: "Verified supplier IBANs and invoice totals",
       },
     },
     response: {

@@ -73,6 +73,7 @@ export function VendorCreditAllocateWidget({
           />
           <NumberFieldWidget
             fieldName="amount"
+            presentation="money"
             field={withValue(field.children.amount, undefined, null)}
           />
         </>

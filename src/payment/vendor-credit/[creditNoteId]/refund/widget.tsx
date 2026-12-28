@@ -10,9 +10,11 @@ import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-f
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { NumberFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/number-field/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useRef } from "react";
 
-import { VendorCreditActionPage } from "../../action-page";
+import { billDateToday } from "@/payment/bill/create/dates";
+
+import { useVendorCredit, VendorCreditActionPage } from "../../action-page";
 import { VendorCreditStatus } from "../../enum";
 import type definition from "./definition";
 
@@ -23,8 +25,22 @@ export function VendorCreditRefundWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const t = useWidgetTranslation<typeof definition.POST>();
-  const creditNoteId =
-    useWidgetForm<typeof definition.POST>()?.watch("creditNoteId") ?? "";
+  const form = useWidgetForm<typeof definition.POST>();
+  const creditNoteId = form?.watch("creditNoteId") ?? "";
+  const { note: current } = useVendorCredit(creditNoteId);
+
+  // Suggest the whole remaining credit, received today.
+  const filledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!current || !form || filledFor.current === current.id) {
+      return;
+    }
+    filledFor.current = current.id;
+    if (current.remaining > 0) {
+      form.setValue("amount", current.remaining, { shouldDirty: false });
+      form.setValue("refundDate", billDateToday(), { shouldDirty: false });
+    }
+  }, [current, form]);
 
   return (
     <VendorCreditActionPage
@@ -50,6 +66,7 @@ export function VendorCreditRefundWidget({
         <>
           <NumberFieldWidget
             fieldName="amount"
+            presentation="money"
             field={withValue(field.children.amount, undefined, null)}
           />
           <EntityPickerFieldWidget

@@ -271,7 +271,7 @@ export const translations = {
       fromBill: "From a bill",
       free: "Free credit (rebate, price reduction)",
       billLines: "Bill lines",
-      creditQuantity: "Credit qty",
+      creditQuantity: "Credited quantity",
       left: "Left",
       addLine: "Add line",
       removeLine: "Remove",
@@ -279,7 +279,9 @@ export const translations = {
       openNote: "Open credit note",
       back: "Back",
       emptyLinesHint:
-        "No lines entered: everything still open on the bill is credited.",
+        "Enter how many units the supplier credits. Leave everything empty to credit all that is still open on the bill.",
+      more: "Currency and VAT number",
+      otherRate: "Other rate",
     },
   },
   update: {
@@ -330,7 +332,7 @@ export const translations = {
     },
     widget: {
       consequence:
-        "Books debit payables, credit the bill's accounts and input VAT. If the credited bill is open, the credit is set against it right away.",
+        "You owe the supplier less, and the cost and the input VAT go down by the same amount. If the credited bill is still open, the credit is used on it right away.",
       stockHint:
         "Stock is not changed by a credit note. Book returned goods as a stock movement.",
       submit: "Post",
@@ -347,7 +349,7 @@ export const translations = {
     },
     widget: {
       consequence:
-        "No new booking: payables already went down when the credit note was posted. The bill is paid when nothing is left open.",
+        "The bill's open amount goes down by this much. It counts as paid once nothing is left open.",
       submit: "Use credit",
     },
   },
@@ -357,10 +359,11 @@ export const translations = {
     description: "The supplier paid the remaining credit back to you.",
     success: {
       title: "Refund booked",
-      description: "Debit bank, credit payables.",
+      description: "The money is on the bank account in your books.",
     },
     widget: {
-      consequence: "Books debit bank, credit payables for the amount.",
+      consequence:
+        "The money is added to the bank account, and the credit with this supplier is used up by the same amount.",
       submit: "Book refund",
     },
   },
@@ -374,22 +377,22 @@ export const translations = {
     },
     widget: {
       consequence:
-        "A posted credit note gets a reversing journal entry. Reverse its allocations and refunds first.",
+        "The credit note no longer counts, and what it booked is taken back. Undo its use on bills and its refunds first.",
       submit: "Void",
     },
   },
   allocationReverse: {
-    title: "Reverse allocation",
+    title: "Undo the use of this credit",
     titleShort: "Reverse",
     description:
       "Undo the use of credit on a bill, or a refund, so the credit is free again.",
     success: {
-      title: "Allocation reversed",
+      title: "Use undone",
       description: "The credit is available again.",
     },
     widget: {
       consequence:
-        "A bill allocation reopens the bill. A refund gets a reversing journal entry.",
+        "If the credit was used on a bill, that bill is open again. If it was a refund, the booking on the bank account is taken back.",
       submit: "Reverse",
     },
   },
@@ -418,7 +421,7 @@ export const translations = {
       supplier: "Supplier",
       document: "Credit note",
       tabLines: "Lines",
-      tabAllocations: "Allocations",
+      tabAllocations: "Used for",
       noLines: "No lines yet.",
       noAllocations: "Not used yet.",
       colDescription: "Description",
@@ -444,6 +447,7 @@ export const translations = {
       empty: "No supplier credit notes yet.",
       presetOpen: "Not fully used",
       presetDrafts: "Drafts",
+      noMatch: "No credit notes with this status.",
     },
   },
   bill: {

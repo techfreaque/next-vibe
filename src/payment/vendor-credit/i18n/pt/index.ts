@@ -276,7 +276,7 @@ export const translations: typeof enTranslations = {
       fromBill: "A partir de uma fatura",
       free: "Crédito avulso (bonificação, redução de preço)",
       billLines: "Itens da fatura",
-      creditQuantity: "Qtd. a creditar",
+      creditQuantity: "Quantidade creditada",
       left: "Resta",
       addLine: "Adicionar item",
       removeLine: "Remover",
@@ -284,7 +284,9 @@ export const translations: typeof enTranslations = {
       openNote: "Abrir nota de crédito",
       back: "Voltar",
       emptyLinesHint:
-        "Nenhum item informado: tudo o que ainda está em aberto na fatura será creditado.",
+        "Indique quantas unidades o fornecedor credita. Se deixar tudo vazio, é creditado tudo o que resta da fatura.",
+      more: "Moeda e NIF",
+      otherRate: "Outra taxa",
     },
   },
   update: {
@@ -337,7 +339,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Lança a débito em fornecedores e a crédito nas contas da fatura e no imposto a recuperar. Se a fatura creditada ainda estiver em aberto, o crédito é abatido nela na hora.",
+        "Deve menos ao fornecedor, e o custo e o IVA dedutível descem no mesmo valor. Se a fatura ainda estiver em aberto, o crédito é usado nela de imediato.",
       stockHint:
         "A nota de crédito não mexe no estoque. Lance a mercadoria devolvida como movimentação de estoque.",
       submit: "Lançar",
@@ -354,7 +356,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Nenhum lançamento novo: contas a pagar já diminuíram quando a nota de crédito foi lançada. A fatura fica paga quando não resta nada em aberto.",
+        "O valor em aberto da fatura desce neste montante. Quando nada restar, conta como paga.",
       submit: "Abater",
     },
   },
@@ -364,11 +366,12 @@ export const translations: typeof enTranslations = {
     description: "O fornecedor devolveu a você o saldo do crédito.",
     success: {
       title: "Reembolso lançado",
-      description: "Débito em banco, crédito em fornecedores.",
+      description:
+        "O dinheiro está registado na conta bancária dos seus livros.",
     },
     widget: {
       consequence:
-        "Lança o valor a débito em banco e a crédito em fornecedores.",
+        "O dinheiro entra na conta bancária e o crédito neste fornecedor desce no mesmo valor.",
       submit: "Lançar reembolso",
     },
   },
@@ -383,22 +386,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Uma nota de crédito lançada ganha um lançamento de estorno. Estorne antes os abatimentos e reembolsos dela.",
+        "A nota deixa de contar e o seu lançamento é anulado. Anule primeiro o uso em faturas e os reembolsos.",
       submit: "Anular",
     },
   },
   allocationReverse: {
-    title: "Estornar abatimento",
+    title: "Anular o uso deste crédito",
     titleShort: "Estornar",
     description:
       "Desfaça o abatimento em uma fatura ou um reembolso para liberar o crédito de novo.",
     success: {
-      title: "Abatimento estornado",
+      title: "Uso anulado",
       description: "O crédito está disponível de novo.",
     },
     widget: {
       consequence:
-        "Estornar um abatimento reabre a fatura. Um reembolso ganha um lançamento de estorno.",
+        "Se o crédito foi usado numa fatura, esta volta a ficar em aberto. Se foi um reembolso, o lançamento na conta bancária é anulado.",
       submit: "Estornar",
     },
   },
@@ -427,7 +430,7 @@ export const translations: typeof enTranslations = {
       supplier: "Fornecedor",
       document: "Nota de crédito",
       tabLines: "Itens",
-      tabAllocations: "Abatimentos",
+      tabAllocations: "Usado em",
       noLines: "Nenhum item ainda.",
       noAllocations: "Ainda não usada.",
       colDescription: "Descrição",
@@ -454,6 +457,7 @@ export const translations: typeof enTranslations = {
       empty: "Nenhuma nota de crédito de fornecedor ainda.",
       presetOpen: "Com saldo",
       presetDrafts: "Rascunhos",
+      noMatch: "Nenhuma nota de crédito com este estado.",
     },
   },
   bill: {

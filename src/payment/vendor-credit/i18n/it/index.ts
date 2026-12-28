@@ -280,7 +280,7 @@ export const translations: typeof enTranslations = {
       fromBill: "Da una fattura",
       free: "Nota libera (premio, riduzione di prezzo)",
       billLines: "Righe della fattura",
-      creditQuantity: "Qtà da stornare",
+      creditQuantity: "Quantità accreditata",
       left: "Residuo",
       addLine: "Aggiungi riga",
       removeLine: "Rimuovi",
@@ -288,7 +288,9 @@ export const translations: typeof enTranslations = {
       openNote: "Apri nota di credito",
       back: "Indietro",
       emptyLinesHint:
-        "Nessuna riga inserita: viene stornato tutto ciò che resta aperto sulla fattura.",
+        "Indichi quante unità accredita il fornitore. Se lascia tutto vuoto, viene accreditato tutto il residuo della fattura.",
+      more: "Valuta e partita IVA",
+      otherRate: "Altra aliquota",
     },
   },
   update: {
@@ -340,7 +342,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Registra in dare i debiti verso fornitori, in avere i conti della fattura e l'IVA a credito. Se la fattura stornata è ancora aperta, il credito viene compensato subito.",
+        "Deve meno al fornitore; il costo e l’IVA a credito scendono dello stesso importo. Se la fattura è ancora aperta, la nota viene usata subito su di essa.",
       stockHint:
         "Una nota di credito non modifica il magazzino. Registra la merce resa come movimento di magazzino.",
       submit: "Registra",
@@ -357,7 +359,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Nessuna nuova scrittura: i debiti verso fornitori sono già calati con la registrazione della nota di credito. La fattura risulta pagata quando non resta nulla di aperto.",
+        "L’importo aperto della fattura scende di questa cifra. Quando non resta nulla, risulta pagata.",
       submit: "Compensa",
     },
   },
@@ -367,11 +369,11 @@ export const translations: typeof enTranslations = {
     description: "Il fornitore ti ha restituito il credito residuo.",
     success: {
       title: "Rimborso registrato",
-      description: "Dare banca, avere debiti verso fornitori.",
+      description: "Il denaro risulta sul conto bancario nei suoi libri.",
     },
     widget: {
       consequence:
-        "Registra l'importo in dare banca e in avere debiti verso fornitori.",
+        "Il denaro entra sul conto bancario e il credito verso questo fornitore scende dello stesso importo.",
       submit: "Registra rimborso",
     },
   },
@@ -386,22 +388,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Una nota di credito registrata riceve una scrittura di storno. Prima annulla le sue compensazioni e i rimborsi.",
+        "La nota non conta più e la sua registrazione viene annullata. Annulli prima l’uso sulle fatture e i rimborsi.",
       submit: "Annulla",
     },
   },
   allocationReverse: {
-    title: "Annulla compensazione",
+    title: "Annulla l’uso di questa nota",
     titleShort: "Annulla",
     description:
       "Annulla la compensazione con una fattura o un rimborso, così il credito torna libero.",
     success: {
-      title: "Compensazione annullata",
+      title: "Uso annullato",
       description: "Il credito è di nuovo disponibile.",
     },
     widget: {
       consequence:
-        "Annullare una compensazione riapre la fattura. Un rimborso riceve una scrittura di storno.",
+        "Se la nota era usata su una fattura, questa torna aperta. Se era un rimborso, la registrazione sul conto bancario viene annullata.",
       submit: "Annulla",
     },
   },
@@ -430,7 +432,7 @@ export const translations: typeof enTranslations = {
       supplier: "Fornitore",
       document: "Nota di credito",
       tabLines: "Righe",
-      tabAllocations: "Compensazioni",
+      tabAllocations: "Usata per",
       noLines: "Ancora nessuna riga.",
       noAllocations: "Non ancora utilizzata.",
       colDescription: "Descrizione",
@@ -457,6 +459,7 @@ export const translations: typeof enTranslations = {
       empty: "Ancora nessuna nota di credito fornitore.",
       presetOpen: "Non del tutto utilizzate",
       presetDrafts: "Bozze",
+      noMatch: "Nessuna nota di credito con questo stato.",
     },
   },
   bill: {

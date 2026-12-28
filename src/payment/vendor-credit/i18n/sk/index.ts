@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
       fromBill: "K faktúre",
       free: "Samostatný dobropis (bonus, zľava z ceny)",
       billLines: "Položky faktúry",
-      creditQuantity: "Dobropis. mn.",
+      creditQuantity: "Dobropisované množstvo",
       left: "Zostáva",
       addLine: "Pridať položku",
       removeLine: "Odstrániť",
@@ -282,7 +282,9 @@ export const translations: typeof enTranslations = {
       openNote: "Otvoriť dobropis",
       back: "Späť",
       emptyLinesHint:
-        "Žiadne položky: dobropisuje sa všetko, čo je na faktúre ešte otvorené.",
+        "Zadajte, koľko kusov dodávateľ dobropisuje. Ak necháte všetko prázdne, dobropisuje sa celý zvyšok faktúry.",
+      more: "Mena a IČ DPH",
+      otherRate: "Iná sadzba",
     },
   },
   update: {
@@ -334,7 +336,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Účtuje záväzky na strane MD, účty z faktúry a DPH na vstupe na strane D. Ak je dobropisovaná faktúra ešte otvorená, dobropis sa s ňou hneď započíta.",
+        "Dodávateľovi dlhujete menej a náklad aj DPH na vstupe klesnú o rovnakú sumu. Ak je faktúra ešte otvorená, dobropis sa na ňu hneď použije.",
       stockHint:
         "Dobropis nemení stav zásob. Vrátený tovar zaúčtujte ako skladový pohyb.",
       submit: "Zaúčtovať",
@@ -351,7 +353,7 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Žiadny nový zápis: záväzky klesli už pri zaúčtovaní dobropisu. Faktúra je uhradená, keď na nej nič nezostáva.",
+        "Otvorená suma faktúry klesne o túto čiastku. Keď nič nezostane, faktúra je uhradená.",
       submit: "Započítať",
     },
   },
@@ -361,10 +363,11 @@ export const translations: typeof enTranslations = {
     description: "Dodávateľ vám vyplatil zostatok dobropisu.",
     success: {
       title: "Vrátenie zaúčtované",
-      description: "MD banka, D záväzky.",
+      description: "Peniaze sú v účtovníctve na bankovom účte.",
     },
     widget: {
-      consequence: "Zaúčtuje sumu: MD banka, D záväzky.",
+      consequence:
+        "Peniaze pribudnú na bankovom účte a kredit u dodávateľa klesne o rovnakú sumu.",
       submit: "Zaúčtovať vrátenie",
     },
   },
@@ -379,22 +382,22 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       consequence:
-        "Zaúčtovaný dobropis dostane stornovací zápis. Najprv zrušte jeho započítania a vrátenia peňazí.",
+        "Dobropis prestane platiť a jeho zaúčtovanie sa zruší. Najprv zrušte jeho použitie na faktúrach a vrátené platby.",
       submit: "Stornovať",
     },
   },
   allocationReverse: {
-    title: "Zrušiť započítanie",
+    title: "Zrušiť použitie dobropisu",
     titleShort: "Zrušiť",
     description:
       "Zrušte započítanie s faktúrou alebo vrátenie peňazí, aby bol zostatok dobropisu opäť voľný.",
     success: {
-      title: "Započítanie zrušené",
+      title: "Použitie zrušené",
       description: "Zostatok dobropisu je opäť k dispozícii.",
     },
     widget: {
       consequence:
-        "Zrušenie započítania faktúru znova otvorí. Vrátenie peňazí dostane stornovací zápis.",
+        "Ak sa dobropis použil na faktúru, tá je opäť otvorená. Ak išlo o vrátenie peňazí, zaúčtovanie na bankovom účte sa zruší.",
       submit: "Zrušiť",
     },
   },
@@ -423,7 +426,7 @@ export const translations: typeof enTranslations = {
       supplier: "Dodávateľ",
       document: "Dobropis",
       tabLines: "Položky",
-      tabAllocations: "Započítania",
+      tabAllocations: "Použité na",
       noLines: "Zatiaľ žiadne položky.",
       noAllocations: "Zatiaľ nezapočítaný.",
       colDescription: "Popis",
@@ -449,6 +452,7 @@ export const translations: typeof enTranslations = {
       empty: "Zatiaľ žiadne dobropisy od dodávateľov.",
       presetOpen: "Nie úplne započítané",
       presetDrafts: "Koncepty",
+      noMatch: "Žiadne dobropisy s týmto stavom.",
     },
   },
   bill: {
