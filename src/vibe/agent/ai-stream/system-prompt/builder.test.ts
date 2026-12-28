@@ -7,6 +7,7 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import * as envAvailability from "../../env-availability";
 import { PRICE_TIER_STANDARD_MAX_CREDITS } from "../../models/models";
 import { NO_SKILL_ID } from "../../skills/constants";
 import { ChatFavoritesRepository } from "../../skills/favorites/repository";
@@ -142,6 +143,67 @@ describe("system prompt tool availability", () => {
     expect(trailingSystemMessage).toContain("rename-thread");
   });
 
+  /** The keys of this machine must not decide what the prompt offers. */
+  async function withImageProviders<T>(
+    available: boolean,
+    run: () => Promise<T>,
+  ): Promise<T> {
+    const real = await envAvailability.getEnvAvailability();
+    const availability = spyOn(
+      envAvailability,
+      "getEnvAvailability",
+    ).mockResolvedValue({
+      ...real,
+      openRouter: available,
+      openAiImages: false,
+      replicate: false,
+      falAi: false,
+      modelsLab: false,
+      aimlApi: false,
+      veniceAI: false,
+      nanoGPT: false,
+      openUncensored: false,
+      uncensoredAI: false,
+      freedomGPT: false,
+      gabAI: false,
+      unbottledSystem: false,
+      unbottledForce: false,
+      heldRoutes: undefined,
+    });
+    try {
+      return await run();
+    } finally {
+      availability.mockRestore();
+    }
+  }
+
+  it("promises no edit model where none is available", async () => {
+    const { systemPrompt } = await withImageProviders(false, () =>
+      buildSystemPrompt({
+        ...params,
+        mediaCapabilities: {
+          nativeOutputs: ["text"],
+          imageGenModelName: "Chroma",
+          musicGenModelName: null,
+          videoGenModelName: null,
+          imageGenIsSameAsChatModel: false,
+          musicGenIsSameAsChatModel: false,
+          videoGenIsSameAsChatModel: false,
+          videoGenCapabilities: null,
+          imageGenReference: {
+            accepted: false,
+            referenceModels: ["flux-2-pro", "qwen-edit"],
+          },
+        },
+      }),
+    );
+    expect(systemPrompt).toContain(
+      "The configured image model (Chroma) takes no reference image. No image model available here can edit an existing picture",
+    );
+    expect(systemPrompt).not.toContain("A model that can edit");
+    expect(systemPrompt).not.toContain("flux-2-pro");
+  });
+
   it("says up front that the configured image model takes no reference image", async () => {
     // Prod 2026-12-19: 25+ generate_image calls a day sent a reference to
     // chroma / z-image-base and were refused; the refusal was the first time
@@ -157,16 +219,18 @@ describe("system prompt tool availability", () => {
       videoGenIsSameAsChatModel: false,
       videoGenCapabilities: null,
     };
-    const { systemPrompt } = await buildSystemPrompt({
-      ...params,
-      mediaCapabilities: {
-        ...media,
-        imageGenReference: {
-          accepted: false,
-          referenceModels: ["flux-2-pro", "qwen-edit"],
+    const { systemPrompt } = await withImageProviders(true, () =>
+      buildSystemPrompt({
+        ...params,
+        mediaCapabilities: {
+          ...media,
+          imageGenReference: {
+            accepted: false,
+            referenceModels: ["flux-2-pro", "qwen-edit"],
+          },
         },
-      },
-    });
+      }),
+    );
     expect(systemPrompt).toContain(
       "The configured image model (Chroma) takes no reference image",
     );

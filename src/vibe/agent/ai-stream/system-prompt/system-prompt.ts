@@ -237,14 +237,18 @@ async function buildImageReferenceDetail(
   if (!reference || reference.accepted) {
     return "";
   }
-  const models = reference.referenceModels.join(", ");
-  const editModel = params.headless
-    ? undefined
-    : cheapestImageEditModel(params.user, await getEnvAvailability());
-  const choice = editModel
-    ? imageEditOffer(editModel)
-    : `an image-capable model (${models})`;
-  return `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image. A model that can edit: ${choice}. Before any edit follow the note on the media models set now, at the end of the chat: it says whether to ask, to call with that ID, or to stop. Without such a note, ask first. For another edit model, look up its own price with the models tool (modelType=image).`;
+  const editModel = cheapestImageEditModel(
+    params.user,
+    await getEnvAvailability(),
+  );
+  const intro = `The configured image model${modelName ? ` (${modelName})` : ""} takes no reference image.`;
+  if (!editModel) {
+    return `${intro} No image model available here can edit an existing picture: say so when asked for an edit, and offer a new picture from words instead.`;
+  }
+  const choice = params.headless
+    ? `an image-capable model (${reference.referenceModels.join(", ")})`
+    : imageEditOffer(editModel);
+  return `${intro} A model that can edit: ${choice}. Before any edit follow the note on the media models set now, at the end of the chat: it says whether to ask, to call with that ID, or to stop. Without such a note, ask first. For another edit model, look up its own price with the models tool (modelType=image).`;
 }
 
 /**
