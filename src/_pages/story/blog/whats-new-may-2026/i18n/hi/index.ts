@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cortex. Dreamer. Autopilot. अब आपका AI याद रखता है।",
     description:
       "परमानेंट मेमोरी, रात की रिफ़्लेक्शन, बैकग्राउंड एक्ज़ीक्यूशन। साथ में इमेज-टू-इमेज, वीडियो और म्यूज़िक जनरेशन। जो टूटा हो बताइए, {{credits}} क्रेडिट पाइए।",
-    category: "प्रोडक्ट अपडेट",
     imageAlt: "unbottled.ai: मई 2026 प्रोडक्ट अपडेट",
     keywords:
       "unbottled ai, Cortex AI मेमोरी, Dreamer AI रिफ़्लेक्शन, Autopilot AI, इमेज जनरेशन, वीडियो जनरेशन, म्यूज़िक जनरेशन, अभिव्यक्ति की आज़ादी वाला AI",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "प्रोडक्ट अपडेट",
     readTime: "6 मिनट का पढ़ना",
     title: "Cortex. Dreamer. Autopilot. अब आपका AI याद रखता है।",
     subtitle:

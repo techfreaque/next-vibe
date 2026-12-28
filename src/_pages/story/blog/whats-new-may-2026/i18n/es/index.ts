@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cortex, Dreamer y Autopilot. Tu IA ya tiene memoria.",
     description:
       "Memoria persistente, reflexión nocturna, ejecución en segundo plano. Además imagen a imagen, vídeo y música. Dinos qué falla y recibe {{credits}} créditos.",
-    category: "Novedades del producto",
     imageAlt: "unbottled.ai: novedades de mayo de 2026",
     keywords:
       "unbottled ai, memoria de IA Cortex, reflexión de IA Dreamer, Autopilot IA, generación de imágenes, generación de vídeo, generación de música, IA y libertad de expresión",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Volver al blog",
-    category: "Novedades del producto",
     readTime: "6 min de lectura",
     title: "Cortex, Dreamer y Autopilot. Tu IA ya tiene memoria.",
     subtitle:

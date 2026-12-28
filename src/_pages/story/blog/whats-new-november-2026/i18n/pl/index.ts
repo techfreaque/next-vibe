@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Co nowego: pół roku na jednej stronie ({{appName}})",
     description:
       "Stop znaczy stop. Dyktowanie działa na iPhonie. Twoje AI pracuje na wszystkich Twoich komputerach. Self-hosting bez Dockera. Robot testowy zamknął osiem luk.",
-    category: "Aktualizacja produktu",
     imageAlt: "{{appName}}: aktualizacja produktu, listopad 2026",
     keywords:
       "{{appName}}, aktualizacja, Hermes, Thea, PGlite, self-hosting, rozpoznawanie mowy, testy E2E, bezpieczeństwo",
   },
   hero: {
     backToBlog: "Powrót do bloga",
-    category: "Aktualizacja produktu",
     readTime: "6 min czytania",
     title:
       "Pół roku na jednej stronie: szybciej, bezpieczniej, działa wszędzie.",

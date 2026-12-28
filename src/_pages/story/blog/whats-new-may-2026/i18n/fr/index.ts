@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cortex. Dreamer. Autopilot. Votre IA se souvient désormais.",
     description:
       "Mémoire persistante, réflexion nocturne, exécution en arrière-plan. Plus image vers image, vidéo et musique. Signalez un bug, recevez {{credits}} crédits.",
-    category: "Mise à jour produit",
     imageAlt: "unbottled.ai : mise à jour produit de mai 2026",
     keywords:
       "unbottled ai, mémoire IA Cortex, réflexion IA Dreamer, IA Autopilot, génération d'images, génération de vidéos, génération de musique, IA liberté d'expression",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Retour au blog",
-    category: "Mise à jour produit",
     readTime: "6 min de lecture",
     title: "Cortex. Dreamer. Autopilot. Votre IA se souvient désormais.",
     subtitle:

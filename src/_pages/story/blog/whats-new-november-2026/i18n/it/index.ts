@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Cosa c'è di nuovo: sei mesi in una pagina ({{appName}})",
     description:
       "Stop vuol dire stop. La voce funziona su iPhone. La tua IA gira su tutte le tue macchine. Self-hosting senza Docker. Un robot di test ha chiuso otto falle.",
-    category: "Aggiornamento del prodotto",
     imageAlt: "{{appName}}: aggiornamento di novembre 2026",
     keywords:
       "{{appName}}, aggiornamento prodotto, Hermes, Thea, PGlite, self-host, speech-to-text, test E2E, sicurezza",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Aggiornamento del prodotto",
     readTime: "6 min di lettura",
     title:
       "Sei mesi di novità: più velocità, più sicurezza, su qualsiasi dispositivo.",

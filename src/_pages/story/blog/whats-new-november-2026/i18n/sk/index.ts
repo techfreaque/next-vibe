@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Čo je nové: šesť mesiacov zmien | {{appName}}",
     description:
       "Okamžité zastavenie, hlas na iPhone, AI naprieč zariadeniami, vlastný hosting bez Dockeru a osem opravených bezpečnostných chýb.",
-    category: "Novinky",
     imageAlt: "{{appName}}: novinky v novembri 2026",
     keywords:
       "{{appName}}, novinky v aplikácii, Hermes, Thea, PGlite, vlastný hosting, prepis reči, E2E testy, bezpečnosť",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Novinky",
     readTime: "6 min čítania",
     title:
       "Šesť mesiacov zmien: rýchlejšie a bezpečnejšie na viacerých zariadeniach",

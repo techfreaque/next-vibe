@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "क्या नया है: छह महीने के बदलाव एक पेज में ({{appName}})",
     description:
       "Stop का मतलब stop। iPhone पर वॉइस चलता है। आपका AI आपकी सभी मशीनों पर चलता है। बिना Docker के सेल्फ-होस्टिंग। एक टेस्ट रोबोट ने आठ सिक्योरिटी खामियाँ बंद कीं।",
-    category: "प्रोडक्ट अपडेट",
     imageAlt: "{{appName}}: नवंबर 2026 प्रोडक्ट अपडेट",
     keywords:
       "{{appName}}, प्रोडक्ट अपडेट, Hermes, Thea, PGlite, सेल्फ-होस्ट, स्पीच टू टेक्स्ट, E2E टेस्ट, सिक्योरिटी",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "प्रोडक्ट अपडेट",
     readTime: "6 मिनट का पढ़ना",
     title: "छह महीने, एक पेज: तेज़, सुरक्षित, हर जगह चलने वाला।",
     subtitle:

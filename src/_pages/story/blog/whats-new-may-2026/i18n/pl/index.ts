@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Cortex. Dreamer. Autopilot. Twoja AI w końcu pamięta.",
     description:
       "Trwała pamięć, nocna refleksja, automatyczne działanie. Do tego generowanie obrazów, wideo i muzyki. I {{credits}} kredytów (pełny miesiąc gratis) za szczere opinie.",
-    category: "Aktualizacja produktu",
     imageAlt: "unbottled.ai: aktualizacja produktu, maj 2026",
     keywords:
       "unbottled ai, Cortex pamięć AI, Dreamer refleksja AI, Autopilot AI, generowanie obrazów, generowanie wideo, generowanie muzyki, wolność słowa AI",
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
 
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Aktualizacja produktu",
     readTime: "6 min czytania",
     title: "Cortex. Dreamer. Autopilot. Twoja AI w końcu pamięta.",
     subtitle:
