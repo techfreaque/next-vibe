@@ -100,6 +100,19 @@ test("downloads remote vision data and reports refusals without including URLs",
           });
         case "/empty":
           return new Response(null);
+        case "/interrupted-body":
+          return new Response(
+            new ReadableStream({
+              start(controller) {
+                controller.enqueue(clip);
+              },
+            }),
+            {
+              headers: {
+                "content-type": "image/png",
+              },
+            },
+          );
         case "/api/private-audio":
           return new Response(null, {
             status: 401,
@@ -273,6 +286,24 @@ test("downloads remote vision data and reports refusals without including URLs",
         transportHop: 0,
         callerAborted: true,
         deadlineFired: false,
+      },
+    });
+    expect(
+      await downloadVisionMedia(
+        new URL("/interrupted-body", server.url),
+        context,
+        logger,
+        { deadlineMs: 200 },
+      ),
+    ).toMatchObject({
+      ok: false,
+      evidence: {
+        disposition: "transport-failure",
+        transportStage: "body",
+        deadlineFired: true,
+        status: 200,
+        mimeType: "image/png",
+        byteLength: clip.byteLength,
       },
     });
   } finally {

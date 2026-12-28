@@ -35,6 +35,8 @@ export type FixtureDownloadEvidence = {
   status?: number;
   mimeType?: string;
   byteLength?: number;
+  /** Declared response size when available, even if the transfer breaks. */
+  declaredByteLength?: number;
   transportStage?: "url-check" | "headers" | "body";
   /** Hop that was in progress when the transfer stopped, without its path. */
   transportHost?: string;
@@ -396,6 +398,13 @@ export async function downloadVisionMedia(
   let transportStage: "url-check" | "headers" | "body" = "url-check";
   let transportHost = url.hostname;
   let transportHop = -1;
+  let bodyProgress:
+    | Pick<
+        FixtureDownloadEvidence,
+        "status" | "mimeType" | "declaredByteLength"
+      >
+    | undefined;
+  let byteLength = 0;
   const startedAt = performance.now();
   const host = url.hostname;
   const deadline = new AbortController();
@@ -488,6 +497,16 @@ export async function downloadVisionMedia(
       };
     }
     transportStage = "body";
+    const rawLength = response.headers.get("content-length");
+    const declaredByteLength = rawLength === null ? NaN : Number(rawLength);
+    bodyProgress = {
+      status: headers.status,
+      mimeType: headers.mimeType,
+      declaredByteLength:
+        Number.isSafeInteger(declaredByteLength) && declaredByteLength >= 0
+          ? declaredByteLength
+          : undefined,
+    };
     const reader = response.body?.getReader();
     if (!reader) {
       return {
@@ -496,7 +515,6 @@ export async function downloadVisionMedia(
       };
     }
     const chunks: Uint8Array[] = [];
-    let byteLength = 0;
     try {
       for (;;) {
         const { done, value } = await reader.read();
@@ -569,6 +587,7 @@ export async function downloadVisionMedia(
         callerAborted: toolExecutionContext.abortSignal.aborted,
         deadlineFired:
           deadline.signal.aborted && !toolExecutionContext.abortSignal.aborted,
+        ...(bodyProgress && { ...bodyProgress, byteLength }),
         ...settled(),
       },
     };
