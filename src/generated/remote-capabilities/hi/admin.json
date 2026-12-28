@@ -1114766,6 +1114766,26 @@
                 },
                 "schemaType": "primitive"
               },
+              "identicalTo": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "skillId": {
                 "type": "text",
                 "hidden": true,
@@ -1188560,6 +1188580,7 @@
                     "type": "enum",
                     "entries": {
                       "gate": "gate",
+                      "tests": "tests",
                       "push": "push",
                       "smoke": "smoke",
                       "running": "running",
@@ -1188570,6 +1188591,7 @@
                   "type": "enum",
                   "enum": {
                     "gate": "gate",
+                    "tests": "tests",
                     "push": "push",
                     "smoke": "smoke",
                     "running": "running",
@@ -1188578,6 +1188600,7 @@
                   },
                   "options": [
                     "gate",
+                    "tests",
                     "push",
                     "smoke",
                     "running",
@@ -1188601,6 +1188624,87 @@
               }
             },
             "type": "object"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "testRun": {
+          "type": "text",
+          "label": "GitHub टेस्ट रन",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "revision": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "url": {
+                      "def": {
+                        "type": "string",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "string",
+                              "format": "url",
+                              "check": "string_format",
+                              "abort": false
+                            },
+                            "type": "string"
+                          }
+                        ]
+                      },
+                      "type": "string"
+                    },
+                    "state": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "running": "running",
+                          "passed": "passed",
+                          "failed": "failed"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "running": "running",
+                        "passed": "passed",
+                        "failed": "failed"
+                      },
+                      "options": ["running", "passed", "failed"]
+                    },
+                    "failed": {
+                      "def": {
+                        "type": "array",
+                        "element": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "array",
+                      "element": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "nullable"
           },
           "usage": {
             "response": true

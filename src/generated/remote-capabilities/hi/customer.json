@@ -733278,6 +733278,26 @@
                 },
                 "schemaType": "primitive"
               },
+              "identicalTo": {
+                "type": "text",
+                "hidden": true,
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "skillId": {
                 "type": "text",
                 "hidden": true,

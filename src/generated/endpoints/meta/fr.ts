@@ -65198,6 +65198,7 @@ const chunk6: EndpointMeta[] = [
             s2: null,
           },
           activity: { stage: "idle", target: null },
+          testRun: null,
           smoke: { s1: null, s2: null, combined: null },
         },
       },
