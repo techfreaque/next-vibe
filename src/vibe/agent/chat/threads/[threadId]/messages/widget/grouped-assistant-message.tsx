@@ -69,7 +69,6 @@ import { CompactingMessage } from "./compacting-message";
 import {
   buildTurnSegments,
   isCompactDisplay,
-  isToolRunning,
   showsToolInAnswersOnly,
   type StepFile,
   type StepImage,
@@ -82,6 +81,7 @@ import { LoadingIndicator } from "./loading-indicator";
 import { MessageAuthorInfo } from "./message-author";
 import { type MessageGroup, sumGroupCreditCost } from "./message-grouping";
 import { StepsGroup } from "./steps-group";
+import { getTurnIndicator } from "./stream-progress";
 import { type ToolDecision, ToolDisplay } from "./tool-display";
 import { useImageLoadRetry } from "./use-image-load-retry";
 
@@ -878,6 +878,29 @@ const MessagesList = memo(function MessagesList({
     );
   };
 
+  // The same run state that keeps the stop button up: between two steps no
+  // row is streaming, and the steps row must not read "Done" (prod
+  // 2026-12-19 T-159: 370 s waiting on the next step showed "Done" next to
+  // an active stop button).
+  const isWriting = allMessages.some((msg) => msg.metadata?.isStreaming);
+  const isTurnStreaming = turnInProgress || isWriting;
+  const { stepsRunning, thinkingLine } = getTurnIndicator({
+    // Answers only leaves the steps row out.
+    segments: answersOnly ? [] : segments,
+    inProgress: turnInProgress,
+    isWriting,
+  });
+  // As high as the steps row that takes its place.
+  const thinking = thinkingLine && (
+    <Div className="flex min-h-8 items-center">
+      <LoadingIndicator
+        label={scopedTranslation
+          .scopedT(locale)
+          .t("generationProgress.thinking")}
+      />
+    </Div>
+  );
+
   if (!compact) {
     return (
       <>
@@ -922,16 +945,11 @@ const MessagesList = memo(function MessagesList({
 
           return null;
         })}
+        {thinking}
       </>
     );
   }
 
-  // The same run state that keeps the stop button up: between two steps no
-  // row is streaming, and the steps row must not read "Done" (prod
-  // 2026-12-19 T-159: 370 s waiting on the next step showed "Done" next to
-  // an active stop button).
-  const isTurnStreaming =
-    turnInProgress || allMessages.some((msg) => msg.metadata?.isStreaming);
   const firstPendingSegmentKey = segments.find(
     (segment) => segment.kind === "pendingTool",
   )?.key;
@@ -942,12 +960,6 @@ const MessagesList = memo(function MessagesList({
         const isLast = index === segments.length - 1;
 
         if (segment.kind === "steps") {
-          const lastStep = segment.steps.at(-1);
-          const active =
-            isLast &&
-            (isTurnStreaming ||
-              (lastStep?.kind === "thinking" && lastStep.isOpen) ||
-              (lastStep?.kind === "tool" && isToolRunning(lastStep.toolCall)));
           if (answersOnly) {
             const tools = segment.steps.filter(
               (step) =>
@@ -978,7 +990,7 @@ const MessagesList = memo(function MessagesList({
             <Div key={segment.key} className="mb-3 last:mb-0">
               <StepsGroup
                 segment={segment}
-                active={active}
+                active={isLast && stepsRunning}
                 streaming={isTurnStreaming}
                 locale={locale}
                 user={user}
@@ -1037,6 +1049,7 @@ const MessagesList = memo(function MessagesList({
           />
         );
       })}
+      {thinking}
     </>
   );
 });
@@ -1482,13 +1495,6 @@ export const GroupedAssistantMessage = memo(function GroupedAssistantMessage({
               turnInProgress={showStreamProgress === true}
             />
           </ChatAnswerFiles>
-          {showStreamProgress && (
-            <LoadingIndicator
-              label={scopedTranslation
-                .scopedT(locale)
-                .t("generationProgress.thinking")}
-            />
-          )}
         </Div>
 
         {/* Read-only demos render no action row, so the receipt stands
