@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "Instanz-ID bereits registriert",
         description:
-          "Eine Instanz mit dieser ID ist bereits auf dem Remote registriert. Wähle eine andere Instanz-ID.",
+          "Der andere Server verwendet diesen Namen bereits. Öffne auf diesem Server die Remote-Verbindungen, ändere Deinen Instanznamen und versuche es erneut.",
       },
       noLeadId: {
         title: "Verbindungsfehler",

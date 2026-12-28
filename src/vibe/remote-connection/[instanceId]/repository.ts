@@ -25,6 +25,7 @@ import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
+import { scopedTranslation as connectTranslation } from "../connect/i18n";
 import { cronTaskOwnerScope } from "../cron-scope";
 import {
   invalidateRemoteCustomerAccess,
@@ -790,6 +791,13 @@ export class RemoteConnectionInstanceRepository {
             instanceId,
           });
           break;
+        }
+        if (respStatus === 409) {
+          const { t: connectT } = connectTranslation.scopedT(locale);
+          return fail({
+            message: connectT("post.errors.instanceIdConflict.description"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
         }
         logger.warn("[REAUTH] reverseToken push rejected — retrying", {
           instanceId,

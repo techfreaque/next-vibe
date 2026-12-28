@@ -218,6 +218,8 @@ services:
       # DISTINCT uploads dir (never shares the co-hosted site's /next-vibe-uploads).
       - ${UPLOADS_HOST_DIR:-/next-vibe-uploads}:/app/uploads
       - error-log-spool:/app/.tmp/error-log-spool
+      # Keep the generated self-host identity across image upgrades.
+      - instance-identities:/root/.vibe/instances
       # Host per-container CPU ring (ha/edge-lb/steal-shed.py, HA_HOST_CPU_FILE),
       # read into event loop lag rows. Absent on hosts without the HA scripts.
       - /run/ha-host-cpu:/run/ha-host-cpu:ro
@@ -252,5 +254,6 @@ networks:
 
 volumes:
   error-log-spool:
+  instance-identities:
   redis-data:
   minio-data:

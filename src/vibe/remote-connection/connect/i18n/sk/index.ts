@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "Inštancia s týmto ID je už zaregistrovaná",
         description:
-          "Vzdialená strana už eviduje inštanciu s týmto ID. Vyber iné ID.",
+          "Druhý server už používa tento názov. Na tomto serveri otvorte Vzdialené pripojenia, upravte Názov vašej inštancie a skúste sa pripojiť znova.",
       },
       noLeadId: {
         title: "Chyba pripojenia",

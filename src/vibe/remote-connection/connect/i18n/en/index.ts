@@ -120,7 +120,7 @@ export const translations = {
       instanceIdConflict: {
         title: "Instance ID Already Registered",
         description:
-          "An instance with this ID is already registered on the remote. Choose a different instance ID.",
+          "The other server already uses this name. On this server, open Remote Connections, edit Your instance name, then try connecting again.",
       },
       noLeadId: {
         title: "Connection Error",

@@ -22,6 +22,7 @@ import type { Platform } from "../../../platforms/platforms";
 import { cronTasks } from "../../../tasks/cron/db";
 import { cronTaskOwnerScope } from "../../cron-scope";
 import { instanceIdentities } from "../../db";
+import { isValidInstanceId } from "../../instance-identity";
 import { RemoteConnectionRepository } from "../../repository";
 import type { RemoteConnectionSelfRenamePatchResponseOutput } from "./definition";
 import type { RemoteConnectionSelfRenameT } from "./i18n";
@@ -36,20 +37,16 @@ export class RemoteConnectionSelfRenameRepository {
     propagate: boolean,
     platform: Platform,
   ): Promise<ResponseType<RemoteConnectionSelfRenamePatchResponseOutput>> {
-    const [oldIdentity] = await db
-      .select({ instanceId: instanceIdentities.instanceId })
-      .from(instanceIdentities)
-      .where(eq(instanceIdentities.userId, user.id))
-      .limit(1);
-
-    if (!oldIdentity) {
+    if (!isValidInstanceId(newInstanceId)) {
       return fail({
-        message: t("patch.errors.notFound.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
+        message: t("patch.errors.validation.title"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
 
-    const oldInstanceId = oldIdentity.instanceId;
+    const oldInstanceId = await RemoteConnectionRepository.getLocalInstanceId(
+      user.id,
+    );
 
     // No-op rename (same id): nothing changed — skip the DB writes, the peer
     // propagation, and the connector reconnect entirely. Prevents a defensive
@@ -58,16 +55,21 @@ export class RemoteConnectionSelfRenameRepository {
       return success({ updated: true });
     }
 
+    const updatedAt = new Date();
     const result = await db
-      .update(instanceIdentities)
-      .set({ instanceId: newInstanceId, updatedAt: new Date() })
-      .where(eq(instanceIdentities.userId, user.id))
+      .insert(instanceIdentities)
+      .values({ userId: user.id, instanceId: newInstanceId, updatedAt })
+      .onConflictDoUpdate({
+        target: [instanceIdentities.userId],
+        set: { instanceId: newInstanceId, updatedAt },
+        setWhere: eq(instanceIdentities.instanceId, oldInstanceId),
+      })
       .returning({ id: instanceIdentities.id });
 
     if (result.length === 0) {
       return fail({
-        message: t("patch.errors.notFound.title"),
-        errorType: ErrorResponseTypes.NOT_FOUND,
+        message: t("patch.errors.conflict.title"),
+        errorType: ErrorResponseTypes.CONFLICT,
       });
     }
 

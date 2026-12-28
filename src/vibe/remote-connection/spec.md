@@ -70,7 +70,7 @@ Only `isActive = true` rows with a token are candidates. `forceSystemProvider` /
 
 Three tables: the two below plus `remote_connection_audit` (append-only lifecycle/denial trail, serving side).
 
-**`instance_identities`** — per-user self-id (who am I?). `(userId, instanceId)` unique, one `isDefault`. Self-id falls back to `hermes` (preview) / `thea` (non-localhost URL) / `atlas`.
+**`instance_identities`** holds one saved identity per user. Preview defaults to `hermes`. The hosted service defaults to `thea`. Other installations use the configured `VIBE_INSTANCE_ID` or a generated ID persisted in their installation storage. Preserve that storage when replacing a container.
 
 **`remote_connections`** — outbound connections and reverse entries. `(userId, instanceId)` unique.
 

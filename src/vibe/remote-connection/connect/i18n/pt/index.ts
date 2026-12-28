@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "ID da instância já cadastrado",
         description:
-          "Já existe uma instância com este ID no servidor remoto. Escolha outro ID para a instância.",
+          "O outro servidor já usa esse nome. Neste servidor, abra Conexões remotas, edite Nome da sua instância e tente conectar novamente.",
       },
       noLeadId: {
         title: "Erro de conexão",

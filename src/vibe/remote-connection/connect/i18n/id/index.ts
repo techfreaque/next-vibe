@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "ID instans sudah terdaftar",
         description:
-          "Instans dengan ID ini sudah terdaftar di server jarak jauh. Pilih ID instans lain.",
+          "Server lain sudah memakai nama ini. Di server ini, buka Koneksi Jarak Jauh, ubah Nama instans Anda, lalu coba sambungkan lagi.",
       },
       noLeadId: {
         title: "Kesalahan koneksi",

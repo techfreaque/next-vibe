@@ -1,5 +1,12 @@
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -7,7 +14,10 @@ export type InstanceRole = "atlas" | "hermes" | "thea";
 
 export const INSTANCE_ID_PATTERN = /^[a-z0-9-]{1,32}$/;
 
-const DEFAULT_STORAGE_DIR = join(homedir(), ".vibe", "instances");
+const DEFAULT_STORAGE_DIR =
+  process.env["VIBE_POD"] === "true"
+    ? "/data/instances"
+    : join(homedir(), ".vibe", "instances");
 const instanceIdCache = new Map<string, string>();
 
 export function isValidInstanceId(value: string): boolean {
@@ -45,14 +55,12 @@ export function deriveInstanceRole(
 }
 
 /**
- * True for an id `loadOrCreateLocalInstallInstanceId` generated: `<prefix>-`
- * plus 8 random hex chars, persisted per install directory. Two different
- * installs only share one by copying the id file, so the same account
+ * True for an id generated and persisted by this installation. The same account
  * presenting it from a new local user is the same install after a local
  * database reset, not a second install.
  */
 export function isGeneratedInstallInstanceId(value: string): boolean {
-  return /^atlas-[0-9a-f]{8}$/.test(value);
+  return /^(atlas-[0-9a-f]{8}|self-[0-9a-f]{24})$/.test(value);
 }
 
 function getInstallIdFilePath(
@@ -68,12 +76,12 @@ function getInstallIdFilePath(
 }
 
 function generateLocalInstanceId(prefix: string): string {
-  const suffix = randomBytes(4).toString("hex");
+  const suffix = randomBytes(prefix === "self" ? 12 : 4).toString("hex");
   return `${prefix}-${suffix}`;
 }
 
 /**
- * Load or create a stable random instance ID (`<prefix>-<8-hex>`) persisted per
+ * Load or create a stable random instance ID persisted per
  * install directory. Stored under `~/.vibe/instances/<hash>.id` (outside the
  * repo, matching `~/.vibe/keys/`) so two local copies never collide when both
  * connect to the same remote account.
@@ -107,14 +115,21 @@ export function loadOrCreateLocalInstallInstanceId(options?: {
   }
 
   const generated = generateLocalInstanceId(prefix);
+  const pendingPath = `${filePath}.${generated}.pending`;
   try {
     mkdirSync(storageDir, { recursive: true });
-    // Exclusive create avoids clobbering a concurrent boot on the same install.
-    writeFileSync(filePath, `${generated}\n`, {
+    writeFileSync(pendingPath, `${generated}\n`, {
       encoding: "utf-8",
       flag: "wx",
       mode: 0o600,
     });
+    // Publish a complete file exclusively. A concurrent reader can never
+    // observe the winning path between creation and writing its contents.
+    try {
+      linkSync(pendingPath, filePath);
+    } finally {
+      unlinkSync(pendingPath);
+    }
     instanceIdCache.set(cacheKey, generated);
     return generated;
   } catch (err) {
@@ -146,7 +161,8 @@ export function clearLocalInstallInstanceIdCache(): void {
 
 /**
  * Derive the default self instanceId for this installation:
- * - Production (non-localhost URL) -> explicit override or "thea"
+ * - Hosted unbottled.ai -> explicit override or "thea"
+ * - Other public URLs -> explicit override or a stable per-install ID
  * - Preview mode (Hermes) -> "hermes" (never takes VIBE_INSTANCE_ID so Atlas
  *   and Hermes sharing one `.env` cannot collide)
  * - Local dev copy -> explicit `VIBE_INSTANCE_ID` (e.g. "atlas" on the primary
@@ -167,10 +183,6 @@ export function deriveDefaultSelfInstanceId(
   const validExplicit =
     explicit && isValidInstanceId(explicit) ? explicit : undefined;
 
-  if (role === "thea") {
-    return validExplicit ?? "thea";
-  }
-
   if (role === "hermes") {
     return "hermes";
   }
@@ -179,8 +191,15 @@ export function deriveDefaultSelfInstanceId(
     return validExplicit;
   }
 
+  if (
+    role === "thea" &&
+    URL.parse(appUrl)?.hostname.replace(/\.$/, "") === "unbottled.ai"
+  ) {
+    return "thea";
+  }
+
   return loadOrCreateLocalInstallInstanceId({
-    prefix: "atlas",
+    prefix: role === "thea" ? "self" : "atlas",
     cwd: options?.cwd,
     storageDir: options?.storageDir,
   });

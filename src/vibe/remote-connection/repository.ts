@@ -177,7 +177,8 @@ export class RemoteConnectionRepository {
   /**
    * Derive a default instanceId for this host from its runtime context.
    * - Preview mode (IS_PREVIEW_MODE=true, vibe --hermes / vibe start) -> "hermes"
-   * - Production (non-localhost URL) -> explicit VIBE_INSTANCE_ID or "thea"
+   * - Hosted unbottled.ai -> explicit VIBE_INSTANCE_ID or "thea"
+   * - Other public URLs -> explicit VIBE_INSTANCE_ID or a persisted install ID
    * - Local dev (vibe dev, localhost) -> explicit VIBE_INSTANCE_ID (e.g. "atlas")
    *   if configured, otherwise a unique per-install `atlas-<hex>` persisted on
    *   first start so multiple local copies never collide on a shared account.

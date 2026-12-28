@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "ID instancji już zarejestrowane",
         description:
-          "Instancja z tym ID jest już zarejestrowana na serwerze zdalnym. Wybierz inny ID instancji.",
+          "Drugi serwer już używa tej nazwy. Na tym serwerze otwórz Połączenia zdalne, zmień Nazwę swojej instancji i spróbuj połączyć się ponownie.",
       },
       noLeadId: {
         title: "Błąd połączenia",

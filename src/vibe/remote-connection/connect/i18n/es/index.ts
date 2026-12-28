@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "Instance ID Ya registrado",
         description:
-          "Una instancia con este ID ya está registrada en el control remoto. Elija una instancia diferente ID.",
+          "El otro servidor ya usa este nombre. En este servidor, abre Conexiones remotas, edita Nombre de tu instancia e intenta conectarte de nuevo.",
       },
       noLeadId: {
         title: "Error de conexión",

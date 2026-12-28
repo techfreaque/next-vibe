@@ -410,7 +410,7 @@ export class RemoteConnectionConnectRepository {
     if (!registerResult.ok) {
       return fail({
         message: registerResult.conflict
-          ? t("post.errors.conflict.title")
+          ? t("post.errors.instanceIdConflict.description")
           : registerResult.forbidden
             ? t("post.errors.forbidden.title")
             : t("post.errors.server.title"),

@@ -31,6 +31,8 @@ docker run -d --name next-vibe-pod --restart unless-stopped \
 
 Forward HTTPS and WebSocket upgrades to port 3000. Visit the configured origin and sign in with the administrator credentials. Startup applies migrations and production seeds before opening the listener. Keep the same database, volume, and secrets when replacing the container. Back up the database and volume together before upgrading. Restoring an older binary after a schema change may require restoring that backup.
 
+Open **Remote Connections** on your own server to connect to another instance. Your pod creates its own instance name and saves it in `/data/instances`. If an older release reports a name conflict before the first connection, set `VIBE_INSTANCE_ID` in the pod environment to a unique lowercase name such as `my-studio`, restart, and try again. On current releases, the edit button beside **Your instance name** handles a conflict from the same screen.
+
 ## Release and hosting plan
 
 Use an ephemeral Linux amd64 Actions runner labeled `pod-image-builder`, or set the repository variable `POD_IMAGE_RUNNER` to its label. Allow at least 24 GB of memory: the build peaks near 18 GB. The runner needs Docker, Chrome or Chromium, Node, Python 3, curl and OpenSSL. Pod operators only pull the resulting image.

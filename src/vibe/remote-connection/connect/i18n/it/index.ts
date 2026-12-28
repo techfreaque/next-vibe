@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "istanza ID Già registrato",
         description:
-          "Un'istanza con questo ID è già registrata sul telecomando. Scegliere un'istanza diversa ID.",
+          "L’altro server usa già questo nome. Su questo server, apri Connessioni remote, modifica Nome della tua istanza e riprova a connetterti.",
       },
       noLeadId: {
         title: "Errore di connessione",

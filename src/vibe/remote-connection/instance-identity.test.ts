@@ -20,6 +20,7 @@ import {
   deriveDefaultSelfInstanceId,
   deriveInstanceRole,
   INSTANCE_ID_PATTERN,
+  isGeneratedInstallInstanceId,
 } from "./instance-identity";
 import { RemoteConnectionRepository } from "./repository";
 
@@ -70,6 +71,25 @@ describe("per-install default instance identity", () => {
     });
     expect(firstB).toMatch(/^atlas-[0-9a-f]{8}$/);
     expect(firstB).not.toBe(firstA);
+  });
+
+  it("allocates a distinct persistent identity for each public self-hosted install", () => {
+    const storageDir = makeTempStorageDir();
+    const options = { cwd: "/tmp/install-a", storageDir };
+    const first = deriveDefaultSelfInstanceId("https://chat.example.com", false, options);
+    const second = deriveDefaultSelfInstanceId("https://chat.example.net", false, {
+      cwd: "/tmp/install-b",
+      storageDir,
+    });
+
+    expect(first).toMatch(/^self-[0-9a-f]{24}$/);
+    expect(second).toMatch(/^self-[0-9a-f]{24}$/);
+    expect(second).not.toBe(first);
+    expect(isGeneratedInstallInstanceId(first)).toBe(true);
+
+    clearLocalInstallInstanceIdCache();
+    expect(deriveDefaultSelfInstanceId("https://new.example.com", false, options)).toBe(first);
+    expect(deriveInstanceRole("https://chat.example.com", false)).toBe("thea");
   });
 
   it("keeps 'atlas' only when explicitly configured and keeps hermes/thea distinct", () => {

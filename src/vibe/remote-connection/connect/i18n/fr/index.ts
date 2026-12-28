@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       instanceIdConflict: {
         title: "ID d'instance déjà enregistré",
         description:
-          "Une instance avec cet ID est déjà enregistrée sur le serveur distant. Choisissez un autre ID d'instance.",
+          "L’autre serveur utilise déjà ce nom. Sur ce serveur, ouvrez Connexions distantes, modifiez Nom de votre instance, puis relancez la connexion.",
       },
       noLeadId: {
         title: "Erreur de connexion",
