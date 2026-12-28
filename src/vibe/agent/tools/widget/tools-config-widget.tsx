@@ -14,6 +14,7 @@
 "use client";
 import type { HelpToolMetadataSerialized } from "next-vibe/help-tool/definition";
 import { useToolList } from "next-vibe/help-tool/hooks";
+import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { Badge } from "next-vibe/ui/components/badge";
@@ -44,7 +45,6 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
-import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 import type { CountryLanguage } from "@/vibe/core/i18n/core/config";
 
 import { getDefaultToolIdsForUser } from "../../chat/constants";

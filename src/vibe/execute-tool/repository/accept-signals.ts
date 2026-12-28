@@ -13,7 +13,7 @@
 
 import "server-only";
 
-import { z } from "zod";
+import type { z } from "zod";
 
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";

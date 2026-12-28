@@ -3,17 +3,19 @@ import { once } from "node:events";
 import { test } from "node:test";
 import { Worker } from "node:worker_threads";
 
-async function runWorker(entry, workerData) {
-  const worker = new Worker(
-    new URL(
-      `../src/vibe/agent/fetch-url-content/${entry}.worker.ts`,
-      import.meta.url,
-    ),
-    { env: {}, workerData },
-  );
+import { z } from "zod";
+
+async function runWorker(
+  entry: "html-conversion" | "scrappey-response",
+  workerData: [string, string | boolean],
+) {
+  const worker = new Worker(new URL(`./${entry}.worker.ts`, import.meta.url), {
+    env: {},
+    workerData,
+  });
   try {
     const [result] = await once(worker, "message");
-    return result;
+    return z.json().parse(result);
   } finally {
     await worker.terminate();
   }

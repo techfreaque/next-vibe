@@ -10,7 +10,6 @@
 import "server-only";
 
 import { and, eq, ne } from "drizzle-orm";
-import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import {
   ErrorResponseTypes,
   fail,
@@ -28,6 +27,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 import { z } from "zod";
+
+import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
 
 import { getStorageAdapter } from "../../chat/storage";
 import {

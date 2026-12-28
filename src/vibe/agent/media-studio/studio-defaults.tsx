@@ -6,7 +6,6 @@ import type {
 } from "next-vibe/agent/media-studio/defaults/apply";
 import type { StudioDefaultsSaveRequestOutput } from "next-vibe/agent/media-studio/defaults/definition";
 import { useStudioDefaultsSave } from "next-vibe/agent/media-studio/defaults/hooks";
-import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Check } from "next-vibe/ui/components/icons/Check";
@@ -20,6 +19,8 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { type JSX, useState } from "react";
+
+import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 
 type SaveRequest = StudioDefaultsSaveRequestOutput;
 

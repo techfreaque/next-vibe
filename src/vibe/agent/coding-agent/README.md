@@ -18,6 +18,8 @@ With a name, `coding-agent-list` returns the agent’s status, most recent store
 
 Reusing a name carries over its provider, working directory, model, effort and sandbox. Pass `--fresh` to start another conversation or switch providers. New named conversations receive the [shared preamble](preamble.md).
 
+Every run inside a repository follows its `AGENTS.md`. Rules for one installation go into `AGENTS.local.md` next to it: the file is optional, gitignored and wins over `AGENTS.md`. [project-rules.ts](project-rules.ts) adds what a CLI does not load itself. The `vibe-coder` skill gets the local file too, for admins and outside of public and shared folders.
+
 ## Every run is an ai-stream session
 
 Every headless run goes through ai-stream, whoever starts it: the terminal, an MCP client, another agent, a scheduled task or a connected instance. It has a chat thread, a usage record and follows the usage policy. A run from a connected instance belongs to this instance; only the result goes back. The model must be in the native catalog. Omit the provider to use Codex for a name or Claude Code for a one-shot prompt. Codex and Antigravity generate an agent name for an unnamed request. Omit the model to use Codex Sol, Gemini Neon or Claude Sonnet. `CODEX_MODEL` and `ANTHROPIC_MODEL` select another catalog model. Codex uses `CODEX_EFFORT` when set and otherwise starts at high effort.

@@ -7,6 +7,7 @@ import { afterAll, afterEach, describe, expect, it } from "bun:test";
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -81,6 +82,7 @@ async function collect(
 function model(
   budgetUsd: number | null,
   workspaceRoot: string,
+  repository?: string,
   policy?: ResolvedNativeRunPolicy,
 ) {
   return createNativeAgent(
@@ -94,6 +96,7 @@ function model(
         noteSeedChars: () => undefined,
       },
       workspaceRoot,
+      repository,
       policy,
     },
     { claudeBin: fakeBin() },
@@ -217,6 +220,35 @@ describe.skipIf(process.platform === "win32")("native agent provider", () => {
     });
   });
 
+  it("gives a run in a repository the project's rules, and a scratch run none", async () => {
+    const repository = join(base, "repo-rules");
+    mkdirSync(join(repository, ".git"), { recursive: true });
+    writeFileSync(join(repository, "AGENTS.md"), "Shared rule.");
+    writeFileSync(join(repository, "AGENTS.local.md"), "Local rule.");
+    const systemOf = async (inRepository: boolean): Promise<string> => {
+      const argsOut = join(base, `args-rules-${inRepository}.json`);
+      process.env.FAKE_CLAUDE_ARGS_OUT = argsOut;
+      const { stream } = await model(
+        null,
+        join(base, `ws-rules-${inRepository}`),
+        inRepository ? repository : undefined,
+      ).doStream(
+        callOptions([
+          { role: "user", content: [{ type: "text", text: "List files" }] },
+        ]),
+      );
+      await collect(stream);
+      const seen: SeenCall = JSON.parse(readFileSync(argsOut, "utf-8"));
+      return seen.system;
+    };
+    const system = await systemOf(true);
+    expect(system).toContain("Shared rule.");
+    expect(system.indexOf("Local rule.")).toBeGreaterThan(
+      system.indexOf("Shared rule."),
+    );
+    expect(await systemOf(false)).not.toMatch(/Shared rule|Local rule/);
+  });
+
   it("reports its tools and messages to the caller that launched it", async () => {
     const root = join(base, "ws-progress");
     const evaluated = evaluateNativeRunPolicy({
@@ -234,7 +266,7 @@ describe.skipIf(process.platform === "win32")("native agent provider", () => {
       expect.unreachable(evaluated.reason);
     }
     const progress: string[] = [];
-    const { stream } = await model(null, root, {
+    const { stream } = await model(null, root, undefined, {
       ...evaluated.policy,
       reportProgress: (type, text) => progress.push(`${type}: ${text}`),
     }).doStream(

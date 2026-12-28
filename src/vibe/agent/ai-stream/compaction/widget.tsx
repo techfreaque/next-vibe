@@ -3,7 +3,7 @@
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
-  onChannelResync,
+  joinChannel,
   subscribeToChannel,
 } from "next-vibe/realtime/client/client";
 import { Button } from "next-vibe/ui/components/button";
@@ -27,10 +27,7 @@ import {
   compactionNoticeChannel,
   compactionNoticeSchema,
 } from "../compaction-notice";
-import {
-  INCOGNITO_PAGE_CONTACT_EVENT,
-  incognitoPageContactChannel,
-} from "../incognito-page-contact";
+import { incognitoPageContactChannel } from "../incognito-page-contact";
 import definitions from "./definition";
 import { scopedTranslation } from "./i18n";
 
@@ -60,15 +57,7 @@ export function ChatCompactionNotice(): JSX.Element | null {
     if (!incognitoContact) {
       return undefined;
     }
-    return subscribeToChannel(
-      incognitoContact,
-      INCOGNITO_PAGE_CONTACT_EVENT,
-      () => undefined,
-      locale,
-      logger,
-      undefined,
-      user.isPublic,
-    );
+    return joinChannel(incognitoContact, locale, logger, user.isPublic);
   }, [incognitoContact, locale, logger, user.isPublic]);
 
   if (
@@ -97,8 +86,7 @@ function ConnectedNotice({
   const logger = useWidgetLogger();
   const [notice, setNotice] = useState<CompactionNotice | null>(null);
   useEffect(() => {
-    const offResync = onChannelResync(channel, () => setNotice(null));
-    const unsubscribe = subscribeToChannel(
+    return subscribeToChannel(
       channel,
       COMPACTION_NOTICE_EVENT,
       (event) => {
@@ -113,13 +101,10 @@ function ConnectedNotice({
           setNotice((current) => (current?.id === update.id ? null : current));
         }
       },
+      () => setNotice(null),
       locale,
       logger,
     );
-    return (): void => {
-      offResync();
-      unsubscribe();
-    };
   }, [channel, locale, logger]);
 
   return notice ? (

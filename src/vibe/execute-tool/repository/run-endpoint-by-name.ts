@@ -62,9 +62,7 @@ export async function runEndpointByName(params: {
     // back as its own failure text. It is the stop, not a failure.
     const { isStoppedToolResult } =
       await import("../../agent/ai-stream/repository/core/tool-failure-log");
-    if (
-      isStoppedToolResult(result, params.toolExecutionContext.abortSignal)
-    ) {
+    if (isStoppedToolResult(result, params.toolExecutionContext.abortSignal)) {
       const { toolCancelledResult } = await import("../tool-cancel");
       return toolCancelledResult(params.locale);
     }

@@ -14,6 +14,7 @@ import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals"
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import { missingProjectRules } from "../../../coding-agent/project-rules";
 import { AntigravityResumeMismatchError } from "../../../coding-agent/providers/antigravity/run";
 import {
   claudeAccountDir,
@@ -304,7 +305,17 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                   prompt: latestUser?.text ?? "Continue from the last turn.",
                 };
               })();
-          const system = nativeSystemPrompt(options.prompt);
+          const chatPrompt = nativeSystemPrompt(options.prompt);
+          // Only a run inside a repository, which policy limits to local admins.
+          const projectRules =
+            !inferenceOnly && nativeRun.repository
+              ? missingProjectRules(parsed.cli, nativeRun.repository)
+              : [];
+          // The vibe-coder skill already brings the local rules.
+          const system = [
+            chatPrompt,
+            ...projectRules.filter((rules) => !chatPrompt.includes(rules)),
+          ].join("\n\n");
           const seedChars = (input: {
             prompt: string;
             history: NativeHistoryTurn[];

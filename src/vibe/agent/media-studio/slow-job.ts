@@ -12,10 +12,11 @@
 
 import "server-only";
 
-import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+
+import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
 
 const MINUTE_MS = 60_000;
 

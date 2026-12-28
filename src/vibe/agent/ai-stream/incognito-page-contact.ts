@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-export const INCOGNITO_PAGE_CONTACT_EVENT = "incognito-page-contact";
-
 const channel = /^user\/([^/]+)\/incognito-page\/([^/]+)$/;
 
 export function incognitoPageContactChannel(

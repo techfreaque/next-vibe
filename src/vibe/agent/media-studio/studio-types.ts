@@ -1,3 +1,4 @@
+import type { CreateKind } from "./create-kinds";
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import type { MediaRefusalQuote } from "next-vibe/agent/models/media-refusal";
 import type { ApiProvider } from "next-vibe/agent/models/models";
@@ -6,8 +7,6 @@ import type {
   IntelligenceLevelValue,
 } from "next-vibe/agent/skills/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-
-import type { CreateKind } from "./create-kinds";
 
 export interface StudioModel {
   id: string;

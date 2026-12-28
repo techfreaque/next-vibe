@@ -8,7 +8,6 @@
 
 "use client";
 
-import { InputHeightProvider } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/input-height";
 import { getFullPath } from "next-vibe/core/core-utils/path";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { platform } from "next-vibe/core/env-client";
@@ -71,6 +70,7 @@ import React, {
   useState,
 } from "react";
 
+import { InputHeightProvider } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/input-height";
 import { getEndpoint } from "@/generated/endpoints/endpoint";
 
 import { DefaultFolderId } from "../../../core/execution-context";

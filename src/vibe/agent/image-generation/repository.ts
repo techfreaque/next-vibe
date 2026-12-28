@@ -615,6 +615,24 @@ export class ImageGenerationRepository {
             (route.adminOnly !== true || modelConfig.adminOnly === true) &&
             isModelProviderAvailable(route, environment),
         ) ?? modelConfig);
+    // An edit needs compatible suggestions even when the picked route is offline.
+    if (data.inputMediaUrl && !imageModel.inputs.includes("image")) {
+      return withRouteFailureSource(
+        fail({
+          message: imageReferenceRefusal(
+            data.model,
+            filterImageGenModels(null, user, environment),
+            locale,
+            t,
+          ),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        }),
+        "handler-result",
+        "image-model-does-not-accept-reference",
+        { model: imageModel.id },
+      );
+    }
+
     // No route of the picked model can run for this user: refuse by name
     // before any price or balance step, with the models that can.
     if (!isModelProviderAvailable(imageModel, environment)) {
@@ -622,7 +640,10 @@ export class ImageGenerationRepository {
         message: t("post.errors.pickedModelUnavailable", {
           model: modelConfig.name,
           models: servableModelNames(
-            filterImageGenModels(null, user, environment),
+            filterImageGenModels(null, user, environment).filter(
+              (candidate) =>
+                !data.inputMediaUrl || candidate.inputs.includes("image"),
+            ),
             modelConfig.id,
           ),
         }),
@@ -680,27 +701,6 @@ export class ImageGenerationRepository {
         }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
-    }
-
-    // Reject a reference image on a model that cannot consume one. Passing it
-    // to a text-to-image-only model would have the provider silently drop it
-    // and return nothing, surfacing as a blank "generation failed". Fail loud
-    // and name the models that take one; the requested model is never swapped.
-    if (data.inputMediaUrl && !imageModel.inputs.includes("image")) {
-      return withRouteFailureSource(
-        fail({
-          message: imageReferenceRefusal(
-            data.model,
-            filterImageGenModels(null, user, environment),
-            locale,
-            t,
-          ),
-          errorType: ErrorResponseTypes.BAD_REQUEST,
-        }),
-        "handler-result",
-        "image-model-does-not-accept-reference",
-        { model: imageModel.id },
-      );
     }
 
     const { creditCost, catalogProviderCredits } = priceImageGeneration(

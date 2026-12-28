@@ -6,12 +6,12 @@
  * approval card when somebody is there to ask (ExecuteToolGuards.askOrRefuse),
  * whatever tool made the change. A tool needs no list entry and no flag.
  */
+import type { TranslatedKeyType } from "../core/i18n/core/scoped-translation";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
   fail,
 } from "../core/route/response.schema";
-import type { TranslatedKeyType } from "../core/i18n/core/scoped-translation";
 import { withRouteFailureSource } from "../logger/security-event";
 
 export function needsApproval(

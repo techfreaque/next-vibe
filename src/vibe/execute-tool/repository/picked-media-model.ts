@@ -1,15 +1,17 @@
 import "server-only";
 
+import { and, eq, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { db } from "next-vibe/database";
+import { z } from "zod";
 
-import type { MediaModelSource } from "../../agent/media-studio/defaults/apply";
-import { type ToolCall, chatMessages } from "../../agent/chat/db";
+import { chatMessages, type ToolCall } from "../../agent/chat/db";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import {
   getImageGenModelById,
   ImageGenModelId,
 } from "../../agent/image-generation/models";
+import type { MediaModelSource } from "../../agent/media-studio/defaults/apply";
 import { getModelPrice } from "../../agent/models/models";
 import { MUSIC_GEN_ALIAS } from "../../agent/music-generation/constants";
 import {
@@ -28,8 +30,6 @@ import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
-import { and, eq, or, sql } from "drizzle-orm";
-import { z } from "zod";
 import { EXECUTE_TOOL_ALIAS } from "../constants";
 import { needsApproval } from "../needs-approval";
 
@@ -219,7 +219,10 @@ export async function pickedMediaModelRefusal(params: {
     return null;
   }
   const other = mediaModel(kind, requested);
-  if (!other || (await wasApproved(toolName, requested, toolExecutionContext))) {
+  if (
+    !other ||
+    (await wasApproved(toolName, requested, toolExecutionContext))
+  ) {
     return null;
   }
   return needsApproval(

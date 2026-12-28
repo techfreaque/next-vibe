@@ -78,7 +78,8 @@ export interface AgentEnvAvailability {
 // rather than agentClientEnv, which is frozen at module-init time and may be
 // evaluated before env.ts has run its process.env side-effect — causing all
 // provider flags to read as false regardless of which keys are configured.
-const envAvailability: AgentEnvAvailability = (() => {
+/** Providers with a key on this instance; live connections are not in it. */
+export const envAvailability: AgentEnvAvailability = (() => {
   const braveSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_BRAVE_SEARCH;
   const mojeekSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_MOJEEK_SEARCH;
   const yepSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_YEP_SEARCH;

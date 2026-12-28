@@ -63,6 +63,10 @@ const VIEW_SHOT_DIR = ".tmp/e2e";
 const AWAY_MS = 8_000;
 /** How long after the catch-up read lands the view must be current. */
 const SETTLE_MS = 4_000;
+/** More events than the hub sends one by one: it asks for a read instead. */
+const MISSED_WORDS = 900;
+/** After a wake the missed text is back within this time. */
+const WHOLE_WITHIN_MS = 12_000;
 const MESSAGES_API =
   /\/api\/[^/]+\/vibe\/agent\/chat\/threads\/[^/]+\/messages(\?|$)/;
 
@@ -356,6 +360,85 @@ export async function switchThreadMidRunOnCellular(
     step2,
     read,
     "thread-switch",
+  );
+}
+
+/** The run's words on screen, in the order the page shows them. */
+async function shownWords(page: Page): Promise<string[]> {
+  const text = await page.evaluate(
+    // oxlint-disable-next-line restricted/no-browser-globals -- runs inside the Playwright page, not app code
+    () => document.body.innerText,
+  );
+  return text.match(/\b(?:alpha|beta|gamma)\d+\b/g) ?? [];
+}
+
+/**
+ * The phone sleeps in the middle of ONE long answer, longer than the hub can
+ * replay, and wakes while the answer still streams. The text the page missed
+ * must be there while the answer goes on, not only once it ends: every word,
+ * in order, once.
+ */
+export async function sleepPastReplayMidAnswer(
+  fixtures: E2EFixtures,
+): Promise<void> {
+  const { page, context } = fixtures;
+  const { run, cdp } = await setupRun(fixtures, "chat-sleep-live");
+  const alpha = words("alpha", 10);
+  const beta = words("beta", MISSED_WORDS);
+  const gamma = words("gamma", 200);
+
+  const step = await run.startStep(run.userMessageId, "stepone");
+  await run.stream(step, alpha, 80);
+  await until("the answer is on screen", () => visible(page, "alpha10"));
+
+  await setVisibility(page, true);
+  await cdp.send("Page.setWebLifecycleState", { state: "frozen" });
+  await context.setOffline(true);
+  await run.stream(step, beta, 5);
+  // Never a pause: the answer goes on while the phone wakes.
+  const rest = run.stream(step, gamma, 80);
+  await context.setOffline(false);
+  await cdp.send("Page.setWebLifecycleState", { state: "active" });
+  await setVisibility(page, false);
+  const wokeAt = Date.now();
+
+  const sent = [...alpha, ...beta, ...gamma];
+  let wholeAfterMs: number | null = null;
+  let shown: string[] = [];
+  while (wholeAfterMs === null && Date.now() - wokeAt < WHOLE_WITHIN_MS) {
+    shown = await shownWords(page);
+    if (
+      shown.length > alpha.length + beta.length &&
+      shown.every((word, index) => word === sent[index])
+    ) {
+      wholeAfterMs = Date.now() - wokeAt;
+    }
+    await page.waitForTimeout(100);
+  }
+  const wrongAt = shown.findIndex((word, index) => word !== sent[index]);
+  logger.info("[e2e] text after a sleep past the replay", {
+    wholeAfterMs,
+    shownWords: shown.length,
+    firstWrong: wrongAt < 0 ? null : `${shown[wrongAt]} at ${wrongAt}`,
+    stillStreaming: await stopButtonShown(page),
+  });
+  expect(
+    wholeAfterMs,
+    `whole text while the answer runs; first wrong word at ${wrongAt} of ${shown.length}`,
+  ).not.toBeNull();
+  expect(await stopButtonShown(page), "the answer still runs").toBe(true);
+
+  await rest;
+  await run.finishStep(step);
+  await run.finish();
+  await until("the whole answer is on screen", async () => {
+    shown = await shownWords(page);
+    return shown.length >= sent.length;
+  });
+  expect(shown).toEqual(sent);
+  await until(
+    "the stop button is gone",
+    async () => !(await stopButtonShown(page)),
   );
 }
 

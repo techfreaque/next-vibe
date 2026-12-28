@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, eq, gte, lt } from "drizzle-orm";
+import { and, count, gte, lt } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -12,8 +12,7 @@ import { db } from "next-vibe/database";
 import { chatThreads } from "../chat/db";
 import { allModelDefinitions } from "../models/all-models";
 import { ModelUtility } from "../models/enum";
-import { customSkills } from "../skills/db";
-import { SkillOwnershipType, SkillStatus } from "../skills/enum";
+import { customSkills, publishedCommunitySkillCondition } from "../skills/db";
 import type { AiSummaryOutput } from "./definition";
 import type { AiSummaryT } from "./i18n";
 
@@ -39,12 +38,7 @@ export async function aiSummary(
       db
         .select({ total: count() })
         .from(customSkills)
-        .where(
-          and(
-            eq(customSkills.status, SkillStatus.PUBLISHED),
-            eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-          ),
-        ),
+        .where(and(publishedCommunitySkillCondition)),
       db
         .select({ total: count() })
         .from(customSkills)

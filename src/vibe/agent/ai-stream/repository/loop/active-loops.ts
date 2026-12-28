@@ -1,5 +1,6 @@
 import "server-only";
 
+import { allowProcessExit } from "next-vibe/core/utils/allow-process-exit";
 import type { WidgetData } from "next-vibe/core/utils/json";
 
 /**
@@ -340,7 +341,7 @@ export async function trackActiveRun(
         check,
         orphanAfterAbortMs ?? ORPHAN_RUN_AFTER_ABORT_MS,
       );
-      unrefTimer(orphanTimer);
+      allowProcessExit(orphanTimer);
     };
     if (signal.aborted) {
       onAbort();
@@ -395,16 +396,6 @@ export async function trackActiveRun(
     });
   } catch {
     // Releasing the run's handles is best-effort; the registry already let go.
-  }
-}
-
-/**
- * Node/Bun timers are objects with unref(). Taken as a parameter so the union
- * survives (a typed const narrows to whichever setTimeout overload is active).
- */
-function unrefTimer(handle: number | { unref?: () => void }): void {
-  if (typeof handle === "object") {
-    handle.unref?.();
   }
 }
 

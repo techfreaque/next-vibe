@@ -23,7 +23,6 @@ import {
 import { z } from "zod";
 
 import { mediaUrlSchema } from "../chat/storage/storage-url";
-import { getModelPrice, isModelOptionImageBased } from "../models/models";
 import { IMAGE_ASPECT_RATIO_CHOICES } from "./aspect-ratio";
 import { IMAGE_GEN_ALIAS } from "./constants";
 import {
@@ -39,6 +38,7 @@ import {
   ImageGenModelIdOptions,
 } from "./models";
 import { priceImageGeneration } from "./pricing";
+import { getModelPrice, isModelOptionImageBased } from "../models/models";
 import { IMAGE_PROMPT_MAX_CHARS } from "./prompt-limits";
 
 const ImageGenerationContainer = lazyWidget(() =>

@@ -5,7 +5,6 @@
  * the browser and are never listed.
  */
 
-import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
 import {
@@ -26,6 +25,8 @@ import {
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { paginationField } from "next-vibe/unified-ui/widgets/containers/pagination/types";
 import { z } from "zod";
+
+import { CREATE_KINDS } from "next-vibe/agent/media-studio/create-kinds";
 
 import { studioSettingsSchema } from "../settings";
 import {

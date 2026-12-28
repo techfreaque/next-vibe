@@ -4,6 +4,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { ChatToolNavigationContext } from "next-vibe/help-tool/chat-tool-navigation-context";
 import type { HelpGetRequestInput } from "next-vibe/help-tool/definition";
 import helpDefinitions from "next-vibe/help-tool/definition";
+import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import {
@@ -18,8 +19,6 @@ import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context
 import { RootWidgetSuspenseContext } from "next-vibe/unified-ui/_shared/widget-suspense";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { type JSX, Suspense } from "react";
-
-import { scopedTranslation } from "next-vibe/help-tool/shell/i18n";
 
 interface AIToolsModalContentProps {
   locale: CountryLanguage;
