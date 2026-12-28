@@ -28,47 +28,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Erst die schnellen Antworten. Ratgeber für die Details. Ein Mensch, wenn du einen brauchst.",
       guide: {
-        title: "Frag den Website-Wegweiser",
-        body: "Öffne einen Chat mit einer Übersicht der Website. Frag nach der passenden Seite oder den ersten Schritten.",
-        open: "Wegweiser-Chat öffnen",
-        apiKeys: "API-Schlüssel",
-        prompt:
-          "Hilf mir bei der Nutzung von {{appName}}. Frag mich zuerst, was ich vorhabe. Erkläre dann kurz den nächsten Schritt und verlinke die passende Seite aus der folgenden Übersicht. Sag mir, wann ich den Support brauche.",
-      },
-      topics: {
-        title: "Schnell zum Ziel",
-        models: {
-          title: "Modelle",
-          body: "{{modelCount}} Chat-Modelle nach Preis, Kontext und Zensurgrad vergleichen.",
-        },
-        uncensored: {
-          title: "Unzensierter KI-Chat",
-          body: "Welche unzensierten Modelle direkt antworten und wie du startest.",
-        },
-        skills: {
-          title: "Skills",
-          body: "Fertige Spezialisten und Charaktere. Oder bau dir deinen eigenen.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Bilder, Video, Musik, Sprachausgabe und Transkription an einem Ort.",
-        },
-        pricing: {
-          title: "Tarife und Credits",
-          body: "Was ein Tarif enthält, wie Credits funktionieren und wie du aufstockst.",
-        },
-        api: {
-          title: "API-Doku",
-          body: "OpenAI- und Anthropic-kompatible Endpunkte mit Beispielen zum Kopieren.",
-        },
-        selfHost: {
-          title: "Selbst hosten",
-          body: "Deine eigene Instanz aus dem Open-Source-Code betreiben.",
-        },
-        security: {
-          title: "Sicherheit & Daten",
-          body: "Hosting in Deutschland, TLS, aktueller Stand im Ruhezustand und AVV.",
-        },
+        open: "Chat mit der Einführung starten",
       },
       directSupport: {
         title: "Direkter Support",

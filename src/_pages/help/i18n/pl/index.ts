@@ -28,47 +28,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Najpierw szybkie odpowiedzi. Poradniki, gdy chcesz wejść głębiej. Człowiek, gdy go potrzebujesz.",
       guide: {
-        title: "Zapytaj przewodnik po serwisie",
-        body: "Otwórz czat z mapą serwisu. Zapytaj, gdzie szukać danej funkcji albo od czego zacząć.",
-        open: "Otwórz czat z przewodnikiem",
-        apiKeys: "Klucze API",
-        prompt:
-          "Pomóż mi korzystać z {{appName}}. Najpierw zapytaj, co chcę zrobić. Następnie krótko wyjaśnij kolejny krok i wskaż odpowiednią stronę, korzystając tylko z poniższej listy. Powiedz, kiedy potrzebna jest pomoc obsługi.",
-      },
-      topics: {
-        title: "Znajdź to, czego szukasz",
-        models: {
-          title: "Modele",
-          body: "Porównaj {{modelCount}} modeli czatu według ceny, kontekstu i poziomu cenzury.",
-        },
-        uncensored: {
-          title: "Czat AI bez cenzury",
-          body: "Które modele odpowiadają bez cenzury dużych firm i jak zacząć.",
-        },
-        skills: {
-          title: "Umiejętności",
-          body: "Gotowi specjaliści i postacie. Albo zbuduj własną.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Obrazy, wideo, muzyka, mowa i transkrypcja w jednym miejscu.",
-        },
-        pricing: {
-          title: "Plany i kredyty",
-          body: "Co zawiera plan, jak działają kredyty i jak je doładować.",
-        },
-        api: {
-          title: "Dokumentacja API",
-          body: "Endpointy zgodne z OpenAI i Anthropic, z przykładami do skopiowania.",
-        },
-        selfHost: {
-          title: "Własny hosting",
-          body: "Uruchom własną instancję z otwartego kodu.",
-        },
-        security: {
-          title: "Bezpieczeństwo i dane",
-          body: "Hosting w Niemczech, szyfrowanie transmisji, status w spoczynku i DPA.",
-        },
+        open: "Rozpocznij rozmowę z przewodnikiem",
       },
       directSupport: {
         title: "Bezpośrednie wsparcie",

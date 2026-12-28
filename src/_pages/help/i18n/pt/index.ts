@@ -28,47 +28,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Primeiro, respostas rápidas. Guias para ir a fundo. E uma pessoa de verdade quando você precisar.",
       guide: {
-        title: "Pergunte ao guia do site",
-        body: "Abra uma conversa com o mapa do site. Pergunte aonde ir ou como começar.",
-        open: "Abrir conversa com o guia",
-        apiKeys: "Chaves de API",
-        prompt:
-          "Ajude-me a usar o {{appName}}. Primeiro, pergunte o que quero fazer. Depois, explique brevemente o próximo passo e indique a página certa usando apenas a lista abaixo. Diga quando devo entrar em contato com o suporte.",
-      },
-      topics: {
-        title: "Encontre o caminho",
-        models: {
-          title: "Modelos",
-          body: "Compare {{modelCount}} modelos de chat por preço, contexto e nível de censura.",
-        },
-        uncensored: {
-          title: "Chat de IA sem censura",
-          body: "Quais modelos sem censura respondem direto, e como começar.",
-        },
-        skills: {
-          title: "Skills",
-          body: "Especialistas e personagens prontos. Ou crie os seus.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Imagens, vídeo, música, voz e transcrição em um só lugar.",
-        },
-        pricing: {
-          title: "Planos e créditos",
-          body: "O que cada plano inclui, como os créditos funcionam e como recarregar.",
-        },
-        api: {
-          title: "Documentação da API",
-          body: "Endpoints compatíveis com OpenAI e Anthropic, com exemplos prontos para copiar.",
-        },
-        selfHost: {
-          title: "Self-hosting",
-          body: "Rode sua própria instância a partir do código aberto.",
-        },
-        security: {
-          title: "Segurança e dados",
-          body: "Hospedagem na Alemanha, criptografia em trânsito, status em repouso e DPA.",
-        },
+        open: "Conversar com o guia",
       },
       directSupport: {
         title: "Suporte direto",

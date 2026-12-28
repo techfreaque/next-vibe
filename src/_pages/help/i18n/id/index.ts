@@ -28,47 +28,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Jawaban cepat dulu. Panduan kalau mau lebih dalam. Manusia sungguhan saat Anda butuh.",
       guide: {
-        title: "Tanya panduan situs",
-        body: "Buka chat dengan daftar halaman situs. Tanyakan ke mana harus pergi atau cara memulai.",
-        open: "Buka chat panduan",
-        apiKeys: "Kunci API",
-        prompt:
-          "Bantu saya menggunakan {{appName}}. Pertama, tanyakan apa yang ingin saya lakukan. Lalu jelaskan langkah berikutnya secara singkat dan tautkan halaman yang sesuai hanya dari daftar di bawah ini. Beri tahu kapan saya perlu menghubungi dukungan.",
-      },
-      topics: {
-        title: "Mulai dari sini",
-        models: {
-          title: "Model",
-          body: "Bandingkan {{modelCount}} model chat berdasarkan harga, konteks, dan tingkat sensor.",
-        },
-        uncensored: {
-          title: "Chat AI tanpa sensor",
-          body: "Cari tahu model mana yang menjawab tanpa sensor dan cara mencobanya.",
-        },
-        skills: {
-          title: "Skill",
-          body: "Spesialis dan karakter siap pakai. Atau buat sendiri.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Gambar, video, musik, suara, dan transkripsi dalam satu tempat.",
-        },
-        pricing: {
-          title: "Langganan dan kredit",
-          body: "Isi tiap langganan, cara kerja kredit, dan cara isi ulang.",
-        },
-        api: {
-          title: "Dokumentasi API",
-          body: "Endpoint yang kompatibel dengan OpenAI dan Anthropic, lengkap dengan contoh siap salin.",
-        },
-        selfHost: {
-          title: "Self-host",
-          body: "Jalankan instance sendiri dari kode open source.",
-        },
-        security: {
-          title: "Keamanan & data",
-          body: "Hosting Jerman, enkripsi transit, status saat diam, dan DPA.",
-        },
+        open: "Mulai chat dengan panduan",
       },
       directSupport: {
         title: "Dukungan langsung",

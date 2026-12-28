@@ -28,47 +28,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "D'abord les réponses rapides. Des guides pour aller plus loin. Un humain quand il le faut.",
       guide: {
-        title: "Demandez au guide du site",
-        body: "Ouvrez une conversation avec le plan du site. Demandez où aller ou par quoi commencer.",
-        open: "Ouvrir le chat du guide",
-        apiKeys: "Clés API",
-        prompt:
-          "Aide-moi à utiliser {{appName}}. Demande-moi d’abord ce que je veux faire. Explique ensuite brièvement la prochaine étape et donne un lien vers la page pertinente en utilisant uniquement le répertoire ci-dessous. Dis-moi quand contacter l’assistance.",
-      },
-      topics: {
-        title: "Trouvez votre chemin",
-        models: {
-          title: "Modèles",
-          body: "Comparez {{modelCount}} modèles de chat par prix, contexte et niveau de censure.",
-        },
-        uncensored: {
-          title: "Chat IA non censuré",
-          body: "Quels modèles sans censure répondent sans détour, et comment démarrer.",
-        },
-        skills: {
-          title: "Skills",
-          body: "Des spécialistes et des personnages prêts à l'emploi. Ou créez le vôtre.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Images, vidéo, musique, voix et transcription au même endroit.",
-        },
-        pricing: {
-          title: "Formules et crédits",
-          body: "Ce que contient une formule, le fonctionnement des crédits et la recharge.",
-        },
-        api: {
-          title: "Documentation API",
-          body: "Endpoints compatibles OpenAI et Anthropic, avec des exemples à copier.",
-        },
-        selfHost: {
-          title: "Auto-hébergement",
-          body: "Faites tourner votre propre instance à partir du code open source.",
-        },
-        security: {
-          title: "Sécurité et données",
-          body: "Hébergement en Allemagne, chiffrement en transit, statut au repos et DPA.",
-        },
+        open: "Discuter avec le guide",
       },
       directSupport: {
         title: "Support direct",

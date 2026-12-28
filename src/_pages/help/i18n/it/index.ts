@@ -28,47 +28,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Prima le risposte rapide. Le guide per approfondire. Una persona quando serve.",
       guide: {
-        title: "Chiedi alla guida del sito",
-        body: "Apri una chat con la mappa del sito. Chiedi dove andare o da dove iniziare.",
-        open: "Apri la chat della guida",
-        apiKeys: "Chiavi API",
-        prompt:
-          "Aiutami a usare {{appName}}. Prima chiedimi cosa voglio fare. Poi spiega brevemente il prossimo passo e indica la pagina pertinente usando solo l’elenco qui sotto. Dimmi quando serve contattare l’assistenza.",
-      },
-      topics: {
-        title: "Trova la tua strada",
-        models: {
-          title: "Modelli",
-          body: "Confronta {{modelCount}} modelli di chat per prezzo, contesto e livello di censura.",
-        },
-        uncensored: {
-          title: "Chat AI senza censura",
-          body: "Quali modelli senza censura rispondono diretti e come iniziare.",
-        },
-        skills: {
-          title: "Skill",
-          body: "Specialisti e personaggi pronti all'uso. Oppure crea la tua.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Immagini, video, musica, voce e trascrizione in un unico posto.",
-        },
-        pricing: {
-          title: "Piani e crediti",
-          body: "Cosa include un piano, come funzionano i crediti e come ricaricare.",
-        },
-        api: {
-          title: "Documentazione API",
-          body: "Endpoint compatibili con OpenAI e Anthropic, con esempi da copiare.",
-        },
-        selfHost: {
-          title: "Self-hosting",
-          body: "Gestisci la tua istanza a partire dal codice open source.",
-        },
-        security: {
-          title: "Sicurezza e dati",
-          body: "Hosting in Germania, cifratura in transito, stato a riposo e DPA.",
-        },
+        open: "Avvia la chat con la guida",
       },
       directSupport: {
         title: "Supporto diretto",

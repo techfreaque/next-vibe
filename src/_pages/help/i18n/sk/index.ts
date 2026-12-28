@@ -28,47 +28,7 @@ export const translations: typeof enTranslations = {
       subtitle:
         "Tu nájdeš rýchlu odpoveď aj podrobný návod. Ak ti nepomôžu, ozvi sa priamo nám.",
       guide: {
-        title: "Opýtajte sa sprievodcu webom",
-        body: "Otvorte chat s prehľadom stránok. Opýtajte sa, kam prejsť alebo ako začať.",
-        open: "Otvoriť chat so sprievodcom",
-        apiKeys: "Kľúče API",
-        prompt:
-          "Pomôž mi používať {{appName}}. Najprv sa ma opýtaj, čo chcem urobiť. Potom stručne vysvetli ďalší krok a odkáž na vhodnú stránku iba z nižšie uvedeného zoznamu. Povedz, kedy sa obrátiť na podporu.",
-      },
-      topics: {
-        title: "Vyber si tému",
-        models: {
-          title: "Modely",
-          body: "Porovnaj {{modelCount}} četových modelov podľa ceny, veľkosti kontextu a úrovne filtrovania.",
-        },
-        uncensored: {
-          title: "Necenzurovaný čet s AI",
-          body: "Ktoré modely bez cenzúry odpovedajú priamo a ako s nimi začať.",
-        },
-        skills: {
-          title: "Zručnosti",
-          body: "Vyber si z hotových špecialistov a postáv alebo si vytvor vlastných.",
-        },
-        studio: {
-          title: "Media Studio",
-          body: "Obrázky, video, hudba, prevod textu na reč aj prepis na jednom mieste.",
-        },
-        pricing: {
-          title: "Programy a kredity",
-          body: "Čo zahŕňa predplatné, ako sa míňajú kredity a ako ich doplniť.",
-        },
-        api: {
-          title: "Dokumentácia API",
-          body: "Koncové body kompatibilné s OpenAI a Anthropic aj s príkladmi, ktoré si môžeš skopírovať.",
-        },
-        selfHost: {
-          title: "Vlastná inštalácia",
-          body: "Spusti si vlastnú inštanciu z otvoreného zdrojového kódu.",
-        },
-        security: {
-          title: "Bezpečnosť a dáta",
-          body: "Hosting v Nemecku, šifrovanie prenosu, stav v pokoji a DPA.",
-        },
+        open: "Začni chat so sprievodcom",
       },
       directSupport: {
         title: "Priama podpora",

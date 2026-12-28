@@ -5,6 +5,8 @@ import {
   MAX_TURN_STEP_LIMIT,
   MIN_TURN_STEP_LIMIT,
 } from "next-vibe/agent/chat/settings/constants";
+import { FIRST_STEPS_SKILL_ID } from "next-vibe/agent/skills/constants";
+import { scopedTranslation as skillsT } from "next-vibe/agent/skills/i18n";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -12,22 +14,13 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
 import { Activity } from "next-vibe/ui/components/icons/Activity";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
-import { Code } from "next-vibe/ui/components/icons/Code";
-import { Cpu } from "next-vibe/ui/components/icons/Cpu";
-import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
-import { Image } from "next-vibe/ui/components/icons/Image";
 import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
-import { Server } from "next-vibe/ui/components/icons/Server";
-import { Shield } from "next-vibe/ui/components/icons/Shield";
-import { ShieldOff } from "next-vibe/ui/components/icons/ShieldOff";
 import { SiDiscord } from "next-vibe/ui/components/icons/SiDiscord";
 import { XCircle } from "next-vibe/ui/components/icons/XCircle";
-import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
-import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
@@ -35,7 +28,6 @@ import type { JSX, ReactNode } from "react";
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { ContactFormSection } from "@/_pages/story/_components/contact-form-section";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
-import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getPricingParams } from "@/products/repository-client";
 
@@ -50,8 +42,6 @@ interface HelpPageClientProps {
   /** Server-rendered guide cards (blog registry stays out of the client). */
   guides: ReactNode;
 }
-
-type IconComponent = typeof Cpu;
 
 interface FaqEntry {
   question: string;
@@ -72,62 +62,6 @@ export default function HelpPageClient({
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const pricing = getPricingParams(locale);
-
-  const topics: {
-    href: string;
-    icon: IconComponent;
-    title: string;
-    body: string;
-  }[] = [
-    {
-      href: `/${locale}/models`,
-      icon: Cpu,
-      title: t("pages.help.topics.models.title"),
-      body: t("pages.help.topics.models.body", { modelCount }),
-    },
-    {
-      href: `/${locale}/story/uncensored-ai`,
-      icon: ShieldOff,
-      title: t("pages.help.topics.uncensored.title"),
-      body: t("pages.help.topics.uncensored.body"),
-    },
-    {
-      href: `/${locale}/skills`,
-      icon: Zap,
-      title: t("pages.help.topics.skills.title"),
-      body: t("pages.help.topics.skills.body"),
-    },
-    {
-      href: `/${locale}/create`,
-      icon: Image,
-      title: t("pages.help.topics.studio.title"),
-      body: t("pages.help.topics.studio.body"),
-    },
-    {
-      href: `/${locale}/subscription/overview`,
-      icon: CreditCard,
-      title: t("pages.help.topics.pricing.title"),
-      body: t("pages.help.topics.pricing.body"),
-    },
-    {
-      href: `/${locale}/docs/api`,
-      icon: Code,
-      title: t("pages.help.topics.api.title"),
-      body: t("pages.help.topics.api.body"),
-    },
-    {
-      href: `/${locale}/story/self-host`,
-      icon: Server,
-      title: t("pages.help.topics.selfHost.title"),
-      body: t("pages.help.topics.selfHost.body"),
-    },
-    {
-      href: `/${locale}/story/security`,
-      icon: Shield,
-      title: t("pages.help.topics.security.title"),
-      body: t("pages.help.topics.security.body"),
-    },
-  ];
 
   const faq: FaqEntry[] = [
     {
@@ -198,30 +132,12 @@ export default function HelpPageClient({
     },
   ];
 
-  const directory = [
-    ...topics.map(({ title, href }) => ({ title, href })),
-    {
-      title: t("pages.help.guide.apiKeys"),
-      href: `/${locale}/${API_KEYS_PAGE_PATH}`,
-    },
-    {
-      title: t("pages.help.directSupport.title"),
-      href: `/${locale}/help#contact`,
-    },
-    {
-      title: t("pages.help.directSupport.statusCta"),
-      href: `/${locale}/status`,
-    },
-  ];
-  const guidePrompt = [
-    t("pages.help.guide.prompt", { appName }),
-    ...directory.map(({ title, href }) => `- [${title}](${href})`),
-  ].join("\n");
-  const guideHref = `/${locale}/threads/${DefaultFolderId.INCOGNITO}/new?${new URLSearchParams(
-    {
-      q: guidePrompt,
-    },
-  )}`;
+  const { t: skillT } = skillsT.scopedT(locale);
+  const guideFolder = user.isPublic
+    ? DefaultFolderId.INCOGNITO
+    : DefaultFolderId.PRIVATE;
+  const guideQuery = new URLSearchParams({ skill: FIRST_STEPS_SKILL_ID });
+  const guideHref = `/${locale}/threads/${guideFolder}/new?${guideQuery}`;
 
   const notAllowedItems = [
     t("pages.help.notAllowed.items.csam"),
@@ -246,10 +162,10 @@ export default function HelpPageClient({
         <Div className="flex flex-wrap items-center justify-between gap-4">
           <Div>
             <H2 className="m-0 border-none p-0 text-lg font-semibold">
-              {t("pages.help.guide.title")}
+              {skillT("skills.firstSteps.name")}
             </H2>
             <P className="mt-1 mb-0 text-sm text-muted-foreground">
-              {t("pages.help.guide.body")}
+              {skillT("skills.firstSteps.tagline")}
             </P>
           </Div>
           <Link
@@ -302,31 +218,6 @@ export default function HelpPageClient({
               {t("pages.help.directSupport.statusCta")}
             </Link>
           </Div>
-        </Div>
-      </Section>
-
-      {/* Topic hubs */}
-      <Section className="mb-16">
-        <H2 className="mb-6 border-none p-0 text-2xl font-bold">
-          {t("pages.help.topics.title")}
-        </H2>
-        <Div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {topics.map(({ href, icon: Icon, title, body }) => (
-            <Link
-              key={href}
-              href={href}
-              className="group flex h-full flex-col rounded-xl border border-gray-100 bg-white p-5 shadow-sm transition-colors hover:border-primary/40 dark:border-gray-700 dark:bg-gray-800"
-            >
-              <Icon className="h-5 w-5 text-primary" />
-              <H3 className="mt-3 mb-0 text-base font-semibold">{title}</H3>
-              <P className="mt-1 mb-0 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
-                {body}
-              </P>
-              <Span className="mt-auto pt-3 text-primary">
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Span>
-            </Link>
-          ))}
         </Div>
       </Section>
 
