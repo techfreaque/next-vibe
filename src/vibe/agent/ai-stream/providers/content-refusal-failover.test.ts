@@ -26,6 +26,7 @@ import {
   withContentRefusalFailover,
 } from "./content-refusal-failover";
 import { ReplacedAttempts } from "../repository/loop/replaced-attempts";
+import { endedRouteCode } from "./ended-route-code";
 import { createNanoGPT } from "./nano-gpt";
 import { attemptReplacedMarkerSchema } from "./openrouter/replacement-attempts";
 import { clearRouteStalls } from "./route-stall-breaker";
@@ -280,6 +281,44 @@ describe("content-policy failover", () => {
     ).toBeNull();
   });
 
+  it("replays the NanoGPT free offer refusal and continues on the same build’s next route", async () => {
+    const body = JSON.stringify({
+      error: {
+        code: "free_tier_ended",
+        message: "This model is no longer free from the upstream provider and has been automatically disabled so you are not charged",
+      },
+    });
+    const first = fakeModel("promo-host", [apiError(400, body)]);
+    const alternate = fakeModel("other-host", ["ok"]);
+    const record = mock((_code: ReturnType<typeof endedRouteCode>) => {});
+    const result = await withContentRefusalFailover(
+      first,
+      async (kind, _options, error) => {
+        expect(kind).toBe("model-unavailable");
+        if (APICallError.isInstance(error)) {
+          record(endedRouteCode(error.statusCode, error.responseBody));
+        }
+        return { model: alternate, onFailover: () => {} };
+      },
+    ).doStream(options);
+    expect(record).toHaveBeenCalledWith("free_tier_ended");
+    expect((await result.stream.getReader().read()).value).toEqual({
+      type: "text-delta", id: "other-host", delta: "other-host",
+    });
+  });
+
+  it("keeps temporary responses and ambiguous statuses out of the retirement classifier", () => {
+    const body = (code: string) => JSON.stringify({ error: { code } });
+    expect(endedRouteCode(503, body("model_temporarily_unavailable"))).toBeUndefined();
+    expect(endedRouteCode(503, body("free_tier_ended"))).toBeUndefined();
+    expect(endedRouteCode(404, "{}")).toBeUndefined();
+    expect(endedRouteCode(429, body("upstream_rate_limited"))).toBeUndefined();
+    expect(endedRouteCode(402, body("insufficient_quota"))).toBeUndefined();
+    expect(endedRouteCode(400, body("model_not_supported"))).toBeUndefined();
+    expect(endedRouteCode(404, body("model_not_found"))).toBe("model_not_found");
+    expect(endedRouteCode(410, body("model_deprecated"))).toBe("model_deprecated");
+  });
+
   it("fails over NanoGPT's region refusal (prod 12-19 SiMJVEVPSL3Cv6Hj)", () => {
     const region = JSON.stringify({
       error: {
@@ -326,7 +365,7 @@ describe("content-policy failover", () => {
 
     await model.doStream(options);
 
-    expect(resolve).toHaveBeenCalledWith("model-unavailable", options);
+    expect(resolve).toHaveBeenCalledWith("model-unavailable", options, expect.any(APICallError));
     expect(primary.calls).toBe(1);
     expect(alternate.calls).toBe(1);
     expect(classifyRouteRefusal(apiError(403, body))).toBeNull();
@@ -349,7 +388,7 @@ describe("content-policy failover", () => {
 
       await withContentRefusalFailover(primary, resolve).doStream(options);
 
-      expect(resolve).toHaveBeenCalledWith("model-unavailable", options);
+      expect(resolve).toHaveBeenCalledWith("model-unavailable", options, expect.any(APICallError));
       expect(primary.calls).toBe(1);
       expect(alternate.calls).toBe(1);
     }
@@ -371,7 +410,7 @@ describe("content-policy failover", () => {
 
     await withContentRefusalFailover(primary, resolve).doStream(options);
 
-    expect(resolve).toHaveBeenCalledWith("insufficient-balance", options);
+    expect(resolve).toHaveBeenCalledWith("insufficient-balance", options, expect.any(APICallError));
     expect(primary.calls).toBe(1);
     expect(alternate.calls).toBe(1);
   });

@@ -28,7 +28,10 @@ import type {
   MusicGenModelId,
   MusicGenModelOption,
 } from "../music-generation/models";
-import { isRouteProviderPaused } from "../route-availability";
+import {
+  endedProviderRoute,
+  isRouteProviderPaused,
+} from "../route-availability";
 import {
   ContentLevelDB,
   type ContentLevelValue,
@@ -1769,10 +1772,8 @@ export function isModelProviderAvailable(
   // cannot run until the hold ends, so pickers and resolvers skip it.
   if (
     model.providerModel !== undefined &&
-    isRouteProviderPaused(
-      { apiProvider: model.apiProvider, providerModel: model.providerModel },
-      availability,
-    )
+    (endedProviderRoute(model, availability) ||
+      isRouteProviderPaused(model, availability))
   ) {
     return false;
   }

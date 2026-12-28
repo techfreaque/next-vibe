@@ -2100,6 +2100,7 @@ export function ModelSelector({
         null,
         allowedRoles ?? ["llm"],
         availability,
+        user,
       );
   const offerAlternatives =
     unservableCurrentPick?.reason === "retired"
@@ -2740,7 +2741,7 @@ function unservablePickMessage(
   if (pick.reason === "retired") {
     const modelId = pick.model.id;
     return (
-      freeOfferEndedMessage(modelId, locale) ??
+      freeOfferEndedMessage(modelId, locale, pick.ended) ??
       streamTranslation.scopedT(locale).t("errors.modelRetired", {
         model: pick.model.name,
       })
@@ -2845,6 +2846,7 @@ export function ModelSelectorTrigger({
         resolvedModel,
         allowedRoles ?? ["llm"],
         availability,
+        user,
       ),
     [
       modelSelection,
@@ -2853,6 +2855,7 @@ export function ModelSelectorTrigger({
       resolvedModel,
       allowedRoles,
       availability,
+      user,
     ],
   );
 

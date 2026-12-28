@@ -93,6 +93,7 @@ import {
 } from "../../constants";
 import {
   availableFreeOfferAlternatives,
+  endedChatModelRoute,
   freeOfferEndedMessage,
 } from "../../model-retirement";
 import {
@@ -185,8 +186,13 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
   const ttsAutoplay = effectiveSettings.ttsAutoplay;
   const selectedSkill = effectiveSettings.selectedSkill;
   const selectedModel = effectiveSettings.selectedModel;
+  const ended = selectedModel
+    ? endedChatModelRoute(selectedModel, availability, user)
+    : undefined;
   const retiredModel =
-    selectedModel && isRetiredChatModel(selectedModel) ? selectedModel : null;
+    selectedModel && (isRetiredChatModel(selectedModel) || ended)
+      ? selectedModel
+      : null;
   const successor = retiredModel
     ? getChatModelSuccessorSuggestion(retiredModel, user, availability)
     : null;
@@ -875,7 +881,7 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
             accessibilityRole="alert"
             className="min-w-0 flex-1 basis-56 text-sm"
           >
-            {freeOfferEndedMessage(retiredModel, locale) ??
+            {freeOfferEndedMessage(retiredModel, locale, ended) ??
               t("errors.modelRetired", { model: currentModel.name })}
           </P>
           {offerAlternatives.map((option) => (

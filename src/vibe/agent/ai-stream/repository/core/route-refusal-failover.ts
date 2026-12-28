@@ -31,6 +31,7 @@ import {
 } from "../../../env-availability";
 import type { Modality } from "../../../models/enum";
 import { ApiProvider, apiProviderDisplayNames } from "../../../models/models";
+import { endedProviderRoute } from "../../../route-availability";
 import { ContentLevel } from "../../../skills/enum";
 import {
   type ChatModelId,
@@ -44,12 +45,14 @@ import { classifyAimlApiRouteRefusal } from "../../providers/aiml-api";
 import { classifyComputeCheapRouteRefusal } from "../../providers/compute-cheap";
 import {
   classifyGabRouteRefusalPart,
+  classifyRouteRefusal,
   classifyRouteRefusalPart,
   type ContentRefusalFailoverTarget,
   type RouteRefusalKind,
   type RouteRefusalOutcome,
   withContentRefusalFailover,
 } from "../../providers/content-refusal-failover";
+import { endedRouteCode } from "../../providers/ended-route-code";
 import { isQuotaRouteShort } from "../../providers/quota-routes";
 import {
   activeProviderAccountHold,
@@ -64,6 +67,7 @@ import {
 import {
   isProviderFailureLogged,
   isProviderRequestFailureLogged,
+  markProviderFailureLogged,
   markProviderRequestFailureLogged,
   PROVIDER_FAILURE_PENDING_HEADER,
   settlePendingProviderReceipt,
@@ -108,17 +112,15 @@ export async function nextRouteAfter(
 ): Promise<ChatModelOption | undefined> {
   const modalities: readonly Modality[] =
     requiredInputs === true ? ["image"] : requiredInputs || [];
+  const availability = await getEnvAvailability();
+  const ended = endedProviderRoute(failed, availability);
   const isUnsuitable = (option: ChatModelOption): boolean =>
-    option.apiProvider === failed.apiProvider ||
+    (option.apiProvider === failed.apiProvider &&
+      (!ended || option.providerModel === failed.providerModel)) ||
     modalities.some((modality) => !option.inputs.includes(modality)) ||
     isRouteStalled(option, undefined, threadId ?? undefined) ||
     isQuotaRouteShort(option, null);
-  return findChatModelRouteForUser(
-    failed.id,
-    user,
-    await getEnvAvailability(),
-    isUnsuitable,
-  );
+  return findChatModelRouteForUser(failed.id, user, availability, isUnsuitable);
 }
 
 /**
@@ -588,8 +590,8 @@ export function isLoggedUncensoredRouteFilter(
 }
 
 /**
- * Wrap NanoGPT, Gab AI, Venice, AI/ML API and compute.cheap with the shared
- * refusal failover; any other route is returned unchanged. AI/ML API fails
+ * Wrap SDK routes for explicit lifecycle refusals. NanoGPT, Gab AI, Venice,
+ * AI/ML API and compute.cheap also handle temporary and content refusals. AI/ML API fails
  * over by HTTP status (402, 429, 5xx), a network failure or a model refusal
  * before any output (the `refusal` field, surfaced as a content-filter
  * finish); compute.cheap the same way plus 401/403 (key or balance refused).
@@ -600,9 +602,7 @@ export function withRouteRefusalFailover(
   context: RouteRefusalContext,
   onServing: (next: ChatModelOption, provider: RouteProvider) => void,
 ): LanguageModelV4 {
-  if (!hasRouteRefusalFailover(refused)) {
-    return routeModel;
-  }
+  const handlesOtherRefusals = hasRouteRefusalFailover(refused);
   let nextRoute: ChatModelOption | undefined;
   let promptOwedNoAnswer = false;
   // NanoGPT and OpenUncensored continue a broken stream in their own wire
@@ -612,7 +612,24 @@ export function withRouteRefusalFailover(
     refused.apiProvider === ApiProvider.OPENUNCENSORED;
   return withContentRefusalFailover(
     routeModel,
-    (kind, options) => {
+    async (kind, options, error) => {
+      if (APICallError.isInstance(error) && !isProviderFailureLogged(error)) {
+        const code = endedRouteCode(error.statusCode, error.responseBody);
+        if (code) {
+          const { recordEndedRoute } =
+            await import("../../providers/ended-route-state");
+          if (
+            await recordEndedRoute(
+              refused.apiProvider,
+              refused.providerModel,
+              code,
+              context.logger,
+            )
+          ) {
+            markProviderFailureLogged(error);
+          }
+        }
+      }
       promptOwedNoAnswer = promptOwesNoAnswer(options.prompt);
       return resolveRouteRefusalFailover(
         refused,
@@ -635,11 +652,25 @@ export function withRouteRefusalFailover(
       );
       recordReplacedAnswerCost(refused, outcome, context);
     },
-    refused.apiProvider === ApiProvider.AIMLAPI
-      ? classifyAimlApiRouteRefusal
-      : refused.apiProvider === ApiProvider.COMPUTE_CHEAP
-        ? classifyComputeCheapRouteRefusal
-        : undefined,
+    (error) => {
+      if (
+        APICallError.isInstance(error) &&
+        endedRouteCode(error.statusCode, error.responseBody)
+      ) {
+        return "model-unavailable";
+      }
+      if (!handlesOtherRefusals) {
+        return null;
+      }
+      switch (refused.apiProvider) {
+        case ApiProvider.AIMLAPI:
+          return classifyAimlApiRouteRefusal(error);
+        case ApiProvider.COMPUTE_CHEAP:
+          return classifyComputeCheapRouteRefusal(error);
+        default:
+          return classifyRouteRefusal(error);
+      }
+    },
     // NanoGPT also sends refusals as the first event of an HTTP 200 stream;
     // both answer a model's `refusal` field as a content-filter finish
     // (shared/refusal-field.ts), which fails over before any output.
@@ -650,7 +681,7 @@ export function withRouteRefusalFailover(
       : refused.apiProvider === ApiProvider.GAB_AI
         ? classifyGabRouteRefusalPart
         : undefined,
-    !continuesOnItsOwn,
+    handlesOtherRefusals && !continuesOnItsOwn,
   );
 }
 

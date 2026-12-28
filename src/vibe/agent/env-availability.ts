@@ -11,7 +11,7 @@ import {
   activeProviderModelHolds,
 } from "./ai-stream/providers/route-stall-breaker";
 import { agentPublicFlags, resolveWalletProviderApiKey } from "./env";
-import type { HeldRoute } from "./route-availability";
+import type { EndedRoute, HeldRoute } from "./route-availability";
 
 export interface AgentEnvAvailability {
   openRouter: boolean;
@@ -69,6 +69,7 @@ export interface AgentEnvAvailability {
    * hand-built availability objects (tests, fixtures) list none.
    */
   heldRoutes?: readonly HeldRoute[];
+  endedRoutes?: readonly EndedRoute[];
 }
 
 // Read directly from agentPublicFlags (derived from server API keys in env.ts)
@@ -308,11 +309,18 @@ export async function getEnvAvailability(): Promise<AgentEnvAvailability> {
     // page, and that graph bundles every endpoint widget into the client.
     const { getInstanceInferenceState } =
       await import("next-vibe/remote-connection/inference-state");
-    const { hasSystem, forceSystem } = await getInstanceInferenceState();
+    const { readEndedRoutes } =
+      await import("./ai-stream/providers/ended-route-state");
+    const [{ hasSystem, forceSystem }, endedRoutes] = await Promise.all([
+      getInstanceInferenceState(),
+      readEndedRoutes(),
+    ]);
+
     return withHeldRoutes({
       ...envAvailability,
       unbottledSystem: hasSystem,
       unbottledForce: forceSystem,
+      ...(endedRoutes.length > 0 && { endedRoutes }),
     });
   } catch {
     // No reachable database (CLI without one, cold boot, outage). Env flags are

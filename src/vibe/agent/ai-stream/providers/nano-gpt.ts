@@ -43,6 +43,7 @@ import {
   parseModelFamilyRestriction,
   REPEATED_EMPTY_RESPONSE_HEADER,
 } from "./content-refusal-failover";
+import { endedRouteCode } from "./ended-route-code";
 import { ATTEMPT_REPLACE_HEADER } from "./openrouter/replacement-attempts";
 import {
   applyClientCache,
@@ -1198,6 +1199,22 @@ export function createNanoGPT(
           response.headers,
           body.text,
         );
+        const endedCode = endedRouteCode(response.status, body.text);
+        if (endedCode) {
+          const { recordEndedRoute } = await import("./ended-route-state");
+          if (
+            await recordEndedRoute(
+              ApiProvider.NANO_GPT,
+              requestModel,
+              endedCode,
+              logger,
+            )
+          ) {
+            return markResponseFailureLogged(
+              upstreamErrorResponse(response, upstreamError),
+            );
+          }
+        }
         const requestEvidence = await describeRequestShape(init?.body);
         const { inlineImageShape, inlineVideoShape, ...requestShapeEvidence } =
           requestEvidence;

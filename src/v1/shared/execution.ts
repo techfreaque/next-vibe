@@ -12,6 +12,10 @@ import "server-only";
 
 import type { ModelMessage, ProviderMetadata } from "ai";
 import {
+  endedChatModelRoute,
+  freeOfferEndedMessage,
+} from "next-vibe/agent/ai-stream/model-retirement";
+import {
   type ChatModelOption,
   getChatModelById,
   getChatModelForUser,
@@ -185,22 +189,24 @@ export async function resolveV1Model(
   { ok: true; model: ChatModelOption } | { ok: false; error: V1Error }
 > {
   const modelId = requestedChatModelId(requested);
-  if (modelId && isRetiredChatModel(modelId)) {
+  const availability = await getEnvAvailability();
+  const ended = modelId && endedChatModelRoute(modelId, availability, payer);
+  if (modelId && (isRetiredChatModel(modelId) || ended)) {
     const { t: streamT } = streamScopedTranslation.scopedT(locale);
     return {
       ok: false,
       error: v1Error(
         404,
-        streamT("errors.modelRetired", {
-          model: getChatModelById(modelId).name,
-        }),
+        freeOfferEndedMessage(modelId, locale, ended || undefined) ??
+          streamT("errors.modelRetired", {
+            model: getChatModelById(modelId).name,
+          }),
         "not_found_error",
         "model_retired",
         "model",
       ),
     };
   }
-  const availability = await getEnvAvailability();
   const requestedRoute = modelId
     ? getUserTextChatRoute(modelId, payer, availability)
     : undefined;

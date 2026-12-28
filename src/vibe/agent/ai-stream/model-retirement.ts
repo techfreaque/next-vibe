@@ -1,12 +1,16 @@
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import type { AgentEnvAvailability } from "../env-availability";
 import { scopedTranslation } from "../models/i18n";
+import { ApiProvider, isApiProviderAvailable } from "../models/models";
+import { endedProviderRoute, type EndedRoute } from "../route-availability";
 import { ModelSelectionType } from "../skills/enum";
 import {
   type ChatModelOption,
+  chatModelOptionsPool,
   getBestChatModel,
   isChatModelId,
 } from "./models";
@@ -27,11 +31,14 @@ export function freeOfferAlternatives(modelId: string): readonly ChatModelId[] {
 export function freeOfferEndedMessage(
   modelId: string,
   locale: CountryLanguage,
+  ended?: EndedRoute,
 ): TranslatedKeyType | undefined {
   const definition = isChatModelId(modelId)
     ? chatModelDefinitions[modelId]
     : undefined;
-  return definition?.retirement?.reason === "freeOfferEnded"
+  return definition &&
+    (definition.retirement?.reason === "freeOfferEnded" ||
+      ended?.code === "free_tier_ended")
     ? scopedTranslation.scopedT(locale).t("freeOfferEnded", {
         model: definition.name,
       })
@@ -51,4 +58,38 @@ export function availableFreeOfferAlternatives(
     );
     return option ? [option] : [];
   });
+}
+
+/** A temporary pause or a missing key does not turn a configured sibling into a retirement. */
+export function endedChatModelRoute(
+  modelId: string,
+  availability: AgentEnvAvailability,
+  user?: JwtPayloadType,
+  accepts: (option: ChatModelOption) => boolean = () => true,
+): EndedRoute | undefined {
+  if (!isChatModelId(modelId) || !availability.endedRoutes?.length) {
+    return undefined;
+  }
+  const admin =
+    user && !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+  let ended: EndedRoute | undefined;
+  for (const route of chatModelOptionsPool) {
+    if (
+      route.id !== modelId ||
+      !accepts(route) ||
+      (route.adminOnly === true && !admin) ||
+      (route.quotaFirst === true && !availability.gabPlanRoutes) ||
+      (availability.unbottledForce &&
+        route.apiProvider !== ApiProvider.UNBOTTLED) ||
+      !isApiProviderAvailable(route.apiProvider, availability)
+    ) {
+      continue;
+    }
+    const retirement = endedProviderRoute(route, availability);
+    if (!retirement) {
+      return undefined;
+    }
+    ended ??= retirement;
+  }
+  return ended;
 }

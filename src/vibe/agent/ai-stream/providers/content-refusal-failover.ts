@@ -44,6 +44,7 @@ import { z } from "zod";
 
 import { extractHeaderRequestId } from "../../shared/provider-job-id";
 import { isStreamAbort } from "../repository/core/constants";
+import { endedRouteCode } from "./ended-route-code";
 import {
   ATTEMPT_REPLACED_MARKER_KEY,
   ROUTE_FAILOVER_RULE,
@@ -331,7 +332,10 @@ export function classifyRouteRefusal(
       return null;
     }
   }
-  if (isUnsupportedModelRoute(error.statusCode, error.responseBody)) {
+  if (
+    endedRouteCode(error.statusCode, error.responseBody) ||
+    isUnsupportedModelRoute(error.statusCode, error.responseBody)
+  ) {
     return "model-unavailable";
   }
   if (parseContentPolicyRefusal(error.statusCode, error.responseBody)) {
@@ -725,6 +729,7 @@ export function withContentRefusalFailover(
   resolveNext: (
     kind: RouteRefusalKind,
     options: LanguageModelV4CallOptions,
+    error: Error,
   ) => Promise<ContentRefusalFailoverTarget | undefined>,
   onOutcome?: (outcome: RouteRefusalOutcome) => void,
   /** Which errors are route refusals (provider error codes by default). */
@@ -794,7 +799,7 @@ export function withContentRefusalFailover(
       return Promise.reject(outcome.error);
     }
     failedOver = true;
-    const next = await resolveNext(kind, options);
+    const next = await resolveNext(kind, options, outcome.error);
     if (!next || options.abortSignal?.aborted) {
       onOutcome?.({
         kind,
@@ -1023,7 +1028,7 @@ export function withContentRefusalFailover(
           startedAt,
         },
       };
-      const next = await resolveNext(refusal.kind, options);
+      const next = await resolveNext(refusal.kind, options, refusal.error);
       if (!next || options.abortSignal?.aborted) {
         onOutcome?.({
           ...refusal,
@@ -1192,7 +1197,7 @@ export function withContentRefusalFailover(
           const refusedStream = refusedStreamReceipt(result, held);
           const next = options.abortSignal?.aborted
             ? undefined
-            : await resolveNext(kind, options);
+            : await resolveNext(kind, options, error);
           if (!next || options.abortSignal?.aborted) {
             onOutcome?.({
               kind,

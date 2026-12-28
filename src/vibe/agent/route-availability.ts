@@ -6,6 +6,25 @@
  * while the provider's own refusal holds it and leaves on the next success.
  */
 
+import type { EndedRouteCode } from "./ai-stream/providers/ended-route-code";
+
+export interface EndedRoute {
+  readonly apiProvider: string;
+  readonly providerModel: string;
+  readonly code: EndedRouteCode;
+}
+
+export function endedProviderRoute(
+  route: { readonly apiProvider: string; readonly providerModel: string },
+  availability: { readonly endedRoutes?: readonly EndedRoute[] },
+): EndedRoute | undefined {
+  return availability.endedRoutes?.find(
+    (ended) =>
+      ended.apiProvider === route.apiProvider &&
+      ended.providerModel === route.providerModel,
+  );
+}
+
 export interface HeldRoute {
   readonly apiProvider: string;
   /** Omitted when the provider refused the whole account or a model family. */

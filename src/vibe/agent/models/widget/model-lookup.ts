@@ -1,5 +1,6 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
+import { endedChatModelRoute } from "../../ai-stream/model-retirement";
 import {
   ChatModelId,
   chatModelOptionsIndex,
@@ -26,7 +27,10 @@ import {
   MusicGenModelId,
   musicGenModelOptions,
 } from "../../music-generation/models";
-import { isRouteProviderPaused } from "../../route-availability";
+import {
+  type EndedRoute,
+  isRouteProviderPaused,
+} from "../../route-availability";
 import { ModelSelectionType } from "../../skills/enum";
 import {
   getBestSttModel,
@@ -231,6 +235,7 @@ export interface UnservableManualPick {
   /** The saved model, for its name and icon on the card. */
   model: AnyModelOption;
   reason: UnservablePickReason;
+  ended?: EndedRoute;
   /** providerPaused: epoch ms the provider's hold on the last route ends. */
   until?: number;
 }
@@ -288,6 +293,7 @@ export function unservableManualPick(
   resolvedModel: AnyModelOptionWithVision | null,
   roles: readonly ModelRole[],
   availability?: AgentEnvAvailability,
+  user?: JwtPayloadType,
 ): UnservableManualPick | null {
   if (
     resolvedModel ||
@@ -304,8 +310,10 @@ export function unservableManualPick(
     return null;
   }
   const chat = chatModelOptionsIndex[pickedId];
-  if (chat && isRetiredChatModel(chat.id)) {
-    return { model, reason: "retired" };
+  const ended =
+    availability && endedChatModelRoute(pickedId, availability, user);
+  if (ended || (chat && isRetiredChatModel(chat.id))) {
+    return { model, reason: "retired", ended };
   }
   if (roles.some((role) => modelIdMatchesRole(pickedId, role))) {
     const until = availability
