@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import { ChatModelId, getChatModelById } from "next-vibe/agent/ai-stream/models";
+import {
+  ChatModelId,
+  getChatModelById,
+} from "next-vibe/agent/ai-stream/models";
 import { TurnTiming } from "next-vibe/agent/ai-stream/repository/core/turn-timing";
 import * as intake from "next-vibe/agent/ai-stream/repository/intake/messages";
 import * as creditPhase from "next-vibe/agent/ai-stream/repository/setup/model-credit-phase";
@@ -11,7 +14,11 @@ import streamDefinition from "next-vibe/agent/ai-stream/stream/definition";
 import { scopedTranslation } from "next-vibe/agent/ai-stream/stream/i18n";
 import { NO_SKILL_ID } from "next-vibe/agent/skills/constants";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes, fail, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import * as inferenceState from "next-vibe/remote-connection/inference-state";
@@ -46,7 +53,7 @@ beforeAll(async () => {
       stt_model_selection text, image_vision_model_selection text,
       video_vision_model_selection text, audio_vision_model_selection text,
       image_gen_model_selection text, music_gen_model_selection text,
-      video_gen_model_id text, variants jsonb
+      video_gen_model_id text, variants jsonb, user_id uuid
     );
   `);
 });
@@ -90,20 +97,26 @@ it("releases only the grant issued for refused setup, even across retries and sh
   expect(refused.success).toBe(false);
   // Run the actual setup boundary with a successful reservation and an intake
   // refusal before any inference. Only this turn's provisional row may go.
-  const { setupAiStream } = await import("next-vibe/agent/ai-stream/repository/setup/setup");
+  const { setupAiStream } =
+    await import("next-vibe/agent/ai-stream/repository/setup/setup");
   const leadId = crypto.randomUUID();
   const t = scopedTranslation.scopedT(defaultLocale).t;
   const data = streamDefinition.POST.requestSchema.parse({
     ...streamDefinition.POST.examples?.requests?.default,
     skill: NO_SKILL_ID,
   });
-  const inference = spyOn(inferenceState, "getInstanceInferenceState").mockResolvedValue({
+  const inference = spyOn(
+    inferenceState,
+    "getInstanceInferenceState",
+  ).mockResolvedValue({
     hasSystem: false,
     forceSystem: false,
   });
+  const model = getChatModelById(ChatModelId.GPT_6_LUNA);
   const phase = spyOn(creditPhase, "runModelCreditPhase").mockResolvedValue(
     success({
-      modelConfig: getChatModelById(ChatModelId.GPT_6_LUNA),
+      modelConfig: model,
+      shownPrice: model,
       effectiveLeadId: leadId,
       modelCost: 21.84,
       balance: 30,
@@ -115,7 +128,9 @@ it("releases only the grant issued for refused setup, even across retries and sh
     message: t("route.errors.creditValidationFailed"),
     errorType: ErrorResponseTypes.BAD_REQUEST,
   });
-  const operation = spyOn(intake, "processOperation").mockResolvedValue(rejected);
+  const operation = spyOn(intake, "processOperation").mockResolvedValue(
+    rejected,
+  );
   try {
     expect(
       await setupAiStream({
@@ -140,7 +155,11 @@ it("releases only the grant issued for refused setup, even across retries and sh
       }),
     ).toEqual(rejected);
     expect(
-      (await pg.query("SELECT id FROM public_cap_reservations WHERE id=$1", [unused])).rows,
+      (
+        await pg.query("SELECT id FROM public_cap_reservations WHERE id=$1", [
+          unused,
+        ])
+      ).rows,
     ).toHaveLength(0);
   } finally {
     phase.mockRestore();
@@ -148,7 +167,10 @@ it("releases only the grant issued for refused setup, even across retries and sh
     inference.mockRestore();
   }
   await PublicCapRepository.releaseUnusedReservation(unused, logger);
-  await PublicCapRepository.releaseUnusedReservation(crypto.randomUUID(), logger);
+  await PublicCapRepository.releaseUnusedReservation(
+    crypto.randomUUID(),
+    logger,
+  );
   const rows = await pg.query<{ id: string; amount: string }>(
     "SELECT id, amount FROM public_cap_reservations ORDER BY amount",
   );

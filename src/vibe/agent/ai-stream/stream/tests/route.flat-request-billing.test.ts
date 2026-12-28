@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "bun:test";
+import { afterEach, beforeEach, expect, it } from "bun:test";
 import { tool } from "ai";
 import { and, eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -16,8 +16,9 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { sumGroupCreditCost } from "../../../chat/threads/[threadId]/messages/widget/message-grouping";
+import { upstreamCostToCredits } from "../../../models/models";
 import { NO_SKILL_ID } from "../../../skills/constants";
-import { ChatModelId } from "../../models";
+import { ChatModelId, getChatModelById } from "../../models";
 import { AiStreamRepository } from "../../repository";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
 import { isFixtureReplayOnly } from "../../testing/fetch-cache";
@@ -25,11 +26,34 @@ import { seedFixtureThread } from "../../testing/fixture-seed";
 import { fixtures } from "../../testing/fixtures.db";
 import { scopedTranslation } from "../i18n";
 
+const model = ChatModelId.UNCENSORED_LM_V1_2;
+// The provider receipt replay records this cost for each completed request.
+const requestCostUsd = 0.05;
+const route = getChatModelById(model);
+const requestCharge = upstreamCostToCredits(requestCostUsd, route);
+const twoRequestCharge = upstreamCostToCredits(requestCostUsd * 2, route);
+const oneRequestBudget = Math.ceil(requestCharge);
+const twoRequestBudget = Math.ceil(twoRequestCharge);
+
 const cleanups: Array<() => Promise<void>> = [];
+let previousReplayMode: string | undefined;
+
+beforeEach(() => {
+  previousReplayMode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+  process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
+});
 
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) {
-    await cleanup();
+  try {
+    for (const cleanup of cleanups.splice(0).reverse()) {
+      await cleanup();
+    }
+  } finally {
+    if (previousReplayMode === undefined) {
+      delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+    } else {
+      process.env["VIBE_FIXTURE_REPLAY_ONLY"] = previousReplayMode;
+    }
   }
 });
 
@@ -90,7 +114,6 @@ async function runTurn(
   });
   await seedFixtureThread(threadId, "flat-request-billing", false);
 
-  const model = ChatModelId.UNCENSORED_LM_V1_2;
   const result = await AiStreamRepository.createAiStream({
     awaitResult: true,
     locale: defaultLocale,
@@ -143,7 +166,10 @@ async function runTurn(
         linkedReplyContent: chatMessages.content,
       })
       .from(creditTransactions)
-      .innerJoin(creditWallets, eq(creditTransactions.walletId, creditWallets.id))
+      .innerJoin(
+        creditWallets,
+        eq(creditTransactions.walletId, creditWallets.id),
+      )
       .leftJoin(
         chatMessages,
         and(
@@ -196,9 +222,16 @@ async function runTurn(
     ),
     replyId: result.success ? result.data.lastAiMessageId : undefined,
     attribution: ledger.map(
-      ({ chargeId, metadata, assistantMessageId, linkedReplyId, linkedReplyContent }) => ({
+      ({
         chargeId,
-        metadataChargeId: "messageId" in metadata ? metadata.messageId : undefined,
+        metadata,
+        assistantMessageId,
+        linkedReplyId,
+        linkedReplyContent,
+      }) => ({
+        chargeId,
+        metadataChargeId:
+          "messageId" in metadata ? metadata.messageId : undefined,
         assistantMessageId,
         linkedReplyId,
         linkedReplyContent,
@@ -207,39 +240,39 @@ async function runTurn(
   };
 }
 
-it("settles two uncensored.ai requests for 16.4 credits in the ledger and footer", async () => {
-  const turn = await runTurn([17]);
+it("settles two uncensored.ai requests at the quoted rate in the ledger and footer", async () => {
+  const turn = await runTurn([twoRequestBudget]);
   expect(turn.requests).toBe(2);
-  expect(turn.debits).toEqual([-16.4]);
+  expect(turn.debits).toEqual([-twoRequestCharge]);
   expect(turn.upstreamCosts).toEqual([
     {
-      upstreamCostUsd: 0.1,
+      upstreamCostUsd: requestCostUsd * 2,
       fallbackCostUsd: 0,
       billingBasis: "upstream_cost",
     },
   ]);
-  expect(turn.groupCost).toBe(16.4);
+  expect(turn.groupCost).toBe(twoRequestCharge);
   expect(turn.finalAnswer).toContain("The lookup is complete.");
   expect(turn.stoppedForCredits).toBe(false);
 }, 30_000);
 
 it("stops before a second request when the wallet can only pay for one", async () => {
-  const turn = await runTurn([9]);
+  const turn = await runTurn([oneRequestBudget]);
   expect(turn.requests).toBe(1);
-  expect(turn.debits).toEqual([-8.2]);
+  expect(turn.debits).toEqual([-requestCharge]);
   expect(turn.upstreamCosts).toEqual([
     {
-      upstreamCostUsd: 0.05,
+      upstreamCostUsd: requestCostUsd,
       fallbackCostUsd: 0,
       billingBasis: "upstream_cost",
     },
   ]);
-  expect(turn.groupCost).toBe(8.2);
+  expect(turn.groupCost).toBe(requestCharge);
   expect(turn.stoppedForCredits).toBe(true);
 }, 30_000);
 
 it("joins every funding row of a chat debit to the saved delivered reply", async () => {
-  const turn = await runTurn([12, 12]);
+  const turn = await runTurn([oneRequestBudget, oneRequestBudget]);
   expect(turn.finalAnswer).toContain("The lookup is complete.");
   expect(turn.attribution).toHaveLength(2);
   expect(turn.debits.reduce((total, debit) => total - debit, 0)).toBeCloseTo(
@@ -260,13 +293,13 @@ it("joins every funding row of a chat debit to the saved delivered reply", async
 }, 30_000);
 
 it("keeps the assistant link empty for an incognito debit", async () => {
-  const turn = await runTurn([24], DefaultFolderId.INCOGNITO);
+  const turn = await runTurn([twoRequestBudget], DefaultFolderId.INCOGNITO);
   expect(turn.finalAnswer).toContain("The lookup is complete.");
   expect(turn.attribution[0]?.assistantMessageId).toBeNull();
 }, 30_000);
 
 it("records the signed-in incognito run in the ledger without a stored chat", async () => {
-  const turn = await runTurn([17], DefaultFolderId.INCOGNITO);
+  const turn = await runTurn([twoRequestBudget], DefaultFolderId.INCOGNITO);
   expect(turn.requests).toBe(2);
-  expect(turn.debits).toEqual([-16.4]);
+  expect(turn.debits).toEqual([-twoRequestCharge]);
 }, 30_000);

@@ -38,18 +38,22 @@
 
 import "server-only";
 
+import { spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { identityEnv } from "next-vibe/identity/env";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole } from "../../../chat/enum";
+import * as cortexEmbeddings from "../../../cortex/embeddings/auto-embed";
+import { agentEnv } from "../../../env";
 import { NO_SKILL_ID } from "../../../skills/constants";
 import { DEFAULT_CHAT_MODEL_ID } from "../../constants";
 import { AiStreamRepository } from "../../repository";
 import { isThreadRenameCall } from "../../repository/loop/helpers";
+import * as fixtureFetch from "../../testing/fetch-cache";
 import { seedFixtureThread } from "../../testing/fixture-seed";
 import {
   fetchThreadMessages,
@@ -369,12 +373,82 @@ async function enqueueSecondMessage(
   ).toBe(true);
 }
 
+/** Hold the first recorded response until the second message is persisted. */
+async function submitWhileFirstResponseIsOpen({
+  user,
+  threadId,
+  firstMessageId,
+  firstPrompt,
+  queuedMessageId,
+  queuedPrompt,
+  folderId,
+}: {
+  user: JwtPrivatePayloadType;
+  threadId: string;
+  firstMessageId: string;
+  firstPrompt: string;
+  queuedMessageId: string;
+  queuedPrompt: string;
+  folderId: string;
+}): Promise<void> {
+  const release = Promise.withResolvers<void>();
+  const bindFetch = fixtureFetch.createFixtureFetch;
+  const gate = spyOn(fixtureFetch, "createFixtureFetch").mockImplementation(
+    (context, logger) => {
+      const bound = bindFetch(context, logger);
+      if (context?.threadId !== threadId) {
+        return bound;
+      }
+      return Object.assign(
+        async (...args: Parameters<typeof bound>): Promise<Response> => {
+          const response = await bound(...args);
+          if (
+            response.headers.get("content-type")?.includes("text/event-stream")
+          ) {
+            await release.promise;
+          }
+          return response;
+        },
+        { preconnect: bound.preconnect },
+      );
+    },
+  );
+  try {
+    await fireInteractiveStream(
+      user,
+      firstPrompt,
+      threadId,
+      firstMessageId,
+      folderId,
+    );
+    await enqueueSecondMessage(
+      user,
+      threadId,
+      queuedPrompt,
+      queuedMessageId,
+      folderId,
+    );
+    const messages = await fetchThreadMessages(threadId, user);
+    expect(messages.find(({ id }) => id === queuedMessageId)?.isQueued).toBe(
+      true,
+    );
+  } finally {
+    release.resolve();
+    gate.mockRestore();
+  }
+}
+
 // ── Test suite ────────────────────────────────────────────────────────────────
 
 describe("Mid-Stream Queue - chain integrity", () => {
   let testUser: JwtPrivatePayloadType;
   let midStreamQueueFolderId: string;
   let suiteFailed = false;
+  let embeddingQueue:
+    | ReturnType<typeof spyOn<typeof cortexEmbeddings, "queueEmbedding">>
+    | undefined;
+  const previousReplayMode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+  const previousApiKey = agentEnv.OPENROUTER_API_KEY;
 
   function fit(name: string, fn: () => Promise<void>, timeout?: number): void {
     it(
@@ -399,6 +473,16 @@ describe("Mid-Stream Queue - chain integrity", () => {
   }
 
   beforeAll(async () => {
+    // The Kimi fixtures use the OpenRouter SDK. A placeholder lets the SDK
+    // build the request, while strict replay refuses any unrecorded fetch.
+    process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
+    agentEnv.OPENROUTER_API_KEY = "local-replay-fixture";
+    // Automatic Cortex indexing is independent of queued chat delivery.
+    embeddingQueue = spyOn(
+      cortexEmbeddings,
+      "queueEmbedding",
+    ).mockImplementation(() => undefined);
+
     const resolved = await resolveUser(identityEnv.VIBE_ADMIN_USER_EMAIL);
     expect(
       resolved,
@@ -423,6 +507,16 @@ describe("Mid-Stream Queue - chain integrity", () => {
     );
   }, TEST_TIMEOUT);
 
+  afterAll(() => {
+    embeddingQueue?.mockRestore();
+    agentEnv.OPENROUTER_API_KEY = previousApiKey;
+    if (previousReplayMode === undefined) {
+      delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+    } else {
+      process.env["VIBE_FIXTURE_REPLAY_ONLY"] = previousReplayMode;
+    }
+  });
+
   // ── MQ1: Plain echo — queue via finally-block processor ───────────────────
   // Stream 1: pure text, no tools. Ends naturally. Queue processor fires in finally.
   // Chain must be linear: user1 → ai1 → queuedUser → ai2
@@ -443,19 +537,6 @@ describe("Mid-Stream Queue - chain integrity", () => {
         "No preamble, no explanation, no punctuation beyond that. " +
         "If you add anything else, the test FAILS.";
 
-      await fireInteractiveStream(
-        testUser,
-        stream1Prompt,
-        thread1Id,
-        user1MsgId,
-        midStreamQueueFolderId,
-      );
-
-      // Stream 1 is now running (fire-and-forget). Enqueue stream 2 immediately.
-      // StreamRegistry.isActive(thread1Id) must be true at this point for the
-      // queue path to trigger. If the stream finished too fast (e.g. cached fixture
-      // replay), the second message goes through as a normal stream instead — both
-      // outcomes still produce a valid chain, so the test does not fail on this.
       const stream2Prompt =
         "[MQ1-stream2] You are a test echo bot. " +
         "Reply with ONLY the word: QUEUED_DONE. " +
@@ -464,13 +545,15 @@ describe("Mid-Stream Queue - chain integrity", () => {
         "IMPORTANT: If you see any message that says QUEUED_DONE was already replied, " +
         "that means you have been called twice and the test FAILS.";
 
-      await enqueueSecondMessage(
-        testUser,
-        thread1Id,
-        stream2Prompt,
-        queued2MsgId,
-        midStreamQueueFolderId,
-      );
+      await submitWhileFirstResponseIsOpen({
+        user: testUser,
+        threadId: thread1Id,
+        firstMessageId: user1MsgId,
+        firstPrompt: stream1Prompt,
+        queuedMessageId: queued2MsgId,
+        queuedPrompt: stream2Prompt,
+        folderId: midStreamQueueFolderId,
+      });
 
       // Wait until the queued message is processed AND ai2 exists.
       // waitForThreadIdle is not sufficient here — it may return during the brief
@@ -542,7 +625,8 @@ describe("Mid-Stream Queue - chain integrity", () => {
         orderedChain.forEach((m, i) => {
           if (m.role === "tool") {
             expect(
-              isRenameSideAction(m) && orderedChain[i - 1]?.role === "assistant",
+              isRenameSideAction(m) &&
+                orderedChain[i - 1]?.role === "assistant",
               `MQ1: chain[${String(i)}] tool row must be a rename-thread side-action right after an assistant: ${chainDesc}`,
             ).toBe(true);
           }
@@ -555,9 +639,7 @@ describe("Mid-Stream Queue - chain integrity", () => {
         expect(answerChain[0]!.id, "MQ1: chain[0] must be user1").toBe(
           user1MsgId,
         );
-        expect(answerChain[0]!.role, "MQ1: chain[0] must be user").toBe(
-          "user",
-        );
+        expect(answerChain[0]!.role, "MQ1: chain[0] must be user").toBe("user");
         expect(
           answerChain[1]!.role,
           "MQ1: chain[1] must be assistant (ai1)",
@@ -565,9 +647,7 @@ describe("Mid-Stream Queue - chain integrity", () => {
         expect(answerChain[2]!.id, "MQ1: chain[2] must be queuedUser").toBe(
           queued2MsgId,
         );
-        expect(answerChain[2]!.role, "MQ1: chain[2] must be user").toBe(
-          "user",
-        );
+        expect(answerChain[2]!.role, "MQ1: chain[2] must be user").toBe("user");
         expect(
           answerChain[3]!.role,
           "MQ1: chain[3] must be assistant (ai2)",
@@ -613,19 +693,6 @@ describe("Mid-Stream Queue - chain integrity", () => {
         "Do NOT add any other text. Do NOT call any other tools. " +
         "If you deviate from these instructions the test FAILS immediately.";
 
-      await fireInteractiveStream(
-        testUser,
-        stream1Prompt,
-        thread2Id,
-        user1MsgId,
-        midStreamQueueFolderId,
-      );
-
-      // Enqueue the second message immediately after stream 1 starts.
-      // In the tool-loop path, this will be picked up by prepareStep before
-      // the AI generates its final response to the tool result.
-      // In the text-only fallback path (fixture replay too fast), processNextQueuedMessage
-      // picks it up from the finally block — both paths produce a valid linear chain.
       const stream2Prompt =
         "[MQ2-stream2] You are a strict test assistant. " +
         "Reply with ONLY the word: QUEUED_TOOL_DONE. " +
@@ -633,13 +700,15 @@ describe("Mid-Stream Queue - chain integrity", () => {
         "If you add anything else, the test FAILS. " +
         "CRITICAL: Do NOT call any tools. A tool call here would cause the test to fail.";
 
-      await enqueueSecondMessage(
-        testUser,
-        thread2Id,
-        stream2Prompt,
-        queued2MsgId,
-        midStreamQueueFolderId,
-      );
+      await submitWhileFirstResponseIsOpen({
+        user: testUser,
+        threadId: thread2Id,
+        firstMessageId: user1MsgId,
+        firstPrompt: stream1Prompt,
+        queuedMessageId: queued2MsgId,
+        queuedPrompt: stream2Prompt,
+        folderId: midStreamQueueFolderId,
+      });
 
       // Wait until the queued message is processed AND ai2 exists.
       const messages = await waitForQueueProcessed(

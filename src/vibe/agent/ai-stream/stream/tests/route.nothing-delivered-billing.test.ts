@@ -3,7 +3,7 @@
  * file, then the provider answers empty. Saved chat, ledger and balance.
  */
 import { tool } from "ai";
-import { afterEach, expect, it } from "bun:test";
+import { afterEach, beforeEach, expect, it } from "bun:test";
 import { and, eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -18,8 +18,9 @@ import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
 import { CORTEX_READ_ALIAS } from "../../../cortex/constants";
+import { upstreamCostToCredits } from "../../../models/models";
 import { NO_SKILL_ID } from "../../../skills/constants";
-import { ChatModelId } from "../../models";
+import { ChatModelId, getChatModelById } from "../../models";
 import { providerGenerationAttempts } from "../../provider-costs/db";
 import { AiStreamRepository } from "../../repository";
 import { createE2ECreditUser } from "../../testing/e2e-credit-user";
@@ -30,10 +31,24 @@ import { scopedTranslation } from "../i18n";
 
 const PREFIX = "nothing-delivered-billing";
 const cleanups: Array<() => Promise<void>> = [];
+let previousReplayMode: string | undefined;
+
+beforeEach(() => {
+  previousReplayMode = process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+  process.env["VIBE_FIXTURE_REPLAY_ONLY"] = "1";
+});
 
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) {
-    await cleanup();
+  try {
+    for (const cleanup of cleanups.splice(0).reverse()) {
+      await cleanup();
+    }
+  } finally {
+    if (previousReplayMode === undefined) {
+      delete process.env["VIBE_FIXTURE_REPLAY_ONLY"];
+    } else {
+      process.env["VIBE_FIXTURE_REPLAY_ONLY"] = previousReplayMode;
+    }
   }
 });
 
@@ -53,15 +68,21 @@ it("takes nothing for a turn that read a file and then came back empty", async (
     );
     return read.success ? read.data.total : null;
   };
+  const model = ChatModelId.UNCENSORED_LM_V1_2;
   const before = await balance();
-  expect(before).toBeGreaterThan(8.2);
+  // Leave enough funds for the replayed tool-call step and its follow-up.
+  const recordedRequestCostUsd = 0.05;
+  const requestCharge = upstreamCostToCredits(
+    recordedRequestCostUsd,
+    getChatModelById(model),
+  );
+  expect(before).toBeGreaterThan(requestCharge * 2);
 
   const threadId = crypto.randomUUID();
   cleanups.push(async () => {
     await db.delete(fixtures).where(eq(fixtures.threadId, threadId));
   });
   await seedFixtureThread(threadId, PREFIX, false);
-  const model = ChatModelId.UNCENSORED_LM_V1_2;
   const result = await AiStreamRepository.createAiStream({
     awaitResult: true,
     locale: defaultLocale,
