@@ -67,6 +67,7 @@ import { logRemotePeerLost } from "./remote-peer-lost";
 import { ResultSignals } from "./result-signals";
 import { generateTaskId } from "./task-id";
 import { callToolDirect } from "./transport/direct";
+import { callDirectCliTool } from "./transport/direct-task";
 import { emitToolRequest } from "./transport/events";
 import { reviveRemoteResultDates } from "./transport/result";
 import {
@@ -619,18 +620,9 @@ export class RemoteDispatch {
       }
     };
 
-    // ── Control-plane: synchronous HTTP call, result inline ──────────────────
-    // A blocking POST to the peer's execute-tool endpoint — the result IS the
-    // response. Reserved for non-AI control-plane calls (connection setup/
-    // control runs before a reverse-ws connector or back-connection exists and
-    // must not ride the event path). AI tool dispatch ALWAYS rides the
-    // tool-execute-request event protocol — on direct-http connections the
-    // bridge delivers it over the HTTP leg — so caller context (skill/favorite/
-    // platform) travels in the event payload envelope, resolved by execute-tool
-    // itself; no wire-internal headers, no core involvement. Unbounded agent
-    // loops (timeoutMs: 0 — the RELAY) never use inline HTTP either: a
-    // synchronous POST has hard client/proxy ceilings (~300s) and a dropped
-    // response leaves a zombie loop running server-side.
+    // Short direct calls return in the HTTP response. Chat-originated
+    // unbounded calls still use the event protocol so their stream context and
+    // liveness travel with the run. Standalone CLI waits use peer-owned tasks.
     const connInfo = params.connInfo;
     const { token } = connInfo;
     const dispatchToolDef = await getEndpoint(toolName);
@@ -638,16 +630,6 @@ export class RemoteDispatch {
     const pendingDeadlineMs = RemoteDispatch.pendingDeadlineMs(
       dispatchToolDef?.timeoutMs,
     );
-    // Use the SYNCHRONOUS inline HTTP leg (callToolDirect — result in the HTTP
-    // response) when:
-    //   - control-plane (non-AI, bounded) calls, OR
-    //   - AI-platform WAIT/END_LOOP over DIRECT-HTTP: direct-http has no reverse
-    //     channel for a tool-execute-result EVENT to come back on, so the async
-    //     event path (emitToolRequest + awaitResult) can never receive the
-    //     result → the inline wait "times out" and wrongly upgrades to wakeUp.
-    //     A synchronous POST returns the result inline, which is exactly WAIT
-    //     semantics. detach/wakeUp still use the async path (they return a
-    //     taskId immediately and revive later).
     const isBlockingMode =
       callbackMode === CallbackMode.WAIT ||
       callbackMode === CallbackMode.END_LOOP;
@@ -663,11 +645,27 @@ export class RemoteDispatch {
       connInfo.transportMode === "direct-http";
     // A reverse-ws leg means the peer is NOT reachable over HTTP (NAT) - inline
     // HTTP can never land there, so every call rides the event protocol.
+    // A one-shot CLI has no local event receiver. A direct peer can return
+    // short results or own a background task that the CLI reads over HTTP.
+    const useDirectCli =
+      isCliPlatform(platform) &&
+      connInfo.transportMode === "direct-http" &&
+      !effectiveThreadId &&
+      !effectiveToolMessageId;
     const useInlineHttp =
       isBounded &&
       connInfo.transportMode === "direct-http" &&
       (platform !== Platform.AI || isDirectHttpBlockingAi);
-    if (token !== null && useInlineHttp) {
+    if (useDirectCli && token === null) {
+      return {
+        kind: "return",
+        value: fail({
+          message: t("executeTool.post.errors.unauthorized.title"),
+          errorType: ErrorResponseTypes.UNAUTHORIZED,
+        }),
+      };
+    }
+    if (token !== null && (useDirectCli || useInlineHttp)) {
       const { RemoteConnectionRepository } =
         await import("../../remote-connection/repository");
       const originInstanceId =
@@ -679,7 +677,7 @@ export class RemoteDispatch {
             return undefined;
           },
         );
-      const direct = await callToolDirect({
+      const call: Parameters<typeof callToolDirect>[0] = {
         connectionId: connInfo.id,
         instanceId,
         originInstanceId,
@@ -697,7 +695,13 @@ export class RemoteDispatch {
         // confirmation UI for this HTTP call, does not park it again.
         confirmed: toolExecutionContext.isConfirmedReExecution === true,
         callerFileWord: fileWord,
-      });
+        ...(useDirectCli
+          ? { callbackMode, abortSignal: toolExecutionContext.abortSignal }
+          : {}),
+      };
+      const direct = useDirectCli
+        ? await callDirectCliTool({ call, unbounded: !isBounded })
+        : await callToolDirect(call);
       // No transport attestation here: this inline leg also serves
       // control-plane reads (mirror-back GETs, connection PATCHes) that would
       // clobber the EVENT-protocol attestation right after a relay. The

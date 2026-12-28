@@ -100,6 +100,14 @@ export class AwaitTaskRepository {
       if (pendingCall && !ownsCall(pendingCall.userId)) {
         return forbidden(pendingCall.userId);
       }
+      if (pendingCall && !pendingCall.result && data.pollOnly) {
+        return success<AwaitTaskResponseOutput>({
+          status: CronTaskStatus.RUNNING,
+          waiting: true,
+          originalToolName: pendingCall.toolName,
+          originalArgs: pendingCall.input ?? undefined,
+        });
+      }
       if (pendingCall) {
         // Suppress any wakeUp signal for the original dispatch tool message —
         // await-task is taking over delivery.
@@ -384,6 +392,15 @@ export class AwaitTaskRepository {
           ),
           result: storedResult !== undefined ? storedResult : undefined,
           waiting: false,
+          originalToolName,
+          originalArgs,
+        });
+      }
+
+      if (data.pollOnly) {
+        return success<AwaitTaskResponseOutput>({
+          status: task.lastExecutionStatus ?? CronTaskStatus.PENDING,
+          waiting: true,
           originalToolName,
           originalArgs,
         });

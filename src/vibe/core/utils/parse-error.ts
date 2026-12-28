@@ -68,6 +68,20 @@ export function isBrowserNetworkLossMessage(message: string): boolean {
  */
 // eslint-disable-next-line restricted/no-unknown -- Error parsing utility requires 'unknown' to handle any error input type
 export function parseError(error: unknown): Error {
+  // Node's dual-stack connection attempt can return an AggregateError with
+  // an empty message. Surface the individual refusals instead of a blank error.
+  if (error instanceof AggregateError && !error.message) {
+    const details = error.errors.map((cause) => parseError(cause).message);
+    const combined = new Error(
+      details.filter(Boolean).join(" | ") || error.name,
+      {
+        cause: error,
+      },
+    );
+    combined.name = error.name;
+    return combined;
+  }
+
   // Handle standard Error instances - extract cause for DB errors (e.g. Drizzle wraps PG errors)
   if (error instanceof Error) {
     const cause = error.cause;
