@@ -14,9 +14,9 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 
-import { AI_RUN_ALIAS } from "../../../ai-stream/run/constants";
-import { cortexDreamLines, cortexDreamPieces } from "../../../cortex/dream/db";
-import { lastMemoryRun } from "./last-memory-run";
+import { AI_RUN_ALIAS } from "../../ai-stream/run/constants";
+import { cortexDreamLines, cortexDreamPieces } from "./db";
+import { CortexDreamRepository, lastMemoryRun } from "./repository";
 
 const taskId = `dream-test-${crypto.randomUUID()}`;
 const night = (day: number): Date => new Date(Date.UTC(2026, 11, day, 2));
@@ -92,7 +92,11 @@ it("shows what a killed run had finished, until the next one ends", async () => 
   const userId = created.data.user.id;
   try {
     const runId = crypto.randomUUID();
-    const piece = (minute: number, summary: string, paths: string[]): typeof cortexDreamPieces.$inferInsert => ({
+    const piece = (
+      minute: number,
+      summary: string,
+      paths: string[],
+    ): typeof cortexDreamPieces.$inferInsert => ({
       userId,
       runId,
       taskId,
@@ -144,6 +148,16 @@ it("shows what a killed run had finished, until the next one ends", async () => 
     };
     await ran(6, { text: null, creditCost: 1, memoryRun: next });
     expect((await lastMemoryRun(taskId))?.run).toEqual(next);
+
+    // Everyone gets the run of their own task only.
+    const { user } = created.data;
+    expect(await CortexDreamRepository.last(user)).toEqual({
+      success: true,
+      data: { last: null },
+    });
+    await db.update(cronTasks).set({ userId }).where(eq(cronTasks.id, taskId));
+    const own = await CortexDreamRepository.last(user);
+    expect(own.success && own.data.last?.run).toEqual(next);
   } finally {
     await deleteTestUser(userId);
   }

@@ -31,6 +31,7 @@ export const UNNAMED_CHANGES = 5;
 export const CORTEX_PROPOSE_ALIAS = "cortex-propose";
 export const CORTEX_PREVIEW_ALIAS = "cortex-preview";
 export const CORTEX_DREAM_LINE_ALIAS = "cortex-dream-line";
+export const CORTEX_LAST_DREAM_ALIAS = "cortex-last-dream";
 /** The tools whose approval card shows what they change. */
 export const CORTEX_PREVIEWED_ALIASES: readonly string[] = [
   CORTEX_EDIT_ALIAS,

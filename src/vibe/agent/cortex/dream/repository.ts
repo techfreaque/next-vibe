@@ -1,15 +1,17 @@
 import "server-only";
 
 import { and, asc, desc, eq, gt, inArray, sql } from "drizzle-orm";
-import { db } from "next-vibe/database";
-import { cronTaskExecutions } from "next-vibe/tasks/cron/db";
-
 import {
-  type MemoryRunLine,
-  memoryRunSchema,
-} from "../../../cortex/dream/constants";
-import { cortexDreamLines, cortexDreamPieces } from "../../../cortex/dream/db";
-import type { LastMemoryRun } from "../definition";
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
+import { db } from "next-vibe/database";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import { cronTaskExecutions, cronTasks } from "next-vibe/tasks/cron/db";
+
+import { type MemoryRunLine, memoryRunSchema } from "./constants";
+import { cortexDreamLines, cortexDreamPieces } from "./db";
+import type { CortexDreamResponseOutput, LastMemoryRun } from "./definition";
 
 /**
  * What was finished of a run that never came to its end: a release or a crash
@@ -134,4 +136,27 @@ async function lastRun(taskId: string | null): Promise<LastMemoryRun | null> {
     credits: typeof creditCost === "number" ? creditCost : null,
     run: run.data,
   };
+}
+
+/** The nightly memory run of this person. Null until it was first turned on. */
+export async function dreamTaskId(userId: string): Promise<string | null> {
+  const [task] = await db
+    .select({ id: cronTasks.id })
+    .from(cronTasks)
+    .where(
+      and(
+        eq(cronTasks.userId, userId),
+        sql`lower(${cronTasks.displayName}) = 'dreaming'`,
+      ),
+    )
+    .limit(1);
+  return task?.id ?? null;
+}
+
+export class CortexDreamRepository {
+  static async last(
+    user: JwtPrivatePayloadType,
+  ): Promise<ResponseType<CortexDreamResponseOutput>> {
+    return success({ last: await lastMemoryRun(await dreamTaskId(user.id)) });
+  }
 }

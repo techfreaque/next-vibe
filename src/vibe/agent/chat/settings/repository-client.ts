@@ -14,10 +14,7 @@ import { z } from "zod";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../../ai-stream/constants";
 import type { ChatModelId } from "../../ai-stream/models";
-import {
-  getBestChatModel,
-  pickedChatModelId,
-} from "../../ai-stream/models";
+import { getBestChatModel, pickedChatModelId } from "../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { getClientAvailability } from "../../env-availability-state";
 import {
@@ -138,7 +135,6 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: null,
       autopilotTaskId: null,
       dreamerSessionCost: null,
-      dreamerLastRun: null,
       autopilotSessionCost: null,
     };
   }
@@ -259,7 +255,6 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: null,
       autopilotTaskId: null,
       dreamerSessionCost: null,
-      dreamerLastRun: null,
       autopilotSessionCost: null,
     };
   }
@@ -450,7 +445,6 @@ export class ChatSettingsRepositoryClient {
       dreamerTaskId: current.dreamerTaskId,
       autopilotTaskId: current.autopilotTaskId,
       dreamerSessionCost: current.dreamerSessionCost,
-      dreamerLastRun: current.dreamerLastRun,
       autopilotSessionCost: current.autopilotSessionCost,
     };
 

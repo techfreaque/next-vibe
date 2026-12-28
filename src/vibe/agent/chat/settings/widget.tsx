@@ -75,6 +75,7 @@ import {
   useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
@@ -96,6 +97,7 @@ import {
   getModelCompactTriggerCap,
 } from "../../ai-stream/repository/core/constants";
 import { OutOfCreditsCard } from "../../ai-stream/stream/widget/out-of-credits-card";
+import cortexDreamDefinitions from "../../cortex/dream/definition";
 import { MemoryRunReceipt } from "../../cortex/dream/receipt";
 import type { AgentEnvAvailability } from "../../env-availability";
 import { useProviderAvailability } from "../../env-availability-store";
@@ -119,7 +121,6 @@ import { parseSkillId } from "../slugify";
 import { turnStepLimitSchema } from "./constants";
 import type {
   ChatSettingsUpdateRequestOutput,
-  LastMemoryRun,
   PulseSessionCost,
 } from "./definition";
 import definition from "./definition";
@@ -937,18 +938,17 @@ function PulseSectionDreaming({
   threadCount,
   taskId,
   sessionCost,
-  lastRun,
   onToggle,
   onScheduleChange,
   onFavoriteChange,
   onPromptChange,
   locale,
-}: Omit<PulseSectionProps, "mode"> & {
-  lastRun: LastMemoryRun | null;
-}): JSX.Element {
+}: Omit<PulseSectionProps, "mode">): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const logger = useWidgetLogger();
   const user = useWidgetUser();
+  const lastRun = useEndpoint(cortexDreamDefinitions, undefined, logger, user)
+    .read?.data?.last;
   const router = useRouter();
   const [isRunning, setIsRunning] = useState(false);
 
@@ -1084,13 +1084,7 @@ function PulseSectionDreaming({
       {runError && <RunNowFailure failure={runError} locale={locale} />}
       {lastRun && (
         <Div className="mt-3">
-          <MemoryRunReceipt
-            run={lastRun.run}
-            text={lastRun.text}
-            credits={lastRun.credits}
-            at={lastRun.at}
-            canUndo
-          />
+          <MemoryRunReceipt {...lastRun} canUndo />
         </Div>
       )}
     </SettingsSection>
@@ -1721,7 +1715,6 @@ export function ChatSettingsWidget({
           threadCount={settings.dreamerThreadCount ?? 0}
           taskId={settings.dreamerTaskId ?? `dream-${user.id.slice(0, 8)}`}
           sessionCost={settings.dreamerSessionCost}
-          lastRun={settings.dreamerLastRun}
           onToggle={(val) => void handleDreamerToggle(val)}
           onScheduleChange={(val) =>
             void handleUpdate({ dreamerSchedule: val })

@@ -20,6 +20,7 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 
+import { dreamTaskId } from "../../cortex/dream/repository";
 import { getEnvAvailability } from "../../env-availability";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
@@ -37,7 +38,6 @@ import {
   defaultDreamerScheduleForUser,
   PULSE_MIN_INTERVAL_MINUTES,
 } from "./pulse/constants";
-import { lastMemoryRun } from "./pulse/last-memory-run";
 import {
   ensureAutopilotTask,
   ensureDreamTask,
@@ -78,21 +78,12 @@ export class ChatSettingsRepository {
       const [
         dreamerFolderRow,
         autopilotFolderRow,
-        dreamerTaskRow,
+        dreamerTaskId,
         autopilotTaskRow,
       ] = await Promise.all([
         findStandardFolder(userId, "dreams"),
         findStandardFolder(userId, "autopilot"),
-        db
-          .select({ id: cronTasks.id })
-          .from(cronTasks)
-          .where(
-            and(
-              eq(cronTasks.userId, userId),
-              sql`lower(${cronTasks.displayName}) = 'dreaming'`,
-            ),
-          )
-          .limit(1),
+        dreamTaskId(userId),
         db
           .select({ id: cronTasks.id })
           .from(cronTasks)
@@ -107,14 +98,12 @@ export class ChatSettingsRepository {
 
       const dreamerSubFolderId = dreamerFolderRow?.id ?? null;
       const autopilotSubFolderId = autopilotFolderRow?.id ?? null;
-      const dreamerTaskId = dreamerTaskRow[0]?.id ?? null;
       const autopilotTaskId = autopilotTaskRow[0]?.id ?? null;
 
       const [
         dreamerCountRow,
         autopilotCountRow,
         dreamerSessionCost,
-        dreamerLastRun,
         autopilotSessionCost,
       ] = await Promise.all([
         dreamerSubFolderId
@@ -140,7 +129,6 @@ export class ChatSettingsRepository {
               )
           : Promise.resolve([{ n: 0 }]),
         dreamNightCost(dreamerTaskId),
-        lastMemoryRun(dreamerTaskId),
         pulseSessionCost(autopilotTaskId),
       ]);
 
@@ -169,7 +157,6 @@ export class ChatSettingsRepository {
           dreamerTaskId,
           autopilotTaskId,
           dreamerSessionCost,
-          dreamerLastRun,
           autopilotSessionCost,
         });
       }
@@ -231,7 +218,6 @@ export class ChatSettingsRepository {
         dreamerTaskId,
         autopilotTaskId,
         dreamerSessionCost,
-        dreamerLastRun,
         autopilotSessionCost,
       };
 

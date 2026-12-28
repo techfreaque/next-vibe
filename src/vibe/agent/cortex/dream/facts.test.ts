@@ -99,7 +99,9 @@ describe("a fact goes only when the person named what it is about", () => {
       ["", "Tom sold his van."],
       ["7", "Tom sold his van."],
     ] as const) {
-      const { doubts } = await decide(before, write("- Ann: new", item), [said]);
+      const { doubts } = await decide(before, write("- Ann: new", item), [
+        said,
+      ]);
       expect(doubts).toEqual(["Tom: has a van"]);
     }
   });

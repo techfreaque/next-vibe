@@ -110,14 +110,12 @@ const left = spyOn(TaskGuard, "creditsLeft").mockImplementation(() =>
 );
 
 async function said(content: string): Promise<void> {
-  await db
-    .insert(chatMessages)
-    .values({
-      threadId,
-      role: ChatMessageRole.USER,
-      content,
-      authorId: account.user.id,
-    });
+  await db.insert(chatMessages).values({
+    threadId,
+    role: ChatMessageRole.USER,
+    content,
+    authorId: account.user.id,
+  });
 }
 
 function run(): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
@@ -431,14 +429,12 @@ describe("a nightly memory run", () => {
       | typeof CortexRevisionSource.USER = CortexRevisionSource.USER,
   ): Promise<void> {
     const at = new Date();
-    await db
-      .insert(cortexNodes)
-      .values({
-        userId: account.user.id,
-        path,
-        nodeType: CortexNodeType.FILE,
-        content,
-      });
+    await db.insert(cortexNodes).values({
+      userId: account.user.id,
+      path,
+      nodeType: CortexNodeType.FILE,
+      content,
+    });
     await db.insert(cortexNodeRevisions).values({
       userId: account.user.id,
       path,
@@ -617,12 +613,18 @@ describe("a nightly memory run", () => {
   it("changes a document once a night, with the person's words alone", async () => {
     const plan = "/documents/plan.md";
     const letter = "/documents/by-hand.md";
-    await file(plan, "# Garden plan\n\nBeds in the north.", CortexRevisionSource.AI);
+    await file(
+      plan,
+      "# Garden plan\n\nBeds in the north.",
+      CortexRevisionSource.AI,
+    );
     await file(letter, "Beds, by hand.");
     await run();
     asked.length = 0;
     brief.length = 0;
-    const hits = (...paths: string[]): ReturnType<typeof CortexSearchRepository.search> =>
+    const hits = (
+      ...paths: string[]
+    ): ReturnType<typeof CortexSearchRepository.search> =>
       Promise.resolve(
         success({
           responseQuery: "",
@@ -686,7 +688,9 @@ describe("a nightly memory run", () => {
     ];
     await run();
     expect(asked).toHaveLength(2);
-    expect(asked[1]).toContain("- Garden plan: a fence.\n- Garden plan: a pond.");
+    expect(asked[1]).toContain(
+      "- Garden plan: a fence.\n- Garden plan: a pond.",
+    );
     expect(await note(plan)).toContain("A fence and a pond.");
 
     // A document somebody else had a hand in is only added to, by the server.

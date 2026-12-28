@@ -15,7 +15,8 @@ const own = (answer: string): ReturnType<typeof readOwn> =>
 
 describe("the answer to what the person said", () => {
   it("takes texts as they stand, quotation marks and code included", () => {
-    const content = '# Menschen\n\n- Lisa: „mag Steak" gilt nicht mehr\n- `{"a": 1}`';
+    const content =
+      '# Menschen\n\n- Lisa: „mag Steak" gilt nicht mehr\n- `{"a": 1}`';
     expect(
       own(
         `Hier:\n<write path="${PATH}" item="2, 7">\n${content}\n</write>\n<edit path="${PATH}">\n<find>„mag</find>\n<replace></replace>\n</edit>\n<move path="${PATH}" to="/memories/a.md"/>\n<order>Die Beete kommen an die Südwand.</order>\n<agreed item="4"/>\n${END}`,
@@ -102,7 +103,9 @@ describe("the answer to what others wrote", () => {
 
   it("takes lines with their item", () => {
     expect(
-      read(`<line item="d4e5f6" in="${PATH}">Ablesung am\n# 9. Jänner</line>\n<end/>`),
+      read(
+        `<line item="d4e5f6" in="${PATH}">Ablesung am\n# 9. Jänner</line>\n<end/>`,
+      ),
     ).toEqual([{ item: 1, target: PATH, text: "Ablesung am # 9. Jänner" }]);
     expect(read("<end/>")).toEqual([]);
   });

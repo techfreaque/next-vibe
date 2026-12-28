@@ -67,7 +67,9 @@ async function say(
 }
 
 // The search entry of a message is a paid call of its own.
-const embed = spyOn(messageEmbed, "embedMessageContent").mockResolvedValue(null);
+const embed = spyOn(messageEmbed, "embedMessageContent").mockResolvedValue(
+  null,
+);
 
 beforeAll(async () => {
   const created = await createTestUser(
@@ -104,7 +106,11 @@ beforeAll(async () => {
     [
       { text: "v1", source: CortexRevisionSource.USER, at: minutesAgo(20) },
       { text: "v2", source: CortexRevisionSource.AI, at: minutesAgo(19) },
-      { text: "v3", source: CortexRevisionSource.BACKGROUND, at: minutesAgo(18) },
+      {
+        text: "v3",
+        source: CortexRevisionSource.BACKGROUND,
+        at: minutesAgo(18),
+      },
       {
         text: "moved on since",
         source: CortexRevisionSource.USER,
@@ -344,17 +350,29 @@ describe("what a memory run has not read yet", () => {
   });
 
   it("keeps what others wrote apart from the person's words", async () => {
-    await put("/documents/inbox/mail.md", "Tom is blocked.", CortexRevisionSource.AI);
-    await put("/documents/letter.md", "From the bank.", CortexRevisionSource.USER);
-    await put("/documents/plan.md", "By the assistant.", CortexRevisionSource.AI);
+    await put(
+      "/documents/inbox/mail.md",
+      "Tom is blocked.",
+      CortexRevisionSource.AI,
+    );
+    await put(
+      "/documents/letter.md",
+      "From the bank.",
+      CortexRevisionSource.USER,
+    );
+    await put(
+      "/documents/plan.md",
+      "By the assistant.",
+      CortexRevisionSource.AI,
+    );
     const { items } = await dreamInput(
       account.user.id,
       await dreamProgress(account.user.id, now),
       now,
     );
-    expect(items.flatMap(({ outside }) => outside?.path ?? []).toSorted()).toEqual(
-      ["/documents/inbox/mail.md", "/documents/letter.md"],
-    );
+    expect(
+      items.flatMap(({ outside }) => outside?.path ?? []).toSorted(),
+    ).toEqual(["/documents/inbox/mail.md", "/documents/letter.md"]);
     expect(items.map(({ text }) => text).join()).not.toMatch(/blocked|bank/);
   });
 });

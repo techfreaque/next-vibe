@@ -12,76 +12,33 @@ import "server-only";
  * credits. The changes of a piece, its receipt and how far the run got are
  * stored together or not at all. What does not fit waits for the next night.
  */
-import { asc, eq } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
-  ErrorResponseTypes,
-  fail,
+  type fail,
   type ResponseType,
   success,
 } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
-import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import { isDrainRequested } from "next-vibe/platforms/web/drain";
-import { TaskGuard } from "next-vibe/tasks/watchdog/guard";
 
-import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
-import { CreditRepository } from "@/credits/repository";
-
-import {
-  type ChatModelOption,
-  getChatModelForUser,
-} from "../../ai-stream/models";
-import { AiStreamRepository } from "../../ai-stream/repository";
-import { resolveModelSkill } from "../../ai-stream/repository/core/modality-resolver";
-import { estimateRequestMessageTokens } from "../../ai-stream/repository/core/request-input";
 import type { AiStreamRunPostResponseOutput } from "../../ai-stream/run/definition";
-import { resolveRunFavorite } from "../../ai-stream/run/run-favorite";
-import { getEnvAvailability } from "../../env-availability";
-import {
-  DEFAULT_INPUT_TOKENS,
-  DEFAULT_OUTPUT_TOKENS,
-} from "../../models/constants";
-import { calculateCreditCost } from "../../models/models";
-import { isOwnerMetered } from "../../usage-meter/policy";
 import { queueEmbedding } from "../embeddings/auto-embed";
 import { CortexCreditFeature } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { type CortexCaller, cortexCaller } from "../store";
-import {
-  type OutsideLine,
-  type OwnAnswer,
-  readOutside,
-  readOwn,
-} from "./answer";
+import { DreamAsker, type DreamRunParams, noRoom } from "./ask";
 import type { MemoryRunDocument, MemoryRunLine } from "./constants";
 import { cortexDreamLines, cortexDreamPieces } from "./db";
 import { updateDocuments } from "./documents";
-import { type Doubt, factOf, keepFacts, withoutSecrets } from "./facts";
 import { dreamFiles } from "./files";
-import {
-  answerBefore,
-  dreamInput,
-  type DreamItem,
-  dreamProgress,
-} from "./input";
-import {
-  DOCUMENT_INSTRUCTIONS,
-  DREAM_CLOSING,
-  DREAM_INSTRUCTIONS,
-  lineCode,
-  materialLine,
-  numbered,
-  OUTSIDE_INSTRUCTIONS,
-  weeklyReview,
-} from "./instructions";
+import { dreamInput, dreamProgress } from "./input";
+import { DOCUMENT_INSTRUCTIONS, DREAM_INSTRUCTIONS } from "./instructions";
+import { logPath, reviewDue, reviewPath, withLog } from "./log";
 import { withLines } from "./others";
+import { askOutside } from "./outside";
+import { askOwnWords, ownMaterial } from "./own";
 import { type PaidAnswer, paidAnswers } from "./paid-answer";
-import { DREAM_LOG, FROM_OTHERS } from "./paths";
-import { fitPiece, type PieceBudget, pieceCredits } from "./piece";
+import { FROM_OTHERS } from "./paths";
+import { fitPiece, pieceCredits } from "./piece";
 import {
   commitPiece,
   type DreamProposal,
@@ -89,175 +46,12 @@ import {
   type SeenFiles,
 } from "./proposal";
 
-type RunParams = Parameters<typeof AiStreamRepository.runAndWait>[0];
-
 /** More than this in one request and the model starts to skim. */
 const PIECE_TOKENS = 40_000;
-/** The system prompt around our own text. */
-const SYSTEM_TOKENS = 5_000;
 const MAX_PIECES = 10;
-/** An answer that cannot be used is asked for once more, with the reason. */
-const TRIES = 2;
-const REVIEW_EVERY_MS = 6 * 24 * 60 * 60 * 1000;
-const REVIEW_FILE = new RegExp(
-  `^${DREAM_LOG}/(\\d{4}-\\d{2}-\\d{2})-week\\.md$`,
-);
-
-/** The request as the model reads it: the material, then what is ours. */
-function pieceRequest(
-  title: string,
-  mark: string,
-  material: string,
-  ours: readonly string[],
-): string {
-  return [
-    // The first line names the chat of the run.
-    title,
-    `The mark is ${mark}.`,
-    materialLine(mark),
-    material,
-    materialLine(mark),
-    ...ours,
-  ].join("\n\n");
-}
-
-/** What the person wrote. The number is the place in the piece. */
-function ownMaterial(files: string, items: readonly DreamItem[]): string {
-  return [
-    `${files}# New since the last time`,
-    ...items.flatMap(({ text }, index) =>
-      text === "" ? [] : [numbered(index, text)],
-    ),
-  ].join("\n\n");
-}
-
-/** Something others wrote, with the name its lines will carry. */
-interface OutsideItem {
-  /** What its lines are marked with (instructions.ts). */
-  code: string;
-  /** The file it is, none for an answer. */
-  path: string | null;
-  source: string;
-  text: string;
-  /** The person said yes to it. */
-  agreed: boolean;
-}
-
-function outsideMaterial(items: readonly OutsideItem[]): string {
-  return items.map(({ code, text }) => `[${code}] ${text}`).join("\n\n");
-}
-
-/**
- * The log of the day gets what the person reads in the morning. The text of a
- * later piece speaks for the whole night, so it takes the place of `told`.
- */
-function withLog(
-  proposal: DreamProposal,
-  path: string,
-  day: string,
-  before: string | undefined,
-  told: string,
-): DreamProposal {
-  if (proposal.summary === "") {
-    return proposal;
-  }
-  const log = before?.trimEnd() ?? `# ${day}`;
-  const rest =
-    told !== "" && log.endsWith(told)
-      ? log.slice(0, -told.length).trimEnd()
-      : log;
-  return {
-    ...proposal,
-    changes: [
-      ...proposal.changes.filter((change) => change.path !== path),
-      { kind: "write", path, content: `${rest}\n\n${proposal.summary}\n` },
-    ],
-  };
-}
-
-/** Is the weekly review due? Not before there was a week to look back on. */
-async function reviewDue(
-  userId: string,
-  paths: Iterable<string>,
-  now: Date,
-): Promise<boolean> {
-  const last = [...paths]
-    .flatMap((path) => REVIEW_FILE.exec(path)?.[1] ?? [])
-    .toSorted()
-    .at(-1);
-  const [first] = last
-    ? []
-    : await db
-        .select({ at: cortexDreamPieces.createdAt })
-        .from(cortexDreamPieces)
-        .where(eq(cortexDreamPieces.userId, userId))
-        .orderBy(asc(cortexDreamPieces.createdAt))
-        .limit(1);
-  const since = last ? new Date(`${last}T00:00:00Z`) : first?.at;
-  return (
-    since !== undefined && now.getTime() - since.getTime() >= REVIEW_EVERY_MS
-  );
-}
-
-/** The model the person picked for these runs, as the run itself finds it. */
-async function runModel({
-  data,
-  user,
-  locale,
-  logger,
-  t,
-}: RunParams & { user: JwtPrivatePayloadType }): Promise<
-  ResponseType<ChatModelOption>
-> {
-  const { favoriteId, config } = await resolveRunFavorite({
-    favoriteId: data.favoriteId,
-    skill: data.skill,
-    userId: user.id,
-  });
-  const model = data.model === "auto" ? undefined : data.model;
-  const resolved = await resolveModelSkill({
-    model,
-    skill: model || !favoriteId ? data.skill || undefined : undefined,
-    favoriteConfig: config,
-    favoriteId: model ? undefined : favoriteId,
-    user,
-    locale,
-    logger,
-    t,
-  });
-  return resolved.success
-    ? success(
-        getChatModelForUser(
-          resolved.data.model,
-          user,
-          await getEnvAvailability(),
-        ),
-      )
-    : resolved;
-}
-
-async function creditsLeft(
-  taskId: string,
-  user: JwtPrivatePayloadType,
-  locale: CountryLanguage,
-  logger: EndpointLogger,
-): Promise<ResponseType<number>> {
-  const run = await TaskGuard.creditsLeft(taskId, new Date());
-  // The owner's own runs are counted, not paid from a wallet.
-  if (isOwnerMetered(user)) {
-    return success(run);
-  }
-  const wallet = await CreditRepository.getCreditBalanceForUser(
-    user,
-    locale,
-    logger,
-    creditsTranslation.scopedT(locale).t,
-  );
-  return wallet.success ? success(Math.min(run, wallet.data.total)) : wallet;
-}
 
 export async function runDream(
-  params: RunParams & { user: JwtPrivatePayloadType; taskId: string },
+  params: DreamRunParams,
 ): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
   const { data, user, locale, logger, toolExecutionContext, taskId } = params;
   const { t } = scopedTranslation.scopedT(locale);
@@ -275,22 +69,17 @@ export async function runDream(
     told: "",
     more: false,
   };
-  const spent = { credits: 0, promptTokens: 0, completionTokens: 0 };
-  const last: { turn: AiStreamRunPostResponseOutput | null } = { turn: null };
   /** Why the run ends before everything was read. */
   let stop: ReturnType<typeof fail> | null = null;
 
-  const model = await runModel(params);
-  if (!model.success) {
-    return model;
+  const asker = await DreamAsker.create(params, {
+    runId,
+    title: t("dream.chatTitle", { day }),
+  });
+  if (!asker.success) {
+    return asker;
   }
-  const modelCost = calculateCreditCost(
-    model.data,
-    DEFAULT_INPUT_TOKENS,
-    DEFAULT_OUTPUT_TOKENS,
-  );
-  const tokens = (content: string): number =>
-    estimateRequestMessageTokens([{ role: "user", content }], model.data);
+  const { data: dream } = asker;
   const caller: CortexCaller = {
     ...(await cortexCaller({
       userId: user.id,
@@ -321,92 +110,6 @@ export async function runDream(
 
   const paidBefore = await paidAnswers(user.id);
   let paid: readonly PaidAnswer[] = paidBefore;
-  /**
-   * One request, or the answer to it that a stopped run had paid for. An
-   * answer that cannot be used is asked for once more.
-   */
-  const ask = async <T>({
-    request,
-    instructions,
-    already,
-    price,
-    left,
-    read,
-    concise = false,
-  }: {
-    request: string;
-    instructions: string;
-    already: PaidAnswer | undefined;
-    /** The most it can cost, and what may be spent. */
-    price: number;
-    left: number;
-    read: (answer: string) => T | null;
-    /** It only restates what it reads: no long thinking. */
-    concise?: boolean;
-  }): Promise<ResponseType<{ answer: T; credits: number }>> => {
-    let credits = already?.credits ?? 0;
-    const taken = already && read(already.text);
-    spent.credits += credits;
-    if (taken) {
-      return success({ answer: taken, credits });
-    }
-    let refused: ReturnType<typeof fail> | null = null;
-    for (let tries = 0; tries < TRIES; tries++) {
-      if (price > left - credits) {
-        break;
-      }
-      const turn = await AiStreamRepository.runAndWait({
-        ...params,
-        toolExecutionContext: {
-          ...toolExecutionContext,
-          conciseThinking: concise,
-        },
-        data: {
-          ...data,
-          prompt: refused
-            ? `${request}\n\nYour last answer could not be used: ${refused.message} Answer again.`
-            : request,
-          instructions,
-          availableTools: [],
-          pinnedTools: null,
-          preCalls: null,
-          excludeMemories: true,
-          maxTurns: 1,
-        },
-      });
-      if (!turn.success) {
-        return turn;
-      }
-      last.turn = turn.data;
-      credits += turn.data.creditCost ?? 0;
-      spent.credits += turn.data.creditCost ?? 0;
-      spent.promptTokens += turn.data.promptTokens ?? 0;
-      spent.completionTokens += turn.data.completionTokens ?? 0;
-      if (toolExecutionContext.abortSignal.aborted) {
-        return fail({
-          message: t("dream.stopped"),
-          errorType: ErrorResponseTypes.INTERNAL_ERROR,
-        });
-      }
-      const answer = read(turn.data.text ?? "");
-      if (answer) {
-        return success({ answer, credits });
-      }
-      refused = fail({
-        message: t("dream.unreadable"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
-    }
-    return (
-      refused ??
-      fail({
-        message: t("dream.noRoom", { credits: Math.ceil(price) }),
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        expected: true,
-      })
-    );
-  };
-
   for (let piece = 0; stop === null; piece++) {
     const input = await dreamInput(
       user.id,
@@ -427,19 +130,16 @@ export async function runDream(
       break;
     }
     const notes = await dreamFiles(user.id, locale);
-    const credits = await creditsLeft(taskId, user, locale, logger);
+    const credits = await dream.creditsLeft();
     if (!credits.success) {
       stop = credits;
       break;
     }
-    const budget: PieceBudget = {
-      model: model.data,
-      modelCost,
-      credits: credits.data,
-      fixedTokens: SYSTEM_TOKENS + tokens(DREAM_INSTRUCTIONS + notes.text),
-    };
+    const budget = dream.budget(DREAM_INSTRUCTIONS + notes.text, credits.data);
     const unread = input.items;
-    const sizes = unread.map(({ text }) => (text === "" ? 0 : tokens(text)));
+    const sizes = unread.map(({ text }) =>
+      text === "" ? 0 : dream.tokens(text),
+    );
     // The newest answer first, with all it can have read.
     const [resumed] = paid.flatMap((answer) => {
       const at = [...unread.keys()].findLast(
@@ -459,184 +159,50 @@ export async function runDream(
     );
     const end = items.at(-1);
     if (!end) {
-      stop = fail({
-        message: t("dream.noRoom", {
-          credits: Math.ceil(pieceCredits(budget, sizes[0] ?? 0)),
-        }),
-        errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        expected: true,
-      });
+      stop = noRoom(pieceCredits(budget, sizes[0] ?? 0), locale);
       break;
     }
     const isLast = !input.more && items.length === unread.length;
-    const logPath = `${DREAM_LOG}/${day}.md`;
     const files: SeenFiles = new Map([...notes.seen, ...notes.all]);
-    const mark = runId;
-    const onDay = new Intl.DateTimeFormat(stableIntlLocale(locale), {
-      dateStyle: "medium",
-      timeZone: "UTC",
+    const first = await askOwnWords({
+      asker: dream,
+      notes,
+      before: files,
+      items,
+      told: done.told,
+      review:
+        isLast && (await reviewDue(user.id, notes.all.keys(), now))
+          ? reviewPath(day)
+          : null,
+      already: resumed?.answer,
+      price: pieceCredits(
+        budget,
+        sizes.slice(0, items.length).reduce((sum, size) => sum + size, 0),
+      ),
+      left: budget.credits,
     });
-    const title = t("dream.chatTitle", { day });
-    let pieceSpent = 0;
-
-    // First what the person said. Only this may change a note about them.
-    let own: OwnAnswer = {
-      changes: [],
-      orders: [],
-      basis: new Map(),
-      agreed: [],
-      summary: "",
-    };
-    let doubts: Doubt[] = [];
-    if (items.some(({ text }) => text !== "")) {
-      const review =
-        isLast && (await reviewDue(user.id, notes.all.keys(), now));
-      const asked = await ask({
-        request: pieceRequest(
-          title,
-          // One mark for the night, so later pieces start like the first.
-          mark,
-          ownMaterial(notes.text, items),
-          [
-            // Its own text, made from the person's words alone.
-            ...(done.told === ""
-              ? []
-              : [`# Already changed tonight\n${done.told}`]),
-            DREAM_CLOSING,
-            ...(review ? [weeklyReview(`${DREAM_LOG}/${day}-week.md`)] : []),
-          ],
-        ),
-        instructions: DREAM_INSTRUCTIONS,
-        already: resumed?.answer,
-        price: pieceCredits(
-          budget,
-          sizes.slice(0, items.length).reduce((sum, size) => sum + size, 0),
-        ),
-        left: budget.credits,
-        read: (answer) => readOwn(answer, notes),
-      });
-      if (!asked.success) {
-        stop = asked;
-        break;
-      }
-      own = asked.data.answer;
-      const said = items.map(({ said: words = "" }) => words);
-      const facts = await keepFacts({ ...own, before: files, said });
-      ({ doubts } = facts);
-      own = {
-        ...own,
-        changes: facts.changes,
-        // A line the receipt asks about stands there, not here as well.
-        summary: withoutSecrets(own.summary, said)
-          .split("\n")
-          .filter((row) => !doubts.some(({ text }) => text === factOf(row)))
-          .join("\n")
-          .trim(),
-      };
-      pieceSpent += asked.data.credits;
+    if (!first.success) {
+      stop = first;
+      break;
     }
-
-    // Then what others wrote, when there is any.
-    const outside: OutsideItem[] = items.flatMap(({ id, at, outside: file }) =>
-      file && !notes.locked(FROM_OTHERS)
-        ? [
-            {
-              code: lineCode(id),
-              path: file.path,
-              source: t("dream.others.file", {
-                path: file.path,
-                date: onDay.format(at),
-              }),
-              text: `The file ${file.path}:\n${file.text}`,
-              agreed: false,
-            },
-          ]
-        : [],
-    );
-    for (const index of new Set(own.agreed)) {
-      const item = items[index];
-      const answer =
-        item?.reply && !notes.locked(FROM_OTHERS)
-          ? await answerBefore(user.id, item.reply)
-          : null;
-      if (item?.reply && answer !== null) {
-        outside.push({
-          code: lineCode(item.id),
-          path: null,
-          source: t("dream.others.agreed", {
-            chat: item.reply.chat,
-            date: onDay.format(item.at),
-          }),
-          text: `The assistant wrote:\n${answer}\n\nThe user replied:\n${item.reply.text}`,
-          agreed: true,
-        });
-      }
+    const { own, doubts } = first.data;
+    const second = await askOutside({
+      asker: dream,
+      userId: user.id,
+      locale,
+      notes,
+      items,
+      own,
+      paid,
+      left: budget.credits - first.data.credits,
+    });
+    if (!second.success) {
+      stop = second;
+      break;
     }
-    // The notes as they are after the first request, new ones included.
-    const targets = new Set(notes.memories);
-    for (const change of own.changes) {
-      const path = change.kind === "move" ? change.to : change.path;
-      if (change.kind === "move") {
-        targets.delete(change.path);
-      }
-      if (path.startsWith("/memories/")) {
-        targets.add(path);
-      }
-    }
-    const memories = [...targets].toSorted();
-    let others: OutsideLine[] = [];
-    if (outside.length > 0) {
-      const material = outsideMaterial(outside);
-      const ours = [
-        `# Files a line can belong to\n${memories.join("\n")}`,
-        DREAM_CLOSING,
-      ];
-      const asked = await ask({
-        request: pieceRequest(title, mark, material, ours),
-        instructions: OUTSIDE_INSTRUCTIONS,
-        // It can only add lines that name their source.
-        concise: true,
-        already: paid.find((answer) => answer.material === material),
-        price: pieceCredits(
-          {
-            ...budget,
-            fixedTokens: SYSTEM_TOKENS + tokens(OUTSIDE_INSTRUCTIONS),
-          },
-          tokens([material, ...ours].join("\n\n")),
-        ),
-        left: budget.credits - pieceSpent,
-        read: (answer) =>
-          readOutside(answer, {
-            codes: outside.map(({ code }) => code),
-            memories,
-          }),
-      });
-      if (!asked.success) {
-        stop = asked;
-        break;
-      }
-      others = asked.data.answer;
-      pieceSpent += asked.data.credits;
-    }
+    const { lines, agreed } = second.data;
     paid = [];
 
-    const known = notes.all.get(FROM_OTHERS);
-    const agreed = new Set<string>();
-    const lines: MemoryRunLine[] = others
-      .filter(({ text }) => !known?.includes(text))
-      .map(({ item, target, text }) => {
-        const id = crypto.randomUUID();
-        if (outside[item]?.agreed) {
-          agreed.add(id);
-        }
-        return {
-          id,
-          text,
-          source: outside[item]?.source ?? "",
-          path: outside[item]?.path ?? null,
-          target,
-        };
-      });
     const questions: MemoryRunLine[] = doubts.map(({ path, text }) => ({
       id: crypto.randomUUID(),
       text,
@@ -653,7 +219,11 @@ export async function runDream(
             {
               kind: "write" as const,
               path: FROM_OTHERS,
-              content: withLines(known, t("dream.others.title"), lines),
+              content: withLines(
+                notes.all.get(FROM_OTHERS),
+                t("dream.others.title"),
+                lines,
+              ),
             },
           ]),
     ];
@@ -667,9 +237,8 @@ export async function runDream(
       caller,
       proposal: withLog(
         { changes, summary },
-        logPath,
         day,
-        notes.all.get(logPath),
+        notes.all.get(logPath(day)),
         done.told,
       ),
       seen: files,
@@ -685,7 +254,7 @@ export async function runDream(
           files: items.length - messages,
           paths,
           summary,
-          credits: pieceSpent,
+          credits: first.data.credits + second.data.credits,
           orders: own.orders,
           documents: [],
         });
@@ -729,29 +298,17 @@ export async function runDream(
       logger,
       toolExecutionContext,
       ask: async ({ part, ours, read }) => {
-        const credits = await creditsLeft(taskId, user, locale, logger);
+        const credits = await dream.creditsLeft();
         return credits.success
-          ? ask({
-              request: pieceRequest(
-                t("dream.chatTitle", { day }),
-                runId,
-                part,
-                ours,
-              ),
+          ? dream.ask({
+              material: part,
+              ours,
               instructions: DOCUMENT_INSTRUCTIONS,
               already: paidBefore.find(
                 (answer) =>
                   answer.material === part && answer.ours === ours.join("\n\n"),
               ),
-              price: pieceCredits(
-                {
-                  model: model.data,
-                  modelCost,
-                  credits: credits.data,
-                  fixedTokens: SYSTEM_TOKENS + tokens(DOCUMENT_INSTRUCTIONS),
-                },
-                tokens([part, ...ours].join("\n\n")),
-              ),
+              price: dream.price(DOCUMENT_INSTRUCTIONS, part, ours),
               left: credits.data,
               read,
             })
@@ -778,13 +335,13 @@ export async function runDream(
   }
   return success({
     text: done.told || null,
-    promptTokens: spent.promptTokens,
-    completionTokens: spent.completionTokens,
-    creditCost: spent.credits,
-    threadId: last.turn?.threadId ?? null,
-    lastAiMessageId: last.turn?.lastAiMessageId ?? null,
-    threadTitle: last.turn?.threadTitle ?? null,
-    threadCreatedAt: last.turn?.threadCreatedAt ?? null,
+    promptTokens: dream.spent.promptTokens,
+    completionTokens: dream.spent.completionTokens,
+    creditCost: dream.spent.credits,
+    threadId: dream.last?.threadId ?? null,
+    lastAiMessageId: dream.last?.lastAiMessageId ?? null,
+    threadTitle: dream.last?.threadTitle ?? null,
+    threadCreatedAt: dream.last?.threadCreatedAt ?? null,
     preCallResults: [],
     memoryRun: {
       changeId: done.changed.size > 0 ? runId : null,
