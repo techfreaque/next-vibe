@@ -2,6 +2,7 @@ export const translations = {
   loading: "Loading",
   firstRun: "No records yet",
   filteredEmpty: "No records match these filters",
+  recordMissing: "This record no longer exists",
   failed: "Could not load this page",
   retry: "Try again",
   cached: "Showing saved data",

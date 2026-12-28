@@ -25,7 +25,7 @@ export type ToolPageEmptyState = {
 export type ToolPageState =
   | { kind: "ready" }
   | { kind: "loading" }
-  | { kind: "unavailable" }
+  | { kind: "unavailable"; recordMissing?: true }
   | { kind: "missing-argument" }
   | ToolPageEmptyState
   | { kind: "failed"; hasCachedData: boolean; cachedAt?: number }
@@ -59,8 +59,11 @@ export function resolveToolPageState({
   const errorType =
     response?.success === false ? response.errorType : undefined;
   const code = errorType?.errorCode;
+  if (code === 404) {
+    return { kind: "unavailable", recordMissing: true };
+  }
   if (
-    (code === 401 || code === 403 || code === 404) &&
+    (code === 401 || code === 403) &&
     errorType?.errorKey !== ErrorResponseTypes.CONSENT_REQUIRED.errorKey
   ) {
     return { kind: "unavailable" };

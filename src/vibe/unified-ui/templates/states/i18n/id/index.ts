@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   loading: "Memuat",
   firstRun: "Belum ada catatan",
   filteredEmpty: "Tidak ada catatan yang cocok dengan filter ini",
+  recordMissing: "Data ini sudah tidak ada",
   failed: "Halaman ini gagal dimuat",
   retry: "Coba lagi",
   cached: "Menampilkan data yang tersimpan",

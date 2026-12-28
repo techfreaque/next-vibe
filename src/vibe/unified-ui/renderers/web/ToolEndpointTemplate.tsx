@@ -141,7 +141,9 @@ export function ToolEndpointTemplate({
     sources: currentData ? readSenseFreshness(data) : [],
   });
   const actions = {
-    back: { label: admin.browseLabel, onClick: admin.browse },
+    back: (state.kind === "unavailable" && state.recordMissing
+      ? admin.recordBack(endpoint)
+      : undefined) ?? { label: admin.browseLabel, onClick: admin.browse },
     retry: read ? (): void => void read.refetch() : undefined,
   };
   const endpointTranslator = endpoint.scopedTranslation.scopedT(locale);

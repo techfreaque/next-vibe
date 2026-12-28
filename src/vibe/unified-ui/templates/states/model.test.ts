@@ -44,7 +44,11 @@ test("denied and missing responses suppress cached records, errors and freshness
         cachedAt: 123,
         sources: [{ id: "private-source", state: "stale" }],
       }),
-    ).toEqual({ kind: "unavailable" });
+    ).toEqual(
+      errorType === ErrorResponseTypes.NOT_FOUND
+        ? { kind: "unavailable", recordMissing: true }
+        : { kind: "unavailable" },
+    );
   }
 });
 
@@ -80,7 +84,13 @@ test("keeps freshness alongside the current collection or queue state", () => {
       empty: { kind: "collection", total: 0, filtered: true },
     }),
   ).toEqual({ kind: "stale", sources, empty: { kind: "filtered-empty" } });
-  expect(resolveToolPageState({ response, sources, empty: { kind: "queue", count: 0 } })).toEqual({
+  expect(
+    resolveToolPageState({
+      response,
+      sources,
+      empty: { kind: "queue", count: 0 },
+    }),
+  ).toEqual({
     kind: "stale",
     sources,
     empty: { kind: "queue-zero" },

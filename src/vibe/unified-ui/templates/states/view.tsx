@@ -118,7 +118,13 @@ export function ToolPageStateView({
     case "missing-argument":
       return <>{picker}</>;
     case "unavailable":
-      return (
+      return state.recordMissing ? (
+        <EmptyBlock
+          size="page"
+          title={t("recordMissing")}
+          action={actions.back}
+        />
+      ) : (
         <ToolUnavailableState
           reason="unknown"
           locale={locale}

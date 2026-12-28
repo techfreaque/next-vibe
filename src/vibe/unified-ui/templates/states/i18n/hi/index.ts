@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   loading: "लोड हो रहा है",
   firstRun: "अभी कोई रिकॉर्ड नहीं है",
   filteredEmpty: "इन फ़िल्टर से कोई रिकॉर्ड नहीं मिला",
+  recordMissing: "यह रिकॉर्ड अब मौजूद नहीं है",
   failed: "यह पेज लोड नहीं हो सका",
   retry: "फिर कोशिश करें",
   cached: "सहेजा गया डेटा दिख रहा है",

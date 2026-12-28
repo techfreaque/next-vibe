@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   loading: "Caricamento",
   firstRun: "Non ci sono ancora dati",
   filteredEmpty: "Nessun risultato con questi filtri",
+  recordMissing: "Questo record non esiste più",
   failed: "Impossibile caricare questa pagina",
   retry: "Riprova",
   cached: "Stai vedendo i dati salvati",

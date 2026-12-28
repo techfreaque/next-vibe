@@ -113,6 +113,10 @@ test("the common states render for every kind, with one unavailable shape", () =
     },
     { state: { kind: "failed", hasCachedData: false }, text: "Try again" },
     {
+      state: { kind: "unavailable", recordMissing: true },
+      text: "This record no longer exists",
+    },
+    {
       state: { kind: "stale", sources: [{ id: "source-a", state: "stale" }] },
       text: "This source is behind",
     },
@@ -122,18 +126,20 @@ test("the common states render for every kind, with one unavailable shape", () =
   const unavailable = new Set<string>();
   for (const kind of kinds) {
     for (const { state, text } of cases) {
-      expect(
-        renderToStaticMarkup(
-          <ToolPageStateView
-            kind={kind}
-            locale="en-US"
-            title="Example tool"
-            state={state}
-            actions={actions}
-            picker={<button type="button">{pickerLabel}</button>}
-          />,
-        ),
-      ).toContain(text);
+      const html = renderToStaticMarkup(
+        <ToolPageStateView
+          kind={kind}
+          locale="en-US"
+          title="Example tool"
+          state={state}
+          actions={actions}
+          picker={<button type="button">{pickerLabel}</button>}
+        />,
+      );
+      expect(html).toContain(text);
+      if (state.kind === "unavailable" && state.recordMissing) {
+        expect(html).toContain(actions.back.label);
+      }
     }
     unavailable.add(
       renderToStaticMarkup(

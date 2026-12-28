@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   loading: "Načítava sa",
   firstRun: "Zatiaľ tu nie sú žiadne záznamy",
   filteredEmpty: "Týmto filtrom nevyhovuje žiadny záznam",
+  recordMissing: "Tento záznam už neexistuje",
   failed: "Stránku sa nepodarilo načítať",
   retry: "Skúsiť znova",
   cached: "Zobrazujú sa uložené údaje",
