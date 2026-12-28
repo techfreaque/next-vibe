@@ -41,11 +41,13 @@ afterEach(() => {
 
 function hanging(signal: AbortSignal | null | undefined): Promise<Response> {
   const { promise, reject } = Promise.withResolvers<Response>();
-  signal?.addEventListener(
-    "abort",
-    () => reject(new DOMException("cancelled", "AbortError")),
-    { once: true },
-  );
+  const onAbort = (): void =>
+    reject(new DOMException("cancelled", "AbortError"));
+  if (signal?.aborted) {
+    onAbort();
+  } else {
+    signal?.addEventListener("abort", onAbort, { once: true });
+  }
   return promise;
 }
 

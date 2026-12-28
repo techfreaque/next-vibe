@@ -4542,12 +4542,22 @@ const page = (marker: string): Promise<Response> =>
     }),
   );
 
+function onFixtureAbort(
+  signal: AbortSignal | null | undefined,
+  onAbort: () => void,
+): void {
+  // Abort events are dispatched once, even if a fixture starts listening late.
+  if (signal?.aborted) {
+    onAbort();
+  } else {
+    signal?.addEventListener("abort", onAbort, { once: true });
+  }
+}
+
 function hanging(signal: AbortSignal | null | undefined): Promise<Response> {
   const { promise, reject } = Promise.withResolvers<Response>();
-  signal?.addEventListener(
-    "abort",
-    () => reject(new DOMException("cancelled", "AbortError")),
-    { once: true },
+  onFixtureAbort(signal, () =>
+    reject(new DOMException("cancelled", "AbortError")),
   );
   return promise;
 }
@@ -4588,9 +4598,7 @@ describe("Quiet browser hedge", () => {
         const body = String(init?.body);
         bodies.push(body);
         if (!body.includes('"requestType":"request"')) {
-          init?.signal?.addEventListener("abort", () =>
-            browserCancelled.push(true),
-          );
+          onFixtureAbort(init?.signal, () => browserCancelled.push(true));
           return hanging(init?.signal);
         }
         return Promise.resolve(
@@ -4718,9 +4726,7 @@ describe("Quiet browser hedge", () => {
           const target = new URL(String(input));
           if (target.hostname === "publisher.scrappey.com") {
             seen.push("request");
-            init?.signal?.addEventListener("abort", () =>
-              requestCancelled.push(true),
-            );
+            onFixtureAbort(init?.signal, () => requestCancelled.push(true));
             return hanging(init?.signal);
           }
           return Promise.resolve(
@@ -5157,9 +5163,7 @@ describe("Quiet browser hedge", () => {
           laneFetch(
             () => page("request ready"),
             (signal) => {
-              signal?.addEventListener("abort", () => aborted.resolve(), {
-                once: true,
-              });
+              onFixtureAbort(signal, () => aborted.resolve());
               return browser.promise;
             },
             seen,
@@ -5365,13 +5369,7 @@ describe("Quiet browser hedge", () => {
                 ),
               ),
             (signal) => {
-              signal?.addEventListener(
-                "abort",
-                () => browserAborted.resolve(),
-                {
-                  once: true,
-                },
-              );
+              onFixtureAbort(signal, () => browserAborted.resolve());
               return hanging(signal);
             },
             seen,
@@ -5482,13 +5480,7 @@ describe("Quiet browser hedge", () => {
                 ),
               ),
             (signal) => {
-              signal?.addEventListener(
-                "abort",
-                () => browserAborted.resolve(),
-                {
-                  once: true,
-                },
-              );
+              onFixtureAbort(signal, () => browserAborted.resolve());
               return hanging(signal);
             },
             seen,
@@ -5551,13 +5543,7 @@ describe("Quiet browser hedge", () => {
                 ),
               ),
             (signal) => {
-              signal?.addEventListener(
-                "abort",
-                () => browserAborted.resolve(),
-                {
-                  once: true,
-                },
-              );
+              onFixtureAbort(signal, () => browserAborted.resolve());
               return hanging(signal);
             },
             seen,
@@ -6045,7 +6031,7 @@ describe("Quiet browser hedge", () => {
                       ),
                 );
               };
-              signal?.addEventListener("abort", onAbort, { once: true });
+              onFixtureAbort(signal, onAbort);
               // Body completes 40 ms after headers (past the 35 ms headers
               // deadline, well within the 150 ms body-read grace).
               setTimeout(() => {
@@ -6085,86 +6071,94 @@ describe("Quiet browser hedge", () => {
     }
   });
 
-  it("still aborts with proxyBodyRead deadline when a response body stalls past the body-read grace", async () => {
-    const service = FetchUrlContentRepository.getFetchUrlService();
-    const storage = getStorageAdapter();
-    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
-    const write = spyOn(storage, "uploadFile").mockImplementation(() =>
-      Promise.reject(new Error("Fixture cache disabled")),
-    );
-    const originalRequestDeadline = service.REQUEST_MODE_DEADLINE_MS;
-    const originalBrowserDeadline = service.BROWSER_DEADLINE_MS;
-    const originalBodyGrace = service.BODY_READ_GRACE_MS;
-    Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
-      value: 25,
-      configurable: true,
-    });
-    Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
-      value: 25,
-      configurable: true,
-    });
-    Object.defineProperty(service, "BODY_READ_GRACE_MS", {
-      value: 40,
-      configurable: true,
-    });
-    const url = `https://github.com/org/repo/raw/${crypto.randomUUID()}.txt`;
-    const fixture = Object.assign(
-      async (
-        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
-      ): Promise<Response> => {
-        // Headers at once: after a wait, a slow machine passes the deadline
-        // before the body listens for it, and the body never ends.
-        await Promise.resolve();
-        const signal = init?.signal;
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            start(controller): void {
-              signal?.addEventListener(
-                "abort",
-                () => {
+  it.each([
+    { subscription: "before abort", lateSubscription: false },
+    { subscription: "after abort", lateSubscription: true },
+  ])(
+    "reports proxyBodyRead deadline when the stalled body subscribes $subscription",
+    async ({ lateSubscription }) => {
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const storage = getStorageAdapter();
+      const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+      const write = spyOn(storage, "uploadFile").mockImplementation(() =>
+        Promise.reject(new Error("Fixture cache disabled")),
+      );
+      const originalRequestDeadline = service.REQUEST_MODE_DEADLINE_MS;
+      const originalBrowserDeadline = service.BROWSER_DEADLINE_MS;
+      const originalBodyGrace = service.BODY_READ_GRACE_MS;
+      Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+        value: 25,
+        configurable: true,
+      });
+      Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
+        value: 25,
+        configurable: true,
+      });
+      Object.defineProperty(service, "BODY_READ_GRACE_MS", {
+        value: 40,
+        configurable: true,
+      });
+      const url = `https://github.com/org/repo/raw/${crypto.randomUUID()}.txt`;
+      const fixture = Object.assign(
+        async (
+          ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+        ): Promise<Response> => {
+          // Headers at once: after a wait, a slow machine passes the deadline
+          // before the body listens for it, and the body never ends.
+          await Promise.resolve();
+          const signal = init?.signal;
+          return new Response(
+            new ReadableStream<Uint8Array>({
+              async start(controller): Promise<void> {
+                if (lateSubscription) {
+                  // Force the missed-event ordering without relying on timer delays.
+                  await new Promise<void>((resolve) =>
+                    onFixtureAbort(signal, resolve),
+                  );
+                }
+                onFixtureAbort(signal, () => {
                   controller.error(
-                    signal.reason instanceof Error
+                    signal?.reason instanceof Error
                       ? signal.reason
                       : new DOMException(
                           "The operation timed out.",
                           "TimeoutError",
                         ),
                   );
-                },
-                { once: true },
-              );
-            },
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        );
-      },
-      { preconnect: globalThis.fetch.preconnect },
-    );
-    try {
-      const result = await service.fetchUrl(url, fixture);
-      expect(result).toMatchObject({
-        ok: false,
-        failureStage: "proxy-body",
-        proxyBodyRead: "deadline",
-        deadlineFired: true,
-      });
-    } finally {
-      Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
-        value: originalRequestDeadline,
-        configurable: true,
-      });
-      Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
-        value: originalBrowserDeadline,
-        configurable: true,
-      });
-      Object.defineProperty(service, "BODY_READ_GRACE_MS", {
-        value: originalBodyGrace,
-        configurable: true,
-      });
-      list.mockRestore();
-      write.mockRestore();
-    }
-  });
+                });
+              },
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        },
+        { preconnect: globalThis.fetch.preconnect },
+      );
+      try {
+        const result = await service.fetchUrl(url, fixture);
+        expect(result).toMatchObject({
+          ok: false,
+          failureStage: "proxy-body",
+          proxyBodyRead: "deadline",
+          deadlineFired: true,
+        });
+      } finally {
+        Object.defineProperty(service, "REQUEST_MODE_DEADLINE_MS", {
+          value: originalRequestDeadline,
+          configurable: true,
+        });
+        Object.defineProperty(service, "BROWSER_DEADLINE_MS", {
+          value: originalBrowserDeadline,
+          configurable: true,
+        });
+        Object.defineProperty(service, "BODY_READ_GRACE_MS", {
+          value: originalBodyGrace,
+          configurable: true,
+        });
+        list.mockRestore();
+        write.mockRestore();
+      }
+    },
+  );
 
   it("counts a scraper caller error for curl and warns for our clients", async () => {
     // Prod KNanWBxhB-EYYNPO: curl asked for http://localtest.me (a public
@@ -6752,13 +6746,7 @@ describe("Early direct probe", () => {
           laneFetch(
             () => Promise.reject(new Error("request lane must not start")),
             (signal) => {
-              signal?.addEventListener(
-                "abort",
-                () => browserAborted.resolve(),
-                {
-                  once: true,
-                },
-              );
+              onFixtureAbort(signal, () => browserAborted.resolve());
               return hanging(signal);
             },
             seen,
