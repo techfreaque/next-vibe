@@ -61,11 +61,11 @@ import {
 import { DESCRIBE_IMAGE_ALIAS } from "../../agent/describe-image/constants";
 import { DESCRIBE_VIDEO_ALIAS } from "../../agent/describe-video/constants";
 import { getEnvAvailability } from "../../agent/env-availability";
+import { rememberCallMessages } from "../../agent/fetch-url-content/address-origin";
 import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
 } from "../../agent/fetch-url-content/constants";
-import { rememberCallMessages } from "../../agent/fetch-url-content/address-origin";
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import {
@@ -83,8 +83,8 @@ import {
   imageGenModelsAcceptingReference,
 } from "../../agent/image-generation/models";
 import {
+  formatShortImagePromptLimits,
   getImagePromptLimit,
-  IMAGE_PROMPT_LIMITS,
 } from "../../agent/image-generation/prompt-limits";
 import { imageReferenceRefusal } from "../../agent/image-generation/reference-refusal";
 import {
@@ -1663,7 +1663,7 @@ async function completeTargetInput(
       : undefined;
   const fields =
     direct && directFields ? Object.keys(schema().properties ?? {}) : null;
-  const normalized =
+  const normalizedDirect =
     fields && directFields
       ? renameToolFieldAliases(
           name,
@@ -1671,6 +1671,30 @@ async function completeTargetInput(
           unwrapSelfToolEnvelope(name, fields, directFields),
         )
       : input;
+  // Some providers put the selected tool's whole input under an extra
+  // arguments key. Lift it only when the target schema accounts for every
+  // field, so this cannot move a target name or execution control.
+  const envelope =
+    normalizedDirect &&
+    typeof normalizedDirect === "object" &&
+    !Array.isArray(normalizedDirect) &&
+    !(normalizedDirect instanceof Date) &&
+    Object.keys(normalizedDirect).length === 1 &&
+    Object.hasOwn(normalizedDirect, "arguments")
+      ? normalizedDirect["arguments"]
+      : undefined;
+  const declaredFields = envelope ? schema().properties : undefined;
+  const normalized =
+    envelope &&
+    typeof envelope === "object" &&
+    !Array.isArray(envelope) &&
+    !(envelope instanceof Date) &&
+    declaredFields &&
+    !Object.hasOwn(declaredFields, "arguments") &&
+    Object.keys(envelope).length > 0 &&
+    Object.keys(envelope).every((key) => Object.hasOwn(declaredFields, key))
+      ? envelope
+      : normalizedDirect;
   const names = chatMediaNames(context.toolExecutionContext);
   const childInput =
     name === AI_RUN_ALIAS &&
@@ -2470,45 +2494,6 @@ function buildSchemaSummary(
   }
 }
 
-const SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD = 2048;
-
-export function formatShortImagePromptLimits(
-  unavailableModelIds: ReadonlySet<string>,
-): string | null {
-  const buckets = new Map<number, string[]>();
-  for (const modelId of Object.values(ImageGenModelId)) {
-    if (
-      unavailableModelIds.has(modelId) ||
-      getImageGenRoutes(modelId).length === 0
-    ) {
-      continue;
-    }
-    const entry = IMAGE_PROMPT_LIMITS[modelId];
-    if (entry.maxChars > SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD) {
-      continue;
-    }
-    const label =
-      entry.maxEditChars !== undefined && entry.maxEditChars !== entry.maxChars
-        ? `${modelId} (${entry.maxEditChars} when editing)`
-        : modelId;
-    const list = buckets.get(entry.maxChars);
-    if (list) {
-      list.push(label);
-    } else {
-      buckets.set(entry.maxChars, [label]);
-    }
-  }
-  if (buckets.size === 0) {
-    return null;
-  }
-  const parts = [...buckets.entries()]
-    .toSorted(([a], [b]) => a - b)
-    .map(
-      ([limit, models]) => `${limit} chars: ${models.toSorted().join(", ")}`,
-    );
-  return `Short prompt caps (${parts.join("; ")}).`;
-}
-
 /**
  * Notes that several descriptions carry word for word and that hold for every
  * tool. Anything about one tool (what it does, which field to send) is not
@@ -2562,6 +2547,7 @@ function buildToolCatalog(
     credits: number;
   }>,
   namedToolLines: readonly string[],
+  namedToolAliases: ReadonlySet<string>,
   callbackModes: readonly CallbackModeValue[],
   selectedVideoModel: VideoGenModelOption | undefined,
   selectedImageModelId: ImageGenModelId | undefined,
@@ -2573,10 +2559,13 @@ function buildToolCatalog(
       ? callbackModes
       : callbackModes.filter((mode) => mode !== CallbackMode.WAIT);
   const supportsCallbacks = catalogCallbackModes.length > 0;
-  const canDiscoverImageTool = localEntries.some(
-    ({ preferredName }) =>
-      preferredName === IMAGE_GEN_ALIAS || preferredName === TOOL_HELP_ALIAS,
-  );
+  const canDiscoverImageTool =
+    namedToolAliases.has(IMAGE_GEN_ALIAS) ||
+    namedToolAliases.has(TOOL_HELP_ALIAS) ||
+    localEntries.some(
+      ({ preferredName }) =>
+        preferredName === IMAGE_GEN_ALIAS || preferredName === TOOL_HELP_ALIAS,
+    );
   const textOnlyImageModelId = textOnlyImageModel(selectedImageModelId);
   const shortImagePromptLimits = canDiscoverImageTool
     ? formatShortImagePromptLimits(unavailableModelIds)
@@ -2594,6 +2583,7 @@ function buildToolCatalog(
       : []),
     `${hasNativeTools ? "Call the remaining tools" : "Call tools in the catalog"} with execute-tool. Set toolName to the catalog entry and put values for its declared fields inside input.`,
     "Send tool arguments as one complete JSON object with quoted field names.",
+    "Use a separate call for each tool, with only the fields listed for that tool.",
     ...(localEntries.some(
       ({ preferredName }) =>
         chatMediaFields(preferredName).length > 0 ||
@@ -3168,6 +3158,7 @@ export async function loadTools(params: {
     // ── Tools the prompt names — their fields only ────────────────────────────
     stage = "named-tool-fields";
     const namedToolLines: string[] = [];
+    const namedToolAliases = new Set<string>();
     const namedEndpoints: CreateApiEndpointAny[] = [];
     if (params.mayCallNamedTool) {
       let sliceStartedAt = performance.now();
@@ -3199,6 +3190,7 @@ export async function loadTools(params: {
         if (!listed.has(preferredName)) {
           continue;
         }
+        namedToolAliases.add(preferredName);
         if (params.nativeNamedTools?.includes(preferredName)) {
           // Its own schema says everything: no line in the catalog.
           const requiresConfirmation =
@@ -3390,6 +3382,7 @@ export async function loadTools(params: {
       localCatalogEntries,
       remoteCatalogEntries,
       namedToolLines,
+      namedToolAliases,
       toolCallbackModes(executeToolSchema),
       selectedVideoModel,
       selectedImageModel ??

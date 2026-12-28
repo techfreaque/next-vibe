@@ -127,7 +127,7 @@ it("keeps a user-chosen title against model renames, on every path", async () =>
       "Example for an explicitly requested rename:",
     );
     expect(protectedPrompt).not.toContain(
-      "Start this response with the answer",
+      "After the last sentence, make a separate call to the rename tool as your final action.",
     );
     expect(protectedPrompt).not.toContain("[THREAD TITLE");
 

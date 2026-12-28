@@ -1210,18 +1210,30 @@ function classifyFunctionEquals(ctx: ScanContext, start: number): Classified {
     const jsonEnd = trimmed.startsWith("{")
       ? balancedJsonEnd(trimmed, 0)
       : null;
-    if (jsonEnd !== null) {
+    const tail = jsonEnd === null ? "" : trimmed.slice(jsonEnd).trimStart();
+    const nextObject = /^\][\s\],]*\{/.test(tail);
+    // At a chunk boundary the next bytes can still close the tag or supply
+    // another object. Wait to distinguish those from the unclosed single-call
+    // form before emitting its first object.
+    if (
+      !ctx.final &&
+      (jsonEnd === null ||
+        nextObject ||
+        /^[\s\],]*$/.test(tail) ||
+        "</function>".startsWith(tail))
+    ) {
+      return PENDING;
+    }
+    if (jsonEnd !== null && !nextObject) {
       body = trimmed.slice(0, jsonEnd);
       end = bodyStart + lead + jsonEnd;
-    } else if (!ctx.final) {
-      return PENDING;
     } else {
       body = content.slice(bodyStart);
       end = content.length;
     }
   }
-  const call = namedCall(ctx, match[1], body);
-  return call ? { kind: "call", end, calls: [call] } : TEXT;
+  const calls = namedCalls(ctx, match[1], body);
+  return calls ? { kind: "call", end, calls } : TEXT;
 }
 
 /** Anthropic-style `<invoke name="x"><parameter name="k">v</parameter></invoke>`. */
@@ -1799,37 +1811,36 @@ function parseNamePrefixedBody(
   if (!match) {
     return null;
   }
-  const name = match[1].replace(/^functions\./, "");
-  const call = namedCall(ctx, match[1], match[2]);
-  if (call && call.rawArguments !== undefined) {
-    const adjacent = splitAdjacentJsonObjects(call.rawArguments);
-    if (adjacent) {
-      return adjacent.map((args) => ({ name, arguments: args }));
-    }
-  }
-  return call ? [call] : null;
+  return namedCalls(ctx, match[1], match[2]);
 }
 
-/** A call whose name is known from markup; `body` holds its arguments. */
-function namedCall(
+/** Calls whose shared name is supplied by the markup. */
+function namedCalls(
   ctx: ScanContext,
   rawName: string,
   rawBody: string,
-): ParsedToolCall | null {
+): ParsedToolCall[] | null {
   const name = rawName.replace(/^functions\./, "");
   if (!ctx.tools?.has(name)) {
     return null;
   }
   const body = stripCdata(rawBody).trim();
   if (body === "") {
-    return { name, arguments: {} };
+    return [{ name, arguments: {} }];
+  }
+  // Recover the boundary between calls before repairing a single argument
+  // object. Llama and invoke markup can carry the same adjacent dispatcher
+  // objects as a name-prefixed block.
+  const adjacent = splitAdjacentJsonObjects(body);
+  if (adjacent) {
+    return adjacent.map((args) => ({ name, arguments: args }));
   }
   const args = bodyArguments(body, ctx.tools.get(name));
   if (args) {
-    return { name, arguments: args };
+    return [{ name, arguments: args }];
   }
   return body.startsWith("{")
-    ? { name, arguments: {}, rawArguments: body }
+    ? [{ name, arguments: {}, rawArguments: body }]
     : null;
 }
 
@@ -1873,11 +1884,11 @@ function parseInvokes(ctx: ScanContext, body: string): ParsedToolCall[] | null {
   const invokeRegex =
     /<invoke\s+name\s*=\s*["']([^"']+)["']\s*>([\s\S]*?)(?:<\/invoke>|$)/gi;
   for (const m of body.matchAll(invokeRegex)) {
-    const call = namedCall(ctx, m[1], m[2]);
-    if (!call) {
+    const parsed = namedCalls(ctx, m[1], m[2]);
+    if (!parsed) {
       return null;
     }
-    calls.push(call);
+    calls.push(...parsed);
   }
   return calls.length > 0 ? calls : null;
 }

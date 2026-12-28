@@ -409,6 +409,30 @@ async function run(
 const promptFor = (name: string): string =>
   generateToolSystemPrompt([{ type: "function", function: { name } }]);
 
+it("keeps adjacent dispatcher calls together across a named markup chunk boundary", async () => {
+  const first = '{"toolName":"web-search","input":{"query":"spring herbs"}}';
+  const second = '{"toolName":"rename-thread","input":{"title":"Spring herbs"}}';
+  const chunks = [
+    { delta: { content: `<function=execute-tool>${first}` } },
+    { delta: { content: `] ${second}</func` } },
+    { delta: { content: "tion>" }, finish_reason: "stop" },
+  ];
+  const wire = chunks
+    .map((choice) => `data: ${JSON.stringify({ choices: [choice] })}\n\n`)
+    .join("");
+  const result = await run(
+    new Response(`${wire}data: [DONE]\n\n`),
+    true,
+    logger,
+    [{ type: "function", function: { name: "execute-tool" } }],
+  );
+  expect(result).toEqual({
+    text: "",
+    toolCalls: ["execute-tool", "execute-tool"],
+    finishReason: "tool_calls",
+  });
+});
+
 describe("generateToolSystemPrompt", () => {
   it("includes examples only for tools offered to this model", () => {
     const limited = promptFor("execute-tool");

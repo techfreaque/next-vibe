@@ -436,6 +436,14 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      imageDefaultCap:
+        "Predvolený obrazový model ({{model}}) prijíma zadania s najviac {{limit}} znakmi.",
+      imageDefaultCapsWithEdit:
+        "Predvolený obrazový model ({{model}}) prijíma najviac {{limit}} znakov pri tvorbe a {{editLimit}} pri použití referenčného obrázka.",
+      imageShortCaps:
+        "Limity modelov, ktoré prijímajú kratšie zadania ({{groups}}).",
+      imageShortCapGroup: "{{limit}} znakov: {{models}}",
+      imageShortCapEditModel: "{{model}} ({{limit}} pri úprave)",
       remoteCatalogRoleRestricted:
         "Otvorte lokálny katalóg nástrojov. Ak chcete prehliadať pripojenú inštanciu, prihláste sa ako správca a ukončite náhľad roly.",
       noCapabilitySnapshot:

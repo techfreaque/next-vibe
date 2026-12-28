@@ -436,6 +436,14 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      imageDefaultCap:
+        "Il modello di immagini predefinito ({{model}}) accetta istruzioni di massimo {{limit}} caratteri.",
+      imageDefaultCapsWithEdit:
+        "Il modello di immagini predefinito ({{model}}) accetta fino a {{limit}} caratteri per creare un’immagine e {{editLimit}} con un’immagine di riferimento.",
+      imageShortCaps:
+        "Limiti dei modelli che accettano istruzioni più brevi ({{groups}}).",
+      imageShortCapGroup: "{{limit}} caratteri: {{models}}",
+      imageShortCapEditModel: "{{model}} ({{limit}} per la modifica)",
       remoteCatalogRoleRestricted:
         "Apri il catalogo locale degli strumenti. Per esplorare un’istanza connessa, accedi come amministratore ed esci dall’anteprima del ruolo.",
       noCapabilitySnapshot:

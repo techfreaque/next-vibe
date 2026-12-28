@@ -947,4 +947,36 @@ describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
       },
     ]);
   });
+
+  it("preserves both dispatcher calls in named markup with under-closed arguments", () => {
+    const tools = indexPromptTools([{ function: { name: "execute-tool" } }]);
+    const first = {
+      toolName: "execute-tool",
+      input: {
+        toolName: "rename-thread",
+        input: { title: "Garden plans", description: "Notes for the garden" },
+      },
+    };
+    const second = {
+      toolName: "execute-tool",
+      input: { toolName: "web-search", input: { query: "garden tips", maxResults: 3 } },
+    };
+    const firstJson = JSON.stringify(first);
+    const secondJson = JSON.stringify(second);
+    for (const body of [
+      `${firstJson}] ${secondJson}`,
+      `${firstJson.slice(0, -1)}]${secondJson.slice(0, -1)}]`,
+    ]) {
+      for (const markup of [
+        `<function=execute-tool>${body}</function>`,
+        `<invoke name="execute-tool">${body}</invoke>`,
+        `<tool_calls>execute-tool${body}</tool_calls>`,
+      ]) {
+        expect(parseToolCalls(markup, logger, tools).toolCalls).toEqual([
+          { name: "execute-tool", arguments: first },
+          { name: "execute-tool", arguments: second },
+        ]);
+      }
+    }
+  });
 });

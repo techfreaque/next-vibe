@@ -438,6 +438,14 @@ export const translations: typeof enTranslations = {
       },
     },
     hints: {
+      imageDefaultCap:
+        "Le modèle d’image par défaut ({{model}}) accepte des consignes de {{limit}} caractères au maximum.",
+      imageDefaultCapsWithEdit:
+        "Le modèle d’image par défaut ({{model}}) accepte jusqu’à {{limit}} caractères pour la génération et {{editLimit}} avec une image de référence.",
+      imageShortCaps:
+        "Limites des modèles qui acceptent des consignes plus courtes ({{groups}}).",
+      imageShortCapGroup: "{{limit}} caractères : {{models}}",
+      imageShortCapEditModel: "{{model}} ({{limit}} en retouche)",
       remoteCatalogRoleRestricted:
         "Ouvrez le catalogue local des outils. Pour parcourir une instance connectée, connectez-vous en tant qu’administrateur et quittez l’aperçu des rôles.",
       noCapabilitySnapshot:

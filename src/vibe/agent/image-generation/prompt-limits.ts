@@ -25,7 +25,7 @@ import {
   type MediaPromptLimit,
   resolvePromptLimit,
 } from "../models/prompt-limits";
-import { ImageGenModelId } from "./models";
+import { getImageGenRoutes, ImageGenModelId } from "./models";
 import { VENICE_GENERATION_PROMPT_LIMIT } from "./venice-limits";
 
 const DEFAULT: MediaPromptLimit = { maxChars: DEFAULT_MEDIA_PROMPT_CHARS };
@@ -142,4 +142,50 @@ export function getImagePromptLimit(
     IMAGE_PROMPT_MAX_CHARS,
     hasReference,
   );
+}
+
+const SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD = 2048;
+
+export function formatShortImagePromptLimits(
+  unavailableModelIds: ReadonlySet<string>,
+  labels = {
+    editModel: (model: string, limit: number): string =>
+      `${model} (${limit} when editing)`,
+    group: (limit: number, models: string): string =>
+      `${limit} chars: ${models}`,
+    summary: (groups: string): string => `Short prompt caps (${groups}).`,
+  },
+): string | null {
+  const buckets = new Map<number, string[]>();
+  for (const modelId of Object.values(ImageGenModelId)) {
+    if (
+      unavailableModelIds.has(modelId) ||
+      getImageGenRoutes(modelId).length === 0
+    ) {
+      continue;
+    }
+    const entry = IMAGE_PROMPT_LIMITS[modelId];
+    if (entry.maxChars > SHORT_IMAGE_PROMPT_LIMIT_THRESHOLD) {
+      continue;
+    }
+    const label =
+      entry.maxEditChars !== undefined && entry.maxEditChars !== entry.maxChars
+        ? labels.editModel(modelId, entry.maxEditChars)
+        : modelId;
+    const list = buckets.get(entry.maxChars);
+    if (list) {
+      list.push(label);
+    } else {
+      buckets.set(entry.maxChars, [label]);
+    }
+  }
+  if (buckets.size === 0) {
+    return null;
+  }
+  const parts = [...buckets.entries()]
+    .toSorted(([a], [b]) => a - b)
+    .map(([limit, models]) =>
+      labels.group(limit, models.toSorted().join(", ")),
+    );
+  return labels.summary(parts.join("; "));
 }

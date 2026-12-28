@@ -118,7 +118,7 @@ export const threadRenameFragment: SystemPromptFragment = {
     // The order is the point: a rename sent before the answer costs a second
     // model request for the answer itself, and the user waits for both.
     const answerFirst =
-      "Start this response with the answer to the user. Then, after its last sentence and in the same response, call the rename tool as your final action. A rename before the answer delays the user, so leave it out while the answer is not written. When the request needs other tools, use those first. Never mention the title.";
+      "Use any tools needed for the request, then answer the user. After the last sentence, make a separate call to the rename tool as your final action. Keep it in the same response and put the title and description in that call alone. Never mention the title.";
     const userTitle =
       "Apply the user's latest rename request, including a standing rename instruction from this conversation or saved preferences when its condition is met. Set userRequested to true for that rename. The user does not need to repeat the request.";
 

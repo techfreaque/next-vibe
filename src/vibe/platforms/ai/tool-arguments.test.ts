@@ -30,7 +30,10 @@ import {
 } from "../../agent/image-generation/constants";
 import * as imageModels from "../../agent/image-generation/models";
 import { ImageGenModelId } from "../../agent/image-generation/models";
-import { getImagePromptLimit } from "../../agent/image-generation/prompt-limits";
+import {
+  formatShortImagePromptLimits,
+  getImagePromptLimit,
+} from "../../agent/image-generation/prompt-limits";
 import { DEFAULT_MUSIC_GEN_MODEL_SELECTION } from "../../agent/music-generation/constants";
 import { RUN_CODE_ALIAS } from "../../agent/run-code/constants";
 import { ModelSelectionType, SkillCategory } from "../../agent/skills/enum";
@@ -53,7 +56,6 @@ import {
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
 import {
-  formatShortImagePromptLimits,
   imageOnlyVideoModelIds,
   loadTools,
   modelTargetIssues,
@@ -1572,6 +1574,9 @@ describe("model tool arguments", () => {
       "Send tool arguments as one complete JSON object with quoted field names.",
     );
     expect(accountTools.systemPrompt).toContain(
+      "Use a separate call for each tool, with only the fields listed for that tool.",
+    );
+    expect(accountTools.systemPrompt).toContain(
       "Use the exact skill ID returned by skills",
     );
     expect(accountTools.systemPrompt).toContain(
@@ -2804,8 +2809,17 @@ describe("model tool arguments", () => {
     expect(discoveryTools.systemPrompt).toContain(
       `The selected image model (${ImageGenModelId.CHROMA}) accepts text only.`,
     );
+    const namedTools = await loadTools({
+      requestedTools: ["execute-tool"],
+      mayCallNamedTool: (name) => name === IMAGE_GEN_ALIAS,
+      locale,
+      logger: createEndpointLogger(false, locale),
+      systemPrompt: `Use \`${IMAGE_GEN_ALIAS}\` for new pictures.`,
+      toolExecutionContext,
+      user,
+    });
     const promptLimit = getImagePromptLimit(ImageGenModelId.CHROMA, false);
-    for (const { systemPrompt } of [tools, discoveryTools]) {
+    for (const { systemPrompt } of [tools, discoveryTools, namedTools]) {
       expect(systemPrompt).toContain(
         `The selected image model (${ImageGenModelId.CHROMA}) takes prompts up to ${promptLimit} characters.`,
       );
@@ -2889,6 +2903,49 @@ describe("model tool arguments", () => {
         prompt: "x".repeat(limit),
       }),
     ).toMatchObject({ success: true });
+  });
+
+  it("lifts a single arguments envelope containing only the selected tool's fields", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const tools = await loadTools({
+      requestedTools: ["crop_image"],
+      nativeToolAliases: ["crop_image"],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    });
+    const input = {
+      inputMediaUrl: "https://example.test/garden.png",
+      cropWidth: 800,
+      cropHeight: 600,
+      targetWidth: 400,
+      targetHeight: 300,
+      fit: "crop",
+    };
+    const native = tools.tools?.["crop_image"];
+    const dispatch = tools.tools?.["execute-tool"];
+    if (!native || !dispatch) {
+      expect.unreachable("Both crop tool forms must be available");
+      return;
+    }
+    expect(await asSchema(native.inputSchema).validate?.({ arguments: input }))
+      .toMatchObject({ success: true, value: input });
+    const wrapper = asSchema(dispatch.inputSchema);
+    expect(await wrapper.validate?.({
+      toolName: "crop_image",
+      input: { arguments: input },
+    })).toMatchObject({ success: true, value: { toolName: "crop_image", input } });
+    expect(await wrapper.validate?.({
+      toolName: "crop_image",
+      input: { arguments: { ...input, callbackMode: "endLoop" } },
+    })).toMatchObject({ success: false });
   });
 
   it("checks the filter-selected image model for references and prompt length", async () => {

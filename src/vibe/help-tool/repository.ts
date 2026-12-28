@@ -35,6 +35,11 @@ import {
   getImageGenModelById,
   imageGenModelsAcceptingReference,
 } from "../agent/image-generation/models";
+import {
+  formatShortImagePromptLimits,
+  getImagePromptLimit,
+} from "../agent/image-generation/prompt-limits";
+import { formatPromptChars } from "../agent/models/prompt-limits";
 import { ModelSelectionType } from "../agent/skills/enum";
 import { VIDEO_GEN_ALIAS } from "../agent/video-generation/constants";
 import { scopedTranslation as videoGenTranslation } from "../agent/video-generation/i18n";
@@ -43,7 +48,10 @@ import {
   getVideoGenModelById,
   videoGenModelRequiresImage,
 } from "../agent/video-generation/models";
-import { getPreferredName, getPreferredToolName } from "../core/core-utils/path";
+import {
+  getPreferredName,
+  getPreferredToolName,
+} from "../core/core-utils/path";
 import { isAdminToolConfigured } from "../core/definition/admin-availability.server";
 import type { CreateApiEndpointAny } from "../core/definition/endpoint-base";
 import {
@@ -135,6 +143,7 @@ function imageGenDetailHint(
   locale: CountryLanguage,
   user: InferJwtPayloadTypeFromRoles<readonly UserRoleValue[]>,
   availability: AgentEnvAvailability,
+  unavailableModelIds: ReadonlySet<string>,
   toolExecutionContext?: ToolExecutionContext,
 ): string | undefined {
   if (
@@ -146,26 +155,59 @@ function imageGenDetailHint(
   }
   const selection =
     toolExecutionContext?.resolvedMediaSelections?.imageGenModelSelection;
-  if (!selection) {
-    return undefined;
-  }
   const model =
-    getBestImageGenModel(selection, user, availability) ??
-    (selection.selectionType === ModelSelectionType.MANUAL &&
-    selection.manualModelId
-      ? getImageGenModelById(selection.manualModelId)
-      : undefined);
-  if (!model || model.inputs.includes("image")) {
-    return undefined;
+    selection &&
+    (getBestImageGenModel(selection, user, availability) ??
+      (selection.selectionType === ModelSelectionType.MANUAL &&
+      selection.manualModelId
+        ? getImageGenModelById(selection.manualModelId)
+        : undefined));
+  const { t } = scopedTranslation.scopedT(locale);
+  const shortCaps = formatShortImagePromptLimits(unavailableModelIds, {
+    editModel: (modelId, limit) =>
+      t("get.hints.imageShortCapEditModel", {
+        model: modelId,
+        limit: formatPromptChars(limit, locale),
+      }),
+    group: (limit, models) =>
+      t("get.hints.imageShortCapGroup", {
+        limit: formatPromptChars(limit, locale),
+        models,
+      }),
+    summary: (groups) => t("get.hints.imageShortCaps", { groups }),
+  });
+  if (!model) {
+    return shortCaps ?? undefined;
   }
-  return imageGenTranslation
-    .scopedT(locale)
-    .t("post.errors.modelNoReferenceImage", {
-      model: model.id,
-      models: imageGenModelsAcceptingReference()
-        .map((option) => option.id)
-        .join(", "),
-    });
+  const canEdit = model.inputs.includes("image");
+  const createLimit = getImagePromptLimit(model.id, false);
+  const editLimit = getImagePromptLimit(model.id, true);
+  const parts = [
+    canEdit && editLimit !== createLimit
+      ? t("get.hints.imageDefaultCapsWithEdit", {
+          model: model.id,
+          limit: formatPromptChars(createLimit, locale),
+          editLimit: formatPromptChars(editLimit, locale),
+        })
+      : t("get.hints.imageDefaultCap", {
+          model: model.id,
+          limit: formatPromptChars(createLimit, locale),
+        }),
+    shortCaps,
+  ];
+  if (!canEdit) {
+    parts.push(
+      imageGenTranslation
+        .scopedT(locale)
+        .t("post.errors.modelNoReferenceImage", {
+          model: model.id,
+          models: imageGenModelsAcceptingReference()
+            .map((option) => option.id)
+            .join(", "),
+        }),
+    );
+  }
+  return parts.filter(Boolean).join(" ");
 }
 
 function videoGenDetailHint(
@@ -233,6 +275,7 @@ function detailModeHint(
   locale: CountryLanguage,
   user: InferJwtPayloadTypeFromRoles<readonly UserRoleValue[]>,
   availability: AgentEnvAvailability,
+  unavailableModelIds: ReadonlySet<string>,
   toolExecutionContext?: ToolExecutionContext,
 ): string {
   const { t } = scopedTranslation.scopedT(locale);
@@ -258,6 +301,7 @@ function detailModeHint(
     locale,
     user,
     availability,
+    unavailableModelIds,
     toolExecutionContext,
   );
   const videoHint = videoGenDetailHint(
@@ -1042,6 +1086,7 @@ export class HelpRepository {
           locale,
           user,
           await envAvailability(),
+          platform === Platform.AI ? await unavailableModelIds() : new Set(),
           toolExecutionContext,
         ),
         ...catalogMeta,
@@ -1094,6 +1139,7 @@ export class HelpRepository {
             locale,
             user,
             await envAvailability(),
+            platform === Platform.AI ? await unavailableModelIds() : new Set(),
             toolExecutionContext,
           ),
           ...catalogMeta,
