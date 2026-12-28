@@ -60,6 +60,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "next-vibe/ui/components/tooltip";
+import { P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { useRouter } from "next-vibe/ui/hooks/use-navigation";
@@ -81,6 +82,7 @@ import { useCallback, useContext, useMemo, useState } from "react";
 
 import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
+import { formatCreditAmount } from "@/products/credit-money";
 
 import {
   type ChatModelId,
@@ -114,7 +116,10 @@ import { SearchProvider, SearchProviderOptions } from "../../web-search/enum";
 import { scopedTranslation as searchScopedTranslation } from "../../web-search/i18n";
 import { parseSkillId } from "../slugify";
 import { turnStepLimitSchema } from "./constants";
-import type { ChatSettingsUpdateRequestOutput } from "./definition";
+import type {
+  ChatSettingsUpdateRequestOutput,
+  PulseSessionCost,
+} from "./definition";
 import definition from "./definition";
 import {
   DetailsDisplaySelectableDB,
@@ -684,7 +689,7 @@ function FavSlotCollapsed({
       type="button"
       variant="outline"
       className={cn(
-        "w-full h-auto py-2.5 px-3 justify-start gap-3 text-left",
+        "w-full h-auto whitespace-normal py-2.5 px-3 justify-start gap-3 text-left",
         disabled && "opacity-50 pointer-events-none",
         open && "border-primary/40 bg-primary/5",
       )}
@@ -872,6 +877,34 @@ function PulseFavSlot({
   );
 }
 
+/** What the last charged sessions of a background task really cost. */
+function PulseSessionCostLine({
+  cost,
+  locale,
+}: {
+  cost: PulseSessionCost | null;
+  locale: CountryLanguage;
+}): JSX.Element | null {
+  const { t } = scopedTranslation.scopedT(locale);
+  if (!cost) {
+    return null;
+  }
+  const shown = (credits: number): string =>
+    formatCreditAmount(Math.round(credits * 100) / 100, locale);
+  const last = shown(cost.last);
+  return (
+    <P className="mt-1.5 text-xs text-muted-foreground">
+      {cost.sessions === 1
+        ? t("post.pulseCost.last", { last })
+        : t("post.pulseCost.average", {
+            last,
+            average: shown(cost.average),
+            sessions: cost.sessions,
+          })}
+    </P>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // PulseSection component - shared between Dreaming and Autopilot
 // ---------------------------------------------------------------------------
@@ -885,6 +918,7 @@ interface PulseSectionProps {
   subFolderId: string | null;
   threadCount: number;
   taskId: string;
+  sessionCost: PulseSessionCost | null;
   onToggle: (enabled: boolean) => void;
   onScheduleChange: (schedule: string) => void;
   onFavoriteChange: (favoriteId: string | null) => void;
@@ -900,6 +934,7 @@ function PulseSectionDreaming({
   subFolderId,
   threadCount,
   taskId,
+  sessionCost,
   onToggle,
   onScheduleChange,
   onFavoriteChange,
@@ -995,6 +1030,7 @@ function PulseSectionDreaming({
             cap: PULSE_SESSION_CAP_CREDITS,
           })}
         />
+        <PulseSessionCostLine cost={sessionCost} locale={locale} />
       </Div>
       <SettingsRow label={t("post.dreaming.prompt.label")} stacked>
         <Textarea
@@ -1034,6 +1070,7 @@ function PulseSectionAutopilot({
   subFolderId,
   threadCount,
   taskId,
+  sessionCost,
   onToggle,
   onScheduleChange,
   onFavoriteChange,
@@ -1129,6 +1166,7 @@ function PulseSectionAutopilot({
             cap: PULSE_SESSION_CAP_CREDITS,
           })}
         />
+        <PulseSessionCostLine cost={sessionCost} locale={locale} />
       </Div>
       <SettingsRow label={t("post.autopilot.prompt.label")} stacked>
         <Textarea
@@ -1647,6 +1685,7 @@ export function ChatSettingsWidget({
           subFolderId={settings.dreamerSubFolderId ?? null}
           threadCount={settings.dreamerThreadCount ?? 0}
           taskId={settings.dreamerTaskId ?? `dream-${user.id.slice(0, 8)}`}
+          sessionCost={settings.dreamerSessionCost}
           onToggle={(val) => void handleDreamerToggle(val)}
           onScheduleChange={(val) =>
             void handleUpdate({ dreamerSchedule: val })
@@ -1671,6 +1710,7 @@ export function ChatSettingsWidget({
           taskId={
             settings.autopilotTaskId ?? `autopilot-${user.id.slice(0, 8)}`
           }
+          sessionCost={settings.autopilotSessionCost}
           onToggle={(val) => void handleAutopilotToggle(val)}
           onScheduleChange={(val) =>
             void handleUpdate({ autopilotSchedule: val })

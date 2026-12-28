@@ -171,6 +171,11 @@ export const translations: typeof enTranslations = {
         nextVibeCoder: "Next Vibe Coder",
       },
     },
+    pulseCost: {
+      last: "Dernière session facturée : {{last}} crédits.",
+      average:
+        "Dernière session facturée : {{last}} crédits. Moyenne des {{sessions}} dernières : {{average}}.",
+    },
     dreaming: {
       title: "Rêve",
       description:

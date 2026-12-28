@@ -169,6 +169,11 @@ export const translations: typeof enTranslations = {
         nextVibeCoder: "Next Vibe Coder",
       },
     },
+    pulseCost: {
+      last: "Sesi berbayar terakhir: {{last}} kredit.",
+      average:
+        "Sesi berbayar terakhir: {{last}} kredit. Rata-rata {{sessions}} sesi terakhir: {{average}}.",
+    },
     dreaming: {
       title: "Dreaming",
       description:

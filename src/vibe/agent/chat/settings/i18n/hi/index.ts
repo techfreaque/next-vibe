@@ -167,6 +167,11 @@ export const translations: typeof enTranslations = {
         nextVibeCoder: "Next Vibe Coder",
       },
     },
+    pulseCost: {
+      last: "पिछले सेशन में {{last}} क्रेडिट कटे।",
+      average:
+        "पिछली बार {{last}} क्रेडिट कटे। पिछले {{sessions}} सेशन का औसत: {{average}}।",
+    },
     dreaming: {
       title: "ड्रीमिंग",
       description:

@@ -166,6 +166,11 @@ export const translations = {
         nextVibeCoder: "Next Vibe Coder",
       },
     },
+    pulseCost: {
+      last: "Last charged session: {{last}} credits.",
+      average:
+        "Last charged session: {{last}} credits. Average of the last {{sessions}}: {{average}}.",
+    },
     dreaming: {
       title: "Dreaming",
       description:

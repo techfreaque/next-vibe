@@ -43,6 +43,7 @@ import {
   ensureMamaTask,
   MAMA_DEFAULT_SCHEDULE,
 } from "./pulse/repository";
+import { pulseSessionCost } from "./pulse/session-cost";
 import { ChatSettingsRepositoryClient } from "./repository-client";
 import {
   mergeWebPins,
@@ -130,7 +131,12 @@ export class ChatSettingsRepository {
       const dreamerTaskId = dreamerTaskRow[0]?.id ?? null;
       const autopilotTaskId = autopilotTaskRow[0]?.id ?? null;
 
-      const [dreamerCountRow, autopilotCountRow] = await Promise.all([
+      const [
+        dreamerCountRow,
+        autopilotCountRow,
+        dreamerSessionCost,
+        autopilotSessionCost,
+      ] = await Promise.all([
         dreamerSubFolderId
           ? db
               .select({ n: count() })
@@ -153,6 +159,8 @@ export class ChatSettingsRepository {
                 ),
               )
           : Promise.resolve([{ n: 0 }]),
+        pulseSessionCost(dreamerTaskId),
+        pulseSessionCost(autopilotTaskId),
       ]);
 
       const dreamerThreadCount = dreamerCountRow[0]?.n ?? 0;
@@ -179,6 +187,8 @@ export class ChatSettingsRepository {
           autopilotThreadCount,
           dreamerTaskId,
           autopilotTaskId,
+          dreamerSessionCost,
+          autopilotSessionCost,
         });
       }
 
@@ -238,6 +248,8 @@ export class ChatSettingsRepository {
         autopilotThreadCount,
         dreamerTaskId,
         autopilotTaskId,
+        dreamerSessionCost,
+        autopilotSessionCost,
       };
 
       return success(result);

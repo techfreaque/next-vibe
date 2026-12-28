@@ -47,6 +47,15 @@ import {
   toolPreferencesSchema,
 } from "./tool-preferences";
 
+const pulseSessionCostSchema = z.object({
+  /** Credits of the last charged session. */
+  last: z.number(),
+  /** Average credits over `sessions` charged sessions. */
+  average: z.number(),
+  sessions: z.number().int(),
+});
+export type PulseSessionCost = z.output<typeof pulseSessionCostSchema>;
+
 const ChatSettingsWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.ChatSettingsWidget })),
 );
@@ -273,6 +282,18 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.string().nullable(),
       }),
+
+      // What the last charged sessions cost - null before the first one
+      dreamerSessionCost: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: pulseSessionCostSchema.nullable(),
+      }),
+      autopilotSessionCost: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: pulseSessionCostSchema.nullable(),
+      }),
     },
   }),
 
@@ -353,6 +374,8 @@ const { GET } = createEndpoint({
         autopilotThreadCount: 0,
         dreamerTaskId: null,
         autopilotTaskId: null,
+        dreamerSessionCost: { last: 14.2, average: 22.1, sessions: 10 },
+        autopilotSessionCost: null,
         webPinnedTools: null,
       },
     },

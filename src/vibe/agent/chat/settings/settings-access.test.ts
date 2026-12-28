@@ -87,6 +87,7 @@ describe("chat-settings server access", () => {
     async () => {
       const response = await sendTestRequest({
         endpoint: definitions.GET,
+        data: {},
         user: publicUser,
         toolExecutionContext: undefined,
       });
@@ -103,6 +104,7 @@ describe("chat-settings server access", () => {
     async () => {
       const before = await sendTestRequest({
         endpoint: definitions.GET,
+        data: {},
         user: adminUser,
         toolExecutionContext: undefined,
       });
@@ -118,6 +120,7 @@ describe("chat-settings server access", () => {
 
       const after = await sendTestRequest({
         endpoint: definitions.GET,
+        data: {},
         user: adminUser,
         toolExecutionContext: undefined,
       });
@@ -146,6 +149,7 @@ describe("chat-settings server access", () => {
       try {
         const before = await sendTestRequest({
           endpoint: definitions.GET,
+          data: {},
           user,
           toolExecutionContext: undefined,
         });
@@ -172,6 +176,7 @@ describe("chat-settings server access", () => {
 
         const after = await sendTestRequest({
           endpoint: definitions.GET,
+          data: {},
           user,
           toolExecutionContext: undefined,
         });
