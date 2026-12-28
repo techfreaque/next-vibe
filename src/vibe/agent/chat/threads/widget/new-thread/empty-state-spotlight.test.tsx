@@ -153,7 +153,8 @@ describe("new-chat spotlight", () => {
     expect(markup).toContain("Current mode:");
     expect(markup).toContain('aria-label="All modes"');
     expect(markup).toContain('aria-current="true"');
-    expect(markup).toMatch(/~[\d.]+ credits · short reply/);
+    expect(markup.match(/short reply/g)).toHaveLength(1);
+    expect(markup).not.toContain("credits · short reply");
     expect(markup).toContain("aria-describedby=");
     expect(markup).not.toContain("Politics? Switch to");
   });
