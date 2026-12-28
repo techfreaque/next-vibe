@@ -36048,9 +36048,10 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Vytvoriť objednávku",
-    titleShort: "Vytvoriť objednávku",
-    description: "Vytvoriť novú objednávku počas otvorenej pokladničnej zmeny.",
+    title: "Nová objednávka",
+    titleShort: "Nová objednávka",
+    description:
+      "Začnite objednávku pri otvorenej pokladni a potom pridajte položky.",
     icon: "shopping-cart",
     category: "pos",
     subCategory: "POS: Orders",

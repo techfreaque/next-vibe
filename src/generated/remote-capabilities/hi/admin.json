@@ -546712,9 +546712,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "ऑर्डर बनाएँ",
-    "titleShort": "ऑर्डर बनाएँ",
-    "description": "खुले सेशन में नया ऑर्डर बनाएँ।",
+    "title": "नया ऑर्डर",
+    "titleShort": "नया ऑर्डर",
+    "description": "खुले टिल पर ऑर्डर शुरू करें, फिर आइटम जोड़ें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -546731,7 +546731,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "सेशन ID",
+              "label": "टिल",
               "description": "जिस सेशन में ऑर्डर बनाना है",
               "schema": {
                 "def": {
@@ -546750,8 +546750,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "ग्राहक ID",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "ग्राहक",
               "description": "वैकल्पिक ग्राहक रेफ़रेंस",
               "schema": {
                 "def": {

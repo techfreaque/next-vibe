@@ -266195,9 +266195,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Utwórz zamówienie",
-    "titleShort": "Utwórz zamówienie",
-    "description": "Utwórz nowe zamówienie w otwartej sesji.",
+    "title": "Nowe zamówienie",
+    "titleShort": "Nowe zamówienie",
+    "description": "Zacznij zamówienie przy otwartej kasie, a potem dodaj pozycje.",
     "fields": {
       "usage": {
         "request": "data",
@@ -266214,7 +266214,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "ID sesji",
+              "label": "Kasa",
               "description": "Sesja, w której tworzone jest zamówienie",
               "schema": {
                 "def": {
@@ -266233,8 +266233,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "ID klienta",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Klient",
               "description": "Opcjonalna referencja klienta",
               "schema": {
                 "def": {

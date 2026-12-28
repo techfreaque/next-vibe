@@ -266172,9 +266172,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Buat pesanan",
-    "titleShort": "Buat pesanan",
-    "description": "Buat pesanan baru dalam sesi yang masih terbuka.",
+    "title": "Pesanan baru",
+    "titleShort": "Pesanan baru",
+    "description": "Mulai pesanan di kasir yang sudah buka, lalu tambahkan item.",
     "fields": {
       "usage": {
         "request": "data",
@@ -266191,7 +266191,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "ID sesi",
+              "label": "Kasir",
               "description": "Sesi tempat pesanan dibuat",
               "schema": {
                 "def": {
@@ -266210,8 +266210,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "ID pelanggan",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Pelanggan",
               "description": "Referensi pelanggan (opsional)",
               "schema": {
                 "def": {

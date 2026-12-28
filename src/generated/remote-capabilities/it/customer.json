@@ -266195,9 +266195,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Creare Ordine",
-    "titleShort": "Creare Ordine",
-    "description": "Creare un nuovo ordine in una sessione aperta.",
+    "title": "Nuovo ordine",
+    "titleShort": "Nuovo ordine",
+    "description": "Inizia un ordine su una cassa aperta, poi aggiungi gli articoli.",
     "fields": {
       "usage": {
         "request": "data",
@@ -266214,7 +266214,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Sessione ID",
+              "label": "Cassa",
               "description": "Sessione per creare l'ordine in",
               "schema": {
                 "def": {
@@ -266233,8 +266233,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "Cliente ID",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Cliente",
               "description": "Riferimento del cliente opzionale",
               "schema": {
                 "def": {

@@ -546715,9 +546715,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Vytvoriť objednávku",
-    "titleShort": "Vytvoriť objednávku",
-    "description": "Vytvoriť novú objednávku počas otvorenej pokladničnej zmeny.",
+    "title": "Nová objednávka",
+    "titleShort": "Nová objednávka",
+    "description": "Začnite objednávku pri otvorenej pokladni a potom pridajte položky.",
     "fields": {
       "usage": {
         "request": "data",
@@ -546734,7 +546734,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "ID pokladničnej zmeny",
+              "label": "Pokladňa",
               "description": "Pokladničná zmena na vytvorenie objednávky",
               "schema": {
                 "def": {
@@ -546753,8 +546753,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "ID zákazníka",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Zákazník",
               "description": "Nepovinná referencia zákazníka",
               "schema": {
                 "def": {

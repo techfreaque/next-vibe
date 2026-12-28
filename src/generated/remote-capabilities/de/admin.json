@@ -546733,9 +546733,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Bestellung erstellen",
-    "titleShort": "Auftrag erstellen",
-    "description": "Neue Bestellung in einer offenen Sitzung erstellen.",
+    "title": "Neue Bestellung",
+    "titleShort": "Neue Bestellung",
+    "description": "Eine Bestellung an einer offenen Kasse beginnen und dann die Artikel hinzufügen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -546752,7 +546752,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Sitzungs-ID",
+              "label": "Kasse",
               "description": "Sitzung, in der die Bestellung erstellt wird",
               "schema": {
                 "def": {
@@ -546771,8 +546771,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "Kunden-ID",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Kunde",
               "description": "Optionale Kundenreferenz",
               "schema": {
                 "def": {

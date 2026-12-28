@@ -266190,9 +266190,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Criar pedido",
-    "titleShort": "Criar pedido",
-    "description": "Crie um pedido em um turno aberto.",
+    "title": "Novo pedido",
+    "titleShort": "Novo pedido",
+    "description": "Comece um pedido num caixa aberto e depois adicione os itens.",
     "fields": {
       "usage": {
         "request": "data",
@@ -266209,7 +266209,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "ID do turno",
+              "label": "Caixa",
               "description": "Turno em que o pedido será criado",
               "schema": {
                 "def": {
@@ -266228,8 +266228,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "ID do cliente",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Cliente",
               "description": "Referência opcional do cliente",
               "schema": {
                 "def": {

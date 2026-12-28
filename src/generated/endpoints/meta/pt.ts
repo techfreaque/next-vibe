@@ -36115,9 +36115,10 @@ const chunk3: EndpointMeta[] = [
       "enums.userRole.partnerEmployee",
     ],
     aliases: [],
-    title: "Criar pedido",
-    titleShort: "Criar pedido",
-    description: "Crie um pedido em um turno aberto.",
+    title: "Novo pedido",
+    titleShort: "Novo pedido",
+    description:
+      "Comece um pedido num caixa aberto e depois adicione os itens.",
     icon: "shopping-cart",
     category: "pos",
     subCategory: "POS: Orders",

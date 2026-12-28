@@ -546721,9 +546721,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Create order",
-    "titleShort": "Create order",
-    "description": "Create a new order in an open session.",
+    "title": "New order",
+    "titleShort": "New order",
+    "description": "Start an order at an open till, then add the items.",
     "fields": {
       "usage": {
         "request": "data",
@@ -546740,7 +546740,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "Session ID",
+              "label": "Till",
               "description": "Session to create the order in",
               "schema": {
                 "def": {
@@ -546759,8 +546759,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "Customer ID",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Customer",
               "description": "Optional customer reference",
               "schema": {
                 "def": {

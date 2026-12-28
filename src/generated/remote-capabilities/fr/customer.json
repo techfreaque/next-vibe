@@ -266195,9 +266195,9 @@
   },
   {
     "toolName": "pos_order_create_POST",
-    "title": "Créer une commande",
-    "titleShort": "Créer une commande",
-    "description": "Créer une nouvelle commande dans une session ouverte.",
+    "title": "Nouvelle commande",
+    "titleShort": "Nouvelle commande",
+    "description": "Commencez une commande sur une caisse ouverte, puis ajoutez les articles.",
     "fields": {
       "usage": {
         "request": "data",
@@ -266214,7 +266214,7 @@
             "sessionId": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "ID de la session",
+              "label": "Caisse",
               "description": "Session dans laquelle créer la commande",
               "schema": {
                 "def": {
@@ -266233,8 +266233,9 @@
             },
             "customerId": {
               "type": "form_field",
-              "fieldType": "text",
-              "label": "ID du client",
+              "fieldType": "entity_picker",
+              "labelField": "privateName",
+              "label": "Client",
               "description": "Référence client facultative",
               "schema": {
                 "def": {
