@@ -172,9 +172,14 @@ for file in \
   src/_pages/story/story-pages.e2e.test.ts \
   src/_pages/seo-route-contract.e2e.test.ts; do
   started=$SECONDS state=green
+  app_line=$(($(wc -l < "$fixture_root/atlas.log") + 1))
   run_suite "$file" || state=red
   echo "TRIAL $state $((SECONDS - started))s $file"
-  if [[ "$state" == red ]]; then sed 's/^(fail)/(trial fail)/' "$suite_log"; fi
+  if [[ "$state" == red ]]; then
+    sed 's/^(fail)/(trial fail)/' "$suite_log"
+    echo "==> what the app reported meanwhile"
+    tail -n "+$app_line" "$fixture_root/atlas.log" | grep -aiE 'error|warn|fixture' | cut -c1-400 | tail -n 40 || true
+  fi
 done
 
 # A generation after a merge rewrites hundreds of files at once. A dev server that

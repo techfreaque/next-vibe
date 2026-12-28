@@ -1006,11 +1006,16 @@ it("keeps a slow NanoGPT summary streaming until the caller stops and does not d
       logger,
       progressLogMs: 20,
     });
-    const stillRunning = (): boolean =>
+    // The log repeats: on a busy machine the first one can precede the second chunk.
+    const loggedWholeText = (): boolean =>
       warnSpy.mock.calls.some(
-        (call) => call[0] === "[Compacting] Summarizer still running",
+        ([message, details]) =>
+          message === "[Compacting] Summarizer still running" &&
+          JSON.stringify(details).includes(
+            `"summaryChars":${chunks.join("").length},`,
+          ),
       );
-    for (let i = 0; i < 100 && !stillRunning(); i++) {
+    for (let i = 0; i < 100 && !loggedWholeText(); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
     expect(warnSpy).toHaveBeenCalledWith(
