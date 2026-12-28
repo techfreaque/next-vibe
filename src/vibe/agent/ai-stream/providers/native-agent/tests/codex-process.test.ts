@@ -12,6 +12,8 @@ import {
 import { delimiter, dirname, join, parse } from "node:path";
 import { after, describe, it } from "node:test";
 
+import { z } from "zod";
+
 import {
   codexEnvironment,
   resolveCodexBinary,
@@ -40,8 +42,8 @@ function binary(dir: string, name = NAME, body = ""): string {
   return realpathSync(file);
 }
 
-describe("resolving the Codex binary", () => {
-  it("ignores empty and relative PATH entries, which resolve against the project CWD", () => {
+void describe("resolving the Codex binary", () => {
+  void it("ignores empty and relative PATH entries, which resolve against the project CWD", () => {
     const install = testDir("codex-install-");
     const project = testDir("codex-project-");
     mkdirSync(join(project, "shadowbin"));
@@ -67,7 +69,7 @@ describe("resolving the Codex binary", () => {
     }
   });
 
-  it("follows absolute PATH entries in order, as the caller configured them", () => {
+  void it("follows absolute PATH entries in order, as the caller configured them", () => {
     const first = testDir("codex-first-");
     const second = testDir("codex-second-");
     const links = testDir("codex-links-");
@@ -81,7 +83,7 @@ describe("resolving the Codex binary", () => {
     );
   });
 
-  it("skips missing/non-executable candidates and fails clearly without an installation", () => {
+  void it("skips missing/non-executable candidates and fails clearly without an installation", () => {
     const empty = testDir("codex-empty-");
     mkdirSync(join(empty, NAME));
     expectError(
@@ -98,7 +100,7 @@ describe("resolving the Codex binary", () => {
     }
   });
 
-  it("validates the explicit override", () => {
+  void it("validates the explicit override", () => {
     for (const value of ["codex", ".", "codex app-server"]) {
       expectError(
         resolveCodexBinary({ PCV_CODEX_BIN: value }),
@@ -114,7 +116,7 @@ describe("resolving the Codex binary", () => {
     );
   });
 
-  it(
+  void it(
     "uses case-insensitive Windows keys and only safe PATHEXT entries",
     { skip: !WIN },
     () => {
@@ -137,7 +139,7 @@ describe("resolving the Codex binary", () => {
     },
   );
 
-  it(
+  void it(
     "rejects Windows drive-relative, rooted, UNC and device paths",
     { skip: !WIN },
     () => {
@@ -164,7 +166,7 @@ describe("resolving the Codex binary", () => {
     },
   );
 
-  it(
+  void it(
     "rejects Windows shell expansion in executable paths",
     { skip: !WIN },
     () => {
@@ -177,8 +179,8 @@ describe("resolving the Codex binary", () => {
   );
 });
 
-describe("the environment Codex receives", () => {
-  it("inherits authentication and non-secret settings without guessing from names", () => {
+void describe("the environment Codex receives", () => {
+  void it("inherits authentication and non-secret settings without guessing from names", () => {
     const env = {
       PATH: "/bin",
       AWS_SECRET_ACCESS_KEY: "synthetic-aws",
@@ -198,7 +200,7 @@ describe("the environment Codex receives", () => {
     assert.equal(env.PATH, "/bin");
   });
 
-  it(
+  void it(
     "normalizes Windows keys, rejects conflicts and forces the CWD lookup guard",
     { skip: !WIN },
     () => {
@@ -221,10 +223,13 @@ describe("the environment Codex receives", () => {
   );
 });
 
-describe("spawning Codex", () => {
-  it("starts the installation with fixed arguments in the agent CWD and inherits synthetic credentials", async () => {
+void describe("spawning Codex", () => {
+  void it("starts the installation with fixed arguments in the agent CWD and inherits synthetic credentials", async () => {
     const install = testDir("codex install with spaces & bang!-");
     const project = testDir("codex-project-");
+    const guard = join(project, "scripts", "agent-bin");
+    mkdirSync(guard, { recursive: true });
+    writeFileSync(join(guard, "repo-copy-guard.py"), "");
     const shadowMarker = join(project, "shadow-ran.txt");
     const script = join(install, "probe.mjs");
     writeFileSync(
@@ -282,8 +287,20 @@ describe("spawning Codex", () => {
         transport.onLine(resolve);
         transport.onClose((reason) => reject(new Error(reason)));
       });
-      const { path, ...probe } = JSON.parse(line);
-      assert.equal(path[0], install);
+      const { path, ...probe } = z
+        .object({
+          path: z.array(z.string()),
+          cwd: z.string(),
+          args: z.array(z.string()),
+          env: z.record(z.string(), z.string()),
+          descendant: z.string(),
+        })
+        .parse(JSON.parse(line));
+      assert.deepEqual(path.slice(0, 3), [
+        guard,
+        install,
+        dirname(process.execPath),
+      ]);
       for (const entry of ["", ".", relativeEntry]) {
         assert.equal(path.includes(entry), false);
       }
