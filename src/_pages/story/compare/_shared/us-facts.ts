@@ -34,12 +34,12 @@ import {
   productsRepository,
 } from "@/products/platform-products";
 
-import { UNAVAILABLE_MODEL } from "../../../models/_shared/model-copy";
+import { UNAVAILABLE_MODEL } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   listModelFacts,
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   toModelSlug,
-} from "../../../models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import { paymentMethodsLabel } from "../../_shared/key-facts/payment-methods";
 
 /** Upstream providers we route to that are also platforms on these pages. */

@@ -11,7 +11,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import * as navigationModule from "next-vibe/ui/hooks/use-navigation";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { toModelSlug } from "@/_pages/models/_shared/model-facts";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 

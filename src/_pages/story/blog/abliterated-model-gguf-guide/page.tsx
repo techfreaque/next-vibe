@@ -32,7 +32,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

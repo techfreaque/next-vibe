@@ -25,9 +25,9 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { AnswerAverages } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";
 
-import type { FaqItem } from "../../_components/faq-structured-data";
-import type { BlogPostSlug } from "../../story/blog/posts-meta";
-import { scopedTranslation } from "../i18n";
+import type { FaqItem } from "@/_pages/_components/faq-structured-data";
+import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
+import { scopedTranslation } from "@/_pages/models/i18n";
 import {
   canonicalComparisonPath,
   type ModelFacts,

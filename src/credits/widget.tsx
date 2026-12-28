@@ -21,13 +21,13 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX, ReactNode } from "react";
 
-import { ModelCatalog } from "@/_pages/models/_shared/model-catalog";
+import { ModelCatalog } from "next-vibe/agent/models/public-catalog/model-catalog";
 import {
   CATALOG_TYPE_ORDER,
   type CatalogEntry,
   type CatalogType,
   listAllCatalogEntries,
-} from "@/_pages/models/_shared/model-catalog-entries";
+} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
 import { scopedTranslation as subscriptionT } from "@/_pages/subscription/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,

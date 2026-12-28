@@ -29,11 +29,11 @@ import {
   modalityList,
   tierLine,
   tierName,
-} from "../_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import {
   createPageHref,
   type MediaModelFacts,
-} from "../_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   ModelApiDocsLink,
   ModelPricingLink,

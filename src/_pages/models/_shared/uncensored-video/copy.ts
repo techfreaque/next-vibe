@@ -34,9 +34,9 @@ import {
   modelListFact,
   modelSentences,
   UNAVAILABLE_MODEL,
-} from "../model-copy";
-import { formatMoney } from "../model-format";
-import type { MediaModelFacts } from "../model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatMoney } from "next-vibe/agent/models/public-catalog/model-format";
+import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { scopedTranslation } from "./i18n";
 
 /** The two Wan builds without the mainstream filter, named by the Wan pages. */

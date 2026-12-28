@@ -20,13 +20,13 @@ import {
   CONTAINER,
   PageSection,
 } from "../../story/_shared/marketing";
-import { scopedTranslation as changelogTranslation } from "../changelog/i18n";
+import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 import type {
   ChangelogEntryView,
   ChangelogMonthView,
   ModelHistoryView,
-} from "./model-changelog";
-import { MODEL_CHANGELOG_PATH } from "./model-changelog-paths";
+} from "next-vibe/agent/models/public-catalog/model-changelog";
+import { MODEL_CHANGELOG_PATH } from "next-vibe/agent/models/public-catalog/model-changelog-paths";
 import { TierBadge } from "./model-ui";
 
 const BADGE_TONES: Record<ChangelogEntryView["type"], string> = {

@@ -60,7 +60,7 @@ import {
 } from "@/_pages/_components/structured-data";
 import { configScopedTranslation } from "@/env/i18n";
 
-import { toModelSlug } from "../../models/_shared/model-facts";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   type SiteLayoutData,
   tanstackLoader as siteLayoutLoader,

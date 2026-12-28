@@ -63,7 +63,7 @@ import {
 import { LanguagesArr } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { MODEL_CHANGELOG_EVENTS } from "@/generated/model-changelog";
 import {
   listUserMediaModels,

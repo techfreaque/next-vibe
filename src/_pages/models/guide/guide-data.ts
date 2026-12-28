@@ -22,18 +22,18 @@ import {
   IMAGE_MODE_PARAM,
 } from "@/_pages/create/_shared/create-kinds";
 
-import { listModelFacts, type ModelFacts } from "../_shared/model-facts";
+import { listModelFacts, type ModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   chatHref,
   formatNumber,
   mediaUnitText,
   modelHref,
   priceText,
-} from "../_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import {
   listMediaFacts,
   type MediaModelFacts,
-} from "../_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { scopedTranslation as modelsScopedTranslation } from "../i18n";
 
 export const MODEL_GUIDE_PATH = "/models/guide";

@@ -24,11 +24,11 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   toModelSlug,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

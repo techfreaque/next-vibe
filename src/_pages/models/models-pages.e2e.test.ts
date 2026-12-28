@@ -17,8 +17,8 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
-import { getModelFacts, toModelSlug } from "./_shared/model-facts";
-import { listMediaFacts } from "./_shared/model-media-facts";
+import { getModelFacts, toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { scopedTranslation } from "./i18n";
 
 /** Same provider-key availability the pages render with. */

@@ -27,18 +27,18 @@ import { configScopedTranslation } from "@/env/i18n";
 import type {
   CompareLink,
   CompareVerdict,
-} from "../../../_shared/model-compare";
+} from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   buildComparePickers,
   canonicalComparisonPath,
   isIndexableComparison,
   type ModelFacts,
-} from "../../../_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   buildComparePageSeo,
   resolveComparePair,
-} from "../../../_shared/model-page-loaders";
-import { compareMeta } from "../../../_shared/model-seo";
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import { compareMeta } from "next-vibe/agent/models/public-catalog/model-seo";
 import {
   type ModelSeoContent,
   ModelSeoSections,

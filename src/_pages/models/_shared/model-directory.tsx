@@ -19,8 +19,8 @@ import type { JSX } from "react";
 
 import { CONTAINER } from "../../story/_shared/marketing";
 import { scopedTranslation } from "../i18n";
-import type { DirectoryGroup } from "./model-catalog-entries";
-import { modelHref } from "./model-format";
+import type { DirectoryGroup } from "next-vibe/agent/models/public-catalog/model-catalog-entries";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 
 export function ModelDirectory({
   locale,

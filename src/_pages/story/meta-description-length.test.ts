@@ -12,7 +12,7 @@ import { scopedTranslation as createT } from "../create/i18n";
 import { scopedTranslation as docsApiT } from "@/v1/reference/i18n";
 import { scopedTranslation as helpT } from "../help/i18n";
 import { scopedTranslation as layoutT } from "@/seo/i18n";
-import { scopedTranslation as changelogT } from "../models/changelog/i18n";
+import { scopedTranslation as changelogT } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 import { scopedTranslation as modelsT } from "../models/i18n";
 import { videoCopyParams } from "../models/_shared/uncensored-video/copy";
 import { scopedTranslation as skillsT } from "../skills/i18n";

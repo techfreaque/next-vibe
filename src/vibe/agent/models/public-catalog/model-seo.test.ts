@@ -18,8 +18,8 @@ import {
 import { getCreditUnitPrice } from "@/products/credit-money";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
-import { buildFaqStructuredData } from "../../_components/faq-structured-data";
-import { buildBreadcrumbList } from "../../_components/structured-data";
+import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
 import {
   getModelFacts,
   isIndexableComparison,

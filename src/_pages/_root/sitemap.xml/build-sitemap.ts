@@ -25,20 +25,20 @@ import {
   CLAUDE_COMPARISON_ANCHORS,
   CLAUDE_COMPARISON_PARTNERS,
   EDITORIAL_COMPARISON_PAIRS,
-} from "../../models/_shared/editorial-comparison-pairs";
+} from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import {
   latestModelChangelogDate,
   MODEL_CHANGELOG_PATH,
-} from "../../models/_shared/model-changelog";
-import { LINKED_COMPARISON_LIMIT } from "../../models/_shared/model-compare";
+} from "next-vibe/agent/models/public-catalog/model-changelog";
+import { LINKED_COMPARISON_LIMIT } from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   canonicalComparisonPath,
   findAbliteratedBase,
   isIndexableComparison,
   listModelFacts,
   suggestComparisons,
-} from "../../models/_shared/model-facts";
-import { listMediaFacts } from "../../models/_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   BLOG_POST_DATES,
   blogPostSeoLocales,

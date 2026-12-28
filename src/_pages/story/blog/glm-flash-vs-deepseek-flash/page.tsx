@@ -37,12 +37,12 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { getModelFacts } from "@/_pages/models/_shared/model-facts";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
+import { getModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   formatMoney,
   formatNumber,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import {
   API_KEY_PLACEHOLDER,
   buildPublicApiBaseUrl,

@@ -34,7 +34,7 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   API_KEY_ENV,

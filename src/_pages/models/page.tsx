@@ -49,10 +49,10 @@ import {
   type DirectoryGroup,
   getCatalogMediaModelCounts,
   listCatalogEntries,
-} from "./_shared/model-catalog-entries";
+} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
 import { ModelDirectory } from "./_shared/model-directory";
-import { formatNumber, modelHref } from "./_shared/model-format";
-import { listMediaFacts } from "./_shared/model-media-facts";
+import { formatNumber, modelHref } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   ModelApiDocsLink,
   ModelPricingLink,

@@ -23,8 +23,8 @@ import { ExternalLink } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { JAILBREAK_ALTERNATIVE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { JAILBREAK_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

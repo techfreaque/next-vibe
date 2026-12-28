@@ -33,15 +33,15 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   toModelSlug,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   formatMoney,
   formatNumber,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";

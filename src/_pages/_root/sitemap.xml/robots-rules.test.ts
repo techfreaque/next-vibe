@@ -22,7 +22,7 @@ import {
   canonicalComparisonPath,
   isIndexableComparison,
   listModelFacts,
-} from "../../models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import { generateMetadata as compareMetadata } from "../../models/compare/[a]/[b]/page";
 import { generateMetadata as threadsMetadata } from "../../threads/[...path]/page";
 import { listSitemapUrls } from "./build-sitemap";

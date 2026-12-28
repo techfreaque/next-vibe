@@ -30,8 +30,8 @@ import {
   MODEL_CHANGELOG_TRACKING_START,
 } from "@/generated/model-changelog";
 
-import { scopedTranslation as changelogTranslation } from "../changelog/i18n";
-import { scopedTranslation as modelsTranslation } from "../i18n";
+import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
+import { scopedTranslation as modelsTranslation } from "@/_pages/models/i18n";
 import { listAllCatalogEntries } from "./model-catalog-entries";
 import { toModelSlug } from "./model-facts";
 import { modelHref, tierName } from "./model-format";

@@ -15,21 +15,21 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { buildBreadcrumbList } from "@/_pages/_components/structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   canonicalComparisonPath,
   FEATURED_COMPARISON_PAIRS,
   isIndexableComparison,
   listModelFacts,
   type ModelRef,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   chatHref,
   formatNumber,
   modelHref,
   type UncensoredKind,
   uncensoredKind,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { type AnswerAverages, averageUses } from "@/credits/answer-averages";

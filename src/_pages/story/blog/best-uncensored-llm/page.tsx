@@ -37,9 +37,9 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { BEST_UNCENSORED_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { modelHref } from "@/_pages/models/_shared/model-format";
+import { BEST_UNCENSORED_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

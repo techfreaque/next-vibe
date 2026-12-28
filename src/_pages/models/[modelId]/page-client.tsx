@@ -23,7 +23,7 @@ import {
   isApiCallable,
   modelHref,
   priceFootnote,
-} from "../_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPicker } from "../_shared/model-picker";
 import {
   ModelApiDocsLink,

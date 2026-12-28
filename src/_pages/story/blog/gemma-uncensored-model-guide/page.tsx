@@ -35,8 +35,8 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { chatHref } from "@/_pages/models/_shared/model-format";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
+import { chatHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

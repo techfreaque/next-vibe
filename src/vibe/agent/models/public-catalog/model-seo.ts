@@ -32,9 +32,9 @@ import {
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import { getSubscriptionTiers } from "@/products/repository-client";
 
-import type { FaqItem } from "../../_components/faq-structured-data";
-import type { BlogPostSlug } from "../../story/blog/posts-meta";
-import { scopedTranslation } from "../i18n";
+import type { FaqItem } from "@/_pages/_components/faq-structured-data";
+import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
+import { scopedTranslation } from "@/_pages/models/i18n";
 import {
   isUncensoredVariantOf,
   listModelFacts,

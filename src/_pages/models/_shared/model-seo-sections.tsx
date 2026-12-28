@@ -34,7 +34,7 @@ import {
 
 import { PageSection } from "../../story/_shared/marketing";
 import { scopedTranslation } from "../i18n";
-import { formatNumber, mediaUnitText, modelHref } from "./model-format";
+import { formatNumber, mediaUnitText, modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPlanChatCta } from "./model-plan-chat-cta";
 import { ModelPricingLink } from "./model-research-links";
 import type {
@@ -42,7 +42,7 @@ import type {
   NearestRow,
   PlanPricing,
   RelatedModel,
-} from "./model-seo";
+} from "next-vibe/agent/models/public-catalog/model-seo";
 
 export interface BlogLink {
   /** Locale-less path, e.g. "/story/blog/<slug>". */

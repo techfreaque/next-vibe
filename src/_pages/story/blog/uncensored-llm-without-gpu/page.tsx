@@ -24,9 +24,9 @@ import { Span } from "next-vibe/ui/components/span";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { HOSTED_MODEL_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
-import { formatNumber } from "@/_pages/models/_shared/model-format";
+import { HOSTED_MODEL_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

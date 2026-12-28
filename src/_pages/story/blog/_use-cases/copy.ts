@@ -7,7 +7,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { getPricingParams } from "@/products/repository-client";
 

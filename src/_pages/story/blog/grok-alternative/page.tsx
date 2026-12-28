@@ -24,12 +24,12 @@ import { JsonLd } from "next-vibe/ui/components/json-ld";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { GROK_ALTERNATIVE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
+import { GROK_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   createPageHref,
   listMediaFacts,
-} from "@/_pages/models/_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

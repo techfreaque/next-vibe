@@ -27,7 +27,7 @@ import {
   buildBreadcrumbList,
   pageUrl,
 } from "@/_pages/_components/structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 
 import {
   ArticleBody,

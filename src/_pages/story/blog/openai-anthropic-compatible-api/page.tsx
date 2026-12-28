@@ -40,11 +40,11 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { COMPATIBLE_API_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { toModelSlug } from "@/_pages/models/_shared/model-facts";
-import { isAvailableComparison } from "@/_pages/models/_shared/model-facts";
-import { compareHref } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import { COMPATIBLE_API_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { toModelSlug } from "next-vibe/agent/models/public-catalog/model-facts";
+import { isAvailableComparison } from "next-vibe/agent/models/public-catalog/model-facts";
+import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,

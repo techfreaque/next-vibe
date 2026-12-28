@@ -18,7 +18,7 @@ import {
   canonicalComparisonPath,
   getModelFacts,
   isIndexableComparison,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 
 import type { BlogPostSlug } from "./posts-meta";
 

@@ -2,11 +2,11 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
-import { formatMoney, tierName } from "@/_pages/models/_shared/model-format";
+import { formatMoney, tierName } from "next-vibe/agent/models/public-catalog/model-format";
 import {
   createPageHref,
   listMediaFacts,
-} from "@/_pages/models/_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 
 import { loadModelRowsByIds } from "../uncensored-rows-data";
 import { CHAT_PICKS, MEDIA_PICKS, type UseCase } from "./catalog";

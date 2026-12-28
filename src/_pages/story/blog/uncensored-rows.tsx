@@ -27,12 +27,12 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { OWN_WORLDVIEW_UNCENSORED_MODEL_ID } from "@/_pages/models/_shared/model-facts";
+import { OWN_WORLDVIEW_UNCENSORED_MODEL_ID } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   formatNumber,
   modelHref,
   type UncensoredKind,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 
 import { ArticleScroll, InlineCode } from "../_shared/article";

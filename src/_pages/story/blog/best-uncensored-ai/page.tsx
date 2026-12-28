@@ -34,13 +34,13 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
-import { formatMoney, modelHref } from "@/_pages/models/_shared/model-format";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatMoney, modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import {
   createPageHref,
   listMediaFacts,
   type MediaModelFacts,
-} from "@/_pages/models/_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

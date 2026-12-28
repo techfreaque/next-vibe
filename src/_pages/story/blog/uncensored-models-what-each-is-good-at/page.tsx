@@ -32,13 +32,13 @@ import { P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { UNCENSORED_USE_CASE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { UNCENSORED_USE_CASE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   isAvailableComparison,
   toModelSlug,
-} from "@/_pages/models/_shared/model-facts";
-import { compareHref } from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { compareHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 

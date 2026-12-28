@@ -43,18 +43,18 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { ABLITERATED_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { ABLITERATED_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import {
   getModelFacts,
   listModelFacts,
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   compareHref,
   formatMoney,
   priceFootnote,
   tierName,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import {

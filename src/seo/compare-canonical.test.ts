@@ -9,12 +9,12 @@ import {
 import {
   canonicalComparisonPathForSlugs,
   FROZEN_COMPARISON_PAIRS,
-} from "@/_pages/models/_shared/compare-canonical";
+} from "next-vibe/agent/models/public-catalog/compare-canonical";
 import {
   canonicalComparisonPath,
   PUBLIC_CHAT_MODEL_IDS,
-} from "@/_pages/models/_shared/model-facts";
-import { resolveComparePair } from "@/_pages/models/_shared/model-page-loaders";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { resolveComparePair } from "next-vibe/agent/models/public-catalog/model-page-loaders";
 import { generateMetadata } from "@/_pages/models/compare/[a]/[b]/page";
 import { configScopedTranslation } from "@/env/i18n";
 

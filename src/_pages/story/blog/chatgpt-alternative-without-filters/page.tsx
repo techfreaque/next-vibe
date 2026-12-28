@@ -37,13 +37,13 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { CHATGPT_ALTERNATIVE_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { CHATGPT_ALTERNATIVE_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import {
   canonicalComparisonPath,
   listModelFacts,
   type ModelRef,
-} from "@/_pages/models/_shared/model-facts";
-import { modelHref } from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,

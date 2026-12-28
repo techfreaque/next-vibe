@@ -20,7 +20,7 @@ import {
 } from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
-import { modelHref } from "@/_pages/models/_shared/model-format";
+import { modelHref } from "next-vibe/agent/models/public-catalog/model-format";
 
 import {
   ArticleH3,

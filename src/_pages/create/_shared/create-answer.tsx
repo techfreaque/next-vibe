@@ -20,12 +20,12 @@ import { H2, H3, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   formatMoney,
   formatNumber,
   tierName,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { videoCopyParams } from "@/_pages/models/_shared/uncensored-video/copy";
 import { ArticleScroll } from "@/_pages/story/_shared/article";
 import { CardLink } from "@/_pages/story/_shared/marketing";

@@ -16,7 +16,7 @@ import {
   FEATURED_COMPARISON_PAIRS,
   getModelFacts,
   isIndexableComparison,
-} from "../_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   ModelApiDocsLink,
   ModelPricingLink,

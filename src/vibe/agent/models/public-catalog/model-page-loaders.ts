@@ -24,9 +24,9 @@ import {
   resolveV1VideoModel,
 } from "@/v1/shared/media-models";
 
-import { getBlogPostCard } from "../../story/blog/posts-cards";
-import type { BlogPostSlug } from "../../story/blog/posts-meta";
-import { scopedTranslation } from "../i18n";
+import { getBlogPostCard } from "@/_pages/story/blog/posts-cards";
+import type { BlogPostSlug } from "@/_pages/story/blog/posts-meta";
+import { scopedTranslation } from "@/_pages/models/i18n";
 import {
   buildModelHistoryView,
   type ModelHistoryView,
@@ -71,7 +71,7 @@ import {
   type ModelLandingKey,
   nearestRows,
 } from "./model-seo";
-import type { BlogLink, ModelSeoContent } from "./model-seo-sections";
+import type { BlogLink, ModelSeoContent } from "@/_pages/models/_shared/model-seo-sections";
 import {
   buildChatModelStructuredData,
   buildCompareStructuredData,

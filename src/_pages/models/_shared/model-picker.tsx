@@ -24,8 +24,8 @@ import type { JSX, ReactNode } from "react";
 import { useState } from "react";
 
 import { scopedTranslation } from "../i18n";
-import type { PickerModel } from "./model-facts";
-import { tierName } from "./model-format";
+import type { PickerModel } from "next-vibe/agent/models/public-catalog/model-facts";
+import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 
 interface ModelPickerProps {
   locale: CountryLanguage;

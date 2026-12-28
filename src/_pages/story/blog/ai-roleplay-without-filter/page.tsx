@@ -46,18 +46,18 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { ROLEPLAY_PAIRS } from "@/_pages/models/_shared/editorial-comparison-pairs";
+import { ROLEPLAY_PAIRS } from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
 import {
   modelCopy,
   modelFact,
   modelListFact,
-} from "@/_pages/models/_shared/model-copy";
+} from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   canonicalComparisonPath,
   getModelFacts,
   isIndexableComparison,
-} from "@/_pages/models/_shared/model-facts";
-import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { formatNumber, tierName } from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { averageUses } from "@/credits/answer-averages";
 import { configScopedTranslation } from "@/env/i18n";

@@ -18,15 +18,15 @@ import {
   CtaBand,
   PageHero,
 } from "../story/_shared/marketing";
-import { ModelCatalog } from "./_shared/model-catalog";
+import { ModelCatalog } from "next-vibe/agent/models/public-catalog/model-catalog";
 import {
   CATALOG_TYPE_ORDER,
   type CatalogEntry,
   type CatalogType,
   listAllCatalogEntries,
-} from "./_shared/model-catalog-entries";
-import { MODEL_CHANGELOG_PATH } from "./_shared/model-changelog-paths";
-import { scopedTranslation as changelogTranslation } from "./changelog/i18n";
+} from "next-vibe/agent/models/public-catalog/model-catalog-entries";
+import { MODEL_CHANGELOG_PATH } from "next-vibe/agent/models/public-catalog/model-changelog-paths";
+import { scopedTranslation as changelogTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 import { scopedTranslation } from "./i18n";
 import type { ModelsIndexPageData } from "./page";
 

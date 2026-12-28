@@ -25,7 +25,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { listUserMediaModels } from "@/v1/shared/media-models";
 
 import { CommercialUseOverview, type CommercialUseRow } from "./commercial-use-overview";

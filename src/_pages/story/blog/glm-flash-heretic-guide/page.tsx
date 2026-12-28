@@ -34,12 +34,12 @@ import {
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
 import {
   canonicalComparisonPath,
   getModelFacts,
-} from "@/_pages/models/_shared/model-facts";
-import { chatHref, formatNumber } from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { chatHref, formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

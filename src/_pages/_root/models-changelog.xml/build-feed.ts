@@ -16,8 +16,8 @@ import {
   type ChangelogEntryView,
   MODEL_CHANGELOG_FEED_PATH,
   MODEL_CHANGELOG_PATH,
-} from "../../models/_shared/model-changelog";
-import { scopedTranslation } from "../../models/changelog/i18n";
+} from "next-vibe/agent/models/public-catalog/model-changelog";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 
 /** Items per feed; readers only need the recent tail. */
 export const MODEL_CHANGELOG_FEED_LIMIT = 100;

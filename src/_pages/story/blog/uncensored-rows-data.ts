@@ -17,7 +17,7 @@ import {
   getModelFacts,
   listModelFacts,
   type ModelFacts,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   chatHref,
   formatMoney,
@@ -25,7 +25,7 @@ import {
   strengthList,
   tierName,
   uncensoredKind,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 
 import type { ComparePair, UncensoredRow } from "./uncensored-rows";

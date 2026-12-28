@@ -39,9 +39,9 @@ import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { createHref } from "@/_pages/create/_shared/create-kinds";
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
-import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
-import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
+import { formatNumber, tierName } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   liveVideoIds,
   videoCopyParams,

@@ -24,8 +24,8 @@ import {
   versusPath,
 } from "../../story/compare/_shared/platforms";
 import { scopedTranslation as compareScopedTranslation } from "../../story/compare/i18n";
-import type { ModelFacts } from "./model-facts";
-import { uncensoredKind } from "./model-format";
+import type { ModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
+import { uncensoredKind } from "next-vibe/agent/models/public-catalog/model-format";
 
 /** Guide shown when no compared platform serves the model. */
 const FALLBACK_GUIDES: readonly BlogPostSlug[] = [

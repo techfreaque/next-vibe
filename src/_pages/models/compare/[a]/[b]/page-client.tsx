@@ -21,12 +21,12 @@ import {
   PageHero,
   PageSection,
 } from "../../../../story/_shared/marketing";
-import type { CompareLink } from "../../../_shared/model-compare";
+import type { CompareLink } from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   type ModelFacts,
   orderPickerModels,
   type PickerModel,
-} from "../../../_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   buildFactRows,
   chatHref,
@@ -34,7 +34,7 @@ import {
   isApiCallable,
   modelHref,
   priceFootnote,
-} from "../../../_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { ModelPicker } from "../../../_shared/model-picker";
 import {
   ModelApiDocsLink,

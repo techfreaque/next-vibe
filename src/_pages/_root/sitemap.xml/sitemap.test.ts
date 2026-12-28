@@ -8,14 +8,14 @@ import {
 } from "next-vibe/core/i18n/core/seo-locales";
 
 import { CREATE_KINDS } from "../../create/_shared/create-kinds";
-import { moreComparisons } from "../../models/_shared/model-compare";
+import { moreComparisons } from "next-vibe/agent/models/public-catalog/model-compare";
 import {
   canonicalComparisonPath,
   isIndexableComparison,
   listModelFacts,
   suggestComparisons,
-} from "../../models/_shared/model-facts";
-import { listMediaFacts } from "../../models/_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   BLOG_POST_DATES,
   GUIDES_PENDING_PT_ID,

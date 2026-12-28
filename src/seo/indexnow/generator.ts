@@ -239,6 +239,7 @@ function extraSharedDirsForRoute(
   ) {
     extra.push(
       join(pagesRoot, "models/_shared"),
+      join(pagesRoot, "../vibe/agent/models/public-catalog"),
       join(pagesRoot, "models/i18n"),
     );
   }
@@ -324,6 +325,7 @@ export const generator: GeneratorDefinition = {
     return [
       join(root, "src/seo/indexnow/generator.ts"),
       ...collectAllSourceFiles(join(root, PAGES_REL_DIR)),
+      ...collectAllSourceFiles(join(root, "src/vibe/agent/models/public-catalog")),
     ];
   },
   async generate(): Promise<GeneratorResult> {

@@ -35,7 +35,7 @@ import { searchTopicCopy } from "@/_pages/story/_shared/search-topics/copy";
 import { isSearchTopicPath } from "@/_pages/story/_shared/search-topics/paths";
 import { configScopedTranslation } from "@/env/i18n";
 
-import type { ModelHistoryView } from "../_shared/model-changelog";
+import type { ModelHistoryView } from "next-vibe/agent/models/public-catalog/model-changelog";
 import { ModelHistorySection } from "../_shared/model-changelog-ui";
 import { ModelCompareLinks } from "../_shared/model-compare-links";
 import {
@@ -43,17 +43,17 @@ import {
   type ModelFacts,
   type PickerModel,
   toModelSlug,
-} from "../_shared/model-facts";
-import { modelHref, tierName } from "../_shared/model-format";
-import type { MediaModelFacts } from "../_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { modelHref, tierName } from "next-vibe/agent/models/public-catalog/model-format";
+import type { MediaModelFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import {
   buildChatModelPageSeo,
   buildMediaModelPageSeo,
   isMediaApiCallable,
   resolveMediaModelFacts,
   resolveModelFacts,
-} from "../_shared/model-page-loaders";
-import { chatModelMeta, mediaModelMeta } from "../_shared/model-seo";
+} from "next-vibe/agent/models/public-catalog/model-page-loaders";
+import { chatModelMeta, mediaModelMeta } from "next-vibe/agent/models/public-catalog/model-seo";
 import {
   type ModelSeoContent,
   ModelSeoSections,

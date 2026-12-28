@@ -33,8 +33,8 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { CONTENT_TIER_ORDER } from "@/_pages/models/_shared/model-facts";
-import { tierName } from "@/_pages/models/_shared/model-format";
+import { CONTENT_TIER_ORDER } from "next-vibe/agent/models/public-catalog/model-facts";
+import { tierName } from "next-vibe/agent/models/public-catalog/model-format";
 
 import { audioPlaybackHref } from "../chat/storage/audio-playback-url";
 import { fileExtension } from "../chat/storage/download-name";

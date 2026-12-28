@@ -10,7 +10,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   formatNumber,
   type UncensoredKind,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 
 import { formatCompareDate } from "../compare/_shared/compare-data";
 import { PLATFORM_KEYS } from "../compare/_shared/platforms";

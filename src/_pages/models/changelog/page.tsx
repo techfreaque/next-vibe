@@ -30,10 +30,10 @@ import {
   type ChangelogPageView,
   MODEL_CHANGELOG_FEED_PATH,
   MODEL_CHANGELOG_PATH,
-} from "../_shared/model-changelog";
+} from "next-vibe/agent/models/public-catalog/model-changelog";
 import { ModelChangelogList } from "../_shared/model-changelog-ui";
-import { formatNumber } from "../_shared/model-format";
-import { scopedTranslation } from "./i18n";
+import { formatNumber } from "next-vibe/agent/models/public-catalog/model-format";
+import { scopedTranslation } from "next-vibe/agent/models/public-catalog/changelog/i18n";
 
 export const dynamic = "force-static";
 export const revalidate = 3600;

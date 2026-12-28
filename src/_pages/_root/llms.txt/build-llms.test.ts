@@ -25,7 +25,7 @@ import {
   buildSiteStructuredData,
   VERIFIED_PROFILE_URLS,
 } from "@/_pages/_components/structured-data";
-import { listModelFacts } from "@/_pages/models/_shared/model-facts";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,

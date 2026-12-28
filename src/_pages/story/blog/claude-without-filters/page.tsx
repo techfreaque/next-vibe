@@ -26,8 +26,8 @@ import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data
 import {
   CLAUDE_COMPARISON_ANCHORS,
   CLAUDE_COMPARISON_PARTNERS,
-} from "@/_pages/models/_shared/editorial-comparison-pairs";
-import { modelCopy, modelFact } from "@/_pages/models/_shared/model-copy";
+} from "next-vibe/agent/models/public-catalog/editorial-comparison-pairs";
+import { modelCopy, modelFact } from "next-vibe/agent/models/public-catalog/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {

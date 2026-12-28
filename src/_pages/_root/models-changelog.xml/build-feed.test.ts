@@ -8,7 +8,7 @@ import { MODEL_CHANGELOG_EVENTS } from "@/generated/model-changelog";
 import {
   buildChangelogPageView,
   buildModelHistoryView,
-} from "../../models/_shared/model-changelog";
+} from "next-vibe/agent/models/public-catalog/model-changelog";
 import { buildModelChangelogFeed } from "./build-feed";
 
 /** Every provider key configured. */

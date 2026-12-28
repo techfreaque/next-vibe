@@ -27,14 +27,14 @@ import {
   findAbliteratedBase,
   listModelFacts,
   type ModelRef,
-} from "@/_pages/models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   chatHref,
   formatMoney,
   formatNumber,
   modelHref,
   type UncensoredKind,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { scopedTranslation as modelsScopedTranslation } from "@/_pages/models/i18n";
 import { getApiAccessPrices } from "@/api-keys/access";
 import { API_DOCS_PATH } from "@/api-keys/constants";

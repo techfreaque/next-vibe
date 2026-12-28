@@ -11,13 +11,13 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 
 import {
   canonicalComparisonPath,
   getModelFacts,
   OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
-} from "../../../models/_shared/model-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
 import { scopedTranslation } from "../i18n";
 import { type VersusKey, versusPath } from "./platforms";
 import { loadUsFacts, usParams } from "./us-facts";

@@ -59,12 +59,12 @@ import type { IconComponent } from "next-vibe/ui/lib/helper";
 import type { JSX, ReactNode } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
-import { listModelFacts } from "@/_pages/models/_shared/model-facts";
+import { listModelFacts } from "next-vibe/agent/models/public-catalog/model-facts";
 import {
   isApiCallable,
   modelHref,
   uncensoredKind,
-} from "@/_pages/models/_shared/model-format";
+} from "next-vibe/agent/models/public-catalog/model-format";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   buildCodingToolSnippets,

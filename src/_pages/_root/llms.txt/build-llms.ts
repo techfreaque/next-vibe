@@ -41,9 +41,9 @@ import { CHAT_MESSAGE_PRICE_REFERENCE } from "@/vibe/agent/models/models";
 import {
   listModelFacts,
   type ModelFacts,
-} from "../../models/_shared/model-facts";
-import { formatNumber, tierName } from "../../models/_shared/model-format";
-import { listMediaFacts } from "../../models/_shared/model-media-facts";
+} from "next-vibe/agent/models/public-catalog/model-facts";
+import { formatNumber, tierName } from "next-vibe/agent/models/public-catalog/model-format";
+import { listMediaFacts } from "next-vibe/agent/models/public-catalog/model-media-facts";
 import { scopedTranslation as modelsTranslation } from "../../models/i18n";
 import {
   firstParagraph,

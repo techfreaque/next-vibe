@@ -18,7 +18,7 @@ import {
 import { H2, P } from "next-vibe/ui/components/typography";
 import type { JSX } from "react";
 
-import { modelCopy } from "@/_pages/models/_shared/model-copy";
+import { modelCopy } from "next-vibe/agent/models/public-catalog/model-copy";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
