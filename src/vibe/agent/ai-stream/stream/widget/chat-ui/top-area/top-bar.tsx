@@ -16,7 +16,6 @@ import { NEW_MESSAGE_ID } from "../../../../../chat/enum";
 import { useChatStore } from "../../../../../chat/hooks/store";
 import { useChatNavigationStore } from "../../../../../chat/hooks/use-chat-navigation-store";
 import { scopedTranslation } from "../../../../../chat/threads/widget/i18n";
-import { useCompactCall } from "../../call-mode/compact-call-context";
 import { useSidebarCollapsed } from "../sidebar/use-sidebar-collapsed";
 
 const noopSubscribe = (): (() => void) => () => undefined;
@@ -35,7 +34,6 @@ interface TopBarProps {
 }
 
 export function TopBar({ locale }: TopBarProps): JSX.Element {
-  const compactCall = useCompactCall();
   const { pushState } = useSilentHistory();
   const activeThreadId = useChatNavigationStore((s) => s.activeThreadId);
   const currentRootFolderId = useChatNavigationStore(
@@ -118,8 +116,7 @@ export function TopBar({ locale }: TopBarProps): JSX.Element {
           </Button>
         </>
       )}
-      {(compactCall ||
-        !sidebarCollapsed ||
+      {(!sidebarCollapsed ||
         !activeThreadId ||
         activeThreadId === NEW_MESSAGE_ID) && (
         <Div className="flex-1 flex justify-center">
