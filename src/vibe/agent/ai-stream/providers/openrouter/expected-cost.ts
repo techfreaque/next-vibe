@@ -9,8 +9,9 @@ import {
   bindProviderRequestBody,
   readProviderRequestBody,
 } from "../shared/stream-transport";
-import { HOST_PRICE_LIMIT_FACTOR } from "./price-limit";
+import { HOST_PRICE_LIMIT_FACTOR, LIMIT_REST_MS } from "./price-limit";
 import {
+  fitOpenRouterAffordableMaxTokens,
   ignoredOpenRouterHosts,
   isJsonArray,
   isJsonRecord,
@@ -79,6 +80,14 @@ interface WarmPrompt {
 
 const recentOutput = new Map<string, { at: number; tokens: number }[]>();
 const warmPrompts = new Map<string, WarmPrompt>();
+const recentReservations = new Map<
+  string,
+  { until: number; maxTokens: number }
+>();
+
+function reservationKey(model: string, slug: string): string {
+  return `${model}\u0000${slug}`;
+}
 
 export function expectedOutputTokens(
   history: readonly { at: number; tokens: number }[],
@@ -113,6 +122,7 @@ function promptPrefix(body: JsonRecord): PromptPart[] {
 
 export interface ExpectedCostRoute {
   readonly endpoints: readonly VerifiedEndpoint[];
+  readonly guardedSlugs: readonly string[];
   observe: (
     usage: EndpointUsage,
     provider: string | null,
@@ -123,7 +133,10 @@ export interface ExpectedCostRoute {
 /** Applies verified routing before the network call. The wire observer learns only from completed receipts. */
 export function applyExpectedCostRouting(
   body: JsonRecord,
-  price: Pick<ModelOptionTokenBased, "inputTokenCost" | "outputTokenCost">,
+  price: Pick<
+    ModelOptionTokenBased,
+    "inputTokenCost" | "outputTokenCost" | "cacheReadTokenCost"
+  >,
   conversation: string | undefined,
   logger: EndpointLogger,
 ): ExpectedCostRoute | null | undefined {
@@ -169,7 +182,7 @@ export function applyExpectedCostRouting(
   if (quantizations && !quantizations.includes(verified.quantization)) {
     return null;
   }
-  const ranked = rankEndpoints(
+  const priced = rankEndpoints(
     verified.endpoints.filter(
       (endpoint) =>
         !ignored.includes(endpoint.provider.toLowerCase()) &&
@@ -187,6 +200,22 @@ export function applyExpectedCostRouting(
       ? { slug: previous.slug, tokens: Math.min(warmTokens, previous.cached) }
       : undefined,
   );
+  // A broker-confirmed balance refusal makes that endpoint unsuitable for
+  // this size of reservation. Shorter requests may still use it.
+  const affordable: VerifiedEndpoint[] = [];
+  const deferred: VerifiedEndpoint[] = [];
+  for (const endpoint of priced) {
+    const reservation = recentReservations.get(
+      reservationKey(verified.datedModel, endpoint.slug),
+    );
+    const exceedsReservation =
+      typeof maxTokens === "number" &&
+      reservation &&
+      reservation.until > now &&
+      maxTokens > reservation.maxTokens;
+    (exceedsReservation ? deferred : affordable).push(endpoint);
+  }
+  const ranked = [...affordable, ...deferred];
   const first = ranked[0];
   if (!first) {
     return null;
@@ -203,12 +232,24 @@ export function applyExpectedCostRouting(
     price.outputTokenCost * HOST_PRICE_LIMIT_FACTOR,
     first.output,
   );
-  const insideLimit = ranked.filter(
-    (candidate) =>
-      slugs.includes(candidate.slug) &&
-      candidate.input <= promptLimit &&
-      candidate.output <= outputLimit,
-  );
+  const insideLimit = ranked.filter((candidate) => {
+    if (!slugs.includes(candidate.slug)) {
+      return false;
+    }
+    const cached =
+      previous?.slug === candidate.slug
+        ? Math.min(input, warmTokens, previous.cached)
+        : 0;
+    const listedUsd =
+      ((input - cached) * price.inputTokenCost +
+        cached * (price.cacheReadTokenCost ?? price.inputTokenCost) +
+        output * price.outputTokenCost) /
+      1e6;
+    return (
+      (candidate.input <= promptLimit && candidate.output <= outputLimit) ||
+      endpointCost(candidate, input, output, cached) <= listedUsd
+    );
+  });
   body["model"] = verified.datedModel;
   // The SDK route names one model. Keep the dated release on broker retries too.
   delete body["models"];
@@ -228,6 +269,7 @@ export function applyExpectedCostRouting(
   };
   return {
     endpoints: verified.endpoints,
+    guardedSlugs: insideLimit.map((endpoint) => endpoint.slug),
     observe(usage, servingProvider, generationId): void {
       const completedAt = Date.now();
       const samples = recentOutput.get(model) ?? [];
@@ -284,7 +326,10 @@ const VERIFIED_RETRY_STATUSES = new Set([402, 404, 429, 502, 503]);
 export function withVerifiedEndpointDispatch(
   fetchImpl: typeof globalThis.fetch,
   serialize: (body: JsonRecord) => string,
-  endpoints: readonly VerifiedEndpoint[],
+  {
+    endpoints,
+    guardedSlugs,
+  }: Pick<ExpectedCostRoute, "endpoints" | "guardedSlugs">,
 ): typeof globalThis.fetch {
   return Object.assign(
     async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -314,14 +359,7 @@ export function withVerifiedEndpointDispatch(
         if (!candidate) {
           return [];
         }
-        const prompt = isJsonRecord(maxPrice) ? maxPrice["prompt"] : undefined;
-        const completion = isJsonRecord(maxPrice)
-          ? maxPrice["completion"]
-          : undefined;
-        if (
-          (typeof prompt === "number" && candidate.input > prompt) ||
-          (typeof completion === "number" && candidate.output > completion)
-        ) {
+        if (isJsonRecord(maxPrice) && !guardedSlugs.includes(candidate.slug)) {
           return [];
         }
         return [candidate];
@@ -363,17 +401,27 @@ export function withVerifiedEndpointDispatch(
         if (!VERIFIED_RETRY_STATUSES.has(last.status)) {
           break;
         }
-        if (
-          last.status === 429 ||
-          (last.status === 503 &&
-            isProviderCapacityRefusal(
-              await last
+        const detail =
+          last.status === 402 || last.status === 503
+            ? await last
                 .clone()
                 .text()
-                .catch(() => ""),
-            ))
+                .catch(() => "")
+            : "";
+        if (
+          last.status === 429 ||
+          (last.status === 503 && isProviderCapacityRefusal(detail))
         ) {
           recordOpenRouterHostStall(model, slug);
+        }
+        if (last.status === 402) {
+          const fitted = fitOpenRouterAffordableMaxTokens(wire, detail);
+          if (fitted) {
+            recentReservations.set(reservationKey(model, slug), {
+              until: Date.now() + LIMIT_REST_MS,
+              maxTokens: fitted.nextMaxTokens,
+            });
+          }
         }
         if (index + 1 < candidates.length) {
           await last.body?.cancel();

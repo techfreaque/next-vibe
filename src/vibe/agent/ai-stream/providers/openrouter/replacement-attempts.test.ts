@@ -571,7 +571,7 @@ describe("verified endpoint capacity recovery", () => {
     const first = "The inventory contains two";
     const continuation = " desks and a lamp.";
     const body: JsonRecord = {
-      model, stream: true, messages: [{ role: "user", content: "Summarize the inventory." }],
+      model, stream: true, messages: [{ role: "user", content: "Summarize the inventory. ".repeat(450) }],
     };
     const route = applyExpectedCostRouting(body, price, undefined, logger);
     if (!route) {
@@ -592,7 +592,7 @@ describe("verified endpoint capacity recovery", () => {
     const dispatch = withVerifiedEndpointDispatch(
       Object.assign(fake, { preconnect: (): void => undefined }),
       serialize,
-      route.endpoints,
+      route,
     );
     try {
       const result = await run(withPriceLimitFallback(dispatch, { logger, serialize }), false, body);
@@ -603,20 +603,20 @@ describe("verified endpoint capacity recovery", () => {
       expect(fake.bodies[0]).toMatchObject({ model: datedModel, provider: { only: ["wafer/us"] } });
       expect(fake.bodies[1]).toMatchObject({ model: datedModel, provider: { only: ["wafer/fast"] } });
       expect(fake.bodies[1]?.["messages"]).toEqual([
-        { role: "user", content: "Summarize the inventory." },
+        { role: "user", content: "Summarize the inventory. ".repeat(450) },
         { role: "assistant", content: first },
         { role: "user", content: expect.stringContaining("Give only the continuation") },
       ]);
-      const following: JsonRecord = { model, stream: true, messages: [] };
+      const following: JsonRecord = { model, stream: true, messages: [{ role: "user", content: "Summarize the inventory. ".repeat(450) }] };
       applyExpectedCostRouting(following, price, undefined, logger);
-      expect(following["provider"]).toMatchObject({ only: ["wafer/fast"] });
+      expect(following["provider"]).toMatchObject({ only: ["wafer/fast", "particle-ai/mxfp4"] });
     } finally {
       clearOpenRouterHostStalls();
     }
   });
 
   it("moves past a verified endpoint that refuses capacity before sending text", async () => {
-    const body: JsonRecord = { model, stream: true, messages: [] };
+    const body: JsonRecord = { model, stream: true, messages: [{ role: "user", content: "summarize the inventory and available items ".repeat(300) }] };
     const route = applyExpectedCostRouting(body, price, undefined, logger);
     if (!route) {
       expect.unreachable("test requires a verified endpoint ladder");
@@ -631,7 +631,7 @@ describe("verified endpoint capacity recovery", () => {
       const result = await run(withVerifiedEndpointDispatch(
         Object.assign(fake, { preconnect: (): void => undefined }),
         serialize,
-        route.endpoints,
+        route,
       ), false, body);
       expect(result).toContain("Ready.");
       expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
@@ -641,4 +641,70 @@ describe("verified endpoint capacity recovery", () => {
       clearOpenRouterHostStalls();
     }
   });
+});
+
+it("avoids a repeated balance refusal for the same large reservation", async () => {
+  const request = (): JsonRecord => ({
+    model: "moonshotai/kimi-k3", stream: true, messages: [{ role: "user", content: "summarize the inventory and available items ".repeat(300) }], max_tokens: 80_000,
+  });
+  const price = { inputTokenCost: 0.192, outputTokenCost: 16 };
+  const body = request();
+  const route = applyExpectedCostRouting(body, price, undefined, logger);
+  if (!route) {
+    expect.unreachable("test requires verified endpoints");
+    return;
+  }
+  const fake = fakeFetch([
+    () => Response.json({
+      error: { message: "You requested up to 80000 tokens, but can only afford 50000." },
+    }, { status: 402 }),
+    () => sse([chunk("Wafer", { content: "Ready." }), finish("Wafer")]),
+  ]);
+  const serialize = (value: JsonRecord): string => JSON.stringify(value);
+  await run(withVerifiedEndpointDispatch(
+    Object.assign(fake, { preconnect: (): void => undefined }),
+    serialize,
+    route,
+  ), false, body);
+  expect(fake.bodies[0]?.["provider"]).toMatchObject({ only: ["wafer/us"] });
+  expect(fake.bodies[1]?.["provider"]).toMatchObject({ only: ["wafer/fast"] });
+
+  const following = request();
+  applyExpectedCostRouting(following, price, undefined, logger);
+  expect(following["provider"]).toMatchObject({ order: ["wafer/fast", "particle-ai/mxfp4", "wafer/us"] });
+  expect(following["max_tokens"]).toBe(80_000);
+  const small: JsonRecord = { ...request(), max_tokens: 8_000 };
+  applyExpectedCostRouting(small, price, undefined, logger);
+  expect(small["provider"]).toMatchObject({ order: ["wafer/us", "wafer/fast", "particle-ai/mxfp4"] });
+});
+
+it("uses the verified independent host when both Wafer endpoints report no capacity", async () => {
+  const body: JsonRecord = { model: "moonshotai/kimi-k3", stream: true, messages: [{ role: "user", content: "summarize the inventory and available items ".repeat(300) }] };
+  const route = applyExpectedCostRouting(
+    body, { inputTokenCost: 0.192, outputTokenCost: 16 }, undefined, logger,
+  );
+  if (!route) {
+    expect.unreachable("test requires verified endpoints");
+    return;
+  }
+  const overloaded = (): Response =>
+    Response.json({ error: { message: "no capacity available for this model right now" } }, { status: 503 });
+  const fake = fakeFetch([
+    overloaded, overloaded,
+    () => sse([chunk("Particle AI", { content: "Ready." }), finish("Particle AI")]),
+  ]);
+  const serialize = (value: JsonRecord): string => JSON.stringify(value);
+  try {
+    const dispatch = withVerifiedEndpointDispatch(
+      Object.assign(fake, { preconnect: (): void => undefined }), serialize, route,
+    );
+    const result = await run(withPriceLimitFallback(dispatch, { logger, serialize }), false, body);
+    expect(result).toContain("Ready.");
+    expect(fake.bodies).toHaveLength(3);
+    expect(fake.bodies[2]?.["provider"]).toMatchObject({
+      only: ["particle-ai/mxfp4"], quantizations: ["mxfp4"],
+    });
+  } finally {
+    clearOpenRouterHostStalls();
+  }
 });

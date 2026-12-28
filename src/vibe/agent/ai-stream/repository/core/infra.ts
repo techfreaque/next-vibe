@@ -433,6 +433,7 @@ export class ProviderFactory {
                       {
                         inputTokenCost: modelOption.inputTokenCost,
                         outputTokenCost: modelOption.outputTokenCost,
+                        cacheReadTokenCost: modelOption.cacheReadTokenCost,
                       },
                       toolExecutionContext.threadId,
                       logger,
@@ -470,7 +471,7 @@ export class ProviderFactory {
                     ? withVerifiedEndpointDispatch(
                         requestFetch,
                         serializeSorted,
-                        route.endpoints,
+                        route,
                       )
                     : requestFetch,
                   { logger, serialize: serializeSorted },

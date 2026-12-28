@@ -35,12 +35,12 @@ describe("OpenRouter verified endpoint routing", () => {
     expect(body["model"]).toBe("moonshotai/kimi-k3-20260715");
     expect(body["models"]).toBeUndefined();
     expect(body["provider"]).toEqual({
-      only: ["wafer/us", "wafer/fast"],
-      order: ["wafer/us", "wafer/fast"],
+      only: ["wafer/us", "particle-ai/mxfp4", "wafer/fast"],
+      order: ["wafer/us", "particle-ai/mxfp4", "wafer/fast"],
       allow_fallbacks: true,
       quantizations: ["mxfp4"],
       require_parameters: true,
-      max_price: { prompt: 0.398, completion: 16 },
+      max_price: { prompt: 2.28, completion: 16 },
     });
   });
 

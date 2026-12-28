@@ -37,6 +37,13 @@ const VERIFIED_MODELS = new Map<string, VerifiedModelEndpoints>([
           output: 16,
           cached: 0.152,
         },
+        {
+          slug: "particle-ai/mxfp4",
+          provider: "Particle AI",
+          input: 2.28,
+          output: 11.39,
+          cached: 0.23,
+        },
       ],
     },
   ],
