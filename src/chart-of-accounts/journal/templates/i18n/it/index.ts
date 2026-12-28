@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Cerca i modelli per nome",
+  noMatches: "Nessun modello corrisponde alla ricerca",
+  openTemplate: "Apri il modello salvato",
+  chooseTemplate: "Scegli un modello di registrazione",
   listTitle: "Modelli di registrazione",
   listDescription: "Scegli un modello salvato per questa azienda.",
   listSuccess: "Modelli caricati",

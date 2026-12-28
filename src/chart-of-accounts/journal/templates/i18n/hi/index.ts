@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "नाम से टेम्पलेट खोजें",
+  noMatches: "खोज से मेल खाने वाला कोई टेम्पलेट नहीं मिला",
+  openTemplate: "सहेजा गया टेम्पलेट खोलें",
+  chooseTemplate: "जर्नल प्रविष्टि का टेम्पलेट चुनें",
   listTitle: "जर्नल एंट्री के टेम्पलेट",
   listDescription: "इस कंपनी का सेव किया हुआ टेम्पलेट चुनें।",
   listSuccess: "टेम्पलेट लोड हो गए",

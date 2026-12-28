@@ -1,4 +1,8 @@
 export const translations = {
+  search: "Search templates by name",
+  noMatches: "No templates match this search",
+  openTemplate: "Open saved template",
+  chooseTemplate: "Choose a journal template",
   listTitle: "Journal templates",
   listDescription: "Choose a saved posting pattern for this company.",
   listSuccess: "Templates loaded",

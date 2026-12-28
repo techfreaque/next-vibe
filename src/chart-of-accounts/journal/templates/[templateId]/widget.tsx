@@ -7,6 +7,7 @@ import {
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Span } from "next-vibe/ui/components/span";
@@ -121,6 +122,19 @@ export function JournalTemplateDetailWidget(): JSX.Element {
         }
       />
       <FormAlertWidget field={{}} />
+      {showActions && !templateId && !template && (
+        <EmptyBlock
+          title={t("chooseTemplate")}
+          action={{
+            label: t("listTitle"),
+            onClick: () => {
+              void import("../definition").then(({ default: templates }) =>
+                navigation.push(templates.GET, { data: { companyId } }),
+              );
+            },
+          }}
+        />
+      )}
       {applyError && <ResultBanner variant="danger" title={applyError} />}
       {showActions && template?.canApply && (
         <Span className="text-sm text-muted-foreground">

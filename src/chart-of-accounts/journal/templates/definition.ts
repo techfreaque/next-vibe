@@ -40,6 +40,13 @@ const listFields = customWidgetObject({
   usage: { request: "data", response: true },
   children: {
     companyId: companyField,
+    search: requestField(scopedTranslation, {
+      type: WidgetType.FORM_FIELD,
+      fieldType: FieldDataType.TEXT,
+      label: "search",
+      includeInCacheKey: true,
+      schema: z.string().trim().max(200).optional(),
+    }),
     page: requestField(scopedTranslation, {
       type: WidgetType.FORM_FIELD,
       fieldType: FieldDataType.NUMBER,
@@ -103,6 +110,7 @@ const { GET } = createEndpoint({
       identity: "id",
       title: "name",
       columns: ["name", "description"],
+      filters: ["search"],
       paging: {
         kind: "page",
         page: "page",

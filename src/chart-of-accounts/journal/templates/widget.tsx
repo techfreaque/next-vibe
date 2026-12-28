@@ -3,6 +3,8 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { Input } from "next-vibe/ui/components/input";
+import { Label } from "next-vibe/ui/components/label";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
@@ -19,7 +21,7 @@ import {
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import type { JSX } from "react";
+import { type JSX, useId } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
@@ -55,6 +57,8 @@ export function JournalTemplatesListWidget(): JSX.Element {
   const disabled = useWidgetDisabled();
   const workspaceCompanyId = useToolCompanyId();
   const companyId = form.watch("companyId");
+  const search = form.watch("search");
+  const searchId = useId();
   const page = form.watch("page") ?? 1;
   const pageSize = form.watch("pageSize") ?? 25;
   const scope =
@@ -94,8 +98,26 @@ export function JournalTemplatesListWidget(): JSX.Element {
           }}
         />
       )}
+      {showActions && (
+        <Div className="flex max-w-sm flex-col gap-1">
+          <Label htmlFor={searchId}>{t("search")}</Label>
+          <Input
+            id={searchId}
+            maxLength={200}
+            value={search ?? ""}
+            onChange={(event) => {
+              form.setValue("page", 1, { shouldDirty: true });
+              form.setValue("search", event.target.value, {
+                shouldDirty: true,
+              });
+            }}
+          />
+        </Div>
+      )}
       {scope?.templates.length === 0 && (
-        <Span className="text-sm text-muted-foreground">{t("empty")}</Span>
+        <Span className="text-sm text-muted-foreground">
+          {t(search ? "noMatches" : "empty")}
+        </Span>
       )}
       {scope?.templates.map((template) => (
         <Div key={template.id} className="flex flex-col gap-1 border-b py-2">
@@ -179,7 +201,24 @@ export function JournalTemplateSaveWidget({
           variant="success"
           title={t("saveSuccess")}
           message={data.savedName}
-        />
+        >
+          {interactive && !responseOnly && companyId && (
+            <Button
+              type="button"
+              onClick={() => {
+                void import("./[templateId]/definition").then(
+                  ({ default: endpoint }) =>
+                    navigation.push(endpoint.GET, {
+                      data: { companyId },
+                      urlPathParams: { templateId: data.id },
+                    }),
+                );
+              }}
+            >
+              {t("openTemplate")}
+            </Button>
+          )}
+        </ResultBanner>
       ) : (
         interactive &&
         !responseOnly && (

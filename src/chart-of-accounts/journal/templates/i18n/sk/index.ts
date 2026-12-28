@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Hľadať šablóny podľa názvu",
+  noMatches: "Vyhľadávaniu nezodpovedá žiadna šablóna",
+  openTemplate: "Otvoriť uloženú šablónu",
+  chooseTemplate: "Vyberte šablónu účtovného zápisu",
   listTitle: "Šablóny účtovných zápisov",
   listDescription: "Vyberte uloženú šablónu pre túto firmu.",
   listSuccess: "Šablóny sú načítané",

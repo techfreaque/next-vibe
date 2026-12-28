@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Cari templat berdasarkan nama",
+  noMatches: "Tidak ada templat yang cocok",
+  openTemplate: "Buka templat tersimpan",
+  chooseTemplate: "Pilih templat jurnal",
   listTitle: "Templat jurnal",
   listDescription: "Pilih templat yang sudah disimpan untuk perusahaan ini.",
   listSuccess: "Templat berhasil dimuat",

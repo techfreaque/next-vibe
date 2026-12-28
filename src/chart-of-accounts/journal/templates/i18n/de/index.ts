@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Vorlagen nach Namen suchen",
+  noMatches: "Keine Vorlage passt zu dieser Suche",
+  openTemplate: "Gespeicherte Vorlage öffnen",
+  chooseTemplate: "Buchungsvorlage auswählen",
   listTitle: "Buchungsvorlagen",
   listDescription:
     "Wählen Sie eine gespeicherte Vorlage für dieses Unternehmen.",

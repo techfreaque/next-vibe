@@ -71,7 +71,12 @@ export class JournalTemplatesRepository {
       }
       const page = data.page ?? 1;
       const pageSize = data.pageSize ?? 25;
-      const scope = eq(journalTemplates.companyId, data.companyId);
+      const scope = and(
+        eq(journalTemplates.companyId, data.companyId),
+        data.search
+          ? sql`strpos(lower(${journalTemplates.name}), lower(${data.search})) > 0`
+          : undefined,
+      );
       const [total, templates] = await Promise.all([
         db.select({ count: count() }).from(journalTemplates).where(scope),
         db

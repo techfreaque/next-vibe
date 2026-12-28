@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Buscar plantillas por nombre",
+  noMatches: "Ninguna plantilla coincide con la búsqueda",
+  openTemplate: "Abrir plantilla guardada",
+  chooseTemplate: "Elige una plantilla de asiento",
   listTitle: "Plantillas de asientos",
   listDescription: "Elige una plantilla guardada para esta empresa.",
   listSuccess: "Plantillas cargadas",

@@ -227,6 +227,23 @@ test("scopes list, detail, ordered defaults and write permissions to the selecte
       total: 1,
     },
   });
+  const foundByName = await JournalTemplatesRepository.list(
+    { companyId, search: "MONTHLY" },
+    viewerId,
+    logger,
+    defaultLocale,
+  );
+  expect(foundByName).toEqual(companyList);
+  const unrelatedSearch = await JournalTemplatesRepository.list(
+    { companyId, search: "%" },
+    viewerId,
+    logger,
+    defaultLocale,
+  );
+  expect(unrelatedSearch).toMatchObject({
+    success: true,
+    data: { total: 0, templates: [] },
+  });
   const result = await JournalTemplatesRepository.get(
     companyId,
     id,

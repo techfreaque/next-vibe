@@ -1,6 +1,10 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  search: "Szukaj szablonów według nazwy",
+  noMatches: "Brak szablonów pasujących do wyszukiwania",
+  openTemplate: "Otwórz zapisany szablon",
+  chooseTemplate: "Wybierz szablon zapisu księgowego",
   listTitle: "Szablony księgowań",
   listDescription: "Wybierz zapisany szablon tej firmy.",
   listSuccess: "Wczytano szablony",
