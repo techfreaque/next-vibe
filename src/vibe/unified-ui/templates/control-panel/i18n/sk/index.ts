@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
   selectRow: "Vybrať {{name}}",
   optionalColumns: "Voliteľné stĺpce",
   noRecords: "Tomuto vyhľadávaniu nezodpovedá žiadny záznam",
-  noRecordsHint: "Odstráňte filter alebo hľadajte niečo iné.",
+  noRecordsHint: "Odstráň filter alebo hľadaj niečo iné.",
   nothingYet: "Zatiaľ tu nič nie je",
   nothingYetReadOnly: "Záznamy sa tu zobrazia hneď, ako nejaké budú.",
   notOnPage: "Nie sú na tejto stránke",

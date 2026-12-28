@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
   bulkEditField: "Feld",
   bulkEditFieldPlaceholder: "Feld wählen",
   bulkEditHint:
-    "Der neue Wert ersetzt den bisherigen in jedem ausgewählten Datensatz, den Sie ändern dürfen.",
+    "Der neue Wert ersetzt den bisherigen in jedem ausgewählten Datensatz, den du ändern darfst.",
   bulkEditApply: "Auf {{count}} anwenden",
   bulkEditDone: "{{field}}: geändert",
   bulkEditMissing: "Keine Rückmeldung zu diesem Datensatz",
@@ -114,6 +114,6 @@ export const translations: typeof enTranslations = {
   bulkEditKeep: "Unverändert lassen",
   bulkEditNoneTitle: "Noch nichts ausgewählt",
   bulkEditNoneBody:
-    "Haken Sie die Einträge in der Liste an und wählen Sie dann unter „{{menu}}“ den Punkt „{{action}}“.",
+    "Hake die Einträge in der Liste an und wähle dann unter „{{menu}}“ den Punkt „{{action}}“.",
   bulkEditOpenList: "Liste öffnen",
 };

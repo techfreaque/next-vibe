@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
   uncertain:
     "Výsledok potvrdenia nie je istý. Pred ďalším pokusom overte stav.",
   unavailable: "Akciu sa nepodarilo overiť. Skúste znova.",
-  invalidSelection: "Výber sa zmenil. Skontrolujte ho znova.",
+  invalidSelection: "Výber sa zmenil. Skontroluj ho znova.",
   latestResult: "Posledný výsledok",
   previousResult: "Predchádzajúci výsledok",
   resultReady: "Výsledok je pripravený",
@@ -21,11 +21,10 @@ export const translations: typeof enTranslations = {
   grantReview: "Skontrolovať pridelenie",
   grantConfirm: "Prideliť {{amount}} kreditov účtu {{target}}",
   grantDone: "Účet {{target}} získal {{amount}} kreditov.",
-  grantRange: "Zadajte celé číslo od 1 do 10 000.",
+  grantRange: "Zadaj celé číslo od 1 do 10 000.",
   grantIneligible: "Tomuto účtu nemožno prideliť kredity.",
   grantNeedReason: "Vyberte dôvod na kontrolu tohto pridelenia.",
-  grantNeedAmountAndReason:
-    "Zadajte celé číslo od 1 do 10 000 a vyberte dôvod.",
+  grantNeedAmountAndReason: "Zadaj celé číslo od 1 do 10 000 a vyber dôvod.",
   grantPreview: "Náhľad: +{{amount}} kreditov pre {{target}}",
   grantBalanceTransition: "Zostatok: {{before}} → {{after}} kreditov",
   grantNoExpiry: "Bonusové kredity nevypršia.",
@@ -33,12 +32,11 @@ export const translations: typeof enTranslations = {
   keyCreateCapped: "Vytvoriť {{name}} s mesačným limitom {{amount}} kreditov",
   keyCreateUncapped: "Vytvoriť {{name}} bez mesačného limitu",
   keyCreated: "Kľúč API {{name}} je pripravený.",
-  keyNameInvalid: "Zadajte názov s 1 až 100 znakmi.",
-  keyCapInvalid:
-    "Zadajte celé číslo od 1 do 100 000 alebo nechajte limit prázdny.",
+  keyNameInvalid: "Zadaj názov s 1 až 100 znakmi.",
+  keyCapInvalid: "Zadaj celé číslo od 1 do 100 000 alebo nechaj limit prázdny.",
   keyIneligible:
     "Na vytvorenie kľúča API potrebuje tento účet platený prístup.",
-  keyActiveLimit: "Pred vytvorením ďalšieho kľúča odvolajte jeden aktívny.",
+  keyActiveLimit: "Pred vytvorením ďalšieho kľúča odvolaj jeden aktívny.",
   keyRevokeReview: "Skontrolovať odvolanie",
   keyRevokeConfirm: "Odvolať {{name}}",
   keyRevoked: "Kľúč API {{name}} bol odvolaný.",

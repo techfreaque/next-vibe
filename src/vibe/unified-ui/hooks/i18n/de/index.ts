@@ -208,9 +208,9 @@ export const translations: typeof enTranslations = {
       responseValidation: "Serverantwort ist ungültig: {{error}}",
       malformedResponse: "Fehlerhafte Antwort von {{url}}",
       recordTimeout:
-        "Das Laden dieses Eintrags dauert zu lange. Versuchen Sie es erneut.",
+        "Das Laden dieses Eintrags dauert zu lange. Versuch es noch mal.",
       creditRefusalUnread:
-        "Für diese Nachricht reichen Ihre Credits nicht aus.",
+        "Für diese Nachricht reichen deine Credits nicht aus.",
       appUpdated:
         "Die Seite wurde aktualisiert, während du sie offen hattest. Lade sie neu, um weiterzumachen.",
       signedOut:
@@ -218,7 +218,7 @@ export const translations: typeof enTranslations = {
       cookiesBlocked:
         "Dein Browser oder eine Erweiterung blockiert die Cookies dieser Seite. Ohne sie kommt nichts bei uns an. Erlaube sie für diese Seite und lade neu.",
       connectionLost:
-        "Die Verbindung ist abgebrochen. Prüfen Sie sie und versuchen Sie es erneut.",
+        "Die Verbindung ist abgebrochen. Prüf sie und versuch es noch mal.",
       requestFailed: "Anfrage an {{path}} fehlgeschlagen: {{error}}",
       endpointFailed: "{{reason}} — {{path}}: {{error}}",
     },

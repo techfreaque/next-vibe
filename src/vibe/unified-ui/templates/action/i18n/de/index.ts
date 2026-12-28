@@ -7,10 +7,9 @@ export const translations: typeof enTranslations = {
   confirming: "Wird bestätigt…",
   checkStatus: "Status prüfen",
   uncertain:
-    "Das Ergebnis der Bestätigung ist offen. Prüfen Sie den Status, bevor Sie es erneut versuchen.",
-  unavailable:
-    "Die Aktion konnte nicht geprüft werden. Versuchen Sie es erneut.",
-  invalidSelection: "Die Auswahl hat sich geändert. Prüfen Sie sie erneut.",
+    "Das Ergebnis der Bestätigung ist offen. Prüfe den Status, bevor du es erneut versuchst.",
+  unavailable: "Die Aktion konnte nicht geprüft werden. Versuche es erneut.",
+  invalidSelection: "Die Auswahl hat sich geändert. Prüfe sie noch einmal.",
   latestResult: "Letztes Ergebnis",
   previousResult: "Vorheriges Ergebnis",
   resultReady: "Das Ergebnis ist da",
@@ -22,7 +21,7 @@ export const translations: typeof enTranslations = {
   grantReview: "Gutschrift prüfen",
   grantConfirm: "{{amount}} Credits an {{target}} vergeben",
   grantDone: "{{target}} hat {{amount}} Credits erhalten.",
-  grantRange: "Geben Sie eine ganze Zahl von 1 bis 10.000 ein.",
+  grantRange: "Gib eine ganze Zahl von 1 bis 10.000 ein.",
   grantIneligible: "Für dieses Konto ist keine Gutschrift möglich.",
   grantNeedReason: "Wähle einen Grund, um die Gutschrift zu prüfen.",
   grantNeedAmountAndReason:
@@ -35,12 +34,12 @@ export const translations: typeof enTranslations = {
     "{{name}} mit einem Monatslimit von {{amount}} Credits erstellen",
   keyCreateUncapped: "{{name}} ohne Monatslimit erstellen",
   keyCreated: "Der API-Schlüssel {{name}} wurde erstellt.",
-  keyNameInvalid: "Geben Sie einen Namen mit 1 bis 100 Zeichen ein.",
+  keyNameInvalid: "Gib einen Namen mit 1 bis 100 Zeichen ein.",
   keyCapInvalid:
-    "Geben Sie eine ganze Zahl von 1 bis 100.000 ein oder lassen Sie das Limit frei.",
+    "Gib eine ganze Zahl von 1 bis 100.000 ein oder lass das Limit frei.",
   keyIneligible:
     "Für einen API-Schlüssel benötigt dieses Konto kostenpflichtigen Zugang.",
-  keyActiveLimit: "Widerrufen Sie zuerst einen aktiven Schlüssel.",
+  keyActiveLimit: "Widerrufe zuerst einen aktiven Schlüssel.",
   keyRevokeReview: "Widerruf prüfen",
   keyRevokeConfirm: "{{name}} widerrufen",
   keyRevoked: "Der API-Schlüssel {{name}} wurde widerrufen.",

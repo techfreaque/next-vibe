@@ -211,15 +211,15 @@ export const translations: typeof enTranslations = {
         "La respuesta del servidor no superó la validación: {{error}}",
       malformedResponse: "Respuesta de {{url}} con formato no válido",
       recordTimeout:
-        "Este registro tarda demasiado en cargarse. Vuelva a intentarlo.",
-      creditRefusalUnread: "Necesita más créditos para enviar esto.",
+        "Este registro tarda demasiado en cargarse. Vuelve a intentarlo.",
+      creditRefusalUnread: "Necesitas más créditos para enviar esto.",
       appUpdated:
         "El sitio se actualizó mientras tenías la página abierta. Recárgala para seguir.",
       signedOut:
         "Tu sesión ya no está abierta en esta página. Recárgala y vuelve a entrar.",
       cookiesBlocked:
         "Tu navegador o una de sus extensiones bloquea las cookies de este sitio. Sin ellas no se puede enviar nada. Permítelas y recarga la página.",
-      connectionLost: "Se cortó la conexión. Revísela y vuelva a intentarlo.",
+      connectionLost: "Se cortó la conexión. Revísala y vuelve a intentarlo.",
       requestFailed: "Falló la solicitud a {{path}}: {{error}}",
       /**
        * `reason` is the endpoint's own declared error-type description, already

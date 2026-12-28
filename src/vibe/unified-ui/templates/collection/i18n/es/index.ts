@@ -102,18 +102,18 @@ export const translations: typeof enTranslations = {
   bulkEdit: "Editar un campo",
   bulkEditTitle: "Editar los registros seleccionados: {{count}}",
   bulkEditField: "Campo",
-  bulkEditFieldPlaceholder: "Elija un campo",
+  bulkEditFieldPlaceholder: "Elige un campo",
   bulkEditHint:
-    "El nuevo valor sustituye al actual en cada registro seleccionado que puede modificar.",
+    "El nuevo valor sustituye al actual en cada registro seleccionado que puedes modificar.",
   bulkEditApply: "Aplicar a {{count}}",
   bulkEditDone: "{{field}}: cambiado",
   bulkEditMissing: "Sin respuesta para este registro",
   customFieldsFilter: "Campos propios",
   customFieldValue: "Valor de {{field}}",
-  bulkEditYesNo: "Elija sí o no",
+  bulkEditYesNo: "Elige sí o no",
   bulkEditKeep: "Dejar como está",
   bulkEditNoneTitle: "Aún no hay nada seleccionado",
   bulkEditNoneBody:
-    "Marque los registros en la lista y elija «{{action}}» en «{{menu}}».",
+    "Marca los registros en la lista y elige «{{action}}» en «{{menu}}».",
   bulkEditOpenList: "Abrir la lista",
 };

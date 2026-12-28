@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
   asOf: "Stav k {{time}}",
   queueZero: "Nemáš nič na vybavenie",
   scope: {
-    self: "Váš účet",
+    self: "Tvoj účet",
     company: "Firma",
     notSubmitted: "Zatiaľ neodoslané",
     result: "Výsledok akcie",
