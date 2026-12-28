@@ -27,6 +27,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import type { JSX } from "react";
 
 import { DocumentTextExportButton } from "@/finance/document-text-export";
+import { OVERDUE_INVOICE_FILTER } from "@/payment/invoice/list/filters";
 
 import { useInvoiceActionContext } from "../get/hooks";
 import type definition from "./definition";
@@ -183,7 +184,13 @@ export function InvoiceSendReminderWidget({
         </>
       ) : (
         <>
-          {invoice ? (
+          <EntityPickerFieldWidget
+            fieldName="invoiceId"
+            field={field.children.invoiceId}
+            listData={{ status: OVERDUE_INVOICE_FILTER }}
+            selectedLabel={invoice?.invoiceNumber ?? undefined}
+          />
+          {invoice && (
             <Div className="flex min-w-0 items-start justify-between gap-4 rounded-lg border bg-card px-4 py-3">
               <Div className="flex min-w-0 flex-col gap-0.5">
                 <Span className="whitespace-nowrap text-sm font-semibold">
@@ -204,19 +211,18 @@ export function InvoiceSendReminderWidget({
                 {formatMoney(invoice.amountDue, invoice.currency, locale)}
               </Span>
             </Div>
-          ) : (
-            <EntityPickerFieldWidget
-              fieldName="invoiceId"
-              field={field.children.invoiceId}
-            />
           )}
-          <TextareaFieldWidget
-            fieldName="message"
-            field={field.children.message}
-          />
-          <SubmitButtonWidget<typeof definition.POST>
-            field={{ text: "widget.submit", className: "self-start" }}
-          />
+          {invoice && (
+            <>
+              <TextareaFieldWidget
+                fieldName="message"
+                field={field.children.message}
+              />
+              <SubmitButtonWidget<typeof definition.POST>
+                field={{ text: "widget.submit", className: "self-start" }}
+              />
+            </>
+          )}
         </>
       )}
     </WidgetShell>
