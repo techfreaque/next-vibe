@@ -10,6 +10,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import {
   AdminForm,
   AdminFormSection,
@@ -35,11 +36,13 @@ export function CoaPeriodCreateWidget({
   const handleView = (periodId: string): void => {
     void (async (): Promise<void> => {
       const def = await import("../[periodId]/get/definition");
-      navigation.push(def.default.GET, {
+      navigation.replace(def.default.GET, {
         urlPathParams: { periodId },
       });
     })();
   };
+
+  useOpenSaved(data?.id, handleView);
 
   const backButton = navigation.canGoBack ? (
     <Button

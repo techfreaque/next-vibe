@@ -281,15 +281,16 @@ export const translations: typeof enTranslations = {
     canInvoice: "Pode faturar",
   },
   orderCreate: {
-    title: "Novo pedido de venda",
+    title: "Novo pedido",
     titleShort: "Novo pedido",
     description:
-      "Crie um pedido de venda para um cliente com itens, descontos e impostos. Ele começa como rascunho.",
+      "Informe o que o cliente pediu, com preços, descontos e impostos. Fica como rascunho até você confirmar.",
     success: {
       title: "Pedido criado",
       description: "O rascunho do pedido foi salvo.",
     },
     widget: {
+      more: "Mais detalhes",
       addLine: "Adicionar item",
       removeLine: "Remover",
       submit: "Criar pedido",

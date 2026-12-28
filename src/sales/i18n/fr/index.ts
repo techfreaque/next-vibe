@@ -285,15 +285,16 @@ export const translations: typeof enTranslations = {
     canInvoice: "Peut facturer",
   },
   orderCreate: {
-    title: "Nouvelle commande client",
+    title: "Nouvelle commande",
     titleShort: "Nouvelle commande",
     description:
-      "Créez une commande client avec lignes, remises et TVA. Elle démarre en brouillon.",
+      "Saisissez ce que le client a commandé, avec prix, remises et TVA. La commande reste un brouillon jusqu'à votre confirmation.",
     success: {
       title: "Commande créée",
       description: "Le brouillon de commande est enregistré.",
     },
     widget: {
+      more: "Plus de détails",
       addLine: "Ajouter une ligne",
       removeLine: "Supprimer",
       submit: "Créer la commande",

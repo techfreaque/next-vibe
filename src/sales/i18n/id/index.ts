@@ -277,15 +277,16 @@ export const translations: typeof enTranslations = {
     canInvoice: "Bisa menagih",
   },
   orderCreate: {
-    title: "Pesanan penjualan baru",
+    title: "Pesanan baru",
     titleShort: "Pesanan baru",
     description:
-      "Buat pesanan penjualan untuk pelanggan, lengkap dengan baris, diskon, dan pajak. Dimulai sebagai draf.",
+      "Isi apa yang dipesan pelanggan, lengkap dengan harga, diskon, dan pajak. Pesanan tetap draf sampai Anda mengonfirmasinya.",
     success: {
       title: "Pesanan dibuat",
       description: "Draf pesanan sudah tersimpan.",
     },
     widget: {
+      more: "Detail lainnya",
       addLine: "Tambah baris",
       removeLine: "Hapus",
       submit: "Buat pesanan",

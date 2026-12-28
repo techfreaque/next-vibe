@@ -15,6 +15,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import {
   AdminForm,
   AdminFormSection,
@@ -70,9 +71,11 @@ export function ExpenseReportCreateWidget({
       return;
     }
     void import("../[reportId]/get/definition").then((def) =>
-      navigation.push(def.default.GET, { urlPathParams: { reportId: id } }),
+      navigation.replace(def.default.GET, { urlPathParams: { reportId: id } }),
     );
   };
+
+  useOpenSaved(data?.report.id, openReport);
 
   if (data !== undefined) {
     return (

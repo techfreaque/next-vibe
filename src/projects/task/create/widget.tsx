@@ -9,6 +9,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -42,14 +43,15 @@ export function TaskCreateWidget({
     }
   }, [form]);
 
+  const openTask = (taskId: string): void => {
+    void import("../[taskId]/get/definition").then((def) =>
+      navigation.replace(def.default.GET, { urlPathParams: { taskId } }),
+    );
+  };
+
+  useOpenSaved(data?.task.id, openTask);
+
   if (data !== undefined) {
-    const openTask = (): void => {
-      void import("../[taskId]/get/definition").then((def) =>
-        navigation.push(def.default.GET, {
-          urlPathParams: { taskId: data.task.id },
-        }),
-      );
-    };
     const openTasks = (): void => {
       void import("../list/definition").then((def) =>
         navigation.push(def.default.GET, {
@@ -62,7 +64,7 @@ export function TaskCreateWidget({
         title={data.task.title}
         backButton={<ProjectsBackButton />}
         primaryAction={
-          <Button type="button" onClick={openTask}>
+          <Button type="button" onClick={() => openTask(data.task.id)}>
             {t("widget.openTask")}
           </Button>
         }

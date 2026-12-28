@@ -278,15 +278,16 @@ export const translations: typeof enTranslations = {
     canInvoice: "Może fakturować",
   },
   orderCreate: {
-    title: "Nowe zamówienie sprzedaży",
+    title: "Nowe zamówienie",
     titleShort: "Nowe zamówienie",
     description:
-      "Utwórz zamówienie sprzedaży dla klienta z pozycjami, rabatami i podatkiem. Zaczyna jako szkic.",
+      "Wpisz, co zamówił klient, z cenami, rabatami i VAT. Zamówienie pozostaje szkicem, dopóki go nie potwierdzisz.",
     success: {
       title: "Zamówienie utworzone",
       description: "Szkic zamówienia jest zapisany.",
     },
     widget: {
+      more: "Więcej szczegółów",
       addLine: "Dodaj pozycję",
       removeLine: "Usuń",
       submit: "Utwórz zamówienie",

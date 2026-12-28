@@ -16,6 +16,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -71,6 +72,8 @@ export function OrderCreateWidget({
       navigation.replace(def.default.GET, { urlPathParams: { poId: id } }),
     );
   };
+
+  useOpenSaved(data?.result?.id, openOrder);
 
   const backButton = navigation.canGoBack ? (
     <Button

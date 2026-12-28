@@ -22,6 +22,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import {
   AdminForm,
@@ -170,20 +171,20 @@ export function VendorCreditCreateWidget({
   ) : undefined;
 
   const created = data?.note;
+  const openNote = (creditNoteId: string): void => {
+    void import("../[creditNoteId]/get/definition").then((def) =>
+      navigation.replace(def.default.GET, { urlPathParams: { creditNoteId } }),
+    );
+  };
+  useOpenSaved(created?.id, openNote);
+
   if (created) {
-    const openNote = (): void => {
-      void import("../[creditNoteId]/get/definition").then((def) =>
-        navigation.push(def.default.GET, {
-          urlPathParams: { creditNoteId: created.id },
-        }),
-      );
-    };
     return (
       <AdminForm
         title={created.creditNoteNumber}
         backButton={back}
         primaryAction={
-          <Button type="button" onClick={openNote}>
+          <Button type="button" onClick={() => openNote(created.id)}>
             {t("create.widget.openNote")}
           </Button>
         }

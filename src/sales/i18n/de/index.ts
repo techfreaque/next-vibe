@@ -288,12 +288,13 @@ export const translations: typeof enTranslations = {
     title: "Neuer Auftrag",
     titleShort: "Neuer Auftrag",
     description:
-      "Legen Sie einen Auftrag für einen Kunden mit Positionen, Rabatten und Steuern an. Er startet als Entwurf.",
+      "Tragen Sie ein, was der Kunde bestellt hat, mit Preisen, Rabatten und USt. Der Auftrag bleibt ein Entwurf, bis Sie ihn bestätigen.",
     success: {
       title: "Auftrag angelegt",
       description: "Der Auftragsentwurf ist gespeichert.",
     },
     widget: {
+      more: "Weitere Angaben",
       addLine: "Position hinzufügen",
       removeLine: "Entfernen",
       submit: "Auftrag anlegen",

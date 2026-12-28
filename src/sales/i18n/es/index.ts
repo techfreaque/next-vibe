@@ -281,15 +281,16 @@ export const translations: typeof enTranslations = {
     canInvoice: "Puede facturar",
   },
   orderCreate: {
-    title: "Nuevo pedido de venta",
+    title: "Nuevo pedido",
     titleShort: "Nuevo pedido",
     description:
-      "Cree un pedido de venta para un cliente con líneas, descuentos e IVA. Empieza como borrador.",
+      "Indique qué ha pedido el cliente, con precios, descuentos e IVA. Queda como borrador hasta que lo confirme.",
     success: {
       title: "Pedido creado",
       description: "El borrador del pedido está guardado.",
     },
     widget: {
+      more: "Más datos",
       addLine: "Añadir línea",
       removeLine: "Quitar",
       submit: "Crear pedido",

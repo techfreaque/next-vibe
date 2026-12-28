@@ -19,6 +19,8 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
+import { AdminFormMore } from "next-vibe/unified-ui/widgets/containers/admin-form/more";
 import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
@@ -82,20 +84,20 @@ export function SalesOrderCreateWidget({
   ) : undefined;
 
   const created = data?.order;
+  const openOrder = (orderId: string): void => {
+    void import("../[orderId]/get/definition").then((def) =>
+      navigation.replace(def.default.GET, { urlPathParams: { orderId } }),
+    );
+  };
+  useOpenSaved(created?.id, openOrder);
+
   if (created) {
-    const openOrder = (): void => {
-      void import("../[orderId]/get/definition").then((def) =>
-        navigation.replace(def.default.GET, {
-          urlPathParams: { orderId: created.id },
-        }),
-      );
-    };
     return (
       <AdminForm
         title={created.orderNumber}
         backButton={back}
         primaryAction={
-          <Button type="button" onClick={openOrder}>
+          <Button type="button" onClick={() => openOrder(created.id)}>
             {t("orderCreate.widget.openOrder")}
           </Button>
         }
@@ -146,7 +148,7 @@ export function SalesOrderCreateWidget({
             field={field.children.partnerId}
           />
         )}
-        <Div className="grid min-w-0 gap-4 @md:grid-cols-2 @2xl:grid-cols-3">
+        <Div className="grid min-w-0 gap-4 @md:grid-cols-3">
           <DateFieldWidget
             fieldName="commitmentDate"
             utcCalendarDay
@@ -159,21 +161,6 @@ export function SalesOrderCreateWidget({
           <CurrencySelectFieldWidget
             fieldName="currency"
             field={withValue(field.children.currency, undefined, null)}
-          />
-          <EntityPickerFieldWidget
-            fieldName="deliveryPartnerId"
-            field={field.children.deliveryPartnerId}
-            listData={companyId ? { companyId } : undefined}
-          />
-          <EntityPickerFieldWidget
-            fieldName="warehouseId"
-            field={field.children.warehouseId}
-            listData={companyId ? { companyId } : undefined}
-          />
-          <NumberFieldWidget
-            fieldName="paymentTermsDays"
-            presentation="quantity"
-            field={withValue(field.children.paymentTermsDays, undefined, null)}
           />
         </Div>
         <ProductDocumentLines
@@ -193,10 +180,37 @@ export function SalesOrderCreateWidget({
             })
           }
         />
-        <TextareaFieldWidget
-          fieldName="notes"
-          field={withValue(field.children.notes, undefined, null)}
-        />
+        <AdminFormMore
+          title={t("orderCreate.widget.more")}
+          expanded={Boolean(
+            errors?.deliveryPartnerId ??
+            errors?.warehouseId ??
+            errors?.paymentTermsDays ??
+            errors?.notes,
+          )}
+        >
+          <EntityPickerFieldWidget
+            fieldName="deliveryPartnerId"
+            field={field.children.deliveryPartnerId}
+            listData={companyId ? { companyId } : undefined}
+          />
+          <EntityPickerFieldWidget
+            fieldName="warehouseId"
+            field={field.children.warehouseId}
+            listData={companyId ? { companyId } : undefined}
+          />
+          <NumberFieldWidget
+            fieldName="paymentTermsDays"
+            presentation="quantity"
+            field={withValue(field.children.paymentTermsDays, undefined, null)}
+          />
+          <Div className="@lg:col-span-2">
+            <TextareaFieldWidget
+              fieldName="notes"
+              field={withValue(field.children.notes, undefined, null)}
+            />
+          </Div>
+        </AdminFormMore>
         <SalesLinesTotalBar lines={lines} currency={denomination ?? undefined}>
           <SubmitButtonWidget<typeof definition.POST>
             field={{ text: "orderCreate.widget.submit" }}

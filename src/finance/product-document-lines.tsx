@@ -39,6 +39,8 @@ export function ProductDocumentLines({
   companyId,
   disabled = false,
   selling = false,
+  discounts = selling,
+  maxLines = 200,
   startWithLine = true,
   money,
   lineTotal,
@@ -48,8 +50,11 @@ export function ProductDocumentLines({
   errors?: readonly (LineErrors | undefined)[];
   companyId: string | undefined;
   disabled?: boolean;
-  /** A sale has line discounts and list prices; a purchase supplier prices. */
+  /** A sale has list prices; a purchase supplier prices. */
   selling?: boolean;
+  /** Whether a line can carry its own discount. */
+  discounts?: boolean;
+  maxLines?: number;
   /** Opens with one empty line, ready to type. */
   startWithLine?: boolean;
   money: (amount: number) => string;
@@ -111,7 +116,7 @@ export function ProductDocumentLines({
     <DocumentDraftLines
       locale={locale}
       disabled={disabled}
-      maxLines={200}
+      maxLines={maxLines}
       framed={false}
       labels={{
         title: t("documentLine.item"),
@@ -223,7 +228,7 @@ export function ProductDocumentLines({
         })
       }
       onDiscount={
-        selling
+        discounts
           ? (index, discountPercent) => patch(index, { discountPercent })
           : undefined
       }

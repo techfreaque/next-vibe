@@ -280,15 +280,16 @@ export const translations: typeof enTranslations = {
     canInvoice: "Può fatturare",
   },
   orderCreate: {
-    title: "Nuovo ordine di vendita",
+    title: "Nuovo ordine",
     titleShort: "Nuovo ordine",
     description:
-      "Crei un ordine di vendita per un cliente con righe, sconti e IVA. Parte come bozza.",
+      "Inserisca cosa ha ordinato il cliente, con prezzi, sconti e IVA. Resta una bozza finché non lo conferma.",
     success: {
       title: "Ordine creato",
       description: "La bozza dell'ordine è salvata.",
     },
     widget: {
+      more: "Altri dettagli",
       addLine: "Aggiungi riga",
       removeLine: "Rimuovi",
       submit: "Crea ordine",

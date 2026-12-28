@@ -39,6 +39,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { useOpenSaved } from "next-vibe/unified-ui/hooks/use-open-saved";
 import { isAdminAdvancedField } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-field-schema";
 import { AdminAdvancedFields } from "next-vibe/unified-ui/widgets/containers/admin-form/advanced-fields";
 import {
@@ -101,7 +102,7 @@ export function InvoiceCreateWidget({
 }): JSX.Element {
   const data = useWidgetValue<typeof definition.POST>();
   const form = useWidgetForm<typeof definition.POST>();
-  const { canGoBack, pop, push } = useWidgetNavigation();
+  const { canGoBack, pop, push, replace } = useWidgetNavigation();
   const disabled = useWidgetDisabled();
   const isSubmitting = useWidgetIsSubmitting();
   const [picked, setPicked] = useState<PickedCustomer>();
@@ -394,7 +395,7 @@ export function InvoiceCreateWidget({
       : formatMoneyAmount(amount, locale);
   const handleView = (invoiceId: string): void => {
     void import("../[invoiceId]/get/definition").then((module) => {
-      push(module.default.GET, { urlPathParams: { invoiceId } });
+      replace(module.default.GET, { urlPathParams: { invoiceId } });
       return undefined;
     });
   };
@@ -408,6 +409,8 @@ export function InvoiceCreateWidget({
       return undefined;
     });
   };
+
+  useOpenSaved(data?.invoice.id, handleView);
 
   if (data?.invoice) {
     return (
