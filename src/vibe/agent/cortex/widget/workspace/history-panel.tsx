@@ -1,9 +1,11 @@
 "use client";
 
+import { RelativeDate } from "next-vibe/agent/cortex/_shared/relative-date";
 import { CORTEX_REVISION_LIMITS_PER_FILE } from "next-vibe/agent/cortex/revisions/constants";
 import revisionsDefinitions from "next-vibe/agent/cortex/revisions/definition";
+import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";
 import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
-import restoreDefinitions from "next-vibe/agent/cortex/revisions/restore/definition";
+import { RestoreVersionButton } from "next-vibe/agent/cortex/revisions/restore/widget";
 import { CORTEX_REVISION_SOURCE_LABELS } from "next-vibe/agent/cortex/revisions/source-labels";
 import viewDefinitions from "next-vibe/agent/cortex/revisions/view/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
@@ -11,37 +13,19 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
-import { Check } from "next-vibe/ui/components/icons/Check";
 import { History } from "next-vibe/ui/components/icons/History";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
-import { RotateCcw } from "next-vibe/ui/components/icons/RotateCcw";
-import { X } from "next-vibe/ui/components/icons/X";
-import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { type JSX, useMemo, useState } from "react";
+import { type JSX, type ReactNode, useMemo, useState } from "react";
 
 import { DiffView } from "./diff-view";
-import { baseName } from "./workspace-types";
-
-const ADDED = "+";
-const REMOVED = "-";
+import { FileText } from "./file-content";
 
 interface HistoryPanelProps {
   locale: CountryLanguage;
@@ -50,13 +34,16 @@ interface HistoryPanelProps {
   path: string;
   /** The open tab has unsaved edits: a restore would overwrite them. */
   isDirty: boolean;
-  onClose: () => void;
+  /** The version looked at. */
+  selected: string | null;
+  onSelect: (revisionId: string | null) => void;
+  /** The version opens below its line. Off where it is shown beside the list. */
+  inline: boolean;
 }
 
 /**
- * Version history of one file (cortex-history), the selected version's
- * diffs (cortex-revision) and restore (cortex-restore). A restore refetches
- * the history and the open file through the endpoint's own onSuccess.
+ * Every stored version of one file: what each change did, and the way back to
+ * it. A restore refetches the history and the open file by itself.
  */
 export function HistoryPanel({
   locale,
@@ -64,11 +51,12 @@ export function HistoryPanel({
   logger,
   path,
   isDirty,
-  onClose,
+  selected,
+  onSelect,
+  inline,
 }: HistoryPanelProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: tr } = revisionsScopedTranslation.scopedT(locale);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const history = useEndpoint(
     revisionsDefinitions,
@@ -89,24 +77,6 @@ export function HistoryPanel({
 
   return (
     <Div className="flex h-full min-h-0 flex-col">
-      <Div className="flex h-10 shrink-0 items-center gap-2 border-b px-3">
-        <History className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <Span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {t("workspace.history")}: {baseName(path)}
-        </Span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={onClose}
-          aria-label={t("workspace.closeHistory")}
-          title={t("workspace.closeHistory")}
-        >
-          <X className="h-4 w-4" />
-        </Button>
-      </Div>
-
       <Div className="min-h-0 flex-1 overflow-y-auto">
         {!data ? (
           response?.success === false ? (
@@ -116,13 +86,13 @@ export function HistoryPanel({
           ) : (
             <Div className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {t("workspace.loading")}
+              {t("history.loading")}
             </Div>
           )
         ) : (
           <Div className="flex flex-col gap-2 p-3">
             {!data.fileExists && (
-              <Span className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs">
+              <Span className="rounded-md border bg-muted/40 px-3 py-2 text-xs">
                 {tr("widget.fileGone")}
               </Span>
             )}
@@ -136,7 +106,7 @@ export function HistoryPanel({
               />
             ) : (
               data.revisions.map((revision) => {
-                const isSelected = selectedId === revision.revisionId;
+                const isSelected = selected === revision.revisionId;
                 return (
                   <Div
                     key={revision.revisionId}
@@ -148,24 +118,23 @@ export function HistoryPanel({
                     <Button
                       type="button"
                       variant="ghost"
-                      aria-expanded={isSelected}
+                      aria-expanded={inline ? isSelected : undefined}
+                      aria-pressed={inline ? undefined : isSelected}
                       onClick={() =>
-                        setSelectedId(isSelected ? null : revision.revisionId)
+                        onSelect(isSelected ? null : revision.revisionId)
                       }
                       className="h-auto w-full flex-col items-start gap-1 px-3 py-2 text-left font-normal"
                     >
                       <Div className="flex w-full items-center gap-2">
-                        <Span className="flex-1 truncate text-sm font-medium">
-                          {new Date(revision.createdAt).toLocaleString(
-                            stableIntlLocale(locale),
-                          )}
-                        </Span>
+                        <RelativeDate
+                          at={revision.createdAt}
+                          locale={locale}
+                          className="flex-1 truncate text-sm font-medium"
+                        />
                         {revision.isCurrent ? (
-                          <StatusPill
-                            status="current"
-                            label={tr("widget.current")}
-                            variant="success"
-                          />
+                          <Span className="shrink-0 text-xs text-muted-foreground">
+                            {tr("widget.current")}
+                          </Span>
                         ) : null}
                       </Div>
                       <Div className="flex w-full flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -181,31 +150,20 @@ export function HistoryPanel({
                             variant="muted"
                           />
                         ) : null}
-                        {revision.added !== null &&
-                        revision.removed !== null ? (
-                          <Span className="font-mono">
-                            <Span className="text-green-700 dark:text-green-400">
-                              {ADDED}
-                              {revision.added}
-                            </Span>{" "}
-                            <Span className="text-red-700 dark:text-red-400">
-                              {REMOVED}
-                              {revision.removed}
-                            </Span>
-                          </Span>
-                        ) : null}
                       </Div>
                     </Button>
-                    {isSelected && (
-                      <VersionDetail
-                        key={revision.revisionId}
-                        locale={locale}
-                        user={user}
-                        logger={logger}
-                        revisionId={revision.revisionId}
-                        isDirty={isDirty}
-                      />
-                    )}
+                    {isSelected && inline ? (
+                      <Div className="border-t p-3">
+                        <VersionDetail
+                          key={revision.revisionId}
+                          locale={locale}
+                          user={user}
+                          logger={logger}
+                          revisionId={revision.revisionId}
+                          isDirty={isDirty}
+                        />
+                      </Div>
+                    ) : null}
                   </Div>
                 );
               })
@@ -217,32 +175,28 @@ export function HistoryPanel({
   );
 }
 
-type RestoreState =
-  | { kind: "idle" }
-  | { kind: "pending" }
-  | { kind: "done"; changed: boolean }
-  | { kind: "error"; message: string };
-
-function VersionDetail({
+/** One stored version: what its change did, and what going back would do. */
+export function VersionDetail({
   locale,
   user,
   logger,
   revisionId,
   isDirty,
+  first = "restore",
 }: {
   locale: CountryLanguage;
   user: JwtPayloadType;
   logger: EndpointLogger;
   revisionId: string;
   isDirty: boolean;
+  /** What is asked here: what a change did, or what going back to it does. */
+  first?: "change" | "restore";
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: tr } = revisionsScopedTranslation.scopedT(locale);
-  const [confirm, setConfirm] = useState<"after" | "before" | null>(null);
-  const [restoreState, setRestoreState] = useState<RestoreState>({
-    kind: "idle",
-  });
-  const [showContent, setShowContent] = useState(false);
+  const [more, setMore] = useState<"change" | "restore" | "content" | null>(
+    null,
+  );
 
   const view = useEndpoint(
     viewDefinitions,
@@ -258,13 +212,6 @@ function VersionDetail({
     logger,
     user,
   );
-  const restore = useApiMutation(
-    restoreDefinitions.POST,
-    logger,
-    user,
-    restoreDefinitions.POST.options?.mutationOptions ?? {},
-  );
-
   const value = view.read?.data;
   const response = view.read?.response;
 
@@ -276,166 +223,131 @@ function VersionDetail({
     ) : (
       <Div className="flex items-center gap-2 px-3 pb-3 text-xs text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        {t("workspace.loading")}
+        {t("history.loading")}
       </Div>
     );
   }
 
   const date = new Date(value.createdAt).toLocaleString(
     stableIntlLocale(locale),
+    { dateStyle: "medium", timeStyle: "short" },
   );
-  const runRestore = async (beforeChange: boolean): Promise<void> => {
-    setRestoreState({ kind: "pending" });
-    const result = await restore.mutateAsync({
-      requestData: { revisionId, beforeChange },
-    });
-    setRestoreState(
-      result.success
-        ? { kind: "done", changed: result.data.changed }
-        : { kind: "error", message: result.message },
-    );
-  };
-  const pending = restoreState.kind === "pending";
-
-  return (
-    <Div className="flex flex-col gap-3 border-t px-3 py-3">
-      <Div className="flex flex-col gap-1.5">
-        <Span className="text-xs font-medium text-muted-foreground">
-          {t("workspace.restoreDiff")}
-        </Span>
-        {value.isCurrent ? (
-          <Span className="text-xs italic text-muted-foreground">
-            {tr("widget.sameAsCurrent")}
-          </Span>
-        ) : (
-          <DiffView
-            diff={value.currentDiff}
-            emptyLabel={t("workspace.noDiff")}
-            truncatedLabel={t("workspace.diffTruncated")}
-          />
-        )}
-      </Div>
-
-      <Div className="flex flex-col gap-1.5">
-        <Span className="text-xs font-medium text-muted-foreground">
-          {t("workspace.changeDiff")}
-        </Span>
-        <DiffView
-          diff={value.changeDiff}
-          emptyLabel={t("workspace.noDiff")}
-          truncatedLabel={t("workspace.diffTruncated")}
+  const change = (
+    <Part title={t("history.changeDiff")}>
+      <DiffView
+        diff={value.changeDiff}
+        locale={locale}
+        removedLabel={t("history.before")}
+        addedLabel={t("history.after")}
+        emptyLabel={t("history.noDiff")}
+        truncatedLabel={t("history.diffTruncated")}
+      />
+      {value.changeDiff &&
+      value.operation !== CortexRevisionOperation.CREATE ? (
+        <RestoreVersionButton
+          revisionId={revisionId}
+          path={value.responsePath}
+          date={date}
+          beforeChange
+          label={
+            value.isCurrent
+              ? t("history.undoChange")
+              : tr("widget.restoreBefore")
+          }
+          disabled={isDirty}
         />
-      </Div>
-
-      {restoreState.kind === "done" ? (
-        <Div className="flex items-center gap-2 rounded-md border border-green-500/30 bg-green-500/5 px-2 py-1.5">
-          <Check className="h-3.5 w-3.5 shrink-0 text-green-600 dark:text-green-400" />
-          <Span className="text-xs">
-            {restoreState.changed
-              ? tr("widget.restored")
-              : tr("widget.alreadyCurrent")}
-          </Span>
-        </Div>
       ) : null}
-      {restoreState.kind === "error" ? (
-        <Span className="text-xs text-destructive">{restoreState.message}</Span>
-      ) : null}
+    </Part>
+  );
+  const restore = (
+    <Part title={t("history.restoreDiff")}>
+      <DiffView
+        diff={value.currentDiff}
+        locale={locale}
+        removedLabel={t("history.now")}
+        addedLabel={tr("widget.versionTitle", { date })}
+        emptyLabel={t("history.noDiff")}
+        truncatedLabel={t("history.diffTruncated")}
+      />
+      <RestoreVersionButton
+        revisionId={revisionId}
+        path={value.responsePath}
+        date={date}
+        beforeChange={false}
+        label={tr("widget.restore")}
+        disabled={isDirty}
+      />
+    </Part>
+  );
+  const asksChange = first === "change" || value.isCurrent;
+  const other = asksChange ? "restore" : "change";
+  return (
+    <Div className="flex flex-col gap-6">
       {isDirty ? (
-        <Span className="text-xs text-amber-700 dark:text-amber-400">
-          {t("workspace.unsavedBeforeRestore")}
+        <Span className="text-xs text-muted-foreground">
+          {t("history.unsavedBeforeRestore")}
         </Span>
       ) : null}
+      {asksChange ? change : restore}
 
-      <Div className="flex flex-wrap gap-2">
+      <Div className="-ml-2 flex flex-wrap gap-1">
         {value.isCurrent ? null : (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            disabled={pending || isDirty}
-            onClick={() => setConfirm("after")}
-            className="gap-1.5"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {pending ? tr("widget.restoring") : tr("widget.restore")}
-          </Button>
-        )}
-        {value.changeDiff ? (
           <Button
             type="button"
             variant="ghost"
             size="xs"
-            disabled={pending || isDirty}
-            onClick={() => setConfirm("before")}
-            className="gap-1.5"
+            aria-expanded={more === other}
+            onClick={() => setMore(more === other ? null : other)}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            {tr("widget.restoreBefore")}
+            {t(
+              other === "change" ? "history.changeDiff" : "history.restoreDiff",
+            )}
           </Button>
-        ) : null}
+        )}
         <Button
           type="button"
           variant="ghost"
           size="xs"
-          onClick={() => setShowContent((shown) => !shown)}
+          aria-expanded={more === "content"}
+          onClick={() => setMore(more === "content" ? null : "content")}
         >
-          {showContent ? tr("widget.hideContent") : tr("widget.showContent")}
+          {more === "content"
+            ? tr("widget.hideContent")
+            : tr("widget.showContent")}
         </Button>
       </Div>
-
-      {showContent ? (
+      {more === other ? (other === "change" ? change : restore) : null}
+      {more === "content" ? (
         value.content.length > 0 ? (
-          <Pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/20 p-3 font-mono text-xs">
-            {value.content}
-          </Pre>
+          <Div className="max-h-80 overflow-auto rounded-md border bg-background p-3">
+            <FileText
+              path={value.responsePath}
+              title=""
+              content={value.content}
+              locale={locale}
+            />
+          </Div>
         ) : (
           <Span className="text-xs italic text-muted-foreground">
             {tr("widget.emptyContent")}
           </Span>
         )
       ) : null}
+    </Div>
+  );
+}
 
-      <AlertDialog
-        open={confirm !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setConfirm(null);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirm === "before"
-                ? tr("widget.confirmBeforeTitle")
-                : tr("widget.confirmTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirm === "before"
-                ? tr("widget.confirmBeforeDescription", {
-                    path: value.responsePath,
-                    date,
-                  })
-                : tr("widget.confirmDescription", {
-                    path: value.responsePath,
-                    date,
-                  })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{tr("widget.confirmCancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const beforeChange = confirm === "before";
-                setConfirm(null);
-                void runRestore(beforeChange);
-              }}
-            >
-              {tr("widget.confirmProceed")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+function Part({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <Div className="flex flex-col gap-1.5">
+      <Span className="text-sm font-medium">{title}</Span>
+      {children}
     </Div>
   );
 }

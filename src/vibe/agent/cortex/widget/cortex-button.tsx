@@ -11,7 +11,7 @@ import {
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import type { JSX } from "react";
+import { type JSX, useRef } from "react";
 
 import { scopedTranslation } from "../i18n";
 import { useCortexModalStore } from "./store";
@@ -48,10 +48,22 @@ export function CortexButton({
     folderId !== undefined &&
     !CORTEX_ALLOWED_FOLDERS.has(folderId);
 
+  const self = useRef<{ focus: () => void } | null>(null);
   const button = (
     <Button
+      ref={(element): void => {
+        self.current = element;
+      }}
       type="button"
-      onClick={cortexUnavailable ? undefined : openCortexModal}
+      onClick={
+        cortexUnavailable
+          ? undefined
+          : (): void => {
+              // Safari gives a clicked button no focus, and Cortex returns it.
+              self.current?.focus();
+              openCortexModal();
+            }
+      }
       disabled={disabled && !cortexUnavailable}
       variant="outline"
       size="sm"

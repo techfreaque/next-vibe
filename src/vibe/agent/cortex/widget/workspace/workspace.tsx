@@ -1,21 +1,27 @@
 "use client";
 
-import { getLocaleRootsSync } from "next-vibe/agent/cortex/_shared/roots";
-import deleteDefinitions from "next-vibe/agent/cortex/delete/definition";
-import cortexListDefinitions from "next-vibe/agent/cortex/list/definition";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
+import { FileOpenerProvider } from "next-vibe/agent/cortex/_shared/file-opener";
+import {
+  cortexFolderName,
+  DOCUMENTS_PREFIX,
+  foldersTo,
+  isOwnCortexPath,
+  MEMORIES_PREFIX,
+} from "next-vibe/agent/cortex/_shared/roots";
+import listDefinitions from "next-vibe/agent/cortex/list/definition";
+import overviewDefinitions from "next-vibe/agent/cortex/list/overview/definition";
+import readDefinitions from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
-import changesDefinitions from "next-vibe/agent/cortex/revisions/changes/definition";
-import { scopedTranslation as revisionsScopedTranslation } from "next-vibe/agent/cortex/revisions/i18n";
 import trashDefinitions from "next-vibe/agent/cortex/revisions/trash/definition";
-import searchDefinitions from "next-vibe/agent/cortex/search/definition";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import writeDefinitions from "next-vibe/agent/cortex/write/definition";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { Platform } from "next-vibe/platforms/platforms";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -24,930 +30,1329 @@ import {
   AlertDialogTitle,
 } from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
-import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "next-vibe/ui/components/dropdown-menu";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
-import { FileText } from "next-vibe/ui/components/icons/FileText";
+import { FolderPlus } from "next-vibe/ui/components/icons/FolderPlus";
 import { FolderTree } from "next-vibe/ui/components/icons/FolderTree";
-import { History } from "next-vibe/ui/components/icons/History";
-import { PanelLeft } from "next-vibe/ui/components/icons/PanelLeft";
-import { RefreshCw } from "next-vibe/ui/components/icons/RefreshCw";
-import { Search } from "next-vibe/ui/components/icons/Search";
-import { Trash2 } from "next-vibe/ui/components/icons/Trash2";
+import { Home } from "next-vibe/ui/components/icons/Home";
+import { Plus } from "next-vibe/ui/components/icons/Plus";
+import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { X } from "next-vibe/ui/components/icons/X";
-import { Input } from "next-vibe/ui/components/input";
-import { Kbd } from "next-vibe/ui/components/kbd";
-import { Sheet, SheetContent, SheetTitle } from "next-vibe/ui/components/sheet";
+import { Input, type InputRefObject } from "next-vibe/ui/components/input";
+import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { useWindowSize } from "next-vibe/ui/hooks/use-window-size";
-import { addWindowListener } from "next-vibe/ui/lib/dom";
+import { useRouter } from "next-vibe/ui/hooks/use-navigation";
+import { useResizeObserver } from "next-vibe/ui/hooks/use-resize-observer";
+import { toast } from "next-vibe/ui/hooks/use-toast";
+import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
+import { addWindowListener, getElementById } from "next-vibe/ui/lib/dom";
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
+import { WidgetIsland } from "next-vibe/unified-ui/_shared/widget-island";
+import { useIsOnline } from "next-vibe/unified-ui/hooks/online-manager";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
-import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import {
   type JSX,
+  type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 
-import { EditorPane } from "./editor-pane";
-import { FileTree } from "./file-tree";
-import { HistoryPanel } from "./history-panel";
-import { QuickOpen } from "./quick-open";
-import { SearchPanel, type SearchState } from "./search-panel";
+import { useCortexFilesStore } from "../store";
+import { ChangesView } from "./changes-view";
+import type { EntryAction } from "./entry-menu";
 import {
-  baseName,
+  editableName,
+  entryName,
+  folderLabel,
+  typedFileName,
+  typedFolderName,
+} from "./entry-name";
+import { MoveDialog, NameDialog } from "./file-dialogs";
+import { FileView, type SaveState } from "./file-view";
+import { FolderView } from "./folder-view";
+import { PlaceTitle } from "./place-title";
+import { realHref } from "./real-href";
+import { SearchBox } from "./search-box";
+import { SearchView } from "./search-view";
+import { Sidebar } from "./sidebar";
+import { OVERVIEW, StartView } from "./start-view";
+import { useFileActions } from "./use-file-actions";
+import {
+  type CortexEntry,
+  folderOf,
   type FolderState,
   isDirEntry,
-  isTabDirty,
-  type OpenTab,
-  QUICK_OPEN_SHORTCUT,
+  isDirty,
+  isInside,
+  type Named,
+  type OpenFile,
+  type Place,
   readWorkspaceSession,
   ROOT_PATH,
+  type Sorting,
   WORKSPACE_SESSION_KEY,
   writeWorkspaceSession,
 } from "./workspace-types";
 
-/** Below this width the tree is a drawer (Tailwind md). */
-const TREE_INLINE_MIN_WIDTH = 768;
-/** Below this width the history is a drawer (Tailwind lg). */
-const HISTORY_INLINE_MIN_WIDTH = 1024;
-const SEARCH_MAX_RESULTS = 30;
-
-type SidebarMode = "files" | "search";
+/** Below this the tree is a page of its own. */
+const SIDEBAR_FROM = 720;
+/** From here on details and history stand beside the text. */
+const SIDE_PANEL_FROM = 1080;
+const WIDE_TREE_FROM = 1400;
+const IDLE: SaveState = { status: "idle" };
 
 interface CortexWorkspaceProps {
-  initialFile: string | null;
+  place: Place;
+  onPlace: (place: Place) => void;
+  /** The workspace leads somewhere else, e.g. to a chat. */
+  onLeave?: () => void;
+  /** Left and right end of the bar: title, way back, full page. */
+  leading: ReactNode;
+  trailing?: ReactNode;
   locale: CountryLanguage;
   user: JwtPayloadType;
+  platform: Platform;
 }
+
+/** The file or folder a place shows, if it shows one. */
+function pathOf(place: Place): string | null {
+  return place.view === "file" || place.view === "folder" ? place.path : null;
+}
+
+type Question =
+  | { kind: "newFile" | "newFolder"; folder: string }
+  | { kind: "rename"; entry: CortexEntry }
+  | { kind: "move"; entries: CortexEntry[] }
+  | { kind: "delete"; entries: CortexEntry[]; usedIn: readonly string[] }
+  | { kind: "close"; path: string };
 
 function FolderSnapshot({
   path,
   user,
+  logger,
   onSnapshot,
 }: {
   path: string;
   user: JwtPayloadType;
+  logger: EndpointLogger;
   onSnapshot: (path: string, state: FolderState) => void;
 }): null {
-  const logger = useLogger();
-  const { read } = useEndpoint(
-    cortexListDefinitions,
-    { read: { initialState: { path } } },
+  const { response } = useEndpoint(
+    listDefinitions,
+    useMemo(() => ({ read: { initialState: { path } } }), [path]),
     logger,
     user,
-  );
-  const { response } = read;
+  ).read;
   useEffect(() => {
     if (response) {
       onSnapshot(
         path,
         response.success
-          ? {
-              status: "ready",
-              entries: response.data.entries,
-              writable: response.data.writable,
-            }
-          : { status: "error", message: response.message },
+          ? { status: "ready", ...response.data }
+          : {
+              status: "error",
+              message: response.message,
+              offline: response.noHttpResponse === true,
+            },
       );
     }
   }, [onSnapshot, path, response]);
   return null;
 }
 
+/** Open in the tree: every folder above the place. */
+function openedBy(place: Place): Record<string, boolean> {
+  return place.view === "file" || place.view === "folder"
+    ? Object.fromEntries(
+        foldersTo(folderOf(place.path)).map((path) => [path, true]),
+      )
+    : {};
+}
+
 /**
- * Cortex as a code-editor workspace: lazy file tree (cortex-list), tabs of
- * open files (cortex-read / cortex-write), per-file version history
- * (cortex-history / cortex-revision / cortex-restore) and search
- * (cortex-search). Ctrl/Cmd+S saves, Ctrl/Cmd+P opens a file by name.
+ * Everything the assistant keeps for a person, in one interface: the same in
+ * the dialog, on the full page and on a phone. Only the width differs.
  */
-export function CortexWorkspace({
-  initialFile,
+export function CortexWorkspace(props: CortexWorkspaceProps): JSX.Element {
+  return (
+    <WidgetIsland
+      endpoint={listDefinitions.GET}
+      locale={props.locale}
+      user={props.user}
+      platform={props.platform}
+    >
+      <Workspace {...props} />
+    </WidgetIsland>
+  );
+}
+
+function Workspace({
+  place,
+  onPlace,
+  onLeave,
+  leading,
+  trailing,
   locale,
   user,
+  platform,
 }: CortexWorkspaceProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: readT } = readTranslation.scopedT(locale);
-  const { t: tr } = revisionsScopedTranslation.scopedT(locale);
   const logger = useLogger();
-  const { width } = useWindowSize();
-  const treeInline = width >= TREE_INLINE_MIN_WIDTH;
-  const historyInline = width >= HISTORY_INLINE_MIN_WIDTH;
+  const router = useRouter();
+  const searchId = useId();
+  const titleId = useId();
+  const frame = useRef<DivRefObject | null>(null);
+  const { width } = useResizeObserver(frame);
+  const connected = useIsOnline();
+  const narrow = width < SIDEBAR_FROM;
+  const wide = width >= SIDE_PANEL_FROM;
 
-  const [folders, setFolders] = useState<Record<string, FolderState>>({});
-  const [expanded, setExpanded] = useState<Partial<Record<string, boolean>>>(
-    {},
+  const overview = useEndpoint(overviewDefinitions, OVERVIEW, logger, user);
+  const showChanges = useCallback(
+    (): void => onPlace({ view: "changes" }),
+    [onPlace],
   );
-  const [tabs, setTabs] = useState<OpenTab[]>([]);
-  const [activePath, setActivePath] = useState<string | null>(null);
-  const [sidebarMode, setSidebarMode] = useState<SidebarMode>("files");
-  const [treeOpenDesktop, setTreeOpenDesktop] = useState(true);
-  const [treeOpenMobile, setTreeOpenMobile] = useState(false);
-  const [filter, setFilter] = useState("");
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [undoPanel, setUndoPanel] = useState<"changes" | "trash" | null>(null);
-  const [quickOpen, setQuickOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchState, setSearchState] = useState<SearchState>({
-    status: "idle",
+  const actions = useFileActions({
+    locale,
+    user,
+    logger,
+    onShowChanges: showChanges,
   });
-  const [saving, setSaving] = useState<Partial<Record<string, boolean>>>({});
-  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
-  const [pendingClose, setPendingClose] = useState<string | null>(null);
-
-  const write = useApiMutation(
-    writeDefinitions.POST,
-    logger,
-    user,
-    writeDefinitions.POST.options?.mutationOptions ?? {},
+  const { files, change } = useCortexFilesStore();
+  const [folders, setFolders] = useState<Record<string, FolderState>>({});
+  // A reload of this browser tab keeps the open files and folders.
+  const [before] = useState(() =>
+    readWorkspaceSession(getSessionItem(WORKSPACE_SESSION_KEY, logger)),
   );
-
-  const remove = useApiMutation(
-    deleteDefinitions.DELETE,
-    logger,
-    user,
-    deleteDefinitions.DELETE.options?.mutationOptions ?? {},
+  const [expanded, setExpanded] = useState<Partial<Record<string, boolean>>>(
+    () => ({
+      ...Object.fromEntries(
+        (before.expanded.length > 0
+          ? before.expanded
+          : [MEMORIES_PREFIX, DOCUMENTS_PREFIX]
+        ).map((path) => [path, true]),
+      ),
+      ...openedBy(place),
+    }),
   );
-  const roots = getLocaleRootsSync(locale);
-  const [newFileOpen, setNewFileOpen] = useState(false);
-  const [newFilePath, setNewFilePath] = useState("");
-  const [newFileError, setNewFileError] = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleteUsedIn, setDeleteUsedIn] = useState<readonly string[]>([]);
+  /** What a file is stands beside its text, until it is closed once. */
+  const [aside, setAside] = useState(true);
+  const [sorting, setSorting] = useState<Sorting>({
+    key: "name",
+    descending: false,
+  });
+  const [saves, setSaves] = useState<Record<string, SaveState>>({});
+  /** The file that was opened to be corrected. */
+  const [toEdit, setToEdit] = useState<string | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const dragged = useRef<CortexEntry[]>([]);
+  const picker = useRef<InputRefObject | null>(null);
+  const uploadFolder = useRef(DOCUMENTS_PREFIX);
 
-  const onFolderSnapshot = useCallback(
-    (path: string, state: FolderState): void => {
-      setFolders((prev) => ({ ...prev, [path]: state }));
-    },
+  const onSnapshot = useCallback(
+    (path: string, state: FolderState): void =>
+      setFolders((now) => ({ ...now, [path]: state })),
     [],
   );
 
-  // On mount: restore this browser tab's open files and folders (a reload
-  // keeps the workspace), then load the root and every open folder.
-  const restored = useRef(false);
   useEffect(() => {
-    queueMicrotask(() => {
-      if (restored.current) {
-        return;
-      }
-      restored.current = true;
-      const session = readWorkspaceSession(
-        getSessionItem(WORKSPACE_SESSION_KEY, logger),
-      );
-      setExpanded(
-        Object.fromEntries(session.expanded.map((path) => [path, true])),
-      );
-      const paths = initialFile
-        ? [...new Set([...session.tabs, initialFile])]
-        : session.tabs;
-      if (paths.length > 0) {
-        setTabs(paths.map((path) => ({ path, draft: undefined })));
-        setActivePath(initialFile ?? session.active ?? paths[0] ?? null);
-      }
-    });
-  }, [initialFile, logger]);
+    change((open) => [
+      ...open,
+      ...before.files
+        .filter((path) => !open.some((file) => file.path === path))
+        .map((path) => ({ path, draft: undefined, base: undefined })),
+    ]);
+  }, [before, change]);
 
-  const sessionValue = writeWorkspaceSession({
-    tabs: tabs.map((tab) => tab.path),
-    active: activePath,
+  // Whoever opens something goes on there. In the tree the next row is next.
+  const inTree = useRef(false);
+  const placeKey = JSON.stringify(place);
+  useEffect(() => {
+    if (!inTree.current && toEdit === null) {
+      getElementById(titleId)?.focus({ preventScroll: true });
+    }
+    inTree.current = false;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new place is what it waits for
+  }, [placeKey, titleId, toEdit]);
+
+  // For listeners, and for what goes on after a wait.
+  const latest = useRef({ place, save: (): void => undefined });
+  const placePath = pathOf(place);
+  const filePath = place.view === "file" ? place.path : null;
+  // The file in view is an open file.
+  useEffect(() => {
+    if (filePath !== null) {
+      change((open) =>
+        open.some(({ path }) => path === filePath)
+          ? open
+          : [...open, { path: filePath, draft: undefined, base: undefined }],
+      );
+    }
+  }, [change, filePath]);
+
+  const session = writeWorkspaceSession({
+    files: files.map(({ path }) => path),
     expanded: Object.keys(expanded).filter((path) => expanded[path]),
   });
   useEffect(() => {
-    if (restored.current) {
-      setSessionItem(WORKSPACE_SESSION_KEY, sessionValue, logger);
+    setSessionItem(WORKSPACE_SESSION_KEY, session, logger);
+  }, [session, logger]);
+
+  const hasUnsaved = files.some(isDirty);
+  useEffect(() => {
+    if (!hasUnsaved) {
+      return undefined;
     }
-  }, [sessionValue, logger]);
+    return addWindowListener("beforeunload", (event) => event.preventDefault());
+  }, [hasUnsaved]);
 
-  const toggleFolder = (path: string): void => {
-    const willOpen = expanded[path] !== true;
-    setExpanded((prev) => ({ ...prev, [path]: willOpen }));
-  };
-
-  const refreshTree = (): void => {
-    void apiClient.refetchEndpointVariants(cortexListDefinitions.GET, logger);
-  };
-
-  const openFile = (path: string): void => {
-    setTabs((prev) =>
-      prev.some((tab) => tab.path === path)
-        ? prev
-        : [...prev, { path, draft: undefined }],
-    );
-    setActivePath(path);
-    setTreeOpenMobile(false);
-  };
-
-  const closeTab = (path: string, force: boolean): void => {
-    const tab = tabs.find((item) => item.path === path);
-    if (!force && tab && isTabDirty(tab)) {
-      setPendingClose(path);
-      return;
-    }
-    const index = tabs.findIndex((item) => item.path === path);
-    const remaining = tabs.filter((item) => item.path !== path);
-    setTabs(remaining);
-    setSaveErrors((prev) => {
-      const next = { ...prev };
-      delete next[path];
-      return next;
+  const loaded = useMemo(
+    () => [
+      ...new Set([
+        ROOT_PATH,
+        ...Object.keys(expanded).filter((path) => expanded[path]),
+        ...(place.view === "folder" ? [place.path] : []),
+      ]),
+    ],
+    [expanded, place],
+  );
+  /** Every file and folder whose name is known, once. */
+  const known = useMemo(
+    () =>
+      loaded.flatMap((path) => {
+        const state = folders[path];
+        return state?.status === "ready" ? state.entries : [];
+      }),
+    [folders, loaded],
+  );
+  // The browser does not always say it: a question that never arrived does.
+  const online =
+    connected &&
+    !loaded.some((path) => {
+      const state = folders[path];
+      return state?.status === "error" && state.offline;
     });
-    if (activePath === path) {
-      const neighbour = remaining[Math.min(index, remaining.length - 1)];
-      setActivePath(neighbour?.path ?? null);
+  const told = overview.read?.data;
+  const names = useMemo(() => {
+    const described = [
+      ...(told?.paths ?? []),
+      ...(told?.topics.flatMap((topic) => topic.files) ?? []),
+      ...(told?.recent ?? []),
+      ...loaded.flatMap((path) => {
+        const state = folders[path];
+        return state?.status === "ready" ? (state.recent ?? []) : [];
+      }),
+    ];
+    return new Map([
+      ...described.flatMap(({ path, title }) =>
+        title ? [[path, title] as const] : [],
+      ),
+      ...known.flatMap((entry) => {
+        const name =
+          entry.title ?? (isDirEntry(entry) ? entry.name : undefined);
+        return name ? [[entry.entryPath, name] as const] : [];
+      }),
+    ]);
+  }, [folders, known, loaded, told]);
+  /** The other files beside one of the person's own. */
+  const siblingsOf = (path: string): CortexEntry[] => {
+    const state = isOwnCortexPath(path) ? folders[folderOf(path)] : undefined;
+    return state?.status === "ready"
+      ? state.entries.filter(
+          (entry) =>
+            !isDirEntry(entry) &&
+            entry.entryPath !== path &&
+            // A note without a word leads nowhere.
+            (!entry.entryPath.endsWith(".md") || Boolean(entry.excerpt)),
+        )
+      : [];
+  };
+  const nameOf = (path: string): string =>
+    names.get(path) ?? readableFileName(path, locale);
+  const named = useMemo(
+    (): Named[] =>
+      [
+        ...new Map([
+          ...(told?.paths ?? []).map(
+            ({ path }) => [path, { path, isFolder: false }] as const,
+          ),
+          ...known.map(
+            (entry) =>
+              [
+                entry.entryPath,
+                { path: entry.entryPath, isFolder: isDirEntry(entry) },
+              ] as const,
+          ),
+        ]).values(),
+      ].map(({ path, isFolder }) => ({
+        path,
+        isFolder,
+        name: isFolder
+          ? cortexFolderName(path, locale, names.get(path))
+          : (names.get(path) ?? readableFileName(path, locale)),
+      })),
+    [known, locale, names, told],
+  );
+  const opener = {
+    open: (path: string): void => openFile(path),
+    nameOf: (path: string): string | undefined => names.get(path),
+  };
+  // Deleted or moved elsewhere, e.g. in a chat: its tab leads nowhere. Text
+  // that was not saved keeps it.
+  const existing = useMemo(
+    () =>
+      told &&
+      new Set([
+        ...told.paths.map(({ path }) => path),
+        ...known.map((entry) => entry.entryPath),
+      ]),
+    [known, told],
+  );
+  const tabs = files.filter((file) =>
+    narrow
+      ? // A phone goes back to a list. Only text that waits needs a reminder.
+        isDirty(file) && file.path !== placePath
+      : isDirty(file) ||
+        file.path === placePath ||
+        !isOwnCortexPath(file.path) ||
+        !existing ||
+        existing.has(file.path),
+  );
+  const unsaved = useMemo(
+    () => new Set(files.filter(isDirty).map(({ path }) => path)),
+    [files],
+  );
+
+  const openReal = (href: string): void => {
+    onLeave?.();
+    router.push(`/${locale}${href}`);
+  };
+  const go = (next: Place, how: "read" | "edit" = "read"): void => {
+    setToEdit(how === "edit" ? pathOf(next) : null);
+    setExpanded((open) => ({ ...open, ...openedBy(next) }));
+    onPlace(
+      next.view === "folder" && next.path === ROOT_PATH
+        ? { view: narrow ? "browse" : "start" }
+        : next,
+    );
+  };
+  /** Leads on after a wait, unless another place was opened meanwhile. */
+  const goFrom = (from: Place, next: Place): void => {
+    if (JSON.stringify(latest.current.place) === JSON.stringify(from)) {
+      go(next);
     }
   };
+  const openToEdit = (path: string): void => go({ view: "file", path }, "edit");
+  const openFolder = (path: string): void => go({ view: "folder", path });
+  /** A chat or a skill opens where it lives, everything else here. */
+  const openFile = (path: string): void => {
+    const href = realHref(path);
+    if (href) {
+      openReal(href);
+    } else {
+      go({ view: "file", path });
+    }
+  };
+  const openEntry = (entry: CortexEntry): void =>
+    isDirEntry(entry) ? openFolder(entry.entryPath) : openFile(entry.entryPath);
+  const openPlace = (next: Place): void =>
+    next.view === "file" ? openFile(next.path) : go(next);
 
-  const setDraft = (path: string, draft: string | undefined): void => {
-    setTabs((prev) =>
-      prev.map((tab) => (tab.path === path ? { ...tab, draft } : tab)),
+  const setDraft = (
+    path: string,
+    draft: string | undefined,
+    base?: string,
+  ): void => {
+    change((open) =>
+      open.map((file) =>
+        file.path === path
+          ? { path, draft, base: draft === undefined ? undefined : base }
+          : file,
+      ),
     );
+    setSaves((now) => ({ ...now, [path]: IDLE }));
   };
 
   const save = async (path: string): Promise<void> => {
-    const tab = tabs.find((item) => item.path === path);
-    if (!tab || tab.draft === undefined || saving[path]) {
+    const file = files.find((open) => open.path === path);
+    if (file?.draft === undefined || saves[path]?.status === "saving") {
       return;
     }
-    const content = tab.draft;
-    setSaving((prev) => ({ ...prev, [path]: true }));
-    const result = await write.mutateAsync({
-      requestData: { path, content, createParents: true },
-    });
-    setSaving((prev) => ({ ...prev, [path]: false }));
-    if (!result.success) {
-      setSaveErrors((prev) => ({ ...prev, [path]: result.message }));
-      return;
-    }
-    setSaveErrors((prev) => {
-      const next = { ...prev };
-      delete next[path];
-      return next;
-    });
-    // cortex-write refetched the file before resolving; keep edits typed
-    // while the save ran.
-    setTabs((prev) =>
-      prev.map((item) =>
-        item.path === path && item.draft === content
-          ? { ...item, draft: undefined }
-          : item,
-      ),
-    );
-  };
-
-  const openNewFile = (): void => {
-    setNewFilePath(`${roots.memories}/`);
-    setNewFileError(null);
-    setNewFileOpen(true);
-  };
-
-  const createFile = async (): Promise<void> => {
-    const path = `/${newFilePath.trim().replace(/^\/+/, "")}`;
-    const inRoot = [roots.memories, roots.documents].some((root) =>
-      path.startsWith(`${root}/`),
-    );
-    if (!inRoot || path.endsWith("/")) {
-      setNewFileError(
-        t("workspace.newFileInvalid", {
-          memories: roots.memories,
-          documents: roots.documents,
-        }),
-      );
-      return;
-    }
-    const result = await write.mutateAsync({
-      requestData: { path, content: "", createParents: true },
-    });
-    if (!result.success) {
-      setNewFileError(
-        t("workspace.newFileFailed", { message: result.message }),
-      );
-      return;
-    }
-    setNewFileOpen(false);
-    refreshTree();
-    const parts = path.split("/").slice(0, -1);
-    setExpanded((prev) => {
-      const next = { ...prev };
-      for (let i = 2; i <= parts.length; i += 1) {
-        next[parts.slice(0, i).join("/")] = true;
-      }
-      return next;
-    });
-    openFile(path);
-  };
-
-  const deleteFile = async (path: string): Promise<void> => {
-    const result = await remove.mutateAsync({
-      requestData: { path, recursive: false },
-    });
-    if (!result.success) {
-      setDeleteError(t("workspace.deleteFailed", { message: result.message }));
-      return;
-    }
-    setPendingDelete(null);
-    closeTab(path, true);
-    refreshTree();
-  };
-
-  const runSearch = async (text: string): Promise<void> => {
-    const query = text.trim();
-    if (query.length === 0) {
-      return;
-    }
-    setSearchState({ status: "loading" });
-    const result = await apiClient.fetch(
-      searchDefinitions.GET,
+    const { draft, base } = file;
+    const say = (state: SaveState): void =>
+      setSaves((now) => ({ ...now, [path]: state }));
+    say({ status: "saving" });
+    const stored = await apiClient.fetch(
+      readDefinitions.GET,
       logger,
       user,
-      { query, path: ROOT_PATH, maxResults: SEARCH_MAX_RESULTS },
+      { path },
+      undefined,
+      locale,
+      { staleTime: 0 },
+    );
+    if (!stored.success) {
+      say({ status: "error", message: stored.message });
+      return;
+    }
+    if (base !== undefined && stored.data.content !== base) {
+      // Changed in the meantime: the file view shows it and asks.
+      await actions.refresh();
+      say(IDLE);
+      return;
+    }
+    const result = await apiClient.mutate(
+      writeDefinitions.POST,
+      logger,
+      user,
+      { path, content: draft, createParents: true },
       undefined,
       locale,
     );
-    setSearchState(
-      result.success
-        ? { status: "done", results: result.data.results }
-        : { status: "error", message: result.message },
+    if (!result.success) {
+      say({ status: "error", message: result.message });
+      return;
+    }
+    await actions.refresh();
+    // Keep what was typed while the save ran.
+    change((open) =>
+      open.map((item) =>
+        item.path !== path
+          ? item
+          : item.draft === draft
+            ? { path, draft: undefined, base: undefined }
+            : { ...item, base: draft },
+      ),
+    );
+    say({ status: "saved" });
+  };
+
+  const forget = (gone: (path: string) => boolean): void =>
+    change((open) => open.filter(({ path }) => !gone(path)));
+  const closeFile = (path: string): void => {
+    const at = files.findIndex((file) => file.path === path);
+    const rest = files.filter((file) => file.path !== path);
+    forget((open) => open === path);
+    if (place.view === "file" && place.path === path) {
+      const next = rest[Math.min(at, rest.length - 1)];
+      go(next ? { view: "file", path: next.path } : { view: "start" });
+    }
+  };
+
+  const target =
+    place.view === "folder" && isOwnCortexPath(place.path)
+      ? place.path
+      : place.view === "file" && isOwnCortexPath(place.path)
+        ? folderOf(place.path)
+        : DOCUMENTS_PREFIX;
+
+  const moveInto = async (
+    entries: readonly CortexEntry[],
+    folder: string,
+  ): Promise<void> => {
+    const moves = entries
+      .filter(
+        ({ entryPath }) =>
+          folderOf(entryPath) !== folder && !isInside(folder, entryPath),
+      )
+      .map((entry) => ({
+        from: entry.entryPath,
+        to: `${folder}/${entry.name}`,
+        name: entryName(entry, locale),
+      }));
+    if (moves.length > 0) {
+      await actions.move(moves, follow);
+    }
+  };
+  /** Takes open files and the place in view along to the new path. */
+  const follow = (moves: readonly { from: string; to: string }[]): void => {
+    const newPath = (path: string): string => {
+      const move = moves.find(({ from }) => isInside(path, from));
+      return move ? `${move.to}${path.slice(move.from.length)}` : path;
+    };
+    change((open) => {
+      const moved = open.map((file) => ({ ...file, path: newPath(file.path) }));
+      // The target can be open already.
+      return moved.filter(
+        ({ path }, at) => moved.findIndex((file) => file.path === path) === at,
+      );
+    });
+    const now = latest.current.place;
+    const path = pathOf(now);
+    if (path !== null && newPath(path) !== path) {
+      go({
+        view: now.view === "file" ? "file" : "folder",
+        path: newPath(path),
+      });
+    }
+  };
+  const removeAll = async (entries: readonly CortexEntry[]): Promise<void> => {
+    const deleted = await actions.remove(entries);
+    const gone = (path: string): boolean =>
+      deleted.some(({ entryPath }) => isInside(path, entryPath));
+    forget(gone);
+    const path = pathOf(latest.current.place);
+    if (path !== null && gone(path)) {
+      const [first] = deleted;
+      openFolder(first ? folderOf(first.entryPath) : ROOT_PATH);
+    }
+  };
+  const upload = async (
+    folder: string,
+    chosen: readonly File[],
+  ): Promise<void> => {
+    const paths = await actions.upload(folder, chosen);
+    const [only] = paths;
+    goFrom(
+      place,
+      only && paths.length === 1
+        ? { view: "file", path: only }
+        : { view: "folder", path: folder },
     );
   };
-
-  const searchContents = (text: string): void => {
-    setSearchQuery(text);
-    setSidebarMode("search");
-    setTreeOpenDesktop(true);
-    setTreeOpenMobile(true);
-    void runSearch(text);
+  const pickFiles = (folder: string): void => {
+    uploadFolder.current = folder;
+    picker.current?.click?.();
+  };
+  const askDelete = async (entries: CortexEntry[]): Promise<void> => {
+    actions.quiet();
+    setQuestion({ kind: "delete", entries, usedIn: [] });
+    const [only] = entries;
+    if (entries.length !== 1 || !only || isDirEntry(only)) {
+      return;
+    }
+    const file = await apiClient.fetch(
+      readDefinitions.GET,
+      logger,
+      user,
+      { path: only.entryPath },
+      undefined,
+      locale,
+    );
+    const usedIn = file.success ? (file.data.usedIn ?? []) : [];
+    setQuestion((open) =>
+      open?.kind === "delete" && open.entries === entries
+        ? { ...open, usedIn }
+        : open,
+    );
+  };
+  const copyText = async (text: string, said: string): Promise<void> => {
+    if (await copyToClipboard(text, logger)) {
+      toast({ title: said });
+    }
   };
 
-  // Global shortcuts read the latest state through a ref (one listener).
-  const shortcutRef = useRef({ activePath, save });
-  useLayoutEffect(() => {
-    shortcutRef.current = { activePath, save };
-  });
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) {
-        return;
-      }
-      const key = event.key.toLowerCase();
-      if (key === "s") {
-        event.preventDefault();
-        const { activePath: path, save: saveFile } = shortcutRef.current;
-        if (path) {
-          void saveFile(path);
-        }
-      } else if (key === "p" && !event.shiftKey) {
-        event.preventDefault();
-        setQuickOpen(true);
-      }
-    };
-    return addWindowListener("keydown", onKeyDown);
-  }, []);
-
-  const hasDirty = tabs.some(isTabDirty);
-  useEffect(() => {
-    if (!hasDirty) {
-      return undefined;
-    }
-    const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-      event.preventDefault();
-    };
-    return addWindowListener("beforeunload", onBeforeUnload);
-  }, [hasDirty]);
-
-  const dirtyPaths = useMemo(
-    () => new Set(tabs.filter(isTabDirty).map((tab) => tab.path)),
-    [tabs],
-  );
-  const loadedFilePaths = useMemo(() => {
-    const paths: string[] = [];
-    for (const state of Object.values(folders)) {
-      if (state.status === "ready") {
-        for (const entry of state.entries) {
-          if (!isDirEntry(entry)) {
-            paths.push(entry.entryPath);
-          }
-        }
-      }
-    }
-    return paths.toSorted();
-  }, [folders]);
-
-  const activeTab = tabs.find((tab) => tab.path === activePath) ?? null;
-  const treeVisible = treeInline ? treeOpenDesktop : treeOpenMobile;
-  const toggleTree = (): void => {
-    if (treeInline) {
-      setTreeOpenDesktop((open) => !open);
+  const copyFile = async (path: string): Promise<void> => {
+    const file = await apiClient.fetch(
+      readDefinitions.GET,
+      logger,
+      user,
+      { path },
+      undefined,
+      locale,
+    );
+    if (file.success) {
+      await copyText(file.data.content, t("done.textCopied"));
     } else {
-      setTreeOpenMobile((open) => !open);
+      toast({ title: file.message, variant: "destructive" });
     }
   };
+
+  const act = (action: EntryAction, entry: CortexEntry): void => {
+    const path = entry.entryPath;
+    const run: Record<EntryAction, () => void> = {
+      pick: () => undefined,
+      asText: () => go({ view: "file", path }),
+      rename: () => setQuestion({ kind: "rename", entry }),
+      move: () => setQuestion({ kind: "move", entries: [entry] }),
+      copy: () => void actions.copy(entry),
+      copyPath: () => void copyText(path, t("done.pathCopied")),
+      copyText: () => void copyFile(path),
+      download: () => actions.download(path, isDirEntry(entry)),
+      pin: () => void actions.setPinned(path, true),
+      unpin: () => void actions.setPinned(path, false),
+      keep: () =>
+        void actions.keepMedia(path).then((kept) => {
+          if (kept) {
+            goFrom(place, { view: "file", path: kept });
+          }
+          return undefined;
+        }),
+      delete: () => void askDelete([entry]),
+    };
+    run[action]();
+  };
+
+  useLayoutEffect(() => {
+    latest.current.place = place;
+    latest.current.save = (): void => {
+      if (place.view === "file") {
+        void save(place.path);
+      }
+    };
+  });
+  useEffect(
+    () =>
+      addWindowListener("keydown", (event) => {
+        if (
+          !(event.ctrlKey || event.metaKey) ||
+          event.altKey ||
+          event.shiftKey
+        ) {
+          return;
+        }
+        const key = event.key.toLowerCase();
+        if (key === "s") {
+          event.preventDefault();
+          latest.current.save();
+        } else if (key === "k" || key === "p") {
+          event.preventDefault();
+          event.stopPropagation();
+          getElementById(searchId)?.focus();
+        }
+      }),
+    [searchId],
+  );
+
+  const openedFile: OpenFile | null =
+    place.view === "file"
+      ? (files.find(({ path }) => path === place.path) ?? {
+          path: place.path,
+          draft: undefined,
+          base: undefined,
+        })
+      : null;
 
   const sidebar = (
-    <Div className="flex h-full min-h-0 flex-col">
-      <Div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
-        <Button
-          type="button"
-          variant={sidebarMode === "files" ? "secondary" : "ghost"}
-          size="xs"
-          aria-pressed={sidebarMode === "files"}
-          onClick={() => setSidebarMode("files")}
-          className="gap-1.5"
-        >
-          <FolderTree className="h-3.5 w-3.5" />
-          {t("workspace.explorer")}
-        </Button>
-        <Button
-          type="button"
-          variant={sidebarMode === "search" ? "secondary" : "ghost"}
-          size="xs"
-          aria-pressed={sidebarMode === "search"}
-          onClick={() => setSidebarMode("search")}
-          className="gap-1.5"
-        >
-          <Search className="h-3.5 w-3.5" />
-          {t("workspace.searchTab")}
-        </Button>
-        {sidebarMode === "files" ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="ml-auto h-7 w-7"
-            onClick={openNewFile}
-            aria-label={t("workspace.newFile")}
-            title={t("workspace.newFile")}
-          >
-            <FilePlus className="h-3.5 w-3.5" />
-          </Button>
-        ) : null}
-        {sidebarMode === "files" ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
-            onClick={refreshTree}
-            aria-label={t("workspace.refresh")}
-            title={t("workspace.refresh")}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-          </Button>
-        ) : null}
-      </Div>
-      {sidebarMode === "files" ? (
-        <>
-          <Div className="shrink-0 p-2">
-            <Input
-              type="text"
-              value={filter}
-              placeholder={t("workspace.filterPlaceholder")}
-              aria-label={t("workspace.filterPlaceholder")}
-              onChangeText={setFilter}
-              className="h-8 text-sm"
-            />
-          </Div>
-          <Div className="min-h-0 flex-1 overflow-y-auto">
-            <FileTree
-              locale={locale}
-              folders={folders}
-              expanded={expanded}
-              activePath={activePath}
-              dirtyPaths={dirtyPaths}
-              filter={filter.trim().toLowerCase()}
-              onToggleFolder={toggleFolder}
-              onOpenFile={openFile}
-              onRetry={(path) =>
-                void apiClient.refetchEndpoint(
-                  cortexListDefinitions.GET,
-                  logger,
-                  {
-                    requestData: { path },
-                  },
-                )
-              }
-            />
-          </Div>
-        </>
-      ) : (
-        <SearchPanel
-          locale={locale}
-          query={searchQuery}
-          state={searchState}
-          onQueryChange={setSearchQuery}
-          onSearch={() => void runSearch(searchQuery)}
-          onOpenFile={openFile}
-        />
-      )}
-    </Div>
+    <Sidebar
+      locale={locale}
+      folders={folders}
+      expanded={expanded}
+      place={place}
+      unsaved={unsaved}
+      roomy={narrow}
+      onToggle={(folder, open) =>
+        setExpanded((now) => ({ ...now, [folder]: open }))
+      }
+      onOpen={(next) => {
+        inTree.current = !narrow;
+        openPlace(next);
+      }}
+      onRetry={() => void actions.refresh()}
+      onDragPaths={(entries) => {
+        dragged.current = entries;
+      }}
+      onDropPaths={(folder) => void moveInto(dragged.current, folder)}
+      onDropFiles={(folder, dropped) => void upload(folder, dropped)}
+    />
   );
 
-  const historyPanel =
-    activeTab && historyOpen ? (
-      <HistoryPanel
-        key={activeTab.path}
-        locale={locale}
-        user={user}
-        logger={logger}
-        path={activeTab.path}
-        isDirty={isTabDirty(activeTab)}
-        onClose={() => setHistoryOpen(false)}
-      />
-    ) : null;
-
-  return (
-    <Div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-sm">
-      <FolderSnapshot
-        path={ROOT_PATH}
-        user={user}
-        onSnapshot={onFolderSnapshot}
-      />
-      {Object.keys(expanded)
-        .filter((path) => path !== ROOT_PATH && expanded[path])
-        .map((path) => (
-          <FolderSnapshot
-            key={path}
-            path={path}
+  const showPlace = (): JSX.Element => {
+    switch (place.view) {
+      case "start":
+        return (
+          <StartView
+            locale={locale}
             user={user}
-            onSnapshot={onFolderSnapshot}
+            logger={logger}
+            onOpen={openPlace}
+            onNewFile={(folder) => setQuestion({ kind: "newFile", folder })}
+            onEdit={openToEdit}
+            onFirstRule={(path) =>
+              void actions.setPinned(path, true).then(() => openToEdit(path))
+            }
           />
-        ))}
-      {/* Workspace bar */}
-      <Div className="flex h-10 shrink-0 items-center gap-2 border-b bg-muted/30 px-2">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-pressed={treeVisible}
-          onClick={toggleTree}
-          aria-label={
-            treeVisible ? t("workspace.hideTree") : t("workspace.showTree")
-          }
-          title={
-            treeVisible ? t("workspace.hideTree") : t("workspace.showTree")
-          }
-        >
-          <PanelLeft className="h-4 w-4" />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={() => setQuickOpen(true)}
-          className="h-8 min-w-0 flex-1 justify-start gap-2 text-muted-foreground sm:max-w-sm"
-        >
-          <Search className="h-3.5 w-3.5 shrink-0" />
-          <Span className="truncate">{t("workspace.quickOpen")}</Span>
-          <Kbd className="ml-auto hidden rounded border bg-muted px-1.5 font-mono text-xs sm:inline">
-            {QUICK_OPEN_SHORTCUT}
-          </Kbd>
-        </Button>
-        <Div className="ml-auto flex shrink-0 items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="h-8 gap-1.5"
-            onClick={() => setUndoPanel("changes")}
-            aria-label={tr("changes.title")}
-            title={tr("changes.title")}
-          >
-            <History className="h-3.5 w-3.5" />
-            <Span className="hidden sm:inline">{tr("changes.titleShort")}</Span>
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            className="h-8 gap-1.5"
-            onClick={() => setUndoPanel("trash")}
-            aria-label={tr("trash.title")}
-            title={tr("trash.title")}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            <Span className="hidden sm:inline">{tr("trash.title")}</Span>
-          </Button>
-        </Div>
-      </Div>
-
-      <Div className="flex min-h-0 flex-1">
-        {treeInline && treeOpenDesktop ? (
-          <Div className="flex w-72 shrink-0 flex-col border-r bg-muted/10">
-            {sidebar}
-          </Div>
-        ) : null}
-
-        {/* Editor area */}
-        <Div className="flex min-w-0 flex-1 flex-col">
-          {tabs.length > 0 ? (
-            <Div
-              role="tablist"
-              className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b bg-muted/20"
-            >
-              {tabs.map((tab) => {
-                const isActive = tab.path === activePath;
-                const dirty = isTabDirty(tab);
-                const name = baseName(tab.path);
-                return (
-                  <Div
-                    key={tab.path}
-                    title={tab.path}
-                    className={cn(
-                      "group flex shrink-0 items-center border-r text-sm",
-                      isActive
-                        ? "border-b-2 border-b-primary bg-background text-foreground"
-                        : "text-muted-foreground hover:bg-muted/50",
-                    )}
-                  >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      role="tab"
-                      aria-selected={isActive}
-                      onClick={() => setActivePath(tab.path)}
-                      className="h-full gap-1.5 rounded-none px-3 font-normal hover:bg-transparent"
-                    >
-                      <FileText className="h-3.5 w-3.5 shrink-0" />
-                      <Span className="max-w-40 truncate">{name}</Span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => closeTab(tab.path, false)}
-                      aria-label={t("workspace.closeTab", { name })}
-                      title={t("workspace.closeTab", { name })}
-                      className="mr-1 h-6 w-6 rounded"
-                    >
-                      {dirty ? (
-                        <>
-                          <Span className="h-2 w-2 rounded-full bg-amber-500 group-hover:hidden" />
-                          <X className="hidden h-3.5 w-3.5 group-hover:block" />
-                        </>
-                      ) : (
-                        <X className="h-3.5 w-3.5" />
-                      )}
-                    </Button>
-                  </Div>
-                );
-              })}
-            </Div>
-          ) : null}
-
-          <Div className="min-h-0 flex-1">
-            {activeTab ? (
-              <EditorPane
-                key={activeTab.path}
+        );
+      case "browse":
+        return sidebar;
+      case "search":
+        return (
+          <SearchView
+            query={place.query}
+            titleId={titleId}
+            online={online}
+            names={named}
+            onRetry={() => void actions.refresh()}
+            locale={locale}
+            user={user}
+            logger={logger}
+            onOpenFile={openFile}
+          />
+        );
+      case "folder":
+        return (
+          <FolderView
+            key={place.path}
+            path={place.path}
+            titleId={titleId}
+            state={folders[place.path]}
+            names={names}
+            narrow={width - (narrow ? 0 : 260) < 640}
+            phone={narrow}
+            sorting={sorting}
+            locale={locale}
+            user={user}
+            logger={logger}
+            onSort={setSorting}
+            onOpenEntry={openEntry}
+            onOpenFile={openFile}
+            onOpenFolder={openFolder}
+            onAction={act}
+            onMoveMany={(entries) => setQuestion({ kind: "move", entries })}
+            onDeleteMany={(entries) => void askDelete(entries)}
+            onDragPaths={(entries) => {
+              dragged.current = entries;
+            }}
+            onDropPaths={(folder) => void moveInto(dragged.current, folder)}
+            onDropFiles={(folder, dropped) => void upload(folder, dropped)}
+            onRetry={() => void actions.refresh()}
+            onNewFile={() =>
+              setQuestion({ kind: "newFile", folder: place.path })
+            }
+            onUpload={() => pickFiles(place.path)}
+          />
+        );
+      case "file":
+        return (
+          <FileView
+            key={place.path}
+            file={openedFile ?? { ...place, draft: undefined, base: undefined }}
+            title={names.get(place.path)}
+            titleId={titleId}
+            startInEdit={toEdit === place.path}
+            names={names}
+            paths={(told?.paths ?? []).map(({ path }) => path)}
+            siblings={siblingsOf(place.path)}
+            wide={wide}
+            narrow={narrow}
+            save={saves[place.path] ?? IDLE}
+            locale={locale}
+            user={user}
+            logger={logger}
+            onDraft={setDraft}
+            onSave={(path) => void save(path)}
+            onRealPath={(from, to) => follow([{ from, to }])}
+            onOpenFile={openFile}
+            onOpenFolder={openFolder}
+            onOpenReal={openReal}
+            onOpenPlace={go}
+            onAction={act}
+            aside={aside}
+            onAside={setAside}
+          />
+        );
+      case "changes":
+        return (
+          <ChangesView
+            title={
+              <PlaceTitle id={titleId} className="px-4">
+                {t("nav.changes")}
+              </PlaceTitle>
+            }
+            wide={wide}
+            hasDraft={(path) => unsaved.has(path)}
+            locale={locale}
+            user={user}
+            logger={logger}
+            platform={platform}
+          />
+        );
+      default:
+        return (
+          <Div className="h-full overflow-y-auto">
+            <Div className="w-full max-w-4xl py-6 sm:px-4">
+              <PlaceTitle id={titleId} className="px-4">
+                {t("nav.trash")}
+              </PlaceTitle>
+              <EndpointsPage
+                endpoint={{ GET: trashDefinitions.GET }}
+                endpointOptions={{ read: { initialState: { limit: 50 } } }}
+                platform={platform}
                 locale={locale}
                 user={user}
                 logger={logger}
-                path={activeTab.path}
-                draft={activeTab.draft}
-                saving={saving[activeTab.path] === true}
-                saveError={saveErrors[activeTab.path] ?? null}
-                historyOpen={historyOpen}
-                onDraftChange={setDraft}
-                onSave={(path) => void save(path)}
-                onOpenFile={openFile}
-                onDelete={(usedIn) => {
-                  setDeleteError(null);
-                  setDeleteUsedIn(usedIn);
-                  setPendingDelete(activeTab.path);
-                }}
-                onToggleHistory={() => setHistoryOpen((open) => !open)}
               />
-            ) : (
-              <Div className="flex h-full flex-col items-center justify-center p-6">
-                <EmptyBlock
-                  icon={<FileText className="h-8 w-8" />}
-                  title={t("workspace.emptyTitle")}
-                  message={t("workspace.emptyMessage", {
-                    shortcut: QUICK_OPEN_SHORTCUT,
-                  })}
-                  action={{
-                    label: t("workspace.newFile"),
-                    onClick: openNewFile,
-                  }}
-                />
-                <Div className="mt-2 max-w-md text-center text-xs text-muted-foreground">
-                  {t("workspace.emptyGuide", {
-                    memories: roots.memories,
-                    documents: roots.documents,
-                  })}
-                </Div>
-              </Div>
+            </Div>
+          </Div>
+        );
+    }
+  };
+
+  const search = (
+    <SearchBox
+      id={searchId}
+      names={named}
+      roomy={narrow}
+      locale={locale}
+      onOpen={openPlace}
+      onSearch={(query) => go({ view: "search", query })}
+      asked={place.view === "search" ? place.query : ""}
+    />
+  );
+  const create = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className={cn("shrink-0", narrow && "h-10")}
+        >
+          <Plus className="h-4 w-4" />
+          {t("create.label")}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={narrow ? "end" : "start"} className="w-56">
+        <DropdownMenuLabel className="truncate text-xs font-normal text-muted-foreground">
+          {t("create.into", {
+            folder: cortexFolderName(target, locale, names.get(target)),
+          })}
+        </DropdownMenuLabel>
+        <DropdownMenuItem
+          className="gap-2"
+          onSelect={() => setQuestion({ kind: "newFile", folder: target })}
+        >
+          <FilePlus className="h-4 w-4" />
+          {t("create.file")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="gap-2"
+          onSelect={() => setQuestion({ kind: "newFolder", folder: target })}
+        >
+          <FolderPlus className="h-4 w-4" />
+          {t("create.folder")}
+        </DropdownMenuItem>
+        <DropdownMenuItem className="gap-2" onSelect={() => pickFiles(target)}>
+          <Upload className="h-4 w-4" />
+          {t("create.upload")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const inside = place.view !== "start" && place.view !== "browse";
+
+  if (width === 0) {
+    // The width decides the layout, and only the browser knows it.
+    return (
+      <Div ref={frame} className="flex h-full flex-col bg-background">
+        <Div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+          {leading}
+        </Div>
+        {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Div needs the role to announce loading */}
+        <Div role="status" className="flex min-h-0 flex-1">
+          <Span className="sr-only">{t("start.loading")}</Span>
+          <Div className="hidden w-[260px] shrink-0 flex-col gap-4 border-r px-4 py-4 md:flex">
+            {["w-24", "w-36", "w-32", "w-28", "w-36", "w-24"].map(
+              (length, row) => (
+                <Skeleton key={row} className={cn("h-3", length)} />
+              ),
             )}
           </Div>
-        </Div>
-
-        {historyInline && historyPanel ? (
-          <Div className="flex w-96 shrink-0 flex-col border-l">
-            {historyPanel}
+          <Div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-8 sm:px-8">
+            <Skeleton className="h-6 w-56" />
+            <Skeleton className="h-3 w-full max-w-md" />
+            <Skeleton className="h-3 w-full max-w-sm" />
           </Div>
-        ) : null}
+        </Div>
+      </Div>
+    );
+  }
+
+  return (
+    <Div
+      ref={frame}
+      className="flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground"
+    >
+      {loaded.map((path) => (
+        <FolderSnapshot
+          key={path}
+          path={path}
+          user={user}
+          logger={logger}
+          onSnapshot={onSnapshot}
+        />
+      ))}
+      <Input
+        ref={picker}
+        type="file"
+        multiple
+        // The menu item opens it, nobody walks into it.
+        className="hidden"
+        onChange={(event) => {
+          const chosen = [...(event.target.files ?? [])];
+          if (picker.current) {
+            // The same file can be chosen again.
+            picker.current.value = "";
+          }
+          if (chosen.length > 0) {
+            void upload(uploadFolder.current, chosen);
+          }
+        }}
+      />
+
+      {narrow ? (
+        <Div className="flex shrink-0 flex-col gap-2 border-b px-3 py-2">
+          <Div className="flex min-h-10 items-center gap-2">
+            {inside ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="-ml-2 h-10 min-w-0 gap-1 px-2"
+                onClick={() =>
+                  placePath === null
+                    ? go({ view: "browse" })
+                    : openFolder(folderOf(placePath))
+                }
+              >
+                <ChevronLeft className="h-5 w-5 shrink-0" />
+                <Span className="truncate">
+                  {placePath === null || folderOf(placePath) === ROOT_PATH
+                    ? t("nav.files")
+                    : folderLabel(folderOf(placePath), locale, names)}
+                </Span>
+              </Button>
+            ) : (
+              leading
+            )}
+            <Div className="ml-auto flex shrink-0 items-center gap-1">
+              {create}
+              {trailing}
+            </Div>
+          </Div>
+          {place.view === "file" ? null : search}
+          {inside ? null : (
+            <Div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+              {(["start", "browse"] as const).map((view) => (
+                <Button
+                  key={view}
+                  type="button"
+                  variant="ghost"
+                  size="unset"
+                  aria-pressed={place.view === view}
+                  onClick={() => go({ view })}
+                  className={cn(
+                    "h-9 gap-2 text-sm",
+                    place.view === view
+                      ? "bg-background shadow-sm"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {view === "start" ? (
+                    <Home className="h-4 w-4" />
+                  ) : (
+                    <FolderTree className="h-4 w-4" />
+                  )}
+                  {t(view === "start" ? "nav.start" : "nav.files")}
+                </Button>
+              ))}
+            </Div>
+          )}
+        </Div>
+      ) : (
+        <Div className="flex h-12 shrink-0 items-center gap-3 border-b px-4">
+          <Div className="flex w-56 shrink-0 items-center gap-2">{leading}</Div>
+          {/* What was done is said at the right end: nothing to press there. */}
+          <Div className="flex min-w-0 max-w-xl flex-1">{search}</Div>
+          {create}
+          <Div className="ml-auto flex shrink-0 items-center gap-1">
+            {trailing}
+          </Div>
+        </Div>
+      )}
+
+      {online ? null : (
+        <Div
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the shared Div needs the role to announce it
+          role="status"
+          className="shrink-0 border-b bg-muted px-4 py-2 text-sm"
+        >
+          {t(hasUnsaved ? "offlineDraft" : "offline")}
+        </Div>
+      )}
+
+      <Div className="flex min-h-0 flex-1">
+        {narrow ? null : (
+          <Div
+            className={cn(
+              "flex shrink-0 flex-col border-r bg-muted/20",
+              // Room for whole names.
+              width >= WIDE_TREE_FROM ? "w-80" : "w-64",
+            )}
+          >
+            {sidebar}
+          </Div>
+        )}
+        <Div className="flex min-w-0 flex-1 flex-col">
+          {tabs.length > 1 ||
+          (tabs.length === 1 && (narrow || place.view !== "file")) ? (
+            <OpenFiles
+              files={tabs}
+              active={place.view === "file" ? place.path : null}
+              nameOf={nameOf}
+              locale={locale}
+              onOpen={(path) => go({ view: "file", path })}
+              onClose={(file) =>
+                isDirty(file)
+                  ? setQuestion({ kind: "close", path: file.path })
+                  : closeFile(file.path)
+              }
+            />
+          ) : null}
+          <Div className="flex min-h-0 flex-1 flex-col">
+            <FileOpenerProvider value={opener}>
+              {showPlace()}
+            </FileOpenerProvider>
+          </Div>
+        </Div>
       </Div>
 
-      {/* Narrow screens: tree and history as drawers */}
-      {!treeInline ? (
-        <Sheet open={treeOpenMobile} onOpenChange={setTreeOpenMobile}>
-          <SheetContent side="left" className="w-80 p-0 pt-10">
-            <SheetTitle className="sr-only">
-              {t("workspace.explorer")}
-            </SheetTitle>
-            {sidebar}
-          </SheetContent>
-        </Sheet>
+      {question?.kind === "newFile" || question?.kind === "newFolder" ? (
+        <NameDialog
+          title={t(
+            question.kind === "newFile"
+              ? "dialogs.newFile"
+              : "dialogs.newFolder",
+          )}
+          description={t(
+            isInside(question.folder, MEMORIES_PREFIX)
+              ? "dialogs.intoMemories"
+              : "dialogs.intoDocuments",
+            {
+              folder: cortexFolderName(
+                question.folder,
+                locale,
+                names.get(question.folder),
+              ),
+            },
+          )}
+          action={t("dialogs.create")}
+          initial=""
+          busy={actions.busy}
+          locale={locale}
+          onClose={() => setQuestion(null)}
+          onSubmit={(typed) => {
+            const { kind, folder } = question;
+            void (async (): Promise<void> => {
+              const made =
+                kind === "newFile"
+                  ? await actions.createFile(
+                      `${folder}/${typedFileName(typed)}`,
+                    )
+                  : await actions.createFolder(
+                      `${folder}/${typedFolderName(typed)}`,
+                    );
+              if (made) {
+                setQuestion(null);
+                go({
+                  view: kind === "newFile" ? "file" : "folder",
+                  path: made,
+                });
+              }
+            })();
+          }}
+        />
       ) : null}
-      {!historyInline ? (
-        <Sheet
-          open={historyPanel !== null}
+      {question?.kind === "rename" ? (
+        <NameDialog
+          title={t("dialogs.rename", {
+            name: entryName(question.entry, locale),
+          })}
+          action={t("actions.rename")}
+          initial={editableName(question.entry)}
+          busy={actions.busy}
+          locale={locale}
+          onClose={() => setQuestion(null)}
+          onSubmit={(typed) => {
+            const { entry } = question;
+            const name = isDirEntry(entry)
+              ? typedFolderName(typed)
+              : typedFileName(typed);
+            setQuestion(null);
+            void actions.move(
+              [
+                {
+                  from: entry.entryPath,
+                  to: `${folderOf(entry.entryPath)}/${name}`,
+                  name: entryName(entry, locale),
+                },
+              ],
+              follow,
+            );
+          }}
+        />
+      ) : null}
+      {question?.kind === "move" ? (
+        <MoveDialog
+          paths={question.entries.map(({ entryPath }) => entryPath)}
+          busy={actions.busy}
+          locale={locale}
+          user={user}
+          logger={logger}
+          onClose={() => setQuestion(null)}
+          onMove={(folder) => {
+            const { entries } = question;
+            setQuestion(null);
+            void moveInto(entries, folder);
+          }}
+        />
+      ) : null}
+      {question?.kind === "delete" || question?.kind === "close" ? (
+        <AlertDialog
+          open
           onOpenChange={(open) => {
             if (!open) {
-              setHistoryOpen(false);
+              setQuestion(null);
             }
           }}
         >
-          <SheetContent side="right" className="w-full p-0 pt-10 sm:max-w-md">
-            <SheetTitle className="sr-only">
-              {t("workspace.history")}
-            </SheetTitle>
-            {historyPanel}
-          </SheetContent>
-        </Sheet>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {question.kind === "close"
+                  ? t("dialogs.discard", { name: nameOf(question.path) })
+                  : question.entries.length === 1 && question.entries[0]
+                    ? t("dialogs.delete", {
+                        name: entryName(question.entries[0], locale),
+                      })
+                    : t("dialogs.deleteMany", {
+                        count: question.entries.length,
+                      })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(
+                  question.kind === "close"
+                    ? "dialogs.discardText"
+                    : question.entries.length === 1
+                      ? "dialogs.deleteText"
+                      : "dialogs.deleteManyText",
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {question.kind === "delete" && question.usedIn.length > 0 ? (
+              <Div className="text-sm">
+                {`${readT("get.response.usedIn.content")}: ${question.usedIn.map(nameOf).join(", ")}`}
+              </Div>
+            ) : null}
+            <AlertDialogFooter>
+              <AlertDialogCancel>
+                {t(
+                  question.kind === "close"
+                    ? "dialogs.keepEditing"
+                    : "dialogs.cancel",
+                )}
+              </AlertDialogCancel>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  setQuestion(null);
+                  if (question.kind === "close") {
+                    closeFile(question.path);
+                  } else {
+                    void removeAll(question.entries);
+                  }
+                }}
+              >
+                {t(
+                  question.kind === "close" ? "file.discard" : "actions.delete",
+                )}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       ) : null}
+    </Div>
+  );
+}
 
-      {/* What was changed or deleted, and the way back */}
-      <Sheet
-        open={undoPanel !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setUndoPanel(null);
-            refreshTree();
-          }
-        }}
-      >
-        <SheetContent
-          side="right"
-          className="w-full overflow-y-auto p-0 pt-10 sm:max-w-xl"
-        >
-          <SheetTitle className="px-4 pb-3">
-            {undoPanel ? tr(`${undoPanel}.title`) : null}
-          </SheetTitle>
-          {undoPanel === "changes" ? (
-            <EndpointsPage
-              endpoint={changesDefinitions}
-              endpointOptions={{ read: { initialState: { limit: 20 } } }}
-              platform={Platform.NEXT_PAGE}
-              locale={locale}
-              user={user}
-              logger={logger}
-            />
-          ) : null}
-          {undoPanel === "trash" ? (
-            <EndpointsPage
-              endpoint={{ GET: trashDefinitions.GET }}
-              endpointOptions={{ read: { initialState: { limit: 50 } } }}
-              platform={Platform.NEXT_PAGE}
-              locale={locale}
-              user={user}
-              logger={logger}
-            />
-          ) : null}
-        </SheetContent>
-      </Sheet>
-
-      <QuickOpen
-        locale={locale}
-        open={quickOpen}
-        onOpenChange={setQuickOpen}
-        openPaths={tabs.map((tab) => tab.path)}
-        loadedPaths={loadedFilePaths}
-        onOpenFile={openFile}
-        onSearchContents={searchContents}
-      />
-
-      <AlertDialog
-        open={pendingClose !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingClose(null);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("workspace.discardTitle", {
-                name: pendingClose ? baseName(pendingClose) : "",
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("workspace.discardMessage")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("workspace.keepEditing")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (pendingClose) {
-                  closeTab(pendingClose, true);
-                }
-                setPendingClose(null);
-              }}
-            >
-              {t("workspace.discard")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={newFileOpen} onOpenChange={setNewFileOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("workspace.newFileTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("workspace.newFileMessage", {
-                memories: roots.memories,
-                documents: roots.documents,
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <Input
-            type="text"
-            value={newFilePath}
-            aria-label={t("workspace.newFileTitle")}
-            onChangeText={(text) => {
-              setNewFilePath(text);
-              setNewFileError(null);
-            }}
-            className="font-mono text-sm"
-          />
-          {newFileError ? (
-            <Div className="text-xs text-destructive">{newFileError}</Div>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("workspace.cancel")}</AlertDialogCancel>
-            <Button type="button" onClick={() => void createFile()}>
-              {t("workspace.newFileCreate")}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingDelete(null);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("workspace.deleteTitle", {
-                name: pendingDelete ? baseName(pendingDelete) : "",
-              })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("workspace.deleteMessage")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {deleteUsedIn.length > 0 ? (
-            <Div className="text-sm">
-              {readT("get.response.usedIn.content")}:{" "}
-              {deleteUsedIn.map(baseName).join(", ")}
-            </Div>
-          ) : null}
-          {deleteError ? (
-            <Div className="text-xs text-destructive">{deleteError}</Div>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("workspace.cancel")}</AlertDialogCancel>
+/** The files opened so far, one click away. */
+function OpenFiles({
+  files,
+  active,
+  nameOf,
+  locale,
+  onOpen,
+  onClose,
+}: {
+  files: readonly OpenFile[];
+  active: string | null;
+  nameOf: (path: string) => string;
+  locale: CountryLanguage;
+  onOpen: (path: string) => void;
+  onClose: (file: OpenFile) => void;
+}): JSX.Element {
+  const { t } = scopedTranslation.scopedT(locale);
+  return (
+    <Div
+      role="tablist"
+      ariaLabel={t("nav.openFiles")}
+      className="flex h-10 shrink-0 items-stretch overflow-x-auto border-b bg-muted/20"
+    >
+      {files.map((file) => {
+        const isActive = file.path === active;
+        const name = nameOf(file.path);
+        return (
+          <Div
+            key={file.path}
+            role="presentation"
+            title={file.path}
+            className={cn(
+              "flex shrink-0 items-center border-r text-sm",
+              isActive
+                ? "bg-background font-medium"
+                : "text-muted-foreground hover:bg-accent/50",
+            )}
+          >
             <Button
               type="button"
-              variant="destructive"
-              onClick={() => {
-                if (pendingDelete) {
-                  void deleteFile(pendingDelete);
-                }
-              }}
+              variant="ghost"
+              size="unset"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onOpen(file.path)}
+              className="h-full gap-2 rounded-none pl-3 pr-1 font-[inherit] hover:bg-transparent"
             >
-              {t("workspace.delete")}
+              {isDirty(file) ? (
+                <Span
+                  className="h-2 w-2 rounded-full bg-primary"
+                  title={t("file.unsaved")}
+                />
+              ) : null}
+              <Span className="max-w-44 truncate">{name}</Span>
             </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            <Button
+              type="button"
+              variant="ghost"
+              size="unset"
+              onClick={() => onClose(file)}
+              aria-label={t("nav.closeFile", { name })}
+              title={t("nav.closeFile", { name })}
+              className="mr-1.5 h-6 w-6 text-muted-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </Div>
+        );
+      })}
     </Div>
   );
 }

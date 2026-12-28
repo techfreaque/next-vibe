@@ -1,4 +1,5 @@
-import type readDefinitions from "next-vibe/agent/cortex/read/definition";
+import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
+import type { CortexReadResponseOutput } from "next-vibe/agent/cortex/read/definition";
 import { scopedTranslation as readTranslation } from "next-vibe/agent/cortex/read/i18n";
 import { CortexRevisionOperation } from "next-vibe/agent/cortex/revisions/enum";
 import { scopedTranslation as revisionsTranslation } from "next-vibe/agent/cortex/revisions/i18n";
@@ -6,85 +7,97 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Span } from "next-vibe/ui/components/span";
-import { StatusPill } from "next-vibe/ui/components/status-pill";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
-import { baseName } from "./workspace-types";
-
-interface FileLinksProps {
-  locale: CountryLanguage;
-  links: (typeof readDefinitions.GET.types.ResponseOutput)["links"];
-  usedIn: (typeof readDefinitions.GET.types.ResponseOutput)["usedIn"];
-  onOpenFile: (path: string) => void;
-}
-
-/** What a file points at and what points at it, each one click away. */
+/** Below the text: the files it links to, and the files that link here. */
 export function FileLinks({
+  file: { links = [], usedIn = [] },
   locale,
-  links = [],
-  usedIn = [],
   onOpenFile,
-}: FileLinksProps): JSX.Element | null {
+}: {
+  file: CortexReadResponseOutput;
+  locale: CountryLanguage;
+  onOpenFile: (path: string) => void;
+}): JSX.Element | null {
   const { t } = readTranslation.scopedT(locale);
   const { t: tr } = revisionsTranslation.scopedT(locale);
   if (links.length === 0 && usedIn.length === 0) {
     return null;
   }
   return (
-    <Div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted/30 px-3 py-1 text-xs">
+    <Div className="flex flex-wrap gap-x-12 gap-y-4 border-t pt-4">
       {links.length > 0 ? (
-        <Div className="flex flex-wrap items-center gap-1">
-          <Span className="text-muted-foreground">
-            {t("get.response.links.content")}
-          </Span>
+        <Group title={t("get.response.links.content")}>
           {links.map((link) =>
             link.deletedRevisionId ? (
               <Span
                 key={link.link}
                 title={link.path}
-                className="flex items-center gap-1 px-2 text-muted-foreground"
+                className="text-sm text-muted-foreground"
               >
-                {link.title}
-                <StatusPill
-                  status={CortexRevisionOperation.DELETE}
-                  label={tr(CortexRevisionOperation.DELETE)}
-                  variant="muted"
-                />
+                {`${link.title} (${tr(CortexRevisionOperation.DELETE)})`}
               </Span>
             ) : (
-              <Button
+              <FileButton
                 key={link.link}
-                type="button"
-                variant="link"
-                size="xs"
-                title={link.path}
-                onClick={() => onOpenFile(link.path)}
-              >
-                {link.title}
-              </Button>
+                path={link.path}
+                label={link.title}
+                onOpen={onOpenFile}
+              />
             ),
           )}
-        </Div>
+        </Group>
       ) : null}
       {usedIn.length > 0 ? (
-        <Div className="flex flex-wrap items-center gap-1">
-          <Span className="text-muted-foreground">
-            {t("get.response.usedIn.content")}
-          </Span>
-          {usedIn.map((path) => (
-            <Button
-              key={path}
-              type="button"
-              variant="link"
-              size="xs"
-              title={path}
-              onClick={() => onOpenFile(path)}
-            >
-              {baseName(path)}
-            </Button>
+        <Group title={t("get.response.usedIn.content")}>
+          {usedIn.map((source) => (
+            <FileButton
+              key={source}
+              path={source}
+              label={readableFileName(source, locale)}
+              onOpen={onOpenFile}
+            />
           ))}
-        </Div>
+        </Group>
       ) : null}
     </Div>
+  );
+}
+
+function Group({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <Div className="flex min-w-0 flex-col gap-1">
+      <Span className="text-xs font-medium text-muted-foreground">{title}</Span>
+      {children}
+    </Div>
+  );
+}
+
+function FileButton({
+  path,
+  label,
+  onOpen,
+}: {
+  path: string;
+  label: string;
+  onOpen: (path: string) => void;
+}): JSX.Element {
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="unset"
+      title={path}
+      onClick={() => onOpen(path)}
+      className="self-start whitespace-normal text-left font-normal [overflow-wrap:anywhere]"
+    >
+      {label}
+    </Button>
   );
 }

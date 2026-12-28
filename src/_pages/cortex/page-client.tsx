@@ -3,11 +3,13 @@
 import {
   cortexReturnThreadPath,
   cortexViewerHref,
-  cortexViewerPath,
-  cortexViewerRoots,
 } from "next-vibe/agent/cortex/_shared/viewer-link";
 import { scopedTranslation } from "next-vibe/agent/cortex/widget/i18n";
 import { CortexWorkspace } from "next-vibe/agent/cortex/widget/workspace/workspace";
+import {
+  placeFromSearch,
+  placeToSearch,
+} from "next-vibe/agent/cortex/widget/workspace/workspace-types";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -19,9 +21,16 @@ import { LogIn } from "next-vibe/ui/components/icons/LogIn";
 import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
 import { Link } from "next-vibe/ui/components/link";
 import { H1, H3, P } from "next-vibe/ui/components/typography";
-import { useSearchParams } from "next-vibe/ui/hooks/use-navigation";
+import {
+  useSearchParams,
+  useSilentHistory,
+} from "next-vibe/ui/hooks/use-navigation";
+import {
+  getCurrentSearch,
+  subscribeToBrowserHistory,
+} from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
-import type { JSX } from "react";
+import { type JSX, useMemo, useSyncExternalStore } from "react";
 
 import { SITE_CONTAINER } from "@/_pages/story/constants";
 
@@ -34,42 +43,58 @@ interface CortexPageClientProps {
 export function CortexPageClient({
   locale,
   user,
+  platform,
 }: CortexPageClientProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
-  const search = useSearchParams();
-  const linkedPath = search.get("path");
-  const file = linkedPath
-    ? cortexViewerPath(linkedPath, cortexViewerRoots(locale))
-    : null;
+  const linked = useSearchParams().toString();
+  // Moving inside the workspace writes the address without loading a route.
+  const address = useSyncExternalStore(
+    subscribeToBrowserHistory,
+    getCurrentSearch,
+    () => linked,
+  );
+  const search = useMemo(() => new URLSearchParams(address), [address]);
+  const { pushState } = useSilentHistory();
+  const place = useMemo(() => placeFromSearch(search), [search]);
   const returnTo = cortexReturnThreadPath(locale, search.get("returnTo"));
   const backToChat = returnTo ?? `/${locale}/threads/private/new`;
-  const callbackUrl = cortexViewerHref(locale, file, returnTo);
+  const callbackUrl = cortexViewerHref(
+    locale,
+    place.view === "file" ? place.path : null,
+    returnTo,
+  );
 
   if (!user.isPublic) {
-    // Workspace: one compact header row, the editor fills the viewport.
     return (
-      <Div className="flex h-dvh flex-col gap-3 bg-background p-3 sm:px-4">
-        <Div className="flex shrink-0 items-center gap-3">
-          <Link
-            href={backToChat}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t("backToChat")}
-          </Link>
-          <Div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10">
-            <Brain className="h-4 w-4 text-primary" />
-          </Div>
-          <H1 className="m-0 text-lg font-semibold tracking-normal lg:text-lg">
-            {t("title")}
-          </H1>
-          <P className="m-0 hidden min-w-0 truncate text-sm text-muted-foreground md:block">
-            {t("description")}
-          </P>
-        </Div>
-        <Div className="min-h-0 flex-1">
-          <CortexWorkspace locale={locale} user={user} initialFile={file} />
-        </Div>
+      <Div className="h-dvh">
+        <CortexWorkspace
+          place={place}
+          onPlace={(next) => {
+            const query = new URLSearchParams({
+              ...placeToSearch(next),
+              ...(returnTo && { returnTo }),
+            }).toString();
+            pushState(`/${locale}/cortex${query ? `?${query}` : ""}`);
+          }}
+          leading={
+            <>
+              <Link
+                href={backToChat}
+                aria-label={t("backToChat")}
+                title={t("backToChat")}
+                className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Link>
+              <H1 className="m-0 truncate text-base font-semibold tracking-normal lg:text-base">
+                {t("title")}
+              </H1>
+            </>
+          }
+          locale={locale}
+          user={user}
+          platform={platform}
+        />
       </Div>
     );
   }

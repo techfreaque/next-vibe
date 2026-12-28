@@ -7,20 +7,18 @@ import type { Platform } from "next-vibe/platforms/platforms";
 import {
   DialogContent,
   DialogDescription,
-  DialogHeader,
   DialogTitle,
 } from "next-vibe/ui/components/dialog";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Maximize } from "next-vibe/ui/components/icons/Maximize";
 import { Link } from "next-vibe/ui/components/link";
-import { useWidgetLogger } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
-import type { JSX } from "react";
+import { type JSX, useState } from "react";
 
 import { useCortexViewerOrigin } from "../_shared/use-viewer-origin";
 import { cortexViewerHref } from "../_shared/viewer-link";
-import cortexListDefinitions from "../list/definition";
 import { useCortexModalStore } from "./store";
+import { CortexWorkspace } from "./workspace/workspace";
+import { type Place, placeToSearch } from "./workspace/workspace-types";
 
 interface CortexModalContentProps {
   locale: CountryLanguage;
@@ -33,46 +31,50 @@ export function CortexModalContent({
   user,
   platform,
 }: CortexModalContentProps): JSX.Element {
-  const logger = useWidgetLogger();
   const { t } = scopedTranslation.scopedT(locale);
   const pathname = useCortexViewerOrigin();
   const setOpen = useCortexModalStore((state) => state.setOpen);
+  const [place, setPlace] = useState<Place>({ view: "start" });
+  const page = new URL(
+    cortexViewerHref(locale, null, pathname),
+    "https://page.invalid",
+  );
+  for (const [name, value] of Object.entries(placeToSearch(place))) {
+    page.searchParams.set(name, value);
+  }
 
   return (
-    <DialogContent className="sm:max-w-[750px] max-h-[90dvh] flex flex-col overflow-hidden p-0">
-      <Link
-        href={cortexViewerHref(locale, null, pathname)}
-        onClick={() => setOpen(false)}
-        className="absolute right-12 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-        title={t("openFullPage")}
-      >
-        <Maximize className="h-4 w-4" />
-      </Link>
-
-      <DialogHeader className="px-6 pt-6 pb-0 shrink-0">
-        <DialogTitle className="flex items-center gap-2">
-          <Brain className="h-5 w-5" />
-          {t("modal.title")}
-        </DialogTitle>
-        <DialogDescription>{t("modal.description")}</DialogDescription>
-      </DialogHeader>
-
-      <EndpointsPage
-        logger={logger}
-        endpoint={cortexListDefinitions}
+    <DialogContent className="block h-dvh max-h-dvh w-full max-w-none overflow-hidden p-0 sm:h-[88dvh] sm:max-w-[min(94vw,80rem)]">
+      <DialogDescription className="sr-only">
+        {t("description")}
+      </DialogDescription>
+      <CortexWorkspace
+        place={place}
+        onPlace={setPlace}
+        onLeave={() => setOpen(false)}
+        leading={
+          <>
+            <Brain className="h-5 w-5 shrink-0" />
+            <DialogTitle className="truncate text-base font-semibold">
+              {t("title")}
+            </DialogTitle>
+          </>
+        }
+        trailing={
+          <Link
+            href={`${page.pathname}${page.search}`}
+            onClick={() => setOpen(false)}
+            aria-label={t("openFullPage")}
+            title={t("openFullPage")}
+            // Leaves room for the dialog's own close button.
+            className="mr-7 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <Maximize className="h-4 w-4" />
+          </Link>
+        }
         locale={locale}
         user={user}
         platform={platform}
-        endpointOptions={{
-          read: {
-            initialState: { path: "/" },
-            queryOptions: {
-              staleTime: 0,
-              refetchOnWindowFocus: false,
-            },
-          },
-        }}
-        className="flex-1 overflow-scroll max-h-[75dvh]"
       />
     </DialogContent>
   );

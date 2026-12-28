@@ -1,81 +1,230 @@
 /**
- * Shared types and pure helpers of the Cortex workspace (file tree, tabs,
- * editor, history, search).
+ * Shared types and pure helpers of the Cortex workspace.
  */
 
+import { readableFileName } from "next-vibe/agent/cortex/_shared/file-name-link";
 import type { CortexListResponseOutput } from "next-vibe/agent/cortex/list/definition";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 export type CortexEntry = CortexListResponseOutput["entries"][number];
 
-/** One folder of the tree as loaded from cortex-list. */
+/** One folder as loaded from cortex-list. */
 export type FolderState =
   | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; entries: CortexEntry[]; writable: boolean };
+  | {
+      status: "error";
+      message: string;
+      /** The question never reached the server. */
+      offline: boolean;
+    }
+  | {
+      status: "ready";
+      entries: CortexEntry[];
+      writable: boolean;
+      complete?: boolean;
+      /** Written last, in all folders below. */
+      recent?: CortexListResponseOutput["recent"];
+      protectionMode?: CortexListResponseOutput["protectionMode"];
+    };
 
-/** An open editor tab. `draft` holds unsaved text; undefined = clean. */
-export interface OpenTab {
+/** An open file. `draft` holds unsaved text; undefined = clean. */
+export interface OpenFile {
   path: string;
   draft: string | undefined;
+  /** The stored text the draft was started from. */
+  base: string | undefined;
 }
+
+/** What the workspace shows. "browse" is the folder tree as its own page on a phone. */
+export type Place =
+  | { view: "start" }
+  | { view: "browse" }
+  | { view: "changes" }
+  | { view: "trash" }
+  | { view: "search"; query: string }
+  | { view: "folder"; path: string }
+  | { view: "file"; path: string };
 
 export const ROOT_PATH = "/";
 
-export function isDirEntry(entry: CortexEntry): boolean {
+export function isDirEntry(entry: { nodeType: string }): boolean {
   return entry.nodeType === "dir" || entry.nodeType === "enums.nodeType.dir";
 }
 
-export function baseName(path: string): string {
-  const parts = path.split("/").filter(Boolean);
-  return parts[parts.length - 1] ?? path;
+export function folderOf(path: string): string {
+  return path.slice(0, path.lastIndexOf("/")) || ROOT_PATH;
 }
 
-export function isTabDirty(tab: OpenTab): boolean {
-  return tab.draft !== undefined;
+export function isInside(path: string, folder: string): boolean {
+  return path === folder || path.startsWith(`${folder}/`);
 }
 
-/** Shortcut hint shown in the UI (Cmd works the same on macOS). */
-export const QUICK_OPEN_SHORTCUT = "Ctrl+P";
+export function isDirty(file: OpenFile): boolean {
+  return file.draft !== undefined;
+}
 
-/** sessionStorage key: open tabs and folders survive a reload of this tab. */
+export type SortKey = "name" | "date" | "size";
+export interface Sorting {
+  key: SortKey;
+  descending: boolean;
+}
+
+/** Folders first, then by the chosen column; the same names never jump around. */
+export function sortEntries(
+  entries: readonly CortexEntry[],
+  { key, descending }: Sorting,
+  nameOf: (entry: CortexEntry) => string,
+  locale: string,
+): CortexEntry[] {
+  const collator = new Intl.Collator(locale, {
+    numeric: true,
+    sensitivity: "base",
+  });
+  const names = new Map(entries.map((entry) => [entry, nameOf(entry)]));
+  const byName = (a: CortexEntry, b: CortexEntry): number =>
+    collator.compare(names.get(a) ?? "", names.get(b) ?? "");
+  const time = ({ updatedAt }: CortexEntry): number =>
+    updatedAt ? new Date(updatedAt).getTime() : 0;
+  const compare = {
+    name: byName,
+    date: (a: CortexEntry, b: CortexEntry): number => time(a) - time(b),
+    size: (a: CortexEntry, b: CortexEntry): number =>
+      (a.size ?? 0) - (b.size ?? 0),
+  }[key];
+  const sign = descending ? -1 : 1;
+  return entries.toSorted(
+    (a, b) =>
+      Number(isDirEntry(b)) - Number(isDirEntry(a)) ||
+      sign * compare(a, b) ||
+      byName(a, b),
+  );
+}
+
+/** sessionStorage key: open files and folders survive a reload of this tab. */
 export const WORKSPACE_SESSION_KEY = "cortex-workspace";
 
 export interface WorkspaceSession {
-  tabs: string[];
-  active: string | null;
+  files: string[];
   expanded: string[];
 }
 
-const SESSION_TAB = "T:";
-const SESSION_ACTIVE = "A:";
+const SESSION_FILE = "T:";
 const SESSION_EXPANDED = "E:";
 
 /** One line per item (paths never hold a newline). */
 export function writeWorkspaceSession(session: WorkspaceSession): string {
   return [
-    ...(session.active ? [`${SESSION_ACTIVE}${session.active}`] : []),
-    ...session.tabs.map((path) => `${SESSION_TAB}${path}`),
+    ...session.files.map((path) => `${SESSION_FILE}${path}`),
     ...session.expanded.map((path) => `${SESSION_EXPANDED}${path}`),
   ].join("\n");
 }
 
 export function readWorkspaceSession(raw: string | null): WorkspaceSession {
-  const session: WorkspaceSession = { tabs: [], active: null, expanded: [] };
+  const session: WorkspaceSession = { files: [], expanded: [] };
   for (const line of (raw ?? "").split("\n")) {
-    const value = line.slice(2);
-    if (!value.startsWith("/")) {
+    const path = line.slice(2);
+    if (!path.startsWith("/")) {
       continue;
     }
-    if (line.startsWith(SESSION_TAB)) {
-      session.tabs.push(value);
-    } else if (line.startsWith(SESSION_ACTIVE)) {
-      session.active = value;
+    if (line.startsWith(SESSION_FILE)) {
+      session.files.push(path);
     } else if (line.startsWith(SESSION_EXPANDED)) {
-      session.expanded.push(value);
+      session.expanded.push(path);
     }
   }
-  if (session.active && !session.tabs.includes(session.active)) {
-    session.active = null;
-  }
   return session;
+}
+
+/** Address of the full page for a place, so that Back and a shared link work. */
+export function placeToSearch(place: Place): Record<string, string> {
+  switch (place.view) {
+    case "start":
+      return {};
+    case "file":
+      return { path: place.path };
+    case "folder":
+      return { folder: place.path };
+    case "search":
+      return { q: place.query };
+    default:
+      return { view: place.view };
+  }
+}
+
+export function placeFromSearch(search: {
+  get: (name: string) => string | null;
+}): Place {
+  const path = search.get("path");
+  const folder = search.get("folder");
+  const query = search.get("q");
+  const view = search.get("view");
+  if (path?.startsWith("/")) {
+    return { view: "file", path };
+  }
+  if (folder?.startsWith("/")) {
+    return { view: "folder", path: folder };
+  }
+  if (query) {
+    return { view: "search", query };
+  }
+  return view === "browse" || view === "changes" || view === "trash"
+    ? { view }
+    : { view: "start" };
+}
+
+/** Something that can be found by its name. */
+export interface Named {
+  path: string;
+  name: string;
+  isFolder: boolean;
+}
+
+/** Whose name holds every word, in any order. The earlier, the better. */
+export function findByName(
+  query: string,
+  all: readonly Named[],
+  locale: CountryLanguage,
+): Named[] {
+  const words = query.toLocaleLowerCase(locale).split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return [];
+  }
+  return all
+    .map((named) => {
+      const name = named.name.toLocaleLowerCase(locale);
+      return {
+        named,
+        at: Math.min(...words.map((word) => name.indexOf(word))),
+      };
+    })
+    .filter(({ at }) => at !== -1)
+    .toSorted(
+      (a, b) => a.at - b.at || a.named.name.length - b.named.name.length,
+    )
+    .map(({ named }) => named);
+}
+
+const SHOWN_SIMILAR = 3;
+
+/** Files whose name shares a word with the one that is not there, closest first. */
+export function similarPaths(
+  missing: string,
+  paths: readonly string[],
+  locale: CountryLanguage,
+): string[] {
+  const wordsOf = (path: string): string[] =>
+    readableFileName(path, locale)
+      .toLocaleLowerCase(locale)
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((word) => word.length > 2);
+  const wanted = new Set(wordsOf(missing));
+  return paths
+    .map((path) => ({
+      path,
+      shared: wordsOf(path).filter((word) => wanted.has(word)).length,
+    }))
+    .filter(({ path, shared }) => shared > 0 && path !== missing)
+    .toSorted((a, b) => b.shared - a.shared || a.path.length - b.path.length)
+    .slice(0, SHOWN_SIMILAR)
+    .map(({ path }) => path);
 }
