@@ -105,7 +105,6 @@ done
 run_job 4 VIBE_FIXTURE_REPLAY_ONLY=1 VIBE_TEST_ALLOW_PAID=0 \
   bun test --isolate --timeout=20000 \
   ./src/vibe/agent/ai-stream/providers/native-agent/tests/gateway-callback-replay.test.ts
-run_job 5 VIBE_RELEASE_TESTS=1 bash src/vibe/tooling/testing/ci/run-app-replays.sh
 
 # What a new user does first: install a fresh clone. Each set of packages is tried once.
 packages=$(cat package.json bun.lock bunfig.toml patches/* | sha256sum | cut -c1-16)
@@ -124,8 +123,18 @@ if [[ ! -e "$installed" ]]; then
   ' install "$scratch/install"
 fi
 
-failed=0
+app_index=5
+order=()
 for index in "${!names[@]}"; do
+  if [[ "$index" != "$app_index" ]]; then order+=("$index"); fi
+done
+
+failed=0
+for index in "${order[@]}" "$app_index"; do
+  # Real servers and browsers with time limits: they get the machine to themselves.
+  if [[ "$index" == "$app_index" ]]; then
+    run_job "$app_index" VIBE_RELEASE_TESTS=1 bash src/vibe/tooling/testing/ci/run-app-replays.sh
+  fi
   name=${names[$index]} passed=1
   wait "${jobs_running[$index]}" || passed=0
   grep -a '^TRIAL ' "$logs/$name.log" || true

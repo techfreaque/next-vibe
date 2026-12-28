@@ -98,15 +98,25 @@ start_app "$hermes_root" "$VIBE_TEST_HERMES_URL" 3160 "$HERMES_DATABASE_URL" her
 hermes_pid=$!
 
 for url in "$VIBE_TEST_ATLAS_URL" "$VIBE_TEST_HERMES_URL"; do
-  until curl --fail --silent "$url/robots.txt" > /dev/null; do
+  until curl --fail --silent --max-time 10 "$url/robots.txt" > /dev/null; do
     if ! kill -0 "$atlas_pid" "$hermes_pid"; then
       tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
       exit 1
     fi
     sleep 1
   done
-  # A static robots response precedes the renderer's first application load.
-  curl --fail --silent --show-error "$url/en-GLOBAL/user/login" > /dev/null
+  # A static robots response precedes the renderer's first application load. The
+  # proxy answers 502 to 504 until that is done; any other error is a real one.
+  for try in {1..15}; do
+    status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$url/en-GLOBAL/user/login") || true
+    [[ "$status" == 50[234] ]] || break
+    sleep 2
+  done
+  if [[ "$status" != 200 ]]; then
+    tail -n 60 "$fixture_root/atlas.log" "$fixture_root/hermes.log"
+    echo "(fail) $url/en-GLOBAL/user/login answers $status after $try tries"
+    exit 1
+  fi
 done
 cp "$hermes_root/.tmp/.hermes-dev.pid" "$atlas_root/.tmp/.hermes-dev.pid"
 cd "$atlas_root"

@@ -144,7 +144,8 @@ if (cmd === "gen") {
     mkdirSync(releaseTools, { recursive: true });
     writeFileSync(
       join(releaseTools, "run-release.sh"),
-      'test "$(git rev-parse --show-toplevel)" = "$PWD"\n',
+      // The gate runs in its own checkout and behind everybody else.
+      'test "$(git rev-parse --show-toplevel)" = "$PWD" && test "$(nice)" -ge 15\n',
     );
 
     // Poison process.env with parent git repo selectors.

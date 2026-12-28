@@ -423,13 +423,24 @@ function lstatExistsDefault(path: string): boolean {
   }
 }
 
+/** The gate uses every core for minutes, so whoever works on this machine goes first. */
+const LOW_PRIORITY: readonly string[] =
+  process.platform === "linux"
+    ? ["nice", "-n", "15", "ionice", "-c", "2", "-n", "7"]
+    : [];
+
 async function runCommandDefault(
   command: string,
   args: string[],
   options: GateCommandOptions,
 ): Promise<GateCommandResult> {
   return await new Promise<GateCommandResult>((resolve) => {
-    const child = spawn(command, args, {
+    const [executable = command, ...prefixed] = [
+      ...LOW_PRIORITY,
+      command,
+      ...args,
+    ];
+    const child = spawn(executable, prefixed, {
       cwd: options.cwd,
       env: options.env ?? process.env,
       stdio: ["ignore", "pipe", "pipe"],

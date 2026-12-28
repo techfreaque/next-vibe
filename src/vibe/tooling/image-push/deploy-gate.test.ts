@@ -2,7 +2,7 @@
  * Unit tests for the pre-build deploy safety gate (`deploy-gate.ts`).
  */
 
-import { describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import {
   existsSync,
   lstatSync,
@@ -27,6 +27,7 @@ import {
   runDeployGate,
   stripAnsi,
 } from "./deploy-gate";
+import { imagePushEnv } from "./env";
 import { scopedTranslation } from "./i18n";
 
 const TEST_SHA = "a".repeat(40);
@@ -327,6 +328,15 @@ describe("evaluateVibeGenResult", () => {
 });
 
 describe("runDeployGate orchestration", () => {
+  // The lane of this machine would replace the command the tests look for.
+  const testLane = imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE;
+  beforeAll(() => {
+    imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE = undefined;
+  });
+  afterAll(() => {
+    imagePushEnv.VIBE_OPS_DEPLOY_TEST_LANE = testLane;
+  });
+
   const repoRoot = "/fake/repo";
   const buildRoot = "/fake/repo/.tmp/image-build";
   const contextDir = join(buildRoot, TEST_SHA);
