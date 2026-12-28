@@ -56,11 +56,15 @@ describe("sync capability payload", () => {
       const [row] = (await tx.execute<{ same: boolean }>(
         sql`select ${value} = ${expected}::jsonb as same`,
       )).rows;
-      return row?.same;
+      const smallerValue = await bindPeerCapabilities(tx, ["[", "1]"]);
+      const [smaller] = (await tx.execute<{ same: boolean }>(
+        sql`select ${smallerValue} = '[1]'::jsonb as same`,
+      )).rows;
+      return row?.same && smaller?.same;
     });
     expect(same).toBe(true);
     const [after] = (await db.execute<{ empty: boolean }>(
-      sql`select coalesce(current_setting('vibe.peer_capabilities', true), '') = '' as empty`,
+      sql`select coalesce(current_setting('vibe.peer_capabilities_piece_0', true), '') = '' as empty`,
     )).rows;
     expect(after?.empty).toBe(true);
   });
