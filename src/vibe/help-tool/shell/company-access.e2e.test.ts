@@ -111,9 +111,7 @@ describe("Tools membership access", () => {
       await page.waitForURL((url) =>
         url.pathname.endsWith("/tools/payment/bill/create/POST"),
       );
-      await main
-        .getByRole("textbox", { name: "Supplier name", exact: true })
-        .waitFor();
+      await main.locator('[data-field="billNumber"] input').waitFor();
 
       const denied = main.getByText(
         stateT("widgets.toolUnavailable.unknownTitle"),
