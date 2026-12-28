@@ -110,12 +110,12 @@ export function ToolReadCaption({
           key={`${index}-${part}`}
           className="inline-flex min-w-0 items-baseline gap-x-2 break-words tabular-nums"
         >
-          {index > 0 && (
+          <Span className="min-w-0 break-words">{part}</Span>
+          {index < parts.length - 1 && (
             <Span aria-hidden="true" className="text-muted-foreground/60">
               {SEPARATOR}
             </Span>
           )}
-          <Span className="min-w-0 break-words">{part}</Span>
         </Span>
       ))}
     </Div>

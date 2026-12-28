@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "लेखा प्रविष्टि के लिए कोई खाता उपलब्ध नहीं है। खाता सूची में एक सक्रिय खाता जोड़ें।",
     title: "संपत्ति की खरीद, बिक्री या निपटान दर्ज करें",
     titleShort: "संपत्ति दर्ज करें",
     description:

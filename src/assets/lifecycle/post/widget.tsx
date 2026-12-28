@@ -181,10 +181,18 @@ export function AssetLifecyclePostWidget({
     () => new Map(accounts.map((acc) => [acc.id, `${acc.code} · ${acc.name}`])),
     [accounts],
   );
-  const currency = contextData?.currency;
 
   const assetId = form?.watch("assetId");
-  const { detail: asset } = useAssetActionDetail(companyId, assetId);
+  const { detail: asset, error: assetError } = useAssetActionDetail(
+    companyId,
+    assetId,
+  );
+  // The posting is booked in the currency of the asset, not of the company.
+  const currency = assetId ? asset?.currency : contextData?.currency;
+  const accountsError =
+    contextRead?.response?.success === false
+      ? contextRead.response.message
+      : undefined;
   const filledFor = useRef<string | undefined>(undefined);
   // The price is known from the asset; an improvement costs something else.
   useEffect(() => {
@@ -426,6 +434,8 @@ export function AssetLifecyclePostWidget({
             />
           )}
 
+          {assetError && <ResultBanner variant="danger" title={assetError} />}
+
           <Div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
             <SelectFieldWidget
               fieldName="eventType"
@@ -468,6 +478,13 @@ export function AssetLifecyclePostWidget({
               />
             )}
           </Div>
+
+          {accountsError && (
+            <ResultBanner variant="danger" title={accountsError} />
+          )}
+          {contextData && accounts.length === 0 && (
+            <ResultBanner variant="info" title={t("post.noAccounts")} />
+          )}
 
           <Div className="grid grid-cols-1 gap-3 @md:grid-cols-2">
             <AccountSelector

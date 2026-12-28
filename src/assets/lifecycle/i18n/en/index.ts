@@ -86,6 +86,8 @@ export const translations = {
     },
   },
   post: {
+    noAccounts:
+      "No posting accounts are available. Add an active posting account in the chart of accounts.",
     title: "Book an asset purchase, sale or disposal",
     titleShort: "Book asset",
     description:

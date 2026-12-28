@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "Aucun compte ne permet la saisie d’écritures. Ajoutez un compte actif dans le plan comptable.",
     title: "Enregistrer l'achat, la vente ou la sortie d'une immobilisation",
     titleShort: "Enregistrer",
     description:

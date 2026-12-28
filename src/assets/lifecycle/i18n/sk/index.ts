@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "Nie sú dostupné žiadne účty na účtovanie. Pridajte aktívny účet do účtového rozvrhu.",
     title: "Zaúčtovať kúpu, predaj alebo vyradenie majetku",
     titleShort: "Zaúčtovať majetok",
     description:

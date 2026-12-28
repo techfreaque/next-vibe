@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "Non ci sono conti disponibili per la registrazione. Aggiungi un conto attivo nel piano dei conti.",
     title: "Registra l'acquisto, la vendita o la dismissione di un cespite",
     titleShort: "Registra cespite",
     description:

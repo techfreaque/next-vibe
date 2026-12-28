@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "No hay cuentas disponibles para contabilizar. Añade una cuenta activa en el plan contable.",
     title: "Registrar la compra, venta o baja de un activo",
     titleShort: "Registrar activo",
     description:

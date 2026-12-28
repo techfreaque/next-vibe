@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "Tidak ada akun yang bisa dipakai untuk mencatat transaksi. Tambahkan akun aktif di bagan akun.",
     title: "Catat pembelian, penjualan, atau pelepasan aset",
     titleShort: "Catat aset",
     description:

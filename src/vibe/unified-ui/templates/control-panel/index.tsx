@@ -509,14 +509,20 @@ export function ControlPanelView({
           className,
         )}
       >
-        <Div className="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-2 @3xl/cp:items-center">
+        <Div className="flex min-w-0 flex-wrap items-start gap-2 @3xl/cp:items-center">
           <ControlPanelBreadcrumbs
             locale={locale}
             current={title}
             titleBelow={titleBelow}
             page
-            className="min-w-[min(100%,10rem)] flex-1"
+            className="min-w-[min(100%,10rem)] flex-1 @3xl/cp:me-2"
           />
+          {hostActions && (
+            // On a phone the menu stays beside the title when buttons wrap.
+            <Div className="flex shrink-0 items-center gap-2 @3xl/cp:order-1">
+              {hostActions}
+            </Div>
+          )}
           <Div
             className={cn(
               "flex min-w-0 flex-wrap items-center gap-2",
@@ -524,7 +530,13 @@ export function ControlPanelView({
             )}
           >
             {actions}
-            {hostActions}
+          </Div>
+          <Div
+            className={cn(
+              "flex min-w-0 flex-wrap items-center gap-2 @3xl/cp:order-2",
+              showWhenFilled,
+            )}
+          >
             {primary}
           </Div>
         </Div>

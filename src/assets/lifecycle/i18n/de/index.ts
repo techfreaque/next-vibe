@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "Es sind keine bebuchbaren Konten verfügbar. Lege im Kontenplan ein aktives Buchungskonto an.",
     title: "Kauf, Verkauf oder Abgang einer Anlage buchen",
     titleShort: "Anlage buchen",
     description:

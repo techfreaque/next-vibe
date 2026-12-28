@@ -72,6 +72,7 @@ export class CoaJournalListRepository {
             entries: [],
             selectedCompanyId: null,
             totalCount: 0,
+            countsBySource: [],
           });
         }
       }
@@ -83,10 +84,15 @@ export class CoaJournalListRepository {
         journalSelection(data),
       );
 
-      const [{ value: totalCount }] = await db
-        .select({ value: count() })
+      const countsBySource = await db
+        .select({
+          sourceType: journalEntries.sourceType,
+          status: journalEntries.status,
+          count: count(),
+        })
         .from(journalEntries)
-        .where(where);
+        .where(where)
+        .groupBy(journalEntries.sourceType, journalEntries.status);
 
       const page = data.page ?? 1;
       const pageSize = data.pageSize ?? 20;
@@ -172,7 +178,8 @@ export class CoaJournalListRepository {
             debitTotals,
           };
         }),
-        totalCount: totalCount ?? 0,
+        totalCount: countsBySource.reduce((sum, group) => sum + group.count, 0),
+        countsBySource,
       });
     } catch (error) {
       logger.error("Error listing journal entries", parseError(error));

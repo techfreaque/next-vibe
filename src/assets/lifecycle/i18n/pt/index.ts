@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "Não há contas disponíveis para lançamentos. Adicione uma conta ativa no plano de contas.",
     title: "Lançar a compra, venda ou baixa de um ativo",
     titleShort: "Lançar ativo",
     description:

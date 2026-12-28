@@ -65,6 +65,9 @@ interface ReportStatementProps {
   onSwitchToYtd?: () => void;
 }
 
+/** Stands for a count that is loading or could not be read. */
+const UNKNOWN_COUNT = "–";
+
 export function ReportStatement({
   scope,
   answer,
@@ -222,11 +225,8 @@ export function ReportStatement({
     { kind: "trial-balance", label: t("tabTrialBalance") },
   ];
 
-  const autoPayments = postingSources?.autoFromPayments ?? 0;
-  const supplierBills = postingSources?.supplierBills ?? 0;
-  const manualEntries = postingSources?.manualEntries ?? 0;
-  const needsReview = postingSources?.needsReview ?? 0;
-  const totalPosted = postingSources?.totalEntries ?? 0;
+  const sourceCount = (count: number | undefined): string =>
+    count === undefined ? UNKNOWN_COUNT : countFmt.format(count);
 
   return (
     <Div className="flex min-w-0 flex-col gap-4">
@@ -272,12 +272,12 @@ export function ReportStatement({
             >
               {amount(headline)}
             </Span>
-            {priorScope && (
+            {priorScope && comparison?.headline !== undefined && (
               <Span
                 className="block text-xs text-muted-foreground tabular-nums"
                 title={scopeDates(priorScope)}
               >
-                {priorHeadlineLabel(priorScope, comparison?.headline ?? 0)}
+                {priorHeadlineLabel(priorScope, comparison.headline)}
               </Span>
             )}
           </Div>
@@ -307,7 +307,9 @@ export function ReportStatement({
           className="h-7 rounded-full px-2.5 text-xs tabular-nums"
           onClick={() => openJournal(JournalSourceType.AR_PAYMENT)}
         >
-          {t("sourceAutoPayments", { count: countFmt.format(autoPayments) })}
+          {t("sourceAutoPayments", {
+            count: sourceCount(postingSources?.autoFromPayments),
+          })}
         </Button>
         <Button
           type="button"
@@ -316,7 +318,9 @@ export function ReportStatement({
           className="h-7 rounded-full px-2.5 text-xs tabular-nums"
           onClick={() => openJournal(JournalSourceType.AP_BILL)}
         >
-          {t("sourceSupplierBills", { count: countFmt.format(supplierBills) })}
+          {t("sourceSupplierBills", {
+            count: sourceCount(postingSources?.supplierBills),
+          })}
         </Button>
         <Button
           type="button"
@@ -325,22 +329,26 @@ export function ReportStatement({
           className="h-7 rounded-full px-2.5 text-xs tabular-nums"
           onClick={() => openJournal(JournalSourceType.MANUAL)}
         >
-          {t("sourceManual", { count: countFmt.format(manualEntries) })}
+          {t("sourceManual", {
+            count: sourceCount(postingSources?.manualEntries),
+          })}
         </Button>
         <Button
           type="button"
           variant="outline"
           size="sm"
           className={
-            needsReview > 0
+            (postingSources?.needsReview ?? 0) > 0
               ? "h-7 rounded-full border-warning/50 bg-warning/10 px-2.5 text-xs font-medium tabular-nums"
               : "h-7 rounded-full px-2.5 text-xs tabular-nums"
           }
           onClick={openPostingReview}
         >
-          {t("sourceNeedsReview", { count: countFmt.format(needsReview) })}
+          {t("sourceNeedsReview", {
+            count: sourceCount(postingSources?.needsReview),
+          })}
         </Button>
-        {isAllEmpty && totalPosted === 0 && (
+        {isAllEmpty && postingSources?.totalEntries === 0 && (
           <Badge variant="outline" className="rounded-full text-xs">
             {t("sourceNonePosted")}
           </Badge>

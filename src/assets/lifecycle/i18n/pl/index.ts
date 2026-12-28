@@ -88,6 +88,8 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
+    noAccounts:
+      "Brak dostępnych kont do księgowania. Dodaj aktywne konto w planie kont.",
     title: "Zaksięguj zakup, sprzedaż lub likwidację środka trwałego",
     titleShort: "Zaksięguj środek",
     description:

@@ -226,6 +226,21 @@ const fields = customWidgetObject({
       label: "journalList.response.totalCount" as const,
       schema: z.number(),
     }),
+    /** All entries that match, not only this page. Older servers send none. */
+    countsBySource: responseField(scopedTranslation, {
+      type: WidgetType.TEXT,
+      label: "journalList.response.totalCount" as const,
+      hidden: true,
+      schema: z
+        .array(
+          z.object({
+            sourceType: z.enum(JournalSourceTypeDB),
+            status: z.enum(JournalEntryStatusDB),
+            count: z.number(),
+          }),
+        )
+        .optional(),
+    }),
   },
 });
 
