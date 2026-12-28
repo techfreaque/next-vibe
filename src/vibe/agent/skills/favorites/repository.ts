@@ -54,6 +54,7 @@ import {
 import type { FavoriteCard, FavoritesListResponseOutput } from "./definition";
 import type { FavoriteSummaryItem } from "./favorites-formatter";
 import type { FavoritesT } from "./i18n";
+import { distinctFavorites, markIdenticalFavorites } from "./identical";
 import { publishFavoritesListChange } from "./list-invalidation";
 import reorderDefinitions from "./reorder/definition";
 import { ChatFavoritesRepositoryClient } from "./repository-client";
@@ -213,18 +214,23 @@ export class ChatFavoritesRepository {
         .orderBy(asc(chatFavorites.position));
 
       // Compute display fields for all favorites
-      const favoritesCards = await Promise.all(
-        favorites.map((favorite) =>
-          ChatFavoritesRepository.buildFavoriteCard({
-            favorite,
-            activeFavoriteId,
-            user,
-            logger,
-            locale,
-            availability,
-          }),
+      const allCards = markIdenticalFavorites(
+        await Promise.all(
+          favorites.map(async (favorite) => ({
+            card: await ChatFavoritesRepository.buildFavoriteCard({
+              favorite,
+              activeFavoriteId,
+              user,
+              logger,
+              locale,
+              availability,
+            }),
+            settings: favorite,
+          })),
         ),
       );
+      // Screens keep every id for lookups and hide the identical ones.
+      const favoritesCards = isCompact ? distinctFavorites(allCards) : allCards;
 
       // Apply search filter if query provided
       let filtered = favoritesCards;
@@ -399,18 +405,21 @@ export class ChatFavoritesRepository {
         )
         .orderBy(asc(chatFavorites.position)),
     ]);
-    return Promise.all(
-      rows.map((favorite) =>
-        ChatFavoritesRepository.buildFavoriteCard({
-          favorite,
-          // The client keeps each card's existing activeBadge on upsert; a
-          // create never changes which favorite is active.
-          activeFavoriteId: null,
-          user,
-          logger,
-          locale,
-          availability,
-        }),
+    return markIdenticalFavorites(
+      await Promise.all(
+        rows.map(async (favorite) => ({
+          card: await ChatFavoritesRepository.buildFavoriteCard({
+            favorite,
+            // The client keeps each card's existing activeBadge on upsert; a
+            // create never changes which favorite is active.
+            activeFavoriteId: null,
+            user,
+            logger,
+            locale,
+            availability,
+          }),
+          settings: favorite,
+        })),
       ),
     );
   }

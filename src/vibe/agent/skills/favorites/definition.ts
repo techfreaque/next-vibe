@@ -47,6 +47,8 @@ const knownTtsVoice = z.enum(TtsModelId);
 const favoriteCardSchema = z.object({
   id: z.string(),
   rowId: z.uuid().optional(),
+  /** Id of the first entry with exactly the same settings (identical.ts). */
+  identicalTo: z.string().optional(),
   skillId: z.string(),
   customVariantName: z.string().nullable(),
   variantName: z.string().optional(),
@@ -232,6 +234,11 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               hidden: true,
               schema: favoriteCardSchema.shape.rowId,
+            }),
+            identicalTo: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              schema: favoriteCardSchema.shape.identicalTo,
             }),
             skillId: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
