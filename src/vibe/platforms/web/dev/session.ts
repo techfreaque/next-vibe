@@ -15,7 +15,6 @@ import { z } from "zod";
 
 import { parseError } from "../../../core/utils/parse-error";
 import { findProjectEnvironment } from "../../../env/project-environment";
-import { isCodingAgentEnv } from "../../../tooling/check/repository/agent-guard";
 import {
   DEV_VITE_SHUTDOWN_GRACE_MS,
   devPidFileFor,
@@ -234,7 +233,7 @@ async function stopSession(session: ProcessStamp): Promise<string | undefined> {
   return undefined;
 }
 
-/** Serialize predecessor shutdown, port checks, and publication across checkouts. */
+/** One server per project and role: replaces one from this folder, refuses beside one from another. */
 export async function claimDevSession(params: {
   role: DevRole;
   port: number;
@@ -302,21 +301,19 @@ export async function claimDevSession(params: {
       if (related) {
         return `The ${role} development launch cannot replace its own parent or child (PID ${related.pid}).`;
       }
-      if (isCodingAgentEnv(process.env)) {
-        const owner = [...owners.values()].find(
-          (session) => session.cwd !== cwd,
-        );
-        if (owner) {
-          return `Coding agents cannot replace the shared ${role} dev server on port ${owner.port} (PID ${owner.pid}) from another checkout. It is running in ${owner.cwd}.`;
-        }
-        const renderer = renderers.find((candidate) => {
-          const launchDir = processCwd(candidate.pid);
-          return (
-            !launchDir || findProjectEnvironment(launchDir).projectRoot !== cwd
-          );
-        });
-        if (renderer) {
-          return `Coding agents cannot replace the shared ${role} dev renderer (PID ${renderer.pid}) from another checkout.`;
+      // Only a start from the same folder replaces a server.
+      const elsewhere = [...owners.values()].find(
+        (session) => session.cwd !== cwd,
+      );
+      if (elsewhere) {
+        return `The ${role} dev server of this project already runs in ${elsewhere.cwd} on port ${elsewhere.port} (PID ${elsewhere.pid}). Start from that folder to replace it, or stop it there first.`;
+      }
+      for (const { pid } of renderers) {
+        const launchDir = processCwd(pid);
+        const folder =
+          launchDir && findProjectEnvironment(launchDir).projectRoot;
+        if (folder !== cwd) {
+          return `A ${role} dev renderer of this project still runs in ${folder ?? "another folder"} (PID ${pid}). Start from that folder to replace it, or stop it there first.`;
         }
       }
       const releasingPids = new Set([

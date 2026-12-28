@@ -132,7 +132,7 @@ One checkout can run two local instances and reach any number of connected ones.
 | Hermes prod | `vibe rebuild`                    | `.tmp/.hermes.pid`     | `.tmp/.hermes.log`     |
 
 - Port: `grep "^PORT:" <pid file>`. A last log line `--- server offline ---` means stopped.
-- Each role has one server per project. Starting it again replaces the running one, so check first and never replace one that others use.
+- Each role has one server per project. A start from the same folder replaces it, so check first and never replace one that others use. A start from another folder is refused.
 - Dev servers hot-reload. The exceptions are under Gotchas.
 - Hermes prod and connected instances: only for a task that names them. Production is read-only unless the task says otherwise, and never a place for tests. Raw `sql` over `--remote` is blocked on purpose.
 

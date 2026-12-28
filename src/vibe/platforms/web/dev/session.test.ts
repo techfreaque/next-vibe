@@ -49,7 +49,7 @@ function checkout(path: string, project: string): void {
   );
 }
 
-function launch(cwd: string, args: string[], agent = false): {
+function launch(cwd: string, args: string[]): {
   child: Subprocess<"ignore", "pipe", "inherit">;
   line: () => Promise<string>;
 } {
@@ -59,7 +59,6 @@ function launch(cwd: string, args: string[], agent = false): {
     env: {
       PATH: process.env["PATH"],
       HOME: process.env["HOME"],
-      CLAUDECODE: agent ? "1" : undefined,
     },
     stdin: "ignore",
     stdout: "pipe",
@@ -87,7 +86,7 @@ function launch(cwd: string, args: string[], agent = false): {
 }
 
 describe.skipIf(process.platform !== "linux")("development sessions", () => {
-  it("replaces a legacy role across checkouts but protects the shared server, other roles and projects", async () => {
+  it("replaces a server from its own folder only, and leaves other folders, roles and projects alone", async () => {
     const parent = join(process.cwd(), ".tmp", "two-dev-servers-1228");
     mkdirSync(parent, { recursive: true });
     const base = mkdtempSync(join(parent, "session-"));
@@ -109,13 +108,15 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
         [atlas, hermes, unrelated, production].map((server) => server.line()),
       );
       expect(oldPort).toMatch(/^listening:\d+$/);
-      const refused = launch(second, ["dev"], true);
+      const refused = launch(second, ["dev"]);
       children.push(refused.child);
-      expect(await refused.line()).toMatch(/Coding agents cannot replace the shared atlas dev server/);
+      const refusal = await refused.line();
+      expect(refusal).toContain(`already runs in ${first} on port`);
+      expect(refusal).toContain(`PID ${atlas.child.pid}`);
       expect(await refused.child.exited).toBe(1);
       expect(atlas.child.exitCode).toBeNull();
 
-      const replacement = launch(second, ["dev", "--print-marker"]);
+      const replacement = launch(first, ["dev", "--print-marker"]);
       children.push(replacement.child);
       expect(await replacement.line()).toContain(`PID ${atlas.child.pid}`);
       const marker = await replacement.line();
@@ -138,7 +139,7 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
           process.on("SIGTERM", async () => { await server.stop(true); process.exit(0); });
           console.log("ready");`,
         ],
-        cwd: second,
+        cwd: first,
         env: { ...process.env, VIBE_DEV_RENDERER_SESSION: marker },
         stdin: "ignore",
         stdout: "pipe",
@@ -150,6 +151,11 @@ describe.skipIf(process.platform !== "linux")("development sessions", () => {
       ready.releaseLock();
       replacement.child.kill("SIGKILL");
       await replacement.child.exited;
+      const beside = launch(second, ["dev"]);
+      children.push(beside.child);
+      expect(await beside.line()).toContain(`still runs in ${first} (PID ${renderer.pid})`);
+      expect(await beside.child.exited).toBe(1);
+      expect(renderer.exitCode).toBeNull();
       const holding = launch(first, ["dev", "--hold"]);
       children.push(holding.child);
       expect(await holding.line()).toContain(`renderer (PID ${renderer.pid})`);
