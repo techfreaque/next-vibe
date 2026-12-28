@@ -1,11 +1,15 @@
 "use client";
 
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { onChannelResync } from "next-vibe/realtime/client/client";
+import {
+  onChannelResync,
+  subscribeToChannel,
+} from "next-vibe/realtime/client/client";
 import { buildUserWsChannel } from "next-vibe/realtime/core/channel";
 import {
   addDocumentListener,
@@ -24,8 +28,10 @@ import resumeDefinition from "../../../../../ai-stream/resume/definition";
 import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import { ThreadStreamingState } from "../../../../enum";
 import { useChatStore } from "../../../../hooks/store";
+import { useChatNavigationStoreApi } from "../../../../hooks/use-chat-navigation-store";
 import { finishIncognitoThreadIfIncognito } from "../../../../incognito/event-persist";
 import { saveMessage } from "../../../../incognito/storage";
+import threadsDefinition from "../../../definition";
 import definition from "../definition";
 import { ChatMessagesRepositoryClient } from "../repository-client";
 import { removeAllOptimistic, upsertMessage } from "./update-messages";
@@ -65,6 +71,8 @@ export async function recoverIncognitoThreadDelivery(params: {
   fromReplayGap: boolean;
   /** Request a new mailbox snapshot after the currently held read. */
   freshReadRequired?: boolean;
+  /** A completion arrived on the owner channel after the mailbox was written. */
+  finishedOnServer?: boolean;
 }): Promise<boolean> {
   const { threadId, user, logger, locale, fromReplayGap } = params;
   if (!z.uuid().safeParse(threadId).success) {
@@ -205,10 +213,13 @@ export async function recoverIncognitoThreadDelivery(params: {
         return true;
       }
 
-      // No pending delivery on the server. If this was a replay gap while a
-      // local run was still marked active, reconcile from localStorage and
-      // release the local stop control without cancelling a server run.
-      if (!fromReplayGap || !hadLocalRun || runSettledDuringFetch) {
+      // A second tab may have saved and acknowledged the delivery already.
+      // Its IndexedDB writes precede that acknowledgement. A replay gap for
+      // a locally active run can likewise reconcile from browser storage.
+      if (
+        runSettledDuringFetch ||
+        (!params.finishedOnServer && (!fromReplayGap || !hadLocalRun))
+      ) {
         return false;
       }
       const saved = await ChatMessagesRepositoryClient.listMessages(
@@ -260,6 +271,110 @@ export async function recoverIncognitoThreadDelivery(params: {
     },
   });
   return run;
+}
+
+const finishedThreadsSchema = z.object({
+  threads: z.array(z.object({ id: z.uuid() })),
+});
+
+/**
+ * The incognito list receives a completion after the server saves the mailbox.
+ * Listen from chat entry because the first turn can finish before its own
+ * thread subscription is live.
+ */
+export function watchIncognitoDeliveryCompletion(
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+  activeIncognitoThread: () => string | null,
+): (() => void) | undefined {
+  const ownerId = user.isPublic ? user.leadId : user.id;
+  if (!ownerId) {
+    return undefined;
+  }
+
+  const channel = buildUserWsChannel<CreateApiEndpointAny>(
+    threadsDefinition.GET,
+    ownerId,
+    {},
+    { rootFolderId: DefaultFolderId.INCOGNITO, subFolderId: null },
+    logger,
+  );
+  const recover = (threadId: string, finishedOnServer: boolean): void => {
+    void recoverIncognitoThreadDelivery({
+      threadId,
+      user,
+      logger,
+      locale,
+      fromReplayGap: false,
+      freshReadRequired: true,
+      finishedOnServer,
+    });
+  };
+  const stopResync = onChannelResync(
+    channel,
+    () => {
+      const active = activeIncognitoThread();
+      const threads = new Set(useAIStreamStore.getState().incognitoStreams);
+      if (active) {
+        threads.add(active);
+      }
+      for (const threadId of threads) {
+        recover(threadId, false);
+      }
+    },
+    () => false,
+  );
+  const unsubscribe = subscribeToChannel(
+    channel,
+    "__event__",
+    (event) => {
+      if (event.eventName !== "stream-finished") {
+        return;
+      }
+      const parsed = finishedThreadsSchema.safeParse(event.responseData);
+      if (!parsed.success) {
+        return;
+      }
+      const active = activeIncognitoThread();
+      for (const { id } of parsed.data.threads) {
+        // Other browsers signed in to the account can hear the list signal.
+        // Only complete a chat this browser is running or has open.
+        if (id === active || hasLocalIncognitoRun(id)) {
+          recover(id, true);
+        }
+      }
+    },
+    locale,
+    logger,
+    undefined,
+    user.isPublic,
+    undefined,
+    () => false,
+    { readStartedAt: Date.now() },
+  );
+  return (): void => {
+    unsubscribe();
+    stopResync();
+  };
+}
+
+export function useIncognitoDeliveryCompletion(
+  user: JwtPayloadType,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): void {
+  const navigation = useChatNavigationStoreApi();
+  useEffect(
+    () =>
+      watchIncognitoDeliveryCompletion(user, logger, locale, () => {
+        const current = navigation.getState();
+        return current.currentRootFolderId === DefaultFolderId.INCOGNITO
+          ? current.activeThreadId
+          : null;
+      }),
+    [navigation, user, logger, locale],
+  );
 }
 
 export function useIncognitoReplayRecovery(

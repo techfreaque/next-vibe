@@ -8,6 +8,7 @@ import {
   mock,
   spyOn,
 } from "bun:test";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import {
@@ -17,6 +18,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import * as realtime from "next-vibe/realtime/client/client";
+import { buildUserWsChannel } from "next-vibe/realtime/core/channel";
 import { markNetworkReachable } from "next-vibe/unified-ui/hooks/network-reachable";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { z } from "zod";
@@ -24,6 +27,7 @@ import { z } from "zod";
 import { useAIStreamStore } from "../../../../../ai-stream/stream/hooks/store";
 import type { ChatMessage } from "../../../../db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../enum";
+import threadsDefinition from "../../../definition";
 
 const stored = new Map<string, string>();
 void mock.module("next-vibe/ui/lib/dom", () => ({
@@ -49,11 +53,12 @@ let getMessagesForThread: typeof import("../../../../incognito/storage").getMess
 let getCachedMessages: typeof import("./update-messages").getCachedMessages;
 let upsertMessage: typeof import("./update-messages").upsertMessage;
 let recoverIncognitoThreadDelivery: typeof import("./use-incognito-replay-recovery").recoverIncognitoThreadDelivery;
+let watchIncognitoDeliveryCompletion: typeof import("./use-incognito-replay-recovery").watchIncognitoDeliveryCompletion;
 
 beforeAll(async () => {
   ({ getMessagesForThread } = await import("../../../../incognito/storage"));
   ({ getCachedMessages, upsertMessage } = await import("./update-messages"));
-  ({ recoverIncognitoThreadDelivery } =
+  ({ recoverIncognitoThreadDelivery, watchIncognitoDeliveryCompletion } =
     await import("./use-incognito-replay-recovery"));
 });
 
@@ -202,6 +207,125 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
     expect(ackCalls).toEqual([{ threadId, deliveryId }]);
   });
 
+  it("recovers a new thread from the list completion when its own events are missing", async () => {
+    const threadId = crypto.randomUUID();
+    const deliveryId = crypto.randomUUID();
+    const assistant = makeAssistantMessage(
+      threadId,
+      crypto.randomUUID(),
+      "Reply from a turn without its own live events",
+    );
+    const settled = Promise.withResolvers<void>();
+    fetchSpy = spyOn(apiClient, "fetch")
+      .mockResolvedValueOnce(
+        success({
+          deliveryId,
+          streamingState: ThreadStreamingState.STREAMING,
+          messages: [],
+        }),
+      )
+      .mockResolvedValueOnce(
+        success({
+          deliveryId,
+          streamingState: ThreadStreamingState.IDLE,
+          messages: [assistant],
+        }),
+      );
+    mutateSpy = spyOn(apiClient, "mutate").mockImplementation(async () => {
+      settled.resolve();
+      return success({ acknowledged: true });
+    });
+    const subscribe = spyOn(realtime, "subscribeToChannel").mockReturnValue(
+      () => undefined,
+    );
+    const ownerId = "fixture-account";
+    const user: JwtPayloadType = {
+      isPublic: false,
+      id: ownerId,
+      leadId: "fixture-lead",
+      roles: [],
+    };
+    let activeThreadId: string | null = null;
+    const unsubscribe = watchIncognitoDeliveryCompletion(
+      user,
+      logger,
+      defaultLocale,
+      () => activeThreadId,
+    );
+    try {
+      const [channel, , deliver] = subscribe.mock.calls[0] ?? [];
+      expect(channel).toBe(
+        buildUserWsChannel<CreateApiEndpointAny>(
+          threadsDefinition.GET,
+          ownerId,
+          {},
+          { rootFolderId: DefaultFolderId.INCOGNITO, subFolderId: null },
+          logger,
+        ),
+      );
+      deliver?.({
+        eventName: "stream-finished",
+        responseData: { threads: [{ id: threadId }] },
+      });
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      activeThreadId = threadId;
+      useAIStreamStore.getState().addIncognitoStream(threadId);
+      await recoverIncognitoThreadDelivery({
+        threadId,
+        user,
+        logger,
+        locale: defaultLocale,
+        fromReplayGap: false,
+      });
+      expect(mutateSpy).not.toHaveBeenCalled();
+
+      deliver?.({
+        eventName: "stream-finished",
+        responseData: { threads: [{ id: threadId }] },
+      });
+      await settled.promise;
+      expect(mutateSpy).toHaveBeenCalledTimes(1);
+      expect(
+        getCachedMessages(threadId, DefaultFolderId.INCOGNITO, logger),
+      ).toContainEqual(assistant);
+      expect(useAIStreamStore.getState().incognitoStreams.has(threadId)).toBe(
+        false,
+      );
+    } finally {
+      unsubscribe?.();
+      subscribe.mockRestore();
+      useAIStreamStore.getState().removeIncognitoStream(threadId);
+    }
+  });
+
+  it("loads the saved reply when another tab already acknowledged it", async () => {
+    const threadId = crypto.randomUUID();
+    const assistant = makeAssistantMessage(
+      threadId,
+      crypto.randomUUID(),
+      "Reply already saved by another tab",
+    );
+    const { saveMessage } = await import("../../../../incognito/storage");
+    await saveMessage(assistant, logger);
+    fetchSpy = spyOn(apiClient, "fetch").mockResolvedValue(
+      success({ deliveryId: null, streamingState: null, messages: [] }),
+    );
+    mutateSpy = spyOn(apiClient, "mutate");
+    await recoverIncognitoThreadDelivery({
+      threadId,
+      user: guestUser,
+      logger,
+      locale: defaultLocale,
+      fromReplayGap: false,
+      finishedOnServer: true,
+    });
+    expect(
+      getCachedMessages(threadId, DefaultFolderId.INCOGNITO, logger),
+    ).toContainEqual(assistant);
+    expect(mutateSpy).not.toHaveBeenCalled();
+  });
+
   it("keeps local stream active and does not ACK when the recovered delivery is still streaming", async () => {
     const threadId = crypto.randomUUID();
     const userMessageId = crypto.randomUUID();
@@ -261,7 +385,9 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
       });
 
       expect(recovered).toBe(false);
-      expect(useAIStreamStore.getState().incognitoStreams.has(threadId)).toBe(true);
+      expect(useAIStreamStore.getState().incognitoStreams.has(threadId)).toBe(
+        true,
+      );
       expect(mutateSpy).not.toHaveBeenCalled();
     } finally {
       useAIStreamStore.getState().removeIncognitoStream(threadId);
@@ -308,14 +434,15 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
     });
     let firstSignal: AbortSignal | undefined;
     fetchSpy = spyOn(apiClient, "fetch")
-      .mockImplementationOnce((_endpoint, _logger, _user, _data, _path, _locale, options) => {
-        firstSignal = options?.signal;
-        const stop = (): void =>
-          abandoned.resolve(aborted);
-        firstSignal?.addEventListener("abort", stop, { once: true });
-        started.resolve();
-        return abandoned.promise;
-      })
+      .mockImplementationOnce(
+        (_endpoint, _logger, _user, _data, _path, _locale, options) => {
+          firstSignal = options?.signal;
+          const stop = (): void => abandoned.resolve(aborted);
+          firstSignal?.addEventListener("abort", stop, { once: true });
+          started.resolve();
+          return abandoned.promise;
+        },
+      )
       .mockResolvedValue(
         success({
           deliveryId,
@@ -335,14 +462,26 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
     };
     const pending = recoverIncognitoThreadDelivery(params);
     await started.promise;
-    const fresh = recoverIncognitoThreadDelivery({ ...params, freshReadRequired: true });
-    const joined = recoverIncognitoThreadDelivery({ ...params, freshReadRequired: true });
+    const fresh = recoverIncognitoThreadDelivery({
+      ...params,
+      freshReadRequired: true,
+    });
+    const joined = recoverIncognitoThreadDelivery({
+      ...params,
+      freshReadRequired: true,
+    });
     try {
       expect(firstSignal?.aborted).toBe(true);
-      expect(await Promise.all([pending, fresh, joined])).toEqual([false, true, true]);
+      expect(await Promise.all([pending, fresh, joined])).toEqual([
+        false,
+        true,
+        true,
+      ]);
       expect(fetchSpy).toHaveBeenCalledTimes(2);
       expect(mutateSpy).toHaveBeenCalledTimes(1);
-      expect((await getMessagesForThread(threadId, logger)).map((item) => item.id)).toContain(assistant.id);
+      expect(
+        (await getMessagesForThread(threadId, logger)).map((item) => item.id),
+      ).toContain(assistant.id);
     } finally {
       abandoned.resolve(aborted);
       await Promise.all([pending, fresh, joined]);
@@ -352,7 +491,11 @@ describe("recoverIncognitoThreadDelivery (T-170 client recovery)", () => {
   it("rechecks the mailbox when an in-flight foreground read predates a replay gap", async () => {
     const threadId = crypto.randomUUID();
     useAIStreamStore.getState().addIncognitoStream(threadId);
-    const empty = success({ deliveryId: null, streamingState: null, messages: [] });
+    const empty = success({
+      deliveryId: null,
+      streamingState: null,
+      messages: [],
+    });
     const delivery = Promise.withResolvers<typeof empty>();
     fetchSpy = spyOn(apiClient, "fetch")
       .mockReturnValueOnce(delivery.promise)

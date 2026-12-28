@@ -857,28 +857,31 @@ export function useAIStream(): UseAIStreamReturn {
         useAIStreamStore.getState().addIncognitoStream(threadId);
       }
 
-      // Pre-warm the WS channel BEFORE the POST so the connection is
-      // established by the time the server starts emitting events.
+      // Warm the same channel the message emitter uses. On the first send
+      // the view and keeper may not have mounted the new thread's listener.
       if (threadId) {
-        // An open thread view already listens on its own channel: confirm that
-        // one. Private threads use a user channel, which nobody subscribed here.
-        preWarmChannel(
-          listeningThreadChannel(threadId, user, logger)?.channel ??
-            buildWsChannel(
+        const urlPathParams = { threadId };
+        const scope = { rootFolderId: data.rootFolderId };
+        const channel = messagesUseResourceChannel(data.rootFolderId)
+          ? buildWsChannel(
               messagesDefinitions.GET,
-              { threadId },
-              { rootFolderId: data.rootFolderId },
+              urlPathParams,
+              scope,
               logger,
-            ),
-          locale,
-          logger,
-          {
-            endpointPath: messagesDefinitions.GET.path,
-            method: messagesDefinitions.GET.method,
-            urlPathParams: { threadId },
-            requestData: { rootFolderId: data.rootFolderId },
-          },
-        );
+            )
+          : buildUserWsChannel(
+              messagesDefinitions.GET,
+              user.isPublic ? user.leadId : user.id,
+              urlPathParams,
+              scope,
+              logger,
+            );
+        preWarmChannel(channel, locale, logger, {
+          endpointPath: messagesDefinitions.GET.path,
+          method: messagesDefinitions.GET.method,
+          urlPathParams,
+          requestData: scope,
+        });
       }
 
       // Mark thread as pending immediately — shows stop button before first WS event.

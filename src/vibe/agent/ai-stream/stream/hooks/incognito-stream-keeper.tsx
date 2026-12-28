@@ -27,12 +27,14 @@
 
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { useWidgetLocale } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useMemo } from "react";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import messagesDefinition from "../../../chat/threads/[threadId]/messages/definition";
+import { useIncognitoDeliveryCompletion } from "../../../chat/threads/[threadId]/messages/hooks/use-incognito-replay-recovery";
 import { useAIStreamStore } from "./store";
 
 interface KeeperProps {
@@ -64,6 +66,8 @@ export function IncognitoStreamKeeper({
   user,
   logger,
 }: KeeperProps): JSX.Element | null {
+  const locale = useWidgetLocale();
+  useIncognitoDeliveryCompletion(user, logger, locale);
   const incognitoStreams = useAIStreamStore((s) => s.incognitoStreams);
 
   const threadIds = useMemo(() => [...incognitoStreams], [incognitoStreams]);
