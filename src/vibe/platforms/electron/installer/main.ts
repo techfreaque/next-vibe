@@ -39,6 +39,7 @@ import {
   checkUnbottledAccount,
   connectUnbottledAccount,
   hasConfiguredEnv,
+  prepareInstallerSignIn,
   pullUpdates,
   writeAdminPassword,
   writeConfiguration,
@@ -54,6 +55,7 @@ import type {
   InstallerInfo,
   InstallState,
   LogLine,
+  OpenAppRequest,
   OsPlatform,
   PickFolderRequest,
   ProviderKeyCheckRequest,
@@ -167,6 +169,7 @@ interface InstallerInvokeArgs {
   [INSTALLER_CHANNELS.setAutostart]: boolean;
   [INSTALLER_CHANNELS.pullUpdates]: string;
   [INSTALLER_CHANNELS.resetPassword]: ResetPasswordRequest;
+  [INSTALLER_CHANNELS.openApp]: OpenAppRequest;
   [INSTALLER_CHANNELS.openUrl]: string;
   [INSTALLER_CHANNELS.openFolder]: string;
   [INSTALLER_CHANNELS.quit]: undefined;
@@ -252,6 +255,15 @@ function registerIpc(): void {
     pullUpdates(dir, sendLog),
   );
   handle(INSTALLER_CHANNELS.resetPassword, writeAdminPassword);
+  handle(INSTALLER_CHANNELS.openApp, async (request): Promise<void> => {
+    const noOpen = process.env["VIBE_INSTALLER_NO_OPEN"] === "1";
+    const url = prepareInstallerSignIn(request, !noOpen);
+    if (noOpen) {
+      sendLog({ text: `open ${url.href}`, isError: false });
+      return;
+    }
+    await shell.openExternal(url.href);
+  });
   handle(INSTALLER_CHANNELS.openUrl, async (url: string): Promise<void> => {
     // Automated UI tests set this so no real browser window opens.
     if (process.env["VIBE_INSTALLER_NO_OPEN"] === "1") {

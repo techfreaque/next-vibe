@@ -15,7 +15,7 @@ import { useState } from "react";
 
 import { AutostartToggle } from "../autostart-toggle";
 import { CopyField, Notice, ScreenShell } from "../components";
-import { appAddress, appLoginUrl, DEFAULT_PORT, useInstaller } from "../store";
+import { appAddress, DEFAULT_PORT, useInstaller } from "../store";
 
 export function FinishScreen(): JSX.Element {
   const { t, locale, bridge, installState, folder, privateRepoUrl, config } =
@@ -67,13 +67,12 @@ export function FinishScreen(): JSX.Element {
               className="gap-2"
               disabled={stopped}
               onClick={() => {
-                void bridge.openUrl(
-                  appLoginUrl(
-                    port,
-                    locale,
-                    config.keep ? "" : config.adminEmail,
-                  ),
-                );
+                void bridge.openApp({
+                  installDir: dir,
+                  port,
+                  locale,
+                  email: config.keep ? "" : config.adminEmail,
+                });
               }}
             >
               <ExternalLink className="h-4 w-4" />

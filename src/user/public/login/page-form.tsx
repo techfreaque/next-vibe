@@ -2,11 +2,17 @@
 
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { parseUrl } from "next-vibe/core/utils/parse-url";
 import { Environment } from "next-vibe/env/env-util";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { isDefaultAdminPassword } from "next-vibe/identity/default-admin-password";
 import { SETUP_PATH_SEGMENT } from "next-vibe/identity/setup-state";
+import {
+  INSTALLER_GRANT_FRAGMENT,
+  INSTALLER_GRANT_PATTERN,
+  isInstallerLoginOrigin,
+} from "next-vibe/platforms/electron/installer/protocol";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -14,7 +20,11 @@ import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
-import { assignUrl } from "next-vibe/ui/lib/location";
+import {
+  assignUrl,
+  getCurrentUrl,
+  silentReplaceState,
+} from "next-vibe/ui/lib/location";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { startTransition, useCallback, useEffect, useState } from "react";
@@ -121,6 +131,11 @@ export function LoginForm({
 }: LoginFormProps): React.JSX.Element {
   const logger = useLogger();
   const [redirecting, setRedirecting] = useState(false);
+  const { mutateAsync: redeemInstallerGrant } = useApiMutation(
+    loginEndpoints.POST,
+    logger,
+    user,
+  );
   // Becomes true after hydration as a transition: a sync update here reached
   // field widgets whose lazy chunks were still loading, and React replaced
   // their server HTML with the empty fallback (the form blanked on Next).
@@ -130,6 +145,53 @@ export function LoginForm({
       setHydrated(true);
     });
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) {
+      return;
+    }
+    const url = new URL(getCurrentUrl());
+    if (!url.hash.startsWith(INSTALLER_GRANT_FRAGMENT)) {
+      return;
+    }
+    const grant = url.hash.slice(INSTALLER_GRANT_FRAGMENT.length);
+    url.hash = "";
+    silentReplaceState(url.href);
+    if (
+      !isInstallerLoginOrigin(url.origin) ||
+      parseUrl(envClient.NEXT_PUBLIC_APP_URL, url.href)?.origin !==
+        url.origin ||
+      !prefillEmail ||
+      !INSTALLER_GRANT_PATTERN.test(grant)
+    ) {
+      return;
+    }
+    startTransition(() => setRedirecting(true));
+    void (async (): Promise<void> => {
+      const result = await redeemInstallerGrant({
+        requestData: {
+          email: prefillEmail,
+          // The login transport redacts the password field.
+          password: grant,
+          installerGrant: true,
+          rememberMe: false,
+        },
+      });
+      if (result.success) {
+        broadcastAuthChange("login", logger);
+        assignUrl(callbackUrl ?? `/${locale}`);
+      } else {
+        setRedirecting(false);
+      }
+    })();
+  }, [
+    callbackUrl,
+    hydrated,
+    locale,
+    logger,
+    prefillEmail,
+    redeemInstallerGrant,
+  ]);
 
   return (
     <>

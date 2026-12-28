@@ -5,6 +5,35 @@
  * renderer. Plain data only: everything crosses the Electron IPC boundary.
  */
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+
+export const DEFAULT_PORT = 3000;
+export const INSTALLER_GRANT_FRAGMENT = "#installer-grant=";
+export const INSTALLER_GRANT_PATTERN = /^[a-f0-9]{64}$/;
+
+export function isInstallerLoginOrigin(origin: string): boolean {
+  return /^http:\/\/localhost(?::[0-9]+)?$/.test(origin);
+}
+
+export function appAddress(port: number): string {
+  const targetPort =
+    Number.isInteger(port) && port > 0 && port <= 65_535 ? port : DEFAULT_PORT;
+  return `http://localhost:${targetPort}`;
+}
+
+export function installerLoginUrl(
+  port: number,
+  locale: CountryLanguage,
+  email = "",
+): URL {
+  const url = new URL(appAddress(port));
+  url.pathname = `/${encodeURIComponent(locale)}/user/login`;
+  if (email) {
+    url.searchParams.set("email", email);
+  }
+  return url;
+}
+
 export const INSTALLER_CHANNELS = {
   info: "installer:info",
   pickFolder: "installer:pick-folder",
@@ -30,6 +59,7 @@ export const INSTALLER_CHANNELS = {
   setAutostart: "installer:set-autostart",
   pullUpdates: "installer:pull-updates",
   resetPassword: "installer:reset-password",
+  openApp: "installer:open-app",
   openUrl: "installer:open-url",
   openFolder: "installer:open-folder",
   quit: "installer:quit",
@@ -192,6 +222,13 @@ export interface ResetPasswordRequest {
   password: string;
 }
 
+export interface OpenAppRequest {
+  installDir: string;
+  port: number;
+  locale: CountryLanguage;
+  email?: string;
+}
+
 /** The API the preload script exposes as `window.vibeInstaller`. */
 export interface InstallerBridge {
   info: () => Promise<InstallerInfo>;
@@ -229,6 +266,7 @@ export interface InstallerBridge {
   pullUpdates: (installDir: string) => Promise<ActionResult>;
   /** Writes a new admin password to .env (applied on the next start). */
   resetPassword: (request: ResetPasswordRequest) => Promise<ActionResult>;
+  openApp: (request: OpenAppRequest) => Promise<void>;
   openUrl: (url: string) => Promise<void>;
   openFolder: (dir: string) => Promise<void>;
   quit: () => Promise<void>;

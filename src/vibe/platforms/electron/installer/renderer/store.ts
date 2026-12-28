@@ -41,7 +41,7 @@ export const EMPTY_CONFIG: ConfigDraft = {
   providerKeys: {},
 };
 
-export const DEFAULT_PORT = 3000;
+export { appAddress, DEFAULT_PORT } from "../protocol";
 export const DEFAULT_REPO_NAME = "next-vibe-private";
 
 export interface InstallerStore {
@@ -78,19 +78,4 @@ export function useInstaller(): InstallerStore {
     throw new Error("useInstaller must be used inside InstallerContext");
   }
   return store;
-}
-
-/** Address of the running instance, as shown to the user. */
-export function appAddress(port: number): string {
-  return `http://localhost:${port}`;
-}
-
-/** Where "Open" lands: the sign-in page, admin email prefilled. */
-export function appLoginUrl(
-  port: number,
-  locale: CountryLanguage,
-  email = "",
-): string {
-  const query = email ? `?email=${encodeURIComponent(email)}` : "";
-  return `${appAddress(port)}/${locale}/user/login${query}`;
 }
