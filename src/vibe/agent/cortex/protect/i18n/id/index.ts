@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
       protectionMode: {
         label: "Mode Perlindungan",
         description:
-          "Tidak ada mengizinkan suntingan AI. Konfirmasi memerlukan persetujuan di obrolan. Blokir menolak semua suntingan AI.",
+          "Pilih “Terbuka” untuk mengizinkan AI menyunting, “Konfirmasi” agar setiap suntingan perlu disetujui di obrolan, atau “Terkunci” untuk mencegah suntingan AI.",
       },
     },
     response: {
@@ -36,9 +36,9 @@ export const translations: typeof enTranslations = {
       },
     },
     modes: {
-      none: "Tidak terlindungi",
-      confirm: "Konfirmasi di obrolan",
-      block: "Diblokir untuk AI",
+      none: "Terbuka",
+      confirm: "Konfirmasi",
+      block: "Terkunci",
     },
     submitButton: {
       label: "Simpan Perlindungan",

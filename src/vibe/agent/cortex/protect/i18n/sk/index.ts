@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
       protectionMode: {
         label: "Rezim ochrany",
         description:
-          "Ziadna povoluje upravy AI. Potvrdenie vyzaduje schvalenie v chate. Blokovat zakazuje vsetky upravy AI.",
+          "Vyberte „Nechránené“, ak chcete povoliť úpravy AI, „Potvrdiť“, ak ich chcete schvaľovať v chate, alebo „Zamknuté“, ak im chcete zabrániť.",
       },
     },
     response: {
@@ -37,8 +37,8 @@ export const translations: typeof enTranslations = {
     },
     modes: {
       none: "Nechránené",
-      confirm: "Potvrdiť v chate",
-      block: "Blokované pre AI",
+      confirm: "Potvrdiť",
+      block: "Zamknuté",
     },
     submitButton: {
       label: "Uložiť ochranu",

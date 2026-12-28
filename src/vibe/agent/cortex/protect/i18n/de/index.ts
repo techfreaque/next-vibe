@@ -24,7 +24,7 @@ export const translations: typeof enTranslations = {
       protectionMode: {
         label: "Schutzmodus",
         description:
-          "Kein Schutz erlaubt KI-Bearbeitungen. Bestätigen verlangt Freigabe im Chat. Blockiert verhindert alle KI-Bearbeitungen.",
+          "„Ungeschützt“ erlaubt KI-Änderungen. Bei „Bestätigen“ muss jede Änderung im Chat freigegeben werden. „Gesperrt“ verhindert KI-Änderungen.",
       },
     },
     response: {
@@ -37,8 +37,8 @@ export const translations: typeof enTranslations = {
     },
     modes: {
       none: "Ungeschützt",
-      confirm: "Im Chat bestätigen",
-      block: "Für KI gesperrt",
+      confirm: "Bestätigen",
+      block: "Gesperrt",
     },
     submitButton: {
       label: "Schutz speichern",

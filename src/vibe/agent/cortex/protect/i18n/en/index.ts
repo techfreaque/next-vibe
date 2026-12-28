@@ -22,7 +22,7 @@ export const translations = {
       protectionMode: {
         label: "Protection Mode",
         description:
-          "None allows AI edits. Confirm requires approval in chat. Block denies all AI edits.",
+          "Choose “Unprotected” to allow AI edits, “Confirm” to require approval in chat, or “Locked” to prevent AI edits.",
       },
     },
     response: {
@@ -35,8 +35,8 @@ export const translations = {
     },
     modes: {
       none: "Unprotected",
-      confirm: "Confirm in chat",
-      block: "Blocked for AI",
+      confirm: "Confirm",
+      block: "Locked",
     },
     submitButton: {
       label: "Save Protection",
