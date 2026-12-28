@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "Waluta",
         description: "Filtruj według 3-literowego kodu waluty ISO",
-        placeholder: "EUR",
+        placeholder: "Wszystkie waluty",
       },
       page: {
         label: "Strona",

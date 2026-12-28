@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "Valuta",
         description: "Filtro valuta ISO a 3 lettere opzionale.",
-        placeholder: "EUR",
+        placeholder: "Tutte le valute",
       },
       page: {
         label: "Pagina",

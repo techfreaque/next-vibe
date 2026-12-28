@@ -121,7 +121,7 @@ export const translations = {
       currency: {
         label: "Currency",
         description: "Optional 3-letter ISO currency filter.",
-        placeholder: "EUR",
+        placeholder: "All currencies",
       },
       page: {
         label: "Page",

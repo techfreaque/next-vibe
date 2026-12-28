@@ -22,10 +22,12 @@ import {
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetOnSubmit,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { CurrencySelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/currency-select-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useState } from "react";
@@ -97,6 +99,7 @@ export function MutualOffsetListWidget({
   const data = useWidgetValue<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
   const { push } = useWidgetNavigation();
+  const submit = useWidgetOnSubmit();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const responseOnly = useWidgetResponseOnly();
@@ -179,6 +182,18 @@ export function MutualOffsetListWidget({
           <EntityPickerFieldWidget
             fieldName="companyId"
             field={field.children.companyId}
+          />
+          <CurrencySelectFieldWidget
+            fieldName="currency"
+            field={{
+              ...field.children.currency,
+              className: "w-full max-w-64",
+              description: undefined,
+            }}
+            onValueChange={() => {
+              form.setValue("page", 1, { shouldDirty: true });
+              submit?.();
+            }}
           />
           <Div className="flex flex-wrap items-center gap-1.5">
             <Button

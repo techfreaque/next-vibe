@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "मुद्रा",
         description: "3-अक्षर ISO मुद्रा कोड द्वारा फ़िल्टर करें",
-        placeholder: "EUR",
+        placeholder: "सभी मुद्राएँ",
       },
       page: {
         label: "पृष्ठ",

@@ -119,7 +119,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "Mena",
         description: "Voliteľný 3-písmenový ISO filter meny.",
-        placeholder: "EUR",
+        placeholder: "Všetky meny",
       },
       page: {
         label: "Strana",

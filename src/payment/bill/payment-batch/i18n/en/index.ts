@@ -124,7 +124,7 @@ export const translations = {
       currency: {
         label: "Currency",
         description: "Filter by 3-letter ISO currency code",
-        placeholder: "EUR",
+        placeholder: "All currencies",
       },
       page: {
         label: "Page",

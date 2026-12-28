@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "Mata uang",
         description: "Filter mata uang ISO 3 huruf opsional.",
-        placeholder: "EUR",
+        placeholder: "Semua mata uang",
       },
       page: {
         label: "Halaman",

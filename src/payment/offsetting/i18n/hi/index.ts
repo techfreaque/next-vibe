@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "मुद्रा",
         description: "वैकल्पिक 3-अक्षर ISO मुद्रा फ़िल्टर।",
-        placeholder: "EUR",
+        placeholder: "सभी मुद्राएँ",
       },
       page: {
         label: "पृष्ठ",

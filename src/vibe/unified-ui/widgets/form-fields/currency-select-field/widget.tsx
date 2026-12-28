@@ -49,6 +49,7 @@ export function CurrencySelectFieldWidget<
   field,
   fieldName,
   emptyIsCompanyCurrency = false,
+  onValueChange,
 }: ReactFormFieldProps<
   TEndpoint,
   TUsage,
@@ -56,6 +57,7 @@ export function CurrencySelectFieldWidget<
 > & {
   /** Nothing chosen means the company's own currency, and the field says so. */
   emptyIsCompanyCurrency?: boolean;
+  onValueChange?: () => void;
 }): JSX.Element {
   const t = useWidgetTranslation<TEndpoint>();
   const locale = useWidgetLocale();
@@ -101,9 +103,13 @@ export function CurrencySelectFieldWidget<
           >
             {(accessibility) => (
               <Select
-                onValueChange={(value) =>
-                  formField.onChange(value === EMPTY ? cleared : value)
-                }
+                onValueChange={(value) => {
+                  const next = value === EMPTY ? cleared : value;
+                  if (next !== formField.value) {
+                    formField.onChange(next);
+                    onValueChange?.();
+                  }
+                }}
                 value={
                   formField.value !== undefined && formField.value !== null
                     ? String(formField.value)

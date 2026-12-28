@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "Mena",
         description: "Filtrovať podľa 3-písmenového ISO kódu meny",
-        placeholder: "EUR",
+        placeholder: "Všetky meny",
       },
       page: {
         label: "Strana",

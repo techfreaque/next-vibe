@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       currency: {
         label: "Währung",
         description: "Nach 3-stelligem ISO-Währungscode filtern",
-        placeholder: "EUR",
+        placeholder: "Alle Währungen",
       },
       page: {
         label: "Seite",
