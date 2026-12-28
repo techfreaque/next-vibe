@@ -1,12 +1,17 @@
-import { describe, expect, test } from "bun:test";
+import { Worker } from "node:worker_threads";
+
+import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { utils, version, write } from "xlsx";
 
 import { extractDocumentText } from "./attachments";
+import { closeOfficeTextWorker } from "./office-text";
 
 const logger = createEndpointLogger(false, "en-US");
 const XLSX_MIME =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+afterAll(closeOfficeTextWorker);
 
 function versionParts(value: string): number[] {
   return value.split(".").map((part) => Number.parseInt(part, 10));
@@ -18,8 +23,7 @@ describe("chat attachment XLSX extraction", () => {
   // has a ReDoS; both run in the shared server process on parse.
   test("the bundled SheetJS parser is 0.20.2 or newer", () => {
     const [major = 0, minor = 0, patch = 0] = versionParts(version);
-    const atLeast =
-      major > 0 || minor > 20 || (minor === 20 && patch >= 2);
+    const atLeast = major > 0 || minor > 20 || (minor === 20 && patch >= 2);
     expect(atLeast).toBe(true);
   });
 
@@ -45,7 +49,7 @@ describe("chat attachment XLSX extraction", () => {
 });
 
 describe("chat attachment XLSX extraction off the main thread", () => {
-  test("a large workbook leaves the event loop free while it is read", async () => {
+  test("transfers a large workbook to the Office worker for parsing", async () => {
     const rows: (string | number)[][] = [["id", "label", "amount"]];
     for (let index = 0; index < 60_000; index++) {
       rows.push([index, `row ${index}`, index * 3]);
@@ -56,24 +60,22 @@ describe("chat attachment XLSX extraction off the main thread", () => {
       write(workbook, { type: "buffer", bookType: "xlsx" }),
     );
 
-    let ticks = 0;
-    let longestGapMs = 0;
-    let last = performance.now();
-    const timer = setInterval(() => {
-      const now = performance.now();
-      longestGapMs = Math.max(longestGapMs, now - last);
-      last = now;
-      ticks++;
-    }, 5);
-    const { text } = await extractDocumentText(buffer, XLSX_MIME, logger);
-    clearInterval(timer);
+    const postMessage = spyOn(Worker.prototype, "postMessage");
+    try {
+      const { text } = await extractDocumentText(buffer, XLSX_MIME, logger);
 
-    expect(text?.startsWith("[Sheet: Big]\nid,label,amount\n0,row 0,0")).toBe(
-      true,
-    );
-    expect(text?.endsWith("59999,row 59999,179997")).toBe(true);
-    expect(ticks).toBeGreaterThan(5);
-    expect(longestGapMs).toBeLessThan(250);
+      expect(postMessage).toHaveBeenCalledTimes(1);
+      expect(postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "spreadsheet" }),
+        [expect.any(ArrayBuffer)],
+      );
+      expect(text?.startsWith("[Sheet: Big]\nid,label,amount\n0,row 0,0")).toBe(
+        true,
+      );
+      expect(text?.endsWith("59999,row 59999,179997")).toBe(true);
+    } finally {
+      postMessage.mockRestore();
+    }
   });
 
   test("an unreadable workbook is reported as unreadable", async () => {

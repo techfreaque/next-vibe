@@ -114,7 +114,6 @@ export const EXCLUDED_TESTS: readonly ExcludedTests[] = [
       "Measures wall-clock work on the test runner. Needs a deterministic check of the work performed or a controlled clock for the timing assertions.",
     owner: "Test infrastructure",
     files: [
-      "src/vibe/agent/ai-stream/repository/handlers/attachments-xlsx.test.ts",
       "src/vibe/tasks/watchdog/phase-profiler.test.ts",
       "src/vibe/ui/web/components/markdown-media.test.tsx",
     ],
