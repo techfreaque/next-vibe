@@ -306,11 +306,10 @@ async function scanDrift(
   repoRoot: string,
   gitDir: string,
   sha: string,
-  workDir: string,
+  exportDir: string,
   logger: EndpointLogger,
 ): Promise<ResponseType<DriftScan>> {
   const gitEnv = buildGateGitEnv(process.env);
-  const exportDir = join(workDir, `${sha.slice(0, 12)}-${String(Date.now())}`);
   mkdirSync(exportDir, { recursive: true });
 
   logger.info(`vibe gen --commit: exporting ${sha.slice(0, 10)}`);
@@ -449,6 +448,7 @@ function removeExport(exportDir: string): void {
   // rmSync never follows the node_modules symlink.
   rmSync(exportDir, { recursive: true, force: true });
   rmSync(`${exportDir}.index`, { force: true });
+  rmSync(`${exportDir}.index.lock`, { force: true });
 }
 
 async function git(repoRoot: string, args: string[]): Promise<CommandResult> {
@@ -539,11 +539,12 @@ export async function commitGeneratedDrift(
         });
       }
 
-      const scan = await scanDrift(repoRoot, gitDir, sha, workDir, logger);
+      // Own the export before any fallible setup or generator work starts.
+      exportDir = join(workDir, `${sha.slice(0, 12)}-${String(Date.now())}`);
+      const scan = await scanDrift(repoRoot, gitDir, sha, exportDir, logger);
       if (!scan.success) {
         return scan;
       }
-      exportDir = scan.data.exportDir;
       const drift = scan.data.files;
 
       if (drift.length === 0) {
@@ -593,10 +594,13 @@ export async function commitGeneratedDrift(
       errorType: ErrorResponseTypes.INTERNAL_ERROR,
     });
   } finally {
-    if (exportDir) {
-      removeExport(exportDir);
+    try {
+      if (exportDir) {
+        removeExport(exportDir);
+      }
+    } finally {
+      unlinkIfPresent(lockPath);
     }
-    unlinkIfPresent(lockPath);
   }
 }
 
