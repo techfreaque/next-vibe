@@ -98,6 +98,10 @@ export function Button({
       {...(onMouseLeave ? { onMouseLeave } : {})}
       {...(draggable !== undefined ? { draggable } : {})}
       {...(onDragStart ? { onDragStart } : {})}
+      // HTML lets a button without a type send the form around it, so "Open" on
+      // a saved record would save it a second time. A button with its own
+      // action only submits when it says so.
+      {...(onClick && !asChild ? { type: "button" as const } : {})}
       {...props}
     />
   );
