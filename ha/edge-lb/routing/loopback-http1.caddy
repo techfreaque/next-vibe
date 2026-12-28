@@ -1,0 +1,7 @@
+# Internal origin and peer relay listeners use HTTP/1 on both Caddy builds.
+servers 127.0.0.1:19381 {
+	protocols h1
+}
+servers 127.0.0.1:19382 {
+	protocols h1
+}
