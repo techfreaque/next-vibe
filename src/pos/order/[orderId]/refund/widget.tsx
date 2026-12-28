@@ -44,12 +44,14 @@ import {
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
+import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { type JSX, useEffect, useMemo, useState } from "react";
@@ -104,6 +106,7 @@ export function PosOrderRefundsWidget(): JSX.Element {
   const navigation = useWidgetNavigation();
   const locale = useWidgetLocale();
   const interactive = useWidgetIsInteractive();
+  const failed = useWidgetResponse()?.success === false;
   const money = (amount: number): string =>
     formatMoney(amount, summary?.currency, locale);
 
@@ -157,7 +160,9 @@ export function PosOrderRefundsWidget(): JSX.Element {
           )
         }
       />
-      {!summary ? (
+      {failed ? (
+        <FormAlertWidget field={{}} />
+      ) : !summary ? (
         <LoadingBlock message={t("get.widget.loading")} />
       ) : (
         <Div className="flex flex-col gap-4">
@@ -288,6 +293,7 @@ export function PosOrderRefundWidget({
   const showActions = interactive && !responseOnly;
 
   const orderId = useWatch({ control: form.control, name: "orderId" });
+  const hasOrderId = z.uuid().safeParse(orderId).success;
   const method =
     useWatch({ control: form.control, name: "method" }) ??
     PosPaymentMethod.CASH;
@@ -298,13 +304,12 @@ export function PosOrderRefundWidget({
       read: {
         urlPathParams: { orderId: orderId ?? "" },
         queryOptions: {
-          enabled:
-            showActions && !result && z.uuid().safeParse(orderId).success,
+          enabled: showActions && !result && hasOrderId,
           staleTime: 0,
         },
       },
     }),
-    [orderId, showActions, result],
+    [orderId, showActions, result, hasOrderId],
   );
   const read = useEndpoint(
     useMemo(() => ({ GET: definitions.GET }), []),
@@ -314,7 +319,7 @@ export function PosOrderRefundWidget({
   ).read;
   const loaded = read?.data?.result;
   const summary: RefundSummary | undefined =
-    loaded?.orderId === orderId ? loaded : undefined;
+    !read?.isError && loaded?.orderId === orderId ? loaded : undefined;
 
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
@@ -386,7 +391,8 @@ export function PosOrderRefundWidget({
       title={t("post.title")}
       subtitle={summary?.orderNumber ?? t("post.description")}
       backButton={
-        interactive && (
+        interactive &&
+        (navigation.canGoBack || hasOrderId) && (
           <Button
             size="sm"
             variant="ghost"
@@ -439,6 +445,25 @@ export function PosOrderRefundWidget({
         </ResultBanner>
         {interactive && (
           <Div className="flex flex-wrap justify-end gap-2">
+            {result.journalEntryId && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  const entryId = result.journalEntryId;
+                  if (entryId) {
+                    void import("@/chart-of-accounts/journal/[entryId]/get/definition").then(
+                      ({ default: routes }) =>
+                        navigation.push(routes.GET, {
+                          urlPathParams: { entryId },
+                        }),
+                    );
+                  }
+                }}
+              >
+                {t("post.response.journalEntryId")}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -462,12 +487,34 @@ export function PosOrderRefundWidget({
     );
   }
 
+  const selectSale = (
+    <EntityPickerFieldWidget
+      fieldName="orderId"
+      field={children.orderId}
+      listData={{ input: { status: PosOrderStatus.COMPLETED } }}
+      selectedLabel={
+        summary?.orderNumber ??
+        (read?.isError ? t("post.orderId.label") : undefined)
+      }
+      showPrefilled
+    />
+  );
   if (!summary) {
     return (
       <WidgetShell layout="page">
         {header}
         <FormAlertWidget field={{}} />
-        {orderId && <LoadingBlock message={t("post.widget.loading")} />}
+        {showActions && selectSale}
+        {showActions &&
+          hasOrderId &&
+          (read?.isError ? (
+            <ResultBanner
+              variant="warning"
+              title={read.error?.message ?? t("errors.network.title")}
+            />
+          ) : (
+            <LoadingBlock message={t("post.widget.loading")} />
+          ))}
       </WidgetShell>
     );
   }
@@ -476,6 +523,7 @@ export function PosOrderRefundWidget({
     return (
       <WidgetShell layout="page">
         {header}
+        {showActions && selectSale}
         <EmptyBlock title={t("messages.notCompleted")} />
       </WidgetShell>
     );
@@ -484,6 +532,7 @@ export function PosOrderRefundWidget({
     return (
       <WidgetShell layout="page">
         {header}
+        {showActions && selectSale}
         <EmptyBlock title={t("messages.nothingLeft")} />
       </WidgetShell>
     );
