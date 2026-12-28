@@ -20,9 +20,14 @@ import type {
   LanguageModelV4StreamPart,
 } from "@ai-sdk/provider";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { rootlessToolExecutionContext } from "../../../../../core/execution-context";
+import {
+  evaluateNativeRunPolicy,
+  type ResolvedNativeRunPolicy,
+} from "../options/policy";
 import { createNativeAgent, parseNativeModel } from "../provider";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
@@ -73,7 +78,11 @@ async function collect(
   return parts;
 }
 
-function model(budgetUsd: number | null, workspaceRoot: string) {
+function model(
+  budgetUsd: number | null,
+  workspaceRoot: string,
+  policy?: ResolvedNativeRunPolicy,
+) {
   return createNativeAgent(
     logger,
     rootlessToolExecutionContext(),
@@ -85,6 +94,7 @@ function model(budgetUsd: number | null, workspaceRoot: string) {
         noteSeedChars: () => undefined,
       },
       workspaceRoot,
+      policy,
     },
     { claudeBin: fakeBin() },
   ).chat("claude:claude-sonnet-5-5");
@@ -205,6 +215,39 @@ describe.skipIf(process.platform === "win32")("native agent provider", () => {
         },
       },
     });
+  });
+
+  it("reports its tools and messages to the caller that launched it", async () => {
+    const root = join(base, "ws-progress");
+    const evaluated = evaluateNativeRunPolicy({
+      cli: "claude",
+      baseModel: "claude-sonnet-5-5",
+      auth: {
+        user: { isPublic: false, roles: [UserPermissionRole.ADMIN] },
+        isIncognito: false,
+        relayReceiver: false,
+      },
+      workspaceRoot: root,
+      claudeOsSandboxAvailable: true,
+    });
+    if (!evaluated.ok) {
+      expect.unreachable(evaluated.reason);
+    }
+    const progress: string[] = [];
+    const { stream } = await model(null, root, {
+      ...evaluated.policy,
+      reportProgress: (type, text) => progress.push(`${type}: ${text}`),
+    }).doStream(
+      callOptions([
+        { role: "user", content: [{ type: "text", text: "List files" }] },
+      ]),
+    );
+    await collect(stream);
+    expect(progress).toEqual([
+      "message: Running ls.",
+      "tool: Bash",
+      `message: Got: ${"List files".length}`,
+    ]);
   });
 
   it("reports a failed turn as an error and closes open work", async () => {

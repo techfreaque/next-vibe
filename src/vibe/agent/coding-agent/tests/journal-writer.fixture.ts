@@ -6,8 +6,8 @@ if (dir && name) {
   const turn = startJournalTurn(dir, name, CodingAgentProvider.CODEX);
   try {
     for (let index = 0; index < Number(count); index++) {
-      turn.message(`message ${index}`);
-      turn.message(`detail ${index}`);
+      turn.progress("message", `message ${index}`);
+      turn.progress("tool", `tool ${index}`);
     }
     if (count !== "abandon") {
       turn.finish(AgentStatus.COMPLETED);

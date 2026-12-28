@@ -19,6 +19,7 @@ import { CreditUsageChannel } from "@/credits/usage-channel";
 import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
 
 import { ChatModelId } from "../../ai-stream/models";
+import { nativeProgress } from "../../ai-stream/providers/native-agent/progress";
 import { AiStreamRepository } from "../../ai-stream/repository";
 import * as names from "../../ai-stream/run/names/repository";
 import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
@@ -27,9 +28,7 @@ import codingEndpoints from "../definition";
 import { CodingAgentProvider, Sandbox } from "../enum";
 import { scopedTranslation } from "../i18n";
 import * as nativeCompat from "../native-compat";
-import {
-  CodingAgentRouteRepository,
-} from "../repository";
+import { CodingAgentRouteRepository } from "../repository";
 import * as control from "../runtime/control";
 import { readJournal } from "../runtime/journal";
 import { writeMeta } from "../runtime/meta";
@@ -229,7 +228,9 @@ it("runs a local MCP launch as the account the CLI uses", async () => {
   );
   try {
     const params = { ...actor(), user: createCliBypassUser() };
-    expect((await nativeCompat.nativeCodingContext(params))?.user).toEqual(user);
+    expect((await nativeCompat.nativeCodingContext(params))?.user).toEqual(
+      user,
+    );
 
     getCliUser.mockResolvedValue(
       fail({
@@ -321,7 +322,11 @@ for (const [provider, model] of [
       runAi.mock.calls[0]?.[0].data.name,
     );
 
-    const listed = await CodingAgentRouteRepository.list({ ...actor(), data: { name, lines: 0 }, t });
+    const listed = await CodingAgentRouteRepository.list({
+      ...actor(),
+      data: { name, lines: 0 },
+      t,
+    });
     expect(listed).toMatchObject({
       success: true,
       data: {
@@ -331,13 +336,21 @@ for (const [provider, model] of [
       },
     });
     expect(
-      await CodingAgentRouteRepository.list({ ...actor(), data: { name, lines: 1 }, t }),
+      await CodingAgentRouteRepository.list({
+        ...actor(),
+        data: { name, lines: 1 },
+        t,
+      }),
     ).toMatchObject({
       success: true,
       data: { tail: "reply: Start again" },
     });
     expect(
-      await CodingAgentRouteRepository.interrupt({ ...actor(), data: { name }, t }),
+      await CodingAgentRouteRepository.interrupt({
+        ...actor(),
+        data: { name },
+        t,
+      }),
     ).toMatchObject({
       success: true,
       data: { interrupted: false },
@@ -392,17 +405,45 @@ it("does not bill the wallet for an agent the admin starts from a connected inst
   expect(metered).toEqual([true]);
 });
 
-it("shows the start, the reply and the outcome of a run to coding-agent-follow", async () => {
+it("shows what an agent does to coding-agent-follow while it works", async () => {
+  runAi.mockImplementation(async ({ nativePolicy }) => {
+    const report = nativeProgress(nativePolicy?.reportProgress);
+    report?.({ type: "text-delta", blockId: "1", text: "Looking " });
+    report?.({ type: "text-delta", blockId: "1", text: "around" });
+    report?.({ type: "text-end", blockId: "1" });
+    report?.({ type: "tool-start", callId: "a", tool: "command", input: {} });
+    report?.({ type: "tool-end", callId: "a", output: "", isError: true });
+    report?.({
+      type: "tool-start",
+      callId: "b",
+      tool: "check",
+      mcpServer: "vibe",
+      input: {},
+    });
+    report?.({ type: "tool-end", callId: "b", output: "", isError: false });
+    // Follow reads the feed while the turn is still running.
+    expect(readJournal(dir, 0, "followed").events).toHaveLength(5);
+    report?.({ type: "text-delta", blockId: "2", text: "Done" });
+    report?.({ type: "text-end", blockId: "2" });
+    return reply(crypto.randomUUID(), "Done");
+  });
   await submit({
     name: "followed",
     provider: CodingAgentProvider.CODEX,
     prompt: "Work",
   });
   expect(
-    readJournal(dir, 0, "followed").events.map(({ type, text }) => [type, text]),
+    readJournal(dir, 0, "followed").events.map(({ type, text }) => [
+      type,
+      text,
+    ]),
   ).toEqual([
     ["start", null],
-    ["message", "reply: Work"],
+    ["message", "Looking around"],
+    ["tool", "command"],
+    ["tool", "command: failed"],
+    ["tool", "vibe:check"],
+    ["message", "Done"],
     ["completed", null],
   ]);
 });
@@ -417,7 +458,11 @@ for (const provider of [
     // A sender that was cut off repeats the message: it must wait only once.
     for (let attempt = 0; attempt < 2; attempt++) {
       expect(
-        await CodingAgentRouteRepository.say({ ...actor(), data: { name, message: "Queued instruction" }, t }),
+        await CodingAgentRouteRepository.say({
+          ...actor(),
+          data: { name, message: "Queued instruction" },
+          t,
+        }),
       ).toMatchObject({
         success: true,
         data: { delivered: false, queued: true },
@@ -462,7 +507,11 @@ it("propagates native interrupt to the ai-stream abort signal", async () => {
   });
   await started;
   expect(
-    await CodingAgentRouteRepository.interrupt({ ...actor(), data: { name: "interrupt-me" }, t }),
+    await CodingAgentRouteRepository.interrupt({
+      ...actor(),
+      data: { name: "interrupt-me" },
+      t,
+    }),
   ).toMatchObject({
     success: true,
     data: { interrupted: true },

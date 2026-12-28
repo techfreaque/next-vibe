@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { drainBackgroundWork } from "next-vibe/core/utils/background-work";
 import { db } from "next-vibe/database";
 import { pgDispatchLogger } from "next-vibe/database/recent-dispatches";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -21,7 +22,7 @@ import { scopedTranslation } from "../i18n";
  * costs a round trip the person waits for. A higher number means a read was
  * added: hand on the row that was already read, or read beside the others.
  */
-const MOST_CALLS = 75;
+const MOST_CALLS = 67;
 
 const cleanups: Array<() => Promise<void>> = [];
 let previousReplayMode: string | undefined;
@@ -112,6 +113,9 @@ it("asks the database no more often than needed before the model answers", async
   };
 
   await send(null);
+  // The first turn still pushes the new balance to the page. That is not a
+  // read of the second turn.
+  expect(await drainBackgroundWork(60_000)).toBe(true);
   const calls = await send(null);
   expect(calls.length, calls.join("\n")).toBeLessThanOrEqual(MOST_CALLS);
 }, 60_000);

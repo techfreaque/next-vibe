@@ -11,6 +11,7 @@ import {
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
 import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type {
   JwtPayloadType,
@@ -612,7 +613,13 @@ export async function runNativeCodingAgent(params: {
     const through = queued.at(-1)?.id;
     admitted = true;
 
-    turn = startJournalTurn(root, name ?? automaticName(provider), provider);
+    const journal = startJournalTurn(
+      root,
+      name ?? automaticName(provider),
+      provider,
+    );
+    turn = journal;
+    let lastMessage = "";
     const { AiStreamRepository } = await import("../ai-stream/repository");
     const run = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
       AiStreamRepository.runAndWait({
@@ -637,7 +644,23 @@ export async function runNativeCodingAgent(params: {
         logger,
         locale,
         t: streamTranslation.scopedT(locale).t,
-        nativePolicy: policy.policy,
+        nativePolicy: {
+          ...policy.policy,
+          reportProgress: (type, text) => {
+            if (type === "message") {
+              lastMessage = text;
+            }
+            try {
+              journal.progress(type, text);
+            } catch (error) {
+              // The feed is for watching. The run goes on without this line.
+              logger.warn("Coding agent progress could not be saved", {
+                name,
+                error: parseError(error).message,
+              });
+            }
+          },
+        },
         toolExecutionContext: {
           ...toolExecutionContext,
           abortSignal: signal,
@@ -673,8 +696,8 @@ export async function runNativeCodingAgent(params: {
           ? streamTranslation.scopedT(locale).t("errors.noResponse")
           : withProviderReason(result)
         : undefined;
-    if (message) {
-      turn.message(message);
+    if (message && message.trim() !== lastMessage) {
+      turn.progress("message", message);
     }
     turn.finish(status);
     const errorType = !result.success ? result.errorType : undefined;

@@ -167,7 +167,7 @@ export function startJournalTurn(
   name: string,
   provider: CodingAgentProviderValue,
 ): {
-  message(text: string): void;
+  progress(type: "tool" | "message", text: string): void;
   finish(status: RunStatus): void;
   close(): void;
 } {
@@ -184,8 +184,7 @@ export function startJournalTurn(
     }
   }
   return {
-    message: (text) =>
-      record(db, name, provider, turnId, AgentEventType.MESSAGE, text),
+    progress: (type, text) => record(db, name, provider, turnId, type, text),
     finish: (status) => {
       ended = true;
       record(db, name, provider, turnId, status, null);

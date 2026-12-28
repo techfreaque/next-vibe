@@ -66,7 +66,7 @@ test("independent concurrent writers and readers preserve cursor order across pa
       page.events.map((event) => event.type),
       [
         "start",
-        ...Array.from({ length: 40 }, () => "message"),
+        ...Array.from({ length: 20 }, () => ["message", "tool"]).flat(),
         "completed",
       ],
     );
@@ -78,7 +78,7 @@ test("independent concurrent writers and readers preserve cursor order across pa
 test("replays after a filtered checkpoint and recovers a dead writer once", async () => {
   const dir = testDir("agent-journal-reconnect-");
   const live = startJournalTurn(dir, "named", CodingAgentProvider.CLAUDE_CODE);
-  live.message("first");
+  live.progress("message", "first");
   const first = readJournal(dir, 0, "named", 1);
   assert.equal(first.hasMore, true);
   assert.equal(first.nextCursor, first.events[0]?.cursor);

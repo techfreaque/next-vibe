@@ -36,6 +36,7 @@ import { isAvailableOpenCodeRoute } from "./open-code/catalog";
 import { prepareClaudeNativeLaunch } from "./options/claude";
 import type { ResolvedNativeRunPolicy } from "./options/policy";
 import { NativePartsMapper } from "./parts-mapper";
+import { nativeProgress } from "./progress";
 import { nativePromptTurns, type SeedAttachment } from "./seed-transcript";
 import type { NativeTurnSession } from "./session";
 import {
@@ -330,11 +331,13 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
               ),
             );
           }
+          const progress = nativeProgress(nativeRun.policy?.reportProgress);
           const onEvent = (
             event: NativeEvent,
             priorCostUsd: number | undefined,
             observeSession = true,
           ): void => {
+            progress?.(event);
             if (observeSession && !inferenceOnly) {
               nativeRun.session?.observe(event);
             }

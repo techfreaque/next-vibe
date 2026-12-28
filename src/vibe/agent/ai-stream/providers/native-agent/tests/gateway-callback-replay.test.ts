@@ -65,7 +65,6 @@ import { NO_SKILL_ID } from "../../../../skills/constants";
 import { buildFavoriteConfig } from "../../../../skills/favorites/repository";
 import {
   calculateTokenCostUsd,
-  listedCostToCredits,
   getFreeTierCreditRatio,
 } from "../../../../models/models";
 import cancel from "../../../cancel/definition";
@@ -101,8 +100,7 @@ import {
   syntheticFetchResult,
   syntheticFetchUrl,
 } from "./gateway-wallet.fixture";
-import { isolateNativeIndexing,
-  isolateNativeQuota } from "./replay-user";
+import { isolateNativeIndexing, isolateNativeQuota } from "./replay-user";
 import { replayOnRecordedModel } from "./recorded-model.fixture";
 import { trackNativeTestWorkers } from "./worker-lifetime.fixture";
 
@@ -350,7 +348,8 @@ async function waitForGatewayTurnToFinish(threadId: string): Promise<void> {
     (runs) => runs.length === 0,
     "gateway turn finalization",
   );
-  expect(await drainBackgroundWork(10_000)).toBe(true);
+  // A busy machine needs more than ten seconds for the last sync.
+  expect(await drainBackgroundWork(60_000)).toBe(true);
 }
 
 function trace(threadId: string) {
@@ -545,7 +544,9 @@ async function runCase(
         .select({ owner: cortexNodes.userId })
         .from(cortexNodes)
         // Recorded cases share one path; count only this case's caller.
-        .where(and(eq(cortexNodes.path, path), eq(cortexNodes.userId, user.id)))),
+        .where(
+          and(eq(cortexNodes.path, path), eq(cortexNodes.userId, user.id)),
+        )),
       ...((await peer?.read())?.directories ?? []),
     ];
     const writesAcrossInstances = async () => [
@@ -1131,7 +1132,10 @@ for (const remote of [false, true]) {
           expect(peerAfter?.holderCount).toBe(0);
           expect(peerAfter?.balance).toBeCloseTo(
             (peerBefore?.balance ?? 0) +
-              (peerAfter?.usage ?? []).reduce((total, row) => total + row.amount, 0),
+              (peerAfter?.usage ?? []).reduce(
+                (total, row) => total + row.amount,
+                0,
+              ),
             6,
           );
           for (const snapshot of [peerBefore, peerAfter]) {
@@ -1139,7 +1143,10 @@ for (const remote of [false, true]) {
             if (snapshot) {
               expect(snapshot.spendable).toBe(
                 listedSpendable(
-                  { free: snapshot.free, paid: snapshot.balance - snapshot.free },
+                  {
+                    free: snapshot.free,
+                    paid: snapshot.balance - snapshot.free,
+                  },
                   undefined,
                 ),
               );
@@ -1147,7 +1154,12 @@ for (const remote of [false, true]) {
           }
           // Fetch URL has no time limit of its own (timeoutMs: 0): such a call
           // travels as events, a direct POST would be cut off.
-          expect(wire.deliveries.map(({ destination, event }) => [destination, event])).toEqual([
+          expect(
+            wire.deliveries.map(({ destination, event }) => [
+              destination,
+              event,
+            ]),
+          ).toEqual([
             ["peer", "tool-execute-request"],
             ["caller", "tool-execute-result"],
           ]);

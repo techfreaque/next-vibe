@@ -553,15 +553,17 @@ async function importEndpoint(
  * remote tool dispatch, can deadlock the module runner — observed as remote
  * tool calls hanging forever on the receiving dev instance. With the queue
  * above, the first real lookup simply lines up behind the warm-up instead.
- * One canonical path per unique module. No-op in production (bundled chunks
- * load in milliseconds) and in the browser.
+ * One canonical path per unique module. Only the Vite dev server needs it:
+ * bundled chunks load in milliseconds, and a command that runs one tool must
+ * not load every other one (about 300 MB per process).
  */
 const ENDPOINT_PREWARM_PATHS: string[] = [
 ${prewarmPaths.map((pp) => `  ${JSON.stringify(pp)},`).join("\n")}
 ];
 if (
   typeof window === "undefined" &&
-  process.env.NODE_ENV === "development"
+  process.env.NODE_ENV === "development" &&
+  import.meta.env?.SSR
 ) {
   void (async (): Promise<void> => {
     for (const p of ENDPOINT_PREWARM_PATHS) {

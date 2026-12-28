@@ -49,7 +49,7 @@ A live local CLI follow prints JSON lines. The first is a checkpoint such as `{"
 
 Web, MCP, AI tools and CLI `--poll` return up to 100 events per call with `nextCursor` and `hasMore`. Omit `since` to start from 0. Call again with `since=nextCursor`, even when `events` is empty. If `hasMore` is true, fetch another page immediately. Keep a separate cursor per filter, or restart at 0 when expanding a filter.
 
-The journal is shared by processes on the same host and writes each event durably before returning. A reader records a failed turn if its owner died before it could record an outcome. Every headless run writes its start, its final reply and its outcome. Read what an agent does meanwhile with `coding-agent-list --lines=20`. Terminal windows opened with `--interactiveMode=true` use the provider’s own UI and task callbacks.
+The journal is shared by processes on the same host and writes each event durably before returning. A reader records a failed turn if its owner died before it could record an outcome. Every headless run writes its start, each tool it uses, each message and its outcome. A failed tool gets a second line. Arguments and tool output stay in the agent's chat. Terminal windows opened with `--interactiveMode=true` use the provider’s own UI and task callbacks.
 
 ## Quotas and routing
 
