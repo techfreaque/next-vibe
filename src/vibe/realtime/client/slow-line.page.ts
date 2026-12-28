@@ -66,9 +66,16 @@ function showAnswer(): void {
 }
 
 /** Any answered HTTP call proves the edge is reachable, as call-api does. */
-async function readJob(tailUnread = false): Promise<void> {
+function fetchJob(): Promise<Response> {
   // oxlint-disable-next-line restricted/no-raw-fetch -- standalone test page without endpoints
-  const response = await fetch("/job").catch(() => null);
+  return fetch("/job");
+}
+
+async function readJob(tailUnread = false): Promise<void> {
+  // A read lost on the wire is repeated once, as call-api does.
+  const response = await fetchJob()
+    .catch(() => fetchJob())
+    .catch(() => null);
   if (!response?.ok) {
     return;
   }
@@ -101,7 +108,9 @@ subscribeToChannel(
     if (token.success) {
       liveText.receive(
         {
-          messages: [{ id: ANSWER_ID, content: `${String(token.data.token)},` }],
+          messages: [
+            { id: ANSWER_ID, content: `${String(token.data.token)},` },
+          ],
         },
         token.data.offset,
       );

@@ -1053,6 +1053,15 @@ function connectionHeardMsAgo(requestId: string | null): number | undefined {
   return undefined;
 }
 
+function answerLineCheck(url: URL): LineCheckAnswer {
+  return {
+    error: EVENT_STREAM_UNKNOWN,
+    heardMsAgo: connectionHeardMsAgo(
+      url.searchParams.get(LINE_CHECK_CONNECTION_PARAM),
+    ),
+  };
+}
+
 /** One poll of an open long-poll stream (`lp=1&streamId=…&ack=N`). */
 async function pollLongPollStream(
   req: Request,
@@ -1064,12 +1073,7 @@ async function pollLongPollStream(
   }
   const streamId = url.searchParams.get(EVENT_STREAM_ID_PARAM) ?? "";
   if (streamId === LINE_CHECK_STREAM_ID) {
-    const answer: LineCheckAnswer = {
-      error: EVENT_STREAM_UNKNOWN,
-      heardMsAgo: connectionHeardMsAgo(
-        url.searchParams.get(LINE_CHECK_CONNECTION_PARAM),
-      ),
-    };
+    const answer = answerLineCheck(url);
     // The reserved reachability check answered successfully. Keep the
     // legacy JSON shape for clients that recognize it during rollout.
     return Response.json(answer, {
@@ -1694,6 +1698,34 @@ export function startWebSocketServer(
         if (denial) {
           return denial;
         }
+      }
+
+      // ── Line check over a socket: answered on open, then closed ──────────
+      if (
+        url.pathname === EVENT_STREAM_PATH &&
+        req.headers.get("upgrade")?.toLowerCase() === "websocket" &&
+        url.searchParams.get(EVENT_STREAM_ID_PARAM) === LINE_CHECK_STREAM_ID
+      ) {
+        if (isCrossSiteStreamRequest(req, url)) {
+          return new Response("Forbidden", { status: 403 });
+        }
+        const upgraded = bunServer.upgrade(req, {
+          data: {
+            user: {
+              isPublic: true,
+              leadId: LINE_CHECK_STREAM_ID,
+              roles: [UserPermissionRole.PUBLIC],
+            } satisfies JwtPayloadType,
+            channels: new Set<string>(),
+            connectedAt: Date.now(),
+            lastInboundAt: Date.now(),
+            pongCount: 0,
+            lineCheckAnswer: answerLineCheck(url),
+          } satisfies WsConnectionDataWithProxy,
+        });
+        return upgraded
+          ? new Response(null, { status: 101 })
+          : new Response("WebSocket upgrade failed", { status: 426 });
       }
 
       // ── HTTP event stream: the fallback when the upgrade cannot pass ─────
@@ -2401,6 +2433,11 @@ export function startWebSocketServer(
       },
 
       open(ws): void {
+        if (ws.data.lineCheckAnswer) {
+          ws.send(JSON.stringify(ws.data.lineCheckAnswer));
+          ws.close(1000);
+          return;
+        }
         heartbeatSockets.add(ws);
         // Proxy connection - wire up upstream → browser bridging
         if (ws.data.proxyWs) {
@@ -2481,6 +2518,9 @@ export function startWebSocketServer(
       },
 
       async message(ws, raw): Promise<void> {
+        if (ws.data.lineCheckAnswer) {
+          return;
+        }
         ws.data.lastInboundAt = Date.now();
         // Proxy connection - forward browser → upstream
         if (ws.data.proxyWs) {
@@ -2502,6 +2542,9 @@ export function startWebSocketServer(
       },
 
       close(ws, code, reason): void {
+        if (ws.data.lineCheckAnswer) {
+          return;
+        }
         heartbeatSockets.delete(ws);
         // Proxy connection - close upstream
         if (ws.data.proxyWs) {

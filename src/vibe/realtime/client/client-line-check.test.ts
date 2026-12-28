@@ -169,6 +169,31 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+it("asks over a socket of its own when HTTP leaves the question waiting", async () => {
+  // Firefox: every request waits on an HTTP/2 connection that died unnoticed.
+  spyOn(globalThis, "fetch").mockReturnValueOnce(new Promise(() => undefined));
+  const before = TestSocket.sockets.length;
+  const answer = askHub(4_000, "a-connection");
+  await pass(900);
+  expect(TestSocket.sockets.length).toBe(before);
+  await pass(200);
+  const socket = latest();
+  expect(TestSocket.sockets.length).toBe(before + 1);
+  expect(socket.url).toContain("/ws/events?lp=1&streamId=line-check&connection=a-connection");
+  socket.open();
+  socket.receive({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 11_000 });
+  expect(await answer).toEqual({ answered: true, heardMsAgo: 11_000 });
+  expect(socket.closeRequest).not.toBeNull();
+});
+
+it("asks no second time when HTTP fails at once", async () => {
+  lineWorks = false;
+  const before = TestSocket.sockets.length;
+  expect(await askHub(4_000)).toEqual({ answered: false, heardMsAgo: null });
+  await pass(4_000);
+  expect(TestSocket.sockets.length).toBe(before);
+});
+
 it("rejects a hub-shaped answer carried by a failed HTTP response", async () => {
   spyOn(globalThis, "fetch").mockResolvedValueOnce(
     Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 0 }, { status: 503 }),

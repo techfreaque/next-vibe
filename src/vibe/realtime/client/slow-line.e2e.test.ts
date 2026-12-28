@@ -7,8 +7,6 @@
  * throttled, stalled and cut. No dev server and no model call.
  */
 
-import { connect, createServer, type Socket } from "node:net";
-
 import { eq } from "drizzle-orm";
 import type { Browser, Page } from "playwright";
 import { chromium } from "playwright";
@@ -29,159 +27,11 @@ import {
 import { LIVE_TEXT_WRITE_INTERVAL_MS } from "../../unified-ui/hooks/live-text";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import { startWebSocketServer, type WebSocketServerHandle } from "../server/server";
+import { freePort, type Line, openLine } from "./slow-line.line";
 
 const LEAD_ID = crypto.randomUUID();
 const testLogger = createEndpointLogger(false, defaultLocale);
 const PAGE_ENTRY = `${import.meta.dir}/slow-line.page.ts`;
-
-async function freePort(): Promise<number> {
-  const probe = createServer();
-  await new Promise<void>((resolve) => {
-    probe.listen(0, "127.0.0.1", resolve);
-  });
-  const address = probe.address();
-  await new Promise<void>((resolve) => {
-    probe.close(() => resolve());
-  });
-  return address && typeof address === "object" ? address.port : 0;
-}
-
-/** The visitor's line to the hub: slow, and able to stall without a loss. */
-interface Line {
-  port: number;
-  /** Bytes per second towards the visitor; null is unlimited. */
-  limit: (bytesPerSecond: number | null) => void;
-  /** Nothing passes for this long, then all of it arrives. */
-  stall: (ms: number) => void;
-  /** Open connections carry nothing any more and nobody is told; new ones work. */
-  freeze: () => void;
-  /** Only open event streams go silent. Later requests get a new connection. */
-  freezeStreams: () => void;
-  /** WebSocket upgrades are swallowed and never answered; plain HTTP works. */
-  hangUpgrades: (on: boolean) => void;
-  /** Every connection ends and new ones are refused, until restored. */
-  cut: () => void;
-  restore: () => void;
-  isCut: () => boolean;
-  close: () => void;
-}
-
-const CHUNK_MS = 50;
-async function openLine(hubPort: number): Promise<Line> {
-  let rate: number | null = null;
-  let stalledUntil = 0;
-  let down = false;
-  let hangingUpgrades = false;
-  let era = 0;
-  const ends = new Set<Socket>();
-  /** Connections of visitors, and whether each carries an event stream. */
-  const visitors = new Map<Socket, boolean>();
-  const relay = createServer((visitor) => {
-    if (down) {
-      visitor.destroy();
-      return;
-    }
-    const hub = connect(hubPort, "127.0.0.1");
-    visitors.set(visitor, false);
-    visitor.on("close", () => visitors.delete(visitor));
-    visitor.on("data", (chunk) => {
-      const line = Buffer.from(chunk).toString("latin1").split("\r\n", 1)[0] ?? "";
-      if (line.startsWith("GET /ws/events?")) {
-        visitors.set(visitor, !line.includes("streamId="));
-      }
-    });
-    for (const [from, to, slow] of [
-      [visitor, hub, false],
-      [hub, visitor, true],
-    ] as const) {
-      ends.add(from);
-      let queue: Buffer[] = [];
-      const openedIn = era;
-      let ended = false;
-      let swallowed = false;
-      from.on("data", (chunk) => {
-        const bytes = Buffer.from(chunk);
-        if (
-          !slow &&
-          hangingUpgrades &&
-          !swallowed &&
-          bytes.toString("latin1").toLowerCase().includes("upgrade: websocket")
-        ) {
-          swallowed = true;
-        }
-        if (!swallowed) {
-          queue.push(bytes);
-        }
-      });
-      const pump = setInterval(() => {
-        if (Date.now() < stalledUntil || openedIn !== era) {
-          return;
-        }
-        const all = Buffer.concat(queue);
-        const take =
-          slow && rate !== null
-            ? Math.min(all.length, Math.ceil((rate * CHUNK_MS) / 1000))
-            : all.length;
-        queue = take < all.length ? [all.subarray(take)] : [];
-        if (take > 0) {
-          to.write(all.subarray(0, take));
-        }
-        if (ended && queue.length === 0) {
-          clearInterval(pump);
-          to.destroy();
-        }
-      }, CHUNK_MS);
-      from.on("error", () => from.destroy());
-      from.on("close", () => {
-        ended = true;
-        ends.delete(from);
-      });
-    }
-  });
-  const port = await freePort();
-  await new Promise<void>((resolve) => {
-    relay.listen(port, "127.0.0.1", resolve);
-  });
-  return {
-    port,
-    limit: (bytesPerSecond): void => {
-      rate = bytesPerSecond;
-    },
-    stall: (ms): void => {
-      stalledUntil = Date.now() + ms;
-    },
-    freeze: (): void => {
-      era++;
-    },
-    freezeStreams: (): void => {
-      era++;
-      for (const [visitor, carriesStream] of visitors) {
-        if (!carriesStream) {
-          visitor.destroy();
-        }
-      }
-    },
-    hangUpgrades: (on): void => {
-      hangingUpgrades = on;
-    },
-    cut: (): void => {
-      down = true;
-      for (const end of ends) {
-        end.destroy();
-      }
-    },
-    restore: (): void => {
-      down = false;
-    },
-    isCut: (): boolean => down,
-    close: (): void => {
-      for (const end of ends) {
-        end.destroy();
-      }
-      relay.close();
-    },
-  };
-}
 
 interface Job {
   channel: string;
@@ -641,7 +491,11 @@ describe("E2E: slow, stalling and lost lines", () => {
     name: string,
     outage: (page: Page, job: Job) => Promise<void>,
     wake: (page: Page, job: Job) => Promise<void>,
-    options: { readOnly?: boolean; finishAfterMs?: number } = {},
+    options: {
+      readOnly?: boolean;
+      finishAfterMs?: number;
+      backWithinMs?: number;
+    } = {},
   ): Promise<void> {
     const { page, job } = await openLivePage();
     if (options.readOnly === true) {
@@ -697,7 +551,7 @@ describe("E2E: slow, stalling and lost lines", () => {
       testLogger.info(row);
       expect(await page.getAttribute("body", "data-tokens"), row).toBe(want);
       expect(resumedMs, row).toBeLessThan(30_000);
-      expect(wholeMs, row).toBeLessThan(32_000);
+      expect(wholeMs, row).toBeLessThan(options.backWithinMs ?? 32_000);
       expect(pageErrors).toEqual([]);
     } finally {
       clearInterval(ticker);
@@ -746,6 +600,22 @@ describe("E2E: slow, stalling and lost lines", () => {
       (page) => page.context().setOffline(false),
       { finishAfterMs: 20_000 },
     ), 260_000);
+
+  // The browser never says "offline": the line just carries nothing for 40
+  // minutes, as in a dead spot. Meanwhile the hub drops what it could replay.
+  it("(g) the line is dead for 40 minutes, then works, nobody touches the page", () =>
+    scenario(
+      "line-dead-40min",
+      async () => {
+        line?.swallow(true);
+        await new Promise((resolve) => setTimeout(resolve, 40 * 60_000));
+      },
+      async () => {
+        line?.swallow(false);
+        await Promise.resolve();
+      },
+      { backWithinMs: 15_000 },
+    ), 45 * 60_000);
 
   it("(f) Stop on a connection that died unnoticed", async () => {
     const { page, job } = await openLivePage();
