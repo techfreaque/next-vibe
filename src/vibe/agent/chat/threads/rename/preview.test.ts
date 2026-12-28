@@ -61,7 +61,7 @@ it("keeps the active incognito title when the model updates only the preview", a
   });
   // The answer comes first, and a conversation that goes on keeps its title.
   expect(prompt).toContain("Start this response with the answer");
-  expect(prompt).toContain("Rename only when the user has moved");
+  expect(prompt).toContain("Compare the user's new message with this title");
   expect(prompt).not.toContain("threadId");
   expect(prompt).not.toContain("threadTitleChanged");
 

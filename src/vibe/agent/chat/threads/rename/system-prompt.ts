@@ -133,7 +133,9 @@ export const threadRenameFragment: SystemPromptFragment = {
     }
 
     // "The summary no longer fits" was true on nearly every message of a
-    // running story: 42 % of such answers renamed (prod, 2026-12-28).
-    return `[THREAD TITLE] Current title "${row.title}"${desc}. Keep it: a conversation, story or task that goes on is still the same subject, whatever happens in it. Rename only when the user has moved to a different subject than this title names, or when a user rename request applies. In that case: ${answerFirst} ${fields}`;
+    // running story: 42 % of such answers renamed (prod, 2026-12-28). The
+    // comparison comes first: told to keep the title first, a model overlooked
+    // real changes of subject.
+    return `[THREAD TITLE] Current title "${row.title}"${desc}. Compare the user's new message with this title. If it asks about something else, or a user rename request applies, rename after the answer. If the conversation, story or task goes on, keep the title, whatever happens in it. When you rename: ${answerFirst} ${fields}`;
   },
 };
