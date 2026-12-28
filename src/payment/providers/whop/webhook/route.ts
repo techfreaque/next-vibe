@@ -23,6 +23,7 @@ import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { PaymentProvider } from "../../../enum";
 import { PaymentRepository } from "../../../repository";
 import { webhookRequestEvidence } from "../../webhook-request-evidence";
+import { getWhopCredentials } from "../config";
 import { encodeWhopSignatureHeaders } from "../signature";
 
 // Constants
@@ -35,6 +36,13 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ locale: CountryLanguage }> },
 ): Promise<NextResponse> {
+  if (
+    request.headers.get("x-vibe-whop-sandbox-listener") === "1" &&
+    (coreEnv.NODE_ENV === Environment.PRODUCTION ||
+      getWhopCredentials().environment !== "sandbox")
+  ) {
+    return NextResponse.json({ received: false }, { status: 403 });
+  }
   const { locale } = await context.params;
   const requestId = readEdgeRequestId(
     request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,

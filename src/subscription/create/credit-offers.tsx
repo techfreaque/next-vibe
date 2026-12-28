@@ -48,6 +48,7 @@ import {
 } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
 import { PaymentProvider } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getPricingParams,
@@ -159,7 +160,7 @@ export function CreditOffers({
   ): void => {
     if (result.success && result.data.checkoutUrl) {
       // Keep the spinner up while the browser leaves for checkout.
-      assignUrl(result.data.checkoutUrl);
+      navigateToCheckout(result.data.checkoutUrl, locale, logger);
       return;
     }
     setPending(null);
@@ -245,7 +246,7 @@ export function CreditOffers({
     });
     if (result.success && result.data.checkoutUrl) {
       // Card plan moving through checkout: keep the spinner while leaving.
-      assignUrl(result.data.checkoutUrl);
+      navigateToCheckout(result.data.checkoutUrl, locale, logger);
       return;
     }
     setPending(null);

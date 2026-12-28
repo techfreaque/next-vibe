@@ -1,4 +1,12 @@
 export const translations = {
+  localCheckout: {
+    waiting: "Waiting for your payment",
+    description:
+      "Finish paying in the Whop tab. This page will show the result automatically.",
+    open: "Open Whop checkout",
+    failed: "Payment declined",
+    closed: "This checkout is closed",
+  },
   errors: {
     notConfigured: "Card payments via Whop are not set up yet.",
     productNotFound: "This product cannot be bought by card right now.",

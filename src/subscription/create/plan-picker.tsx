@@ -33,7 +33,6 @@ import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
-import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLogger,
@@ -45,6 +44,7 @@ import { useState } from "react";
 
 import { isCardPaymentsBlockedError } from "@/payment/checkout/card-access";
 import { CardPaymentsBlockedNotice } from "@/payment/checkout/card-blocked-notice";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
 import {
   getSubscriptionTiers,
@@ -185,7 +185,7 @@ export function PlanPicker({
     if (response.success && response.data.checkoutUrl) {
       // Keep the dialog busy while the browser leaves for checkout.
       setRedirecting(true);
-      assignUrl(response.data.checkoutUrl);
+      navigateToCheckout(response.data.checkoutUrl, locale, logger);
       return;
     }
     setConfirmOpen(false);

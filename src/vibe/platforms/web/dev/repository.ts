@@ -375,6 +375,7 @@ export class DevRepository {
         );
       },
       data.watch,
+      locale,
     );
   }
 
@@ -510,6 +511,7 @@ export class DevRepository {
     shutdownController?: AbortController,
     startTaskRunner?: () => Promise<void>,
     watchSources = true,
+    locale?: CountryLanguage,
   ): Promise<never> {
     // A device node can exist even when this process has no terminal.
     // Only query stty when stdin is connected to one.
@@ -563,6 +565,33 @@ export class DevRepository {
     };
 
     let taskRunnerStartup: Promise<void> | undefined;
+    let whopListener: Promise<void> | undefined;
+    const startWhopListener = (): void => {
+      if (
+        !locale ||
+        !shutdownController ||
+        shutdownController.signal.aborted ||
+        process.env["WHOP_ENVIRONMENT"] !== "sandbox" ||
+        !process.env["WHOP_SANDBOX_API_KEY"]
+      ) {
+        return;
+      }
+      whopListener = import("@/payment/providers/whop/cli/repository")
+        .then(({ WhopListenerRepository }) =>
+          WhopListenerRepository.startDev({
+            port,
+            locale,
+            logger,
+            signal: shutdownController.signal,
+          }),
+        )
+        .catch((error: Error) =>
+          logger.error(
+            "Could not start the Whop sandbox listener",
+            parseError(error),
+          ),
+        );
+    };
     let shutdownCalled = false;
     const shutdown = (code: number, message?: string): void => {
       if (shutdownCalled) {
@@ -622,6 +651,7 @@ export class DevRepository {
         trackClose("vite", viteClosed),
         trackClose("next", nextClosed),
         trackClose("task-runners", runnersStopped),
+        trackClose("whop-listener", whopListener),
       ]);
       const exitTimer = setTimeout(
         () => {
@@ -708,6 +738,7 @@ export class DevRepository {
             );
             // Kill Next.js so it flushes NEXT_CPU_PROF output
             DevRepository.shuttingDown = true;
+            shutdownController?.abort();
             restoreTty();
             wsHandle?.stop();
             const currentNext = nextController?.current();
@@ -773,6 +804,7 @@ export class DevRepository {
       }
 
       tanstackHandle.reportReady();
+      startWhopListener();
 
       // The first task pulse can publish events immediately. Wait until the
       // proxy has registered its local broadcast sink before starting it.
@@ -801,6 +833,7 @@ export class DevRepository {
       logger,
     });
 
+    startWhopListener();
     taskRunnerStartup = startTaskRunner?.();
 
     // Keep the process alive indefinitely

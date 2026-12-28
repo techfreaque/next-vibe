@@ -126,14 +126,14 @@ export const {
     schema: z.string().min(1).optional(),
     example: "your_whop_sandbox_api_key",
     comment:
-      "Whop sandbox account API key (sandbox.whop.com), used when WHOP_ENVIRONMENT=sandbox.",
+      "Whop sandbox account API key (sandbox.whop.com). With WHOP_ENVIRONMENT=sandbox, vibe dev starts the localhost webhook listener.",
     commented: true,
   },
   WHOP_SANDBOX_WEBHOOK_SECRET: {
     schema: z.string().min(1).optional(),
     example: "ws_your_whop_sandbox_webhook_secret",
     comment:
-      "Signing secret of the sandbox Whop webhook, used when WHOP_ENVIRONMENT=sandbox.",
+      "Signing secret of the sandbox Whop webhook. The localhost listener uses it to sign events for the local webhook route.",
     commented: true,
   },
   WHOP_SANDBOX_COMPANY_ID: {

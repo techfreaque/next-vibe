@@ -3,8 +3,32 @@
  * Shared utilities for handling payment provider redirects
  */
 
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
-import { assignUrl } from "next-vibe/ui/lib/location";
+import type { EndpointLogger } from "next-vibe/logger/types";
+import {
+  assignUrl,
+  getCurrentUrl,
+  openInNewTab,
+} from "next-vibe/ui/lib/location";
+
+import { localWhopCheckoutPath } from "../providers/whop/local-checkout/urls";
+
+export function navigateToCheckout(
+  checkoutUrl: string,
+  locale: CountryLanguage,
+  logger: EndpointLogger,
+): void {
+  const waitingPath = localWhopCheckoutPath(
+    getCurrentUrl(),
+    checkoutUrl,
+    locale,
+  );
+  if (waitingPath) {
+    openInNewTab(checkoutUrl, logger);
+  }
+  assignUrl(waitingPath ?? checkoutUrl);
+}
 
 /**
  * Handles redirect to payment provider checkout

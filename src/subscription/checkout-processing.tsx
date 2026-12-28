@@ -12,13 +12,13 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { P } from "next-vibe/ui/components/typography";
-import { assignUrl } from "next-vibe/ui/lib/location";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import type { JSX } from "react";
 import { useEffect } from "react";
 
 import { scopedTranslation } from "@/payment/checkout/i18n";
 import { PaymentProvider } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 
 import definition from "./create/definition";
 import type { SubscriptionGetResponseOutput } from "./definition";
@@ -50,9 +50,9 @@ export function CheckoutProcessing({
   const response = create?.response;
   useEffect(() => {
     if (response?.success) {
-      assignUrl(response.data.checkoutUrl);
+      navigateToCheckout(response.data.checkoutUrl, locale, logger);
     }
-  }, [response]);
+  }, [response, locale, logger]);
 
   return (
     <Alert variant="info" icon={Clock} className="mx-4 mb-4">

@@ -34,7 +34,6 @@ import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
-import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetForm,
@@ -62,6 +61,7 @@ import {
 } from "@/payment/checkout/crypto-coins";
 import { scopedTranslation as checkoutScopedTranslation } from "@/payment/checkout/i18n";
 import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
+import { navigateToCheckout } from "@/payment/utils/redirect";
 import {
   getPricingParams,
   ProductIds,
@@ -166,9 +166,9 @@ export function CreditsPurchaseContainer({
   // Redirect to checkout URL on successful response
   useEffect(() => {
     if (value?.checkoutUrl) {
-      assignUrl(value.checkoutUrl);
+      navigateToCheckout(value.checkoutUrl, locale, logger);
     }
-  }, [value?.checkoutUrl]);
+  }, [value?.checkoutUrl, locale, logger]);
 
   return (
     <>

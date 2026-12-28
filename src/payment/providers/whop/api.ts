@@ -294,6 +294,7 @@ export async function whopRequest<T extends z.ZodType>(params: {
   body?: { [key: string]: JsonValue };
   query?: Record<string, string>;
   idempotencyKey?: string;
+  signal?: AbortSignal;
 }): Promise<WhopResult<z.infer<T>>> {
   const { apiKey, baseUrl: base } = getWhopCredentials();
   if (!apiKey) {
@@ -306,6 +307,7 @@ export async function whopRequest<T extends z.ZodType>(params: {
     // oxlint-disable-next-line restricted/no-raw-fetch -- external API
     const response = await fetch(`${base}${params.path}${search}`, {
       method: params.method,
+      signal: params.signal,
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Api-Version-Date": WHOP_API_VERSION_DATE,
@@ -380,11 +382,13 @@ export function listWhopPayments(params: {
   before?: string;
   cursor?: string;
   heldOnly?: boolean;
+  signal?: AbortSignal;
 }): Promise<WhopResult<WhopPaymentPage>> {
   return whopRequest({
     method: "GET",
     path: "/payments",
     schema: whopPaymentPageSchema,
+    signal: params.signal,
     query: {
       account_id: params.accountId,
       ...(params.since && { created_after: params.since }),
@@ -612,7 +616,9 @@ const accountSchema = z.object({ id: z.string() });
 let cachedAccountId: { key: string; id: string } | null = null;
 
 /** Account id (biz_...) of the active key: env value, else GET /accounts/me. */
-export async function getWhopAccountId(): Promise<WhopResult<string>> {
+export async function getWhopAccountId(
+  signal?: AbortSignal,
+): Promise<WhopResult<string>> {
   const credentials = getWhopCredentials();
   if (credentials.accountId) {
     return { ok: true, data: credentials.accountId };
@@ -624,6 +630,7 @@ export async function getWhopAccountId(): Promise<WhopResult<string>> {
   const account = await whopRequest({
     method: "GET",
     path: "/accounts/me",
+    signal,
     schema: accountSchema,
   });
   if (!account.ok) {
