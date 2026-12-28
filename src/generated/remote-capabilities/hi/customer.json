@@ -190887,7 +190887,7 @@
     "toolName": "inventory_stock_adjust_POST",
     "title": "स्टॉक एडजस्ट करें",
     "titleShort": "स्टॉक एडजस्ट करें",
-    "description": "स्टॉक की मात्रा हाथ से एडजस्ट करें। राइट-ऑफ़ के लिए नेगेटिव वैल्यू इस्तेमाल करें।",
+    "description": "सही करें कि असल में कितना माल है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -190939,8 +190939,8 @@
         "quantity": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "मात्रा",
-          "description": "चिह्न वाली मात्रा का बदलाव (सकारात्मक = जोड़ें, नेगेटिव = घटाएँ)",
+          "label": "ज़्यादा या कम",
+          "description": "5 से पाँच जुड़ते हैं, -5 से पाँच घटते हैं।",
           "schema": {
             "def": {
               "type": "number",
@@ -192288,7 +192288,7 @@
     "toolName": "inventory_stock_receive_POST",
     "title": "स्टॉक प्राप्त करें",
     "titleShort": "स्टॉक प्राप्त करें",
-    "description": "हाथ की मात्रा और भारित औसत लागत अपडेट करने के लिए स्टॉक रसीद दर्ज करें।",
+    "description": "माल आया है। कितना आया और हर एक की लागत भरें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -209589,7 +209589,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "भुगतान मुद्रा",
           "description": "जिस मुद्रा में आपने भुगतान किया, अगर वह बिल की मुद्रा से अलग है। बिल मुद्रा के लिए खाली छोड़ें।",
           "placeholder": "EUR",
@@ -214798,9 +214798,9 @@
   },
   {
     "toolName": "payment-batch-approve",
-    "title": "भुगतान बैच की समीक्षा करें",
-    "titleShort": "बैच स्वीकृत करें",
-    "description": "तैयार भुगतान बैच के लिए मेकर-चेकर स्वीकृति। तैयारकर्ता से भिन्न कंपनी एडमिन आवश्यक है।",
+    "title": "पेमेंट रन मंज़ूर या नामंज़ूर करें",
+    "titleShort": "मंज़ूरी",
+    "description": "रन बनाने वाले के अलावा किसी और को इसे मंज़ूर करना होगा।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -214873,7 +214873,7 @@
         "expectedRevision": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "अपेक्षित संस्करण",
+          "label": "संस्करण",
           "description": "संस्करण नियंत्रण संख्या",
           "schema": {
             "def": {
@@ -215101,7 +215101,7 @@
     "toolName": "payment-batch-export",
     "title": "भुगतान फ़ाइल निर्यात करें",
     "titleShort": "फ़ाइल निर्यात",
-    "description": "स्वीकृत बैच के लिए ISO 20022 SEPA pain.001.001.03 XML (EUR) या संरचित CSV/JSON भुगतान फ़ाइल बनाएं।",
+    "description": "वह फ़ाइल पाएँ जिसे आप ऑनलाइन बैंकिंग में अपलोड करते हैं।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -216186,9 +216186,9 @@
   },
   {
     "toolName": "payment-batch-create",
-    "title": "भुगतान बैच तैयार करें",
-    "titleShort": "बैच तैयार करें",
-    "description": "मेकर-चेकर स्वीकृति के लिए एकल-मुद्रा भुगतान बैच में स्वीकृत आपूर्तिकर्ता बिल समूहित करें।",
+    "title": "नया पेमेंट रन",
+    "titleShort": "नया पेमेंट रन",
+    "description": "वे बिल चुनें जिन्हें साथ में चुकाना है। बैंक फ़ाइल मिलने से पहले कोई दूसरा व्यक्ति मंज़ूरी देता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -216219,8 +216219,8 @@
         "requestedExecutionDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "अनुरोधित निष्पादन तिथि",
-          "description": "लक्षित बैंक निष्पादन तिथि (YYYY-MM-DD)",
+          "label": "भुगतान की तारीख",
+          "description": "जिस दिन बैंक को पैसा भेजना है।",
           "placeholder": "2026-12-10",
           "schema": {
             "def": {
@@ -216237,9 +216237,9 @@
         "debtorName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "देनदार का नाम",
+          "label": "खाताधारक",
           "description": "खाताधारक का नाम (डिफ़ॉल्ट: कंपनी बैंक प्रोफ़ाइल)",
-          "placeholder": "Acme GmbH",
+          "placeholder": "आपकी कंपनी की जानकारी से",
           "schema": {
             "def": {
               "type": "optional",
@@ -216261,9 +216261,9 @@
         "debtorIban": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "देनदार IBAN",
+          "label": "आपका IBAN",
           "description": "भुगतान करने वाला बैंक खाता IBAN (Mod-97 सत्यापित)",
-          "placeholder": "DE89370400440532013000",
+          "placeholder": "आपकी कंपनी की जानकारी से",
           "schema": {
             "def": {
               "type": "optional",
@@ -216285,9 +216285,9 @@
         "debtorBic": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "देनदार BIC",
+          "label": "आपका BIC",
           "description": "वैकल्पिक SWIFT/BIC कोड",
-          "placeholder": "COBADEFFXXX",
+          "placeholder": "आपकी कंपनी की जानकारी से",
           "schema": {
             "def": {
               "type": "optional",
@@ -216309,7 +216309,7 @@
         "selectedBillIds": {
           "type": "form_field",
           "fieldType": "json",
-          "label": "बैच तैयार करें",
+          "label": "नया पेमेंट रन",
           "hidden": true,
           "schema": {
             "def": {
@@ -216610,8 +216610,8 @@
         "saveAsDraft": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "ड्राफ्ट के रूप में सहेजें",
-          "description": "स्वीकृति के लिए भेजने के बजाय ड्राफ्ट स्थिति में सहेजें",
+          "label": "ड्राफ़्ट के रूप में सहेजें",
+          "description": "फ़िलहाल अपने पास रखें, मंज़ूरी माँगे बिना।",
           "schema": {
             "def": {
               "type": "optional",
@@ -216632,8 +216632,8 @@
         "dryRun": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "पूर्वावलोकन परीक्षण",
-          "description": "बिना सहेजे सभी बिल और IBAN सत्यापित करें",
+          "label": "सिर्फ़ जाँचें, सहेजें नहीं",
+          "description": "बताता है कि सभी बिल और खाता नंबर सही हैं या नहीं।",
           "schema": {
             "def": {
               "type": "optional",
@@ -217079,9 +217079,9 @@
   },
   {
     "toolName": "payment-batch-list",
-    "title": "भुगतान बैच",
-    "titleShort": "भुगतान बैच",
-    "description": "बैंक अपलोड से पहले आपूर्तिकर्ता सामूहिक भुगतान बैच तैयार, स्वीकृत और निर्यात करें।",
+    "title": "पेमेंट रन",
+    "titleShort": "पेमेंट रन",
+    "description": "कई सप्लायर बिल एक ही बैंक फ़ाइल से चुकाएँ। पहले कोई दूसरा व्यक्ति मंज़ूरी देता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -218615,7 +218615,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "description": "हर मुद्रा का अलग पेमेंट रन। खाली छोड़ें तो कंपनी की मुद्रा।",
           "schema": {
@@ -220170,9 +220170,9 @@
   },
   {
     "toolName": "credit-control-instalments",
-    "title": "भुगतान किस्त समझौते",
-    "titleShort": "किस्त योजनाएं",
-    "description": "खुले चालान की शेष राशि को सटीक किस्तों में विभाजित करें और भुगतान, लंबित तथा अतिदेय किस्तों को ट्रैक करें।",
+    "title": "किस्त योजनाएँ",
+    "titleShort": "किस्त योजनाएँ",
+    "description": "जो ग्राहक बिल किस्तों में चुकाते हैं: कब क्या देय है और क्या देर से है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -220283,7 +220283,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -220339,7 +220339,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "schema": {
             "def": {
               "type": "string"
@@ -221126,9 +221126,9 @@
   },
   {
     "toolName": "credit-control-instalments-save",
-    "title": "किस्त समझौता प्रबंधित करें",
-    "titleShort": "योजना सहेजें",
-    "description": "नई किस्त योजना बनाएं, भुगतान दर्ज करें, शेष राशि पर पुनः वार्ता करें या योजना रद्द/डिफ़ॉल्ट करें।",
+    "title": "किस्त योजना",
+    "titleShort": "किस्त योजना",
+    "description": "खुले बिल को तारीख वाली किस्तों में बाँटें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -221158,7 +221158,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "कार्रवाई",
+          "label": "क्या करना है",
           "options": [
             {
               "value": "create_plan",
@@ -221285,7 +221285,7 @@
         "totalAgreedAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "सहमत कुल",
+          "label": "किस्तों में चुकानी रकम",
           "schema": {
             "def": {
               "type": "optional",
@@ -221312,7 +221312,7 @@
         "instalmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "किस्तों की संख्या",
+          "label": "कितनी किस्तें",
           "schema": {
             "def": {
               "type": "default",
@@ -221349,7 +221349,7 @@
         "firstDueDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "पहली देय तिथि (YYYY-MM-DD)",
+          "label": "पहली किस्त की तारीख",
           "schema": {
             "def": {
               "type": "optional",
@@ -221379,7 +221379,7 @@
         "cadence": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "भुगतान आवृत्ति",
+          "label": "कितनी बार",
           "options": [
             {
               "value": "MONTHLY",
@@ -221431,7 +221431,7 @@
         "intervalDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "अंतराल (दिन)",
+          "label": "किस्तों के बीच दिन",
           "schema": {
             "def": {
               "type": "default",
@@ -221468,7 +221468,7 @@
         "instalmentIndex": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "किस्त #",
+          "label": "किस्त",
           "schema": {
             "def": {
               "type": "default",
@@ -221511,7 +221511,7 @@
         "paymentAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "भुगतान राशि",
+          "label": "मिली रकम",
           "schema": {
             "def": {
               "type": "optional",
@@ -221538,7 +221538,7 @@
         "paidAt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "भुगतान तिथि (YYYY-MM-DD)",
+          "label": "कब मिला",
           "schema": {
             "def": {
               "type": "optional",
@@ -221568,7 +221568,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "schema": {
             "def": {
               "type": "optional",
@@ -221639,7 +221639,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "कार्रवाई",
+          "label": "क्या करना है",
           "schema": {
             "def": {
               "type": "enum",
@@ -221775,7 +221775,7 @@
         },
         "agreedTotal": {
           "type": "text",
-          "label": "सहमत कुल",
+          "label": "किस्तों में चुकानी रकम",
           "schema": {
             "def": {
               "type": "string"
@@ -221965,9 +221965,9 @@
   },
   {
     "toolName": "credit-control-late-charges",
-    "title": "विलंब-भुगतान ब्याज और जुर्माना ड्राफ्ट",
-    "titleShort": "विलंब शुल्क",
-    "description": "दैनिक विलंब ब्याज, कॉन्फ़िगर करने योग्य B2B वसूली मुआवजा और संविदात्मक जुर्माने की ऑडिट योग्य ड्राफ्ट गणना करें।",
+    "title": "देरी शुल्क",
+    "titleShort": "देरी शुल्क",
+    "description": "देर से चुकाने वाले ग्राहक से कितना ले सकते हैं, हिसाब लगाएँ।",
     "fields": {
       "usage": {
         "request": "data",
@@ -222072,7 +222072,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -222128,7 +222128,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "schema": {
             "def": {
               "type": "string"
@@ -222802,9 +222802,9 @@
   },
   {
     "toolName": "credit-control-late-charges-save",
-    "title": "विलंब-शुल्क ड्राफ्ट गणना या समीक्षा करें",
-    "titleShort": "ड्राफ्ट गणना",
-    "description": "अतिदेय खुले चालान के लिए ड्राफ्ट ब्याज और जुर्माना गणना बनाएं, या मौजूदा ड्राफ्ट को अनुमोदित/माफ करें।",
+    "title": "देरी शुल्क निकालें",
+    "titleShort": "देरी शुल्क निकालें",
+    "description": "कुछ भेजा या बुक नहीं होता। पहले आपको जाँचने के लिए रकम दिखती है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -222834,7 +222834,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "कार्रवाई",
+          "label": "क्या करना है",
           "options": [
             {
               "value": "calculate_draft",
@@ -222912,7 +222912,7 @@
         "draftId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "विलंब-शुल्क ड्राफ्ट",
+          "label": "हिसाब",
           "schema": {
             "def": {
               "type": "optional",
@@ -222943,7 +222943,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "schema": {
             "def": {
               "type": "optional",
@@ -222973,7 +222973,7 @@
         "regime": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "गणना पद्धति",
+          "label": "क्या लेते हैं",
           "options": [
             {
               "value": "STATUTORY_B2B_DRAFT",
@@ -223023,7 +223023,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "वार्षिक ब्याज दर (%)",
+          "label": "सालाना ब्याज",
           "schema": {
             "def": {
               "type": "default",
@@ -223045,7 +223045,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "दिन-गणना आधार",
+          "label": "ब्याज वर्ष के दिन",
           "schema": {
             "def": {
               "type": "default",
@@ -223087,7 +223087,7 @@
         "flatRecoveryAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "B2B फ्लैट वसूली मुआवजा",
+          "label": "तय शुल्क",
           "schema": {
             "def": {
               "type": "optional",
@@ -223114,7 +223114,7 @@
         "contractualPenaltyPercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "संविदात्मक जुर्माना (%)",
+          "label": "अनुबंध का प्रतिशत",
           "schema": {
             "def": {
               "type": "optional",
@@ -223141,7 +223141,7 @@
         "contractualPenaltyFixed": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "संविदात्मक निश्चित जुर्माना",
+          "label": "अनुबंध की तय रकम",
           "schema": {
             "def": {
               "type": "optional",
@@ -223209,7 +223209,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "कार्रवाई",
+          "label": "क्या करना है",
           "schema": {
             "def": {
               "type": "enum",
@@ -223234,7 +223234,7 @@
         },
         "resultDraftId": {
           "type": "text",
-          "label": "विलंब-शुल्क ड्राफ्ट",
+          "label": "हिसाब",
           "schema": {
             "def": {
               "type": "string",
@@ -223295,7 +223295,7 @@
         },
         "calculatedAsOfDate": {
           "type": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "schema": {
             "def": {
               "type": "string"
@@ -223337,7 +223337,7 @@
         },
         "principalAmount": {
           "type": "text",
-          "label": "खुला मूलधन",
+          "label": "अभी बकाया",
           "schema": {
             "def": {
               "type": "string"
@@ -223365,7 +223365,7 @@
         },
         "calculatedRegime": {
           "type": "text",
-          "label": "गणना पद्धति",
+          "label": "क्या लेते हैं",
           "schema": {
             "def": {
               "type": "enum",
@@ -223394,7 +223394,7 @@
         },
         "appliedAnnualRatePercent": {
           "type": "text",
-          "label": "वार्षिक ब्याज दर (%)",
+          "label": "सालाना ब्याज",
           "schema": {
             "def": {
               "type": "string"
@@ -223408,7 +223408,7 @@
         },
         "appliedDayCountBasis": {
           "type": "text",
-          "label": "दिन-गणना आधार",
+          "label": "ब्याज वर्ष के दिन",
           "schema": {
             "def": {
               "type": "number",
@@ -223435,7 +223435,7 @@
         },
         "interestAmount": {
           "type": "text",
-          "label": "अर्जित ब्याज",
+          "label": "ब्याज",
           "schema": {
             "def": {
               "type": "string"
@@ -223449,7 +223449,7 @@
         },
         "appliedFlatRecoveryAmount": {
           "type": "text",
-          "label": "B2B फ्लैट वसूली मुआवजा",
+          "label": "तय शुल्क",
           "schema": {
             "def": {
               "type": "string"
@@ -223463,7 +223463,7 @@
         },
         "contractualPenaltyAmount": {
           "type": "text",
-          "label": "संविदात्मक जुर्माना",
+          "label": "अनुबंध से",
           "schema": {
             "def": {
               "type": "string"
@@ -223477,7 +223477,7 @@
         },
         "totalChargeAmount": {
           "type": "text",
-          "label": "कुल ड्राफ्ट शुल्क",
+          "label": "कुल देरी शुल्क",
           "schema": {
             "def": {
               "type": "string"
@@ -223519,7 +223519,7 @@
     "toolName": "credit-control-limits",
     "title": "ग्राहक क्रेडिट सीमाएं",
     "titleShort": "क्रेडिट सीमाएं",
-    "description": "प्रति ग्राहक खुले प्राप्य खातों के जोखिम, उपयोग सीमा, उल्लंघन अलर्ट और क्रेडिट होल्ड की निगरानी करें।",
+    "description": "ग्राहक पर कितना बकाया हो सकता है, उसके बाद माल न भेजें, और कौन सीमा से ऊपर है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -223549,7 +223549,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "includeInCacheKey": true,
           "schema": {
@@ -223596,7 +223596,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "तारीख तक (YYYY-MM-DD)",
+          "label": "कब तक का हिसाब",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -224238,9 +224238,9 @@
   },
   {
     "toolName": "credit-control-limits-save",
-    "title": "ग्राहक क्रेडिट सीमा प्रबंधित करें",
-    "titleShort": "सीमा सहेजें",
-    "description": "ग्राहक क्रेडिट सीमा, चेतावनी सीमा सेट करें या ऑडिट कारण के साथ क्रेडिट होल्ड चालू/बंद करें।",
+    "title": "क्रेडिट सीमा तय करें",
+    "titleShort": "क्रेडिट सीमा तय करें",
+    "description": "ग्राहक के सीमा तक पहुँचने से पहले आपको चेतावनी मिलती है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -224270,7 +224270,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "कार्रवाई",
+          "label": "क्या करना है",
           "options": [
             {
               "value": "upsert_limit",
@@ -224370,7 +224370,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "schema": {
             "def": {
@@ -224415,7 +224415,7 @@
         "warningThresholdPercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "चेतावनी सीमा (%)",
+          "label": "चेतावनी (सीमा का %)",
           "schema": {
             "def": {
               "type": "default",
@@ -224452,7 +224452,7 @@
         "creditHold": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "क्रेडिट होल्ड",
+          "label": "उधार पर माल भेजना अभी रोकें",
           "schema": {
             "def": {
               "type": "default",
@@ -224473,7 +224473,7 @@
         "holdReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "होल्ड कारण",
+          "label": "कारण",
           "schema": {
             "def": {
               "type": "optional",
@@ -224514,7 +224514,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "कार्रवाई",
+          "label": "क्या करना है",
           "schema": {
             "def": {
               "type": "enum",
@@ -224570,7 +224570,7 @@
         },
         "resultingCreditHold": {
           "type": "text",
-          "label": "क्रेडिट होल्ड",
+          "label": "उधार पर माल भेजना अभी रोकें",
           "schema": {
             "def": {
               "type": "boolean"
@@ -242163,7 +242163,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "भुगतान मुद्रा",
           "description": "जिस मुद्रा में पैसा आया, अगर वह इनवॉइस की मुद्रा से अलग है। इनवॉइस मुद्रा के लिए खाली छोड़ें।",
           "placeholder": "EUR",
@@ -247597,7 +247597,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "schema": {
             "def": {
@@ -251702,9 +251702,9 @@
   },
   {
     "toolName": "payment-offsetting-post",
-    "title": "समायोजन पोस्ट या रिवर्स करें",
-    "titleShort": "पोस्ट / रिवर्स",
-    "description": "मसौदा समायोजन को जनरल लेजर में पोस्ट करें या पोस्ट किए गए समायोजन को रिवर्स करें।",
+    "title": "समायोजन बुक करें या वापस लें",
+    "titleShort": "बुक करें या वापस लें",
+    "description": "बुक करने पर दोनों तरफ़ की चुनी गई रकम चुकी मानी जाती है। वापस लेने पर वह फिर बकाया हो जाती है।",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -251714,7 +251714,7 @@
         "offsetId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "पारस्परिक समायोजन",
+          "label": "समायोजन",
           "description": "पोस्ट या रिवर्स करने के लिए समायोजन ID।",
           "hidden": true,
           "schema": {
@@ -251736,7 +251736,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "कार्रवाई",
+          "label": "आप क्या करना चाहते हैं?",
           "description": "पोस्ट के लिए POST या रिवर्स के लिए REVERSE चुनें।",
           "options": [
             {
@@ -251801,9 +251801,9 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "रिवर्सल तिथि",
-          "description": "रिवर्सल प्रविष्टियों के लिए वैकल्पिक YYYY-MM-DD तिथि।",
-          "placeholder": "2026-12-08",
+          "label": "किस तारीख से वापस लें",
+          "description": "खाली: समायोजन की तारीख।",
+          "placeholder": "समायोजन की तारीख",
           "schema": {
             "def": {
               "type": "optional",
@@ -251825,9 +251825,9 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "रिवर्सल कारण",
+          "label": "कारण",
           "description": "रिवर्सल प्रविष्टि पर दर्ज वैकल्पिक विवरण।",
-          "placeholder": "पक्षकार ने आवंटन पर आपत्ति जताई",
+          "placeholder": "जैसे: गलत इनवॉइस चुना गया",
           "schema": {
             "def": {
               "type": "optional",
@@ -252179,9 +252179,9 @@
   },
   {
     "toolName": "payment-offsetting-create",
-    "title": "पारस्परिक AR/AP समायोजन बनाएं",
-    "titleShort": "समायोजन बनाएं",
-    "description": "एक ही पक्षकार और मुद्रा के खुले चालानों और बिलों के बीच संतुलित समायोजन मसौदा बनाएं।",
+    "title": "नया समायोजन",
+    "titleShort": "नया समायोजन",
+    "description": "चुनें कि कौन से इनवॉइस और बिल एक-दूसरे को बराबर करेंगे। ड्राफ़्ट की पुष्टि तक कुछ बुक नहीं होता।",
     "fields": {
       "usage": {
         "request": "data",
@@ -252212,7 +252212,7 @@
         "counterpartyName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "पक्षकार का नाम",
+          "label": "पत्र में नाम",
           "description": "द्विपक्षीय पक्षकार का नाम।",
           "placeholder": "Danube Partner s.r.o.",
           "schema": {
@@ -252230,7 +252230,7 @@
         "counterpartyTaxId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "पक्षकार कर / VAT ID",
+          "label": "उनका GST/VAT नंबर",
           "description": "वैकल्पिक कर पहचान संख्या।",
           "placeholder": "SK2020123456",
           "schema": {
@@ -252253,7 +252253,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "description": "सभी दस्तावेज़ों के लिए 3-अक्षर ISO मुद्रा कोड।",
           "placeholder": "EUR",
@@ -252272,8 +252272,8 @@
         "offsetDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "समायोजन तिथि",
-          "description": "प्रभावी लेखांकन तिथि (YYYY-MM-DD)।",
+          "label": "तारीख",
+          "description": "समायोजन इसी दिन बुक होता है।",
           "placeholder": "2026-12-07",
           "schema": {
             "def": {
@@ -252342,7 +252342,7 @@
         "writtenNoticeReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "लिखित सूचना संदर्भ",
+          "label": "समझौते या पत्र का नंबर",
           "description": "वैकल्पिक अनुबंध या सूचना संदर्भ।",
           "placeholder": "NET-2026-01",
           "schema": {
@@ -253064,9 +253064,9 @@
   },
   {
     "toolName": "payment-offsetting-list",
-    "title": "पारस्परिक AR/AP समायोजन",
-    "titleShort": "AR/AP समायोजन",
-    "description": "पात्र द्विपक्षीय शेष देखें, संतुलित समायोजन मसौदे बनाएं, जनरल लेजर में पोस्ट करें और सूचना मसौदा डाउनलोड करें।",
+    "title": "इनवॉइस और बिल का आपस में समायोजन",
+    "titleShort": "समायोजन",
+    "description": "जब कोई ग्राहक आपका सप्लायर भी हो, तो दोनों तरफ़ की रकम आपस में घटाएँ और सिर्फ़ बाकी चुकाएँ।",
     "fields": {
       "usage": {
         "request": "data",
@@ -286752,7 +286752,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -286762,7 +286762,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         },
                         "sortOrder": {
                           "def": {
@@ -286846,7 +286846,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -286856,7 +286856,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       },
                       "sortOrder": {
                         "def": {
@@ -287409,7 +287409,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -287419,7 +287419,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         }
                       }
                     },
@@ -287479,7 +287479,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -287489,7 +287489,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       }
                     }
                   },
@@ -289095,7 +289095,7 @@
     "toolName": "purchasing-requisition",
     "title": "परचेज़ रिक्वेस्ट",
     "titleShort": "रिक्वेस्ट",
-    "description": "मंज़ूर करें, फिर सीधे एक सप्लायर से ऑर्डर करें या कई सप्लायरों से कोटेशन माँगें।",
+    "description": "एक सप्लायर से मँगाएँ या पहले कई से दाम पूछें।",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -323855,7 +323855,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "संदर्भ तिथि",
+          "label": "इस तारीख तक",
           "description": "समय-सीमा स्थिति की गणना के लिए संदर्भ तिथि (UTC)",
           "placeholder": "YYYY-MM-DD",
           "schema": {
@@ -323881,7 +323881,7 @@
         "horizonDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "अवधि (दिन)",
+          "label": "आगे देखें",
           "description": "वैधानिक दायित्व देखने के लिए आगामी दिन (30–400)",
           "placeholder": "120",
           "schema": {

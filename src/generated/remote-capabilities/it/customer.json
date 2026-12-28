@@ -190900,7 +190900,7 @@
     "toolName": "inventory_stock_adjust_POST",
     "title": "Regolare le azioni",
     "titleShort": "Regolare le azioni",
-    "description": "Regolare manualmente la quantità di stock. Utilizzare i valori negativi per gli spegnimenti.",
+    "description": "Corregga la quantità realmente presente.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190952,8 +190952,8 @@
         "quantity": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Quantità",
-          "description": "Variazione di quantità firmata (positivo = aggiungere, negativo = rimuovere)",
+          "label": "In più o in meno",
+          "description": "5 ne aggiunge cinque, -5 ne toglie cinque.",
           "schema": {
             "def": {
               "type": "number",
@@ -192301,7 +192301,7 @@
     "toolName": "inventory_stock_receive_POST",
     "title": "Ricevimento",
     "titleShort": "Ricevimento",
-    "description": "Archiviazione in arrivo. aggiornamenti sulla quantità di mano e il costo medio ponderato.",
+    "description": "È arrivata merce. Inserisca quantità e costo unitario.",
     "fields": {
       "usage": {
         "request": "data",
@@ -209602,7 +209602,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta del pagamento",
           "description": "Valuta con cui hai pagato, se diversa da quella della fattura. Lascia vuoto per la valuta della fattura.",
           "placeholder": "EUR",
@@ -214811,9 +214811,9 @@
   },
   {
     "toolName": "payment-batch-approve",
-    "title": "Verifica distinta di pagamento",
-    "titleShort": "Approva distinta",
-    "description": "Approvazione maker-checker per una distinta preparata. Richiede un amministratore diverso dal preparatore.",
+    "title": "Approva o rifiuta un lotto",
+    "titleShort": "Approva",
+    "description": "Deve approvarlo una persona diversa da chi l'ha creato.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -214886,7 +214886,7 @@
         "expectedRevision": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Revisione attesa",
+          "label": "Versione",
           "description": "Numero di revisione per controllo di concorrenza",
           "schema": {
             "def": {
@@ -215119,7 +215119,7 @@
     "toolName": "payment-batch-export",
     "title": "Esporta file di pagamento",
     "titleShort": "Esporta file",
-    "description": "Genera un XML ISO 20022 SEPA pain.001.001.03 (EUR) o un riepilogo strutturato CSV/JSON per una distinta approvata.",
+    "description": "Ottenga il file da caricare nell'home banking.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -216215,9 +216215,9 @@
   },
   {
     "toolName": "payment-batch-create",
-    "title": "Prepara distinta di pagamento",
-    "titleShort": "Prepara distinta",
-    "description": "Raggruppa fatture fornitori approvate della stessa valuta per l'approvazione maker-checker.",
+    "title": "Nuovo lotto di pagamento",
+    "titleShort": "Nuovo lotto di pagamento",
+    "description": "Scelga le fatture da pagare insieme. Una seconda persona approva il lotto prima del file bancario.",
     "fields": {
       "usage": {
         "request": "data",
@@ -216248,8 +216248,8 @@
         "requestedExecutionDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data di esecuzione richiesta",
-          "description": "Data prevista di esecuzione bancaria (AAAA-MM-GG)",
+          "label": "Paga il",
+          "description": "Il giorno in cui la banca deve inviare il denaro.",
           "placeholder": "2026-12-10",
           "schema": {
             "def": {
@@ -216266,9 +216266,9 @@
         "debtorName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nome ordinante",
+          "label": "Intestatario del conto",
           "description": "Intestatario conto (predefinito dal profilo bancario aziendale)",
-          "placeholder": "Acme S.r.l.",
+          "placeholder": "Dai dati della sua azienda",
           "schema": {
             "def": {
               "type": "optional",
@@ -216290,9 +216290,9 @@
         "debtorIban": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "IBAN ordinante",
+          "label": "Il suo IBAN",
           "description": "IBAN del conto ordinante (validato Mod-97)",
-          "placeholder": "DE89370400440532013000",
+          "placeholder": "Dai dati della sua azienda",
           "schema": {
             "def": {
               "type": "optional",
@@ -216314,9 +216314,9 @@
         "debtorBic": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "BIC ordinante",
+          "label": "Il suo BIC",
           "description": "Codice SWIFT/BIC facoltativo della banca ordinante",
-          "placeholder": "COBADEFFXXX",
+          "placeholder": "Dai dati della sua azienda",
           "schema": {
             "def": {
               "type": "optional",
@@ -216338,7 +216338,7 @@
         "selectedBillIds": {
           "type": "form_field",
           "fieldType": "json",
-          "label": "Prepara distinta",
+          "label": "Nuovo lotto di pagamento",
           "hidden": true,
           "schema": {
             "def": {
@@ -216640,7 +216640,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Salva come bozza",
-          "description": "Salva nello stato BOZZA invece di inviare all'approvazione",
+          "description": "Per ora solo per lei, senza chiedere l'approvazione.",
           "schema": {
             "def": {
               "type": "optional",
@@ -216661,8 +216661,8 @@
         "dryRun": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Anteprima simulata",
-          "description": "Valida tutte le fatture e gli IBAN senza salvare",
+          "label": "Solo controllo, senza salvare",
+          "description": "Indica se tutte le fatture e i conti sono corretti.",
           "schema": {
             "def": {
               "type": "optional",
@@ -217114,9 +217114,9 @@
   },
   {
     "toolName": "payment-batch-list",
-    "title": "Distinte di pagamento",
-    "titleShort": "Distinte di pagamento",
-    "description": "Prepara, approva ed esporta distinte di pagamento fornitori prima del caricamento bancario.",
+    "title": "Lotti di pagamento",
+    "titleShort": "Lotti di pagamento",
+    "description": "Paghi più fatture fornitori con un solo file bancario. Prima lo approva una seconda persona.",
     "fields": {
       "usage": {
         "request": "data",
@@ -218655,7 +218655,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Un lotto per valuta. Vuoto significa la valuta dell'azienda.",
           "schema": {
@@ -220210,9 +220210,9 @@
   },
   {
     "toolName": "credit-control-instalments",
-    "title": "Piani di pagamento rateale",
-    "titleShort": "Rateizzazioni",
-    "description": "Suddividi il saldo aperto di una fattura in rate esatte al centesimo e monitora rate pagate, in sospeso e scadute.",
+    "title": "Piani di pagamento",
+    "titleShort": "Piani di pagamento",
+    "description": "Clienti che pagano una fattura a rate: cosa scade quando e cosa è in ritardo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -220323,7 +220323,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -220379,7 +220379,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "schema": {
             "def": {
               "type": "string"
@@ -221166,9 +221166,9 @@
   },
   {
     "toolName": "credit-control-instalments-save",
-    "title": "Gestisci piano di rateizzazione",
-    "titleShort": "Salva piano",
-    "description": "Crea un piano rateale, registra un pagamento, rinegozia le rate residue o annulla/segna come insoluto.",
+    "title": "Piano di pagamento",
+    "titleShort": "Piano di pagamento",
+    "description": "Divida una fattura aperta in pagamenti con scadenza.",
     "fields": {
       "usage": {
         "request": "data",
@@ -221198,7 +221198,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operazione",
+          "label": "Cosa fare",
           "options": [
             {
               "value": "create_plan",
@@ -221294,7 +221294,7 @@
         "planId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Piano rateale",
+          "label": "Piano di pagamento",
           "schema": {
             "def": {
               "type": "optional",
@@ -221325,7 +221325,7 @@
         "totalAgreedAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Totale concordato",
+          "label": "Importo da rateizzare",
           "schema": {
             "def": {
               "type": "optional",
@@ -221389,7 +221389,7 @@
         "firstDueDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Prima scadenza (AAAA-MM-GG)",
+          "label": "Prima scadenza",
           "schema": {
             "def": {
               "type": "optional",
@@ -221419,7 +221419,7 @@
         "cadence": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Frequenza pagamenti",
+          "label": "Ogni quanto",
           "options": [
             {
               "value": "MONTHLY",
@@ -221471,7 +221471,7 @@
         "intervalDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Intervallo (giorni)",
+          "label": "Giorni tra le rate",
           "schema": {
             "def": {
               "type": "default",
@@ -221508,7 +221508,7 @@
         "instalmentIndex": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Rata n.",
+          "label": "Rata",
           "schema": {
             "def": {
               "type": "default",
@@ -221551,7 +221551,7 @@
         "paymentAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Importo pagamento",
+          "label": "Importo ricevuto",
           "schema": {
             "def": {
               "type": "optional",
@@ -221578,7 +221578,7 @@
         "paidAt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data pagamento (AAAA-MM-GG)",
+          "label": "Ricevuto il",
           "schema": {
             "def": {
               "type": "optional",
@@ -221608,7 +221608,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "schema": {
             "def": {
               "type": "optional",
@@ -221679,7 +221679,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operazione",
+          "label": "Cosa fare",
           "schema": {
             "def": {
               "type": "enum",
@@ -221714,7 +221714,7 @@
         },
         "resultPlanId": {
           "type": "text",
-          "label": "Piano rateale",
+          "label": "Piano di pagamento",
           "schema": {
             "def": {
               "type": "string",
@@ -221815,7 +221815,7 @@
         },
         "agreedTotal": {
           "type": "text",
-          "label": "Totale concordato",
+          "label": "Importo da rateizzare",
           "schema": {
             "def": {
               "type": "string"
@@ -222005,9 +222005,9 @@
   },
   {
     "toolName": "credit-control-late-charges",
-    "title": "Bozza interessi di mora e penali",
-    "titleShort": "Interessi di mora",
-    "description": "Calcola bozze verificabili di interessi giornalieri di mora, indennizzo forfettario B2B configurabile e penali contrattuali.",
+    "title": "Costi di mora",
+    "titleShort": "Costi di mora",
+    "description": "Calcoli quanto può addebitare a un cliente che paga in ritardo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -222112,7 +222112,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -222168,7 +222168,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "schema": {
             "def": {
               "type": "string"
@@ -222842,9 +222842,9 @@
   },
   {
     "toolName": "credit-control-late-charges-save",
-    "title": "Calcola o verifica bozza di mora",
-    "titleShort": "Calcola bozza",
-    "description": "Genera un calcolo in bozza di interessi e penali per una fattura aperta scaduta, oppure approva/rinuncia a una bozza.",
+    "title": "Calcola i costi di mora",
+    "titleShort": "Calcola i costi di mora",
+    "description": "Non si invia e non si registra nulla. Vede prima l'importo da controllare.",
     "fields": {
       "usage": {
         "request": "data",
@@ -222874,7 +222874,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operazione",
+          "label": "Cosa fare",
           "options": [
             {
               "value": "calculate_draft",
@@ -222952,7 +222952,7 @@
         "draftId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Bozza mora",
+          "label": "Calcolo",
           "schema": {
             "def": {
               "type": "optional",
@@ -222983,7 +222983,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "schema": {
             "def": {
               "type": "optional",
@@ -223013,7 +223013,7 @@
         "regime": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Regime di calcolo",
+          "label": "Cosa addebita",
           "options": [
             {
               "value": "STATUTORY_B2B_DRAFT",
@@ -223063,7 +223063,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tasso annuo (%)",
+          "label": "Interesse annuo",
           "schema": {
             "def": {
               "type": "default",
@@ -223085,7 +223085,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Base giorni",
+          "label": "Giorni dell'anno per gli interessi",
           "schema": {
             "def": {
               "type": "default",
@@ -223127,7 +223127,7 @@
         "flatRecoveryAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Indennizzo forfettario B2B",
+          "label": "Importo fisso",
           "schema": {
             "def": {
               "type": "optional",
@@ -223154,7 +223154,7 @@
         "contractualPenaltyPercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Penale contrattuale (%)",
+          "label": "Percentuale da contratto",
           "schema": {
             "def": {
               "type": "optional",
@@ -223181,7 +223181,7 @@
         "contractualPenaltyFixed": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Penale contrattuale fissa",
+          "label": "Importo fisso da contratto",
           "schema": {
             "def": {
               "type": "optional",
@@ -223249,7 +223249,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operazione",
+          "label": "Cosa fare",
           "schema": {
             "def": {
               "type": "enum",
@@ -223274,7 +223274,7 @@
         },
         "resultDraftId": {
           "type": "text",
-          "label": "Bozza mora",
+          "label": "Calcolo",
           "schema": {
             "def": {
               "type": "string",
@@ -223335,7 +223335,7 @@
         },
         "calculatedAsOfDate": {
           "type": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "schema": {
             "def": {
               "type": "string"
@@ -223377,7 +223377,7 @@
         },
         "principalAmount": {
           "type": "text",
-          "label": "Capitale aperto",
+          "label": "Ancora aperto",
           "schema": {
             "def": {
               "type": "string"
@@ -223405,7 +223405,7 @@
         },
         "calculatedRegime": {
           "type": "text",
-          "label": "Regime di calcolo",
+          "label": "Cosa addebita",
           "schema": {
             "def": {
               "type": "enum",
@@ -223434,7 +223434,7 @@
         },
         "appliedAnnualRatePercent": {
           "type": "text",
-          "label": "Tasso annuo (%)",
+          "label": "Interesse annuo",
           "schema": {
             "def": {
               "type": "string"
@@ -223448,7 +223448,7 @@
         },
         "appliedDayCountBasis": {
           "type": "text",
-          "label": "Base giorni",
+          "label": "Giorni dell'anno per gli interessi",
           "schema": {
             "def": {
               "type": "number",
@@ -223475,7 +223475,7 @@
         },
         "interestAmount": {
           "type": "text",
-          "label": "Interessi maturati",
+          "label": "Interessi",
           "schema": {
             "def": {
               "type": "string"
@@ -223489,7 +223489,7 @@
         },
         "appliedFlatRecoveryAmount": {
           "type": "text",
-          "label": "Indennizzo forfettario B2B",
+          "label": "Importo fisso",
           "schema": {
             "def": {
               "type": "string"
@@ -223503,7 +223503,7 @@
         },
         "contractualPenaltyAmount": {
           "type": "text",
-          "label": "Penale contrattuale",
+          "label": "Da contratto",
           "schema": {
             "def": {
               "type": "string"
@@ -223517,7 +223517,7 @@
         },
         "totalChargeAmount": {
           "type": "text",
-          "label": "Totale bozza",
+          "label": "Totale costi di mora",
           "schema": {
             "def": {
               "type": "string"
@@ -223559,7 +223559,7 @@
     "toolName": "credit-control-limits",
     "title": "Limiti di credito clienti",
     "titleShort": "Limiti di credito",
-    "description": "Monitora l'esposizione crediti aperti per cliente, soglie di utilizzo, avvisi di superamento e blocchi del credito.",
+    "description": "Quanto può doverle un cliente prima di sospendere le consegne, e chi lo supera.",
     "fields": {
       "usage": {
         "request": "data",
@@ -223589,7 +223589,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "includeInCacheKey": true,
           "schema": {
@@ -223636,7 +223636,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data di riferimento (AAAA-MM-GG)",
+          "label": "Calcolato fino al",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -224278,9 +224278,9 @@
   },
   {
     "toolName": "credit-control-limits-save",
-    "title": "Gestisci limite di credito cliente",
-    "titleShort": "Salva limite",
-    "description": "Imposta o aggiorna il limite di credito di un cliente, la soglia di avviso o attiva/rimuovi il blocco credito con motivazione.",
+    "title": "Imposta un limite di credito",
+    "titleShort": "Imposta un limite di credito",
+    "description": "Riceve un avviso prima che il cliente raggiunga il limite.",
     "fields": {
       "usage": {
         "request": "data",
@@ -224310,7 +224310,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operazione",
+          "label": "Cosa fare",
           "options": [
             {
               "value": "upsert_limit",
@@ -224410,7 +224410,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "schema": {
             "def": {
@@ -224455,7 +224455,7 @@
         "warningThresholdPercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Soglia di avviso (%)",
+          "label": "Avvisami al (% del limite)",
           "schema": {
             "def": {
               "type": "default",
@@ -224492,7 +224492,7 @@
         "creditHold": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Blocco credito",
+          "label": "Blocca subito le consegne a credito",
           "schema": {
             "def": {
               "type": "default",
@@ -224513,7 +224513,7 @@
         "holdReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Motivo blocco",
+          "label": "Motivo",
           "schema": {
             "def": {
               "type": "optional",
@@ -224554,7 +224554,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operazione",
+          "label": "Cosa fare",
           "schema": {
             "def": {
               "type": "enum",
@@ -224610,7 +224610,7 @@
         },
         "resultingCreditHold": {
           "type": "text",
-          "label": "Blocco credito",
+          "label": "Blocca subito le consegne a credito",
           "schema": {
             "def": {
               "type": "boolean"
@@ -242203,7 +242203,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta del pagamento",
           "description": "Valuta in cui è arrivato il denaro, se diversa da quella della fattura. Lascia vuoto per la valuta della fattura.",
           "placeholder": "EUR",
@@ -247637,7 +247637,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "schema": {
             "def": {
@@ -251742,9 +251742,9 @@
   },
   {
     "toolName": "payment-offsetting-post",
-    "title": "Contabilizza o storna compensazione",
-    "titleShort": "Contabilizza / Storna",
-    "description": "Contabilizza atomicamente una bozza in contabilità generale o storna una compensazione contabilizzata.",
+    "title": "Registra o annulla una compensazione",
+    "titleShort": "Registra o annulla",
+    "description": "La registrazione salda gli importi scelti da entrambe le parti. L'annullamento li riapre.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -251754,7 +251754,7 @@
         "offsetId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Compensazione reciproca",
+          "label": "Compensazione",
           "description": "ID della compensazione da elaborare.",
           "hidden": true,
           "schema": {
@@ -251776,7 +251776,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Azione",
+          "label": "Cosa vuole fare?",
           "description": "POST per contabilizzare o REVERSE per stornare.",
           "options": [
             {
@@ -251841,9 +251841,9 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data di storno",
-          "description": "Data opzionale AAAA-MM-GG per lo storno.",
-          "placeholder": "2026-12-08",
+          "label": "Annulla in data",
+          "description": "Vuoto: il giorno della compensazione.",
+          "placeholder": "Giorno della compensazione",
           "schema": {
             "def": {
               "type": "optional",
@@ -251865,9 +251865,9 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Motivo dello storno",
+          "label": "Motivo",
           "description": "Nota opzionale sulle scritture di storno.",
-          "placeholder": "Allocazione contestata dalla controparte",
+          "placeholder": "es. fattura sbagliata",
           "schema": {
             "def": {
               "type": "optional",
@@ -252219,9 +252219,9 @@
   },
   {
     "toolName": "payment-offsetting-create",
-    "title": "Crea compensazione AR/AP",
-    "titleShort": "Crea compensazione",
-    "description": "Crea una bozza bilanciata tra fatture clienti aperte e fatture fornitori approvate della stessa controparte.",
+    "title": "Nuova compensazione",
+    "titleShort": "Nuova compensazione",
+    "description": "Scelga quali fatture si compensano. Nulla viene registrato finché non conferma la bozza.",
     "fields": {
       "usage": {
         "request": "data",
@@ -252252,7 +252252,7 @@
         "counterpartyName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nome controparte",
+          "label": "Nome nella lettera",
           "description": "Ragione sociale della controparte.",
           "placeholder": "Danube Partner S.r.l.",
           "schema": {
@@ -252270,7 +252270,7 @@
         "counterpartyTaxId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "P. IVA / Codice fiscale",
+          "label": "La loro partita IVA",
           "description": "Identificativo fiscale opzionale.",
           "placeholder": "IT12345678901",
           "schema": {
@@ -252293,7 +252293,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Codice ISO a 3 lettere comune a tutti i documenti.",
           "placeholder": "EUR",
@@ -252312,8 +252312,8 @@
         "offsetDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data compensazione",
-          "description": "Data contabile effettiva (AAAA-MM-GG).",
+          "label": "Data",
+          "description": "La compensazione viene registrata in questa data.",
           "placeholder": "2026-12-07",
           "schema": {
             "def": {
@@ -252382,7 +252382,7 @@
         "writtenNoticeReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Riferimento avviso scritto",
+          "label": "Numero dell'accordo o della lettera",
           "description": "Riferimento contrattuale o legale opzionale.",
           "placeholder": "NET-2026-01",
           "schema": {
@@ -253104,9 +253104,9 @@
   },
   {
     "toolName": "payment-offsetting-list",
-    "title": "Compensazione reciproca AR/AP",
-    "titleShort": "Compensazione AR/AP",
-    "description": "Visualizza i saldi bilaterali idonei, crea bozze bilanciate, contabilizza in contabilità generale e rivedi gli avvisi di compensazione.",
+    "title": "Compensa fatture clienti e fornitori",
+    "titleShort": "Compensazione",
+    "description": "Se un cliente è anche suo fornitore, compensi i due importi e paghi solo la differenza.",
     "fields": {
       "usage": {
         "request": "data",
@@ -286792,7 +286792,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -286802,7 +286802,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         },
                         "sortOrder": {
                           "def": {
@@ -286886,7 +286886,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -286896,7 +286896,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       },
                       "sortOrder": {
                         "def": {
@@ -287449,7 +287449,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -287459,7 +287459,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         }
                       }
                     },
@@ -287519,7 +287519,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -287529,7 +287529,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       }
                     }
                   },
@@ -289135,7 +289135,7 @@
     "toolName": "purchasing-requisition",
     "title": "Richiesta di acquisto",
     "titleShort": "Richiesta",
-    "description": "Approvala, poi ordina subito da un fornitore o chiedi un'offerta a più fornitori.",
+    "description": "Ordini da un fornitore oppure chieda prima i prezzi a più fornitori.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -323895,7 +323895,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Data di riferimento",
+          "label": "Alla data del",
           "description": "Data di riferimento per il calcolo delle scadenze (UTC)",
           "placeholder": "AAAA-MM-GG",
           "schema": {
@@ -323921,7 +323921,7 @@
         "horizonDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Orizzonte (giorni)",
+          "label": "Guarda avanti",
           "description": "Numero di giorni futuri per gli obblighi fiscali (30–400)",
           "placeholder": "120",
           "schema": {

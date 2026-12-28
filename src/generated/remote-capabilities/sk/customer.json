@@ -190892,7 +190892,7 @@
     "toolName": "inventory_stock_adjust_POST",
     "title": "Upraviť stav zásob",
     "titleShort": "Upraviť stav zásob",
-    "description": "Ručne upraviť množstvo zásob. Pri odpise zadajte záporné množstvo.",
+    "description": "Opravte, koľko kusov naozaj máte.",
     "fields": {
       "usage": {
         "request": "data",
@@ -190944,8 +190944,8 @@
         "quantity": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Množstvo",
-          "description": "Zadajte kladné množstvo pri pridaní a záporné pri odobratí zásob.",
+          "label": "Viac alebo menej",
+          "description": "5 pridá päť, -5 uberie päť.",
           "schema": {
             "def": {
               "type": "number",
@@ -192293,7 +192293,7 @@
     "toolName": "inventory_stock_receive_POST",
     "title": "Prijať zásoby",
     "titleShort": "Prijať zásoby",
-    "description": "Zaznamenať príjem zásob. Prepočíta sa množstvo na sklade aj vážená priemerná obstarávacia cena.",
+    "description": "Prišiel tovar. Zadajte počet a cenu za kus.",
     "fields": {
       "usage": {
         "request": "data",
@@ -209594,7 +209594,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena platby",
           "description": "Mena, v ktorej ste platili, ak sa líši od meny faktúry. Nechajte prázdne pre menu faktúry.",
           "placeholder": "EUR",
@@ -214803,9 +214803,9 @@
   },
   {
     "toolName": "payment-batch-approve",
-    "title": "Kontrola platobného balíka",
-    "titleShort": "Schváliť balík",
-    "description": "Schválenie štyrmi očami pre pripravený platobný balík. Vyžaduje iného správcu spoločnosti ako autora.",
+    "title": "Schváliť alebo zamietnuť dávku",
+    "titleShort": "Schváliť",
+    "description": "Dávku musí schváliť niekto iný ako jej autor.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -214878,7 +214878,7 @@
         "expectedRevision": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Očakávaná revízia",
+          "label": "Verzia",
           "description": "Číslo revízie pre optimistickú kontrolu súbehu",
           "schema": {
             "def": {
@@ -215106,7 +215106,7 @@
     "toolName": "payment-batch-export",
     "title": "Exportovať platobný súbor",
     "titleShort": "Exportovať súbor",
-    "description": "Vygenerujte ISO 20022 SEPA pain.001.001.03 XML (EUR) alebo štruktúrovaný CSV/JSON prehľad pre schválený balík.",
+    "description": "Získajte súbor, ktorý nahráte do internetbankingu.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -216197,9 +216197,9 @@
   },
   {
     "toolName": "payment-batch-create",
-    "title": "Pripraviť platobný balík",
-    "titleShort": "Pripraviť balík",
-    "description": "Zoskupte schválené dodávateľské faktúry v jednej mene do platobného balíka na schválenie princípom štyroch očí.",
+    "title": "Nová platobná dávka",
+    "titleShort": "Nová platobná dávka",
+    "description": "Vyberte faktúry na spoločnú úhradu. Dávku schváli druhá osoba a potom získate súbor pre banku.",
     "fields": {
       "usage": {
         "request": "data",
@@ -216230,8 +216230,8 @@
         "requestedExecutionDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Požadovaný dátum vykonania",
-          "description": "Cieľový dátum vykonania v banke (RRRR-MM-DD)",
+          "label": "Uhradiť dňa",
+          "description": "Deň, keď má banka odoslať peniaze.",
           "placeholder": "2026-12-10",
           "schema": {
             "def": {
@@ -216248,9 +216248,9 @@
         "debtorName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Názov platiteľa",
+          "label": "Majiteľ účtu",
           "description": "Majiteľ účtu (predvolene bankový profil spoločnosti)",
-          "placeholder": "Acme s.r.o.",
+          "placeholder": "Z údajov vašej firmy",
           "schema": {
             "def": {
               "type": "optional",
@@ -216272,9 +216272,9 @@
         "debtorIban": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "IBAN platiteľa",
+          "label": "Váš IBAN",
           "description": "IBAN platobného účtu (overený Mod-97)",
-          "placeholder": "SK3112000000198742637541",
+          "placeholder": "Z údajov vašej firmy",
           "schema": {
             "def": {
               "type": "optional",
@@ -216296,9 +216296,9 @@
         "debtorBic": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "BIC platiteľa",
+          "label": "Váš BIC",
           "description": "Voliteľný SWIFT/BIC kód platobnej banky",
-          "placeholder": "GIBASKBX",
+          "placeholder": "Z údajov vašej firmy",
           "schema": {
             "def": {
               "type": "optional",
@@ -216320,7 +216320,7 @@
         "selectedBillIds": {
           "type": "form_field",
           "fieldType": "json",
-          "label": "Pripraviť balík",
+          "label": "Nová platobná dávka",
           "hidden": true,
           "schema": {
             "def": {
@@ -216621,8 +216621,8 @@
         "saveAsDraft": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Uložiť ako koncept",
-          "description": "Uložiť v stave KONCEPT namiesto odoslania na schválenie",
+          "label": "Uložiť ako návrh",
+          "description": "Zatiaľ len pre vás, bez žiadosti o schválenie.",
           "schema": {
             "def": {
               "type": "optional",
@@ -216643,8 +216643,8 @@
         "dryRun": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Skúšobný náhľad",
-          "description": "Overiť všetky faktúry a IBANy bez uloženia balíka",
+          "label": "Len skontrolovať, neukladať",
+          "description": "Ukáže, či sú všetky faktúry a čísla účtov správne.",
           "schema": {
             "def": {
               "type": "optional",
@@ -217096,9 +217096,9 @@
   },
   {
     "toolName": "payment-batch-list",
-    "title": "Platobné balíky",
-    "titleShort": "Platobné balíky",
-    "description": "Pripravujte, schvaľujte a exportujte hromadné platobné príkazy dodávateľom pred nahratím do banky.",
+    "title": "Platobné dávky",
+    "titleShort": "Platobné dávky",
+    "description": "Zaplaťte viac dodávateľských faktúr jedným bankovým súborom. Najprv ho schváli druhá osoba.",
     "fields": {
       "usage": {
         "request": "data",
@@ -218632,7 +218632,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "description": "Jedna dávka na menu. Prázdne znamená menu firmy.",
           "schema": {
@@ -220187,9 +220187,9 @@
   },
   {
     "toolName": "credit-control-instalments",
-    "title": "Splátkové dohody",
+    "title": "Splátkové plány",
     "titleShort": "Splátkové plány",
-    "description": "Rozdeľte otvorený zostatok faktúry na centovo presný splátkový kalendár a sledujte uhradené, čakajúce a omeškané splátky.",
+    "description": "Zákazníci, ktorí platia faktúru na splátky: čo je kedy splatné a čo mešká.",
     "fields": {
       "usage": {
         "request": "data",
@@ -220300,7 +220300,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -220356,7 +220356,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "schema": {
             "def": {
               "type": "string"
@@ -221143,9 +221143,9 @@
   },
   {
     "toolName": "credit-control-instalments-save",
-    "title": "Spravovať splátkovú dohodu",
-    "titleShort": "Uložiť splátkový plán",
-    "description": "Vytvorte nový splátkový plán, zaevidujte úhradu splátky, prerozdeľte zvyšný zostatok alebo zrušte/označte plán za nesplatený.",
+    "title": "Splátkový plán",
+    "titleShort": "Splátkový plán",
+    "description": "Rozdeľte otvorenú faktúru na splátky s termínmi.",
     "fields": {
       "usage": {
         "request": "data",
@@ -221175,7 +221175,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operácia",
+          "label": "Čo urobiť",
           "options": [
             {
               "value": "create_plan",
@@ -221302,7 +221302,7 @@
         "totalAgreedAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dohodnutá suma",
+          "label": "Suma na splátky",
           "schema": {
             "def": {
               "type": "optional",
@@ -221366,7 +221366,7 @@
         "firstDueDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Prvá splatnosť (RRRR-MM-DD)",
+          "label": "Prvá splátka",
           "schema": {
             "def": {
               "type": "optional",
@@ -221396,7 +221396,7 @@
         "cadence": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Periodicita splátok",
+          "label": "Ako často",
           "options": [
             {
               "value": "MONTHLY",
@@ -221448,7 +221448,7 @@
         "intervalDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Interval (dni)",
+          "label": "Dni medzi splátkami",
           "schema": {
             "def": {
               "type": "default",
@@ -221485,7 +221485,7 @@
         "instalmentIndex": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Splátka č.",
+          "label": "Splátka",
           "schema": {
             "def": {
               "type": "default",
@@ -221528,7 +221528,7 @@
         "paymentAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Suma úhrady",
+          "label": "Prijatá suma",
           "schema": {
             "def": {
               "type": "optional",
@@ -221555,7 +221555,7 @@
         "paidAt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum úhrady (RRRR-MM-DD)",
+          "label": "Prijaté dňa",
           "schema": {
             "def": {
               "type": "optional",
@@ -221585,7 +221585,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "schema": {
             "def": {
               "type": "optional",
@@ -221656,7 +221656,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operácia",
+          "label": "Čo urobiť",
           "schema": {
             "def": {
               "type": "enum",
@@ -221792,7 +221792,7 @@
         },
         "agreedTotal": {
           "type": "text",
-          "label": "Dohodnutá suma",
+          "label": "Suma na splátky",
           "schema": {
             "def": {
               "type": "string"
@@ -221982,9 +221982,9 @@
   },
   {
     "toolName": "credit-control-late-charges",
-    "title": "Návrh úrokov z omeškania a zmluvných pokút",
-    "titleShort": "Úroky z omeškania",
-    "description": "Vypočítajte auditovateľné návrhy denných úrokov z omeškania, konfigurovateľnej paušálnej náhrady B2B a zmluvných pokút.",
+    "title": "Poplatky z omeškania",
+    "titleShort": "Poplatky z omeškania",
+    "description": "Vypočítajte, koľko môžete účtovať zákazníkovi, ktorý platí neskoro.",
     "fields": {
       "usage": {
         "request": "data",
@@ -222089,7 +222089,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -222145,7 +222145,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "schema": {
             "def": {
               "type": "string"
@@ -222819,9 +222819,9 @@
   },
   {
     "toolName": "credit-control-late-charges-save",
-    "title": "Vypočítať alebo skontrolovať návrh úroku",
-    "titleShort": "Vypočítať návrh",
-    "description": "Vygenerujte návrh výpočtu úrokov z omeškania a pokút pre otvorenú faktúru po splatnosti alebo schváľte/odpustite návrh.",
+    "title": "Vypočítať poplatky",
+    "titleShort": "Vypočítať poplatky",
+    "description": "Nič sa neposiela ani neúčtuje. Najprv uvidíte sumu na kontrolu.",
     "fields": {
       "usage": {
         "request": "data",
@@ -222851,7 +222851,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operácia",
+          "label": "Čo urobiť",
           "options": [
             {
               "value": "calculate_draft",
@@ -222929,7 +222929,7 @@
         "draftId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Návrh úroku",
+          "label": "Výpočet",
           "schema": {
             "def": {
               "type": "optional",
@@ -222960,7 +222960,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "schema": {
             "def": {
               "type": "optional",
@@ -222990,7 +222990,7 @@
         "regime": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Režim výpočtu",
+          "label": "Čo účtujete",
           "options": [
             {
               "value": "STATUTORY_B2B_DRAFT",
@@ -223040,7 +223040,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Ročná úroková sadzba (%)",
+          "label": "Úrok ročne",
           "schema": {
             "def": {
               "type": "default",
@@ -223062,7 +223062,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Báza dní",
+          "label": "Dni v úrokovom roku",
           "schema": {
             "def": {
               "type": "default",
@@ -223104,7 +223104,7 @@
         "flatRecoveryAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Paušálna náhrada B2B",
+          "label": "Paušál",
           "schema": {
             "def": {
               "type": "optional",
@@ -223131,7 +223131,7 @@
         "contractualPenaltyPercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Zmluvná pokuta (%)",
+          "label": "Percento podľa zmluvy",
           "schema": {
             "def": {
               "type": "optional",
@@ -223158,7 +223158,7 @@
         "contractualPenaltyFixed": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Zmluvná pevná pokuta",
+          "label": "Pevná suma podľa zmluvy",
           "schema": {
             "def": {
               "type": "optional",
@@ -223226,7 +223226,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operácia",
+          "label": "Čo urobiť",
           "schema": {
             "def": {
               "type": "enum",
@@ -223251,7 +223251,7 @@
         },
         "resultDraftId": {
           "type": "text",
-          "label": "Návrh úroku",
+          "label": "Výpočet",
           "schema": {
             "def": {
               "type": "string",
@@ -223312,7 +223312,7 @@
         },
         "calculatedAsOfDate": {
           "type": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "schema": {
             "def": {
               "type": "string"
@@ -223354,7 +223354,7 @@
         },
         "principalAmount": {
           "type": "text",
-          "label": "Otvorená istina",
+          "label": "Ešte otvorené",
           "schema": {
             "def": {
               "type": "string"
@@ -223382,7 +223382,7 @@
         },
         "calculatedRegime": {
           "type": "text",
-          "label": "Režim výpočtu",
+          "label": "Čo účtujete",
           "schema": {
             "def": {
               "type": "enum",
@@ -223411,7 +223411,7 @@
         },
         "appliedAnnualRatePercent": {
           "type": "text",
-          "label": "Ročná úroková sadzba (%)",
+          "label": "Úrok ročne",
           "schema": {
             "def": {
               "type": "string"
@@ -223425,7 +223425,7 @@
         },
         "appliedDayCountBasis": {
           "type": "text",
-          "label": "Báza dní",
+          "label": "Dni v úrokovom roku",
           "schema": {
             "def": {
               "type": "number",
@@ -223452,7 +223452,7 @@
         },
         "interestAmount": {
           "type": "text",
-          "label": "Nabehnutý úrok",
+          "label": "Úroky",
           "schema": {
             "def": {
               "type": "string"
@@ -223466,7 +223466,7 @@
         },
         "appliedFlatRecoveryAmount": {
           "type": "text",
-          "label": "Paušálna náhrada B2B",
+          "label": "Paušál",
           "schema": {
             "def": {
               "type": "string"
@@ -223480,7 +223480,7 @@
         },
         "contractualPenaltyAmount": {
           "type": "text",
-          "label": "Zmluvná pokuta",
+          "label": "Podľa zmluvy",
           "schema": {
             "def": {
               "type": "string"
@@ -223494,7 +223494,7 @@
         },
         "totalChargeAmount": {
           "type": "text",
-          "label": "Celková suma návrhu",
+          "label": "Poplatky spolu",
           "schema": {
             "def": {
               "type": "string"
@@ -223536,7 +223536,7 @@
     "toolName": "credit-control-limits",
     "title": "Kreditné limity odberateľov",
     "titleShort": "Kreditné limity",
-    "description": "Sledujte otvorené pohľadávky jednotlivých odberateľov, prahy čerpania, prekročenia limitov a kreditné blokácie.",
+    "description": "Koľko vám môže zákazník dlhovať, kým prestanete dodávať, a kto je nad limitom.",
     "fields": {
       "usage": {
         "request": "data",
@@ -223566,7 +223566,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "includeInCacheKey": true,
           "schema": {
@@ -223613,7 +223613,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "K dátumu (RRRR-MM-DD)",
+          "label": "Počítané do",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -224255,9 +224255,9 @@
   },
   {
     "toolName": "credit-control-limits-save",
-    "title": "Spravovať kreditný limit odberateľa",
-    "titleShort": "Uložiť limit",
-    "description": "Nastavte alebo upravte kreditný limit odberateľa, varovný prah alebo zapnite/uvoľnite kreditnú blokáciu s dôvodom.",
+    "title": "Nastaviť úverový limit",
+    "titleShort": "Nastaviť úverový limit",
+    "description": "Upozorníme vás skôr, než zákazník dosiahne limit.",
     "fields": {
       "usage": {
         "request": "data",
@@ -224287,7 +224287,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operácia",
+          "label": "Čo urobiť",
           "options": [
             {
               "value": "upsert_limit",
@@ -224387,7 +224387,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -224432,7 +224432,7 @@
         "warningThresholdPercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Varovný prah (%)",
+          "label": "Upozorniť pri (% limitu)",
           "schema": {
             "def": {
               "type": "default",
@@ -224469,7 +224469,7 @@
         "creditHold": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Kreditná blokácia",
+          "label": "Hneď zastaviť dodávky na faktúru",
           "schema": {
             "def": {
               "type": "default",
@@ -224490,7 +224490,7 @@
         "holdReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Dôvod blokácie",
+          "label": "Dôvod",
           "schema": {
             "def": {
               "type": "optional",
@@ -224531,7 +224531,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operácia",
+          "label": "Čo urobiť",
           "schema": {
             "def": {
               "type": "enum",
@@ -224587,7 +224587,7 @@
         },
         "resultingCreditHold": {
           "type": "text",
-          "label": "Kreditná blokácia",
+          "label": "Hneď zastaviť dodávky na faktúru",
           "schema": {
             "def": {
               "type": "boolean"
@@ -242180,7 +242180,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena platby",
           "description": "Mena, v ktorej prišli peniaze, ak sa líši od meny faktúry. Nechajte prázdne pre menu faktúry.",
           "placeholder": "EUR",
@@ -247614,7 +247614,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -251719,9 +251719,9 @@
   },
   {
     "toolName": "payment-offsetting-post",
-    "title": "Zaúčtovať alebo stornovať zápočet",
-    "titleShort": "Zaúčtovať / Stornovať",
-    "description": "Atomicky zaúčtuje koncept vzájomného zápočtu do hlavnej knihy alebo stornuje zaúčtovaný zápočet.",
+    "title": "Zaúčtovať alebo vrátiť zápočet",
+    "titleShort": "Zaúčtovať alebo vrátiť",
+    "description": "Zaúčtovaním sa vybrané sumy na oboch stranách označia ako uhradené. Vrátením sa znova otvoria.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -251731,7 +251731,7 @@
         "offsetId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Vzájomný zápočet",
+          "label": "Zápočet",
           "description": "ID vzájomného zápočtu na zaúčtovanie alebo stornovanie.",
           "hidden": true,
           "schema": {
@@ -251753,7 +251753,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Akcia",
+          "label": "Čo chcete urobiť?",
           "description": "Vyberte POST na zaúčtovanie alebo REVERSE na stornovanie.",
           "options": [
             {
@@ -251818,9 +251818,9 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum storna",
-          "description": "Voliteľný dátum storna vo formáte RRRR-MM-DD.",
-          "placeholder": "2026-12-08",
+          "label": "Vrátiť k dátumu",
+          "description": "Prázdne: deň zápočtu.",
+          "placeholder": "Deň zápočtu",
           "schema": {
             "def": {
               "type": "optional",
@@ -251842,9 +251842,9 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Dôvod storna",
+          "label": "Dôvod",
           "description": "Voliteľná poznámka zaznamenaná na storno zápisoch.",
-          "placeholder": "Protistrana namietala alokáciu",
+          "placeholder": "napr. vybraná nesprávna faktúra",
           "schema": {
             "def": {
               "type": "optional",
@@ -252190,9 +252190,9 @@
   },
   {
     "toolName": "payment-offsetting-create",
-    "title": "Vytvoriť vzájomný zápočet AR/AP",
-    "titleShort": "Vytvoriť zápočet",
-    "description": "Vytvorí vyrovnaný koncept vzájomného zápočtu medzi otvorenými pohľadávkami a záväzkami toho istého partnera.",
+    "title": "Nový zápočet",
+    "titleShort": "Nový zápočet",
+    "description": "Vyberte faktúry, ktoré sa navzájom vyrovnajú. Kým návrh nepotvrdíte, nič sa nezaúčtuje.",
     "fields": {
       "usage": {
         "request": "data",
@@ -252223,7 +252223,7 @@
         "counterpartyName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Názov partnera",
+          "label": "Názov v liste",
           "description": "Obchodný názov protistrany.",
           "placeholder": "Danube Partner s.r.o.",
           "schema": {
@@ -252241,7 +252241,7 @@
         "counterpartyTaxId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "IČ DPH / DIČ partnera",
+          "label": "Ich IČ DPH",
           "description": "Voliteľné daňové alebo DPH identifikačné číslo.",
           "placeholder": "SK2020123456",
           "schema": {
@@ -252264,7 +252264,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "description": "3-písmenový ISO kód meny všetkých vybraných dokladov.",
           "placeholder": "EUR",
@@ -252283,8 +252283,8 @@
         "offsetDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum zápočtu",
-          "description": "Účinný dátum zápočtu (RRRR-MM-DD).",
+          "label": "Dátum",
+          "description": "Zápočet sa zaúčtuje k tomuto dňu.",
           "placeholder": "2026-12-07",
           "schema": {
             "def": {
@@ -252353,7 +252353,7 @@
         "writtenNoticeReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referencia písomného oznámenia",
+          "label": "Číslo dohody alebo listu",
           "description": "Voliteľné číslo zmluvy alebo dohody o zápočte.",
           "placeholder": "NET-2026-01",
           "schema": {
@@ -253069,9 +253069,9 @@
   },
   {
     "toolName": "payment-offsetting-list",
-    "title": "Vzájomný zápočet pohľadávok a záväzkov",
-    "titleShort": "Zápočet AR/AP",
-    "description": "Prehľad otvorených bilaterálnych zostatkov, tvorba vyrovnaných návrhov zápočtu, atomické zaúčtovanie do hlavnej knihy a návrhy oznámení o zápočte.",
+    "title": "Vzájomný zápočet faktúr",
+    "titleShort": "Zápočty",
+    "description": "Ak je zákazník aj vašim dodávateľom, započítajte obe strany a zaplaťte len rozdiel.",
     "fields": {
       "usage": {
         "request": "data",
@@ -286751,7 +286751,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -286761,7 +286761,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         },
                         "sortOrder": {
                           "def": {
@@ -286845,7 +286845,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -286855,7 +286855,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       },
                       "sortOrder": {
                         "def": {
@@ -287408,7 +287408,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -287418,7 +287418,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         }
                       }
                     },
@@ -287478,7 +287478,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -287488,7 +287488,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       }
                     }
                   },
@@ -289094,7 +289094,7 @@
     "toolName": "purchasing-requisition",
     "title": "Požiadavka na nákup",
     "titleShort": "Požiadavka",
-    "description": "Najprv schváľte, potom objednajte priamo u jedného dodávateľa alebo si vyžiadajte ponuky od viacerých.",
+    "description": "Objednajte u jedného dodávateľa alebo sa najprv opýtajte viacerých na ceny.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -323854,7 +323854,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Rozhodujúci dátum",
+          "label": "K dátumu",
           "description": "Referenčný dátum pre výpočet stavu lehôt (UTC)",
           "placeholder": "RRRR-MM-DD",
           "schema": {
@@ -323880,7 +323880,7 @@
         "horizonDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Horizont (dni)",
+          "label": "Pozrieť dopredu",
           "description": "Počet dní dopredu na zobrazenie daňových povinností (30–400)",
           "placeholder": "120",
           "schema": {

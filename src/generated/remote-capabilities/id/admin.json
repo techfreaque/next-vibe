@@ -292125,7 +292125,7 @@
     "toolName": "inventory_stock_adjust_POST",
     "title": "Sesuaikan stok",
     "titleShort": "Sesuaikan stok",
-    "description": "Sesuaikan jumlah stok secara manual. Gunakan nilai negatif untuk pengurangan atau penghapusan stok.",
+    "description": "Perbaiki jumlah yang benar-benar ada.",
     "fields": {
       "usage": {
         "request": "data",
@@ -292177,8 +292177,8 @@
         "quantity": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Jumlah",
-          "description": "Perubahan jumlah bertanda (positif = tambah, negatif = kurangi)",
+          "label": "Lebih atau kurang",
+          "description": "5 menambah lima, -5 mengurangi lima.",
           "schema": {
             "def": {
               "type": "number",
@@ -293526,7 +293526,7 @@
     "toolName": "inventory_stock_receive_POST",
     "title": "Terima stok",
     "titleShort": "Terima stok",
-    "description": "Catat penerimaan stok untuk memperbarui stok fisik dan biaya rata-rata tertimbang.",
+    "description": "Barang masuk. Isi jumlah dan biaya per unit.",
     "fields": {
       "usage": {
         "request": "data",
@@ -463197,7 +463197,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang pembayaran",
           "description": "Mata uang yang Anda pakai untuk membayar, jika berbeda dari tagihan. Kosongkan untuk mata uang tagihan.",
           "placeholder": "EUR",
@@ -468406,9 +468406,9 @@
   },
   {
     "toolName": "payment-batch-approve",
-    "title": "Tinjau batch pembayaran",
-    "titleShort": "Setujui batch",
-    "description": "Persetujuan maker-checker untuk batch pembayaran. Memerlukan admin perusahaan berbeda dari penyusun.",
+    "title": "Setujui atau tolak batch",
+    "titleShort": "Setujui",
+    "description": "Harus disetujui oleh orang selain pembuatnya.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -468481,7 +468481,7 @@
         "expectedRevision": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Revisi diharapkan",
+          "label": "Versi",
           "description": "Nomor revisi untuk kontrol konkurensi",
           "schema": {
             "def": {
@@ -468709,7 +468709,7 @@
     "toolName": "payment-batch-export",
     "title": "Ekspor file pembayaran",
     "titleShort": "Ekspor file",
-    "description": "Hasilkan XML ISO 20022 SEPA pain.001.001.03 (EUR) atau file pembayaran CSV/JSON terstruktur untuk batch yang disetujui.",
+    "description": "Dapatkan file untuk diunggah di perbankan online Anda.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -469800,9 +469800,9 @@
   },
   {
     "toolName": "payment-batch-create",
-    "title": "Siapkan batch pembayaran",
-    "titleShort": "Siapkan batch",
-    "description": "Kelompokkan tagihan pemasok yang disetujui dalam satu mata uang untuk persetujuan maker-checker.",
+    "title": "Batch pembayaran baru",
+    "titleShort": "Batch pembayaran baru",
+    "description": "Pilih tagihan yang dibayar bersamaan. Orang kedua menyetujuinya sebelum file bank tersedia.",
     "fields": {
       "usage": {
         "request": "data",
@@ -469833,8 +469833,8 @@
         "requestedExecutionDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal eksekusi yang diminta",
-          "description": "Tanggal target eksekusi bank (TTTT-BB-HH)",
+          "label": "Bayar pada",
+          "description": "Hari bank mengirimkan uangnya.",
           "placeholder": "2026-12-10",
           "schema": {
             "def": {
@@ -469851,9 +469851,9 @@
         "debtorName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nama pengirim",
+          "label": "Pemilik rekening",
           "description": "Nama pemilik rekening (default profil bank perusahaan)",
-          "placeholder": "Acme GmbH",
+          "placeholder": "Dari data perusahaan Anda",
           "schema": {
             "def": {
               "type": "optional",
@@ -469875,9 +469875,9 @@
         "debtorIban": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "IBAN pengirim",
+          "label": "IBAN Anda",
           "description": "IBAN rekening pembayar (divalidasi Mod-97)",
-          "placeholder": "DE89370400440532013000",
+          "placeholder": "Dari data perusahaan Anda",
           "schema": {
             "def": {
               "type": "optional",
@@ -469899,9 +469899,9 @@
         "debtorBic": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "BIC pengirim",
+          "label": "BIC Anda",
           "description": "Kode SWIFT/BIC opsional bank pembayar",
-          "placeholder": "COBADEFFXXX",
+          "placeholder": "Dari data perusahaan Anda",
           "schema": {
             "def": {
               "type": "optional",
@@ -469923,7 +469923,7 @@
         "selectedBillIds": {
           "type": "form_field",
           "fieldType": "json",
-          "label": "Siapkan batch",
+          "label": "Batch pembayaran baru",
           "hidden": true,
           "schema": {
             "def": {
@@ -470225,7 +470225,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Simpan sebagai draf",
-          "description": "Simpan dengan status DRAF alih-alih mengajukan persetujuan",
+          "description": "Simpan dulu untuk Anda, tanpa meminta persetujuan.",
           "schema": {
             "def": {
               "type": "optional",
@@ -470246,8 +470246,8 @@
         "dryRun": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Pratinjau uji coba",
-          "description": "Validasi semua tagihan dan IBAN tanpa menyimpan batch",
+          "label": "Hanya periksa, jangan simpan",
+          "description": "Memberi tahu apakah semua tagihan dan nomor rekening benar.",
           "schema": {
             "def": {
               "type": "optional",
@@ -470701,7 +470701,7 @@
     "toolName": "payment-batch-list",
     "title": "Batch pembayaran",
     "titleShort": "Batch pembayaran",
-    "description": "Siapkan, setujui, dan ekspor batch pembayaran massal pemasok sebelum diunggah ke bank.",
+    "description": "Bayar beberapa tagihan pemasok dengan satu file bank. Orang kedua menyetujuinya lebih dulu.",
     "fields": {
       "usage": {
         "request": "data",
@@ -472235,7 +472235,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "description": "Satu batch per mata uang. Kosong berarti mata uang perusahaan.",
           "schema": {
@@ -474202,9 +474202,9 @@
   },
   {
     "toolName": "credit-control-instalments",
-    "title": "Perjanjian pembayaran cicilan",
+    "title": "Rencana cicilan",
     "titleShort": "Rencana cicilan",
-    "description": "Bagi saldo faktur terbuka menjadi jadwal cicilan tepat hingga sen dan pantau cicilan lunas, tertunda, dan jatuh tempo.",
+    "description": "Pelanggan yang membayar faktur bertahap: apa jatuh tempo kapan, dan apa yang terlambat.",
     "fields": {
       "usage": {
         "request": "data",
@@ -474315,7 +474315,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -474371,7 +474371,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "schema": {
             "def": {
               "type": "string"
@@ -475158,9 +475158,9 @@
   },
   {
     "toolName": "credit-control-instalments-save",
-    "title": "Kelola perjanjian cicilan",
-    "titleShort": "Simpan rencana cicilan",
-    "description": "Buat rencana cicilan baru, catat pembayaran cicilan, negosiasikan ulang sisa saldo, atau batalkan/tandai gagal bayar.",
+    "title": "Rencana cicilan",
+    "titleShort": "Rencana cicilan",
+    "description": "Bagi faktur terbuka menjadi pembayaran bertanggal.",
     "fields": {
       "usage": {
         "request": "data",
@@ -475190,7 +475190,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operasi",
+          "label": "Yang ingin dilakukan",
           "options": [
             {
               "value": "create_plan",
@@ -475317,7 +475317,7 @@
         "totalAgreedAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Total disepakati",
+          "label": "Jumlah yang dicicil",
           "schema": {
             "def": {
               "type": "optional",
@@ -475344,7 +475344,7 @@
         "instalmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Jumlah cicilan",
+          "label": "Berapa kali bayar",
           "schema": {
             "def": {
               "type": "default",
@@ -475381,7 +475381,7 @@
         "firstDueDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Jatuh tempo pertama (TTTT-BB-HH)",
+          "label": "Pembayaran pertama",
           "schema": {
             "def": {
               "type": "optional",
@@ -475411,7 +475411,7 @@
         "cadence": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Frekuensi pembayaran",
+          "label": "Seberapa sering",
           "options": [
             {
               "value": "MONTHLY",
@@ -475463,7 +475463,7 @@
         "intervalDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Interval (hari)",
+          "label": "Hari antar pembayaran",
           "schema": {
             "def": {
               "type": "default",
@@ -475500,7 +475500,7 @@
         "instalmentIndex": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Cicilan #",
+          "label": "Cicilan",
           "schema": {
             "def": {
               "type": "default",
@@ -475543,7 +475543,7 @@
         "paymentAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Jumlah pembayaran",
+          "label": "Jumlah diterima",
           "schema": {
             "def": {
               "type": "optional",
@@ -475570,7 +475570,7 @@
         "paidAt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal pembayaran (TTTT-BB-HH)",
+          "label": "Diterima pada",
           "schema": {
             "def": {
               "type": "optional",
@@ -475600,7 +475600,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "schema": {
             "def": {
               "type": "optional",
@@ -475671,7 +475671,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operasi",
+          "label": "Yang ingin dilakukan",
           "schema": {
             "def": {
               "type": "enum",
@@ -475807,7 +475807,7 @@
         },
         "agreedTotal": {
           "type": "text",
-          "label": "Total disepakati",
+          "label": "Jumlah yang dicicil",
           "schema": {
             "def": {
               "type": "string"
@@ -475997,9 +475997,9 @@
   },
   {
     "toolName": "credit-control-late-charges",
-    "title": "Draf bunga & denda keterlambatan",
+    "title": "Denda keterlambatan",
     "titleShort": "Denda keterlambatan",
-    "description": "Hitung draf yang dapat diaudit untuk bunga keterlambatan harian, kompensasi pemulihan tetap B2B yang dapat dikonfigurasi, dan denda kontrak.",
+    "description": "Hitung yang boleh Anda tagihkan ke pelanggan yang telat bayar.",
     "fields": {
       "usage": {
         "request": "data",
@@ -476104,7 +476104,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -476160,7 +476160,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "schema": {
             "def": {
               "type": "string"
@@ -476834,9 +476834,9 @@
   },
   {
     "toolName": "credit-control-late-charges-save",
-    "title": "Hitung atau tinjau draf denda keterlambatan",
-    "titleShort": "Hitung draf",
-    "description": "Buat draf perhitungan bunga dan denda untuk faktur terbuka yang jatuh tempo, atau setujui/hapuskan draf.",
+    "title": "Hitung denda",
+    "titleShort": "Hitung denda",
+    "description": "Tidak ada yang dikirim atau dibukukan. Anda melihat jumlahnya dulu untuk diperiksa.",
     "fields": {
       "usage": {
         "request": "data",
@@ -476866,7 +476866,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operasi",
+          "label": "Yang ingin dilakukan",
           "options": [
             {
               "value": "calculate_draft",
@@ -476944,7 +476944,7 @@
         "draftId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Draf denda keterlambatan",
+          "label": "Perhitungan",
           "schema": {
             "def": {
               "type": "optional",
@@ -476975,7 +476975,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "schema": {
             "def": {
               "type": "optional",
@@ -477005,7 +477005,7 @@
         "regime": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Regime perhitungan",
+          "label": "Yang Anda tagih",
           "options": [
             {
               "value": "STATUTORY_B2B_DRAFT",
@@ -477055,7 +477055,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Suku bunga tahunan (%)",
+          "label": "Bunga per tahun",
           "schema": {
             "def": {
               "type": "default",
@@ -477077,7 +477077,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Basis perhitungan hari",
+          "label": "Hari dalam tahun bunga",
           "schema": {
             "def": {
               "type": "default",
@@ -477119,7 +477119,7 @@
         "flatRecoveryAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kompensasi pemulihan tetap B2B",
+          "label": "Biaya tetap",
           "schema": {
             "def": {
               "type": "optional",
@@ -477146,7 +477146,7 @@
         "contractualPenaltyPercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Denda kontrak (%)",
+          "label": "Persentase menurut kontrak",
           "schema": {
             "def": {
               "type": "optional",
@@ -477173,7 +477173,7 @@
         "contractualPenaltyFixed": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Denda tetap kontrak",
+          "label": "Jumlah tetap menurut kontrak",
           "schema": {
             "def": {
               "type": "optional",
@@ -477241,7 +477241,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operasi",
+          "label": "Yang ingin dilakukan",
           "schema": {
             "def": {
               "type": "enum",
@@ -477266,7 +477266,7 @@
         },
         "resultDraftId": {
           "type": "text",
-          "label": "Draf denda keterlambatan",
+          "label": "Perhitungan",
           "schema": {
             "def": {
               "type": "string",
@@ -477327,7 +477327,7 @@
         },
         "calculatedAsOfDate": {
           "type": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "schema": {
             "def": {
               "type": "string"
@@ -477369,7 +477369,7 @@
         },
         "principalAmount": {
           "type": "text",
-          "label": "Pokok terbuka",
+          "label": "Masih terbuka",
           "schema": {
             "def": {
               "type": "string"
@@ -477397,7 +477397,7 @@
         },
         "calculatedRegime": {
           "type": "text",
-          "label": "Regime perhitungan",
+          "label": "Yang Anda tagih",
           "schema": {
             "def": {
               "type": "enum",
@@ -477426,7 +477426,7 @@
         },
         "appliedAnnualRatePercent": {
           "type": "text",
-          "label": "Suku bunga tahunan (%)",
+          "label": "Bunga per tahun",
           "schema": {
             "def": {
               "type": "string"
@@ -477440,7 +477440,7 @@
         },
         "appliedDayCountBasis": {
           "type": "text",
-          "label": "Basis perhitungan hari",
+          "label": "Hari dalam tahun bunga",
           "schema": {
             "def": {
               "type": "number",
@@ -477467,7 +477467,7 @@
         },
         "interestAmount": {
           "type": "text",
-          "label": "Bunga terakumulasi",
+          "label": "Bunga",
           "schema": {
             "def": {
               "type": "string"
@@ -477481,7 +477481,7 @@
         },
         "appliedFlatRecoveryAmount": {
           "type": "text",
-          "label": "Kompensasi pemulihan tetap B2B",
+          "label": "Biaya tetap",
           "schema": {
             "def": {
               "type": "string"
@@ -477495,7 +477495,7 @@
         },
         "contractualPenaltyAmount": {
           "type": "text",
-          "label": "Denda kontrak",
+          "label": "Menurut kontrak",
           "schema": {
             "def": {
               "type": "string"
@@ -477509,7 +477509,7 @@
         },
         "totalChargeAmount": {
           "type": "text",
-          "label": "Total draf biaya",
+          "label": "Total denda",
           "schema": {
             "def": {
               "type": "string"
@@ -477551,7 +477551,7 @@
     "toolName": "credit-control-limits",
     "title": "Batas kredit pelanggan",
     "titleShort": "Batas kredit",
-    "description": "Pantau eksposur piutang terbuka per pelanggan, ambang penggunaan, peringatan pelanggaran, dan penahanan kredit.",
+    "description": "Berapa banyak pelanggan boleh berutang sebelum Anda berhenti mengirim, dan siapa yang melewatinya.",
     "fields": {
       "usage": {
         "request": "data",
@@ -477581,7 +477581,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "includeInCacheKey": true,
           "schema": {
@@ -477628,7 +477628,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Per tanggal (TTTT-BB-HH)",
+          "label": "Dihitung sampai",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -478270,9 +478270,9 @@
   },
   {
     "toolName": "credit-control-limits-save",
-    "title": "Kelola batas kredit pelanggan",
-    "titleShort": "Simpan batas kredit",
-    "description": "Tetapkan atau perbarui batas kredit pelanggan, ambang peringatan, atau aktifkan/lepaskan penahanan kredit beserta alasan audit.",
+    "title": "Tetapkan batas kredit",
+    "titleShort": "Tetapkan batas kredit",
+    "description": "Anda diberi peringatan sebelum pelanggan mencapai batas.",
     "fields": {
       "usage": {
         "request": "data",
@@ -478302,7 +478302,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Operasi",
+          "label": "Yang ingin dilakukan",
           "options": [
             {
               "value": "upsert_limit",
@@ -478402,7 +478402,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -478447,7 +478447,7 @@
         "warningThresholdPercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Ambang peringatan (%)",
+          "label": "Peringatkan pada (% dari batas)",
           "schema": {
             "def": {
               "type": "default",
@@ -478484,7 +478484,7 @@
         "creditHold": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Penahanan kredit",
+          "label": "Hentikan pengiriman kredit sekarang",
           "schema": {
             "def": {
               "type": "default",
@@ -478505,7 +478505,7 @@
         "holdReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Alasan penahanan",
+          "label": "Alasan",
           "schema": {
             "def": {
               "type": "optional",
@@ -478546,7 +478546,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Operasi",
+          "label": "Yang ingin dilakukan",
           "schema": {
             "def": {
               "type": "enum",
@@ -478602,7 +478602,7 @@
         },
         "resultingCreditHold": {
           "type": "text",
-          "label": "Penahanan kredit",
+          "label": "Hentikan pengiriman kredit sekarang",
           "schema": {
             "def": {
               "type": "boolean"
@@ -507624,7 +507624,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang pembayaran",
           "description": "Mata uang dana yang masuk, jika berbeda dari faktur. Kosongkan untuk mata uang faktur.",
           "placeholder": "EUR",
@@ -513058,7 +513058,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -517163,9 +517163,9 @@
   },
   {
     "toolName": "payment-offsetting-post",
-    "title": "Posting atau Balikkan Kompensasi",
-    "titleShort": "Posting / Balikkan",
-    "description": "Posting draf kompensasi secara atomik ke buku besar atau balikkan kompensasi yang sudah diposting.",
+    "title": "Bukukan atau batalkan saling hapus",
+    "titleShort": "Bukukan atau batalkan",
+    "description": "Pembukuan menandai jumlah di kedua sisi sebagai lunas. Pembatalan membukanya kembali.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -517175,7 +517175,7 @@
         "offsetId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Kompensasi saling hapus",
+          "label": "Saling hapus",
           "description": "ID kompensasi yang akan diproses.",
           "hidden": true,
           "schema": {
@@ -517197,7 +517197,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tindakan",
+          "label": "Apa yang ingin Anda lakukan?",
           "description": "Pilih POST untuk posting atau REVERSE untuk pembalikan.",
           "options": [
             {
@@ -517262,9 +517262,9 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal pembalikan",
-          "description": "Tanggal opsional YYYY-MM-DD untuk jurnal pembalikan.",
-          "placeholder": "2026-12-08",
+          "label": "Batalkan per tanggal",
+          "description": "Kosong: tanggal saling hapus.",
+          "placeholder": "Tanggal saling hapus",
           "schema": {
             "def": {
               "type": "optional",
@@ -517286,9 +517286,9 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Alasan pembalikan",
+          "label": "Alasan",
           "description": "Memo opsional pada jurnal pembalikan.",
-          "placeholder": "Mitra keberatan dengan alokasi",
+          "placeholder": "mis. faktur yang dipilih salah",
           "schema": {
             "def": {
               "type": "optional",
@@ -517640,9 +517640,9 @@
   },
   {
     "toolName": "payment-offsetting-create",
-    "title": "Buat Kompensasi AR/AP",
-    "titleShort": "Buat Kompensasi",
-    "description": "Buat draf kompensasi seimbang antara faktur pelanggan terbuka dan tagihan pemasok untuk mitra dan mata uang yang sama.",
+    "title": "Saling hapus baru",
+    "titleShort": "Saling hapus baru",
+    "description": "Pilih faktur dan tagihan yang saling menghapus. Tidak ada yang dibukukan sebelum Anda mengonfirmasi draf.",
     "fields": {
       "usage": {
         "request": "data",
@@ -517673,7 +517673,7 @@
         "counterpartyName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nama mitra",
+          "label": "Nama di surat",
           "description": "Nama resmi atau tampilan mitra bilateral.",
           "placeholder": "Danube Partner s.r.o.",
           "schema": {
@@ -517691,7 +517691,7 @@
         "counterpartyTaxId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "ID Pajak / VAT mitra",
+          "label": "Nomor pajak mereka",
           "description": "Nomor identitas pajak opsional.",
           "placeholder": "SK2020123456",
           "schema": {
@@ -517714,7 +517714,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "description": "Kode ISO 3 huruf untuk semua dokumen terpilih.",
           "placeholder": "EUR",
@@ -517733,8 +517733,8 @@
         "offsetDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal kompensasi",
-          "description": "Tanggal akuntansi efektif (YYYY-MM-DD).",
+          "label": "Tanggal",
+          "description": "Saling hapus dibukukan pada tanggal ini.",
           "placeholder": "2026-12-07",
           "schema": {
             "def": {
@@ -517803,7 +517803,7 @@
         "writtenNoticeReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referensi pemberitahuan tertulis",
+          "label": "Nomor perjanjian atau surat",
           "description": "Referensi kontrak atau perjanjian opsional.",
           "placeholder": "NET-2026-01",
           "schema": {
@@ -518525,9 +518525,9 @@
   },
   {
     "toolName": "payment-offsetting-list",
-    "title": "Kompensasi Saling Hapus AR/AP",
-    "titleShort": "Kompensasi AR/AP",
-    "description": "Tinjau saldo bilateral yang memenuhi syarat, buat draf kompensasi seimbang, posting ke buku besar, dan unduh draf pemberitahuan.",
+    "title": "Saling hapus faktur dan tagihan",
+    "titleShort": "Saling hapus",
+    "description": "Jika pelanggan juga pemasok Anda, perhitungkan kedua sisi dan bayar selisihnya saja.",
     "fields": {
       "usage": {
         "request": "data",
@@ -567192,7 +567192,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -567202,7 +567202,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         },
                         "sortOrder": {
                           "def": {
@@ -567286,7 +567286,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -567296,7 +567296,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       },
                       "sortOrder": {
                         "def": {
@@ -567849,7 +567849,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -567859,7 +567859,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         }
                       }
                     },
@@ -567919,7 +567919,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -567929,7 +567929,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       }
                     }
                   },
@@ -569535,7 +569535,7 @@
     "toolName": "purchasing-requisition",
     "title": "Permintaan pembelian",
     "titleShort": "Permintaan",
-    "description": "Setujui, lalu pesan langsung ke satu pemasok atau minta penawaran dari beberapa pemasok.",
+    "description": "Pesan dari satu pemasok, atau tanyakan harga ke beberapa dulu.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -637297,7 +637297,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Tanggal Referensi",
+          "label": "Per tanggal",
           "description": "Tanggal acuan perhitungan status tenggat (UTC)",
           "placeholder": "TTTT-BB-HH",
           "schema": {
@@ -637323,7 +637323,7 @@
         "horizonDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Horizon (Hari)",
+          "label": "Lihat ke depan",
           "description": "Jumlah hari ke depan untuk memproyeksikan kewajiban (30–400)",
           "placeholder": "120",
           "schema": {

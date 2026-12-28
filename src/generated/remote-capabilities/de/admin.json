@@ -292125,7 +292125,7 @@
     "toolName": "inventory_stock_adjust_POST",
     "title": "Bestand korrigieren",
     "titleShort": "Bestand korrigieren",
-    "description": "Lagerbestand manuell anpassen. Negative Werte für Abschreibungen.",
+    "description": "Berichtigen Sie, wie viel wirklich da ist.",
     "fields": {
       "usage": {
         "request": "data",
@@ -292177,8 +292177,8 @@
         "quantity": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Menge",
-          "description": "Vorzeichenbehaftete Mengenänderung (positiv = hinzufügen, negativ = abziehen)",
+          "label": "Mehr oder weniger",
+          "description": "5 bucht fünf dazu, -5 nimmt fünf weg.",
           "schema": {
             "def": {
               "type": "number",
@@ -293526,7 +293526,7 @@
     "toolName": "inventory_stock_receive_POST",
     "title": "Wareneingang buchen",
     "titleShort": "Wareneingang",
-    "description": "Erfassen Sie den Wareneingang. Lagerbestand und gewogener Durchschnittspreis werden aktualisiert.",
+    "description": "Ware ist angekommen. Tragen Sie Menge und Einkaufspreis je Stück ein.",
     "fields": {
       "usage": {
         "request": "data",
@@ -463197,7 +463197,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Zahlungswährung",
           "description": "Währung, in der Sie bezahlt haben, falls sie von der Rechnung abweicht. Leer lassen für die Rechnungswährung.",
           "placeholder": "EUR",
@@ -468406,9 +468406,9 @@
   },
   {
     "toolName": "payment-batch-approve",
-    "title": "Zahlungsstapel prüfen",
-    "titleShort": "Stapel freigeben",
-    "description": "Vier-Augen-Freigabe für einen vorbereiteten Zahlungsstapel. Erfordert einen anderen Unternehmens-Admin als den Ersteller.",
+    "title": "Zahlungslauf freigeben oder ablehnen",
+    "titleShort": "Freigeben",
+    "description": "Freigeben muss jemand anderes als die Person, die den Lauf erstellt hat.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -468481,7 +468481,7 @@
         "expectedRevision": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Erwartete Revision",
+          "label": "Version",
           "description": "Revisionsnummer für optimistische Sperre",
           "schema": {
             "def": {
@@ -468709,7 +468709,7 @@
     "toolName": "payment-batch-export",
     "title": "Zahlungsdatei exportieren",
     "titleShort": "Datei exportieren",
-    "description": "ISO 20022 SEPA pain.001.001.03 XML (EUR) oder strukturierte CSV/JSON-Zahlungsdatei für einen freigegebenen Stapel erzeugen.",
+    "description": "Holen Sie die Datei, die Sie im Online-Banking hochladen.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -469800,9 +469800,9 @@
   },
   {
     "toolName": "payment-batch-create",
-    "title": "Zahlungsstapel vorbereiten",
-    "titleShort": "Stapel vorbereiten",
-    "description": "Freigegebene Lieferantenrechnungen einer Währung zu einem Zahlungsstapel für das Vier-Augen-Prinzip bündeln.",
+    "title": "Neuer Zahlungslauf",
+    "titleShort": "Neuer Zahlungslauf",
+    "description": "Wählen Sie die Rechnungen, die Sie zusammen bezahlen. Eine zweite Person gibt den Lauf frei, dann erhalten Sie die Bankdatei.",
     "fields": {
       "usage": {
         "request": "data",
@@ -469833,8 +469833,8 @@
         "requestedExecutionDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Gewünschtes Ausführungsdatum",
-          "description": "Ziel-Ausführungsdatum der Bank (JJJJ-MM-TT)",
+          "label": "Bezahlen am",
+          "description": "An diesem Tag soll die Bank überweisen.",
           "placeholder": "2026-12-10",
           "schema": {
             "def": {
@@ -469851,9 +469851,9 @@
         "debtorName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Auftraggebername",
+          "label": "Kontoinhaber",
           "description": "Kontoinhaber (Standard: Bankprofil des Unternehmens)",
-          "placeholder": "Muster GmbH",
+          "placeholder": "Aus Ihren Unternehmensdaten",
           "schema": {
             "def": {
               "type": "optional",
@@ -469875,9 +469875,9 @@
         "debtorIban": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Auftraggeber-IBAN",
+          "label": "Ihre IBAN",
           "description": "Zahlendes Bankkonto (Mod-97-geprüft)",
-          "placeholder": "DE89370400440532013000",
+          "placeholder": "Aus Ihren Unternehmensdaten",
           "schema": {
             "def": {
               "type": "optional",
@@ -469899,9 +469899,9 @@
         "debtorBic": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Auftraggeber-BIC",
+          "label": "Ihr BIC",
           "description": "Optionaler SWIFT/BIC-Code der zahlenden Bank",
-          "placeholder": "COBADEFFXXX",
+          "placeholder": "Aus Ihren Unternehmensdaten",
           "schema": {
             "def": {
               "type": "optional",
@@ -469923,7 +469923,7 @@
         "selectedBillIds": {
           "type": "form_field",
           "fieldType": "json",
-          "label": "Stapel vorbereiten",
+          "label": "Neuer Zahlungslauf",
           "hidden": true,
           "schema": {
             "def": {
@@ -470225,7 +470225,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Als Entwurf speichern",
-          "description": "Im Status ENTWURF speichern statt zur Freigabe vorzulegen",
+          "description": "Vorerst nur für Sie, ohne Freigabe anzufordern.",
           "schema": {
             "def": {
               "type": "optional",
@@ -470246,8 +470246,8 @@
         "dryRun": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Testlauf-Vorschau",
-          "description": "Alle Rechnungen und IBANs ohne Speicherung prüfen",
+          "label": "Nur prüfen, nicht speichern",
+          "description": "Zeigt, ob alle Rechnungen und Kontonummern stimmen.",
           "schema": {
             "def": {
               "type": "optional",
@@ -470699,9 +470699,9 @@
   },
   {
     "toolName": "payment-batch-list",
-    "title": "Zahlungsstapel",
-    "titleShort": "Zahlungsstapel",
-    "description": "Lieferanten-Sammelzahlungen vor dem Bank-Upload vorbereiten, im Vier-Augen-Prinzip freigeben und exportieren.",
+    "title": "Zahlungsläufe",
+    "titleShort": "Zahlungsläufe",
+    "description": "Mehrere Lieferantenrechnungen mit einer Bankdatei bezahlen. Vorher gibt eine zweite Person sie frei.",
     "fields": {
       "usage": {
         "request": "data",
@@ -472235,7 +472235,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "description": "Ein Zahlungslauf je Währung. Leer heißt Unternehmenswährung.",
           "schema": {
@@ -474202,9 +474202,9 @@
   },
   {
     "toolName": "credit-control-instalments",
-    "title": "Ratenzahlungsvereinbarungen",
+    "title": "Ratenzahlungen",
     "titleShort": "Ratenzahlungen",
-    "description": "Teilen Sie offene Rechnungsbeträge centgenau in terminierte Raten auf und verfolgen Sie bezahlte, offene und überfällige Raten.",
+    "description": "Kunden, die eine Rechnung in Raten zahlen: was wann fällig ist und was überfällig ist.",
     "fields": {
       "usage": {
         "request": "data",
@@ -474315,7 +474315,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -474371,7 +474371,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "schema": {
             "def": {
               "type": "string"
@@ -475158,9 +475158,9 @@
   },
   {
     "toolName": "credit-control-instalments-save",
-    "title": "Ratenzahlungsvereinbarung verwalten",
-    "titleShort": "Ratenplan speichern",
-    "description": "Erstellen Sie einen neuen Ratenplan, erfassen Sie eine Ratenzahlung, verhandeln Sie Restbeträge neu oder stornieren/melden Sie Ausfälle.",
+    "title": "Ratenzahlung",
+    "titleShort": "Ratenzahlung",
+    "description": "Teilen Sie eine offene Rechnung in Raten mit festen Terminen auf.",
     "fields": {
       "usage": {
         "request": "data",
@@ -475190,7 +475190,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Vorgang",
+          "label": "Was möchten Sie tun?",
           "options": [
             {
               "value": "create_plan",
@@ -475286,7 +475286,7 @@
         "planId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Ratenplan",
+          "label": "Ratenzahlung",
           "schema": {
             "def": {
               "type": "optional",
@@ -475317,7 +475317,7 @@
         "totalAgreedAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vereinbarter Betrag",
+          "label": "Betrag in Raten",
           "schema": {
             "def": {
               "type": "optional",
@@ -475344,7 +475344,7 @@
         "instalmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Anzahl Raten",
+          "label": "Anzahl der Raten",
           "schema": {
             "def": {
               "type": "default",
@@ -475381,7 +475381,7 @@
         "firstDueDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Erste Fälligkeit (JJJJ-MM-TT)",
+          "label": "Erste Rate fällig am",
           "schema": {
             "def": {
               "type": "optional",
@@ -475411,7 +475411,7 @@
         "cadence": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Zahlungsrhythmus",
+          "label": "Wie oft",
           "options": [
             {
               "value": "MONTHLY",
@@ -475463,7 +475463,7 @@
         "intervalDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Intervall (Tage)",
+          "label": "Tage zwischen den Raten",
           "schema": {
             "def": {
               "type": "default",
@@ -475500,7 +475500,7 @@
         "instalmentIndex": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Rate Nr.",
+          "label": "Rate",
           "schema": {
             "def": {
               "type": "default",
@@ -475543,7 +475543,7 @@
         "paymentAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Zahlungsbetrag",
+          "label": "Erhaltener Betrag",
           "schema": {
             "def": {
               "type": "optional",
@@ -475570,7 +475570,7 @@
         "paidAt": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Zahlungsdatum (JJJJ-MM-TT)",
+          "label": "Erhalten am",
           "schema": {
             "def": {
               "type": "optional",
@@ -475600,7 +475600,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "schema": {
             "def": {
               "type": "optional",
@@ -475671,7 +475671,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Vorgang",
+          "label": "Was möchten Sie tun?",
           "schema": {
             "def": {
               "type": "enum",
@@ -475706,7 +475706,7 @@
         },
         "resultPlanId": {
           "type": "text",
-          "label": "Ratenplan",
+          "label": "Ratenzahlung",
           "schema": {
             "def": {
               "type": "string",
@@ -475807,7 +475807,7 @@
         },
         "agreedTotal": {
           "type": "text",
-          "label": "Vereinbarter Betrag",
+          "label": "Betrag in Raten",
           "schema": {
             "def": {
               "type": "string"
@@ -475997,9 +475997,9 @@
   },
   {
     "toolName": "credit-control-late-charges",
-    "title": "Entwurf Verzugszinsen & Vertragsstrafen",
-    "titleShort": "Verzugszinsen",
-    "description": "Berechnen Sie nachvollziehbare Entwürfe für tägliche Verzugszinsen, konfigurierbare B2B-Verzugspauschalen und Vertragsstrafen.",
+    "title": "Verzugskosten",
+    "titleShort": "Verzugskosten",
+    "description": "Berechnen Sie, was Sie einem säumigen Kunden berechnen dürfen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -476104,7 +476104,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -476160,7 +476160,7 @@
         },
         "evaluatedAsOfDate": {
           "type": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "schema": {
             "def": {
               "type": "string"
@@ -476834,9 +476834,9 @@
   },
   {
     "toolName": "credit-control-late-charges-save",
-    "title": "Verzugszins-Entwurf berechnen oder prüfen",
-    "titleShort": "Entwurf berechnen",
-    "description": "Erstellen Sie eine Entwurfsberechnung für eine überfällige offene Rechnung oder geben Sie einen Entwurf frei bzw. erlassen Sie ihn.",
+    "title": "Verzugskosten berechnen",
+    "titleShort": "Verzugskosten berechnen",
+    "description": "Es wird nichts verschickt und nichts gebucht. Sie sehen zuerst den Betrag zum Prüfen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -476866,7 +476866,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Vorgang",
+          "label": "Was möchten Sie tun?",
           "options": [
             {
               "value": "calculate_draft",
@@ -476944,7 +476944,7 @@
         "draftId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Verzugszins-Entwurf",
+          "label": "Berechnung",
           "schema": {
             "def": {
               "type": "optional",
@@ -476975,7 +476975,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "schema": {
             "def": {
               "type": "optional",
@@ -477005,7 +477005,7 @@
         "regime": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Berechnungsmodus",
+          "label": "Was Sie berechnen",
           "options": [
             {
               "value": "STATUTORY_B2B_DRAFT",
@@ -477055,7 +477055,7 @@
         "annualInterestRatePercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Jahreszinssatz (%)",
+          "label": "Zinsen pro Jahr",
           "schema": {
             "def": {
               "type": "default",
@@ -477077,7 +477077,7 @@
         "dayCountBasis": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Zinstagebasis",
+          "label": "Tage im Zinsjahr",
           "schema": {
             "def": {
               "type": "default",
@@ -477119,7 +477119,7 @@
         "flatRecoveryAmount": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "B2B-Verzugspauschale",
+          "label": "Pauschale",
           "schema": {
             "def": {
               "type": "optional",
@@ -477146,7 +477146,7 @@
         "contractualPenaltyPercent": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vertragsstrafe (%)",
+          "label": "Prozentsatz laut Vertrag",
           "schema": {
             "def": {
               "type": "optional",
@@ -477173,7 +477173,7 @@
         "contractualPenaltyFixed": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vertragsstrafe (Festbetrag)",
+          "label": "Fester Betrag laut Vertrag",
           "schema": {
             "def": {
               "type": "optional",
@@ -477241,7 +477241,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Vorgang",
+          "label": "Was möchten Sie tun?",
           "schema": {
             "def": {
               "type": "enum",
@@ -477266,7 +477266,7 @@
         },
         "resultDraftId": {
           "type": "text",
-          "label": "Verzugszins-Entwurf",
+          "label": "Berechnung",
           "schema": {
             "def": {
               "type": "string",
@@ -477327,7 +477327,7 @@
         },
         "calculatedAsOfDate": {
           "type": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "schema": {
             "def": {
               "type": "string"
@@ -477369,7 +477369,7 @@
         },
         "principalAmount": {
           "type": "text",
-          "label": "Offener Hauptbetrag",
+          "label": "Noch offen",
           "schema": {
             "def": {
               "type": "string"
@@ -477397,7 +477397,7 @@
         },
         "calculatedRegime": {
           "type": "text",
-          "label": "Berechnungsmodus",
+          "label": "Was Sie berechnen",
           "schema": {
             "def": {
               "type": "enum",
@@ -477426,7 +477426,7 @@
         },
         "appliedAnnualRatePercent": {
           "type": "text",
-          "label": "Jahreszinssatz (%)",
+          "label": "Zinsen pro Jahr",
           "schema": {
             "def": {
               "type": "string"
@@ -477440,7 +477440,7 @@
         },
         "appliedDayCountBasis": {
           "type": "text",
-          "label": "Zinstagebasis",
+          "label": "Tage im Zinsjahr",
           "schema": {
             "def": {
               "type": "number",
@@ -477467,7 +477467,7 @@
         },
         "interestAmount": {
           "type": "text",
-          "label": "Aufgelaufene Zinsen",
+          "label": "Zinsen",
           "schema": {
             "def": {
               "type": "string"
@@ -477481,7 +477481,7 @@
         },
         "appliedFlatRecoveryAmount": {
           "type": "text",
-          "label": "B2B-Verzugspauschale",
+          "label": "Pauschale",
           "schema": {
             "def": {
               "type": "string"
@@ -477495,7 +477495,7 @@
         },
         "contractualPenaltyAmount": {
           "type": "text",
-          "label": "Vertragsstrafe",
+          "label": "Laut Vertrag",
           "schema": {
             "def": {
               "type": "string"
@@ -477509,7 +477509,7 @@
         },
         "totalChargeAmount": {
           "type": "text",
-          "label": "Gesamtbetrag Entwurf",
+          "label": "Verzugskosten gesamt",
           "schema": {
             "def": {
               "type": "string"
@@ -477551,7 +477551,7 @@
     "toolName": "credit-control-limits",
     "title": "Kunden-Kreditlimits",
     "titleShort": "Kreditlimits",
-    "description": "Überwachen Sie offene Forderungen je Kunde, Auslastungsschwellen, Limitüberschreitungen und Kreditsperren.",
+    "description": "Wie viel ein Kunde offen haben darf, bevor Sie nicht mehr liefern, und wer darüber liegt.",
     "fields": {
       "usage": {
         "request": "data",
@@ -477581,7 +477581,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "includeInCacheKey": true,
           "schema": {
@@ -477628,7 +477628,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Berechnet bis",
           "includeInCacheKey": true,
           "schema": {
             "def": {
@@ -478270,9 +478270,9 @@
   },
   {
     "toolName": "credit-control-limits-save",
-    "title": "Kunden-Kreditlimit verwalten",
-    "titleShort": "Kreditlimit speichern",
-    "description": "Legen Sie ein Kunden-Kreditlimit und eine Warnschwelle fest oder aktivieren/heben Sie eine Kreditsperre mit Begründung auf.",
+    "title": "Kreditlimit festlegen",
+    "titleShort": "Kreditlimit festlegen",
+    "description": "Sie werden gewarnt, bevor der Kunde das Limit erreicht.",
     "fields": {
       "usage": {
         "request": "data",
@@ -478302,7 +478302,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Vorgang",
+          "label": "Was möchten Sie tun?",
           "options": [
             {
               "value": "upsert_limit",
@@ -478402,7 +478402,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "schema": {
             "def": {
@@ -478447,7 +478447,7 @@
         "warningThresholdPercent": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Warnschwelle (%)",
+          "label": "Warnen ab (% des Limits)",
           "schema": {
             "def": {
               "type": "default",
@@ -478484,7 +478484,7 @@
         "creditHold": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Kreditsperre",
+          "label": "Lieferung auf Rechnung jetzt sperren",
           "schema": {
             "def": {
               "type": "default",
@@ -478505,7 +478505,7 @@
         "holdReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Sperrgrund",
+          "label": "Grund",
           "schema": {
             "def": {
               "type": "optional",
@@ -478546,7 +478546,7 @@
         },
         "actionPerformed": {
           "type": "text",
-          "label": "Vorgang",
+          "label": "Was möchten Sie tun?",
           "schema": {
             "def": {
               "type": "enum",
@@ -478602,7 +478602,7 @@
         },
         "resultingCreditHold": {
           "type": "text",
-          "label": "Kreditsperre",
+          "label": "Lieferung auf Rechnung jetzt sperren",
           "schema": {
             "def": {
               "type": "boolean"
@@ -507624,7 +507624,7 @@
         },
         "paymentCurrency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Zahlungswährung",
           "description": "Währung, in der das Geld eingegangen ist, falls sie von der Rechnung abweicht. Leer lassen für die Rechnungswährung.",
           "placeholder": "EUR",
@@ -513058,7 +513058,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "schema": {
             "def": {
@@ -517163,9 +517163,9 @@
   },
   {
     "toolName": "payment-offsetting-post",
-    "title": "Aufrechnung buchen oder stornieren",
-    "titleShort": "Buchen / Stornieren",
-    "description": "Bucht einen Aufrechnungsentwurf atomar im Hauptbuch oder storniert eine gebuchte Aufrechnung.",
+    "title": "Aufrechnung buchen oder rückgängig machen",
+    "titleShort": "Buchen oder rückgängig",
+    "description": "Beim Buchen gelten die gewählten Beträge auf beiden Seiten als bezahlt. Rückgängig machen öffnet sie wieder.",
     "fields": {
       "usage": {
         "request": "data&urlPathParams",
@@ -517175,7 +517175,7 @@
         "offsetId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Gegenseitige Aufrechnung",
+          "label": "Aufrechnung",
           "description": "ID der zu buchenden oder zu stornierenden Aufrechnung.",
           "hidden": true,
           "schema": {
@@ -517197,7 +517197,7 @@
         "action": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Aktion",
+          "label": "Was möchten Sie tun?",
           "description": "POST zum Buchen eines Entwurfs oder REVERSE zum Stornieren.",
           "options": [
             {
@@ -517262,9 +517262,9 @@
         "reversalDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stornodatum",
-          "description": "Optionales Datum im Format JJJJ-MM-TT für Stornobuchungen.",
-          "placeholder": "2026-12-08",
+          "label": "Rückgängig zum",
+          "description": "Leer: der Tag der Aufrechnung.",
+          "placeholder": "Tag der Aufrechnung",
           "schema": {
             "def": {
               "type": "optional",
@@ -517286,9 +517286,9 @@
         "reversalReason": {
           "type": "form_field",
           "fieldType": "textarea",
-          "label": "Stornogrund",
+          "label": "Grund",
           "description": "Optionale Begründung für die Stornobuchung.",
-          "placeholder": "Geschäftspartner hat Zuordnung beanstandet",
+          "placeholder": "z. B. falsche Rechnung gewählt",
           "schema": {
             "def": {
               "type": "optional",
@@ -517640,9 +517640,9 @@
   },
   {
     "toolName": "payment-offsetting-create",
-    "title": "Gegenseitige AR/AP-Aufrechnung erstellen",
-    "titleShort": "Aufrechnung erstellen",
-    "description": "Erstellt einen ausgeglichenen Aufrechnungsentwurf zwischen offenen Ausgangsrechnungen und Eingangsrechnungen desselben Geschäftspartners.",
+    "title": "Neue Aufrechnung",
+    "titleShort": "Neue Aufrechnung",
+    "description": "Wählen Sie, welche Rechnungen sich gegenseitig ausgleichen. Gebucht wird erst, wenn Sie den Entwurf bestätigen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -517673,7 +517673,7 @@
         "counterpartyName": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Geschäftspartner",
+          "label": "Name im Schreiben",
           "description": "Rechtlicher oder Anzeigename des Geschäftspartners.",
           "placeholder": "Danube Partner GmbH",
           "schema": {
@@ -517691,7 +517691,7 @@
         "counterpartyTaxId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "USt-IdNr. / Steuernummer",
+          "label": "Deren USt-IdNr.",
           "description": "Optionale Umsatzsteuer- oder Steuernummer.",
           "placeholder": "DE123456789",
           "schema": {
@@ -517714,7 +517714,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "description": "Dreistelliger ISO-Währungscode aller ausgewählten Belege.",
           "placeholder": "EUR",
@@ -517733,8 +517733,8 @@
         "offsetDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Aufrechnungsdatum",
-          "description": "Wirksames Buchungsdatum der Aufrechnung (JJJJ-MM-TT).",
+          "label": "Datum",
+          "description": "An diesem Tag wird die Aufrechnung gebucht.",
           "placeholder": "2026-12-07",
           "schema": {
             "def": {
@@ -517803,7 +517803,7 @@
         "writtenNoticeReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referenz der Aufrechnungserklärung",
+          "label": "Nummer der Vereinbarung oder des Schreibens",
           "description": "Optionale Vertrags-, Vereinbarungs- oder Erklärungsreferenz.",
           "placeholder": "NET-2026-01",
           "schema": {
@@ -518525,9 +518525,9 @@
   },
   {
     "toolName": "payment-offsetting-list",
-    "title": "Gegenseitige AR/AP-Aufrechnung",
-    "titleShort": "AR/AP-Aufrechnung",
-    "description": "Offene bilaterale Salden prüfen, ausgeglichene Aufrechnungsentwürfe erstellen, ins Hauptbuch buchen und Entwürfe von Aufrechnungserklärungen einsehen.",
+    "title": "Rechnungen gegeneinander aufrechnen",
+    "titleShort": "Aufrechnung",
+    "description": "Ist ein Kunde auch Ihr Lieferant, rechnen Sie beide Seiten gegeneinander auf und zahlen nur den Rest.",
     "fields": {
       "usage": {
         "request": "data",
@@ -567192,7 +567192,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -567202,7 +567202,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         },
                         "sortOrder": {
                           "def": {
@@ -567286,7 +567286,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -567296,7 +567296,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       },
                       "sortOrder": {
                         "def": {
@@ -567849,7 +567849,7 @@
                         },
                         "taxRate": {
                           "def": {
-                            "type": "default",
+                            "type": "optional",
                             "innerType": {
                               "def": {
                                 "type": "number",
@@ -567859,7 +567859,7 @@
                               "isFinite": true
                             }
                           },
-                          "type": "default"
+                          "type": "optional"
                         }
                       }
                     },
@@ -567919,7 +567919,7 @@
                       },
                       "taxRate": {
                         "def": {
-                          "type": "default",
+                          "type": "optional",
                           "innerType": {
                             "def": {
                               "type": "number",
@@ -567929,7 +567929,7 @@
                             "isFinite": true
                           }
                         },
-                        "type": "default"
+                        "type": "optional"
                       }
                     }
                   },
@@ -569535,7 +569535,7 @@
     "toolName": "purchasing-requisition",
     "title": "Bestellanforderung",
     "titleShort": "Anforderung",
-    "description": "Erst freigeben, dann direkt bei einem Lieferanten bestellen oder Angebote von mehreren einholen.",
+    "description": "Bei einem Lieferanten bestellen oder zuerst mehrere nach Preisen fragen.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -637297,7 +637297,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Stichtag",
+          "label": "Stand",
           "description": "Bezugsdatum für die Statusberechnung der Fristen (UTC)",
           "placeholder": "JJJJ-MM-TT",
           "schema": {
@@ -637323,7 +637323,7 @@
         "horizonDays": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Zeitraum (Tage)",
+          "label": "Vorausschau",
           "description": "Vorschauzeitraum in Tagen für gesetzliche Pflichten (30–400)",
           "placeholder": "120",
           "schema": {
