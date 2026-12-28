@@ -137,6 +137,14 @@ function leadSources(
       ON traffic.id = l.id`
     : sql``;
   return sql`
+    WITH first_accounts AS MATERIALIZED (
+      SELECT DISTINCT ON (lead_id) id, created_at, lead_id
+      FROM acquired_users WHERE lead_id IS NOT NULL ORDER BY lead_id, created_at, id
+    ), latest_lead_referrals AS MATERIALIZED (
+      SELECT DISTINCT ON (lr.lead_id) lr.lead_id, r.code
+      FROM lead_referrals lr JOIN referral_codes r ON r.id = lr.referral_code_id
+      ORDER BY lr.lead_id, lr.created_at DESC, lr.id DESC
+    )
     SELECT a.*, ${sourceType(sql`a.observed`)} AS source_type, c.code AS ref_code
     FROM (
       SELECT l.id, l.created_at, ${firstChat} AS first_chat_at, u.id AS user_id,
@@ -148,10 +156,7 @@ function leadSources(
       FROM leads l
       ${trafficJoin}
       LEFT JOIN growth_journeys j ON j.lead_id = l.id
-      LEFT JOIN (
-        SELECT DISTINCT ON (lead_id) id, created_at, lead_id
-        FROM acquired_users WHERE lead_id IS NOT NULL ORDER BY lead_id, created_at, id
-      ) u ON u.lead_id = l.id
+      LEFT JOIN first_accounts u ON u.lead_id = l.id
       ${
         includeChats
           ? sql`
@@ -180,11 +185,7 @@ function leadSources(
           ) first_visit ON true`
       }
       LEFT JOIN referral_codes first_visit_code ON first_visit_code.code = first_visit.ref_code
-      LEFT JOIN (
-        SELECT DISTINCT ON (lr.lead_id) lr.lead_id, r.code
-        FROM lead_referrals lr JOIN referral_codes r ON r.id = lr.referral_code_id
-        ORDER BY lr.lead_id, lr.created_at DESC, lr.id DESC
-      ) linked ON linked.lead_id = l.id
+      LEFT JOIN latest_lead_referrals linked ON linked.lead_id = l.id
       WHERE (${leadCondition}) AND l.continues_lead_id IS NULL
     ) a
     LEFT JOIN referral_codes c ON c.code = a.candidate_code
