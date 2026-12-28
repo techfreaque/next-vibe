@@ -4241,6 +4241,8 @@ export function resolveVideoRequest(
   resolution: string | undefined;
   requiresEightSeconds: boolean;
   referenceImageCount: number;
+  /** Listed price of one second at this resolution. */
+  creditsPerSecond: number;
   creditCost: number;
   catalogProviderCredits: number;
 } {
@@ -4273,6 +4275,7 @@ export function resolveVideoRequest(
     resolution,
     requiresEightSeconds,
     referenceImageCount,
+    creditsPerSecond: routeRetailCredits(route, rates.perSecond),
     creditCost: videoClipCredits(
       route,
       durationSeconds,

@@ -15,6 +15,7 @@ function makeModel(
     detailPath: null,
     content: ContentLevel.UNCENSORED,
     requiresConsent: false,
+    isLowestRate: false,
     isTokenPriced: false,
     requiresImage: false,
     acceptsImage: false,

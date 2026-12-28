@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
   meteredCost: "L'addebito finale si basa sul consumo comunicato dal provider.",
   estimatePending: "Aggiungi l'audio per stimare il costo.",
   needsCredits: "Servono {{amount}} crediti",
+  lowestAmount: "da {{amount}}",
   units: {
     image: "{{amount}} crediti / immagine",
     video: "{{amount}} crediti / s",

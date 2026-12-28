@@ -106,6 +106,7 @@ export const translations = {
   meteredCost: "The final charge uses the provider’s reported usage.",
   estimatePending: "Add audio to estimate the cost.",
   needsCredits: "Needs {{amount}} credits",
+  lowestAmount: "from {{amount}}",
   units: {
     image: "{{amount}} credits / image",
     video: "{{amount}} credits / sec",

@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
   meteredCost: "आख़िरी चार्ज प्रोवाइडर की बताई गई यूसेज के हिसाब से लगता है।",
   estimatePending: "खर्च का अनुमान देखने के लिए ऑडियो जोड़ें।",
   needsCredits: "{{amount}} क्रेडिट चाहिए",
+  lowestAmount: "कम से कम {{amount}}",
   units: {
     image: "{{amount}} क्रेडिट / इमेज",
     video: "{{amount}} क्रेडिट / सेकंड",

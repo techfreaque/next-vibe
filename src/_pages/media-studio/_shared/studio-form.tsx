@@ -13,6 +13,7 @@ import {
   isStudioRefusalBlocked,
 } from "next-vibe/agent/media-studio/studio-allowance";
 import { refreshStudioHistory } from "next-vibe/agent/media-studio/studio-history";
+import type { StudioModelQuote } from "next-vibe/agent/media-studio/studio-quote";
 import {
   matchEnumValue,
   type StudioModel,
@@ -27,7 +28,6 @@ import {
   commercialUseText,
 } from "next-vibe/agent/models/commercial-use/widget/commercial-use-label";
 import { scopedTranslation as modelsScopedTranslation } from "next-vibe/agent/models/i18n";
-import type { MediaRefusalQuote } from "next-vibe/agent/models/media-refusal";
 import { useUncensoredConsent } from "next-vibe/agent/models/uncensored-consent/hooks";
 import { UncensoredConsentDialog } from "next-vibe/agent/models/uncensored-consent/widget/consent-dialog";
 import { MediaRefusalWarning } from "next-vibe/agent/models/widget/media-refusal-warning";
@@ -313,7 +313,6 @@ export function StudioForm({
   onModel,
   cost,
   videoQuote,
-  refusalQuote,
   rate,
   ready,
   children,
@@ -321,7 +320,7 @@ export function StudioForm({
   submitLabel,
   showModelPicker = true,
   leading,
-  estimateModelCost,
+  quoteModel,
 }: {
   kind: CreateKind;
   models: StudioModel[];
@@ -329,7 +328,6 @@ export function StudioForm({
   onModel: (id: string) => void;
   cost: number | undefined;
   videoQuote?: { seconds: number; resolution?: string; onSubmit: () => void };
-  refusalQuote?: MediaRefusalQuote;
   /** Per-unit price shown next to the estimate when it differs from the model's (a cloned voice). */
   rate?: number;
   ready: boolean;
@@ -341,8 +339,8 @@ export function StudioForm({
   showModelPicker?: boolean;
   /** Rendered above the model picker (e.g. the image mode switch). */
   leading?: ReactNode;
-  /** Exact credit quote for another Studio model under the current form settings. */
-  estimateModelCost?: (candidate: StudioModel) => number | undefined;
+  /** Price of any listed model under the current form settings. */
+  quoteModel?: (candidate: StudioModel) => StudioModelQuote | undefined;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const user = useWidgetUser();
@@ -404,7 +402,9 @@ export function StudioForm({
           currentModel: model,
           cost,
           remaining: allowance.remaining,
-          estimateModelCost,
+          estimateModelCost:
+            quoteModel &&
+            ((candidate): number | undefined => quoteModel(candidate)?.cost),
         })
       : null;
   const { t } = scopedTranslation.scopedT(locale);
@@ -446,29 +446,39 @@ export function StudioForm({
           value={model?.id}
           onChange={onModel}
           disabled={!!submitting}
-          items={models.map((item) => ({
-            id: item.id,
-            name: item.name,
-            icon: item.icon,
-            provider: item.provider,
-            content: item.content,
-            intelligence: item.intelligence,
-            fast: item.fast,
-            addedAt: item.addedAt,
-            price: item.rate,
-            priceLabel: hasVariableSttPrice(
-              item.id,
-              item.providerApi ?? undefined,
-            )
-              ? modelsT("creditDisplay.badge.variablePrice")
-              : t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
-                  amount: formatCreditPrice(item.rate, locale),
-                }),
-            commercialUse: item.commercialUse,
-            note: studioModelNote(kind, item, locale, t("needsImage")),
-            voice: item.voice,
-            refusalQuote: item.refusalQuote,
-          }))}
+          items={models.map((item) => {
+            const {
+              rate: itemRate,
+              isLowestRate,
+              refusal: refusalQuote,
+            } = quoteModel?.(item) ?? { ...item, refusal: undefined };
+            const amount = formatCreditPrice(itemRate, locale);
+            return {
+              id: item.id,
+              name: item.name,
+              icon: item.icon,
+              provider: item.provider,
+              content: item.content,
+              intelligence: item.intelligence,
+              fast: item.fast,
+              addedAt: item.addedAt,
+              price: itemRate,
+              priceLabel: hasVariableSttPrice(
+                item.id,
+                item.providerApi ?? undefined,
+              )
+                ? modelsT("creditDisplay.badge.variablePrice")
+                : t(`units.${item.isTokenPriced ? "tokenImage" : kind}`, {
+                    amount: isLowestRate
+                      ? t("lowestAmount", { amount })
+                      : amount,
+                  }),
+              commercialUse: item.commercialUse,
+              note: studioModelNote(kind, item, locale, t("needsImage")),
+              voice: item.voice,
+              refusalQuote,
+            };
+          })}
           footer={
             <ExternalLink
               href="#commercial-use"
@@ -481,7 +491,10 @@ export function StudioForm({
       )}
       {showModelPicker && <CommercialUseLine info={model?.commercialUse} />}
       {children}
-      <MediaRefusalWarning quote={refusalQuote} locale={locale} />
+      <MediaRefusalWarning
+        quote={model && quoteModel?.(model)?.refusal}
+        locale={locale}
+      />
       {kind === "transcribe" && outOfCredits && <FormAlertWidget field={{}} />}
       {outOfCredits &&
       user.isPublic &&

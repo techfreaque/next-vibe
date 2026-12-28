@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
   meteredCost: "Für die Abrechnung zählt der vom Anbieter gemeldete Verbrauch.",
   estimatePending: "Füge eine Audiodatei für die Kostenschätzung hinzu.",
   needsCredits: "Braucht {{amount}} Credits",
+  lowestAmount: "ab {{amount}}",
   units: {
     image: "{{amount}} Credits / Bild",
     video: "{{amount}} Credits / Sek.",

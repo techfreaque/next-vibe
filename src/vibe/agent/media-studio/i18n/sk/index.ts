@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
   meteredCost: "Konečná cena vychádza zo spotreby, ktorú vykáže poskytovateľ.",
   estimatePending: "Pridaj nahrávku a zobrazí sa odhad ceny.",
   needsCredits: "Potrebné kredity: {{amount}}",
+  lowestAmount: "od {{amount}}",
   units: {
     image: "Kredity za obrázok: {{amount}}",
     video: "Kredity za sekundu: {{amount}}",

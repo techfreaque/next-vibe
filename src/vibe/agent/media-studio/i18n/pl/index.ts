@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
   meteredCost: "Ostateczny koszt zależy od zużycia podanego przez dostawcę.",
   estimatePending: "Dodaj nagranie, aby oszacować koszt.",
   needsCredits: "Wymaga {{amount}} kredytów",
+  lowestAmount: "od {{amount}}",
   units: {
     image: "{{amount}} kred. / obraz",
     video: "{{amount}} kred. / s",

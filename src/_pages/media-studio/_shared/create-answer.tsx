@@ -178,13 +178,22 @@ export function CreateAnswerSection({
                       </TableCell>
                       <TableCell className="align-top text-sm tabular-nums text-foreground">
                         <Span className="font-semibold">
-                          {formatPrice(model.rate)}
+                          {model.isLowestRate
+                            ? t("hub.from", { price: formatPrice(model.rate) })
+                            : formatPrice(model.rate)}
                         </Span>
                         <Span className="block text-xs text-muted-foreground">
                           {t(
                             model.isTokenPriced ? "units.tokenImage" : unitKey,
                             {
-                              amount: formatCreditPrice(model.rate, locale),
+                              amount: model.isLowestRate
+                                ? t("lowestAmount", {
+                                    amount: formatCreditPrice(
+                                      model.rate,
+                                      locale,
+                                    ),
+                                  })
+                                : formatCreditPrice(model.rate, locale),
                             },
                           )}
                         </Span>

@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
   meteredCost: "Tagihan akhir mengikuti pemakaian yang dilaporkan penyedia.",
   estimatePending: "Tambahkan audio untuk memperkirakan biaya.",
   needsCredits: "Butuh {{amount}} kredit",
+  lowestAmount: "mulai {{amount}}",
   units: {
     image: "{{amount}} kredit / gambar",
     video: "{{amount}} kredit / dtk",

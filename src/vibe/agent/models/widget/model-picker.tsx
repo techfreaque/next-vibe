@@ -629,9 +629,21 @@ export function ModelPicker({
                   icon={selected.icon}
                   name={selected.name}
                   badges={badges(selected, false)}
-                  subtitle={subtitle(selected, null)}
+                  subtitle={
+                    <>
+                      <Span className="font-medium text-foreground/80 sm:hidden">
+                        {`${selected.priceLabel} · `}
+                      </Span>
+                      {subtitle(selected, null)}
+                    </>
+                  }
                   trailing={
-                    <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                    <>
+                      <Span className="hidden text-xs font-medium tabular-nums text-foreground sm:inline">
+                        {selected.priceLabel}
+                      </Span>
+                      <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+                    </>
                   }
                 />
               ) : (

@@ -110,6 +110,7 @@ export const translations: typeof enTranslations = {
     "Le coût final dépend de la consommation mesurée par le fournisseur.",
   estimatePending: "Ajoutez un enregistrement pour estimer son coût.",
   needsCredits: "Requiert {{amount}} crédits",
+  lowestAmount: "dès {{amount}}",
   units: {
     image: "{{amount}} crédits / image",
     video: "{{amount}} crédits / s",

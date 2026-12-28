@@ -11,7 +11,6 @@ import {
   getImageGenModelById,
   ImageGenModelId,
 } from "next-vibe/agent/image-generation/models";
-import { priceImageGeneration } from "next-vibe/agent/image-generation/pricing";
 import { getImagePromptLimit } from "next-vibe/agent/image-generation/prompt-limits";
 import type { ImageMode } from "next-vibe/agent/media-studio/create-kinds";
 import {
@@ -25,11 +24,15 @@ import { StudioMedia } from "next-vibe/agent/media-studio/history/widget";
 import { scopedTranslation } from "next-vibe/agent/media-studio/i18n";
 import { StudioDefaultsControl } from "next-vibe/agent/media-studio/studio-defaults";
 import {
+  quoteStudioImage,
+  quoteStudioVideo,
+  type StudioModelQuote,
+} from "next-vibe/agent/media-studio/studio-quote";
+import {
   findStudioModel,
   matchEnumValue,
   type StudioModel,
 } from "next-vibe/agent/media-studio/studio-types";
-import { mediaRefusalQuote } from "next-vibe/agent/models/media-refusal";
 import { VIDEO_ASPECT_RATIOS } from "next-vibe/agent/video-generation/aspect-ratio";
 import videoDefinitions from "next-vibe/agent/video-generation/definition";
 import { scopedTranslation as videoTranslation } from "next-vibe/agent/video-generation/i18n";
@@ -161,16 +164,13 @@ export function StudioImage({
   const prompt = useWatch({ control: form?.control, name: "prompt" }) ?? "";
   const ref = useWatch({ control: form?.control, name: "inputMediaUrl" });
   const source = useStudioSourceImage(ref);
-  const quote = fixed
-    ? priceImageGeneration(
-        fixed,
-        ratio && size === ImageSize.SQUARE_1024
-          ? aspectRatioToImageSize(ratio, fixed.supportedSizes)
-          : size,
-        quality,
-        Boolean(ref),
-      )
-    : undefined;
+  const quoteModel = (candidate: StudioModel): StudioModelQuote =>
+    quoteStudioImage(candidate, {
+      size,
+      quality,
+      aspectRatio: ratio,
+      hasReference: Boolean(ref),
+    });
   const ratios = IMAGE_ASPECT_RATIOS.filter(
     (item) =>
       !fixed?.supportedAspectRatios ||
@@ -187,35 +187,8 @@ export function StudioImage({
       kind="image"
       models={models}
       model={model}
-      cost={quote?.creditCost ?? model?.rate}
-      estimateModelCost={(candidate) => {
-        const candidateId = matchEnumValue(
-          Object.values(ImageGenModelId),
-          candidate.id,
-        );
-        const candidateRoute = candidateId
-          ? getImageGenModelById(candidateId)
-          : undefined;
-        if (
-          !candidateRoute ||
-          candidateRoute.creditCostPerImage === undefined
-        ) {
-          return candidate.rate;
-        }
-        return priceImageGeneration(
-          candidateRoute,
-          ratio && size === ImageSize.SQUARE_1024
-            ? aspectRatioToImageSize(ratio, candidateRoute.supportedSizes)
-            : size,
-          quality,
-          Boolean(ref),
-        ).creditCost;
-      }}
-      refusalQuote={
-        fixed && quote
-          ? mediaRefusalQuote(fixed, quote.catalogProviderCredits)
-          : undefined
-      }
+      cost={model && quoteModel(model).cost}
+      quoteModel={quoteModel}
       ready={
         !!prompt.trim() &&
         // The counter under the prompt turns red; the model refuses longer.
@@ -453,32 +426,12 @@ export function StudioVideo({
       models={models}
       model={model}
       cost={quote?.creditCost}
-      estimateModelCost={(candidate) => {
-        const candidateId = matchEnumValue(
-          Object.values(VideoGenModelId),
-          candidate.id,
-        );
-        const candidateRoute = candidateId
-          ? getVideoGenModelById(candidateId)
-          : undefined;
-        if (!candidateRoute) {
-          return undefined;
-        }
-        return resolveVideoRequest(candidateRoute, {
-          saveToStudio: true,
+      quoteModel={(candidate) =>
+        quoteStudioVideo(candidate.id, {
           duration: requested,
-          resolution:
-            selectedResolution &&
-            candidateRoute.supportedResolutions?.includes(selectedResolution)
-              ? selectedResolution
-              : undefined,
+          resolution: resolution ?? selectedResolution,
           frameReferences: frames,
-        }).creditCost;
-      }}
-      refusalQuote={
-        route && quote
-          ? mediaRefusalQuote(route, quote.catalogProviderCredits)
-          : undefined
+        })
       }
       videoQuote={
         quote && {

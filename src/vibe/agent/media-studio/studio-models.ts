@@ -18,6 +18,7 @@ import {
   upscaleCredits,
 } from "next-vibe/agent/image-upscale/models";
 import type { CreateKind } from "next-vibe/agent/media-studio/create-kinds";
+import { quoteStudioVideo } from "next-vibe/agent/media-studio/studio-quote";
 import {
   matchEnumValue,
   type StudioModel,
@@ -25,7 +26,6 @@ import {
 } from "next-vibe/agent/media-studio/studio-types";
 import type { CommercialUseInfo } from "next-vibe/agent/models/commercial-use/enum";
 import { ModelUtility } from "next-vibe/agent/models/enum";
-import { mediaRefusalQuote } from "next-vibe/agent/models/media-refusal";
 import {
   getModelPrice,
   isLegacyModel,
@@ -80,8 +80,7 @@ import {
 type MediaOption = Pick<
   ModelOptionBase,
   "icon" | "provider" | "intelligence" | "utilities" | "commercialUse"
-> &
-  Parameters<typeof mediaRefusalQuote>[0];
+>;
 
 let catalog:
   | {
@@ -220,8 +219,11 @@ export async function studioModelLists(
       ? matchEnumValue(Object.values(ImageGenModelId), entry.id)
       : undefined;
     const image = id && getImageGenModelById(id);
+    const video = kind === "video" ? quoteStudioVideo(entry.id) : undefined;
     const rate =
-      Object.values(entry.pricing)[0] ?? (image ? getModelPrice(image) : 0);
+      video?.rate ??
+      Object.values(entry.pricing)[0] ??
+      (image ? getModelPrice(image) : 0);
     const speech =
       kind === "speech"
         ? resolveV1SpeechVoice(entry.id, undefined, user, availability)
@@ -237,12 +239,12 @@ export async function studioModelLists(
       content: entry.content,
       requiresConsent: requiresModelConsent(entry.content, option?.utilities),
       rate,
+      isLowestRate: video?.isLowestRate ?? false,
       isTokenPriced,
       requiresImage:
         (entry.inputs.includes("image") && !entry.inputs.includes("text")) ||
         (kind === "video" && videoGenModelRequiresImage(entry.id)),
       acceptsImage: entry.inputs.includes("image"),
-      refusalQuote: option ? mediaRefusalQuote(option) : undefined,
       providerRate:
         speech?.creditCostPerCharacter ?? stt?.creditCostPerSecond ?? 0,
       providerApi: speech?.apiProvider ?? stt?.apiProvider ?? null,
@@ -282,6 +284,7 @@ function soundStudioModel(model: SoundEffectModel): StudioModel {
     content: model.content,
     requiresConsent: requiresModelConsent(model.content),
     rate: soundEffectRatePerSecond(model),
+    isLowestRate: false,
     isTokenPriced: false,
     requiresImage: false,
     acceptsImage: false,
@@ -313,6 +316,7 @@ export function studioUpscaler(
     content: ContentLevel.OPEN,
     requiresConsent: false,
     rate: upscaleCredits(DEFAULT_UPSCALE_FACTOR),
+    isLowestRate: false,
     isTokenPriced: false,
     requiresImage: true,
     acceptsImage: true,
