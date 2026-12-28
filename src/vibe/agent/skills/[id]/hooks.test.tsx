@@ -6,6 +6,7 @@ import type { UseEndpointOptions } from "next-vibe/unified-ui/hooks/endpoint-typ
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { isValidSkillLookupId, parseSkillId } from "../../chat/slugify";
+import type { SkillFacts } from "../default-skill-response";
 import type definitions from "./definition";
 
 type SkillEndpoint = typeof definitions;
@@ -70,8 +71,9 @@ describe("useSkill", () => {
   it("disables GET for malformed or removed skill references and clears the path param", async () => {
     const { useSkill } = await import("./hooks");
 
+    let shown: SkillFacts | undefined;
     function Harness({ skillId }: { skillId: string | undefined }): null {
-      useSkill(skillId, user, logger);
+      shown = useSkill(skillId, user, logger).read.data;
       return null;
     }
 
@@ -98,7 +100,7 @@ describe("useSkill", () => {
         });
       }
 
-      for (const goodId of [
+      for (const builtInId of [
         "thea",
         "thea__brilliant",
         "thea__uncensored",
@@ -107,15 +109,21 @@ describe("useSkill", () => {
         "devil'sAdvocate",
       ]) {
         useEndpoint.mockClear();
-        renderToStaticMarkup(<Harness skillId={goodId} />);
-        const callOptions = useEndpoint.mock.lastCall?.[1];
-        expect(callOptions).toMatchObject({
+        renderToStaticMarkup(<Harness skillId={builtInId} />);
+        // Nothing asked and nothing written under the skill's own cache entry:
+        // the details and the edit form read their prompt from there.
+        expect(useEndpoint.mock.lastCall?.[1]).toMatchObject({
           read: {
-            queryOptions: { enabled: true, staleTime: Infinity },
-            urlPathParams: { id: goodId },
+            queryOptions: { enabled: false },
+            urlPathParams: { id: "" },
           },
         });
-        expect(callOptions?.read?.initialData?.name).toBeTruthy();
+        expect(
+          useEndpoint.mock.lastCall?.[1]?.read?.initialData,
+        ).toBeUndefined();
+        expect(shown?.name).toBeTruthy();
+        expect(shown?.variants.length).toBeGreaterThan(0);
+        expect(Object.keys(shown ?? {})).not.toContain("systemPrompt");
       }
 
       for (const customId of ["custom-user-skill", crypto.randomUUID()]) {

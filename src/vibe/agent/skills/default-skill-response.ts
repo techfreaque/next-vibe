@@ -1,9 +1,11 @@
 /**
- * Pure client- and server-safe builder for built-in default skill responses.
+ * Pure client- and server-safe builder for what a built-in skill is.
  * Shared by SkillsRepository.getSkillById (server) and useSkill (client) so
  * switching between built-in skills or variants (e.g. thea__brilliant <->
  * thea__uncensored) resolves synchronously from DEFAULT_SKILLS without
  * firing redundant HTTP requests or aborting in-flight streams.
+ *
+ * Without the prompt: that one is only on the server (./prompts.ts).
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -18,10 +20,13 @@ import { scopedTranslation } from "./i18n";
 import { storedTools } from "./stored-tools";
 import { getSkillVariantLabel } from "./variant-label";
 
-export function buildDefaultSkillGetResponse(
+/** A skill as the chat shows it: everything but its prompt. */
+export type SkillFacts = Omit<SkillGetResponseOutput, "systemPrompt">;
+
+export function buildDefaultSkillFacts(
   rawSkillId: string | undefined,
   locale: CountryLanguage,
-): SkillGetResponseOutput | null {
+): SkillFacts | null {
   if (!rawSkillId) {
     return null;
   }
@@ -38,7 +43,6 @@ export function buildDefaultSkillGetResponse(
       description: t(defaultSkill.description),
       category: defaultSkill.category,
       isPublic: false,
-      systemPrompt: defaultSkill.systemPrompt,
       skillOwnership: SkillOwnershipType.SYSTEM,
       compactTrigger: getBuiltInCompactTrigger(rawSkillId),
       availableTools: storedTools(defaultSkill.availableTools),
@@ -80,7 +84,6 @@ export function buildDefaultSkillGetResponse(
       description: null,
       category: NO_SKILL.category,
       isPublic: false,
-      systemPrompt: null,
       skillOwnership: SkillOwnershipType.SYSTEM,
       compactTrigger: null,
       availableTools: null,

@@ -26,8 +26,6 @@ export const friendlySkill: Skill = {
   icon: "smiling-face",
   category: SkillCategory.ASSISTANT,
   ownershipType: SkillOwnershipType.SYSTEM,
-  systemPrompt:
-    "You are a friendly assistant. Provide warm, conversational, and approachable responses.",
   suggestedPrompts: [
     "skills.friendly.suggestedPrompts.0" as const,
     "skills.friendly.suggestedPrompts.1" as const,

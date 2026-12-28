@@ -17,7 +17,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { SystemPromptServerParams } from "../../ai-stream/system-prompt/types";
 import * as fixtureRun from "../../ai-stream/testing/fixture-run";
-import { buildDefaultSkillGetResponse } from "../../skills/default-skill-response";
+import { getBuiltInSkillPrompts } from "../../skills/prompts";
 import { generator } from "../../skills/default-skills/vibe-coder/generator";
 import { skillFragment } from "../../skills/system-prompt";
 import * as projectRules from "../project-rules";
@@ -182,9 +182,9 @@ describe("the local file stays in the installation", () => {
     const root = project({ "AGENTS.local.md": MARK });
     const cwd = spyOn(process, "cwd").mockReturnValue(root);
     restore.push(() => cwd.mockRestore());
-    const skill = buildDefaultSkillGetResponse("vibe-coder", defaultLocale);
-    expect(skill?.systemPrompt).toBeTruthy();
-    expect(JSON.stringify(skill)).not.toContain(MARK);
+    const prompts = getBuiltInSkillPrompts("vibe-coder");
+    expect(prompts?.systemPrompt).toBeTruthy();
+    expect(JSON.stringify(prompts)).not.toContain(MARK);
   });
 
   it("is ignored by git and by the image build", () => {

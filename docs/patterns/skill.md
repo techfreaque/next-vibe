@@ -36,7 +36,8 @@ next-vibe/agent/chat/skills/
   constants.ts                       - NO_SKILL_ID and alias constants
   default-skills/
     <skill-id>/
-      skill.ts                       - The skill definition (one per folder)
+      skill.ts                       - The skill definition (one per folder), sent to every browser
+      skill.prompt.ts                - Its prompts (`systemPrompt`, optional `companionPrompt`), server only
   system-prompt/                     - System prompt fragment for skills context
 ```
 
@@ -66,8 +67,6 @@ export const friendlySkill: Skill = {
   category: SkillCategory.ASSISTANT,
   ownershipType: SkillOwnershipType.SYSTEM,
   voice: TtsVoice.FEMALE,
-  systemPrompt:
-    "You are a friendly assistant. Provide warm, conversational, and approachable responses.",
   suggestedPrompts: [
     "skills.friendly.suggestedPrompts.0" as const,
     "skills.friendly.suggestedPrompts.1" as const,
@@ -91,6 +90,20 @@ export const friendlySkill: Skill = {
 };
 ```
 
+```typescript
+// default-skills/friendly/skill.prompt.ts
+import "server-only";
+
+import type { SkillPrompts } from "../../prompts";
+
+export const prompts: SkillPrompts = {
+  systemPrompt:
+    "You are a friendly assistant. Provide warm, conversational, and approachable responses.",
+};
+```
+
+Every page with a chat downloads all `skill.ts` files, so a prompt never goes in there. Server code reads it with `getBuiltInSkillPrompts(id)` (`skills/prompts.ts`), the browser gets it from `GET /skills/[id]` when somebody opens the details or edits a copy.
+
 ## Skill Interface
 
 All fields are defined in `skills/config.ts`:
@@ -102,7 +115,6 @@ interface Skill {
   tagline: SkillsTranslationKey;
   description: SkillsTranslationKey;
   icon: IconKey; // Icon name from icon-field/icons.tsx
-  systemPrompt: string; // Raw system prompt string (English only)
   category: SkillCategoryValue; // ASSISTANT | SPECIALIST | PERSONA | TOOL_BUNDLE
   voice: TtsVoiceValue; // Default TTS voice
   suggestedPrompts: SkillsTranslationKey[]; // 4 suggested prompts (i18n keys)
@@ -111,7 +123,6 @@ interface Skill {
   // Optional
   ownershipType: SkillOwnershipTypeValue; // SYSTEM | USER | PLATFORM
   skillType?: string; // PERSONA | SPECIALIST | TOOL_BUNDLE
-  companionPrompt?: string | null; // 50-200 token soul for sub-agent calls
   activeTools?: ToolConfigItem[] | null; // null = inherit all from settings
   visibleTools?: ToolConfigItem[] | null; // null = same as activeTools
   deniedTools?: ToolConfigItem[] | null; // Blocked regardless of user settings
@@ -122,6 +133,12 @@ interface Skill {
   status?: string; // DRAFT | PUBLISHED | UNLISTED
   publishedAt?: Date | null;
   changeNote?: string | null;
+}
+
+// skill.prompt.ts (skills/prompts.ts)
+interface SkillPrompts {
+  systemPrompt: string; // Raw system prompt string (English only)
+  companionPrompt?: string; // 50-200 token soul for sub-agent calls
 }
 ```
 
@@ -165,12 +182,11 @@ modelSelection: {
 Companion personas include a `companionPrompt` - a short soul fragment (50–200 tokens) prepended to sub-agent system prompts when this companion invokes `ai-run`:
 
 ```typescript
-export const theaSkill: Skill = {
-  id: "thea",
-  skillType: "PERSONA",
+// thea/skill.prompt.ts
+export const prompts: SkillPrompts = {
+  systemPrompt: "...",
   companionPrompt:
     "You carry Thea's soul: warm, devoted, protective of the user's growth.",
-  // ...
 };
 ```
 
@@ -179,14 +195,14 @@ export const theaSkill: Skill = {
 ### Default (platform-wide) skill
 
 1. Create `default-skills/<skill-id>/skill.ts`
-2. Export a `const <skillId>Skill: Skill = { ... }` - named export matching the folder
+2. Export a `const <skillId>Skill: Skill = { ... }` - named export matching the folder, and `skill.prompt.ts` with its `prompts`
 3. Add translation keys to `skills/i18n/en/index.ts` (and de/, pl/)
 4. Run the skills-index generator: `vibe generate-skills-index` (or `vibe generate-all`)
 
 ### Module-level skill
 
 1. Create `<module>/<feature>/skill.ts` (e.g., `memories/skill.ts`)
-2. Export a `const <skillId>Skill: Skill = { ... }` with a unique `id`
+2. Export a `const <skillId>Skill: Skill = { ... }` with a unique `id`, and `skill.prompt.ts` with its `prompts`
 3. Add translation keys to `skills/i18n/en/index.ts` (and de/, pl/) - same i18n namespace
 4. Run the skills-index generator: `vibe generate-skills-index` (or `vibe generate-all`)
 

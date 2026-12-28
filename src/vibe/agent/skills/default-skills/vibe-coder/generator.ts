@@ -35,13 +35,13 @@ export const generator: GeneratorDefinition = {
         "skills",
         "default-skills",
         "vibe-coder",
-        "skill.ts",
+        "skill.prompt.ts",
       ),
     ];
   },
   output: [TARGET],
   async generate(ctx) {
-    const { PROJECT_INSTRUCTIONS } = await import("./skill");
+    const { PROJECT_INSTRUCTIONS } = await import("./skill.prompt");
     await writeFile(
       join(process.cwd(), TARGET),
       HEADER + PROJECT_INSTRUCTIONS,

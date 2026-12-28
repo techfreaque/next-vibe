@@ -60,7 +60,10 @@ import { useAIStream } from "../../../../../ai-stream/stream/hooks/use-ai-stream
 import { scopedTranslation as aiStreamTranslation } from "../../../../../ai-stream/stream/i18n";
 import { useProviderAvailability } from "../../../../../env-availability-store";
 import characterDefinitions from "../../../../../skills/[id]/definition";
-import { ModelSelectionType } from "../../../../../skills/enum";
+import {
+  ModelSelectionType,
+  SkillOwnershipType,
+} from "../../../../../skills/enum";
 import type { FavoriteConfig } from "../../../../../skills/favorites/db";
 import { ChatFavoritesRepositoryClient } from "../../../../../skills/favorites/repository-client";
 import type { TtsModelId } from "../../../../../text-to-speech/models";
@@ -187,6 +190,8 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     if (
       !characterSeedDoneRef.current &&
       initialSkillData &&
+      // Built-in skills resolve from the code; their boot data has no prompt
+      initialSkillData.skillOwnership !== SkillOwnershipType.SYSTEM &&
       initialSettingsData?.selectedSkill
     ) {
       characterSeedDoneRef.current = true;

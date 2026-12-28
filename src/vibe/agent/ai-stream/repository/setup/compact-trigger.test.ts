@@ -13,7 +13,7 @@ import { describe, expect, it } from "bun:test";
 
 import { DEFAULT_SKILLS } from "../../../skills/config";
 import { SkillCategory } from "../../../skills/enum";
-import { buildDefaultSkillGetResponse } from "../../../skills/default-skill-response";
+import { buildDefaultSkillFacts } from "../../../skills/default-skill-response";
 import { ApiProvider } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import {
@@ -78,9 +78,9 @@ describe("coding skill compact trigger", () => {
       "code-architect",
     ]) {
       expect(coding).toContain(id);
-      expect(DEFAULT_SKILLS.find((skill) => skill.id === id)?.compactTrigger).toBe(
-        CODING_COMPACT_TRIGGER,
-      );
+      expect(
+        DEFAULT_SKILLS.find((skill) => skill.id === id)?.compactTrigger,
+      ).toBe(CODING_COMPACT_TRIGGER);
     }
   });
 
@@ -125,10 +125,10 @@ describe("coding skill compact trigger", () => {
 
   it("the skill detail shows the coding trigger instead of the global default", () => {
     expect(
-      buildDefaultSkillGetResponse("uncensored-coder__glm", "en-GLOBAL")
+      buildDefaultSkillFacts("uncensored-coder__glm", "en-GLOBAL")
         ?.compactTrigger,
     ).toBe(CODING_COMPACT_TRIGGER);
-    expect(buildDefaultSkillGetResponse("thea", "en-GLOBAL")?.compactTrigger).toBe(
+    expect(buildDefaultSkillFacts("thea", "en-GLOBAL")?.compactTrigger).toBe(
       null,
     );
   });
@@ -159,7 +159,7 @@ describe("coding skill compact trigger", () => {
       for (const variant of skill.variants) {
         const id = `${skill.id}__${variant.id}`;
         const configured =
-          buildDefaultSkillGetResponse(id, "en-GLOBAL")?.compactTrigger ??
+          buildDefaultSkillFacts(id, "en-GLOBAL")?.compactTrigger ??
           COMPACT_TRIGGER;
         for (const contextWindow of [32_768, 65_536, 1_000_000]) {
           expect(

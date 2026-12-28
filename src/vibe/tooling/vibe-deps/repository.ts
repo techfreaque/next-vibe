@@ -205,6 +205,7 @@ const CONVENTION_LOADED_FILES = new Set([
   "task.ts", // → task-index
   "task-runner.ts", // → task-index
   "skill.ts", // → skills-index
+  "skill.prompt.ts", // → skills-index
   "email.tsx", // → email-templates
   "prompt.ts", // → prompt-fragments
   "graph-seeds.ts", // → dataflow graph-seeds-index

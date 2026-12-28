@@ -110,7 +110,7 @@ import {
   skillVariantResponseSchema,
   skillVotes,
 } from "./db";
-import { buildDefaultSkillGetResponse } from "./default-skill-response";
+import { buildDefaultSkillFacts } from "./default-skill-response";
 import type {
   SkillListItem,
   SkillListRequestOutput,
@@ -136,6 +136,7 @@ import { publishSkillListChange } from "./list-invalidation";
 import { skillsListForPageBuild } from "./list-response-compat";
 import { getStoredSkillMediaDefaults } from "./media-defaults";
 import { pickSkillVariant } from "./pick-variant";
+import { getBuiltInSkillPrompts } from "./prompts";
 import { SkillsRepositoryClient } from "./repository-client";
 import { storedTools } from "./stored-tools";
 import { getSkillVariantLabel } from "./variant-label";
@@ -1061,9 +1062,12 @@ export class SkillsRepository {
       logger.debug("Getting skill by ID", { ...lookupIdEvidence, userId });
 
       // Check default skills and NO_SKILL first (pure static projection)
-      const builtInSkill = buildDefaultSkillGetResponse(rawSkillId, locale);
+      const builtInSkill = buildDefaultSkillFacts(rawSkillId, locale);
       if (builtInSkill) {
-        return success<SkillGetResponseOutput>(builtInSkill);
+        return success<SkillGetResponseOutput>({
+          ...builtInSkill,
+          systemPrompt: getBuiltInSkillPrompts(skillId)?.systemPrompt ?? null,
+        });
       }
 
       // Check custom skills by UUID or slug
@@ -1425,9 +1429,9 @@ export class SkillsRepository {
    */
   static async getCompanionPrompt(skillId: string): Promise<string | null> {
     // Default (built-in) skills
-    const defaultSkill = DEFAULT_SKILLS.find((p) => p.id === skillId);
-    if (defaultSkill) {
-      return defaultSkill.companionPrompt ?? null;
+    const builtInPrompts = getBuiltInSkillPrompts(skillId);
+    if (builtInPrompts) {
+      return builtInPrompts.companionPrompt ?? null;
     }
 
     // Custom skill - DB lookup by UUID or slug (no user filter; caller already validated ownership)
@@ -1864,7 +1868,7 @@ export class SkillsRepository {
         const derivedSlug =
           await SkillsRepository.generateUniqueSkillSlug(name);
 
-        const template = buildDefaultSkillGetResponse(skillId, locale);
+        const template = buildDefaultSkillFacts(skillId, locale);
         const derivedVariants = data.variants ?? template?.variants ?? [];
         const derivedDefaultVariant = pickSkillVariant(derivedVariants, null);
 
@@ -1879,7 +1883,7 @@ export class SkillsRepository {
             icon: data.icon ?? builtIn.icon,
             systemPrompt:
               data.systemPrompt === undefined
-                ? builtIn.systemPrompt
+                ? getBuiltInSkillPrompts(builtIn.id)?.systemPrompt
                 : data.systemPrompt,
             category: data.category ?? builtIn.category,
             availableTools:

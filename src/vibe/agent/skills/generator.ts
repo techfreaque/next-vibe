@@ -1,9 +1,10 @@
 /**
  * Skills Index Generator (domain-co-located).
  *
- * Emits the skill catalog separately from the embedding index so UI consumers
- * can import skill definitions without loading search vectors. Both use the
- * same ordered list of skill IDs from the shared GeneratorContext.
+ * Emits the skill catalog separately from the prompt and embedding indexes so
+ * UI consumers can import skill definitions without the prompts (server only)
+ * and search vectors. All use the same ordered list of skill IDs from the
+ * shared GeneratorContext.
  */
 
 import "server-only";
@@ -30,6 +31,7 @@ import { GENERATED_DIR, getApiDir, VIBE_DIR } from "@/env/paths";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/skills/index.ts`;
 const CATALOG_FILE = `${GENERATED_DIR}/skills/catalog.ts`;
+const PROMPTS_FILE = `${GENERATED_DIR}/skills/prompts.ts`;
 
 /**
  * Real locations of the modules the emitted files import. Both are resolved
@@ -39,6 +41,7 @@ const CATALOG_FILE = `${GENERATED_DIR}/skills/catalog.ts`;
  * beside each skill.ts, so their depth varies per skill and must be computed.
  */
 const SKILL_CONFIG_MODULE = `${VIBE_DIR}/agent/skills/config.ts`;
+const SKILL_PROMPTS_MODULE = `${VIBE_DIR}/agent/skills/prompts.ts`;
 const SKILL_EMBEDDING_TYPE_MODULE = `${VIBE_DIR}/agent/skills/embedding-type.ts`;
 
 /** Skill IDs that go into COMPANION_SKILLS (order matters). */
@@ -62,6 +65,15 @@ export interface SkillEntry {
   systemPrompt: string;
 }
 
+const promptModuleSchema = z.object({
+  prompts: z.object({ systemPrompt: z.string() }),
+});
+
+/** A skill's prompts live beside its skill.ts, out of the browser's reach. */
+function promptFileOf(skillFile: string): string {
+  return skillFile.replace(/skill\.ts$/, "skill.prompt.ts");
+}
+
 async function extractSkills(
   skillFiles: string[],
   logger: GeneratorContext["logger"],
@@ -82,12 +94,7 @@ async function extractSkills(
 
       const exportName = exportMatch[1];
       const modSchema = z.object({
-        [exportName]: z
-          .object({
-            id: z.string().optional(),
-            systemPrompt: z.string().optional(),
-          })
-          .optional(),
+        [exportName]: z.object({ id: z.string().optional() }).optional(),
       });
       const parsedMod = modSchema.safeParse(
         await import(
@@ -112,12 +119,29 @@ async function extractSkills(
         skillId,
       );
 
+      const promptFile = promptFileOf(skillFile);
+      const parsedPrompt = promptModuleSchema.safeParse(
+        existsSync(promptFile)
+          ? await import(
+              /* webpackIgnore: true */ /* turbopackIgnore: true */ toImportUrl(
+                promptFile,
+              )
+            )
+          : {},
+      );
+      if (!parsedPrompt.success) {
+        logger.warn(
+          `Skill ${skillId} has no prompt: ${promptFile} must export "prompts" - skipping`,
+        );
+        continue;
+      }
+
       skills.push({
         exportName,
         skillId,
         absPath: skillFile,
         isCompanion,
-        systemPrompt: parsedEntry?.systemPrompt ?? "",
+        systemPrompt: parsedPrompt.data.prompts.systemPrompt,
       });
     } catch (error) {
       logger.warn(
@@ -198,6 +222,25 @@ ${nonCompanions.map((s) => `  ${s.exportName},`).join("\n")}
 `;
 }
 
+function generatePromptIndex(skills: readonly SkillEntry[]): string {
+  const absOutputFile = join(process.cwd(), PROMPTS_FILE);
+  return `${generateFileHeader("AUTO-GENERATED SKILL PROMPT INDEX", "generators/skills-index")}
+
+/* eslint-disable prettier/prettier */
+/* eslint-disable simple-import-sort/imports */
+
+import "server-only";
+
+import type { SkillPrompts } from "${getRelativeImportPath(SKILL_PROMPTS_MODULE, PROMPTS_FILE)}";
+
+${skills.map((s) => `import { prompts as ${s.exportName}Prompts } from "${getRelativeImportPath(promptFileOf(s.absPath), absOutputFile)}";`).join("\n")}
+
+export const DEFAULT_SKILL_PROMPTS: ReadonlyMap<string, SkillPrompts> = new Map([
+${skills.map((s) => `  ["${s.skillId}", ${s.exportName}Prompts],`).join("\n")}
+]);
+`;
+}
+
 export function generateEmbeddingIndex(
   skills: readonly SkillEntry[],
   options?: {
@@ -243,7 +286,7 @@ ${embeddingEntries.join("\n")}
 }
 
 /**
- * Write both indexes from the same ordered skill list.
+ * Write the indexes from the same ordered skill list.
  * Returns the resolved skills so the embeddings pass can consume them in-memory
  * (no re-import of the just-written generated index).
  */
@@ -255,6 +298,7 @@ export async function generateSkillsIndex(
     ? [...preloadedSkills]
     : await extractSkills(ctx.files.skill, ctx.logger);
   await writeGeneratedFile(CATALOG_FILE, generateCatalog(skills));
+  await writeGeneratedFile(PROMPTS_FILE, generatePromptIndex(skills));
   await writeGeneratedFile(OUTPUT_FILE, generateEmbeddingIndex(skills));
 
   return {
@@ -420,17 +464,20 @@ export const generator: GeneratorDefinition = {
   needs: {},
   cacheKey: "skills-index",
   findInputs(live) {
-    if (live) {
-      return [...live.defaultSkillFiles].toSorted();
-    }
-    return findFilesRecursively(getApiDir(), "skill.ts");
+    const skillFiles = live
+      ? [...live.defaultSkillFiles]
+      : findFilesRecursively(getApiDir(), "skill.ts");
+    return [
+      ...skillFiles,
+      ...skillFiles.map(promptFileOf).filter((file) => existsSync(file)),
+    ].toSorted();
   },
   /**
-   * Both indexes. The individual embedding files written alongside skills are
+   * All indexes. The individual embedding files written alongside skills are
    * opt-in (VIBE_REGENERATE_EMBEDDINGS=true) so secretless `vibe gen` stays
    * deterministic and never fails or drifts without an embedding API key.
    */
-  output: [CATALOG_FILE, OUTPUT_FILE],
+  output: [CATALOG_FILE, PROMPTS_FILE, OUTPUT_FILE],
   async generate(ctx) {
     const skills = await extractSkills(ctx.files.skill, ctx.logger);
     const emb = await generateSkillEmbeddings(ctx, skills);

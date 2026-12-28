@@ -8,39 +8,41 @@
 import { useTranslation } from "next-vibe/core/i18n/core/client";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { EndpointReturn } from "next-vibe/unified-ui/hooks/endpoint-types";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 
 import { isValidSkillLookupId } from "../../chat/slugify";
-import { buildDefaultSkillGetResponse } from "../default-skill-response";
+import {
+  buildDefaultSkillFacts,
+  type SkillFacts,
+} from "../default-skill-response";
 import type { SkillGetResponseOutput } from "./definition";
 import definitions from "./definition";
 
 /**
- * Hook for fetching a single skill by ID
+ * What a chat page shows of a skill: name, icon, models, tools. Not its prompt.
  *
- * Features:
- * - Resolves built-in default skills synchronously with staleTime: Infinity
- *   (no network fetch or aborted streams when switching default variants)
- * - Fetches custom skills from the API
- * - Returns full skill details
+ * - Built-in skills resolve at once from the code (no request, no aborted
+ *   streams when switching variants). They never enter the cache of
+ *   GET /skills/[id]: whoever opens the details or edits a copy reads that
+ *   entry and must find the server's whole answer, prompt included.
+ * - Custom skills come from the API.
  */
 export function useSkill(
   skillId: string | undefined,
   user: JwtPayloadType,
   logger: EndpointLogger,
-  /** SSR-prefetched skill data - pre-populates React Query cache, skips initial fetch */
+  /** SSR-prefetched data of a custom skill - pre-populates React Query cache, skips initial fetch */
   initialData?: SkillGetResponseOutput | null,
-): SkillEndpointReturn {
+): SkillHookReturn {
   const { locale } = useTranslation();
   const canLookup = isValidSkillLookupId(skillId);
-  const builtInSkillData = useMemo(
-    () => (canLookup ? buildDefaultSkillGetResponse(skillId, locale) : null),
+  const builtInSkill = useMemo(
+    () => (canLookup ? buildDefaultSkillFacts(skillId, locale) : null),
     [canLookup, skillId, locale],
   );
-  const resolvedInitialData = initialData ?? builtInSkillData ?? undefined;
-  const isBuiltIn = builtInSkillData !== null;
+  const fetchId = canLookup && !builtInSkill ? (skillId ?? "") : "";
+  const fetchedInitialData = fetchId ? (initialData ?? undefined) : undefined;
   const options = useMemo(
     () => ({
       read: {
@@ -49,25 +51,21 @@ export function useSkill(
           // Without it, SSR would fetch and render skill content that the client can't
           // match on initial render (no data yet) → hydration mismatch → blank flash.
           enabled:
-            canLookup &&
-            (resolvedInitialData !== undefined ||
-              typeof window !== "undefined"),
+            fetchId !== "" &&
+            (fetchedInitialData !== undefined || typeof window !== "undefined"),
           refetchOnWindowFocus: false,
-          staleTime: isBuiltIn ? Infinity : 5 * 60 * 1000,
+          staleTime: 5 * 60 * 1000,
         },
-        urlPathParams: { id: canLookup ? (skillId ?? "") : "" },
-        initialData: resolvedInitialData,
-      },
-      update: {
-        urlPathParams: { id: skillId ?? "" },
-      },
-      delete: {
-        urlPathParams: { id: skillId ?? "" },
+        urlPathParams: { id: fetchId },
+        initialData: fetchedInitialData,
       },
     }),
-    [canLookup, skillId, resolvedInitialData, isBuiltIn],
+    [fetchId, fetchedInitialData],
   );
-  return useEndpoint(definitions, options, logger, user);
+  const { read } = useEndpoint(definitions, options, logger, user);
+  return { read: { data: builtInSkill ?? read?.data } };
 }
 
-export type SkillEndpointReturn = EndpointReturn<typeof definitions>;
+export interface SkillHookReturn {
+  read: { data: SkillFacts | undefined };
+}

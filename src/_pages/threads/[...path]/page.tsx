@@ -37,6 +37,7 @@ import {
   parseChatUrl,
 } from "next-vibe/agent/chat/threads/url-parser";
 import type { SkillGetResponseOutput } from "next-vibe/agent/skills/[id]/definition";
+import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
 import { coreEnv } from "next-vibe/core/env";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -537,7 +538,11 @@ export async function tanstackLoader({
       initialPathData = pathResult.data;
     }
     if (characterResult && characterResult.success) {
-      initialSkillData = characterResult.data;
+      // The chat never shows the prompt, and a built-in skill's stays on the server.
+      initialSkillData =
+        characterResult.data.skillOwnership === SkillOwnershipType.SYSTEM
+          ? { ...characterResult.data, systemPrompt: null }
+          : characterResult.data;
     }
 
     // Fetch public feed data server-side when on the public folder with no active thread
@@ -606,9 +611,10 @@ export async function tanstackLoader({
   // But we still need the default skill data so SSR and client render the same
   // Selector button structure - otherwise React hydration fails and causes a blank flash.
   if (initialSkillData === null && !initialSettingsData?.selectedSkill) {
-    const { buildDefaultSkillGetResponse } =
+    const { buildDefaultSkillFacts } =
       await import("next-vibe/agent/skills/default-skill-response");
-    initialSkillData = buildDefaultSkillGetResponse("thea", locale);
+    const thea = buildDefaultSkillFacts("thea", locale);
+    initialSkillData = thea && { ...thea, systemPrompt: null };
   }
 
   return {
