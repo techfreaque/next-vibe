@@ -15,6 +15,9 @@ import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
+import { BEARER_LEAD_ID_SEPARATOR } from "@/env/constants";
+
+import { coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
 import type { GenericHandlerBase } from "../../core/route/handler";
 import {
@@ -24,7 +27,9 @@ import {
 } from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { OperationalOutcome } from "../../logger/operational-outcomes";
 import {
+  hasReportedHttpRefusal,
   httpFailureSource,
   setHttpSecurityContext,
   withRouteFailureSource,
@@ -432,6 +437,67 @@ describe("executeGenericHandler unknown keys", () => {
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("fixture-private");
+  });
+
+  it("counts a script stopped by key validation and warns if its call still runs", async () => {
+    const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+    const request = new NextRequest(
+      `${origin}/api/en-GLOBAL/vibe/execute-tool`,
+      {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${BEARER_LEAD_ID_SEPARATOR}${crypto.randomUUID()}`,
+          origin,
+          referer: `${origin}/en-GLOBAL/chat`,
+          "user-agent": "Mozilla/5.0",
+        },
+      },
+    );
+    const info = mock<EndpointLogger["info"]>();
+    const warn = mock<EndpointLogger["warn"]>();
+    const requestLogger = { ...logger, info, warn };
+    const handler = mock<GenericHandlerBase>(async () => success({}));
+    setHttpSecurityContext(requestLogger, request.headers, undefined, request);
+
+    const rejected = await runWithInput({
+      data: { credits: 5 },
+      platform: Platform.NEXT_API,
+      handler,
+      requestLogger,
+    });
+    expect(rejected.success).toBe(false);
+    if (!rejected.success) {
+      expect(hasReportedHttpRefusal(rejected)).toBe(true);
+    }
+    expect(handler).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      OperationalOutcome.BROWSER_IMPERSONATING_SCRIPT_REJECTED,
+      expect.objectContaining({
+        unknownKeys: "credits",
+        occurrenceEvidence: expect.objectContaining({
+          denialCode: "tool-input-all-keys-unrecognized",
+          guestLeadOnlyBearer: true,
+        }),
+      }),
+    );
+
+    const forwarded = await runWithInput({
+      data: { credits: 5, targetUserId: "fixture" },
+      platform: Platform.NEXT_API,
+      handler,
+      requestLogger,
+    });
+    expect(forwarded.success).toBe(true);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[Route Execution Executor] Unknown input keys",
+      expect.objectContaining({
+        unknownKeys: "credits",
+        occurrenceEvidence: expect.objectContaining({ denialCode: null }),
+      }),
+    );
   });
 
   it("IK-6: a validation failure names the dropped keys", async () => {

@@ -45,10 +45,15 @@ import {
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { foreignScriptRejectionOutcome } from "../../logger/http-refusal";
 import {
   copyHttpFailureSource,
+  httpCallerForLogger,
+  httpFailureSource,
+  httpRefusalOccurrenceForLogger,
   httpValidationEvidence,
   logRejectedAuthorityKeys,
+  markHttpRefusalReported,
   withRouteFailureSource,
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
@@ -421,12 +426,11 @@ export class RouteExecutionExecutor {
         ) {
           return rejected;
         }
-        // The CLI user and the AI model read the returned error inline.
-        const logUnknown =
-          isCliPlatform(params.platform) || params.platform === Platform.AI
-            ? params.logger.debug.bind(params.logger)
-            : params.logger.warn.bind(params.logger);
-        logUnknown("[Route Execution Executor] Unknown input keys", {
+        const caller =
+          params.platform === Platform.NEXT_API
+            ? httpCallerForLogger(params.logger)
+            : undefined;
+        const evidence = {
           toolName: effectiveToolName,
           platform: params.platform,
           unknownKeys,
@@ -441,7 +445,32 @@ export class RouteExecutionExecutor {
             params.logger,
             rejected ? "rejected" : "forwarded",
           ),
-        });
+          ...(caller !== undefined && {
+            occurrenceEvidence: httpRefusalOccurrenceForLogger(
+              params.logger,
+              caller,
+              {
+                stage: "request-validation",
+                endpointPath: definition?.path.join("/"),
+                source: rejected ? httpFailureSource(rejected) : undefined,
+              },
+            ),
+          }),
+        };
+        const scriptedOutcome = rejected
+          ? foreignScriptRejectionOutcome(caller)
+          : null;
+        if (rejected && scriptedOutcome !== null) {
+          params.logger.info(scriptedOutcome, evidence);
+          markHttpRefusalReported(rejected);
+          return rejected;
+        }
+        // The CLI user and the AI model read the returned error inline.
+        const logUnknown =
+          isCliPlatform(params.platform) || params.platform === Platform.AI
+            ? params.logger.debug.bind(params.logger)
+            : params.logger.warn.bind(params.logger);
+        logUnknown("[Route Execution Executor] Unknown input keys", evidence);
         // Not one argument reaches the target: running it would use defaults
         // only. Stored cron inputs keep running (their target validates).
         if (rejected) {
