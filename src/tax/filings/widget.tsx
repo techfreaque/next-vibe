@@ -14,12 +14,14 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { ExternalLink } from "next-vibe/ui/components/link";
+import { ListItem } from "next-vibe/ui/components/list-item";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
+import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import {
   useWidgetEndpointMutations,
   useWidgetForm,
@@ -29,15 +31,13 @@ import {
   useWidgetNavigation,
   useWidgetPlatform,
   useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
-import {
-  AdminForm,
-  AdminFormSection,
-} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
+import { AdminForm } from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
 import { FileFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/file-field/widget";
@@ -45,14 +45,14 @@ import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/sele
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import { type JSX, useId } from "react";
+import { type JSX, useId, useState } from "react";
+import { z } from "zod";
 
 import { ReportCompanyPicker } from "@/chart-of-accounts/reports/balance-sheet/report-controls";
 import { accountingCalendarDay } from "@/chart-of-accounts/shared/calendar-date";
 
 import definition, { type FilingEntry } from "./definition";
 import { FilingDownloadButton } from "./download-button";
-import { TaxPeriodSelect, taxPeriodName, TextChoice } from "./period-select";
 import {
   FilingAction,
   type FilingActionDB,
@@ -62,6 +62,14 @@ import {
   type FilingRelationDB,
   FilingStatus,
 } from "./enum";
+import { taxPeriodName, TaxPeriodSelect, TextChoice } from "./period-select";
+
+const filingSelection = z.object({
+  id: z.uuid(),
+  companyId: z.uuid(),
+  name: z.string(),
+  artifactSha256: z.string().regex(/^[0-9a-f]{64}$/u),
+});
 
 export function FilingsWidget(): JSX.Element {
   const locale = useWidgetLocale();
@@ -69,8 +77,10 @@ export function FilingsWidget(): JSX.Element {
   const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const [companyId, period, page] = form.watch(["companyId", "period", "page"]);
-  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   const response = useWidgetResponse();
+  const pickFiling = usePickerCallback<z.infer<typeof filingSelection>>();
   const read = useWidgetEndpointMutations()?.read;
   const result = useWidgetValue<typeof definition.GET>();
   const data =
@@ -90,6 +100,7 @@ export function FilingsWidget(): JSX.Element {
         backButton={<FilingBackButton />}
         actions={
           interactive &&
+          !pickFiling &&
           data?.canOperate && (
             <Div className="flex flex-row flex-wrap gap-2">
               <Button
@@ -149,6 +160,30 @@ export function FilingsWidget(): JSX.Element {
         <>
           {data.filings.length === 0 ? (
             <EmptyBlock title={t("list.empty")} />
+          ) : pickFiling ? (
+            <Div className="flex flex-col gap-2">
+              {data.filings.map((filing) => {
+                const dates = filing.period
+                  ? taxPeriodName(filing.period, locale)
+                  : `${formatDocDate(filing.periodFrom, locale)} – ${formatDocDate(filing.periodTo, locale)}`;
+                const name = `${t(filing.kind)} · ${filing.formCode} · ${dates}`;
+                return (
+                  <ListItem
+                    key={filing.id}
+                    title={name}
+                    subtitle={t(filing.status)}
+                    onClick={() =>
+                      pickFiling({
+                        id: filing.id,
+                        companyId: filing.companyId,
+                        artifactSha256: filing.artifactSha256,
+                        name,
+                      })
+                    }
+                  />
+                );
+              })}
+            </Div>
           ) : (
             <Accordion type="multiple" className="flex flex-col gap-3">
               {data.filings.map((filing) => (
@@ -215,7 +250,8 @@ function FilingRow({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const navigation = useWidgetNavigation();
-  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   const user = useWidgetUser();
   const platform = useWidgetPlatform();
   const locale = useWidgetLocale();
@@ -661,7 +697,40 @@ export function FilingActionWidget({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.PATCH>();
   const form = useWidgetForm<typeof definition.PATCH>();
-  const action = form.watch("action");
+  const navigation = useWidgetNavigation();
+  const [action, companyId, filingId, artifactSha256] = form.watch([
+    "action",
+    "companyId",
+    "filingId",
+    "artifactSha256",
+  ]);
+  const [selected, setSelected] = useState<z.infer<typeof filingSelection>>();
+  const selectedName =
+    selected?.id === filingId && selected?.companyId === companyId
+      ? selected?.name
+      : undefined;
+  const pickFiling = (): void => {
+    navigation.push(definition.GET, {
+      data: { companyId, page: 1 },
+      renderInModal: true,
+      pickerCallback: (value) => {
+        const parsed = filingSelection.safeParse(value);
+        if (parsed.success) {
+          setSelected(parsed.data);
+          form.setValue("companyId", parsed.data.companyId, {
+            shouldDirty: true,
+          });
+          form.setValue("filingId", parsed.data.id, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+          form.setValue("artifactSha256", parsed.data.artifactSha256, {
+            shouldDirty: true,
+          });
+        }
+      },
+    });
+  };
   const result = useWidgetValue<typeof definition.PATCH>();
   return result ? (
     <WidgetShell layout="page">
@@ -688,6 +757,16 @@ export function FilingActionWidget({
       {result.state === FilingStatus.CONFIRMED && !result.original && (
         <P>{t("actions.confirmedHelp")}</P>
       )}
+      <Button
+        type="button"
+        variant="outline"
+        className="self-start"
+        onClick={() =>
+          navigation.push(definition.GET, { data: { companyId, page: 1 } })
+        }
+      >
+        {t("list.title")}
+      </Button>
     </WidgetShell>
   ) : (
     <AdminForm
@@ -695,22 +774,26 @@ export function FilingActionWidget({
       description={t("actions.description")}
       backButton={<FilingBackButton />}
       primaryAction={
-        <SubmitButtonWidget<typeof definition.PATCH>
-          field={{ text: action ?? "actions.save" }}
-        />
+        filingId && action ? (
+          <SubmitButtonWidget<typeof definition.PATCH>
+            field={{ text: action }}
+          />
+        ) : null
       }
     >
-      <AdminFormSection title={t("fields.status")} columns={2}>
+      <Div className="grid min-w-0 items-start gap-3 @lg:grid-cols-2">
         <EntityPickerFieldWidget
           fieldName="companyId"
           field={field.children.companyId}
         />
-        <TextFieldWidget fieldName="filingId" field={field.children.filingId} />
+        {selectedName && <P>{selectedName}</P>}
+        <Button type="button" variant="outline" onClick={pickFiling}>
+          {t("actions.chooseFiling")}
+        </Button>
         <SelectFieldWidget fieldName="action" field={field.children.action} />
-        <TextFieldWidget
-          fieldName="artifactSha256"
-          field={field.children.artifactSha256}
-        />
+        {artifactSha256 && !selectedName && (
+          <Fact label={t("fields.sha256")} value={artifactSha256} />
+        )}
         {action === FilingAction.CONFIRM && (
           <>
             <TextFieldWidget
@@ -739,7 +822,7 @@ export function FilingActionWidget({
             />
           </>
         )}
-      </AdminFormSection>
+      </Div>
       {action === FilingAction.CONFIRM && <P>{t("actions.receiptHelp")}</P>}
       {action === FilingAction.EXPORT && <P>{t("actions.exportHelp")}</P>}
       {action === FilingAction.SIMULATE && <P>{t("actions.simulationHelp")}</P>}

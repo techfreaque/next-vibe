@@ -78,7 +78,9 @@ export const companyField = requestField(scopedTranslation, {
 
 export const filingIdField = requestField(scopedTranslation, {
   type: WidgetType.FORM_FIELD,
-  fieldType: FieldDataType.TEXT,
+  fieldType: FieldDataType.ENTITY_PICKER,
+  listEndpoint: async () => (await import("./definition")).default.GET,
+  labelField: "name",
   label: "fields.filing",
   schema: z.uuid(),
   includeInCacheKey: true,

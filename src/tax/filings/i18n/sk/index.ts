@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
     firstFiling: "Žiadne, toto je prvé",
   },
   actions: {
+    chooseFiling: "Vyberte podanie",
     title: "Spracovanie podania",
     description: "Vyberte krok a skontrolujte údaje o podaní.",
     export: "Pripraviť na stiahnutie",

@@ -31,6 +31,7 @@ export const translations: typeof enTranslations = {
     firstFiling: "कोई नहीं, यह पहली है",
   },
   actions: {
+    chooseFiling: "दाखिल किया गया दस्तावेज़ चुनें",
     title: "दाखिले पर कार्रवाई",
     description: "कार्रवाई चुनें और दाखिले की जानकारी जाँचें।",
     export: "डाउनलोड तैयार करें",

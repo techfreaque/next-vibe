@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
     firstFiling: "Aucune, c’est la première",
   },
   actions: {
+    chooseFiling: "Choisir une déclaration",
     title: "Action sur le dépôt",
     description: "Choisissez une action et vérifiez les données du dépôt.",
     export: "Préparer le téléchargement",

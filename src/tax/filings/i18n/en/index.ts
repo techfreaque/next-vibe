@@ -30,6 +30,7 @@ export const translations = {
     firstFiling: "None, this is the first one",
   },
   actions: {
+    chooseFiling: "Choose filing",
     title: "Filing action",
     description: "Choose an action for this filing and review its details.",
     export: "Prepare download",

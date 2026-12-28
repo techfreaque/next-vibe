@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
     firstFiling: "Tidak ada, ini yang pertama",
   },
   actions: {
+    chooseFiling: "Pilih pelaporan",
     title: "Tindakan pelaporan",
     description: "Pilih tindakan dan periksa rincian pengajuan.",
     export: "Siapkan unduhan",
