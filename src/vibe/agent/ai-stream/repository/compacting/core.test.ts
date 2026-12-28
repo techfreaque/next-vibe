@@ -1247,7 +1247,67 @@ it("sends the route's own output maximum, never the expected summary size, and l
   }
 });
 
-it("summarizes a thread whose single attachment text is larger than the summarizer window", async () => {
+const bigCall = { toolCallId: "big-call", toolName: "crop_image" };
+const OVERSIZED_PLACES: [string, (big: string) => ModelMessage[]][] = [
+  [
+    "attachment",
+    (big) => [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Analyse this file." },
+          { type: "text", text: big },
+        ],
+      },
+      { role: "assistant", content: "The request was too large." },
+    ],
+  ],
+  [
+    // Prod 2026-12-28 yg_GvIFB: an incognito picture inside the arguments.
+    "tool call argument",
+    (big) => [
+      { role: "user", content: "Analyse this file." },
+      {
+        role: "assistant",
+        content: [
+          { type: "tool-call", ...bigCall, input: { inputMediaUrl: big } },
+        ],
+      },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            ...bigCall,
+            output: { type: "json", value: { ok: true } },
+          },
+        ],
+      },
+    ],
+  ],
+  [
+    "tool result",
+    (big) => [
+      { role: "user", content: "Analyse this file." },
+      {
+        role: "assistant",
+        content: [{ type: "tool-call", ...bigCall, input: {} }],
+      },
+      {
+        role: "tool",
+        content: [
+          {
+            type: "tool-result",
+            ...bigCall,
+            output: { type: "json", value: { page: big } },
+          },
+        ],
+      },
+    ],
+  ],
+];
+
+it.each(OVERSIZED_PLACES)("summarizes a thread whose single %s is larger than the summarizer window", async (...[, historyWith]) => {
   const locale = "en-US";
   const logger = createEndpointLogger(false, locale);
   const infoSpy = spyOn(logger, "info");
@@ -1319,14 +1379,7 @@ it("summarizes a thread whose single attachment text is larger than the summariz
   try {
     const result = await runCompactingLLM({
       compactingMessages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "Analyse this file." },
-            { type: "text", text: attachment },
-          ],
-        },
-        { role: "assistant", content: "The request was too large." },
+        ...historyWith(attachment),
         { role: "user", content: "Summarize this thread." },
       ],
       providerModel,

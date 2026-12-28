@@ -10,10 +10,13 @@ import "server-only";
 import {
   APICallError,
   type FinishReason,
+  type JSONValue,
   type ModelMessage,
   RetryError,
   streamText,
   type TextStreamPart,
+  type ToolCallPart,
+  type ToolResultPart,
   type ToolSet,
   type UserModelMessage,
   wrapLanguageModel,
@@ -22,6 +25,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { ceilLedgerCredits } from "@/credits/precision";
 import {
@@ -130,6 +134,9 @@ const COMPACTING_TEXT_CHAR_CAP = 80_000;
  * message makes every later compaction of the thread refuse: prod 2026-12-08
  * 15:38 (D16LfF) a 2.9M-token attachment the main turn had already refused
  * kept a Kimi K3.1 thread (1M window) failing on each new short message.
+ * What a tool was given and gave back counts the same: prod 2026-12-28 00:35
+ * (yg_GvIFB) a picture stored inside a call's arguments was 3.9M tokens, and
+ * the guest's chat could not go on with any model.
  */
 export function capOversizedCompactingText(
   messages: ModelMessage[],
@@ -147,6 +154,61 @@ export function capOversizedCompactingText(
     cappedTexts += 1;
     omittedChars += omitted;
     return `${text.slice(0, headChars)}\n\n[... ${omitted} characters omitted: this text was too large to summarize in full ...]\n\n${text.slice(-tailChars)}`;
+  };
+  const capJson = (value: JSONValue): JSONValue => {
+    if (typeof value === "string") {
+      return cap(value);
+    }
+    if (Array.isArray(value)) {
+      return value.map(capJson);
+    }
+    return value !== null && typeof value === "object"
+      ? Object.fromEntries(
+          Object.entries(value).map(([key, entry]) => [
+            key,
+            entry === undefined ? entry : capJson(entry),
+          ]),
+        )
+      : value;
+  };
+  /** Many small entries can be as large as one long text: cut what is left as text. */
+  const capJsonOutput = (value: JSONValue): JSONValue => {
+    const shortened = capJson(value);
+    const serialized = JSON.stringify(shortened);
+    return serialized.length > 2 * charCap ? cap(serialized) : shortened;
+  };
+  const capCallInput = (input: ToolCallPart["input"]): ToolCallPart["input"] => {
+    const parsed = z.json().safeParse(input);
+    if (!parsed.success) {
+      return input;
+    }
+    const shortened = capJson(parsed.data);
+    const serialized = JSON.stringify(shortened);
+    // Providers take only an object as a call's arguments.
+    return serialized.length > 2 * charCap
+      ? { shortened: cap(serialized) }
+      : shortened;
+  };
+  const capToolOutput = (
+    output: ToolResultPart["output"],
+  ): ToolResultPart["output"] => {
+    switch (output.type) {
+      case "text":
+      case "error-text":
+        return { ...output, value: cap(output.value) };
+      case "json":
+      case "error-json":
+        return { ...output, value: capJsonOutput(output.value) };
+      case "content":
+        return {
+          ...output,
+          value: output.value.map((part) =>
+            part.type === "text" ? { ...part, text: cap(part.text) } : part,
+          ),
+        };
+      default:
+        return output;
+    }
   };
   const capped = messages.map((message): ModelMessage => {
     if (message.role === "system") {
@@ -169,12 +231,28 @@ export function capOversizedCompactingText(
       }
       return {
         ...message,
-        content: message.content.map((part) =>
-          part.type === "text" ? { ...part, text: cap(part.text) } : part,
-        ),
+        content: message.content.map((part) => {
+          switch (part.type) {
+            case "text":
+              return { ...part, text: cap(part.text) };
+            case "tool-call":
+              return { ...part, input: capCallInput(part.input) };
+            case "tool-result":
+              return { ...part, output: capToolOutput(part.output) };
+            default:
+              return part;
+          }
+        }),
       };
     }
-    return message;
+    return {
+      ...message,
+      content: message.content.map((part) =>
+        part.type === "tool-result"
+          ? { ...part, output: capToolOutput(part.output) }
+          : part,
+      ),
+    };
   });
   return { messages: capped, cappedTexts, omittedChars };
 }
