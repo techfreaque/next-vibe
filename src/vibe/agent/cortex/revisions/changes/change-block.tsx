@@ -83,6 +83,7 @@ function ChangeRow({ change }: { change: Change }): JSX.Element {
   const [only] = change.fileCount === 1 ? change.files : [];
   const who =
     change.chatTitle ??
+    change.taskName ??
     (change.source
       ? t(CORTEX_REVISION_SOURCE_LABELS[change.source])
       : t("widget.oneChange"));

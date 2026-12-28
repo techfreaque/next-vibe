@@ -24,6 +24,7 @@ function belongs(newer: Change, older: Change): boolean {
     older.fileCount === 1 &&
     newer.files[0]?.path === older.files[0]?.path &&
     newer.source === older.source &&
-    newer.chatTitle === older.chatTitle
+    newer.chatTitle === older.chatTitle &&
+    newer.taskName === older.taskName
   );
 }

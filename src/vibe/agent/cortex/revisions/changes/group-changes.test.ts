@@ -15,10 +15,13 @@ function change(
     changeId,
     changedAt: new Date("2026-12-28T10:00:00Z"),
     source: CortexRevisionSource.USER,
+    chatTitle: null,
+    taskName: null,
     fileCount: paths.length,
     files: paths.map((path) => ({
       revisionId: `${changeId}${path}`,
       path,
+      previousPath: null,
       operation: CortexRevisionOperation.WRITE,
     })),
     ...by,
@@ -38,5 +41,19 @@ describe("edits of one file in a row", () => {
     expect(
       groups.map((group) => group.map(({ changeId }) => changeId)),
     ).toEqual([["1", "2"], ["3"], ["4"], ["5"], ["6"]]);
+  });
+
+  it("stay apart when two background tasks or two chats made them", () => {
+    const ai = { source: CortexRevisionSource.AI };
+    const groups = groupChanges([
+      change("1", ["/a.md"], { ...ai, taskName: "Weekly plan" }),
+      change("2", ["/a.md"], { ...ai, taskName: "Weekly plan" }),
+      change("3", ["/a.md"], { ...ai, taskName: "Tidy up" }),
+      change("4", ["/a.md"], { ...ai, chatTitle: "Trip to Lisbon" }),
+      change("5", ["/a.md"], { ...ai, chatTitle: "Moving" }),
+    ]);
+    expect(
+      groups.map((group) => group.map(({ changeId }) => changeId)),
+    ).toEqual([["1", "2"], ["3"], ["4"], ["5"]]);
   });
 });
