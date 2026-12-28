@@ -569,8 +569,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Upraviť stav zásob",
       titleShort: "Upraviť stav zásob",
-      description:
-        "Ručne upraviť množstvo zásob. Pri odpise zadajte záporné množstvo.",
+      description: "Opravte, koľko kusov naozaj máte.",
       widget: {
         backToStock: "Späť na stav zásob",
         reserved: "Rezervované",
@@ -588,9 +587,8 @@ export const translations: typeof enTranslations = {
         description: "Produkt, ktorého množstvo chcete upraviť",
       },
       quantity: {
-        label: "Množstvo",
-        description:
-          "Zadajte kladné množstvo pri pridaní a záporné pri odobratí zásob.",
+        label: "Viac alebo menej",
+        description: "5 pridá päť, -5 uberie päť.",
         placeholder: "10",
       },
       reason: {
@@ -658,8 +656,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Prijať zásoby",
       titleShort: "Prijať zásoby",
-      description:
-        "Zaznamenať príjem zásob. Prepočíta sa množstvo na sklade aj vážená priemerná obstarávacia cena.",
+      description: "Prišiel tovar. Zadajte počet a cenu za kus.",
       widget: {
         backToStock: "Späť na stav zásob",
       },
@@ -1310,6 +1307,7 @@ export const translations: typeof enTranslations = {
         loading: "Načítava sa…",
         pendingTransfers: "{{count}} presun na ceste",
         pendingTransfersPlural: "Počet presunov na ceste: {{count}}",
+        openReorder: "Čo doobjednať",
       },
       companyId: {
         label: "Firma",

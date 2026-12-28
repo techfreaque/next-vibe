@@ -567,8 +567,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Korekta stanu",
       titleShort: "Korekta stanu",
-      description:
-        "Ręczna korekta stanu magazynowego. Użyj wartości ujemnych do odpisania.",
+      description: "Popraw, ile naprawdę masz na stanie.",
       widget: {
         backToStock: "Wróć do stanów",
         reserved: "Zarezerwowane",
@@ -583,9 +582,8 @@ export const translations: typeof enTranslations = {
       },
       productId: { label: "Produkt", description: "Produkt do korekty" },
       quantity: {
-        label: "Ilość",
-        description:
-          "Zmiana ilości ze znakiem (dodatnia = dodaj, ujemna = odejmij)",
+        label: "Więcej lub mniej",
+        description: "5 dodaje pięć, -5 odejmuje pięć.",
         placeholder: "10",
       },
       reason: {
@@ -654,8 +652,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Przyjęcie towaru",
       titleShort: "Przyjęcie towaru",
-      description:
-        "Zarejestruj przyjęcie towaru, aby zaktualizować stan zapasów i średni ważony koszt.",
+      description: "Przyszedł towar. Podaj ilość i koszt sztuki.",
       widget: {
         backToStock: "Wróć do stanów",
       },
@@ -1293,6 +1290,7 @@ export const translations: typeof enTranslations = {
         loading: "Ładowanie…",
         pendingTransfers: "{{count}} transfer w drodze",
         pendingTransfersPlural: "{{count}} transferów w drodze",
+        openReorder: "Do zamówienia",
       },
       companyId: {
         label: "Firma",

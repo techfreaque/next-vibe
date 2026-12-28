@@ -28,6 +28,7 @@ import type { JSX } from "react";
 import { PartnerIdPicker } from "@/contacts/partner/customer-picker";
 import { DocumentField } from "@/finance/document-form";
 import { ProductDocumentLines } from "@/finance/product-document-lines";
+import { useWarehouseName } from "@/inventory/_shared/record-names";
 
 import {
   purchaseLine,
@@ -52,6 +53,10 @@ export function OrderCreateWidget({
   const errors = form?.formState.errors;
   const companyId = form?.watch("companyId");
   const vendorId = form?.watch("vendorId");
+  const warehouseName = useWarehouseName(
+    form?.watch("deliveryWarehouseId"),
+    companyId,
+  );
   const lines = form?.watch("lines") ?? [];
   const currency = form?.watch("currency") ?? "EUR";
   const money = (amount: number): string =>
@@ -150,6 +155,8 @@ export function OrderCreateWidget({
             )}
           />
           <EntityPickerFieldWidget
+            showPrefilled
+            selectedLabel={warehouseName}
             fieldName="deliveryWarehouseId"
             field={field.children.deliveryWarehouseId}
             listData={companyId ? { companyId } : undefined}

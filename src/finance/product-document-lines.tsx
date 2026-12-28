@@ -97,7 +97,10 @@ export function ProductDocumentLines({
       );
     } else if (ratesReady) {
       const [first] = current.lines;
-      if (current.lines.length === 1 && !first.description && !first.taxRate) {
+      if (
+        current.lines.length === 1 &&
+        (first.taxRate === undefined || (!first.description && !first.taxRate))
+      ) {
         current.onChange([{ ...first, taxRate: usualRate }], false);
       }
     }

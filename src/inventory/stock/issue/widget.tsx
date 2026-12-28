@@ -100,10 +100,12 @@ export function InventoryStockIssueWidget({
       <Div className="grid gap-4 @lg:grid-cols-2 @lg:items-end">
         <NumberFieldWidget
           fieldName="quantity"
+          presentation="quantity"
           field={withValue(field.children.quantity, undefined, null)}
         />
         <NumberFieldWidget
           fieldName="unitCost"
+          presentation="money"
           field={withValue(field.children.unitCost, undefined, null)}
         />
       </Div>

@@ -578,8 +578,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Ajustar estoque",
       titleShort: "Ajustar estoque",
-      description:
-        "Ajuste manualmente a quantidade em estoque. Use valores negativos para baixas.",
+      description: "Corrija quantas unidades há de verdade.",
       widget: {
         backToStock: "Voltar para o estoque",
         reserved: "Reservado",
@@ -594,9 +593,8 @@ export const translations: typeof enTranslations = {
       },
       productId: { label: "Produto", description: "Produto a ajustar" },
       quantity: {
-        label: "Quantidade",
-        description:
-          "Variação com sinal (positivo = adicionar, negativo = remover)",
+        label: "A mais ou a menos",
+        description: "5 acrescenta cinco, -5 retira cinco.",
         placeholder: "10",
       },
       reason: {
@@ -667,7 +665,7 @@ export const translations: typeof enTranslations = {
       title: "Receber estoque",
       titleShort: "Receber estoque",
       description:
-        "Registre uma entrada de estoque para atualizar o saldo físico e o custo médio ponderado.",
+        "Chegou mercadoria. Informe a quantidade e o custo de cada uma.",
       widget: {
         backToStock: "Voltar para o estoque",
       },
@@ -1320,6 +1318,7 @@ export const translations: typeof enTranslations = {
         loading: "Carregando…",
         pendingTransfers: "{{count}} transferência em trânsito",
         pendingTransfersPlural: "{{count}} transferências em trânsito",
+        openReorder: "O que repor",
       },
       companyId: {
         label: "Empresa",

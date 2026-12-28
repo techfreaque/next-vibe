@@ -572,8 +572,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Bestand korrigieren",
       titleShort: "Bestand korrigieren",
-      description:
-        "Lagerbestand manuell anpassen. Negative Werte für Abschreibungen.",
+      description: "Berichtigen Sie, wie viel wirklich da ist.",
       widget: {
         backToStock: "Zurück zum Bestand",
         reserved: "Reserviert",
@@ -591,9 +590,8 @@ export const translations: typeof enTranslations = {
         description: "Zu korrigierendes Produkt",
       },
       quantity: {
-        label: "Menge",
-        description:
-          "Vorzeichenbehaftete Mengenänderung (positiv = hinzufügen, negativ = abziehen)",
+        label: "Mehr oder weniger",
+        description: "5 bucht fünf dazu, -5 nimmt fünf weg.",
         placeholder: "10",
       },
       reason: {
@@ -663,7 +661,7 @@ export const translations: typeof enTranslations = {
       title: "Wareneingang buchen",
       titleShort: "Wareneingang",
       description:
-        "Erfassen Sie den Wareneingang. Lagerbestand und gewogener Durchschnittspreis werden aktualisiert.",
+        "Ware ist angekommen. Tragen Sie Menge und Einkaufspreis je Stück ein.",
       widget: {
         backToStock: "Zurück zum Bestand",
       },
@@ -1306,6 +1304,7 @@ export const translations: typeof enTranslations = {
         loading: "Laden…",
         pendingTransfers: "{{count}} Transfer unterwegs",
         pendingTransfersPlural: "{{count}} Transfers unterwegs",
+        openReorder: "Nachbestellen",
       },
       companyId: {
         label: "Unternehmen",

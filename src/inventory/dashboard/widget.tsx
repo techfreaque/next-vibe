@@ -143,10 +143,29 @@ export function InventoryDashboardWidget(): JSX.Element {
       onClick: handleWarehouses,
     },
   ];
-  const newOrder = (companyId: string, warehouseId: string): void => {
+  const openReorder = (): void => {
+    void import("../replenishment/definition").then((mod) =>
+      navigation.push(mod.default.GET, {
+        data: { companyId: selectedCompanyId },
+      }),
+    );
+  };
+  const newOrder = (row: (typeof queue)[number]): void => {
     void import("@/purchasing/order/create/definition").then((mod) =>
       navigation.push(mod.default.POST, {
-        data: { companyId, deliveryWarehouseId: warehouseId },
+        data: {
+          companyId: row.companyId,
+          deliveryWarehouseId: row.warehouseId,
+          lines: row.productName
+            ? [
+                {
+                  productId: row.productId,
+                  description: row.productName,
+                  quantity: 1,
+                },
+              ]
+            : undefined,
+        },
       }),
     );
   };
@@ -156,7 +175,7 @@ export function InventoryDashboardWidget(): JSX.Element {
         type="button"
         size="sm"
         variant="outline"
-        onClick={() => newOrder(row.companyId, row.warehouseId)}
+        onClick={() => newOrder(row)}
       >
         {t("dashboard.get.widget.newPurchaseOrder")}
       </Button>
@@ -227,9 +246,21 @@ export function InventoryDashboardWidget(): JSX.Element {
           </MetricGrid>
 
           <Div className="flex flex-col gap-3">
-            <Span className="text-base font-semibold">
-              {t("dashboard.get.widget.attention")}
-            </Span>
+            <Div className="flex flex-wrap items-center justify-between gap-2">
+              <Span className="text-base font-semibold">
+                {t("dashboard.get.widget.attention")}
+              </Span>
+              {interactive && queue.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={openReorder}
+                >
+                  {t("dashboard.get.widget.openReorder")}
+                </Button>
+              )}
+            </Div>
             {queue.length ? (
               <RecordTable
                 label={t("dashboard.get.widget.attention")}

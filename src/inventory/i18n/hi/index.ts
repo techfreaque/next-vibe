@@ -556,8 +556,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "स्टॉक एडजस्ट करें",
       titleShort: "स्टॉक एडजस्ट करें",
-      description:
-        "स्टॉक की मात्रा हाथ से एडजस्ट करें। राइट-ऑफ़ के लिए नेगेटिव वैल्यू इस्तेमाल करें।",
+      description: "सही करें कि असल में कितना माल है।",
       widget: {
         backToStock: "स्टॉक पर वापस",
         reserved: "रिज़र्व्ड",
@@ -572,8 +571,8 @@ export const translations: typeof enTranslations = {
       },
       productId: { label: "प्रोडक्ट", description: "एडजस्ट करने वाला प्रोडक्ट" },
       quantity: {
-        label: "मात्रा",
-        description: "चिह्न वाली मात्रा का बदलाव (सकारात्मक = जोड़ें, नेगेटिव = घटाएँ)",
+        label: "ज़्यादा या कम",
+        description: "5 से पाँच जुड़ते हैं, -5 से पाँच घटते हैं।",
         placeholder: "10",
       },
       reason: {
@@ -643,8 +642,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "स्टॉक प्राप्त करें",
       titleShort: "स्टॉक प्राप्त करें",
-      description:
-        "हाथ की मात्रा और भारित औसत लागत अपडेट करने के लिए स्टॉक रसीद दर्ज करें।",
+      description: "माल आया है। कितना आया और हर एक की लागत भरें।",
       widget: {
         backToStock: "स्टॉक पर वापस",
       },
@@ -1270,6 +1268,7 @@ export const translations: typeof enTranslations = {
         loading: "लोड हो रहा है…",
         pendingTransfers: "{{count}} ट्रांसफ़र रास्ते में",
         pendingTransfersPlural: "{{count}} ट्रांसफ़र रास्ते में",
+        openReorder: "क्या मँगाना है",
       },
       companyId: {
         label: "कंपनी",

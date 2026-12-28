@@ -578,8 +578,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Ajustar stock",
       titleShort: "Ajustar stock",
-      description:
-        "Ajuste manualmente la cantidad de stock. Use valores negativos para los paso a pérdidas y ganancias.",
+      description: "Corrija cuántas unidades tiene en realidad.",
       widget: {
         backToStock: "Volver a la acción",
         reserved: "Reservado",
@@ -594,9 +593,8 @@ export const translations: typeof enTranslations = {
       },
       productId: { label: "Producto", description: "Producto para ajustar" },
       quantity: {
-        label: "Cantidad",
-        description:
-          "Cambio de cantidad señalizado (positivo = añadir, negativo = quitar)",
+        label: "Más o menos",
+        description: "5 suma cinco, -5 quita cinco.",
         placeholder: "10",
       },
       reason: {
@@ -666,8 +664,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Recibir acciones",
       titleShort: "Recibir acciones",
-      description:
-        "Registro de stock entrante. actualizaciones de la cantidad de mano y el costo promedio ponderado.",
+      description: "Ha llegado mercancía. Indique cuántas unidades y su coste.",
       widget: {
         backToStock: "Volver a la acción",
       },
@@ -1317,6 +1314,7 @@ export const translations: typeof enTranslations = {
         loading: "Cargando…",
         pendingTransfers: "Transferencia {{count}} en tránsito",
         pendingTransfersPlural: "Transferencias {{count}} en tránsito",
+        openReorder: "Qué reponer",
       },
       companyId: {
         label: "Empresa",

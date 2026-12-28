@@ -574,8 +574,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Sesuaikan stok",
       titleShort: "Sesuaikan stok",
-      description:
-        "Sesuaikan jumlah stok secara manual. Gunakan nilai negatif untuk pengurangan atau penghapusan stok.",
+      description: "Perbaiki jumlah yang benar-benar ada.",
       widget: {
         backToStock: "Kembali ke stok",
         reserved: "Dicadangkan",
@@ -590,9 +589,8 @@ export const translations: typeof enTranslations = {
       },
       productId: { label: "Produk", description: "Produk yang disesuaikan" },
       quantity: {
-        label: "Jumlah",
-        description:
-          "Perubahan jumlah bertanda (positif = tambah, negatif = kurangi)",
+        label: "Lebih atau kurang",
+        description: "5 menambah lima, -5 mengurangi lima.",
         placeholder: "10",
       },
       reason: {
@@ -662,8 +660,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Terima stok",
       titleShort: "Terima stok",
-      description:
-        "Catat penerimaan stok untuk memperbarui stok fisik dan biaya rata-rata tertimbang.",
+      description: "Barang masuk. Isi jumlah dan biaya per unit.",
       widget: {
         backToStock: "Kembali ke stok",
       },
@@ -1314,6 +1311,7 @@ export const translations: typeof enTranslations = {
         loading: "Memuat…",
         pendingTransfers: "{{count}} transfer dalam pengiriman",
         pendingTransfersPlural: "{{count}} transfer dalam pengiriman",
+        openReorder: "Yang perlu dipesan ulang",
       },
       companyId: {
         label: "Perusahaan",

@@ -572,8 +572,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Regolare le azioni",
       titleShort: "Regolare le azioni",
-      description:
-        "Regolare manualmente la quantità di stock. Utilizzare i valori negativi per gli spegnimenti.",
+      description: "Corregga la quantità realmente presente.",
       widget: {
         backToStock: "Torna a magazzino",
         reserved: "Riservato",
@@ -588,9 +587,8 @@ export const translations: typeof enTranslations = {
       },
       productId: { label: "Prodotto", description: "Prodotto per regolare" },
       quantity: {
-        label: "Quantità",
-        description:
-          "Variazione di quantità firmata (positivo = aggiungere, negativo = rimuovere)",
+        label: "In più o in meno",
+        description: "5 ne aggiunge cinque, -5 ne toglie cinque.",
         placeholder: "10",
       },
       reason: {
@@ -661,8 +659,7 @@ export const translations: typeof enTranslations = {
     post: {
       title: "Ricevimento",
       titleShort: "Ricevimento",
-      description:
-        "Archiviazione in arrivo. aggiornamenti sulla quantità di mano e il costo medio ponderato.",
+      description: "È arrivata merce. Inserisca quantità e costo unitario.",
       widget: {
         backToStock: "Torna a magazzino",
       },
@@ -1311,6 +1308,7 @@ export const translations: typeof enTranslations = {
         loading: "Caricamento…",
         pendingTransfers: "Trasferimento {{count}} in transito",
         pendingTransfersPlural: "Trasferimenti {{count}} in transito",
+        openReorder: "Da riordinare",
       },
       companyId: {
         label: "Società",

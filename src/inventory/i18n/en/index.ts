@@ -561,8 +561,7 @@ export const translations = {
     post: {
       title: "Adjust stock",
       titleShort: "Adjust stock",
-      description:
-        "Manually adjust stock quantity. Use negative values for write-offs.",
+      description: "Correct how many you really have.",
       widget: {
         backToStock: "Back to stock",
         reserved: "Reserved",
@@ -577,9 +576,8 @@ export const translations = {
       },
       productId: { label: "Product", description: "Product to adjust" },
       quantity: {
-        label: "Quantity",
-        description:
-          "Signed quantity change (positive = add, negative = remove)",
+        label: "More or fewer",
+        description: "5 adds five, -5 takes five away.",
         placeholder: "10",
       },
       reason: {
@@ -649,8 +647,7 @@ export const translations = {
     post: {
       title: "Receive stock",
       titleShort: "Receive stock",
-      description:
-        "Record a stock receipt to update the quantity on hand and weighted average cost.",
+      description: "Goods came in. Enter how many and what each one cost.",
       widget: {
         backToStock: "Back to stock",
       },
@@ -1280,6 +1277,7 @@ export const translations = {
         loading: "Loading…",
         pendingTransfers: "{{count}} transfer in transit",
         pendingTransfersPlural: "{{count}} transfers in transit",
+        openReorder: "What to reorder",
       },
       companyId: {
         label: "Company",

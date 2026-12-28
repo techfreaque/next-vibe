@@ -9,5 +9,5 @@ export const purchaseLineInputSchema = z.object({
   productId: z.uuid().optional(),
   quantity: z.number().positive(),
   unitPrice: z.number().min(0).optional(),
-  taxRate: z.number().min(0).max(1).default(0),
+  taxRate: z.number().min(0).max(1).optional(),
 });
