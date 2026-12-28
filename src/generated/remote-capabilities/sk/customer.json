@@ -12616,6 +12616,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Možno účtovať",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -12760,6 +12761,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -13025,6 +13027,7 @@
           "label": "Na stranu",
           "description": "Počet účtov na stranu, najviac 200.",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -14131,8 +14134,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
+          "placeholder": "Mena firmy",
           "description": "Nechajte prázdne pre menu firmy.",
           "schema": {
             "def": {
@@ -15416,9 +15420,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "Rozúčtovať riadky denníka na dimenzie",
-    "titleShort": "Rozúčtovať dimenzie",
-    "description": "Rozdeľte riadky účtovných zápisov medzi strediská, projekty alebo oddelenia s presným zachovaním sumy alebo spustite automatické pravidlá.",
+    "title": "Priradiť zápisy strediskám",
+    "titleShort": "Priradiť strediskám",
+    "description": "Vyberte zápis a rozdeľte ho, alebo nechajte pravidlá priradiť celé obdobie.",
     "fields": {
       "usage": {
         "request": "data",
@@ -15449,7 +15453,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Režim",
+          "label": "Čo priradiť",
           "options": [
             {
               "value": "ALLOCATE",
@@ -15489,7 +15493,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Riadok účtovného zápisu",
+          "label": "Ktorý riadok",
           "schema": {
             "def": {
               "type": "optional",
@@ -15514,7 +15518,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Účtovný zápis",
+          "label": "Zápis",
           "schema": {
             "def": {
               "type": "optional",
@@ -15540,7 +15544,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Typ dimenzie",
+          "label": "Druh",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -15862,7 +15866,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Zahrnúť návrhy",
+          "label": "Aj rozpracované zápisy",
           "schema": {
             "def": {
               "type": "optional",
@@ -15882,12 +15886,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "Rozúčtovania",
+          "title": "Ide na",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "Rozúčtovania",
+            "title": "Ide na",
             "usage": {
               "request": "data"
             },
@@ -15895,7 +15899,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "Dimenzia",
+                "label": "Nákladové stredisko",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -15986,7 +15990,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "Režim",
+          "label": "Čo priradiť",
           "schema": {
             "def": {
               "type": "enum",
@@ -16009,7 +16013,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "Riadok účtovného zápisu",
+          "label": "Ktorý riadok",
           "schema": {
             "def": {
               "type": "nullable",
@@ -16111,7 +16115,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "Rozúčtovania",
+          "label": "Ide na",
           "schema": {
             "def": {
               "type": "array",
@@ -16327,15 +16331,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Účtovníctvo", "Dimenzie", "Nákladové strediská"],
+    "tags": ["Účtovníctvo", "Nákladové strediská", "Nákladové strediská"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "Účtovné dimenzie a nákladové strediská",
-    "titleShort": "Dimenzie",
-    "description": "Spravujte nákladové strediská, projekty, oddelenia a pravidlá automatického rozúčtovania dokladov.",
+    "title": "Nákladové strediská a oddelenia",
+    "titleShort": "Nákladové strediská",
+    "description": "Pozrite si, koľko zarobí a stojí každé oddelenie, predajňa či projekt. Pravidlá triedia nové zápisy za vás.",
     "fields": {
       "usage": {
         "request": "data",
@@ -16374,7 +16378,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Typ dimenzie",
+          "label": "Druh",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -16601,7 +16605,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimenzie",
+          "label": "Nákladové strediská",
           "schema": {
             "def": {
               "type": "array",
@@ -16869,7 +16873,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "Automatické pravidlá",
+          "label": "Pravidlá",
           "schema": {
             "def": {
               "type": "array",
@@ -17189,15 +17193,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Účtovníctvo", "Dimenzie", "Nákladové strediská"],
+    "tags": ["Účtovníctvo", "Nákladové strediská", "Nákladové strediská"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "Uložiť dimenziu alebo pravidlo",
-    "titleShort": "Uložiť dimenziu",
-    "description": "Vytvorte, upravte alebo deaktivujte účtovné dimenzie a pravidlá automatického priraďovania.",
+    "title": "Nákladové stredisko",
+    "titleShort": "Uložiť",
+    "description": "Nákladové stredisko zhromažďuje výnosy a náklady jednej časti firmy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -17299,7 +17303,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dimenzia",
+          "label": "Nákladové stredisko",
           "schema": {
             "def": {
               "type": "optional",
@@ -17349,7 +17353,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Typ dimenzie",
+          "label": "Druh",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -17395,7 +17399,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kód",
+          "label": "Skratka",
           "placeholder": "napr. NS-100",
           "schema": {
             "def": {
@@ -17470,7 +17474,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Aktívna",
+          "label": "Používa sa",
           "schema": {
             "def": {
               "type": "optional",
@@ -17491,7 +17495,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Účtovný účet",
+          "label": "Zaúčtované na účet",
           "schema": {
             "def": {
               "type": "optional",
@@ -17523,7 +17527,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kľúčové slovo dodávateľa / popisu",
+          "label": "Slovo v texte alebo mene dodávateľa",
           "placeholder": "napr. Cloud hosting",
           "schema": {
             "def": {
@@ -17552,7 +17556,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Priorita",
+          "label": "Poradie (najnižšie číslo prvé)",
           "schema": {
             "def": {
               "type": "optional",
@@ -17645,7 +17649,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "Dimenzia",
+          "label": "Nákladové stredisko",
           "schema": {
             "def": {
               "type": "nullable",
@@ -17956,15 +17960,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Účtovníctvo", "Dimenzie", "Nákladové strediská"],
+    "tags": ["Účtovníctvo", "Nákladové strediská", "Nákladové strediská"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "Výsledovka podľa stredísk a dimenzií",
-    "titleShort": "Výsledovka dimenzií",
-    "description": "Výnosy, náklady a výsledok hospodárenia podľa nákladového strediska, projektu alebo oddelenia zosúladený s výsledovkou spoločnosti.",
+    "title": "Zisk podľa stredísk",
+    "titleShort": "Zisk podľa stredísk",
+    "description": "Koľko každé stredisko zarobilo, stálo a koľko ostalo, overené s výkazom ziskov a strát.",
     "fields": {
       "usage": {
         "request": "data",
@@ -18003,7 +18007,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Typ dimenzie",
+          "label": "Druh",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -18048,7 +18052,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "placeholder": "EUR",
           "schema": {
@@ -18653,7 +18657,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "Typ dimenzie",
+          "label": "Druh",
           "schema": {
             "def": {
               "type": "nullable",
@@ -18684,7 +18688,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimenzie",
+          "label": "Nákladové strediská",
           "schema": {
             "def": {
               "type": "array",
@@ -19380,15 +19384,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Účtovníctvo", "Dimenzie", "Výkazy"],
+    "tags": ["Účtovníctvo", "Nákladové strediská", "Výkazy"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "Výmenné kurzy",
-    "titleShort": "FX kurzy",
-    "description": "Denné referenčné kurzy ECB a ručné kurzy pre viacmenové účtovníctvo",
+    "titleShort": "Výmenné kurzy",
+    "description": "Kurzy na prepočet iných mien na vašu. Európska centrálna banka ich zverejňuje každý pracovný deň.",
     "fields": {
       "usage": {
         "request": "data",
@@ -19464,7 +19468,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Základná mena",
+                "label": "1 jednotka",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19478,7 +19482,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "Základná mena",
+                "label": "1 jednotka",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19492,7 +19496,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "Cieľová mena",
+                "label": "Stojí v",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19522,7 +19526,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "Dátum kurzu",
+                "label": "Dátum",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -21214,7 +21218,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "description": "Prázdne znamená menu tejto firmy.",
           "schema": {
@@ -22436,9 +22440,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "Vytvoriť plán časového rozlíšenia alebo opakujúcich sa zápisov",
-    "titleShort": "Nový plán",
-    "description": "Definujte mesačný plán časového rozlíšenia, dohadnej položky alebo opakujúceho sa zápisu s presnosťou na centy.",
+    "title": "Rozložiť sumu na mesiace",
+    "titleShort": "Rozložiť sumu",
+    "description": "Každý mesiac dostane v účtovníctve svoj podiel. Uložením sa ešte nič nezaúčtuje.",
     "fields": {
       "usage": {
         "request": "data",
@@ -22468,7 +22472,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Druh plánu",
+          "label": "Druh",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -22539,8 +22543,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Názov plánu",
-          "placeholder": "napr. Ročné poistenie kancelárie",
+          "label": "Názov",
+          "placeholder": "Poistenie kancelárie 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -22556,8 +22560,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Popis",
-          "placeholder": "Mesačné rozpustenie predplateného poistenia",
+          "label": "Text zápisu",
+          "placeholder": "Podiel poistenia kancelárie",
           "schema": {
             "def": {
               "type": "string",
@@ -22573,8 +22577,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Evidenčný odkaz",
-          "placeholder": "napr. POL-2026-88 / Zmluva č. 4",
+          "label": "Číslo zmluvy alebo faktúry",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -22646,7 +22650,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Počiatočný mesiac (RRRR-MM)",
+          "label": "Prvý mesiac",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -22663,7 +22667,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Počet splátok (mesiace)",
+          "label": "Počet mesiacov",
           "schema": {
             "def": {
               "type": "number",
@@ -22694,7 +22698,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Automaticky účtovať denným cronom",
+          "label": "Účtovať každý mesiac automaticky",
           "schema": {
             "def": {
               "type": "default",
@@ -22752,7 +22756,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "Číslo plánu",
+          "label": "Číslo",
           "schema": {
             "def": {
               "type": "string"
@@ -22766,7 +22770,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "Druh plánu",
+          "label": "Druh",
           "schema": {
             "def": {
               "type": "enum",
@@ -22804,7 +22808,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Názov plánu",
+          "label": "Názov",
           "schema": {
             "def": {
               "type": "string"
@@ -22846,7 +22850,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "Počiatočný mesiac (RRRR-MM)",
+          "label": "Prvý mesiac",
           "schema": {
             "def": {
               "type": "string"
@@ -22860,7 +22864,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "Počet splátok (mesiace)",
+          "label": "Počet mesiacov",
           "schema": {
             "def": {
               "type": "number",
@@ -22888,7 +22892,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "Automaticky účtovať denným cronom",
+          "label": "Účtovať každý mesiac automaticky",
           "schema": {
             "def": {
               "type": "boolean"
@@ -22929,7 +22933,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "Splátky",
+          "label": "Mesiace",
           "schema": {
             "def": {
               "type": "array",
@@ -23105,9 +23109,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "Časové rozlíšenie a opakujúce sa zápisy",
-    "titleShort": "Plány rozlíšenia",
-    "description": "Sledujte náklady a výnosy budúcich období, dohadné položky a mesačné opakujúce sa účtovné zápisy.",
+    "title": "Náklady a výnosy rozložené na mesiace",
+    "titleShort": "Rozložené na mesiace",
+    "description": "Napríklad ročné poistenie, ktoré patrí dvanástim mesiacom, alebo zápis, ktorý sa opakuje každý mesiac.",
     "fields": {
       "usage": {
         "request": "data",
@@ -23165,7 +23169,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Druh plánu",
+          "label": "Druh",
           "includeInCacheKey": true,
           "options": [
             {
@@ -23350,7 +23354,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "Plány",
+          "label": "Položky",
           "schema": {
             "def": {
               "type": "array",
@@ -24410,9 +24414,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "Spustiť splatné splátky časového rozlíšenia",
-    "titleShort": "Spustiť rozlíšenie",
-    "description": "Skontrolujte alebo zaúčtujte splatné mesačné splátky časového rozlíšenia a opakujúcich sa zápisov.",
+    "title": "Zaúčtovať splatné mesiace",
+    "titleShort": "Zaúčtovať splatné",
+    "description": "Najprv si zápisy pozrite, potom ich zaúčtujte.",
     "fields": {
       "usage": {
         "request": "data",
@@ -24473,7 +24477,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Rozhodný mesiac (RRRR-MM)",
+          "label": "Do (vrátane)",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -24516,7 +24520,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "Rozhodný mesiac (RRRR-MM)",
+          "label": "Do (vrátane)",
           "schema": {
             "def": {
               "type": "string"
@@ -31016,8 +31020,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
+          "placeholder": "Mena firmy",
           "description": "Nechajte prázdne pre menu firmy.",
           "schema": {
             "def": {
@@ -34798,7 +34803,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum udalosti (RRRR-MM-DD)",
+          "label": "Dátum udalosti",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -35118,7 +35123,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Dátum udalosti (RRRR-MM-DD)",
+          "label": "Dátum udalosti",
           "schema": {
             "def": {
               "type": "string"
@@ -35822,8 +35827,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum účinnosti (RRRR-MM-DD)",
-          "placeholder": "2026-01-31",
+          "label": "Dátum účinnosti",
           "schema": {
             "def": {
               "type": "string",
@@ -35839,8 +35843,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dátum revízie (RRRR-MM-DD)",
-          "placeholder": "2026-06-30",
+          "label": "Dátum revízie",
           "schema": {
             "def": {
               "type": "pipe",
@@ -36407,7 +36410,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "Dátum účinnosti (RRRR-MM-DD)",
+          "label": "Dátum účinnosti",
           "schema": {
             "def": {
               "type": "string"
@@ -36421,7 +36424,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "Dátum revízie (RRRR-MM-DD)",
+          "label": "Dátum revízie",
           "schema": {
             "def": {
               "type": "nullable",
@@ -39933,7 +39936,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -40671,7 +40674,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "placeholder": "Automaticky",
           "schema": {
@@ -42298,7 +42301,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "placeholder": "Automaticky",
           "schema": {
@@ -43551,7 +43554,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "placeholder": "Automaticky",
           "schema": {
@@ -50065,7 +50068,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "description": "Nechaj prázdne pre menu firmy. Kód meny zobrazí len zápisy v tejto mene.",
           "schema": {
@@ -54553,7 +54556,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -58340,7 +58343,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -59781,7 +59784,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -60637,7 +60640,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "schema": {
             "def": {
@@ -61388,9 +61391,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "Precenenie cudzích mien na konci obdobia",
-    "titleShort": "Precenenie cudzích mien na konci obdobia",
-    "description": "Preceniť otvorené pohľadávky, záväzky a bankové zostatky v cudzích menách záverečným kurzom",
+    "title": "Ocenenie otvorených súm v iných menách",
+    "titleShort": "Ocenenie otvorených súm v iných menách",
+    "description": "Na konci obdobia sa otvorené faktúry a bankové zostatky v iných menách ocenia kurzom dňa. Zisk alebo strata sa zaúčtuje.",
     "fields": {
       "usage": {
         "request": "data",
@@ -61420,7 +61423,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Dátum precenenia",
+          "label": "Oceniť ku dňu",
           "schema": {
             "def": {
               "type": "pipe",
@@ -61572,7 +61575,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Automatické storno na ďalší deň",
+          "label": "Na druhý deň automaticky zrušiť",
           "schema": {
             "def": {
               "type": "default",
@@ -61592,7 +61595,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "Funkčná mena",
+          "label": "Vaša mena",
           "schema": {
             "def": {
               "type": "string"
@@ -61606,7 +61609,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "Dátum precenenia",
+          "label": "Oceniť ku dňu",
           "schema": {
             "def": {
               "type": "string"
@@ -61634,7 +61637,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "Nerealizovaný kurzový zisk/strata",
+          "label": "Kurzový zisk alebo strata",
           "schema": {
             "def": {
               "type": "number",
@@ -61650,7 +61653,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "Meny bez záverečného kurzu",
+          "label": "Chýba kurz pre",
           "schema": {
             "def": {
               "type": "array",
@@ -61797,7 +61800,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "Účtovná hodnota",
+                "label": "Hodnota v účtovníctve",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61813,7 +61816,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "Záverečný kurz",
+                "label": "Kurz v daný deň",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61829,7 +61832,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "Precenená hodnota",
+                "label": "Nová hodnota",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61845,7 +61848,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "Nerealizovaný rozdiel",
+                "label": "Rozdiel",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -63957,7 +63960,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
           "placeholder": "Automaticky",
           "schema": {
@@ -99098,9 +99101,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mena",
-          "description": "Tri písmená, napr. EUR. Prázdne = mena firmy.",
+          "description": "Prázdne = mena firmy.",
           "schema": {
             "def": {
               "type": "optional",

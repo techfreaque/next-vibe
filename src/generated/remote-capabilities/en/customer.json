@@ -12616,6 +12616,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Postable",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -12760,6 +12761,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -13025,6 +13027,7 @@
           "label": "Per page",
           "description": "Accounts per page (max 200)",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -14131,8 +14134,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
+          "placeholder": "Company currency",
           "description": "Leave empty for the company currency.",
           "schema": {
             "def": {
@@ -15416,9 +15420,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "Allocate Journal Lines to Dimensions",
-    "titleShort": "Allocate Dimensions",
-    "description": "Split journal entry lines across cost centres, projects, or departments with exact amount conservation, or run auto-assignment rules.",
+    "title": "Assign bookings to cost centres",
+    "titleShort": "Assign to cost centres",
+    "description": "Pick one booking and split it, or let your rules assign everything in a period.",
     "fields": {
       "usage": {
         "request": "data",
@@ -15449,7 +15453,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Mode",
+          "label": "What to assign",
           "options": [
             {
               "value": "ALLOCATE",
@@ -15489,7 +15493,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Journal Entry Line",
+          "label": "Which line",
           "schema": {
             "def": {
               "type": "optional",
@@ -15514,7 +15518,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Journal Entry",
+          "label": "Booking",
           "schema": {
             "def": {
               "type": "optional",
@@ -15540,7 +15544,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Dimension Type",
+          "label": "Kind",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -15862,7 +15866,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Include Draft Entries",
+          "label": "Also bookings that are still drafts",
           "schema": {
             "def": {
               "type": "optional",
@@ -15882,12 +15886,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "Allocations",
+          "title": "Goes to",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "Allocations",
+            "title": "Goes to",
             "usage": {
               "request": "data"
             },
@@ -15895,7 +15899,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "Dimension",
+                "label": "Cost centre",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -15986,7 +15990,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "Mode",
+          "label": "What to assign",
           "schema": {
             "def": {
               "type": "enum",
@@ -16009,7 +16013,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "Journal Entry Line",
+          "label": "Which line",
           "schema": {
             "def": {
               "type": "nullable",
@@ -16111,7 +16115,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "Allocations",
+          "label": "Goes to",
           "schema": {
             "def": {
               "type": "array",
@@ -16327,15 +16331,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Accounting", "Dimensions", "Cost Centres"],
+    "tags": ["Accounting", "Cost centres", "Cost Centres"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "Accounting Dimensions & Cost Centres",
-    "titleShort": "Dimensions",
-    "description": "Manage company cost centres, projects, departments, and automatic journal assignment rules.",
+    "title": "Cost centres and departments",
+    "titleShort": "Cost centres",
+    "description": "See what each department, shop or project earns and costs. Rules sort new bookings for you.",
     "fields": {
       "usage": {
         "request": "data",
@@ -16374,7 +16378,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Dimension Type",
+          "label": "Kind",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -16601,7 +16605,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensions",
+          "label": "Cost centres",
           "schema": {
             "def": {
               "type": "array",
@@ -16869,7 +16873,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "Auto-Assignment Rules",
+          "label": "Rules",
           "schema": {
             "def": {
               "type": "array",
@@ -17189,15 +17193,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Accounting", "Dimensions", "Cost Centres"],
+    "tags": ["Accounting", "Cost centres", "Cost Centres"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "Save Accounting Dimension or Rule",
-    "titleShort": "Save Dimension",
-    "description": "Create, update, or deactivate accounting dimensions and auto-assignment rules.",
+    "title": "Cost centre",
+    "titleShort": "Save",
+    "description": "A cost centre collects income and costs of one part of your business.",
     "fields": {
       "usage": {
         "request": "data",
@@ -17299,7 +17303,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dimension",
+          "label": "Cost centre",
           "schema": {
             "def": {
               "type": "optional",
@@ -17349,7 +17353,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Dimension Type",
+          "label": "Kind",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -17395,7 +17399,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Code",
+          "label": "Short code",
           "placeholder": "e.g. CC-100",
           "schema": {
             "def": {
@@ -17470,7 +17474,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Active",
+          "label": "In use",
           "schema": {
             "def": {
               "type": "optional",
@@ -17491,7 +17495,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "GL Account",
+          "label": "Booked to account",
           "schema": {
             "def": {
               "type": "optional",
@@ -17523,7 +17527,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Vendor / Description Keyword",
+          "label": "Word in the text or supplier name",
           "placeholder": "e.g. Cloud Hosting",
           "schema": {
             "def": {
@@ -17552,7 +17556,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Priority",
+          "label": "Order (lowest number first)",
           "schema": {
             "def": {
               "type": "optional",
@@ -17645,7 +17649,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "Dimension",
+          "label": "Cost centre",
           "schema": {
             "def": {
               "type": "nullable",
@@ -17956,15 +17960,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Accounting", "Dimensions", "Cost Centres"],
+    "tags": ["Accounting", "Cost centres", "Cost Centres"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "Cost Centre & Dimension P&L",
-    "titleShort": "Dimension P&L",
-    "description": "Revenue, expenses, and net result by cost centre, project, or department reconciled to the company profit and loss statement.",
+    "title": "Profit by cost centre",
+    "titleShort": "Profit by cost centre",
+    "description": "What each cost centre earned, cost and has left, checked against your profit and loss statement.",
     "fields": {
       "usage": {
         "request": "data",
@@ -18003,7 +18007,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Dimension Type",
+          "label": "Kind",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -18048,7 +18052,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "placeholder": "EUR",
           "schema": {
@@ -18653,7 +18657,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "Dimension Type",
+          "label": "Kind",
           "schema": {
             "def": {
               "type": "nullable",
@@ -18684,7 +18688,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensions",
+          "label": "Cost centres",
           "schema": {
             "def": {
               "type": "array",
@@ -19380,15 +19384,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Accounting", "Dimensions", "Reports"],
+    "tags": ["Accounting", "Cost centres", "Reports"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "Exchange rates",
-    "titleShort": "FX rates",
-    "description": "ECB daily reference rates and manual exchange rates for multi-currency ledger translation",
+    "titleShort": "Exchange rates",
+    "description": "Rates used to turn other currencies into yours. The European Central Bank publishes them every working day.",
     "fields": {
       "usage": {
         "request": "data",
@@ -19464,7 +19468,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Base currency",
+                "label": "1 unit of",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19478,7 +19482,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "Base currency",
+                "label": "1 unit of",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19492,7 +19496,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "Quote currency",
+                "label": "Costs in",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19522,7 +19526,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "Rate date",
+                "label": "Date",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19536,7 +19540,7 @@
               },
               "source": {
                 "type": "text",
-                "label": "Source",
+                "label": "From",
                 "schema": {
                   "def": {
                     "type": "enum",
@@ -21214,7 +21218,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "description": "Empty means this company's currency.",
           "schema": {
@@ -22436,9 +22440,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "Create accrual or recurring schedule",
-    "titleShort": "New schedule",
-    "description": "Define a monthly accrual, deferral, estimated item, or recurring entry schedule with exact cent-level installments.",
+    "title": "Spread an amount over months",
+    "titleShort": "Spread an amount",
+    "description": "Each month gets its share in the books. Nothing is booked when you save.",
     "fields": {
       "usage": {
         "request": "data",
@@ -22468,7 +22472,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Schedule kind",
+          "label": "Type",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -22539,8 +22543,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Schedule name",
-          "placeholder": "e.g. Annual office insurance deferral",
+          "label": "Name",
+          "placeholder": "Office insurance 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -22556,8 +22560,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Description",
-          "placeholder": "Monthly amortization of annual prepaid insurance",
+          "label": "Text in the books",
+          "placeholder": "Share of the office insurance",
           "schema": {
             "def": {
               "type": "string",
@@ -22573,8 +22577,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Evidence reference",
-          "placeholder": "e.g. POL-2026-88 / Contract #4",
+          "label": "Contract or bill number",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -22646,7 +22650,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Start month (YYYY-MM)",
+          "label": "First month",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -22663,7 +22667,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Installments (months)",
+          "label": "How many months",
           "schema": {
             "def": {
               "type": "number",
@@ -22694,7 +22698,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Auto-post via daily cron",
+          "label": "Book every month automatically",
           "schema": {
             "def": {
               "type": "default",
@@ -22752,7 +22756,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "Schedule number",
+          "label": "Number",
           "schema": {
             "def": {
               "type": "string"
@@ -22766,7 +22770,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "Schedule kind",
+          "label": "Type",
           "schema": {
             "def": {
               "type": "enum",
@@ -22804,7 +22808,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Schedule name",
+          "label": "Name",
           "schema": {
             "def": {
               "type": "string"
@@ -22846,7 +22850,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "Start month (YYYY-MM)",
+          "label": "First month",
           "schema": {
             "def": {
               "type": "string"
@@ -22860,7 +22864,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "Installments (months)",
+          "label": "How many months",
           "schema": {
             "def": {
               "type": "number",
@@ -22888,7 +22892,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "Auto-post via daily cron",
+          "label": "Book every month automatically",
           "schema": {
             "def": {
               "type": "boolean"
@@ -22929,7 +22933,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "Installments",
+          "label": "Months",
           "schema": {
             "def": {
               "type": "array",
@@ -23105,9 +23109,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "Accruals & recurring schedules",
-    "titleShort": "Accrual schedules",
-    "description": "Track prepaid expenses, deferred revenue, accrued items, and recurring monthly journal schedules.",
+    "title": "Costs and income spread over months",
+    "titleShort": "Spread over months",
+    "description": "For example a yearly insurance that belongs to twelve months, or an entry that repeats every month.",
     "fields": {
       "usage": {
         "request": "data",
@@ -23165,7 +23169,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Schedule kind",
+          "label": "Type",
           "includeInCacheKey": true,
           "options": [
             {
@@ -23350,7 +23354,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "Schedules",
+          "label": "Entries",
           "schema": {
             "def": {
               "type": "array",
@@ -24410,9 +24414,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "Run due accrual installments",
-    "titleShort": "Run accruals",
-    "description": "Preview or post due monthly accrual, deferral, and recurring journal installments.",
+    "title": "Book the months that are due",
+    "titleShort": "Book what is due",
+    "description": "Look at the bookings first, then book them.",
     "fields": {
       "usage": {
         "request": "data",
@@ -24473,7 +24477,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "As-of month (YYYY-MM)",
+          "label": "Up to and including",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -24516,7 +24520,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "As-of month (YYYY-MM)",
+          "label": "Up to and including",
           "schema": {
             "def": {
               "type": "string"
@@ -31016,8 +31020,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
+          "placeholder": "Company currency",
           "description": "Leave empty for the company currency.",
           "schema": {
             "def": {
@@ -34798,7 +34803,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Event date (YYYY-MM-DD)",
+          "label": "Event date",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -35118,7 +35123,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Event date (YYYY-MM-DD)",
+          "label": "Event date",
           "schema": {
             "def": {
               "type": "string"
@@ -35822,8 +35827,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Effective date (YYYY-MM-DD)",
-          "placeholder": "2026-01-31",
+          "label": "Effective date",
           "schema": {
             "def": {
               "type": "string",
@@ -35839,8 +35843,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Review date (YYYY-MM-DD)",
-          "placeholder": "2026-06-30",
+          "label": "Review date",
           "schema": {
             "def": {
               "type": "pipe",
@@ -36407,7 +36410,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "Effective date (YYYY-MM-DD)",
+          "label": "Effective date",
           "schema": {
             "def": {
               "type": "string"
@@ -36421,7 +36424,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "Review date (YYYY-MM-DD)",
+          "label": "Review date",
           "schema": {
             "def": {
               "type": "nullable",
@@ -39933,7 +39936,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "schema": {
             "def": {
@@ -40671,7 +40674,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "placeholder": "Automatic",
           "schema": {
@@ -42298,7 +42301,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "placeholder": "Automatic",
           "schema": {
@@ -43551,7 +43554,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "placeholder": "Automatic",
           "schema": {
@@ -50065,7 +50068,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "description": "Leave empty for the company currency. A code shows only postings booked in that currency.",
           "schema": {
@@ -54553,7 +54556,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "schema": {
             "def": {
@@ -58340,7 +58343,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "schema": {
             "def": {
@@ -59781,7 +59784,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "schema": {
             "def": {
@@ -60637,7 +60640,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "schema": {
             "def": {
@@ -61388,9 +61391,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "Period-end FX revaluation",
-    "titleShort": "Period-end FX revaluation",
-    "description": "Revalue open foreign-currency receivables, payables, and cash/bank balances at closing rates",
+    "title": "Value open amounts in other currencies",
+    "titleShort": "Value open amounts in other currencies",
+    "description": "At the end of a period, open invoices, bills and bank balances in other currencies are valued at that day's rate. The gain or loss is booked.",
     "fields": {
       "usage": {
         "request": "data",
@@ -61420,7 +61423,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Revaluation date",
+          "label": "Value on",
           "schema": {
             "def": {
               "type": "pipe",
@@ -61572,7 +61575,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Auto-reverse next day",
+          "label": "Undo it automatically the next day",
           "schema": {
             "def": {
               "type": "default",
@@ -61592,7 +61595,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "Functional currency",
+          "label": "Your currency",
           "schema": {
             "def": {
               "type": "string"
@@ -61606,7 +61609,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "Revaluation date",
+          "label": "Value on",
           "schema": {
             "def": {
               "type": "string"
@@ -61634,7 +61637,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "Net unrealized FX gain/loss",
+          "label": "Gain or loss from rates",
           "schema": {
             "def": {
               "type": "number",
@@ -61650,7 +61653,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "Currencies missing closing rates",
+          "label": "No rate found for",
           "schema": {
             "def": {
               "type": "array",
@@ -61797,7 +61800,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "Carrying value",
+                "label": "Value in the books",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61813,7 +61816,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "Closing rate",
+                "label": "Rate that day",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61829,7 +61832,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "Revalued value",
+                "label": "New value",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61845,7 +61848,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "Unrealized FX",
+                "label": "Difference",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -63957,7 +63960,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
           "placeholder": "Automatic",
           "schema": {
@@ -99098,9 +99101,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Currency",
-          "description": "Three letters, e.g. EUR. Empty = company currency.",
+          "description": "Empty = company currency.",
           "schema": {
             "def": {
               "type": "optional",

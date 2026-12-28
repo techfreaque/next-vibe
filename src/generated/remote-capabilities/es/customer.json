@@ -12616,6 +12616,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Puestos",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -12760,6 +12761,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -13025,6 +13027,7 @@
           "label": "Por página",
           "description": "Cuentas por página (max 200)",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -14131,8 +14134,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
+          "placeholder": "Moneda de la empresa",
           "description": "Déjalo vacío para la moneda de la empresa.",
           "schema": {
             "def": {
@@ -15416,9 +15420,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "Imputar líneas de diario a dimensiones",
-    "titleShort": "Imputar dimensiones",
-    "description": "Divida líneas de asiento entre centros de coste, proyectos o departamentos conservando el importe exacto, o ejecute reglas automáticas.",
+    "title": "Asignar asientos a centros de coste",
+    "titleShort": "Asignar a centros de coste",
+    "description": "Elija un asiento y repártalo, o deje que sus reglas asignen todo un periodo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -15449,7 +15453,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Modo",
+          "label": "Qué asignar",
           "options": [
             {
               "value": "ALLOCATE",
@@ -15489,7 +15493,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Línea de asiento",
+          "label": "Qué línea",
           "schema": {
             "def": {
               "type": "optional",
@@ -15514,7 +15518,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Asiento contable",
+          "label": "Asiento",
           "schema": {
             "def": {
               "type": "optional",
@@ -15540,7 +15544,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo de dimensión",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -15862,7 +15866,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Incluir borradores",
+          "label": "También asientos en borrador",
           "schema": {
             "def": {
               "type": "optional",
@@ -15882,12 +15886,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "Imputaciones",
+          "title": "Va a",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "Imputaciones",
+            "title": "Va a",
             "usage": {
               "request": "data"
             },
@@ -15895,7 +15899,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "Dimensión",
+                "label": "Centro de coste",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -15986,7 +15990,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "Modo",
+          "label": "Qué asignar",
           "schema": {
             "def": {
               "type": "enum",
@@ -16009,7 +16013,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "Línea de asiento",
+          "label": "Qué línea",
           "schema": {
             "def": {
               "type": "nullable",
@@ -16111,7 +16115,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "Imputaciones",
+          "label": "Va a",
           "schema": {
             "def": {
               "type": "array",
@@ -16327,15 +16331,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilidad", "Dimensiones", "Centros de coste"],
+    "tags": ["Contabilidad", "Centros de coste", "Centros de coste"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "Dimensiones contables y centros de coste",
-    "titleShort": "Dimensiones",
-    "description": "Gestione centros de coste, proyectos, departamentos y reglas de asignación automática de asientos.",
+    "title": "Centros de coste y departamentos",
+    "titleShort": "Centros de coste",
+    "description": "Vea lo que ingresa y cuesta cada departamento, tienda o proyecto. Las reglas clasifican los asientos nuevos.",
     "fields": {
       "usage": {
         "request": "data",
@@ -16374,7 +16378,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Tipo de dimensión",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -16601,7 +16605,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensiones",
+          "label": "Centros de coste",
           "schema": {
             "def": {
               "type": "array",
@@ -16869,7 +16873,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "Reglas automáticas",
+          "label": "Reglas",
           "schema": {
             "def": {
               "type": "array",
@@ -17189,15 +17193,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilidad", "Dimensiones", "Centros de coste"],
+    "tags": ["Contabilidad", "Centros de coste", "Centros de coste"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "Guardar dimensión o regla",
-    "titleShort": "Guardar dimensión",
-    "description": "Cree, actualice o desactive dimensiones contables y reglas de asignación automática.",
+    "title": "Centro de coste",
+    "titleShort": "Guardar",
+    "description": "Un centro de coste reúne los ingresos y gastos de una parte de su negocio.",
     "fields": {
       "usage": {
         "request": "data",
@@ -17299,7 +17303,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dimensión",
+          "label": "Centro de coste",
           "schema": {
             "def": {
               "type": "optional",
@@ -17349,7 +17353,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo de dimensión",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -17395,7 +17399,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Código",
+          "label": "Código corto",
           "placeholder": "p. ej. CC-100",
           "schema": {
             "def": {
@@ -17470,7 +17474,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Activa",
+          "label": "En uso",
           "schema": {
             "def": {
               "type": "optional",
@@ -17491,7 +17495,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Cuenta contable",
+          "label": "Contabilizado en la cuenta",
           "schema": {
             "def": {
               "type": "optional",
@@ -17523,7 +17527,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Patrón de proveedor / texto",
+          "label": "Palabra en el texto o nombre del proveedor",
           "placeholder": "p. ej. Alojamiento nube",
           "schema": {
             "def": {
@@ -17552,7 +17556,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Prioridad",
+          "label": "Orden (primero el número más bajo)",
           "schema": {
             "def": {
               "type": "optional",
@@ -17645,7 +17649,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "Dimensión",
+          "label": "Centro de coste",
           "schema": {
             "def": {
               "type": "nullable",
@@ -17956,15 +17960,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilidad", "Dimensiones", "Centros de coste"],
+    "tags": ["Contabilidad", "Centros de coste", "Centros de coste"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "PyG por centro de coste y dimensión",
-    "titleShort": "PyG por dimensión",
-    "description": "Ingresos, gastos y resultado neto por centro de coste, proyecto o departamento conciliado con la cuenta de resultados.",
+    "title": "Beneficio por centro de coste",
+    "titleShort": "Beneficio por centro de coste",
+    "description": "Lo que cada centro de coste ingresó, gastó y dejó, comprobado con su cuenta de resultados.",
     "fields": {
       "usage": {
         "request": "data",
@@ -18003,7 +18007,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Tipo de dimensión",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -18048,7 +18052,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Divisa",
           "placeholder": "EUR",
           "schema": {
@@ -18653,7 +18657,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "Tipo de dimensión",
+          "label": "Tipo",
           "schema": {
             "def": {
               "type": "nullable",
@@ -18684,7 +18688,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensiones",
+          "label": "Centros de coste",
           "schema": {
             "def": {
               "type": "array",
@@ -19380,15 +19384,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilidad", "Dimensiones", "Informes"],
+    "tags": ["Contabilidad", "Centros de coste", "Informes"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "Tipos de cambio",
-    "titleShort": "Tipos FX",
-    "description": "Tipos de referencia diarios del BCE y tipos manuales para el libro mayor multidivisa",
+    "titleShort": "Tipos de cambio",
+    "description": "Tipos para convertir otras divisas a la suya. El Banco Central Europeo los publica cada día laborable.",
     "fields": {
       "usage": {
         "request": "data",
@@ -19464,7 +19468,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Divisa base",
+                "label": "1 unidad de",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19478,7 +19482,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "Divisa base",
+                "label": "1 unidad de",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19492,7 +19496,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "Divisa cotizada",
+                "label": "Cuesta en",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19522,7 +19526,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "Fecha del tipo",
+                "label": "Fecha",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19536,7 +19540,7 @@
               },
               "source": {
                 "type": "text",
-                "label": "Fuente",
+                "label": "Origen",
                 "schema": {
                   "def": {
                     "type": "enum",
@@ -21214,7 +21218,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "description": "Vacío significa la moneda de esta empresa.",
           "schema": {
@@ -22436,9 +22440,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "Crear calendario de periodificación o recurrente",
-    "titleShort": "Nuevo calendario",
-    "description": "Defina un calendario mensual exacto al céntimo para devengos, diferidos, partidas estimadas o asientos recurrentes.",
+    "title": "Repartir un importe por meses",
+    "titleShort": "Repartir un importe",
+    "description": "Cada mes recibe su parte en los libros. Al guardar aún no se contabiliza nada.",
     "fields": {
       "usage": {
         "request": "data",
@@ -22468,7 +22472,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo de calendario",
+          "label": "Tipo",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -22539,8 +22543,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nombre del calendario",
-          "placeholder": "p. ej. Periodificación seguro anual",
+          "label": "Nombre",
+          "placeholder": "Seguro de oficina 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -22556,8 +22560,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Descripción",
-          "placeholder": "Imputación mensual del seguro pagado por adelantado",
+          "label": "Texto del asiento",
+          "placeholder": "Parte del seguro de oficina",
           "schema": {
             "def": {
               "type": "string",
@@ -22573,8 +22577,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referencia documental",
-          "placeholder": "p. ej. POL-2026-88 / Contrato n.º 4",
+          "label": "Número de contrato o factura",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -22646,7 +22650,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Mes inicial (AAAA-MM)",
+          "label": "Primer mes",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -22663,7 +22667,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Cuotas (meses)",
+          "label": "Cuántos meses",
           "schema": {
             "def": {
               "type": "number",
@@ -22694,7 +22698,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Contabilización automática por cron diario",
+          "label": "Contabilizar cada mes automáticamente",
           "schema": {
             "def": {
               "type": "default",
@@ -22752,7 +22756,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "Número de calendario",
+          "label": "Número",
           "schema": {
             "def": {
               "type": "string"
@@ -22766,7 +22770,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "Tipo de calendario",
+          "label": "Tipo",
           "schema": {
             "def": {
               "type": "enum",
@@ -22804,7 +22808,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Nombre del calendario",
+          "label": "Nombre",
           "schema": {
             "def": {
               "type": "string"
@@ -22846,7 +22850,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "Mes inicial (AAAA-MM)",
+          "label": "Primer mes",
           "schema": {
             "def": {
               "type": "string"
@@ -22860,7 +22864,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "Cuotas (meses)",
+          "label": "Cuántos meses",
           "schema": {
             "def": {
               "type": "number",
@@ -22888,7 +22892,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "Contabilización automática por cron diario",
+          "label": "Contabilizar cada mes automáticamente",
           "schema": {
             "def": {
               "type": "boolean"
@@ -22929,7 +22933,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "Cuotas",
+          "label": "Meses",
           "schema": {
             "def": {
               "type": "array",
@@ -23105,9 +23109,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "Periodificaciones y calendarios recurrentes",
-    "titleShort": "Periodificaciones",
-    "description": "Controle gastos anticipados, ingresos diferidos, partidas devengadas y asientos mensuales recurrentes.",
+    "title": "Gastos e ingresos repartidos por meses",
+    "titleShort": "Repartido por meses",
+    "description": "Por ejemplo, un seguro anual que corresponde a doce meses o un asiento que se repite cada mes.",
     "fields": {
       "usage": {
         "request": "data",
@@ -23165,7 +23169,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo de calendario",
+          "label": "Tipo",
           "includeInCacheKey": true,
           "options": [
             {
@@ -23350,7 +23354,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "Calendarios",
+          "label": "Entradas",
           "schema": {
             "def": {
               "type": "array",
@@ -24410,9 +24414,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "Ejecutar cuotas de periodificación vencidas",
-    "titleShort": "Ejecutar periodificaciones",
-    "description": "Previsualice o contabilice las cuotas mensuales vencidas de los calendarios activos.",
+    "title": "Contabilizar los meses pendientes",
+    "titleShort": "Contabilizar lo pendiente",
+    "description": "Revise primero los asientos y luego contabilícelos.",
     "fields": {
       "usage": {
         "request": "data",
@@ -24473,7 +24477,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Mes de corte (AAAA-MM)",
+          "label": "Hasta (incluido)",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -24516,7 +24520,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "Mes de corte (AAAA-MM)",
+          "label": "Hasta (incluido)",
           "schema": {
             "def": {
               "type": "string"
@@ -31016,8 +31020,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
+          "placeholder": "Moneda de la empresa",
           "description": "Déjalo vacío para usar la moneda de la empresa.",
           "schema": {
             "def": {
@@ -34798,7 +34803,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha del evento (AAAA-MM-DD)",
+          "label": "Fecha del evento",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -35118,7 +35123,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Fecha del evento (AAAA-MM-DD)",
+          "label": "Fecha del evento",
           "schema": {
             "def": {
               "type": "string"
@@ -35822,8 +35827,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha efectiva (AAAA-MM-DD)",
-          "placeholder": "2026-01-31",
+          "label": "Fecha efectiva",
           "schema": {
             "def": {
               "type": "string",
@@ -35839,8 +35843,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fecha de revisión (AAAA-MM-DD)",
-          "placeholder": "2026-06-30",
+          "label": "Fecha de revisión",
           "schema": {
             "def": {
               "type": "pipe",
@@ -36407,7 +36410,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "Fecha efectiva (AAAA-MM-DD)",
+          "label": "Fecha efectiva",
           "schema": {
             "def": {
               "type": "string"
@@ -36421,7 +36424,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "Fecha de revisión (AAAA-MM-DD)",
+          "label": "Fecha de revisión",
           "schema": {
             "def": {
               "type": "nullable",
@@ -39933,7 +39936,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -40671,7 +40674,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "placeholder": "Automática",
           "schema": {
@@ -42298,7 +42301,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "placeholder": "Automática",
           "schema": {
@@ -43551,7 +43554,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "placeholder": "Automática",
           "schema": {
@@ -50065,7 +50068,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "description": "Déjalo vacío para la moneda de la empresa. Con un código solo ves los apuntes en esa moneda.",
           "schema": {
@@ -54553,7 +54556,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -58340,7 +58343,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -59781,7 +59784,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -60637,7 +60640,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "schema": {
             "def": {
@@ -61388,9 +61391,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "Revalorización FX de cierre de periodo",
-    "titleShort": "Revalorización FX de cierre de periodo",
-    "description": "Revaloriza cuentas por cobrar, por pagar y saldos bancarios en moneda extranjera al tipo de cierre",
+    "title": "Valorar importes abiertos en otras divisas",
+    "titleShort": "Valorar importes abiertos en otras divisas",
+    "description": "Al final del periodo, las facturas abiertas y los saldos bancarios en otras divisas se valoran al tipo de ese día. La ganancia o pérdida se contabiliza.",
     "fields": {
       "usage": {
         "request": "data",
@@ -61420,7 +61423,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Fecha de revalorización",
+          "label": "Valorar al",
           "schema": {
             "def": {
               "type": "pipe",
@@ -61572,7 +61575,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Reversión automática al día siguiente",
+          "label": "Anularlo automáticamente al día siguiente",
           "schema": {
             "def": {
               "type": "default",
@@ -61592,7 +61595,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "Moneda funcional",
+          "label": "Su divisa",
           "schema": {
             "def": {
               "type": "string"
@@ -61606,7 +61609,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "Fecha de revalorización",
+          "label": "Valorar al",
           "schema": {
             "def": {
               "type": "string"
@@ -61634,7 +61637,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "Resultado FX no realizado neto",
+          "label": "Ganancia o pérdida por tipo de cambio",
           "schema": {
             "def": {
               "type": "number",
@@ -61650,7 +61653,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "Divisas sin tipo de cierre",
+          "label": "Sin tipo para",
           "schema": {
             "def": {
               "type": "array",
@@ -61797,7 +61800,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "Valor en libros",
+                "label": "Valor en los libros",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61813,7 +61816,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "Tipo de cierre",
+                "label": "Tipo de ese día",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61829,7 +61832,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "Valor revalorizado",
+                "label": "Valor nuevo",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61845,7 +61848,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "Diferencia no realizada",
+                "label": "Diferencia",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -63957,7 +63960,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
           "placeholder": "Automática",
           "schema": {
@@ -99106,9 +99109,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Moneda",
-          "description": "Tres letras, p. ej. EUR. Vacío = moneda de la empresa.",
+          "description": "Vacío = moneda de la empresa.",
           "schema": {
             "def": {
               "type": "optional",

@@ -57552,6 +57552,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Buchbar",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57696,6 +57697,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57961,6 +57963,7 @@
           "label": "Pro Seite",
           "description": "Konten pro Seite (max. 200)",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -59067,8 +59070,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
+          "placeholder": "Unternehmenswährung",
           "description": "Leer lassen für die Firmenwährung.",
           "schema": {
             "def": {
@@ -60352,9 +60356,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "Buchungszeilen auf Dimensionen aufteilen",
-    "titleShort": "Dimensionen zuordnen",
-    "description": "Teilen Sie Buchungszeilen centgenau auf Kostenstellen, Projekte oder Abteilungen auf oder wenden Sie Regeln automatisch an.",
+    "title": "Buchungen Kostenstellen zuordnen",
+    "titleShort": "Kostenstellen zuordnen",
+    "description": "Eine Buchung auswählen und aufteilen, oder Ihre Regeln einen ganzen Zeitraum zuordnen lassen.",
     "fields": {
       "usage": {
         "request": "data",
@@ -60385,7 +60389,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Modus",
+          "label": "Was zuordnen",
           "options": [
             {
               "value": "ALLOCATE",
@@ -60425,7 +60429,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Buchungszeile",
+          "label": "Welche Zeile",
           "schema": {
             "def": {
               "type": "optional",
@@ -60450,7 +60454,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Buchungssatz",
+          "label": "Buchung",
           "schema": {
             "def": {
               "type": "optional",
@@ -60476,7 +60480,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Dimensionstyp",
+          "label": "Art",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -60798,7 +60802,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Entwürfe einschließen",
+          "label": "Auch Buchungen im Entwurf",
           "schema": {
             "def": {
               "type": "optional",
@@ -60818,12 +60822,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "Zuordnungen",
+          "title": "Geht an",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "Zuordnungen",
+            "title": "Geht an",
             "usage": {
               "request": "data"
             },
@@ -60831,7 +60835,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "Dimension",
+                "label": "Kostenstelle",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -60922,7 +60926,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "Modus",
+          "label": "Was zuordnen",
           "schema": {
             "def": {
               "type": "enum",
@@ -60945,7 +60949,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "Buchungszeile",
+          "label": "Welche Zeile",
           "schema": {
             "def": {
               "type": "nullable",
@@ -61047,7 +61051,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "Zuordnungen",
+          "label": "Geht an",
           "schema": {
             "def": {
               "type": "array",
@@ -61263,15 +61267,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Buchhaltung", "Dimensionen", "Kostenstellen"],
+    "tags": ["Buchhaltung", "Kostenstellen", "Kostenstellen"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "Buchungsdimensionen & Kostenstellen",
-    "titleShort": "Dimensionen",
-    "description": "Verwalten Sie Kostenstellen, Projekte, Abteilungen und Regeln zur automatischen Zuordnung von Buchungszeilen.",
+    "title": "Kostenstellen und Abteilungen",
+    "titleShort": "Kostenstellen",
+    "description": "Sehen Sie, was jede Abteilung, Filiale oder jedes Projekt einbringt und kostet. Regeln ordnen neue Buchungen selbst zu.",
     "fields": {
       "usage": {
         "request": "data",
@@ -61310,7 +61314,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Dimensionstyp",
+          "label": "Art",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -61537,7 +61541,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensionen",
+          "label": "Kostenstellen",
           "schema": {
             "def": {
               "type": "array",
@@ -61805,7 +61809,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "Zuordnungsregeln",
+          "label": "Regeln",
           "schema": {
             "def": {
               "type": "array",
@@ -62125,15 +62129,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Buchhaltung", "Dimensionen", "Kostenstellen"],
+    "tags": ["Buchhaltung", "Kostenstellen", "Kostenstellen"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "Dimension oder Regel speichern",
-    "titleShort": "Dimension speichern",
-    "description": "Buchungsdimensionen und automatische Zuordnungsregeln erstellen, ändern oder deaktivieren.",
+    "title": "Kostenstelle",
+    "titleShort": "Speichern",
+    "description": "Eine Kostenstelle sammelt Einnahmen und Kosten eines Teils Ihres Betriebs.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62235,7 +62239,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dimension",
+          "label": "Kostenstelle",
           "schema": {
             "def": {
               "type": "optional",
@@ -62285,7 +62289,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Dimensionstyp",
+          "label": "Art",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62331,7 +62335,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Code",
+          "label": "Kürzel",
           "placeholder": "z. B. KST-100",
           "schema": {
             "def": {
@@ -62406,7 +62410,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Aktiv",
+          "label": "Wird verwendet",
           "schema": {
             "def": {
               "type": "optional",
@@ -62427,7 +62431,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Sachkonto",
+          "label": "Gebucht auf Konto",
           "schema": {
             "def": {
               "type": "optional",
@@ -62459,7 +62463,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Lieferanten-/Textmuster",
+          "label": "Wort im Text oder Lieferantennamen",
           "placeholder": "z. B. Cloud-Hosting",
           "schema": {
             "def": {
@@ -62488,7 +62492,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Priorität",
+          "label": "Reihenfolge (kleinste Zahl zuerst)",
           "schema": {
             "def": {
               "type": "optional",
@@ -62581,7 +62585,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "Dimension",
+          "label": "Kostenstelle",
           "schema": {
             "def": {
               "type": "nullable",
@@ -62892,15 +62896,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Buchhaltung", "Dimensionen", "Kostenstellen"],
+    "tags": ["Buchhaltung", "Kostenstellen", "Kostenstellen"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "Kostenstellen- & Dimensions-GuV",
-    "titleShort": "Dimensions-GuV",
-    "description": "Erträge, Aufwendungen und Ergebnis nach Kostenstelle, Projekt oder Abteilung, abgestimmt auf die Unternehmens-GuV.",
+    "title": "Gewinn je Kostenstelle",
+    "titleShort": "Gewinn je Kostenstelle",
+    "description": "Was jede Kostenstelle eingebracht und gekostet hat und was übrig bleibt, abgeglichen mit Ihrer GuV.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62939,7 +62943,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Dimensionstyp",
+          "label": "Art",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62984,7 +62988,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "placeholder": "EUR",
           "schema": {
@@ -63589,7 +63593,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "Dimensionstyp",
+          "label": "Art",
           "schema": {
             "def": {
               "type": "nullable",
@@ -63620,7 +63624,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensionen",
+          "label": "Kostenstellen",
           "schema": {
             "def": {
               "type": "array",
@@ -64316,15 +64320,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Buchhaltung", "Dimensionen", "Berichte"],
+    "tags": ["Buchhaltung", "Kostenstellen", "Berichte"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "Wechselkurse",
-    "titleShort": "FX-Kurse",
-    "description": "Tägliche EZB-Referenzkurse und manuelle Wechselkurse für die Mehrwährungsbuchhaltung",
+    "titleShort": "Wechselkurse",
+    "description": "Kurse, mit denen fremde Währungen in Ihre umgerechnet werden. Die Europäische Zentralbank veröffentlicht sie an jedem Arbeitstag.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64400,7 +64404,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Basiswährung",
+                "label": "1 Einheit von",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64414,7 +64418,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "Basiswährung",
+                "label": "1 Einheit von",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64428,7 +64432,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "Zielwährung",
+                "label": "Kostet in",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64458,7 +64462,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "Kursdatum",
+                "label": "Datum",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64535,9 +64539,9 @@
   },
   {
     "toolName": "coa-exchange-rate-set",
-    "title": "Manuellen Wechselkurs festlegen",
-    "titleShort": "Manuellen Wechselkurs festlegen",
-    "description": "Manuellen Wechselkurs speichern (1 Basiswährung = Kurs Zielwährung). Er hat am selben Tag Vorrang vor dem EZB-Kurs, aber nur in der Buchhaltung dieses Unternehmens.",
+    "title": "Wechselkurs eingeben",
+    "titleShort": "Wechselkurs eingeben",
+    "description": "Ihr Kurs gilt für diese Firma an diesem Tag, vor dem Kurs der Europäischen Zentralbank.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64567,8 +64571,8 @@
         },
         "baseCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Basiswährung",
+          "fieldType": "currency_select",
+          "label": "1 Einheit von",
           "schema": {
             "def": {
               "type": "default",
@@ -64589,8 +64593,8 @@
         },
         "quoteCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Zielwährung",
+          "fieldType": "currency_select",
+          "label": "Kostet in",
           "schema": {
             "def": {
               "type": "string",
@@ -64623,7 +64627,7 @@
         "rateDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Kursdatum",
+          "label": "Datum",
           "schema": {
             "def": {
               "type": "pipe",
@@ -64779,9 +64783,9 @@
   },
   {
     "toolName": "coa-exchange-rates-sync",
-    "title": "EZB-Tageskurse synchronisieren",
-    "titleShort": "EZB-Tageskurse synchronisieren",
-    "description": "Aktuelle Euro-Referenzkurse der Europäischen Zentralbank abrufen",
+    "title": "Heutige Wechselkurse holen",
+    "titleShort": "Heutige Wechselkurse holen",
+    "description": "Lädt die neuesten Euro-Kurse der Europäischen Zentralbank.",
     "fields": {
       "usage": {
         "response": true
@@ -64789,7 +64793,7 @@
       "children": {
         "rateDate": {
           "type": "text",
-          "label": "Kursdatum",
+          "label": "Datum",
           "schema": {
             "def": {
               "type": "string"
@@ -66457,7 +66461,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "description": "Leer heißt Währung dieser Firma.",
           "schema": {
@@ -67679,9 +67683,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "Abgrenzungs- oder Dauerbuchungsplan erstellen",
-    "titleShort": "Neuer Plan",
-    "description": "Definieren Sie einen monatlichen Abgrenzungs-, Rechnungsabgrenzungs-, Schätzposten- oder Dauerbuchungsplan mit centgenauen Raten.",
+    "title": "Betrag auf Monate verteilen",
+    "titleShort": "Betrag verteilen",
+    "description": "Jeder Monat bekommt seinen Anteil in den Büchern. Beim Speichern wird noch nichts gebucht.",
     "fields": {
       "usage": {
         "request": "data",
@@ -67711,7 +67715,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Planart",
+          "label": "Art",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -67782,8 +67786,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Planname",
-          "placeholder": "z. B. Jahresversicherung Abgrenzung",
+          "label": "Bezeichnung",
+          "placeholder": "Büroversicherung 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -67799,8 +67803,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Beschreibung",
-          "placeholder": "Monatliche Auflösung der vorausbezahlten Versicherung",
+          "label": "Buchungstext",
+          "placeholder": "Anteil Büroversicherung",
           "schema": {
             "def": {
               "type": "string",
@@ -67816,8 +67820,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Belegreferenz",
-          "placeholder": "z. B. POL-2026-88 / Vertrag Nr. 4",
+          "label": "Vertrags- oder Rechnungsnummer",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -67889,7 +67893,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Startmonat (JJJJ-MM)",
+          "label": "Erster Monat",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -67906,7 +67910,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Raten (Monate)",
+          "label": "Anzahl der Monate",
           "schema": {
             "def": {
               "type": "number",
@@ -67937,7 +67941,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Automatisch per täglichem Cron buchen",
+          "label": "Jeden Monat automatisch buchen",
           "schema": {
             "def": {
               "type": "default",
@@ -67995,7 +67999,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "Plannummer",
+          "label": "Nummer",
           "schema": {
             "def": {
               "type": "string"
@@ -68009,7 +68013,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "Planart",
+          "label": "Art",
           "schema": {
             "def": {
               "type": "enum",
@@ -68047,7 +68051,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Planname",
+          "label": "Bezeichnung",
           "schema": {
             "def": {
               "type": "string"
@@ -68089,7 +68093,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "Startmonat (JJJJ-MM)",
+          "label": "Erster Monat",
           "schema": {
             "def": {
               "type": "string"
@@ -68103,7 +68107,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "Raten (Monate)",
+          "label": "Anzahl der Monate",
           "schema": {
             "def": {
               "type": "number",
@@ -68131,7 +68135,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "Automatisch per täglichem Cron buchen",
+          "label": "Jeden Monat automatisch buchen",
           "schema": {
             "def": {
               "type": "boolean"
@@ -68172,7 +68176,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "Raten",
+          "label": "Monate",
           "schema": {
             "def": {
               "type": "array",
@@ -68348,9 +68352,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "Abgrenzungen & wiederkehrende Buchungspläne",
-    "titleShort": "Abgrenzungspläne",
-    "description": "Verwalten Sie aktive/passive Rechnungsabgrenzungen, Rückstellungen und wiederkehrende monatliche Buchungspläne.",
+    "title": "Kosten und Erlöse auf Monate verteilt",
+    "titleShort": "Auf Monate verteilt",
+    "description": "Zum Beispiel eine Jahresversicherung, die zu zwölf Monaten gehört, oder eine Buchung, die jeden Monat wiederkehrt.",
     "fields": {
       "usage": {
         "request": "data",
@@ -68408,7 +68412,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Planart",
+          "label": "Art",
           "includeInCacheKey": true,
           "options": [
             {
@@ -68593,7 +68597,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "Pläne",
+          "label": "Einträge",
           "schema": {
             "def": {
               "type": "array",
@@ -69653,9 +69657,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "Fällige Abgrenzungsraten ausführen",
-    "titleShort": "Abgrenzungen ausführen",
-    "description": "Prüfen oder buchen Sie fällige monatliche Abgrenzungs- und Dauerbuchungsraten.",
+    "title": "Fällige Monate buchen",
+    "titleShort": "Fälliges buchen",
+    "description": "Sehen Sie die Buchungen erst an und buchen Sie dann.",
     "fields": {
       "usage": {
         "request": "data",
@@ -69716,7 +69720,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stichtagsmonat (JJJJ-MM)",
+          "label": "Bis einschließlich",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -69759,7 +69763,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "Stichtagsmonat (JJJJ-MM)",
+          "label": "Bis einschließlich",
           "schema": {
             "def": {
               "type": "string"
@@ -76259,8 +76263,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
+          "placeholder": "Unternehmenswährung",
           "description": "Leer lassen für die Unternehmenswährung.",
           "schema": {
             "def": {
@@ -80041,7 +80046,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Buchungsdatum (JJJJ-MM-TT)",
+          "label": "Buchungsdatum",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -80361,7 +80366,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Buchungsdatum (JJJJ-MM-TT)",
+          "label": "Buchungsdatum",
           "schema": {
             "def": {
               "type": "string"
@@ -81065,8 +81070,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
-          "placeholder": "2026-01-31",
+          "label": "Stichtag",
           "schema": {
             "def": {
               "type": "string",
@@ -81082,8 +81086,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Prüfdatum (JJJJ-MM-TT)",
-          "placeholder": "2026-06-30",
+          "label": "Prüfdatum",
           "schema": {
             "def": {
               "type": "pipe",
@@ -81650,7 +81653,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "Stichtag (JJJJ-MM-TT)",
+          "label": "Stichtag",
           "schema": {
             "def": {
               "type": "string"
@@ -81664,7 +81667,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "Prüfdatum (JJJJ-MM-TT)",
+          "label": "Prüfdatum",
           "schema": {
             "def": {
               "type": "nullable",
@@ -85176,7 +85179,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "schema": {
             "def": {
@@ -85914,7 +85917,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "placeholder": "Automatisch",
           "schema": {
@@ -87541,7 +87544,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "placeholder": "Automatisch",
           "schema": {
@@ -88794,7 +88797,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "placeholder": "Automatisch",
           "schema": {
@@ -95308,7 +95311,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "description": "Leer lassen für die Hauswährung. Mit Währungscode erscheinen nur Buchungen in dieser Währung.",
           "schema": {
@@ -99796,7 +99799,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "schema": {
             "def": {
@@ -103583,7 +103586,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "schema": {
             "def": {
@@ -105024,7 +105027,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "schema": {
             "def": {
@@ -105880,7 +105883,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "schema": {
             "def": {
@@ -106631,9 +106634,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "Stichtagsbewertung Fremdwährungen",
-    "titleShort": "Stichtagsbewertung Fremdwährungen",
-    "description": "Offene Fremdwährungsforderungen, Verbindlichkeiten und Bankbestände zum Stichtagskurs neu bewerten",
+    "title": "Offene Beträge in Fremdwährung bewerten",
+    "titleShort": "Offene Beträge in Fremdwährung bewerten",
+    "description": "Zum Periodenende werden offene Rechnungen und Bankguthaben in Fremdwährung zum Tageskurs bewertet. Gewinn oder Verlust wird gebucht.",
     "fields": {
       "usage": {
         "request": "data",
@@ -106663,7 +106666,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Bewertungsstichtag",
+          "label": "Bewerten zum",
           "schema": {
             "def": {
               "type": "pipe",
@@ -106815,7 +106818,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Am Folgetag automatisch stornieren",
+          "label": "Am nächsten Tag automatisch zurückbuchen",
           "schema": {
             "def": {
               "type": "default",
@@ -106835,7 +106838,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "Hauswährung",
+          "label": "Ihre Währung",
           "schema": {
             "def": {
               "type": "string"
@@ -106849,7 +106852,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "Bewertungsstichtag",
+          "label": "Bewerten zum",
           "schema": {
             "def": {
               "type": "string"
@@ -106877,7 +106880,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "Unrealisiertes Kursergebnis",
+          "label": "Kursgewinn oder Kursverlust",
           "schema": {
             "def": {
               "type": "number",
@@ -106893,7 +106896,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "Währungen ohne Stichtagskurs",
+          "label": "Kein Kurs gefunden für",
           "schema": {
             "def": {
               "type": "array",
@@ -107040,7 +107043,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "Buchwert",
+                "label": "Wert in den Büchern",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107056,7 +107059,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "Stichtagskurs",
+                "label": "Kurs an dem Tag",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107072,7 +107075,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "Neubewertung",
+                "label": "Neuer Wert",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107088,7 +107091,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "Unrealisierte Differenz",
+                "label": "Differenz",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -109200,7 +109203,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
           "placeholder": "Automatisch",
           "schema": {
@@ -152260,9 +152263,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Währung",
-          "description": "Drei Buchstaben, z. B. EUR. Leer = Unternehmenswährung.",
+          "description": "Leer = Unternehmenswährung.",
           "schema": {
             "def": {
               "type": "optional",

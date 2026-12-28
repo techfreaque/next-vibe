@@ -57552,6 +57552,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Postabile",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57696,6 +57697,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57961,6 +57963,7 @@
           "label": "Per pagina",
           "description": "Conti per pagina (max 200)",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -59067,8 +59070,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
+          "placeholder": "Valuta dell'azienda",
           "description": "Lascia vuoto per la valuta aziendale.",
           "schema": {
             "def": {
@@ -60352,9 +60356,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "Ripartisci righe contabili sulle dimensioni",
-    "titleShort": "Ripartisci dimensioni",
-    "description": "Suddividi le righe contabili tra centri di costo, progetti o dipartimenti con quadratura esatta, oppure esegui le regole automatiche.",
+    "title": "Assegna registrazioni ai centri di costo",
+    "titleShort": "Assegna ai centri di costo",
+    "description": "Scelga una registrazione e la ripartisca, o lasci che le regole assegnino un intero periodo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -60385,7 +60389,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Modalità",
+          "label": "Cosa assegnare",
           "options": [
             {
               "value": "ALLOCATE",
@@ -60425,7 +60429,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Riga contabile",
+          "label": "Quale riga",
           "schema": {
             "def": {
               "type": "optional",
@@ -60450,7 +60454,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Registrazione contabile",
+          "label": "Registrazione",
           "schema": {
             "def": {
               "type": "optional",
@@ -60476,7 +60480,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo dimensione",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -60798,7 +60802,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Includi bozze",
+          "label": "Anche le registrazioni in bozza",
           "schema": {
             "def": {
               "type": "optional",
@@ -60818,12 +60822,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "Ripartizioni",
+          "title": "Va a",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "Ripartizioni",
+            "title": "Va a",
             "usage": {
               "request": "data"
             },
@@ -60831,7 +60835,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "Dimensione",
+                "label": "Centro di costo",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -60922,7 +60926,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "Modalità",
+          "label": "Cosa assegnare",
           "schema": {
             "def": {
               "type": "enum",
@@ -60945,7 +60949,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "Riga contabile",
+          "label": "Quale riga",
           "schema": {
             "def": {
               "type": "nullable",
@@ -61047,7 +61051,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "Ripartizioni",
+          "label": "Va a",
           "schema": {
             "def": {
               "type": "array",
@@ -61263,15 +61267,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilità", "Dimensioni", "Centri di costo"],
+    "tags": ["Contabilità", "Centri di costo", "Centri di costo"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "Dimensioni contabili e centri di costo",
-    "titleShort": "Dimensioni",
-    "description": "Gestisci centri di costo, progetti, dipartimenti e regole di assegnazione automatica delle scritture.",
+    "title": "Centri di costo e reparti",
+    "titleShort": "Centri di costo",
+    "description": "Veda quanto rende e quanto costa ogni reparto, negozio o progetto. Le regole assegnano le nuove registrazioni.",
     "fields": {
       "usage": {
         "request": "data",
@@ -61310,7 +61314,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Tipo dimensione",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -61537,7 +61541,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensioni",
+          "label": "Centri di costo",
           "schema": {
             "def": {
               "type": "array",
@@ -61805,7 +61809,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "Regole automatiche",
+          "label": "Regole",
           "schema": {
             "def": {
               "type": "array",
@@ -62125,15 +62129,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilità", "Dimensioni", "Centri di costo"],
+    "tags": ["Contabilità", "Centri di costo", "Centri di costo"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "Salva dimensione o regola",
-    "titleShort": "Salva dimensione",
-    "description": "Crea, aggiorna o disattiva dimensioni contabili e regole di assegnazione automatica.",
+    "title": "Centro di costo",
+    "titleShort": "Salva",
+    "description": "Un centro di costo raccoglie ricavi e costi di una parte della sua attività.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62235,7 +62239,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dimensione",
+          "label": "Centro di costo",
           "schema": {
             "def": {
               "type": "optional",
@@ -62285,7 +62289,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo dimensione",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62331,7 +62335,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Codice",
+          "label": "Codice breve",
           "placeholder": "es. CC-100",
           "schema": {
             "def": {
@@ -62406,7 +62410,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Attiva",
+          "label": "In uso",
           "schema": {
             "def": {
               "type": "optional",
@@ -62427,7 +62431,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Conto contabile",
+          "label": "Registrato sul conto",
           "schema": {
             "def": {
               "type": "optional",
@@ -62459,7 +62463,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Parola chiave fornitore / descrizione",
+          "label": "Parola nel testo o nel nome del fornitore",
           "placeholder": "es. Cloud Hosting",
           "schema": {
             "def": {
@@ -62488,7 +62492,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Priorità",
+          "label": "Ordine (prima il numero più basso)",
           "schema": {
             "def": {
               "type": "optional",
@@ -62581,7 +62585,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "Dimensione",
+          "label": "Centro di costo",
           "schema": {
             "def": {
               "type": "nullable",
@@ -62892,15 +62896,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilità", "Dimensioni", "Centri di costo"],
+    "tags": ["Contabilità", "Centri di costo", "Centri di costo"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "Conto economico per centro di costo",
-    "titleShort": "CE per dimensione",
-    "description": "Ricavi, costi e risultato netto per centro di costo, progetto o dipartimento riconciliati con il conto economico aziendale.",
+    "title": "Utile per centro di costo",
+    "titleShort": "Utile per centro di costo",
+    "description": "Quanto ha reso, speso e lasciato ogni centro di costo, verificato con il conto economico.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62939,7 +62943,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Tipo dimensione",
+          "label": "Tipo",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62984,7 +62988,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "placeholder": "EUR",
           "schema": {
@@ -63589,7 +63593,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "Tipo dimensione",
+          "label": "Tipo",
           "schema": {
             "def": {
               "type": "nullable",
@@ -63620,7 +63624,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensioni",
+          "label": "Centri di costo",
           "schema": {
             "def": {
               "type": "array",
@@ -64316,15 +64320,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Contabilità", "Dimensioni", "Report"],
+    "tags": ["Contabilità", "Centri di costo", "Report"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "Tassi di cambio",
-    "titleShort": "Tassi FX",
-    "description": "Tassi di riferimento giornalieri BCE e tassi manuali per la contabilità multivaluta",
+    "titleShort": "Tassi di cambio",
+    "description": "Cambi per convertire le altre valute nella sua. La Banca centrale europea li pubblica ogni giorno lavorativo.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64400,7 +64404,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Valuta base",
+                "label": "1 unità di",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64414,7 +64418,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "Valuta base",
+                "label": "1 unità di",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64428,7 +64432,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "Valuta quotata",
+                "label": "Vale in",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64458,7 +64462,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "Data tasso",
+                "label": "Data",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64535,9 +64539,9 @@
   },
   {
     "toolName": "coa-exchange-rate-set",
-    "title": "Imposta tasso di cambio manuale",
-    "titleShort": "Imposta tasso di cambio manuale",
-    "description": "Salva un tasso manuale (1 valuta base = tasso valuta quotata). In quella data prevale sul tasso BCE, solo nella contabilità di questa azienda.",
+    "title": "Inserisci un tasso di cambio",
+    "titleShort": "Inserisci un tasso di cambio",
+    "description": "Il suo cambio vale per questa azienda in quel giorno, prima di quello della Banca centrale europea.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64567,8 +64571,8 @@
         },
         "baseCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Valuta base",
+          "fieldType": "currency_select",
+          "label": "1 unità di",
           "schema": {
             "def": {
               "type": "default",
@@ -64589,8 +64593,8 @@
         },
         "quoteCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Valuta quotata",
+          "fieldType": "currency_select",
+          "label": "Vale in",
           "schema": {
             "def": {
               "type": "string",
@@ -64623,7 +64627,7 @@
         "rateDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Data tasso",
+          "label": "Data",
           "schema": {
             "def": {
               "type": "pipe",
@@ -64779,9 +64783,9 @@
   },
   {
     "toolName": "coa-exchange-rates-sync",
-    "title": "Sincronizza tassi giornalieri BCE",
-    "titleShort": "Sincronizza tassi giornalieri BCE",
-    "description": "Scarica gli ultimi tassi di riferimento euro pubblicati dalla Banca centrale europea",
+    "title": "Scarica i cambi di oggi",
+    "titleShort": "Scarica i cambi di oggi",
+    "description": "Carica gli ultimi cambi dell'euro della Banca centrale europea.",
     "fields": {
       "usage": {
         "response": true
@@ -64789,7 +64793,7 @@
       "children": {
         "rateDate": {
           "type": "text",
-          "label": "Data tasso",
+          "label": "Data",
           "schema": {
             "def": {
               "type": "string"
@@ -66457,7 +66461,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Vuoto significa la valuta di questa società.",
           "schema": {
@@ -67679,9 +67683,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "Crea piano di ratei, risconti o ricorrente",
-    "titleShort": "Nuovo piano",
-    "description": "Definisci un piano mensile esatto al centesimo per ratei, risconti, voci stimate o scritture ricorrenti.",
+    "title": "Ripartire un importo per mese",
+    "titleShort": "Ripartisci un importo",
+    "description": "Ogni mese riceve la sua quota nei conti. Salvando non si registra ancora nulla.",
     "fields": {
       "usage": {
         "request": "data",
@@ -67711,7 +67715,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo piano",
+          "label": "Tipo",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -67782,8 +67786,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nome piano",
-          "placeholder": "es. Risconto assicurazione annuale",
+          "label": "Nome",
+          "placeholder": "Assicurazione ufficio 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -67799,8 +67803,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Descrizione",
-          "placeholder": "Quota mensile assicurazione pagata anticipatamente",
+          "label": "Testo della registrazione",
+          "placeholder": "Quota assicurazione ufficio",
           "schema": {
             "def": {
               "type": "string",
@@ -67816,8 +67820,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Riferimento giustificativo",
-          "placeholder": "es. POL-2026-88 / Contratto n. 4",
+          "label": "Numero di contratto o fattura",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -67889,7 +67893,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Mese iniziale (AAAA-MM)",
+          "label": "Primo mese",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -67906,7 +67910,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Rate (mesi)",
+          "label": "Numero di mesi",
           "schema": {
             "def": {
               "type": "number",
@@ -67937,7 +67941,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Contabilizza automaticamente via cron giornaliero",
+          "label": "Registra ogni mese in automatico",
           "schema": {
             "def": {
               "type": "default",
@@ -67995,7 +67999,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "Numero piano",
+          "label": "Numero",
           "schema": {
             "def": {
               "type": "string"
@@ -68009,7 +68013,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "Tipo piano",
+          "label": "Tipo",
           "schema": {
             "def": {
               "type": "enum",
@@ -68047,7 +68051,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Nome piano",
+          "label": "Nome",
           "schema": {
             "def": {
               "type": "string"
@@ -68089,7 +68093,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "Mese iniziale (AAAA-MM)",
+          "label": "Primo mese",
           "schema": {
             "def": {
               "type": "string"
@@ -68103,7 +68107,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "Rate (mesi)",
+          "label": "Numero di mesi",
           "schema": {
             "def": {
               "type": "number",
@@ -68131,7 +68135,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "Contabilizza automaticamente via cron giornaliero",
+          "label": "Registra ogni mese in automatico",
           "schema": {
             "def": {
               "type": "boolean"
@@ -68172,7 +68176,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "Rate",
+          "label": "Mesi",
           "schema": {
             "def": {
               "type": "array",
@@ -68348,9 +68352,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "Ratei, risconti e piani ricorrenti",
-    "titleShort": "Piani di competenza",
-    "description": "Monitora risconti attivi e passivi, ratei e piani di scritture contabili mensili ricorrenti.",
+    "title": "Costi e ricavi ripartiti per mese",
+    "titleShort": "Ripartiti per mese",
+    "description": "Per esempio un'assicurazione annuale che riguarda dodici mesi, o una registrazione che si ripete ogni mese.",
     "fields": {
       "usage": {
         "request": "data",
@@ -68408,7 +68412,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tipo piano",
+          "label": "Tipo",
           "includeInCacheKey": true,
           "options": [
             {
@@ -68593,7 +68597,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "Piani",
+          "label": "Voci",
           "schema": {
             "def": {
               "type": "array",
@@ -69653,9 +69657,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "Esegui rate scadute di competenza",
-    "titleShort": "Esegui piani",
-    "description": "Visualizza in anteprima o contabilizza le rate mensili scadute dei piani attivi.",
+    "title": "Registrare i mesi dovuti",
+    "titleShort": "Registra il dovuto",
+    "description": "Controlli prima le registrazioni, poi le registri.",
     "fields": {
       "usage": {
         "request": "data",
@@ -69716,7 +69720,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Mese di riferimento (AAAA-MM)",
+          "label": "Fino a (incluso)",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -69759,7 +69763,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "Mese di riferimento (AAAA-MM)",
+          "label": "Fino a (incluso)",
           "schema": {
             "def": {
               "type": "string"
@@ -76259,8 +76263,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
+          "placeholder": "Valuta dell'azienda",
           "description": "Lascia vuoto per la valuta aziendale.",
           "schema": {
             "def": {
@@ -80041,7 +80046,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data evento (AAAA-MM-GG)",
+          "label": "Data evento",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -80361,7 +80366,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Data evento (AAAA-MM-GG)",
+          "label": "Data evento",
           "schema": {
             "def": {
               "type": "string"
@@ -81065,8 +81070,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data efficacia (AAAA-MM-GG)",
-          "placeholder": "2026-01-31",
+          "label": "Data efficacia",
           "schema": {
             "def": {
               "type": "string",
@@ -81082,8 +81086,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data revisione (AAAA-MM-GG)",
-          "placeholder": "2026-06-30",
+          "label": "Data revisione",
           "schema": {
             "def": {
               "type": "pipe",
@@ -81650,7 +81653,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "Data efficacia (AAAA-MM-GG)",
+          "label": "Data efficacia",
           "schema": {
             "def": {
               "type": "string"
@@ -81664,7 +81667,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "Data revisione (AAAA-MM-GG)",
+          "label": "Data revisione",
           "schema": {
             "def": {
               "type": "nullable",
@@ -85176,7 +85179,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "schema": {
             "def": {
@@ -85914,7 +85917,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "placeholder": "Automatica",
           "schema": {
@@ -87541,7 +87544,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "placeholder": "Automatica",
           "schema": {
@@ -88794,7 +88797,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "placeholder": "Automatica",
           "schema": {
@@ -95308,7 +95311,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "description": "Lascia vuoto per la valuta aziendale. Con un codice vedi solo le registrazioni in quella valuta.",
           "schema": {
@@ -99796,7 +99799,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "schema": {
             "def": {
@@ -103583,7 +103586,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "schema": {
             "def": {
@@ -105024,7 +105027,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "schema": {
             "def": {
@@ -105880,7 +105883,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "schema": {
             "def": {
@@ -106631,9 +106634,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "Rivalutazione cambi di fine periodo",
-    "titleShort": "Rivalutazione cambi di fine periodo",
-    "description": "Rivaluta crediti, debiti e saldi bancari in valuta estera al tasso di chiusura",
+    "title": "Valuta gli importi aperti in altre valute",
+    "titleShort": "Valuta gli importi aperti in altre valute",
+    "description": "A fine periodo le fatture aperte e i saldi bancari in altre valute sono valutati al cambio del giorno. L'utile o la perdita viene registrato.",
     "fields": {
       "usage": {
         "request": "data",
@@ -106663,7 +106666,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Data rivalutazione",
+          "label": "Valutare al",
           "schema": {
             "def": {
               "type": "pipe",
@@ -106815,7 +106818,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Storno automatico il giorno successivo",
+          "label": "Stornarla automaticamente il giorno dopo",
           "schema": {
             "def": {
               "type": "default",
@@ -106835,7 +106838,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "Valuta funzionale",
+          "label": "La sua valuta",
           "schema": {
             "def": {
               "type": "string"
@@ -106849,7 +106852,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "Data rivalutazione",
+          "label": "Valutare al",
           "schema": {
             "def": {
               "type": "string"
@@ -106877,7 +106880,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "Utile/perdita cambi non realizzato",
+          "label": "Utile o perdita su cambi",
           "schema": {
             "def": {
               "type": "number",
@@ -106893,7 +106896,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "Valute senza tasso di chiusura",
+          "label": "Nessun cambio per",
           "schema": {
             "def": {
               "type": "array",
@@ -107040,7 +107043,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "Valore contabile",
+                "label": "Valore nei libri",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107056,7 +107059,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "Tasso di chiusura",
+                "label": "Cambio del giorno",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107072,7 +107075,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "Valore rivalutato",
+                "label": "Nuovo valore",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107088,7 +107091,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "Differenza non realizzata",
+                "label": "Differenza",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -109200,7 +109203,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
           "placeholder": "Automatica",
           "schema": {
@@ -152268,9 +152271,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Valuta",
-          "description": "Tre lettere, es. EUR. Vuoto = valuta dell'azienda.",
+          "description": "Vuoto = valuta dell'azienda.",
           "schema": {
             "def": {
               "type": "optional",

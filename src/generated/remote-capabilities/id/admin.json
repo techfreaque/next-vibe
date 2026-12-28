@@ -57552,6 +57552,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Bisa dipakai dalam jurnal",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57696,6 +57697,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57961,6 +57963,7 @@
           "label": "Per halaman",
           "description": "Jumlah akun per halaman (maks. 200)",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -59067,8 +59070,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
+          "placeholder": "Mata uang perusahaan",
           "description": "Kosongkan untuk mata uang perusahaan.",
           "schema": {
             "def": {
@@ -60352,9 +60356,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "Alokasikan Baris Jurnal ke Dimensi",
-    "titleShort": "Alokasi Dimensi",
-    "description": "Bagi baris entri jurnal ke pusat biaya, proyek, atau departemen secara tepat hingga sen, atau jalankan aturan otomatis.",
+    "title": "Tetapkan pembukuan ke pusat biaya",
+    "titleShort": "Tetapkan ke pusat biaya",
+    "description": "Pilih satu pembukuan dan bagi, atau biarkan aturan Anda menetapkan satu periode.",
     "fields": {
       "usage": {
         "request": "data",
@@ -60385,7 +60389,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Mode",
+          "label": "Yang ditetapkan",
           "options": [
             {
               "value": "ALLOCATE",
@@ -60425,7 +60429,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Baris Entri Jurnal",
+          "label": "Baris mana",
           "schema": {
             "def": {
               "type": "optional",
@@ -60450,7 +60454,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Entri Jurnal",
+          "label": "Pembukuan",
           "schema": {
             "def": {
               "type": "optional",
@@ -60476,7 +60480,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Jenis Dimensi",
+          "label": "Jenis",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -60798,7 +60802,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Sertakan Entri Draf",
+          "label": "Termasuk pembukuan draf",
           "schema": {
             "def": {
               "type": "optional",
@@ -60818,12 +60822,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "Alokasi",
+          "title": "Masuk ke",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "Alokasi",
+            "title": "Masuk ke",
             "usage": {
               "request": "data"
             },
@@ -60831,7 +60835,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "Dimensi",
+                "label": "Pusat biaya",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -60922,7 +60926,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "Mode",
+          "label": "Yang ditetapkan",
           "schema": {
             "def": {
               "type": "enum",
@@ -60945,7 +60949,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "Baris Entri Jurnal",
+          "label": "Baris mana",
           "schema": {
             "def": {
               "type": "nullable",
@@ -61047,7 +61051,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "Alokasi",
+          "label": "Masuk ke",
           "schema": {
             "def": {
               "type": "array",
@@ -61263,15 +61267,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Akuntansi", "Dimensi", "Pusat Biaya"],
+    "tags": ["Akuntansi", "Pusat biaya", "Pusat Biaya"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "Dimensi Akuntansi & Pusat Biaya",
-    "titleShort": "Dimensi",
-    "description": "Kelola pusat biaya, proyek, departemen, serta aturan alokasi jurnal otomatis perusahaan.",
+    "title": "Pusat biaya dan departemen",
+    "titleShort": "Pusat biaya",
+    "description": "Lihat pendapatan dan biaya tiap departemen, toko, atau proyek. Aturan memilah pembukuan baru.",
     "fields": {
       "usage": {
         "request": "data",
@@ -61310,7 +61314,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Jenis Dimensi",
+          "label": "Jenis",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -61537,7 +61541,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensi",
+          "label": "Pusat biaya",
           "schema": {
             "def": {
               "type": "array",
@@ -61805,7 +61809,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "Aturan Otomatis",
+          "label": "Aturan",
           "schema": {
             "def": {
               "type": "array",
@@ -62125,15 +62129,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Akuntansi", "Dimensi", "Pusat Biaya"],
+    "tags": ["Akuntansi", "Pusat biaya", "Pusat Biaya"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "Simpan Dimensi atau Aturan",
-    "titleShort": "Simpan Dimensi",
-    "description": "Buat, perbarui, atau nonaktifkan dimensi akuntansi dan aturan penetapan otomatis.",
+    "title": "Pusat biaya",
+    "titleShort": "Simpan",
+    "description": "Pusat biaya mengumpulkan pendapatan dan biaya satu bagian usaha Anda.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62235,7 +62239,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Dimensi",
+          "label": "Pusat biaya",
           "schema": {
             "def": {
               "type": "optional",
@@ -62285,7 +62289,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Jenis Dimensi",
+          "label": "Jenis",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62331,7 +62335,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kode",
+          "label": "Kode singkat",
           "placeholder": "mis. CC-100",
           "schema": {
             "def": {
@@ -62406,7 +62410,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Aktif",
+          "label": "Dipakai",
           "schema": {
             "def": {
               "type": "optional",
@@ -62427,7 +62431,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Akun Buku Besar",
+          "label": "Dibukukan ke akun",
           "schema": {
             "def": {
               "type": "optional",
@@ -62459,7 +62463,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Pola Kata Kunci Pemasok / Deskripsi",
+          "label": "Kata dalam teks atau nama pemasok",
           "placeholder": "mis. Hosting Cloud",
           "schema": {
             "def": {
@@ -62488,7 +62492,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Prioritas",
+          "label": "Urutan (angka terkecil dulu)",
           "schema": {
             "def": {
               "type": "optional",
@@ -62581,7 +62585,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "Dimensi",
+          "label": "Pusat biaya",
           "schema": {
             "def": {
               "type": "nullable",
@@ -62892,15 +62896,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Akuntansi", "Dimensi", "Pusat Biaya"],
+    "tags": ["Akuntansi", "Pusat biaya", "Pusat Biaya"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "Laba Rugi Pusat Biaya & Dimensi",
-    "titleShort": "Laba Rugi Dimensi",
-    "description": "Pendapatan, beban, dan hasil bersih per pusat biaya, proyek, atau departemen yang direkonsiliasi ke laba rugi perusahaan.",
+    "title": "Laba per pusat biaya",
+    "titleShort": "Laba per pusat biaya",
+    "description": "Pendapatan, biaya, dan sisa tiap pusat biaya, dicocokkan dengan laporan laba rugi Anda.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62939,7 +62943,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Jenis Dimensi",
+          "label": "Jenis",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62984,7 +62988,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata Uang",
           "placeholder": "EUR",
           "schema": {
@@ -63589,7 +63593,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "Jenis Dimensi",
+          "label": "Jenis",
           "schema": {
             "def": {
               "type": "nullable",
@@ -63620,7 +63624,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Dimensi",
+          "label": "Pusat biaya",
           "schema": {
             "def": {
               "type": "array",
@@ -64316,15 +64320,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Akuntansi", "Dimensi", "Laporan"],
+    "tags": ["Akuntansi", "Pusat biaya", "Laporan"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "Kurs",
-    "titleShort": "Kurs valas",
-    "description": "Kurs acuan harian ECB dan kurs manual untuk konversi di buku besar multi mata uang",
+    "titleShort": "Kurs",
+    "description": "Kurs untuk mengubah mata uang lain ke mata uang Anda. Bank Sentral Eropa menerbitkannya setiap hari kerja.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64400,7 +64404,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Mata uang dasar",
+                "label": "1 satuan",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64414,7 +64418,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "Mata uang dasar",
+                "label": "1 satuan",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64428,7 +64432,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "Mata uang kuotasi",
+                "label": "Bernilai dalam",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64458,7 +64462,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "Tanggal kurs",
+                "label": "Tanggal",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64535,9 +64539,9 @@
   },
   {
     "toolName": "coa-exchange-rate-set",
-    "title": "Tetapkan kurs manual",
-    "titleShort": "Tetapkan kurs manual",
-    "description": "Catat kurs manual (1 unit mata uang dasar = nilai kurs dalam mata uang kuotasi). Pada tanggal yang sama, kurs ini menggantikan kurs ECB, hanya di pembukuan perusahaan ini.",
+    "title": "Isi kurs",
+    "titleShort": "Isi kurs",
+    "description": "Kurs Anda berlaku untuk perusahaan ini pada hari itu, mendahului kurs Bank Sentral Eropa.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64567,8 +64571,8 @@
         },
         "baseCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Mata uang dasar",
+          "fieldType": "currency_select",
+          "label": "1 satuan",
           "schema": {
             "def": {
               "type": "default",
@@ -64589,8 +64593,8 @@
         },
         "quoteCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Mata uang kuotasi",
+          "fieldType": "currency_select",
+          "label": "Bernilai dalam",
           "schema": {
             "def": {
               "type": "string",
@@ -64623,7 +64627,7 @@
         "rateDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Tanggal kurs",
+          "label": "Tanggal",
           "schema": {
             "def": {
               "type": "pipe",
@@ -64779,9 +64783,9 @@
   },
   {
     "toolName": "coa-exchange-rates-sync",
-    "title": "Sinkronkan kurs harian ECB",
-    "titleShort": "Sinkronkan kurs harian ECB",
-    "description": "Ambil kurs acuan euro terbaru dari Bank Sentral Eropa",
+    "title": "Ambil kurs hari ini",
+    "titleShort": "Ambil kurs hari ini",
+    "description": "Memuat kurs euro terbaru dari Bank Sentral Eropa.",
     "fields": {
       "usage": {
         "response": true
@@ -64789,7 +64793,7 @@
       "children": {
         "rateDate": {
           "type": "text",
-          "label": "Tanggal kurs",
+          "label": "Tanggal",
           "schema": {
             "def": {
               "type": "string"
@@ -66457,7 +66461,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "description": "Kosong berarti mata uang perusahaan ini.",
           "schema": {
@@ -67679,9 +67683,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "Buat jadwal akrual atau berulang",
-    "titleShort": "Jadwal baru",
-    "description": "Tentukan jadwal akrual, penangguhan, pos estimasi, atau entri berulang bulanan yang akurat hingga sen.",
+    "title": "Bagi jumlah ke beberapa bulan",
+    "titleShort": "Bagi jumlah",
+    "description": "Setiap bulan mendapat bagiannya di pembukuan. Saat disimpan belum ada yang dibukukan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -67711,7 +67715,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Jenis jadwal",
+          "label": "Jenis",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -67782,8 +67786,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nama jadwal",
-          "placeholder": "mis. Amortisasi asuransi tahunan",
+          "label": "Nama",
+          "placeholder": "Asuransi kantor 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -67799,8 +67803,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Deskripsi",
-          "placeholder": "Amortisasi bulanan asuransi dibayar di muka",
+          "label": "Keterangan jurnal",
+          "placeholder": "Bagian asuransi kantor",
           "schema": {
             "def": {
               "type": "string",
@@ -67816,8 +67820,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Referensi bukti",
-          "placeholder": "mis. POL-2026-88 / Kontrak #4",
+          "label": "Nomor kontrak atau tagihan",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -67889,7 +67893,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Bulan mulai (TTTT-BB)",
+          "label": "Bulan pertama",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -67906,7 +67910,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Cicilan (bulan)",
+          "label": "Berapa bulan",
           "schema": {
             "def": {
               "type": "number",
@@ -67937,7 +67941,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Posting otomatis via cron harian",
+          "label": "Bukukan otomatis tiap bulan",
           "schema": {
             "def": {
               "type": "default",
@@ -67995,7 +67999,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "Nomor jadwal",
+          "label": "Nomor",
           "schema": {
             "def": {
               "type": "string"
@@ -68009,7 +68013,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "Jenis jadwal",
+          "label": "Jenis",
           "schema": {
             "def": {
               "type": "enum",
@@ -68047,7 +68051,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Nama jadwal",
+          "label": "Nama",
           "schema": {
             "def": {
               "type": "string"
@@ -68089,7 +68093,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "Bulan mulai (TTTT-BB)",
+          "label": "Bulan pertama",
           "schema": {
             "def": {
               "type": "string"
@@ -68103,7 +68107,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "Cicilan (bulan)",
+          "label": "Berapa bulan",
           "schema": {
             "def": {
               "type": "number",
@@ -68131,7 +68135,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "Posting otomatis via cron harian",
+          "label": "Bukukan otomatis tiap bulan",
           "schema": {
             "def": {
               "type": "boolean"
@@ -68172,7 +68176,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "Cicilan",
+          "label": "Bulan",
           "schema": {
             "def": {
               "type": "array",
@@ -68348,9 +68352,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "Jadwal akrual & jurnal berulang",
-    "titleShort": "Jadwal akrual",
-    "description": "Lacak beban dibayar di muka, pendapatan diterima di muka, pos akrual, dan jadwal jurnal bulanan berulang.",
+    "title": "Biaya dan pendapatan per bulan",
+    "titleShort": "Per bulan",
+    "description": "Misalnya asuransi tahunan untuk dua belas bulan, atau jurnal yang berulang tiap bulan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -68408,7 +68412,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Jenis jadwal",
+          "label": "Jenis",
           "includeInCacheKey": true,
           "options": [
             {
@@ -68593,7 +68597,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "Jadwal",
+          "label": "Entri",
           "schema": {
             "def": {
               "type": "array",
@@ -69653,9 +69657,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "Jalankan cicilan akrual jatuh tempo",
-    "titleShort": "Jalankan akrual",
-    "description": "Pratinjau atau posting cicilan bulanan akrual, penangguhan, dan jurnal berulang yang jatuh tempo.",
+    "title": "Bukukan bulan yang jatuh tempo",
+    "titleShort": "Bukukan yang jatuh tempo",
+    "description": "Lihat dulu jurnalnya, lalu bukukan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -69716,7 +69720,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Per bulan (TTTT-BB)",
+          "label": "Sampai dengan",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -69759,7 +69763,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "Per bulan (TTTT-BB)",
+          "label": "Sampai dengan",
           "schema": {
             "def": {
               "type": "string"
@@ -76259,8 +76263,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
+          "placeholder": "Mata uang perusahaan",
           "description": "Kosongkan untuk memakai mata uang perusahaan.",
           "schema": {
             "def": {
@@ -80041,7 +80046,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal peristiwa (TTTT-BB-HH)",
+          "label": "Tanggal peristiwa",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -80361,7 +80366,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Tanggal peristiwa (TTTT-BB-HH)",
+          "label": "Tanggal peristiwa",
           "schema": {
             "def": {
               "type": "string"
@@ -81065,8 +81070,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal efektif (TTTT-BB-HH)",
-          "placeholder": "2026-01-31",
+          "label": "Tanggal efektif",
           "schema": {
             "def": {
               "type": "string",
@@ -81082,8 +81086,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Tanggal tinjauan (TTTT-BB-HH)",
-          "placeholder": "2026-06-30",
+          "label": "Tanggal tinjauan",
           "schema": {
             "def": {
               "type": "pipe",
@@ -81650,7 +81653,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "Tanggal efektif (TTTT-BB-HH)",
+          "label": "Tanggal efektif",
           "schema": {
             "def": {
               "type": "string"
@@ -81664,7 +81667,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "Tanggal tinjauan (TTTT-BB-HH)",
+          "label": "Tanggal tinjauan",
           "schema": {
             "def": {
               "type": "nullable",
@@ -85176,7 +85179,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -85914,7 +85917,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "placeholder": "Otomatis",
           "schema": {
@@ -87541,7 +87544,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "placeholder": "Otomatis",
           "schema": {
@@ -88794,7 +88797,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "placeholder": "Otomatis",
           "schema": {
@@ -95308,7 +95311,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "description": "Kosongkan untuk mata uang perusahaan. Dengan kode, hanya jurnal dalam mata uang itu yang tampil.",
           "schema": {
@@ -99796,7 +99799,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -103583,7 +103586,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -105024,7 +105027,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -105880,7 +105883,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "schema": {
             "def": {
@@ -106631,9 +106634,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "Revaluasi valas akhir periode",
-    "titleShort": "Revaluasi valas akhir periode",
-    "description": "Nilai kembali piutang, utang, serta saldo kas dan bank dalam valas dengan kurs penutupan",
+    "title": "Nilai jumlah terbuka dalam mata uang lain",
+    "titleShort": "Nilai jumlah terbuka dalam mata uang lain",
+    "description": "Di akhir periode, faktur terbuka dan saldo bank dalam mata uang lain dinilai dengan kurs hari itu. Untung atau ruginya dibukukan.",
     "fields": {
       "usage": {
         "request": "data",
@@ -106663,7 +106666,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Tanggal revaluasi",
+          "label": "Nilai per",
           "schema": {
             "def": {
               "type": "pipe",
@@ -106815,7 +106818,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Balik jurnal otomatis keesokan hari",
+          "label": "Batalkan otomatis keesokan harinya",
           "schema": {
             "def": {
               "type": "default",
@@ -106835,7 +106838,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "Mata uang fungsional",
+          "label": "Mata uang Anda",
           "schema": {
             "def": {
               "type": "string"
@@ -106849,7 +106852,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "Tanggal revaluasi",
+          "label": "Nilai per",
           "schema": {
             "def": {
               "type": "string"
@@ -106877,7 +106880,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "Laba atau rugi kurs neto yang belum terealisasi",
+          "label": "Untung atau rugi kurs",
           "schema": {
             "def": {
               "type": "number",
@@ -106893,7 +106896,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "Mata uang tanpa kurs penutupan",
+          "label": "Kurs tidak ditemukan untuk",
           "schema": {
             "def": {
               "type": "array",
@@ -107040,7 +107043,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "Nilai tercatat",
+                "label": "Nilai di pembukuan",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107056,7 +107059,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "Kurs penutupan",
+                "label": "Kurs hari itu",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107072,7 +107075,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "Nilai setelah revaluasi",
+                "label": "Nilai baru",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107088,7 +107091,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "Selisih kurs belum terealisasi",
+                "label": "Selisih",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -109200,7 +109203,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
           "placeholder": "Otomatis",
           "schema": {
@@ -152260,9 +152263,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Mata uang",
-          "description": "Tiga huruf, mis. IDR. Kosong = mata uang perusahaan.",
+          "description": "Kosong = mata uang perusahaan.",
           "schema": {
             "def": {
               "type": "optional",

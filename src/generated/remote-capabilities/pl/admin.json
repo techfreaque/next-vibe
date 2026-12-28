@@ -57552,6 +57552,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "Do zaksięgowania",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57696,6 +57697,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -57961,6 +57963,7 @@
           "label": "Na stronie",
           "description": "Konta na stronie (max 200)",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -59067,8 +59070,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
+          "placeholder": "Waluta firmy",
           "description": "Zostaw puste dla waluty firmy.",
           "schema": {
             "def": {
@@ -60352,9 +60356,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "Alokuj wiersze dziennika do wymiarów",
-    "titleShort": "Alokacja wymiarów",
-    "description": "Podziel wiersze zapisów księgowych między centra kosztów, projekty lub działy z dokładnym zachowaniem kwoty lub uruchom reguły.",
+    "title": "Przypisz zapisy do centrów kosztów",
+    "titleShort": "Przypisz do centrów kosztów",
+    "description": "Wybierz zapis i podziel go albo pozwól regułom przypisać cały okres.",
     "fields": {
       "usage": {
         "request": "data",
@@ -60385,7 +60389,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Tryb",
+          "label": "Co przypisać",
           "options": [
             {
               "value": "ALLOCATE",
@@ -60425,7 +60429,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Wiersz zapisu księgowego",
+          "label": "Która pozycja",
           "schema": {
             "def": {
               "type": "optional",
@@ -60450,7 +60454,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Zapis księgowy",
+          "label": "Zapis",
           "schema": {
             "def": {
               "type": "optional",
@@ -60476,7 +60480,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Typ wymiaru",
+          "label": "Rodzaj",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -60798,7 +60802,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Uwzględnij szkice",
+          "label": "Także zapisy robocze",
           "schema": {
             "def": {
               "type": "optional",
@@ -60818,12 +60822,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "Alokacje",
+          "title": "Trafia do",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "Alokacje",
+            "title": "Trafia do",
             "usage": {
               "request": "data"
             },
@@ -60831,7 +60835,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "Wymiar",
+                "label": "Centrum kosztów",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -60922,7 +60926,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "Tryb",
+          "label": "Co przypisać",
           "schema": {
             "def": {
               "type": "enum",
@@ -60945,7 +60949,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "Wiersz zapisu księgowego",
+          "label": "Która pozycja",
           "schema": {
             "def": {
               "type": "nullable",
@@ -61047,7 +61051,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "Alokacje",
+          "label": "Trafia do",
           "schema": {
             "def": {
               "type": "array",
@@ -61263,15 +61267,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Księgowość", "Wymiary", "Centra kosztów"],
+    "tags": ["Księgowość", "Centra kosztów", "Centra kosztów"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "Wymiary księgowe i centra kosztów",
-    "titleShort": "Wymiary",
-    "description": "Zarządzaj centrami kosztów, projektami, działami i regułami automatycznego przypisywania zapisów.",
+    "title": "Centra kosztów i działy",
+    "titleShort": "Centra kosztów",
+    "description": "Zobacz, ile zarabia i kosztuje każdy dział, sklep lub projekt. Reguły same przypisują nowe zapisy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -61310,7 +61314,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Typ wymiaru",
+          "label": "Rodzaj",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -61537,7 +61541,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Wymiary",
+          "label": "Centra kosztów",
           "schema": {
             "def": {
               "type": "array",
@@ -61805,7 +61809,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "Reguły automatyczne",
+          "label": "Reguły",
           "schema": {
             "def": {
               "type": "array",
@@ -62125,15 +62129,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Księgowość", "Wymiary", "Centra kosztów"],
+    "tags": ["Księgowość", "Centra kosztów", "Centra kosztów"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "Zapisz wymiar lub regułę",
-    "titleShort": "Zapisz wymiar",
-    "description": "Twórz, aktualizuj lub dezaktywuj wymiary księgowe i reguły automatycznego przypisywania.",
+    "title": "Centrum kosztów",
+    "titleShort": "Zapisz",
+    "description": "Centrum kosztów zbiera przychody i koszty jednej części firmy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62235,7 +62239,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Wymiar",
+          "label": "Centrum kosztów",
           "schema": {
             "def": {
               "type": "optional",
@@ -62285,7 +62289,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Typ wymiaru",
+          "label": "Rodzaj",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62331,7 +62335,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Kod",
+          "label": "Skrót",
           "placeholder": "np. MPK-100",
           "schema": {
             "def": {
@@ -62406,7 +62410,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Aktywny",
+          "label": "Używane",
           "schema": {
             "def": {
               "type": "optional",
@@ -62427,7 +62431,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "Konto księgowe",
+          "label": "Zaksięgowane na koncie",
           "schema": {
             "def": {
               "type": "optional",
@@ -62459,7 +62463,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Słowo kluczowe dostawcy / opisu",
+          "label": "Słowo w opisie lub nazwie dostawcy",
           "placeholder": "np. Hosting chmurowy",
           "schema": {
             "def": {
@@ -62488,7 +62492,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Priorytet",
+          "label": "Kolejność (najniższa liczba pierwsza)",
           "schema": {
             "def": {
               "type": "optional",
@@ -62581,7 +62585,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "Wymiar",
+          "label": "Centrum kosztów",
           "schema": {
             "def": {
               "type": "nullable",
@@ -62892,15 +62896,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Księgowość", "Wymiary", "Centra kosztów"],
+    "tags": ["Księgowość", "Centra kosztów", "Centra kosztów"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "Rachunek wyników wg centrów kosztów",
-    "titleShort": "RZiS wg wymiarów",
-    "description": "Przychody, koszty i wynik netto według centrum kosztów, projektu lub działu uzgodnione z rachunkiem zysków i strat.",
+    "title": "Zysk według centrów kosztów",
+    "titleShort": "Zysk według centrów kosztów",
+    "description": "Ile każde centrum zarobiło, kosztowało i ile zostało, sprawdzone z rachunkiem zysków i strat.",
     "fields": {
       "usage": {
         "request": "data",
@@ -62939,7 +62943,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "Typ wymiaru",
+          "label": "Rodzaj",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -62984,7 +62988,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "placeholder": "EUR",
           "schema": {
@@ -63589,7 +63593,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "Typ wymiaru",
+          "label": "Rodzaj",
           "schema": {
             "def": {
               "type": "nullable",
@@ -63620,7 +63624,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "Wymiary",
+          "label": "Centra kosztów",
           "schema": {
             "def": {
               "type": "array",
@@ -64316,15 +64320,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["Księgowość", "Wymiary", "Raporty"],
+    "tags": ["Księgowość", "Centra kosztów", "Raporty"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "Kursy walut",
-    "titleShort": "Kursy FX",
-    "description": "Dzienne kursy referencyjne EBC i ręczne kursy wymiany dla księgi wielowalutowej",
+    "titleShort": "Kursy walut",
+    "description": "Kursy do przeliczania innych walut na Twoją. Europejski Bank Centralny publikuje je w każdy dzień roboczy.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64400,7 +64404,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "Waluta bazowa",
+                "label": "1 jednostka",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64414,7 +64418,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "Waluta bazowa",
+                "label": "1 jednostka",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64428,7 +64432,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "Waluta kwotowana",
+                "label": "Kosztuje w",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64458,7 +64462,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "Data kursu",
+                "label": "Data",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -64535,9 +64539,9 @@
   },
   {
     "toolName": "coa-exchange-rate-set",
-    "title": "Ustaw ręczny kurs waluty",
-    "titleShort": "Ustaw ręczny kurs waluty",
-    "description": "Zapisz ręczny kurs wymiany (1 waluta bazowa = kurs waluty kwotowanej). Tego samego dnia ma pierwszeństwo przed EBC, ale tylko w księgach tej firmy.",
+    "title": "Wpisz kurs waluty",
+    "titleShort": "Wpisz kurs waluty",
+    "description": "Twój kurs obowiązuje tego dnia dla tej firmy, przed kursem Europejskiego Banku Centralnego.",
     "fields": {
       "usage": {
         "request": "data",
@@ -64567,8 +64571,8 @@
         },
         "baseCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Waluta bazowa",
+          "fieldType": "currency_select",
+          "label": "1 jednostka",
           "schema": {
             "def": {
               "type": "default",
@@ -64589,8 +64593,8 @@
         },
         "quoteCurrency": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Waluta kwotowana",
+          "fieldType": "currency_select",
+          "label": "Kosztuje w",
           "schema": {
             "def": {
               "type": "string",
@@ -64623,7 +64627,7 @@
         "rateDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Data kursu",
+          "label": "Data",
           "schema": {
             "def": {
               "type": "pipe",
@@ -64779,9 +64783,9 @@
   },
   {
     "toolName": "coa-exchange-rates-sync",
-    "title": "Synchronizuj dzienne kursy EBC",
-    "titleShort": "Synchronizuj dzienne kursy EBC",
-    "description": "Pobierz najnowsze kursy referencyjne euro publikowane przez Europejski Bank Centralny",
+    "title": "Pobierz dzisiejsze kursy walut",
+    "titleShort": "Pobierz dzisiejsze kursy walut",
+    "description": "Wczytuje najnowsze kursy euro Europejskiego Banku Centralnego.",
     "fields": {
       "usage": {
         "response": true
@@ -64789,7 +64793,7 @@
       "children": {
         "rateDate": {
           "type": "text",
-          "label": "Data kursu",
+          "label": "Data",
           "schema": {
             "def": {
               "type": "string"
@@ -66457,7 +66461,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "description": "Puste oznacza walutę tej firmy.",
           "schema": {
@@ -67679,9 +67683,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "Utwórz harmonogram rozliczeń lub zapisów cyklicznych",
-    "titleShort": "Nowy harmonogram",
-    "description": "Zdefiniuj miesięczny harmonogram rozliczeń międzyokresowych lub zapisów cyklicznych z podziałem co do grosza.",
+    "title": "Rozłóż kwotę na miesiące",
+    "titleShort": "Rozłóż kwotę",
+    "description": "Każdy miesiąc dostaje swoją część w księgach. Zapisanie jeszcze niczego nie księguje.",
     "fields": {
       "usage": {
         "request": "data",
@@ -67711,7 +67715,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Rodzaj harmonogramu",
+          "label": "Rodzaj",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -67782,8 +67786,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Nazwa harmonogramu",
-          "placeholder": "np. Roczne ubezpieczenie biura",
+          "label": "Nazwa",
+          "placeholder": "Ubezpieczenie biura 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -67799,8 +67803,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Opis",
-          "placeholder": "Miesięczny odpis opłaconego z góry ubezpieczenia",
+          "label": "Opis zapisu",
+          "placeholder": "Część ubezpieczenia biura",
           "schema": {
             "def": {
               "type": "string",
@@ -67816,8 +67820,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Numer dowodu / referencja",
-          "placeholder": "np. POL-2026-88 / Umowa nr 4",
+          "label": "Numer umowy lub faktury",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -67889,7 +67893,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Miesiąc początkowy (RRRR-MM)",
+          "label": "Pierwszy miesiąc",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -67906,7 +67910,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "Liczba rat (miesiące)",
+          "label": "Liczba miesięcy",
           "schema": {
             "def": {
               "type": "number",
@@ -67937,7 +67941,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Autoksięgowanie przez codzienny cron",
+          "label": "Księguj automatycznie co miesiąc",
           "schema": {
             "def": {
               "type": "default",
@@ -67995,7 +67999,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "Numer harmonogramu",
+          "label": "Numer",
           "schema": {
             "def": {
               "type": "string"
@@ -68009,7 +68013,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "Rodzaj harmonogramu",
+          "label": "Rodzaj",
           "schema": {
             "def": {
               "type": "enum",
@@ -68047,7 +68051,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "Nazwa harmonogramu",
+          "label": "Nazwa",
           "schema": {
             "def": {
               "type": "string"
@@ -68089,7 +68093,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "Miesiąc początkowy (RRRR-MM)",
+          "label": "Pierwszy miesiąc",
           "schema": {
             "def": {
               "type": "string"
@@ -68103,7 +68107,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "Liczba rat (miesiące)",
+          "label": "Liczba miesięcy",
           "schema": {
             "def": {
               "type": "number",
@@ -68131,7 +68135,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "Autoksięgowanie przez codzienny cron",
+          "label": "Księguj automatycznie co miesiąc",
           "schema": {
             "def": {
               "type": "boolean"
@@ -68172,7 +68176,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "Raty",
+          "label": "Miesiące",
           "schema": {
             "def": {
               "type": "array",
@@ -68348,9 +68352,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "Rozliczenia międzyokresowe i zapisy cykliczne",
-    "titleShort": "Harmonogramy rozliczeń",
-    "description": "Zarządzaj kosztami i przychodami rozliczanymi w czasie, pozycjami szacunkowymi oraz cyklicznymi księgowaniami.",
+    "title": "Koszty i przychody rozłożone na miesiące",
+    "titleShort": "Rozłożone na miesiące",
+    "description": "Na przykład roczne ubezpieczenie, które dotyczy dwunastu miesięcy, albo zapis powtarzany co miesiąc.",
     "fields": {
       "usage": {
         "request": "data",
@@ -68408,7 +68412,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "Rodzaj harmonogramu",
+          "label": "Rodzaj",
           "includeInCacheKey": true,
           "options": [
             {
@@ -68593,7 +68597,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "Harmonogramy",
+          "label": "Pozycje",
           "schema": {
             "def": {
               "type": "array",
@@ -69653,9 +69657,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "Uruchom należne raty rozliczeń",
-    "titleShort": "Uruchom rozliczenia",
-    "description": "Sprawdź lub zaksięguj należne miesięczne raty rozliczeń międzyokresowych i zapisów cyklicznych.",
+    "title": "Zaksięguj należne miesiące",
+    "titleShort": "Zaksięguj należne",
+    "description": "Najpierw obejrzyj zapisy, potem je zaksięguj.",
     "fields": {
       "usage": {
         "request": "data",
@@ -69716,7 +69720,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Stan na miesiąc (RRRR-MM)",
+          "label": "Do (włącznie)",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -69759,7 +69763,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "Stan na miesiąc (RRRR-MM)",
+          "label": "Do (włącznie)",
           "schema": {
             "def": {
               "type": "string"
@@ -76259,8 +76263,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
+          "placeholder": "Waluta firmy",
           "description": "Zostaw puste, aby użyć waluty firmy.",
           "schema": {
             "def": {
@@ -80041,7 +80046,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data zdarzenia (RRRR-MM-DD)",
+          "label": "Data zdarzenia",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -80361,7 +80366,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "Data zdarzenia (RRRR-MM-DD)",
+          "label": "Data zdarzenia",
           "schema": {
             "def": {
               "type": "string"
@@ -81065,8 +81070,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data obowiązywania (RRRR-MM-DD)",
-          "placeholder": "2026-01-31",
+          "label": "Data obowiązywania",
           "schema": {
             "def": {
               "type": "string",
@@ -81082,8 +81086,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Data przeglądu (RRRR-MM-DD)",
-          "placeholder": "2026-06-30",
+          "label": "Data przeglądu",
           "schema": {
             "def": {
               "type": "pipe",
@@ -81650,7 +81653,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "Data obowiązywania (RRRR-MM-DD)",
+          "label": "Data obowiązywania",
           "schema": {
             "def": {
               "type": "string"
@@ -81664,7 +81667,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "Data przeglądu (RRRR-MM-DD)",
+          "label": "Data przeglądu",
           "schema": {
             "def": {
               "type": "nullable",
@@ -85176,7 +85179,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "schema": {
             "def": {
@@ -85914,7 +85917,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "placeholder": "Automatyczna",
           "schema": {
@@ -87541,7 +87544,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "placeholder": "Automatycznie",
           "schema": {
@@ -88794,7 +88797,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "placeholder": "Automatyczna",
           "schema": {
@@ -95308,7 +95311,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "description": "Zostaw puste dla waluty firmy. Kod waluty pokaże tylko zapisy w tej walucie.",
           "schema": {
@@ -99796,7 +99799,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "schema": {
             "def": {
@@ -103583,7 +103586,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "schema": {
             "def": {
@@ -105024,7 +105027,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "schema": {
             "def": {
@@ -105880,7 +105883,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "schema": {
             "def": {
@@ -106631,9 +106634,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "Okresowa wycena różnic kursowych",
-    "titleShort": "Okresowa wycena różnic kursowych",
-    "description": "Przeszacuj otwarte należności, zobowiązania i salda bankowe w walutach obcych po kursie zamknięcia",
+    "title": "Wycena otwartych kwot w innych walutach",
+    "titleShort": "Wycena otwartych kwot w innych walutach",
+    "description": "Na koniec okresu otwarte faktury i salda bankowe w innych walutach są wyceniane po kursie dnia. Zysk lub strata zostaje zaksięgowana.",
     "fields": {
       "usage": {
         "request": "data",
@@ -106663,7 +106666,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "Data wyceny",
+          "label": "Wycena na dzień",
           "schema": {
             "def": {
               "type": "pipe",
@@ -106815,7 +106818,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "Automatyczne storno następnego dnia",
+          "label": "Cofnij automatycznie następnego dnia",
           "schema": {
             "def": {
               "type": "default",
@@ -106835,7 +106838,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "Waluta funkcjonalna",
+          "label": "Twoja waluta",
           "schema": {
             "def": {
               "type": "string"
@@ -106849,7 +106852,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "Data wyceny",
+          "label": "Wycena na dzień",
           "schema": {
             "def": {
               "type": "string"
@@ -106877,7 +106880,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "Niezrealizowane różnice kursowe netto",
+          "label": "Zysk lub strata z kursu",
           "schema": {
             "def": {
               "type": "number",
@@ -106893,7 +106896,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "Waluty bez kursu zamknięcia",
+          "label": "Brak kursu dla",
           "schema": {
             "def": {
               "type": "array",
@@ -107040,7 +107043,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "Wartość bilansowa",
+                "label": "Wartość w księgach",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107056,7 +107059,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "Kurs zamknięcia",
+                "label": "Kurs z tego dnia",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107072,7 +107075,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "Wartość po wycenie",
+                "label": "Nowa wartość",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -107088,7 +107091,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "Różnica niezrealizowana",
+                "label": "Różnica",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -109200,7 +109203,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
           "placeholder": "Automatycznie",
           "schema": {
@@ -152268,9 +152271,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "Waluta",
-          "description": "Trzy litery, np. PLN. Puste = waluta firmy.",
+          "description": "Puste = waluta firmy.",
           "schema": {
             "def": {
               "type": "optional",

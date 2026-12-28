@@ -12616,6 +12616,7 @@
           "type": "form_field",
           "fieldType": "boolean",
           "label": "पोस्ट योग्य",
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -12760,6 +12761,7 @@
               "label": "enums.accountSubtype.OTHER"
             }
           ],
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -13025,6 +13027,7 @@
           "label": "प्रति पेज",
           "description": "प्रति पेज अकाउंट (अधिकतम 200)",
           "columns": 6,
+          "includeInCacheKey": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -14131,8 +14134,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
+          "placeholder": "कंपनी की मुद्रा",
           "description": "कंपनी की मुद्रा के लिए खाली छोड़ें।",
           "schema": {
             "def": {
@@ -15416,9 +15420,9 @@
   },
   {
     "toolName": "coa-dimensions-allocate",
-    "title": "जर्नल लाइनों को डाइमेंशन में आवंटित करें",
-    "titleShort": "डाइमेंशन आवंटन",
-    "description": "सटीक राशि संरक्षण के साथ जर्नल लाइनों को कॉस्ट सेंटर, प्रोजेक्ट या विभागों में विभाजित करें या ऑटो नियम चलाएँ।",
+    "title": "प्रविष्टियाँ लागत केंद्रों में बाँटें",
+    "titleShort": "लागत केंद्रों में बाँटें",
+    "description": "एक प्रविष्टि चुनकर बाँटें, या अपने नियमों को पूरी अवधि बाँटने दें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -15449,7 +15453,7 @@
         "mode": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "मोड",
+          "label": "क्या बाँटना है",
           "options": [
             {
               "value": "ALLOCATE",
@@ -15489,7 +15493,7 @@
         "journalEntryLineId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "जर्नल एंट्री लाइन",
+          "label": "कौन सी पंक्ति",
           "schema": {
             "def": {
               "type": "optional",
@@ -15514,7 +15518,7 @@
         "journalEntryId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "जर्नल एंट्री",
+          "label": "प्रविष्टि",
           "schema": {
             "def": {
               "type": "optional",
@@ -15540,7 +15544,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "डाइमेंशन प्रकार",
+          "label": "प्रकार",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -15862,7 +15866,7 @@
         "includeDrafts": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "ड्राफ्ट एंट्री शामिल करें",
+          "label": "मसौदा प्रविष्टियाँ भी",
           "schema": {
             "def": {
               "type": "optional",
@@ -15882,12 +15886,12 @@
         },
         "allocations": {
           "type": "container",
-          "title": "आवंटन",
+          "title": "यहाँ जाएगा",
           "schemaType": "array-optional",
           "child": {
             "type": "container",
             "layoutType": "grid",
-            "title": "आवंटन",
+            "title": "यहाँ जाएगा",
             "usage": {
               "request": "data"
             },
@@ -15895,7 +15899,7 @@
               "dimensionId": {
                 "type": "form_field",
                 "fieldType": "entity_picker",
-                "label": "डाइमेंशन",
+                "label": "लागत केंद्र",
                 "schema": {
                   "def": {
                     "type": "string",
@@ -15986,7 +15990,7 @@
         },
         "modeOut": {
           "type": "text",
-          "label": "मोड",
+          "label": "क्या बाँटना है",
           "schema": {
             "def": {
               "type": "enum",
@@ -16009,7 +16013,7 @@
         },
         "lineIdOut": {
           "type": "text",
-          "label": "जर्नल एंट्री लाइन",
+          "label": "कौन सी पंक्ति",
           "schema": {
             "def": {
               "type": "nullable",
@@ -16111,7 +16115,7 @@
         },
         "savedAllocations": {
           "type": "text",
-          "label": "आवंटन",
+          "label": "यहाँ जाएगा",
           "schema": {
             "def": {
               "type": "array",
@@ -16327,15 +16331,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["अकाउंटिंग", "डाइमेंशन", "कॉस्ट सेंटर"],
+    "tags": ["अकाउंटिंग", "लागत केंद्र", "कॉस्ट सेंटर"],
     "aliases": ["coa-dimensions-allocate"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-manage",
-    "title": "अकाउंटिंग डाइमेंशन और कॉस्ट सेंटर",
-    "titleShort": "डाइमेंशन",
-    "description": "कंपनी के कॉस्ट सेंटर, प्रोजेक्ट, विभाग और ऑटोमैटिक जर्नल असाइनमेंट नियम प्रबंधित करें।",
+    "title": "लागत केंद्र और विभाग",
+    "titleShort": "लागत केंद्र",
+    "description": "देखें कि हर विभाग, दुकान या परियोजना कितना कमाती और खर्च करती है। नियम नई प्रविष्टियाँ खुद छाँटते हैं।",
     "fields": {
       "usage": {
         "request": "data",
@@ -16374,7 +16378,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "डाइमेंशन प्रकार",
+          "label": "प्रकार",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -16601,7 +16605,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "डाइमेंशन",
+          "label": "लागत केंद्र",
           "schema": {
             "def": {
               "type": "array",
@@ -16869,7 +16873,7 @@
         },
         "rules": {
           "type": "text",
-          "label": "ऑटो-असाइनमेंट नियम",
+          "label": "नियम",
           "schema": {
             "def": {
               "type": "array",
@@ -17189,15 +17193,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["अकाउंटिंग", "डाइमेंशन", "कॉस्ट सेंटर"],
+    "tags": ["अकाउंटिंग", "लागत केंद्र", "कॉस्ट सेंटर"],
     "aliases": ["coa-dimensions-manage"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-save",
-    "title": "डाइमेंशन या नियम सहेजें",
-    "titleShort": "डाइमेंशन सहेजें",
-    "description": "अकाउंटिंग डाइमेंशन और ऑटो-असाइनमेंट नियम बनाएँ, अपडेट करें या निष्क्रिय करें।",
+    "title": "लागत केंद्र",
+    "titleShort": "सहेजें",
+    "description": "लागत केंद्र आपके कारोबार के एक हिस्से की आय और खर्च इकट्ठा करता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -17299,7 +17303,7 @@
         "dimensionId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "डाइमेंशन",
+          "label": "लागत केंद्र",
           "schema": {
             "def": {
               "type": "optional",
@@ -17349,7 +17353,7 @@
         "dimensionType": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "डाइमेंशन प्रकार",
+          "label": "प्रकार",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -17395,7 +17399,7 @@
         "code": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "कोड",
+          "label": "छोटा कोड",
           "placeholder": "उदा. CC-100",
           "schema": {
             "def": {
@@ -17470,7 +17474,7 @@
         "isActive": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "सक्रिय",
+          "label": "उपयोग में",
           "schema": {
             "def": {
               "type": "optional",
@@ -17491,7 +17495,7 @@
         "accountId": {
           "type": "form_field",
           "fieldType": "entity_picker",
-          "label": "जीएल खाता",
+          "label": "इस खाते में दर्ज",
           "schema": {
             "def": {
               "type": "optional",
@@ -17523,7 +17527,7 @@
         "keywordPattern": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "वेंडर / विवरण कीवर्ड",
+          "label": "विवरण या आपूर्तिकर्ता के नाम में शब्द",
           "placeholder": "उदा. क्लाउड होस्टिंग",
           "schema": {
             "def": {
@@ -17552,7 +17556,7 @@
         "priority": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "प्राथमिकता",
+          "label": "क्रम (छोटी संख्या पहले)",
           "schema": {
             "def": {
               "type": "optional",
@@ -17645,7 +17649,7 @@
         },
         "dimension": {
           "type": "text",
-          "label": "डाइमेंशन",
+          "label": "लागत केंद्र",
           "schema": {
             "def": {
               "type": "nullable",
@@ -17956,15 +17960,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["अकाउंटिंग", "डाइमेंशन", "कॉस्ट सेंटर"],
+    "tags": ["अकाउंटिंग", "लागत केंद्र", "कॉस्ट सेंटर"],
     "aliases": ["coa-dimensions-save"],
     "credits": 0
   },
   {
     "toolName": "coa-dimensions-report",
-    "title": "कॉस्ट सेंटर और डाइमेंशन लाभ-हानि",
-    "titleShort": "डाइमेंशन P&L",
-    "description": "कंपनी के लाभ-हानि खाते से मिलान किए गए कॉस्ट सेंटर, प्रोजेक्ट या विभाग के अनुसार राजस्व, व्यय और शुद्ध परिणाम।",
+    "title": "लागत केंद्र के अनुसार लाभ",
+    "titleShort": "लागत केंद्र के अनुसार लाभ",
+    "description": "हर लागत केंद्र ने कितना कमाया, खर्च किया और बचाया, आपके लाभ-हानि विवरण से मिलाकर।",
     "fields": {
       "usage": {
         "request": "data",
@@ -18003,7 +18007,7 @@
           "type": "form_field",
           "fieldType": "select",
           "includeInCacheKey": true,
-          "label": "डाइमेंशन प्रकार",
+          "label": "प्रकार",
           "options": [
             {
               "value": "COST_CENTRE",
@@ -18048,7 +18052,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "placeholder": "EUR",
           "schema": {
@@ -18653,7 +18657,7 @@
         },
         "dimensionTypeFilter": {
           "type": "text",
-          "label": "डाइमेंशन प्रकार",
+          "label": "प्रकार",
           "schema": {
             "def": {
               "type": "nullable",
@@ -18684,7 +18688,7 @@
         },
         "dimensions": {
           "type": "text",
-          "label": "डाइमेंशन",
+          "label": "लागत केंद्र",
           "schema": {
             "def": {
               "type": "array",
@@ -19380,15 +19384,15 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "accounting",
-    "tags": ["अकाउंटिंग", "डाइमेंशन", "रिपोर्ट्स"],
+    "tags": ["अकाउंटिंग", "लागत केंद्र", "रिपोर्ट्स"],
     "aliases": ["coa-dimensions-report"],
     "credits": 0
   },
   {
     "toolName": "coa-exchange-rates",
     "title": "एक्सचेंज रेट",
-    "titleShort": "FX रेट",
-    "description": "मल्टी-करेंसी लेजर ट्रांसलेशन के लिए ECB के दैनिक रेफ़रेंस रेट और मैन्युअल एक्सचेंज रेट",
+    "titleShort": "विनिमय दरें",
+    "description": "दूसरी मुद्राओं को आपकी मुद्रा में बदलने की दरें। यूरोपीय केंद्रीय बैंक इन्हें हर कार्यदिवस जारी करता है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -19464,7 +19468,7 @@
             "children": {
               "id": {
                 "type": "text",
-                "label": "बेस करेंसी",
+                "label": "1 इकाई",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19478,7 +19482,7 @@
               },
               "baseCurrency": {
                 "type": "text",
-                "label": "बेस करेंसी",
+                "label": "1 इकाई",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19492,7 +19496,7 @@
               },
               "quoteCurrency": {
                 "type": "text",
-                "label": "कोट करेंसी",
+                "label": "की कीमत इसमें",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -19522,7 +19526,7 @@
               },
               "rateDate": {
                 "type": "text",
-                "label": "रेट की तारीख़",
+                "label": "तारीख",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -21214,7 +21218,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
           "description": "खाली का मतलब इस कंपनी की करेंसी।",
           "schema": {
@@ -22436,9 +22440,9 @@
   },
   {
     "toolName": "coa-journal-accruals-create",
-    "title": "उपार्जन या आवर्ती अनुसूची बनाएँ",
-    "titleShort": "नई अनुसूची",
-    "description": "सटीक पैसे-स्तरीय किस्तों के साथ मासिक उपार्जन, आस्थगन, अनुमानित मद या आवर्ती प्रविष्टि अनुसूची परिभाषित करें।",
+    "title": "रकम को महीनों में बाँटें",
+    "titleShort": "रकम बाँटें",
+    "description": "खातों में हर महीने को उसका हिस्सा मिलता है। सहेजने पर कुछ बुक नहीं होता।",
     "fields": {
       "usage": {
         "request": "data",
@@ -22468,7 +22472,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "अनुसूची प्रकार",
+          "label": "प्रकार",
           "options": [
             {
               "value": "PREPAID_EXPENSE",
@@ -22539,8 +22543,8 @@
         "name": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "अनुसूची नाम",
-          "placeholder": "उदा. वार्षिक कार्यालय बीमा आस्थगन",
+          "label": "नाम",
+          "placeholder": "ऑफ़िस बीमा 2027",
           "schema": {
             "def": {
               "type": "string",
@@ -22556,8 +22560,8 @@
         "description": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "विवरण",
-          "placeholder": "पूर्वदत्त बीमा का मासिक परिशोधन",
+          "label": "एंट्री का विवरण",
+          "placeholder": "ऑफ़िस बीमा का हिस्सा",
           "schema": {
             "def": {
               "type": "string",
@@ -22573,8 +22577,8 @@
         "evidenceReference": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "प्रमाण संदर्भ",
-          "placeholder": "उदा. POL-2026-88 / अनुबंध #4",
+          "label": "अनुबंध या बिल नंबर",
+          "placeholder": "POL-2027-88",
           "schema": {
             "def": {
               "type": "string",
@@ -22646,7 +22650,7 @@
         "startMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "प्रारंभ माह (YYYY-MM)",
+          "label": "पहला महीना",
           "placeholder": "2026-01",
           "schema": {
             "def": {
@@ -22663,7 +22667,7 @@
         "installmentCount": {
           "type": "form_field",
           "fieldType": "number",
-          "label": "किस्तें (महीने)",
+          "label": "कितने महीने",
           "schema": {
             "def": {
               "type": "number",
@@ -22694,7 +22698,7 @@
         "autoPost": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "दैनिक क्रॉन द्वारा ऑटो-पोस्ट",
+          "label": "हर महीने अपने आप बुक करें",
           "schema": {
             "def": {
               "type": "default",
@@ -22752,7 +22756,7 @@
         },
         "scheduleNumber": {
           "type": "text",
-          "label": "अनुसूची संख्या",
+          "label": "नंबर",
           "schema": {
             "def": {
               "type": "string"
@@ -22766,7 +22770,7 @@
         },
         "kindOut": {
           "type": "text",
-          "label": "अनुसूची प्रकार",
+          "label": "प्रकार",
           "schema": {
             "def": {
               "type": "enum",
@@ -22804,7 +22808,7 @@
         },
         "nameOut": {
           "type": "text",
-          "label": "अनुसूची नाम",
+          "label": "नाम",
           "schema": {
             "def": {
               "type": "string"
@@ -22846,7 +22850,7 @@
         },
         "startMonthOut": {
           "type": "text",
-          "label": "प्रारंभ माह (YYYY-MM)",
+          "label": "पहला महीना",
           "schema": {
             "def": {
               "type": "string"
@@ -22860,7 +22864,7 @@
         },
         "installmentCountOut": {
           "type": "text",
-          "label": "किस्तें (महीने)",
+          "label": "कितने महीने",
           "schema": {
             "def": {
               "type": "number",
@@ -22888,7 +22892,7 @@
         },
         "autoPostOut": {
           "type": "text",
-          "label": "दैनिक क्रॉन द्वारा ऑटो-पोस्ट",
+          "label": "हर महीने अपने आप बुक करें",
           "schema": {
             "def": {
               "type": "boolean"
@@ -22929,7 +22933,7 @@
         },
         "installments": {
           "type": "text",
-          "label": "किस्तें",
+          "label": "महीने",
           "schema": {
             "def": {
               "type": "array",
@@ -23105,9 +23109,9 @@
   },
   {
     "toolName": "coa-journal-accruals-list",
-    "title": "उपार्जन और आवर्ती अनुसूचियाँ",
-    "titleShort": "उपार्जन अनुसूचियाँ",
-    "description": "प्रीपेड व्यय, आस्थगित राजस्व, उपार्जित मदें और मासिक आवर्ती जर्नल अनुसूचियों को ट्रैक करें।",
+    "title": "महीनों में बँटे खर्च और आय",
+    "titleShort": "महीनों में बँटा",
+    "description": "जैसे सालाना बीमा जो बारह महीनों का है, या हर महीने दोहराई जाने वाली एंट्री।",
     "fields": {
       "usage": {
         "request": "data",
@@ -23165,7 +23169,7 @@
         "kind": {
           "type": "form_field",
           "fieldType": "select",
-          "label": "अनुसूची प्रकार",
+          "label": "प्रकार",
           "includeInCacheKey": true,
           "options": [
             {
@@ -23350,7 +23354,7 @@
         },
         "schedules": {
           "type": "text",
-          "label": "अनुसूचियाँ",
+          "label": "प्रविष्टियाँ",
           "schema": {
             "def": {
               "type": "array",
@@ -24410,9 +24414,9 @@
   },
   {
     "toolName": "coa-journal-accruals-run",
-    "title": "देय उपार्जन किस्तें चलाएँ",
-    "titleShort": "उपार्जन चलाएँ",
-    "description": "देय मासिक उपार्जन, आस्थगन और आवर्ती जर्नल किस्तों का पूर्वावलोकन करें या उन्हें पोस्ट करें।",
+    "title": "देय महीने बुक करें",
+    "titleShort": "जो देय है उसे बुक करें",
+    "description": "पहले एंट्री देखें, फिर बुक करें।",
     "fields": {
       "usage": {
         "request": "data",
@@ -24473,7 +24477,7 @@
         "asOfMonth": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "कटऑफ़ माह (YYYY-MM)",
+          "label": "इस महीने तक",
           "placeholder": "2026-03",
           "schema": {
             "def": {
@@ -24516,7 +24520,7 @@
         },
         "asOfMonthResult": {
           "type": "text",
-          "label": "कटऑफ़ माह (YYYY-MM)",
+          "label": "इस महीने तक",
           "schema": {
             "def": {
               "type": "string"
@@ -31016,8 +31020,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
+          "placeholder": "कंपनी की मुद्रा",
           "description": "कंपनी की मुद्रा के लिए ख़ाली छोड़ें।",
           "schema": {
             "def": {
@@ -34798,7 +34803,7 @@
         "eventDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "इवेंट तिथि (YYYY-MM-DD)",
+          "label": "इवेंट तिथि",
           "placeholder": "2026-01-31",
           "schema": {
             "def": {
@@ -35118,7 +35123,7 @@
         },
         "eventDateOut": {
           "type": "text",
-          "label": "इवेंट तिथि (YYYY-MM-DD)",
+          "label": "इवेंट तिथि",
           "schema": {
             "def": {
               "type": "string"
@@ -35822,8 +35827,7 @@
         "effectiveDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "प्रभावी तिथि (YYYY-MM-DD)",
-          "placeholder": "2026-01-31",
+          "label": "प्रभावी तिथि",
           "schema": {
             "def": {
               "type": "string",
@@ -35839,8 +35843,7 @@
         "reviewDate": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "समीक्षा तिथि (YYYY-MM-DD)",
-          "placeholder": "2026-06-30",
+          "label": "समीक्षा तिथि",
           "schema": {
             "def": {
               "type": "pipe",
@@ -36407,7 +36410,7 @@
         },
         "effectiveDateOut": {
           "type": "text",
-          "label": "प्रभावी तिथि (YYYY-MM-DD)",
+          "label": "प्रभावी तिथि",
           "schema": {
             "def": {
               "type": "string"
@@ -36421,7 +36424,7 @@
         },
         "reviewDateOut": {
           "type": "text",
-          "label": "समीक्षा तिथि (YYYY-MM-DD)",
+          "label": "समीक्षा तिथि",
           "schema": {
             "def": {
               "type": "nullable",
@@ -39933,7 +39936,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
           "schema": {
             "def": {
@@ -40671,7 +40674,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "placeholder": "स्वचालित",
           "schema": {
@@ -42298,7 +42301,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "placeholder": "स्वचालित",
           "schema": {
@@ -43551,7 +43554,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "placeholder": "स्वचालित",
           "schema": {
@@ -50065,7 +50068,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "description": "कंपनी की मुद्रा के लिए खाली छोड़ें। मुद्रा कोड देने पर सिर्फ़ उसी मुद्रा की प्रविष्टियाँ दिखेंगी।",
           "schema": {
@@ -54553,7 +54556,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
           "schema": {
             "def": {
@@ -58340,7 +58343,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
           "schema": {
             "def": {
@@ -59781,7 +59784,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
           "schema": {
             "def": {
@@ -60637,7 +60640,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
           "schema": {
             "def": {
@@ -61388,9 +61391,9 @@
   },
   {
     "toolName": "coa-fx-revaluation",
-    "title": "अवधि-अंत FX रीवैल्यूएशन",
-    "titleShort": "अवधि-अंत FX रीवैल्यूएशन",
-    "description": "खुले विदेशी-करेंसी रिसीवेबल, पेएबल और कैश/बैंक बैलेंस को क्लोज़िंग रेट पर रीवैल्यू करें",
+    "title": "दूसरी मुद्रा की बकाया रकम का मूल्य",
+    "titleShort": "दूसरी मुद्रा की बकाया रकम का मूल्य",
+    "description": "अवधि के अंत में दूसरी मुद्रा के बकाया बिल और बैंक शेष उस दिन की दर से आँके जाते हैं। लाभ या हानि बुक होती है।",
     "fields": {
       "usage": {
         "request": "data",
@@ -61420,7 +61423,7 @@
         "asOfDate": {
           "type": "form_field",
           "fieldType": "date",
-          "label": "रीवैल्यूएशन की तारीख़",
+          "label": "इस तारीख का मूल्य",
           "schema": {
             "def": {
               "type": "pipe",
@@ -61572,7 +61575,7 @@
         "postReversalNextDay": {
           "type": "form_field",
           "fieldType": "boolean",
-          "label": "अगले दिन ऑटो-रिवर्स",
+          "label": "अगले दिन अपने आप वापस करें",
           "schema": {
             "def": {
               "type": "default",
@@ -61592,7 +61595,7 @@
         },
         "functionalCurrency": {
           "type": "text",
-          "label": "फ़ंक्शनल करेंसी",
+          "label": "आपकी मुद्रा",
           "schema": {
             "def": {
               "type": "string"
@@ -61606,7 +61609,7 @@
         },
         "asOfDateResponse": {
           "type": "text",
-          "label": "रीवैल्यूएशन की तारीख़",
+          "label": "इस तारीख का मूल्य",
           "schema": {
             "def": {
               "type": "string"
@@ -61634,7 +61637,7 @@
         },
         "totalUnrealizedGainLoss": {
           "type": "text",
-          "label": "नेट अवास्तविक FX लाभ/हानि",
+          "label": "दर से लाभ या हानि",
           "schema": {
             "def": {
               "type": "number",
@@ -61650,7 +61653,7 @@
         },
         "missingRateCurrencies": {
           "type": "text",
-          "label": "क्लोज़िंग रेट ग़ायब वाली करेंसी",
+          "label": "इनकी दर नहीं मिली",
           "schema": {
             "def": {
               "type": "array",
@@ -61797,7 +61800,7 @@
               },
               "carryingFunctional": {
                 "type": "text",
-                "label": "कैरिंग वैल्यू",
+                "label": "बही में मूल्य",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61813,7 +61816,7 @@
               },
               "closingRate": {
                 "type": "text",
-                "label": "क्लोज़िंग रेट",
+                "label": "उस दिन की दर",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61829,7 +61832,7 @@
               },
               "revaluedFunctional": {
                 "type": "text",
-                "label": "रीवैल्यू किया मान",
+                "label": "नया मूल्य",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -61845,7 +61848,7 @@
               },
               "unrealizedGainLoss": {
                 "type": "text",
-                "label": "अवास्तविक FX",
+                "label": "अंतर",
                 "schema": {
                   "def": {
                     "type": "number",
@@ -63957,7 +63960,7 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "मुद्रा",
           "placeholder": "स्वचालित",
           "schema": {
@@ -99093,9 +99096,9 @@
         },
         "currency": {
           "type": "form_field",
-          "fieldType": "text",
+          "fieldType": "currency_select",
           "label": "करेंसी",
-          "description": "तीन अक्षर, जैसे INR। खाली = कंपनी की करेंसी।",
+          "description": "खाली = कंपनी की करेंसी।",
           "schema": {
             "def": {
               "type": "optional",
