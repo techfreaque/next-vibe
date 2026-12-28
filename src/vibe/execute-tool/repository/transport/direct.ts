@@ -1,6 +1,7 @@
 /**
  * Direct HTTP POST to the peer's execute-tool endpoint.
  */
+import { endpointHttpPath } from "../../../core/definition/http-address";
 import "server-only";
 
 import { z } from "zod";
@@ -93,7 +94,7 @@ export async function callToolDirect(params: {
     confirmed,
     callerFileWord,
   } = params;
-  const url = `${remoteUrl}/api/${locale}/${executeDefinition.POST.path.join("/")}`;
+  const url = remoteUrl + endpointHttpPath(executeDefinition.POST, locale);
   const timeoutMs =
     params.toolTimeoutMs === 0 ? 600_000 : (params.toolTimeoutMs ?? 90_000);
   // The dev HTTP layer (vite/nitro) flakily drops multi-MB request bodies

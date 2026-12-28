@@ -45,6 +45,7 @@ import { getPreferredToolName } from "../core-utils/path";
 import { copyValidationEvidence } from "../core-utils/validation";
 import { DEFAULT_ENDPOINT_TIMEOUT_MS } from "../definition/create";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
+import { Methods } from "../definition/enums";
 import type { CountryLanguage } from "../i18n/core/config";
 import type { TranslatedKeyType } from "../i18n/core/scoped-translation";
 import type { TParams } from "../i18n/core/static-types";
@@ -462,7 +463,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         T["allowedRoles"]
       >(
         endpoint.allowedRoles,
-        { platform, locale, request, jwtPayload: undefined },
+        {
+          platform,
+          locale,
+          request,
+          jwtPayload: undefined,
+          identitylessPublicRead:
+            endpoint.http?.mount === "root" &&
+            endpoint.method === Methods.GET &&
+            (request?.method === "GET" || request?.method === "HEAD"),
+        },
         logger,
       );
 

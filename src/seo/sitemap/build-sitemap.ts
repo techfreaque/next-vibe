@@ -400,11 +400,9 @@ export function sitemapPartUrl(base: string, part: SitemapPart): string {
 }
 
 /** Parse `?type=&locale=`; null when either is missing or unknown. */
-export function parseSitemapPart(params: URLSearchParams): SitemapPart | null {
-  const type = SITEMAP_TYPES.find((value) => value === params.get("type"));
-  const locale = sitemapLocales().find(
-    (value) => value === params.get("locale"),
-  );
+export function parseSitemapPart(params: { type?: string | null; locale?: string | null }): SitemapPart | null {
+  const type = SITEMAP_TYPES.find((value) => value === params.type);
+  const locale = sitemapLocales().find((value) => value === params.locale);
   return type && locale ? { type, locale } : null;
 }
 

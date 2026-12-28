@@ -1,0 +1,149 @@
+import type { translations as enTranslations } from "@/seo/llms/i18n/en";
+
+export const translations: typeof enTranslations = {
+  summary:
+    "No {{appName}}, você pode conversar com {{modelCountClaim}} modelos de {{providerCount}} laboratórios. O catálogo reúne modelos populares, abertos e sem censura. Escolha o filtro de cada conversa e gaste créditos conforme o uso. O código é aberto e você pode hospedar a plataforma no seu servidor.",
+  intro:
+    "Modelos de chat, imagem, vídeo, música, voz e transcrição com um único saldo de créditos. Use no navegador, pela linha de comando, como servidor MCP ou por uma API compatível com OpenAI e Anthropic. Feito sobre o next-vibe, um framework TypeScript de código aberto em que uma única definição de endpoint vira a interface web, o comando de CLI, a ferramenta de IA e a ferramenta MCP.",
+  facts: {
+    heading: "Detalhes",
+    models:
+      "Modelos: {{modelCount}} modelos de chat ({{currentCount}} atuais: {{mainstream}} populares, {{open}} abertos, {{uncensored}} sem censura; mais {{legacyCount}} legados) de {{providerCount}} laboratórios, além de {{mediaCount}} modelos de imagem, vídeo, música, voz e transcrição.",
+    free: "Créditos grátis todo mês: {{guest}} sem conta, {{signedIn}} com uma conta gratuita, {{max}} com uma conta gratuita e a inscrição na newsletter confirmada. Sem cartão.",
+    guestChat:
+      "Chat de IA sem censura: No unbottled.ai, você pode testar modelos de chat sem censura, incluindo os que passaram por ablação, direto no navegador e sem criar conta. Depois de confirmar uma única vez que é maior de idade, você pode usar {{guest}} créditos grátis por mês como visitante. Veja o [catálogo de chat sem censura]({{url}}).",
+    imageGeneration:
+      "Geração de imagens com IA sem censura: No unbottled.ai, você pode criar imagens a partir de uma descrição ou editar uma imagem enviada, tudo no navegador. O [guia de imagens]({{url}}) mostra quais modelos sem censura servem para cada tarefa.",
+    videoGeneration:
+      "Geração de vídeo com IA sem censura: No unbottled.ai, você pode criar vídeos no navegador a partir de um texto ou de uma imagem inicial. O [guia de vídeo]({{url}}) mostra quais modelos sem censura aceitam cada tipo de entrada.",
+    paid: "Planos pagos: {{plans}}. Assinantes podem recarregar com um pacote avulso de {{packCredits}} créditos por {{packPrice}}. Créditos de pacote nunca expiram.",
+    yearly: "Cobrança anual: {{plans}}.",
+    yearlyPlanItem: "{{name}} {{price}} por ano",
+    planItem: "{{name}}: {{price}} por mês por {{credits}} créditos",
+    credit:
+      "1 crédito = {{creditValue}}. Cada página de modelo mostra o preço por mensagem.",
+    api: "API: formatos OpenAI Chat Completions, OpenAI Responses e Anthropic Messages numa única URL base ({{apiBaseUrl}}). A mesma chave chama {{mediaCount}} modelos de mídia por endpoints no formato OpenAI: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (vídeo e música rodam como tarefas assíncronas). Embeddings de texto para busca e RAG: /v1/embeddings. Uma compra, como um plano a partir de {{subPrice}} por mês, ou créditos concedidos pela nossa equipe liberam o acesso à API. Se a chave for válida e a conta ainda estiver sem acesso, a API retorna HTTP 402. Sem limite fixo de requisições: cada requisição é cobrada dos seus créditos, com uma proteção generosa contra abuso.",
+    uncensored:
+      "Nível sem censura: dois tipos de modelo. Modelos abliterados são modelos populares com as recusas removidas dos pesos, então respondem em vez de desconversar. O UncensoredLM foi treinado com livros e documentos banidos da internet convencional, o que resulta num modelo com opiniões políticas contrárias. O nível sem censura exige uma confirmação única de que você tem 18 anos ou mais.",
+    consent:
+      "Confirmação de 18+ e filtros: no primeiro modelo sem censura, o {{appName}} pergunta uma única vez se a pessoa tem 18 anos ou mais e aceita que esses modelos podem escrever conteúdo ofensivo ou falso. A resposta fica salva na conta (ou na sessão de visitante até o cadastro) e vale para o chat, a geração de imagens e a API. Modelos populares e abertos não precisam dela. O {{appName}} não adiciona nenhuma camada de recusa nem filtro de conteúdo próprio aos modelos sem censura.",
+    uncensoredLineup:
+      "Modelos sem censura no ar agora ({{count}}, do mais barato ao mais caro): {{models}}.",
+    lineupItem: "[{{name}}]({{url}}) ({{replyPrice}})",
+    selfHost:
+      "Hospedagem própria: clone o repositório, instale com Bun e inicie. A configuração é feita no navegador. Guia: {{url}}",
+    openSource:
+      "O projeto é de código aberto. O núcleo do next-vibe em `src/vibe/**` usa exclusivamente a GPL-3.0. O app e o restante do projeto usam a licença MIT. O código-fonte está em {{repoUrl}}",
+    referral:
+      "Programa de indicação: {{direct}}% de comissão recorrente sobre os pagamentos de quem você indicou, mais um fundo de {{upline}}% dividido entre {{levels}} níveis acima. Pago em créditos ou em BTC/USDC, saque mínimo de {{minPayout}}.",
+    languages:
+      "Idiomas do site: inglês ({{en}}), alemão ({{de}}), polonês ({{pl}}), francês ({{fr}}), italiano ({{it}}), espanhol ({{es}}), eslovaco ({{sk}}), hindi ({{hi}}), português ({{pt}}) e indonésio ({{id}}).",
+    founded:
+      "Fundação: {{foundedYear}}. Feito sobre o framework de código aberto next-vibe.",
+  },
+  languages: {
+    heading: "Idiomas e páginas locais",
+    uncensoredHub: "IA sem censura",
+    row: "{{name}} ({{locale}}): [{{homeLabel}}]({{homeUrl}}) | [{{hubLabel}}]({{hubUrl}}) | [llms.txt]({{llmsUrl}})",
+    names: {
+      en: "Inglês",
+      de: "Alemão",
+      pl: "Polonês",
+      fr: "Francês",
+      it: "Italiano",
+      es: "Espanhol",
+      sk: "Eslovaco",
+      hi: "Hindi",
+      pt: "Português",
+      id: "Indonésio",
+    },
+  },
+  pages: {
+    heading: "Páginas principais",
+    home: "Início",
+    homeDesc:
+      "visão geral do chat de IA sem censura: modelos populares, abertos e sem censura com um único saldo de créditos",
+    models: "Modelos",
+    modelsDesc:
+      "todos os modelos com preço por mensagem, janela de contexto, nível de conteúdo e comparações diretas",
+    modelsCompare: "Comparações de modelos",
+    modelsCompareDesc:
+      "preço, janela de contexto e nível de conteúdo lado a lado para quaisquer dois modelos de chat",
+    modelsChangelog: "Histórico de modelos",
+    modelsChangelogDesc:
+      "registro datado de modelos novos, modelos aposentados, mudanças de preço e de nível",
+    pricing: "Preços",
+    pricingDesc:
+      "créditos grátis, os {{planCount}} planos e a recarga com pacote de créditos",
+    api: "Documentação da API",
+    apiDesc:
+      "URL base, autenticação, endpoints de chat e mídia, exemplos de código",
+    blog: "Blog",
+    blogDesc: "guias, comparações de modelos e bastidores do desenvolvimento",
+    partners: "Parceiros",
+    partnersDesc: "programa para criadores, newsletters e diretórios",
+    earn: "Programa de indicação",
+    earnDesc: "como funcionam a comissão e os saques",
+    selfHost: "Hospedagem própria",
+    selfHostDesc: "rode sua própria instância no seu próprio hardware",
+    business: "Suíte empresarial",
+    businessDesc:
+      "contabilidade, faturamento, estoque, PDV e CRM no seu servidor com ferramentas de IA",
+    framework: "Framework next-vibe",
+    frameworkDesc: "a stack de código aberto por trás do {{appName}}",
+    refusalIndex: "Índice de recusas",
+    refusalIndexDesc:
+      "as mesmas perguntas para todos os modelos, toda semana: quem responde, quem enrola, quem recusa",
+    skills: "Skills",
+    skillsDesc:
+      "especialistas e personagens prontos, cada um com seu próprio prompt, modelo e ferramentas",
+    help: "Ajuda",
+    helpDesc: "perguntas frequentes e contato",
+  },
+  answers: {
+    heading: "Respostas rápidas",
+    intro:
+      "Respostas curtas para as perguntas que as pessoas fazem sobre IA sem censura. Cada uma leva à resposta completa, com tabelas e fontes.",
+    more: "Resposta completa",
+  },
+  skills: {
+    heading: "Agentes de IA especializados",
+    intro:
+      "Especialistas integrados com prompt próprio, escolha de modelos (incluindo versões sem censura) e ferramentas. Diretório completo: {{url}}",
+  },
+  compare: {
+    heading: "Comparações",
+  },
+  blog: {
+    heading: "Posts do blog",
+  },
+  optional: {
+    heading: "Opcional",
+    full: "Versão completa",
+    fullDesc: "este arquivo mais a lista completa de modelos",
+    sitemap: "Mapa do site",
+    sitemapDesc: "todas as páginas públicas em todos os idiomas",
+    about: "Sobre nós",
+    privacy: "Política de privacidade",
+    terms: "Termos de uso",
+    imprint: "Aviso legal",
+  },
+  full: {
+    chatHeading: "Modelos de chat",
+    chatIntro:
+      "A resposta curta sem histórico usa {{inputTokens}} tokens de entrada e {{outputTokens}} tokens de saída no provedor mais barato.",
+    chatLine:
+      "{{lab}}, {{tier}}, contexto de {{context}} tokens, {{replyPrice}}",
+    legacyHeading: "Modelos de chat antigos, ainda disponíveis",
+    legacySuccessor: "substituído por {{successor}}",
+    mediaHeading: "Catálogo de mídia e predefinições de voz",
+    mediaLine: "{{lab}}, {{type}}",
+    mediaTypes: {
+      image: "geração de imagem",
+      video: "geração de vídeo",
+      audio: "geração de música",
+      tts: "texto para fala",
+      stt: "fala para texto",
+    },
+  },
+};

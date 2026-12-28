@@ -73,6 +73,7 @@ import type {
 } from "./endpoints-meta";
 import type { EndpointErrorTypes, Methods } from "./enums";
 import type { FieldUsage } from "./enums";
+import type { EndpointHttpOptions } from "./http-address";
 import type { RecordStatusConfig } from "./record-status";
 import type { LocalResourceView, ResourceViewConfig } from "./resource-view";
 import type { ResultSummary } from "./result-summary";
@@ -262,6 +263,7 @@ export interface ApiEndpoint<
   // Core endpoint metadata - all required for type safety
   readonly method: TMethod;
   readonly path: readonly string[];
+  readonly http?: EndpointHttpOptions;
   readonly allowedRoles: TUserRoleValue;
   /** Locale-specific validation copy for API, CLI, and other request consumers. */
   readonly requestErrorMap?: (locale: CountryLanguage) => z.core.$ZodErrorMap;
@@ -914,6 +916,7 @@ export function buildEndpoint<
   > = {
     method: config.method,
     path: config.path,
+    http: config.http,
     title: config.title,
     titleShort: config.titleShort,
     description: config.description,

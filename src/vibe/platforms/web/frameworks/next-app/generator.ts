@@ -20,11 +20,13 @@ import {
 } from "@/env/paths";
 
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
+import { endpointHttpPath } from "../../../../core/definition/http-address";
 import {
   API_ROUTE_PATH_INPUT,
   getPublicApiRoutePath,
 } from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
+import { collectRootEndpoints, ROOT_ENDPOINTS_INPUT } from "../../../../core/generators/shared/root-endpoints";
 import type { GeneratorDefinition } from "../../../../core/generators/shared/shared-inputs";
 import {
   toPosixPath,
@@ -56,7 +58,7 @@ const API_EXCLUDE_DIRS = new Set([
 ]);
 const OUT_ROOT = getNextAppDir();
 const OUT_UI = join(OUT_ROOT, "[locale]");
-const OUT_API = join(OUT_ROOT, "api", "[locale]");
+const OUT_API = join(OUT_ROOT, endpointHttpPath({ path: [] }, "[locale]"));
 
 // Special Next.js file names (beyond page/layout/route) that get re-export shells.
 // Files that require "use client" are listed in CLIENT_REQUIRED.
@@ -395,6 +397,7 @@ const API_ROUTE_INDEX_FILE = join(
  */
 function emitApiRouteIndex(
   apiRouteFiles: string[],
+  rootPaths: readonly string[],
   created: string[],
   skipped: string[],
 ): void {
@@ -433,6 +436,8 @@ function emitApiRouteIndex(
     ),
     `];`,
     ``,
+    `export const ROOT_ENDPOINT_PATHS: readonly string[] = ${JSON.stringify(rootPaths)};`,
+    ``,
   ].join("\n");
   if (writeFileIfChanged(API_ROUTE_INDEX_FILE, content)) {
     created.push(relative(PROJECT_ROOT, API_ROUTE_INDEX_FILE));
@@ -470,70 +475,6 @@ function emitProxyShell(
   }
 }
 
-/**
- * Root routes: `src/_pages/_root/<public file>/root-route.ts` (e.g.
- * `sitemap.xml`) is served at `/<public file>`, outside `[locale]`.
- * Emitted as `src/app/<public file>/route.ts`; shells whose source is gone
- * are pruned.
- */
-const ROOT_ROUTES_DIR = join(UI_DIR, "_root");
-const ROOT_ROUTE_FILE = "root-route.ts";
-
-function listRootRouteNames(rootRoutesDir: string): string[] {
-  if (!existsSync(rootRoutesDir)) {
-    return [];
-  }
-  return readdirSync(rootRoutesDir).filter((name) =>
-    existsSync(join(rootRoutesDir, name, ROOT_ROUTE_FILE)),
-  );
-}
-
-function emitRootRouteShells(
-  created: string[],
-  skipped: string[],
-  removed: string[],
-  errors: { file: string; error: string }[],
-): void {
-  const names = listRootRouteNames(ROOT_ROUTES_DIR);
-  for (const name of names) {
-    const srcFile = join(ROOT_ROUTES_DIR, name, ROOT_ROUTE_FILE);
-    const outPath = join(OUT_ROOT, name, "route.ts");
-    const srcRel = relative(PROJECT_ROOT, srcFile).replaceAll("\\", "/");
-    const content = [
-      `// AUTO-GENERATED from ${srcRel}. Add "use custom" to this file to preserve customizations.`,
-      `export * from "${sourceAlias(srcFile, outPath)}";`,
-      ``,
-    ].join("\n");
-    try {
-      if (writeIfNotCustom(outPath, content)) {
-        created.push(relative(PROJECT_ROOT, outPath));
-      } else {
-        skipped.push(relative(PROJECT_ROOT, outPath));
-      }
-    } catch (error) {
-      errors.push({ file: srcRel, error: parseError(error).message });
-    }
-  }
-  // Prune root shells whose source root-route.ts no longer exists
-  if (!existsSync(OUT_ROOT)) {
-    return;
-  }
-  for (const entry of readdirSync(OUT_ROOT, { withFileTypes: true })) {
-    if (!entry.isDirectory() || names.includes(entry.name)) {
-      continue;
-    }
-    const shellPath = join(OUT_ROOT, entry.name, "route.ts");
-    if (!existsSync(shellPath) || hasCustomDirective(shellPath)) {
-      continue;
-    }
-    const head = readFileSync(shellPath, "utf8").split("\n")[0] ?? "";
-    if (head.includes("AUTO-GENERATED from src/_pages/_root/")) {
-      rmSync(join(OUT_ROOT, entry.name), { recursive: true, force: true });
-      removed.push(relative(PROJECT_ROOT, shellPath));
-    }
-  }
-}
-
 export const generator: GeneratorDefinition = {
   key: "next-app",
   phase: "default",
@@ -556,7 +497,8 @@ export const generator: GeneratorDefinition = {
       return [
         API_ROUTE_PATH_INPUT,
         ...live.routeFiles,
-        ...findFiles(UI_DIR, ROOT_ROUTE_FILE),
+        ...live.definitionFiles,
+        ROOT_ENDPOINTS_INPUT,
         ...findFiles(UI_DIR, "page.tsx"),
         ...findFiles(UI_DIR, "layout.tsx"),
         ...specials,
@@ -565,13 +507,18 @@ export const generator: GeneratorDefinition = {
     return [
       API_ROUTE_PATH_INPUT,
       ...findFiles(API_DIR, "route.ts"),
-      ...findFiles(UI_DIR, ROOT_ROUTE_FILE),
+      ...findFiles(API_DIR, "definition.ts"),
+      ROOT_ENDPOINTS_INPUT,
       ...findFiles(UI_DIR, "page.tsx"),
       ...findFiles(UI_DIR, "layout.tsx"),
       ...specials,
     ].toSorted();
   },
   async generate(ctx) {
+    const root = collectRootEndpoints(ctx.computed.definitionModules);
+    if (root.errors.length) {
+      return { summary: "Invalid root endpoints", failed: root.errors.join("\n") };
+    }
     const created: string[] = [];
     const skipped: string[] = [];
     const removed: string[] = [];
@@ -624,20 +571,19 @@ export const generator: GeneratorDefinition = {
         failed: `Web-enabled endpoints whose route.ts does not export the HTTP handler. Export the method (e.g. \`export const { GET, tools } = endpointsHandler(...)\`) or add UserRole.WEB_OFF to the definition: ${exportDrift.join("; ")}`,
       };
     }
+    const localizedRoutes = apiRouteFiles.filter((file) => !root.routes.has(toPosixPath(file)));
+    const isWebRoute = (file: string): boolean =>
+      hasHttpExports(file) && !isWebExcluded(file, ctx.computed.definitionModules);
+    emit(localizedRoutes, API_DIR, OUT_API, "route", created, skipped, errors, isWebRoute);
     emit(
-      apiRouteFiles,
+      apiRouteFiles.filter((file) => root.routes.has(toPosixPath(file))),
       API_DIR,
-      OUT_API,
+      OUT_ROOT,
       "route",
       created,
       skipped,
       errors,
-      (f) => {
-        if (!hasHttpExports(f)) {
-          return false;
-        }
-        return !isWebExcluded(f, ctx.computed.definitionModules);
-      },
+      isWebRoute,
     );
 
     // — Bare /api and /api/[locale] JSON 404 shells —
@@ -670,13 +616,23 @@ export const generator: GeneratorDefinition = {
     }
 
     // — API route index for the middleware's unregistered-route answer —
-    emitApiRouteIndex(apiRouteFiles, created, skipped);
+    emitApiRouteIndex(localizedRoutes, [...root.routes.values()].toSorted(), created, skipped);
 
     // — proxy.ts at app root —
     emitProxyShell(created, skipped, errors);
 
-    // — root routes (sitemap.xml, …) at app root —
-    emitRootRouteShells(created, skipped, removed, errors);
+    const rootShells = new Set(
+      [...root.routes].filter(([file]) => isWebRoute(file)).map(([, address]) =>
+        join(OUT_ROOT, address, "route.ts"),
+      ),
+    );
+    for (const entry of existsSync(OUT_ROOT) ? readdirSync(OUT_ROOT, { withFileTypes: true }) : []) {
+      if (entry.isDirectory() && entry.name !== "api" && entry.name !== "[locale]") {
+        cleanupStaleShells(join(OUT_ROOT, entry.name), removed, (file) =>
+          file.endsWith("/route.ts") && !rootShells.has(file),
+        );
+      }
+    }
 
     // — Stale shell cleanup —
     cleanupStaleShells(
@@ -686,7 +642,7 @@ export const generator: GeneratorDefinition = {
     );
     // Also clean API stale shells — remove both missing-source and excluded shells.
     const apiSourceByPublicPath = new Map(
-      apiRouteFiles.map((srcPath) => [
+      localizedRoutes.map((srcPath) => [
         getPublicApiRoutePath(relative(API_DIR, srcPath)),
         srcPath,
       ]),

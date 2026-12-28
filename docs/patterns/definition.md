@@ -1312,3 +1312,24 @@ When building or auditing a module, verify these in order:
 - [Repository Patterns](repository.md) - Using definition types
 - [Import Patterns](imports.md) - Import conventions
 - [Email Patterns](email.md) - Using request/response types in email functions
+
+## Site-root HTTP endpoints
+
+Use `http: { mount: "root" }` on a normal endpoint definition to mount it at
+its source directory's public address. For example, the definition in
+`src/llms.txt/definition.ts` serves `/llms.txt`. The usual API address uses
+`/api/<locale>/`.
+
+All methods in the directory share the same mount. Root addresses use static
+path segments. Both web generators reject conflicts with public files, pages
+and reserved URL prefixes. Keep the route beside the definition and use the
+usual endpoint aliases, roles, schemas, translations and route handler.
+
+Root HTTP requests use the configured default locale for request validation,
+messages and the handler context. Declare a query field when clients should
+be able to select the locale of the returned document.
+
+Use `http.text` for a raw text response. Declare `contentType` and
+`cacheControl` there and give the endpoint a string response field named
+`body`. CLI, MCP, AI and in-process callers get the normal structured result
+with that field.

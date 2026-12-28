@@ -5,6 +5,7 @@
  */
 
 import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import * as apiRouteIndex from "@/generated/routes/api-route-index";
 import { INDEXNOW_KEY_PATH } from "@/seo/indexnow/constants";
 
 import {
@@ -51,13 +52,14 @@ export function applyResponseIdentityCookies(
   );
 }
 
+export function isRootEndpointPath(path: string): boolean {
+  return (apiRouteIndex.ROOT_ENDPOINT_PATHS ?? []).includes(path);
+}
+
 export function isPublicRootDocumentPath(path: string): boolean {
   return (
+    isRootEndpointPath(path) ||
     path === "/robots.txt" ||
-    path === "/llms.txt" ||
-    path === "/llms-full.txt" ||
-    path === "/models-changelog.xml" ||
-    path === "/sitemap.xml" ||
     // IndexNow ownership key (public/<key>.txt): search engines fetch it at
     // the root and reject the submission on a locale redirect.
     path === INDEXNOW_KEY_PATH

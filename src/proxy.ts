@@ -41,7 +41,7 @@ import {
   markDegradedPublicDocument,
   markVerifiedCrawlerDocument,
 } from "./vibe/platforms/web/middleware/public-document";
-import { applyResponseIdentityCookies } from "./vibe/platforms/web/middleware/utils";
+import { applyResponseIdentityCookies, isRootEndpointPath } from "./vibe/platforms/web/middleware/utils";
 import { LEAD_CHECKOUT_DELAY_HEADER } from "./vibe/realtime/core/proxy-timing";
 
 const defaultLocale: `${typeof languageDefaults.language}-${typeof languageDefaults.country}` =
@@ -59,6 +59,9 @@ const supportedLocales: CountryLanguage[] = availableCountries.flatMap(
  * Middleware implementation
  */
 export async function proxy(incoming: NextRequest): Promise<NextResponse> {
+  if (isRootEndpointPath(incoming.nextUrl.pathname)) {
+    return NextResponseClass.next();
+  }
   // Identity of an embedded frame, resolved before anything reads a cookie.
   const incomingHeaders = new Headers(incoming.headers);
   const request = applyFrameIdentity(incomingHeaders, incoming.nextUrl.pathname)
@@ -197,6 +200,6 @@ export const config = {
     // unlisted public file (was: logo.png, og-image.jpg — the OG image and
     // structured-data logo) is unreachable.
     "/",
-    "/((?!_next/static|_next/image|image|images|favicon\\.ico|favicon\\.png|favicon\\.svg|logo\\.png|og-image\\.jpg|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|vibe-frame|voice-samples|api/[^/]+/manifest|_serverFn).*)",
+    "/((?!_next/static|_next/image|image|images|favicon\\.ico|favicon\\.png|favicon\\.svg|logo\\.png|og-image\\.jpg|robots\\.txt|vibe-frame|voice-samples|api/[^/]+/manifest|_serverFn).*)",
   ],
 };

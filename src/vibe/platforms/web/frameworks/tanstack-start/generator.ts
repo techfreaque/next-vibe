@@ -21,6 +21,7 @@ import { z } from "zod";
 import { GENERATED_DIR, getApiDir, getUiDir, VIBE_DIR } from "@/env/paths";
 
 import type { ApiSection } from "../../../../core/definition/endpoint-base";
+import { endpointHttpPath } from "../../../../core/definition/http-address";
 import { coreEnv } from "../../../../core/env";
 import {
   API_ROUTE_PATH_INPUT,
@@ -28,6 +29,7 @@ import {
 } from "../../../../core/generators/shared/api-route-path";
 import { hasCustomDirective } from "../../../../core/generators/shared/custom-directive";
 import { findFilesByName } from "../../../../core/generators/shared/scanner";
+import { collectRootEndpoints, ROOT_ENDPOINTS_INPUT } from "../../../../core/generators/shared/root-endpoints";
 import type { GeneratorDefinition } from "../../../../core/generators/shared/shared-inputs";
 import {
   getRelativeImportPath,
@@ -337,14 +339,8 @@ function buildPaths(
         : localePrefix;
     importSuffix = "layout";
   } else {
-    routePath =
-      tsSegments.length > 0
-        ? `/api/${localePrefix}/${urlSegments}`
-        : `/api/${localePrefix}`;
-    flatName =
-      tsSegments.length > 0
-        ? `api.${localePrefix}.${tsSegments.join(".")}`
-        : `api.${localePrefix}`;
+    routePath = endpointHttpPath({ path: tsSegments }, localePrefix);
+    flatName = routePath.slice(1).replaceAll("/", ".");
     importSuffix = "route";
   }
   const srcDirFromRoot = relative(projectRoot(), sourceDir)
@@ -828,8 +824,14 @@ function emitApiFile(
   srcFile: string,
   sourceDir: string,
   result: GenerationResult,
+  rootPath: string | undefined,
 ): void {
-  const { flatName, routePath, importPath } = buildPaths(dir, sourceDir, "api");
+  const built = buildPaths(dir, sourceDir, "api");
+  const { importPath } = built;
+  const routePath = rootPath ?? built.routePath;
+  const flatName = rootPath === undefined
+    ? built.flatName
+    : rootPath.slice(1).replaceAll(".", "[.]").replaceAll("/", ".");
   const outPath = join(routesDir(), `${flatName}.ts`);
   const srcRelative = relative(projectRoot(), srcFile).replaceAll("\\", "/");
   const content = [
@@ -843,45 +845,6 @@ function emitApiFile(
   ].join("\n");
   if (writeIfNotCustom(outPath, content)) {
     result.created.push(relative(projectRoot(), outPath).replaceAll("\\", "/"));
-  }
-}
-
-/**
- * Root routes: `src/_pages/_root/<public file>/root-route.ts` (e.g.
- * `sitemap.xml`) is served at `/<public file>`, outside `$locale`. Dots in
- * the file name are escaped as `[.]` so the router treats them literally.
- * Stale shells are removed by pruneStaleGeneratedFiles.
- */
-const ROOT_ROUTE_FILE = "root-route.ts";
-
-function emitRootRouteFiles(ui: string, result: GenerationResult): void {
-  const rootDir = join(ui, "_root");
-  if (!existsSync(rootDir)) {
-    return;
-  }
-  for (const name of readdirSync(rootDir)) {
-    const srcFile = join(rootDir, name, ROOT_ROUTE_FILE);
-    if (!existsSync(srcFile)) {
-      continue;
-    }
-    const outPath = join(routesDir(), `${name.replaceAll(".", "[.]")}.ts`);
-    const srcRelative = relative(projectRoot(), srcFile).replaceAll("\\", "/");
-    const importPath = `@/${srcRelative.replace(/^src\//, "").replace(/\.ts$/, "")}`;
-    const content = [
-      `// AUTO-GENERATED from ${srcRelative}. Add "use custom" to this file to preserve customizations.`,
-      `import { createFileRoute } from "@tanstack/react-router";`,
-      ``,
-      `import { wrapNextApiRoute } from "${WRAPPER_IMPORT}";`,
-      ``,
-      fmtRouteBlock(`/${name}`, fmtServerHandlers(importPath)),
-      ``,
-    ].join("\n");
-    const rel = relative(projectRoot(), outPath).replaceAll("\\", "/");
-    if (writeIfNotCustom(outPath, content)) {
-      result.created.push(rel);
-    } else {
-      result.skipped.push(rel);
-    }
   }
 }
 
@@ -984,19 +947,19 @@ export const generator: GeneratorDefinition = {
       return [
         API_ROUTE_PATH_INPUT,
         ...live.routeFiles,
+        ...live.definitionFiles,
         ...findFilesByName(pagesDir, "page.tsx").map(
           (r: { fullPath: string }) => r.fullPath,
         ),
         ...findFilesByName(pagesDir, "layout.tsx").map(
           (r: { fullPath: string }) => r.fullPath,
         ),
-        ...findFilesByName(pagesDir, ROOT_ROUTE_FILE).map(
-          (r: { fullPath: string }) => r.fullPath,
-        ),
+        ROOT_ENDPOINTS_INPUT,
       ].toSorted();
     }
     return [
       API_ROUTE_PATH_INPUT,
+      ...findFiles(getApiDir(), "definition.ts").map((file) => join(getApiDir(), file)),
       ...findFilesByName(getApiDir(), "route.ts").map(
         (r: { fullPath: string }) => r.fullPath,
       ),
@@ -1006,9 +969,7 @@ export const generator: GeneratorDefinition = {
       ...findFilesByName(pagesDir, "layout.tsx").map(
         (r: { fullPath: string }) => r.fullPath,
       ),
-      ...findFilesByName(pagesDir, ROOT_ROUTE_FILE).map(
-        (r: { fullPath: string }) => r.fullPath,
-      ),
+      ROOT_ENDPOINTS_INPUT,
     ].toSorted();
   },
   /**
@@ -1019,6 +980,10 @@ export const generator: GeneratorDefinition = {
    */
   output: `${GENERATED_DIR}/app-tanstack/routeTree.gen.ts`,
   async generate(ctx) {
+    const root = collectRootEndpoints(ctx.computed.definitionModules);
+    if (root.errors.length) {
+      return { summary: "Invalid root endpoints", failed: root.errors.join("\n") };
+    }
     const result: GenerationResult = { created: [], skipped: [], errors: [] };
     const ui = uiDir();
     const api = apiDir();
@@ -1083,7 +1048,7 @@ export const generator: GeneratorDefinition = {
           continue;
         }
         try {
-          emitApiFile(dir, srcFile, api, result);
+          emitApiFile(dir, srcFile, api, result, root.routes.get(toPosixPath(srcFile)));
         } catch (error) {
           result.errors.push({
             file: relPath,
@@ -1094,7 +1059,6 @@ export const generator: GeneratorDefinition = {
     }
 
     emitRootRedirect(result);
-    emitRootRouteFiles(ui, result);
     pruneStaleGeneratedFiles(routes);
     // The live TanStack dev server (vibe dev) runs its OWN in-process
     // route-tree generator (configResolved at boot, watchChange on every

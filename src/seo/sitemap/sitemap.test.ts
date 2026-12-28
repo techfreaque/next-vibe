@@ -35,7 +35,13 @@ import {
 } from "./build-sitemap";
 import { COMPARE_PAIR_DEMAND } from "./compare-demand";
 import { MODEL_PAGE_DEMAND } from "./model-demand";
-import * as rootRoute from "@/_pages/_root/sitemap.xml/root-route";
+import { NextRequest } from "next-vibe/ui/lib/request";
+
+import * as rootRoute from "@/sitemap.xml/route";
+
+function requestSitemap(url: string): Promise<Response> {
+  return rootRoute.GET(new NextRequest(url), { params: Promise.resolve({}) });
+}
 
 /** Every provider key configured. */
 const ALL: AgentEnvAvailability = {
@@ -227,8 +233,8 @@ describe("sitemap.xml", () => {
 
   test("GET serves model pages whenever a chat provider key is configured", async () => {
     const availability = await getEnvAvailability();
-    const index = await rootRoute.GET(
-      new Request("http://localhost/sitemap.xml"),
+    const index = await requestSitemap(
+      "http://localhost/sitemap.xml",
     );
     expect(index.status).toBe(200);
     const children = locs(await index.text());
@@ -241,8 +247,8 @@ describe("sitemap.xml", () => {
         return [];
       }
       const query = child.slice(child.indexOf("?")).replaceAll("&amp;", "&");
-      const response = await rootRoute.GET(
-        new Request(`http://localhost/sitemap.xml${query}`),
+      const response = await requestSitemap(
+        `http://localhost/sitemap.xml${query}`,
       );
       expect(response.status).toBe(200);
       return locs(await response.text());
@@ -251,12 +257,12 @@ describe("sitemap.xml", () => {
     if (listModelFacts(availability).length > 0) {
       expect((await fetchChild("models")).length).toBeGreaterThan(0);
     }
-    const unknown = await rootRoute.GET(
-      new Request("http://localhost/sitemap.xml?type=nope&locale=en-GLOBAL"),
+    const unknown = await requestSitemap(
+      "http://localhost/sitemap.xml?type=nope&locale=en-GLOBAL",
     );
     expect(unknown.status).toBe(404);
-    const nonCanonical = await rootRoute.GET(
-      new Request("http://localhost/sitemap.xml?type=blog&locale=en-US"),
+    const nonCanonical = await requestSitemap(
+      "http://localhost/sitemap.xml?type=blog&locale=en-US",
     );
     expect(nonCanonical.status).toBe(404);
   }, 60_000);
@@ -318,7 +324,7 @@ describe("sitemap.xml", () => {
     const union: string[] = [];
     for (const child of children) {
       const params = new URL(child.replaceAll("&amp;", "&")).searchParams;
-      const part = parseSitemapPart(params);
+      const part = parseSitemapPart({ type: params.get("type"), locale: params.get("locale") });
       if (!part) {
         expect.unreachable(`unparseable child ${child}`);
       }

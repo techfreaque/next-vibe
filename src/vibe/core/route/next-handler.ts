@@ -5,6 +5,7 @@
  */
 
 import { coreEnv } from "next-vibe/core/env";
+import { endpointHttpLocale } from "../definition/http-address";
 import {
   DefaultFolderId,
   FIXTURE_SCOPE_HEADER,
@@ -157,7 +158,7 @@ export type NextHandlerReturnType<TResponseOutput, TUrlVariablesInput> = (
   request: NextRequest,
   {
     params,
-  }: { params: Promise<TUrlVariablesInput & { locale: CountryLanguage }> },
+  }: { params: Promise<TUrlVariablesInput & { locale?: CountryLanguage }> },
 ) => Promise<
   | NextResponse<ResponseType<TResponseOutput> | Buffer | ReadableStream | Blob>
   | Response
@@ -165,7 +166,7 @@ export type NextHandlerReturnType<TResponseOutput, TUrlVariablesInput> = (
 
 const routeParamsSchema = z
   .object({
-    locale: z.custom<CountryLanguage>((val) => typeof val === "string"),
+    locale: z.custom<CountryLanguage>((val) => typeof val === "string").optional(),
   })
   .catchall(WidgetDataSchema);
 
@@ -195,7 +196,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       params,
     }: {
       params: Promise<
-        T["types"]["UrlVariablesOutput"] & { locale: CountryLanguage }
+        T["types"]["UrlVariablesOutput"] & { locale?: CountryLanguage }
       >;
     },
   ) => {
@@ -216,9 +217,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     }
     // Extract Next.js-specific data
     const parsedParams = routeParamsSchema.safeParse(await params);
-    const { locale, ...urlPathParams } = parsedParams.success
+    const { locale: routeLocale, ...urlPathParams } = parsedParams.success
       ? parsedParams.data
       : { locale: defaultLocale };
+    const locale = endpointHttpLocale(endpoint.http, routeLocale);
     const requestId = resolveRequestId(request);
     const guardIp = refusalGuardIp(request);
     const retryAfter = refusalGuardRetryAfter(guardIp);
@@ -825,7 +827,29 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           await resolveHttpRefusalIdentity(logger, locale);
         }
         expectedRefusal = result.expected === true;
+        if (endpoint.http?.text && result.errorType.errorCode === 404) {
+          responseStatus = 404;
+          return new Response(result.message, { status: 404 });
+        }
         return respondWithError(result);
+      }
+
+      if (endpoint.http?.text) {
+        const document = z.object({ body: z.string() }).safeParse(result.data);
+        if (!document.success) {
+          const { t } = sharedScopedTranslation.scopedT(locale);
+          return respondWithError(fail({
+            message: t("errors.internalDetail", { error: "Missing HTTP response body" }),
+            errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          }));
+        }
+        responseStatus = 200;
+        return new Response(document.data.body, {
+          headers: {
+            "Content-Type": endpoint.http.text.contentType,
+            "Cache-Control": endpoint.http.text.cacheControl,
+          },
+        });
       }
 
       // Wrap validated success result in NextResponse

@@ -36,6 +36,7 @@ import {
 import { validateData } from "../../core/core-utils/validation";
 import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
+import { endpointHttpPath } from "../../core/definition/http-address";
 import {
   noteReadInBodySupport,
   READ_IN_BODY_CONTENT_TYPE,
@@ -304,19 +305,17 @@ function buildUrl<TEndpoint extends CreateApiEndpointAny>(
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
 ): { url: string; readBody?: string } {
-  let url = `${envClient.NEXT_PUBLIC_APP_URL}/api/${locale}`;
-
-  for (const segment of endpoint.path) {
-    const name = endpointPathParamName(segment);
-    const value =
-      name === undefined
+  let url =
+    envClient.NEXT_PUBLIC_APP_URL +
+    endpointHttpPath(endpoint, locale, (segment) => {
+      const name = endpointPathParamName(segment);
+      return name === undefined
         ? segment
         : encodeURIComponent(
             endpointPathParamText(readEndpointPathParam(pathParams, name)) ??
               "",
           );
-    url += `/${value}`;
-  }
+    });
 
   if (endpoint.method === Methods.GET) {
     const queryString = serializeGetQuery(requestData);
@@ -3773,10 +3772,14 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     diag.unexpectedHttpError = !response.redirected && response.status >= 500;
     // A proxy/gateway error (502/503 "Service Unavailable") has a plain-text
     // body — report the HTTP status, not a JSON parse error.
-    const isJsonBody = (response.headers.get("content-type") ?? "").includes(
-      "application/json",
-    );
-    if (!isJsonBody) {
+    const responseContentType = response.headers.get("content-type") ?? "";
+    const expectedText = endpoint.http?.text?.contentType;
+    const isTextDocument =
+      response.ok &&
+      expectedText !== undefined &&
+      responseContentType.toLowerCase() === expectedText.toLowerCase();
+    const isJsonBody = responseContentType.includes("application/json");
+    if (!isJsonBody && !isTextDocument) {
       // Also covers a 200 HTML page: fetch follows redirects, so a request
       // bounced to a page or reached an intermediary. Retain the origin/path
       // relationship, app and edge markers, and correlation IDs so the
@@ -3940,7 +3943,11 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       });
     }
     readingJsonResponse = response;
-    const parsedJson = jsonWidgetDataSchema.safeParse(await response.json());
+    const parsedJson = jsonWidgetDataSchema.safeParse(
+      isTextDocument
+        ? { success: true, data: { body: await response.text() } }
+        : await response.json(),
+    );
     const json: WidgetData = parsedJson.success ? parsedJson.data : undefined;
     readingJsonResponse = undefined;
     let parsedError = errorResponseSchema.safeParse(json);

@@ -501,6 +501,7 @@ class EndpointsMetaGenerator {
         canonicalName,
         method: definition.method,
         path: [...definition.path],
+        ...(definition.http ? { http: { ...definition.http, ...(definition.http.text ? { text: { ...definition.http.text } } : {}) } } : {}),
         // Copy verbatim. The previous `.map(String)` was a runtime no-op (these are
         // already the role enum's string values) that only widened the type to
         // string[], which made permissionsRegistry's typed API uncallable from meta.

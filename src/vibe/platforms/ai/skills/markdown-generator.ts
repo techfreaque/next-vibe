@@ -12,6 +12,7 @@
  * by default; add UserRole.SKILL_OFF to exclude an endpoint from skill files.
  */
 
+import { endpointHttpPath, type EndpointHttpOptions } from "../../../core/definition/http-address";
 import "server-only";
 
 import { z } from "zod";
@@ -269,6 +270,7 @@ interface SkillEndpointInfo {
   toolName: string;
   method: string;
   path: string[];
+  http?: EndpointHttpOptions;
   allowedRoles: string[];
   aliases: string[];
   title: string;
@@ -286,6 +288,7 @@ interface SkillEndpointInfo {
 async function renderEndpointFromMeta(
   ep: SkillEndpointInfo,
   index: number,
+  locale: CountryLanguage,
 ): Promise<string> {
   const toolName = ep.toolName;
   const fullToolName = pathSegmentsToToolName(ep.path, ep.method);
@@ -329,6 +332,7 @@ async function renderEndpointFromMeta(
     ep.description,
     "",
     `**Method:** \`${ep.method}\` · **Tool name:** \`${toolName}\``,
+    `**HTTP path:** \`${endpointHttpPath(ep, locale)}\``,
     fullToolName !== toolName ? `**Full path:** \`${fullToolName}\`` : null,
     authNote,
     categoryStr || null,
@@ -883,7 +887,7 @@ export async function generateSkillMarkdown(
     lines.push("");
 
     for (const ep of catEndpoints) {
-      lines.push(await renderEndpointFromMeta(ep, globalIndex++));
+      lines.push(await renderEndpointFromMeta(ep, globalIndex++, locale));
       lines.push("");
     }
   }
@@ -1213,7 +1217,7 @@ export async function generateSkillSkillMarkdown(
     lines.push("");
 
     for (const ep of catEndpoints) {
-      lines.push(await renderEndpointFromMeta(ep, globalIndex++));
+      lines.push(await renderEndpointFromMeta(ep, globalIndex++, locale));
       lines.push("");
     }
   }

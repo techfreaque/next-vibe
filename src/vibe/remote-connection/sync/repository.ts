@@ -4,6 +4,7 @@
  * Pull-on-connect + WS push events for real-time updates.
  */
 
+import { endpointHttpPath } from "../../core/definition/http-address";
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
@@ -109,7 +110,7 @@ export class TaskSyncRepository {
     remoteBaseUrl: string,
     endpoint: CreateApiEndpointAny,
   ): string {
-    return `${remoteBaseUrl}/api/${defaultLocale}/${endpoint.path.join("/")}`;
+    return remoteBaseUrl + endpointHttpPath(endpoint, defaultLocale);
   }
 
   /**

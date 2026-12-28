@@ -1451,7 +1451,8 @@ export class AuthRepository {
       !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
       !request.cookies.has(LEAD_ID_COOKIE_NAME) &&
       roles.includes(UserRole.PUBLIC) &&
-      isPublicStatusApiRead(request.nextUrl.pathname, request.method)
+      (context.identitylessPublicRead ||
+        isPublicStatusApiRead(request.nextUrl.pathname, request.method))
     ) {
       return AuthRepository.createPublicUser<TRoles>("");
     }

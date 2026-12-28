@@ -65,6 +65,7 @@ export type EndpointMeta = {
   uiHints?: EndpointUiHints;
   /** Original path segments array from the definition */
   path: string[];
+  http?: import("./http-address").EndpointHttpOptions;
   /**
    * Roles and platform markers from the definition, verbatim.
    * Pass straight to permissionsRegistry.checkPlatformAccess / checkRolePermission.
