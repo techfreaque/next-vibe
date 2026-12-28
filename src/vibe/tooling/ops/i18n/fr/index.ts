@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
     verified: "Les deux nœuds et points d’entrée ont été vérifiés",
     complete: "Déploiement terminé",
     blocked: "Le déploiement nécessite une intervention",
+    testRun: "Tests GitHub",
+    testsFailed:
+      "Les tests GitHub de ce commit ont échoué. Corrigez-les ou relancez les tâches en échec sur GitHub, puis recommencez le déploiement.",
+    testsUnavailable:
+      "Impossible de lancer ou de lire les tests GitHub de ce commit. Poussez le commit et vérifiez la connexion de gh.",
     nodeMismatch: "Les nœuds actifs ne correspondent pas au commit cible.",
     browserFailed:
       "Le test en navigateur a échoué sur au moins un point d’entrée.",

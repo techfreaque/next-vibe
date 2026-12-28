@@ -47,7 +47,8 @@ import {
   type RollbackRecord,
   writeRollbackRecord,
 } from "./journal";
-import { edgeReportSchema, releaseJournalSchema } from "./schema";
+import { edgeReportSchema, releaseJournalSchema, type TestRun } from "./schema";
+import { connectGitHub, startTestRun } from "./test-run";
 
 type ReleaseContext = {
   user: JwtPrivatePayloadType;
@@ -139,6 +140,47 @@ export async function runRelease(
     return result.success
       ? success({ report: { revision, status: "checked" } })
       : result;
+  }
+
+  /**
+   * A commit may roll only with a green GitHub test run of exactly this commit.
+   * `meanwhile` runs beside the tests.
+   */
+  async function requireTests(
+    revision: string,
+    meanwhile?: () => Promise<ResponseType<ReleaseResponse>>,
+  ): Promise<
+    { testRun: TestRun } | { stopped: ResponseType<ReleaseResponse> }
+  > {
+    function stop(
+      reason: "testsFailed" | "testsUnavailable",
+      testRun?: TestRun,
+    ): { stopped: ResponseType<ReleaseResponse> } {
+      return {
+        stopped: blocked({ revision, status: "blocked", reason, testRun }),
+      };
+    }
+    const started = await startTestRun(
+      connectGitHub(process.cwd(), abortSignal),
+      revision,
+      logger,
+    );
+    if (!started) {
+      return stop("testsUnavailable");
+    }
+    if (meanwhile && started.run.state !== "failed") {
+      const result = await meanwhile();
+      if (!result.success) {
+        return { stopped: result };
+      }
+    }
+    const testRun = await started.finish();
+    if (!testRun) {
+      return stop("testsUnavailable", started.run);
+    }
+    return testRun.state === "passed"
+      ? { testRun }
+      : stop("testsFailed", testRun);
   }
 
   /** Starts or continues a rollback up to the point where both nodes serve. */
@@ -251,7 +293,10 @@ export async function runRelease(
     );
     let revision = healthRevisionSchema.parse(stdout.trim());
     if (request.mode === "check") {
-      return await push(revision, true);
+      const tests = await requireTests(revision, () => push(revision, true));
+      return "stopped" in tests
+        ? tests.stopped
+        : success({ report: { revision, status: "checked", ...tests } });
     }
 
     const smoke = imagePushEnv.VIBE_OPS_DEPLOY_SMOKE;
@@ -378,6 +423,15 @@ export async function runRelease(
         });
       }
       if (request.mode === "resume" && journal && !journal.rolledAt) {
+        // `image-push` alone leaves a record without a test run.
+        if (!journal.testRun) {
+          const tests = await requireTests(revision);
+          if ("stopped" in tests) {
+            return tests.stopped;
+          }
+          journal = { ...journal, testRun: tests.testRun.url };
+          await writeAtomic(path, JSON.stringify(journal));
+        }
         // Continues an interrupted rollout; the recorded built image is reused.
         const result = await push(revision, false, journal.tag);
         if (!result.success) {
@@ -401,11 +455,15 @@ export async function runRelease(
         await writeAtomic(path, JSON.stringify(journal));
       }
       if (request.mode === "roll" && !journal) {
-        const gate = await push(revision, true);
-        if (!gate.success) {
-          return gate;
+        const tests = await requireTests(revision, () => push(revision, true));
+        if ("stopped" in tests) {
+          return tests.stopped;
         }
-        journal = { revision, startedAt: new Date().toISOString() };
+        journal = {
+          revision,
+          startedAt: new Date().toISOString(),
+          testRun: tests.testRun.url,
+        };
         await writeAtomic(path, JSON.stringify(journal));
         const result = await push(revision, false);
         if (!result.success) {

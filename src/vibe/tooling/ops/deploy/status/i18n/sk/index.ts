@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
   passed: "Úspešný",
   failed: "Neúspešný",
   gate: "Prebiehajú kontroly pred nasadením",
+  testsRunning: "Čaká sa na testy na GitHube",
+  testRun: "Testy na GitHube",
   push: "Prebieha zostavenie alebo odoslanie obrazu",
   running: "Prebieha nasadenie",
   idle: "Na tomto hostiteľovi sa nenašiel žiadny proces nasadenia",

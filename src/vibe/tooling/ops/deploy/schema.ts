@@ -19,11 +19,23 @@ export const edgeReportSchema = z.object({
   user504: z.number().int().nonnegative(),
 });
 
+/** The GitHub run that tested a commit. */
+export const testRunSchema = z.object({
+  revision: healthRevisionSchema,
+  url: z.string().url(),
+  state: z.enum(["running", "passed", "failed"]),
+  /** What a red run names, as "job: file > test". */
+  failed: z.array(z.string()),
+});
+export type TestRun = z.infer<typeof testRunSchema>;
+
 export const releaseJournalSchema = z.object({
   revision: healthRevisionSchema,
   startedAt: z.string().datetime(),
   rolledAt: z.string().datetime().optional(),
   tag: z.string().optional(),
+  /** The green GitHub run this rollout relies on. */
+  testRun: z.string().url().optional(),
   steps: z.array(z.enum(["built", "s1Deployed", "s2Deployed"])).optional(),
   verifiedAt: z.string().datetime().optional(),
 });
@@ -50,6 +62,8 @@ export const releaseReportSchema = z.object({
   status: z.enum(["checked", "verified", "complete", "blocked"]),
   reason: z
     .enum([
+      "testsFailed",
+      "testsUnavailable",
       "nodeMismatch",
       "browserFailed",
       "edgeReportFailed",
@@ -63,6 +77,7 @@ export const releaseReportSchema = z.object({
       "rollbackFailed",
     ])
     .optional(),
+  testRun: testRunSchema.optional(),
   nodes: z
     .object({
       s1: runningNodeSchema.nullable(),

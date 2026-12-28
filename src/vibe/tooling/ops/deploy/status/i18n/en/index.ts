@@ -18,6 +18,8 @@ export const translations = {
   passed: "Passed",
   failed: "Failed",
   gate: "Safety gate running",
+  testsRunning: "Waiting for the GitHub tests",
+  testRun: "GitHub test run",
   push: "Image build or push running",
   running: "Deployment process running",
   idle: "No deploy process found on this host",

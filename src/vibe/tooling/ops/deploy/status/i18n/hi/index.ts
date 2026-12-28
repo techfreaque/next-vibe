@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
   passed: "सफल",
   failed: "असफल",
   gate: "परिनियोजन से पहले की जाँच जारी है",
+  testsRunning: "GitHub टेस्ट का इंतज़ार है",
+  testRun: "GitHub टेस्ट रन",
   push: "इमेज बनाने या भेजने की प्रक्रिया जारी है",
   running: "परिनियोजन जारी है",
   idle: "इस होस्ट पर कोई परिनियोजन प्रक्रिया नहीं मिली",

@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
   passed: "Aprovado",
   failed: "Reprovado",
   gate: "Verificações prévias à implantação em andamento",
+  testsRunning: "Aguardando os testes do GitHub",
+  testRun: "Testes no GitHub",
   push: "Construção ou envio da imagem em andamento",
   running: "Processo de implantação em andamento",
   idle: "Nenhum processo de implantação foi encontrado neste host",

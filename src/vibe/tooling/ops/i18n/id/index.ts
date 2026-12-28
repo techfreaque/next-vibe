@@ -46,6 +46,11 @@ export const translations: typeof enTranslations = {
     verified: "Kedua node dan edge terverifikasi",
     complete: "Rilis selesai",
     blocked: "Rilis perlu ditinjau",
+    testRun: "Pengujian GitHub",
+    testsFailed:
+      "Pengujian GitHub untuk commit ini tidak lulus. Perbaiki atau jalankan ulang job yang gagal di GitHub, lalu mulai rilis lagi.",
+    testsUnavailable:
+      "Pengujian GitHub untuk commit ini tidak dapat dimulai atau dibaca. Push commit dan periksa login gh.",
     nodeMismatch: "Node yang berjalan tidak sesuai dengan commit target.",
     browserFailed: "Pemeriksaan browser gagal pada setidaknya satu edge.",
     edgeReportFailed: "Laporan kegagalan edge tidak dapat dibaca.",

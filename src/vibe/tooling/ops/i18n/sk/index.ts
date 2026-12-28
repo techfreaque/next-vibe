@@ -45,6 +45,11 @@ export const translations: typeof enTranslations = {
     verified: "Oba uzly aj vstupné body boli overené",
     complete: "Nasadenie je hotové",
     blocked: "Nasadenie vyžaduje pozornosť",
+    testRun: "Testy na GitHube",
+    testsFailed:
+      "Testy na GitHube pre tento commit neprešli. Opravte ich alebo tam znova spustite neúspešné úlohy a potom začnite nasadenie odznova.",
+    testsUnavailable:
+      "Testy na GitHube sa pre tento commit nepodarilo spustiť ani prečítať. Odošlite commit a skontrolujte prihlásenie gh.",
     nodeMismatch: "Spustené uzly nezodpovedajú cieľovému commitu.",
     browserFailed:
       "Kontrola v prehliadači zlyhala na aspoň jednom vstupnom bode.",

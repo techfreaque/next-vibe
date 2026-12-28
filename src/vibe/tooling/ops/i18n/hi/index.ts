@@ -45,6 +45,11 @@ export const translations: typeof enTranslations = {
     verified: "दोनों नोड और एज सत्यापित हैं",
     complete: "रिलीज़ पूरी हुई",
     blocked: "रिलीज़ पर ध्यान देना ज़रूरी है",
+    testRun: "GitHub टेस्ट रन",
+    testsFailed:
+      "इस कमिट के GitHub टेस्ट पास नहीं हुए। उन्हें ठीक करें या GitHub पर विफल जॉब फिर चलाएँ, फिर रिलीज़ दोबारा शुरू करें।",
+    testsUnavailable:
+      "इस कमिट के लिए GitHub टेस्ट रन न शुरू हो सका, न पढ़ा जा सका। कमिट पुश करें और gh का लॉगिन जाँचें।",
     nodeMismatch: "चल रहे नोड लक्ष्य कमिट से मेल नहीं खाते।",
     browserFailed: "कम से कम एक एज पर ब्राउज़र जाँच विफल हुई।",
     edgeReportFailed: "एज की विफलताओं की रिपोर्ट नहीं पढ़ी जा सकी।",

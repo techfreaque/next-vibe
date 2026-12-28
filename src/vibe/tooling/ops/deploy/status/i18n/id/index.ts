@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
   passed: "Lulus",
   failed: "Gagal",
   gate: "Pemeriksaan prapenerapan sedang berlangsung",
+  testsRunning: "Menunggu pengujian GitHub",
+  testRun: "Pengujian GitHub",
   push: "Pembuatan atau pengiriman image sedang berlangsung",
   running: "Proses penerapan sedang berlangsung",
   idle: "Tidak ditemukan proses penerapan di host ini",

@@ -13,7 +13,8 @@ import { imagePushEnv } from "../../../image-push/env";
 import { loadHaDeployConfig } from "../../../image-push/ha-config";
 import { ImagePushRepository } from "../../../image-push/repository";
 import { execOpsCommand } from "../../source-reader";
-import { runningNodeSchema } from "../schema";
+import { runningNodeSchema, type TestRun } from "../schema";
+import { connectGitHub, readTestRun } from "../test-run";
 import { readDeployActivity } from "./activity";
 import type { DeployStatus } from "./schema";
 import { readLegacySmoke, readSavedSmoke } from "./smoke";
@@ -74,10 +75,31 @@ export async function readDeployStatus(
     }
   }
 
-  const [s1, s2, activity] = await Promise.all([
+  async function readActivity(): Promise<
+    Pick<DeployStatus, "activity" | "testRun">
+  > {
+    const { testRunId, ...activity } = (await activityPromise) ?? {
+      stage: "unavailable" as const,
+      target: null,
+    };
+    let testRun: TestRun | null = null;
+    if (root && testRunId) {
+      testRun = await readTestRun(connectGitHub(root, signal), testRunId).catch(
+        () => {
+          logger.warn("Could not read the GitHub test run of the release", {
+            testRunId,
+          });
+          return null;
+        },
+      );
+    }
+    return { activity, testRun };
+  }
+
+  const [s1, s2, { activity, testRun }] = await Promise.all([
     readNode("s1"),
     readNode("s2"),
-    activityPromise,
+    readActivity(),
   ]);
   const nodes = { s1, s2 };
   const directory = root && join(root, ".tmp", "ops-deploy");
@@ -90,7 +112,8 @@ export async function readDeployStatus(
   return success({
     head,
     nodes,
-    activity: activity ?? { stage: "unavailable", target: null },
+    activity,
+    testRun,
     smoke: { s1: s1Smoke, s2: s2Smoke, combined },
   });
 }

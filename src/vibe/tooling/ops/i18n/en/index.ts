@@ -44,6 +44,11 @@ export const translations = {
     verified: "Both nodes and edges verified",
     complete: "Release complete",
     blocked: "Release needs attention",
+    testRun: "GitHub test run",
+    testsFailed:
+      "The GitHub tests did not pass for this commit. Fix them, or rerun the failed jobs on GitHub, then start the release again.",
+    testsUnavailable:
+      "No GitHub test run could be started or read for this commit. Push the commit and check the gh login.",
     nodeMismatch: "The running nodes do not match the target commit.",
     browserFailed: "Browser verification failed on at least one edge.",
     edgeReportFailed: "Could not read the edge failure report.",

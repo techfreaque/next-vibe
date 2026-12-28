@@ -32,7 +32,9 @@ export default function DeployStatusWidget(): JSX.Element | null {
           {t(
             value.activity.stage === "smoke"
               ? "smokeRunning"
-              : value.activity.stage,
+              : value.activity.stage === "tests"
+                ? "testsRunning"
+                : value.activity.stage,
           )}
         </Span>
         {value.activity.target && (
@@ -40,6 +42,14 @@ export default function DeployStatusWidget(): JSX.Element | null {
             {t("displayValue", {
               label: t("target"),
               value: value.activity.target,
+            })}
+          </Span>
+        )}
+        {value.testRun && (
+          <Span className="break-all">
+            {t("displayValue", {
+              label: t("testRun"),
+              value: value.testRun.url,
             })}
           </Span>
         )}

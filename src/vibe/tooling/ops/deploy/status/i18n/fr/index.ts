@@ -20,6 +20,8 @@ export const translations: typeof enTranslations = {
   passed: "Réussi",
   failed: "Échoué",
   gate: "Vérifications avant déploiement en cours",
+  testsRunning: "En attente des tests GitHub",
+  testRun: "Tests GitHub",
   push: "Construction ou envoi de l’image en cours",
   running: "Processus de déploiement en cours",
   idle: "Aucun processus de déploiement sur cet hôte",

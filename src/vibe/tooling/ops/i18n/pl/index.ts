@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
     verified: "Zweryfikowano oba węzły i punkty brzegowe",
     complete: "Wdrożenie zakończone",
     blocked: "Wdrożenie wymaga uwagi",
+    testRun: "Testy na GitHubie",
+    testsFailed:
+      "Testy na GitHubie dla tego commita nie przeszły. Napraw je albo uruchom tam ponownie nieudane zadania, a potem zacznij wdrożenie od nowa.",
+    testsUnavailable:
+      "Nie udało się uruchomić ani odczytać testów na GitHubie dla tego commita. Wypchnij commit i sprawdź logowanie gh.",
     nodeMismatch: "Węzły nie działają na docelowym commicie.",
     browserFailed:
       "Test w przeglądarce nie powiódł się na co najmniej jednym punkcie brzegowym.",

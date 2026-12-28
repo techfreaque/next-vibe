@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
     verified: "Entrambi i nodi e i punti di ingresso sono verificati",
     complete: "Rilascio completato",
     blocked: "Il rilascio richiede attenzione",
+    testRun: "Test su GitHub",
+    testsFailed:
+      "I test su GitHub di questo commit non sono passati. Correggili o riesegui su GitHub i job falliti, poi avvia di nuovo il rilascio.",
+    testsUnavailable:
+      "Impossibile avviare o leggere i test su GitHub di questo commit. Fai il push del commit e controlla l’accesso di gh.",
     nodeMismatch:
       "I nodi in esecuzione non corrispondono al commit di destinazione.",
     browserFailed:

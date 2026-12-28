@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
     verified: "Se verificaron los dos nodos y puntos de entrada",
     complete: "Despliegue completo",
     blocked: "El despliegue requiere atención",
+    testRun: "Pruebas en GitHub",
+    testsFailed:
+      "Las pruebas de GitHub de este commit no pasaron. Corrígelas o vuelve a ejecutar en GitHub los trabajos fallidos y después inicia de nuevo el despliegue.",
+    testsUnavailable:
+      "No se pudieron iniciar ni leer las pruebas de GitHub de este commit. Sube el commit y comprueba la sesión de gh.",
     nodeMismatch: "Los nodos activos no coinciden con el commit objetivo.",
     browserFailed:
       "Falló la prueba de navegador en al menos un punto de entrada.",

@@ -42,6 +42,11 @@ const { GET } = createEndpoint({
         label: "activity",
         schema: deployStatusSchema.shape.activity,
       }),
+      testRun: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "testRun",
+        schema: deployStatusSchema.shape.testRun,
+      }),
       smoke: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "smoke",
@@ -64,6 +69,7 @@ const { GET } = createEndpoint({
           s2: null,
         },
         activity: { stage: "idle", target: null },
+        testRun: null,
         smoke: { s1: null, s2: null, combined: null },
       },
     },

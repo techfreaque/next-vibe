@@ -47,6 +47,11 @@ export const translations: typeof enTranslations = {
     verified: "Os dois nós e pontos de entrada foram verificados",
     complete: "Implantação concluída",
     blocked: "A implantação requer atenção",
+    testRun: "Testes no GitHub",
+    testsFailed:
+      "Os testes do GitHub para este commit não passaram. Corrija-os ou execute de novo no GitHub os jobs que falharam e reinicie a implantação.",
+    testsUnavailable:
+      "Não foi possível iniciar nem ler os testes do GitHub para este commit. Envie o commit e confira o login do gh.",
     nodeMismatch: "Os nós em execução não correspondem ao commit de destino.",
     browserFailed:
       "A verificação no navegador falhou em pelo menos um ponto de entrada.",
