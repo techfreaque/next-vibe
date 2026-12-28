@@ -2747,6 +2747,7 @@ export function startWebSocketServer(
       adapter.unsubscribe(PUBLIC_BAN_REVOCATION_CHANNEL);
       adapter.unsubscribe(DRAIN_HANDOFF_CHANNEL);
       clearLocalBroadcast();
+      adapter.endReplayHistory?.();
       // Close every client socket with 1012 "Service Restart" + a reason
       // first, so the browser's "[WS Client] Connection lost" row says the
       // server restarted (deploy/restart) instead of an anonymous 1006.

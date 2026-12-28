@@ -24,9 +24,25 @@ export class LocalPubSubAdapter implements PubSubAdapter {
 
   private readonly serverHandlers = new Map<string, PubSubMessageHandler>();
 
-  constructor(
-    private readonly replay: MemoryReplayBuffer = new MemoryReplayBuffer(),
-  ) {}
+  private replayStore: MemoryReplayBuffer | null;
+
+  constructor(replay: MemoryReplayBuffer = new MemoryReplayBuffer()) {
+    this.replayStore = replay;
+  }
+
+  /** A store made after the last one ended calls everything older unknown. */
+  private get replay(): MemoryReplayBuffer {
+    this.replayStore ??= new MemoryReplayBuffer();
+    return this.replayStore;
+  }
+
+  /**
+   * Events emitted while no hub runs reach nobody and are recorded nowhere, so
+   * the next hub must not vouch for that time.
+   */
+  endReplayHistory(): void {
+    this.replayStore = null;
+  }
 
   publish(
     channel: string,

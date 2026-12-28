@@ -166,6 +166,21 @@ export interface PageLifecycle {
   deviceSleptMs: (from: number, to: number) => number;
   /** The page went from hidden to visible inside (from, to]. */
   becameVisibleBetween: (from: number, to: number) => boolean;
+  /**
+   * Calls `listener` once, as soon as it is certain whether the page was
+   * leaving when `span` failed, with the cause (null: the page stayed).
+   *
+   * A browser cancels its connections when a navigation starts and fires
+   * pagehide only once the next document answers, so a failure cannot be
+   * judged at the moment it happens. No clock decides: pagehide settles it,
+   * and so does an answer to this page while no navigation is under way.
+   */
+  whenPageFateKnown: (
+    span: LifecycleWindow,
+    listener: (cause: LifecycleCause | null) => void,
+  ) => void;
+  /** The page received an answer from our server (any transport). */
+  notePageAnswered: () => void;
   /** Listeners run after the event is recorded, so they can query it. */
   onPageLifecycle: (
     kind: PageLifecycleEventKind,
@@ -185,6 +200,15 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
   const initialVisible = visible;
   const initialOnline = online;
   let tick: { wall: number; mono: number; visible: boolean } | null = null;
+  let awaitingFate: (() => void)[] = [];
+
+  const settleFates = (): void => {
+    const settling = awaitingFate;
+    awaitingFate = [];
+    for (const settle of settling) {
+      settle();
+    }
+  };
 
   const record = (event: PageLifecycleEvent): void => {
     events.push(event);
@@ -423,6 +447,7 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
 
   env.addWindowListener("pagehide", (persisted) => {
     record({ kind: "pagehide", at: env.now(), persisted });
+    settleFates();
   });
   env.addWindowListener("pageshow", (persisted) => {
     checkDeviceSleep();
@@ -491,6 +516,22 @@ export function createPageLifecycle(env: PageLifecycleEnv): PageLifecycle {
         0,
       ),
     becameVisibleBetween,
+    whenPageFateKnown: (span, listener) => {
+      const cause = lifecycleCause(span);
+      if (
+        cause !== null ||
+        (lastPagehideEvent !== null && lastPagehideEvent.at >= span.failedAt)
+      ) {
+        listener(cause);
+        return;
+      }
+      awaitingFate.push(() => listener(lifecycleCause(span)));
+    },
+    notePageAnswered: () => {
+      if (documentNavigation?.isActive() !== true) {
+        settleFates();
+      }
+    },
     onPageLifecycle: (kind, listener) => {
       const set = listeners.get(kind) ?? new Set<Listener>();
       set.add(listener);
@@ -566,6 +607,8 @@ const inertLifecycle: PageLifecycle = {
   lastWakeAt: () => null,
   deviceSleptMs: () => 0,
   becameVisibleBetween: () => false,
+  whenPageFateKnown: (...[, listener]) => listener(null),
+  notePageAnswered: () => undefined,
   onPageLifecycle: () => (): void => undefined,
 };
 

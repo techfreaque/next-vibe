@@ -66,9 +66,14 @@ class TestSocket implements RealtimeSocket {
     this.drop();
   }
 
-  open(): void {
+  /** Opens, but nothing more arrives: the line died right after. */
+  openSilently(): void {
     this.readyState = TestSocket.OPEN;
     this.emit("open");
+  }
+
+  open(): void {
+    this.openSilently();
     this.receive({ type: "heartbeat" });
     this.receive({ type: "subscribed", channel, cursor: 5, complete: true });
   }
@@ -169,6 +174,19 @@ it("rejects a hub-shaped answer carried by a failed HTTP response", async () => 
     Response.json({ error: EVENT_STREAM_UNKNOWN, heardMsAgo: 0 }, { status: 503 }),
   );
   expect(await askHub(1_000)).toEqual({ answered: false, heardMsAgo: null });
+});
+
+it("leaves a failed question as evidence that HTTP was down too", async () => {
+  const { browserHttpPathSince, resetBrowserTransportEvidenceForTests } =
+    await import("../../logger/browser-transport-evidence");
+  resetBrowserTransportEvidenceForTests();
+  const since = Date.now();
+  lineWorks = false;
+  expect((await askHub(1_000)).answered).toBe(false);
+  expect(browserHttpPathSince(since)).toMatchObject({
+    edgeAnswered: false,
+    lastFailure: { afterMs: 0 },
+  });
 });
 
 /** Moves the clock in small steps so that answers arrive in between. */
@@ -399,6 +417,105 @@ it.each([
   expect(describeRealtimeTransport().transport).toBe("websocket");
   latest().open();
   await pass(500);
+  leave();
+  unregister();
+});
+
+/** The page runs on the event stream; returns the streams it opened. */
+async function openStreamPage(): Promise<{
+  streams: TestSocket[];
+  leave: () => void;
+}> {
+  const reconnectJitter = spyOn(Math, "random").mockReturnValue(0);
+  restore.push(() => reconnectJitter.mockRestore());
+  const { describeRealtimeTransport, registerEventStreamTransport } =
+    await import("./client");
+  const streams: TestSocket[] = [];
+  const unregister = registerEventStreamTransport((url) => {
+    const stream = new TestSocket(url);
+    streams.push(stream);
+    return stream;
+  });
+  restore.push(unregister);
+  const { socket, leave } = await openPage();
+  socket.drop();
+  for (let i = 0; i < 300 && streams.length === 0; i++) {
+    await pass(100, () => {
+      if (latest().url.startsWith("wss:")) {
+        latest().drop();
+      }
+    });
+  }
+  expect(describeRealtimeTransport().transport).toBe("event-stream");
+  streams.at(-1)?.open();
+  await pass(1_000);
+  return {
+    streams,
+    leave: (): void => {
+      leave();
+      unregister();
+    },
+  };
+}
+
+it("opens a WebSocket when a reopened stream never answers its subscriptions", async () => {
+  const { streams, leave } = await openStreamPage();
+  const { describeRealtimeTransport } = await import("./client");
+  streams.at(-1)?.drop("event-stream-ended");
+  const known = streams.length;
+  for (let i = 0; i < 100 && streams.length === known; i++) {
+    await pass(100);
+  }
+  streams.at(-1)?.openSilently();
+  const before = TestSocket.sockets.length;
+  const upgrades = (): TestSocket[] =>
+    TestSocket.sockets.slice(before).filter((s) => s.url.startsWith("wss:"));
+  await pass(4_000);
+  expect(upgrades()).toHaveLength(0);
+  await pass(1_500);
+  expect(upgrades()).toHaveLength(1);
+  upgrades()[0]?.open();
+  await pass(500);
+  expect(describeRealtimeTransport().transport).toBe("websocket");
+  latest().open();
+  await pass(500);
+  leave();
+});
+
+it("asks over the HTTP path that just answered, beside the upgrade that answer started", async () => {
+  const { registerEventStreamTransport } = await import("./client");
+  const { recordBrowserEdgeResponse } = await import(
+    "../../logger/browser-transport-evidence"
+  );
+  const streams: TestSocket[] = [];
+  const unregister = registerEventStreamTransport((url) => {
+    const stream = new TestSocket(url);
+    streams.push(stream);
+    return stream;
+  });
+  const { socket, leave } = await openPage();
+  lineWorks = false;
+  socket.drop();
+  // The first retry fails, the next one waits out its backoff.
+  const before = TestSocket.sockets.length;
+  for (let i = 0; i < 50 && TestSocket.sockets.length === before; i++) {
+    await pass(100);
+  }
+  latest().drop();
+  expect(streams).toHaveLength(0);
+  recordBrowserEdgeResponse({
+    at: Date.now(),
+    requestId: crypto.randomUUID(),
+    edgeRequestId: null,
+    node: "s1",
+    status: 200,
+  });
+  const upgrade = TestSocket.sockets.findLast((s) => s.url.startsWith("wss:"));
+  expect(upgrade?.readyState).toBe(TestSocket.CONNECTING);
+  expect(streams).toHaveLength(1);
+  streams[0]?.open();
+  await pass(500);
+  expect(upgrade?.closeRequest?.reason).toBe("transport-race");
   leave();
   unregister();
 });

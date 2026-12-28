@@ -1,4 +1,5 @@
 import { isBrowserNetworkLossMessage } from "../core/utils/parse-error";
+import { pageLifecycle } from "./page-lifecycle";
 
 /**
  * A browser can lose its HTTP and WebSocket connections together while
@@ -193,6 +194,7 @@ export function onBrowserEdgeResponse(
 
 export function recordBrowserEdgeResponse(response: EdgeResponse): void {
   recordSample(edgeResponses, response);
+  pageLifecycle().notePageAnswered();
   for (const listener of edgeResponseListeners) {
     listener(response);
   }

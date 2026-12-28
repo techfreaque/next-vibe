@@ -286,9 +286,11 @@ const HUB_PING_INTERVAL_MS = 20_000;
 /**
  * An answer runs and nothing arrived for this long: the page asks early. Only
  * the hub's word that the question never reached it replaces the connection
- * then; everything else waits for the overdue heartbeat.
+ * then; everything else waits for the overdue heartbeat. A little more than half
+ * the hub's cadence: the answer to a question restarts the silence, and at
+ * exactly half the next question met the next heartbeat.
  */
-const EARLY_QUESTION_SILENCE_MS = 10_000;
+const EARLY_QUESTION_SILENCE_MS = 10_500;
 /** A live socket answers a resubscribe within a few of its own ack round trips. */
 const RESUME_PROBE_ACK_FACTOR = 4;
 /**
@@ -538,6 +540,32 @@ interface EventStreamRace {
 }
 
 let eventStreamRace: EventStreamRace | null = null;
+/** The last HTTP answer of our edge: this path worked at that moment. */
+let lastEdgeProof: EdgeResponse | null = null;
+
+/**
+ * After a failed retry an HTTP answer often is what starts the next upgrade.
+ * That upgrade needs a connection of its own, while the one that just answered
+ * is open: ask over it too. Prod 76VcMk1v9iafeBT3 12-27: the hub answered 6.4 s
+ * after the drop, the upgrade that followed took 13.6 s to reach it.
+ */
+function raceEventStreamAfterProof(): void {
+  const handshake = pendingHandshake;
+  const proof = lastEdgeProof;
+  const lastRetry = retryHandshakes.at(-1);
+  if (
+    handshake === null ||
+    proof === null ||
+    pendingDrop === null ||
+    lastRetry === undefined ||
+    // An older answer says nothing about the path that failed since.
+    proof.at < pendingDrop.closedAtMs ||
+    proof.at < lastRetry.startedAtMs
+  ) {
+    return;
+  }
+  raceEventStream({ ...proof, at: handshake.startedAt });
+}
 
 function canContinueTransportRace(): boolean {
   return !pageUnloading && isTabVisible() && isOnline() && channels.size > 0;
@@ -558,9 +586,26 @@ function closeUnusedRaceSocket(
   if (
     closePrimary ? race.primaryErrorObserved : race.eventStreamErrorObserved
   ) {
-    race.logger.error(
-      "[WS Client] Transport race candidate reported an error before cancellation",
-      evidence,
+    pageLifecycle().whenPageFateKnown(
+      {
+        startedAt: race.startedAt,
+        failedAt: Date.now(),
+        navigationInterruptibleSince: race.startedAt,
+      },
+      (cause) => {
+        const lifecycle = cause?.reason ?? null;
+        if (lifecycle === "teardown") {
+          race.logger.debug(
+            "[WS Client] Race candidate ended with its page",
+            evidence,
+          );
+          return;
+        }
+        race.logger.error(
+          "[WS Client] Transport race candidate reported an error before cancellation",
+          { ...evidence, lifecycle },
+        );
+      },
     );
   } else {
     race.logger.debug(
@@ -677,9 +722,7 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
     }
     eventStreamRace = null;
     const closedAt = Date.now();
-    logger.error(
-      "[WS Client] Event stream race candidate failed before opening",
-      {
+    const evidence = {
         requestId,
         upgradeRequestId: race.upgradeRequestId,
         firstDropRequestId,
@@ -693,11 +736,24 @@ function raceEventStream(proof: EdgeResponse, forcePoll = false): void {
         onlineAtClose: isOnline(),
         visibleAtClose: isTabVisible(),
         fetchTimingCandidate: resourceTiming(raceUrl, startedAtMonotonic),
-        lifecycle:
-          pageLifecycle().lifecycleCause({
-            startedAt,
-            failedAt: closedAt,
-          })?.reason ?? null,
+    };
+    // Prod vklmd1_NcWJZdL0v 12-27: Firefox dropped upgrade and poll together
+    // 131 ms after the visitor started to leave and 786 ms before pagehide.
+    pageLifecycle().whenPageFateKnown(
+      { startedAt, failedAt: closedAt, navigationInterruptibleSince: startedAt },
+      (cause) => {
+        const lifecycle = cause?.reason ?? null;
+        if (lifecycle === "teardown") {
+          logger.debug(
+            "[WS Client] Race candidate ended with its page",
+            evidence,
+          );
+          return;
+        }
+        logger.error(
+          "[WS Client] Event stream race candidate failed before opening",
+          { ...evidence, lifecycle },
+        );
       },
     );
     const lostOpeningResponse =
@@ -1745,9 +1801,13 @@ function streamEndedWithPageRequests(drop: DropInfo): boolean {
   return across !== null && across.settledAfterMs !== null && !across.responded;
 }
 
-/** The browser rejected the event stream itself, opening or already open. */
+/**
+ * The browser rejected the event stream itself, opening or already open, or
+ * the first request of its long-poll form (prod eF-H84X84MPhjLs4 12-27: cut
+ * 9 ms before pagehide, 98 ms after it was sent).
+ */
 const BROWSER_CUT_STREAM =
-  /^event-stream-(?:network|read-failed):(?:TypeError|AbortError)$/;
+  /^(?:event-stream-(?:network|read-failed):(?:TypeError|AbortError)|long-poll-network:before-headers)$/;
 
 function dropLifecycleWindow(drop: DropInfo): LifecycleWindow {
   return {
@@ -2171,6 +2231,13 @@ function verifyReconnectedSubscriptions(
     }
     recovery.retryTimer = null;
     resendPendingSubscriptions(recovery);
+    if (recovery.retrySent && usesEventStream() && wsProbeSocket === null) {
+      // The stream opened and then went silent: its frame POST and polls share
+      // one HTTP/2 connection, and the repeated POST goes out on the same dead
+      // one (prod bNlX3a9dsYWpQRCc, xPSqYeOZ2wn_AlX0 12-27: 15 s without an
+      // answer). A WebSocket opens a connection of its own.
+      probeWebSocketNow(recovery.logger);
+    }
   }, SUBSCRIPTION_RECOVERY_RETRY_MS);
   if (visible) {
     armSubscriptionDeadline(recovery);
@@ -2464,6 +2531,7 @@ function handleOpen(
 ): void {
   pageLifecycle().checkDeviceSleep();
   openedAt = Date.now();
+  pageLifecycle().notePageAnswered();
   if (readHandshakeContext().csrfCookieReadable === true) {
     sessionCookieSocketOpenedAt = openedAt;
   }
@@ -3960,6 +4028,7 @@ function openSocket(
     hiddenBeforeDeadlineAt: null,
   };
   refreshHandshakeDeadline();
+  raceEventStreamAfterProof();
 
   const onOpen = (): void => {
     if (sharedWs === ws) {
@@ -4496,6 +4565,9 @@ if (typeof document !== "undefined") {
     }
   });
   onBrowserEdgeResponse((response) => {
+    if (response.status >= 200 && response.status < 300) {
+      lastEdgeProof = response;
+    }
     raceEventStream(response);
     noteHeldEventStream(response);
     retryAfterEdgeResponse(response.requestId);
