@@ -106,6 +106,8 @@ class Evidence(unittest.TestCase):
              "msg": "authorization finalized", "authz_status": "valid"},
             {**challenge, "level": "warn", "msg": "looking up info for HTTP challenge",
              "error": "no information found to solve challenge for identifier: www.example.test"},
+            {**challenge, "logger": "tls.issuance.acme.acme_client", "msg": "trying to solve challenge",
+             "challenge_type": "http-01"},
         ]
         stdout = "\n".join(f"2026-12-26T11:00:0{index}Z " + json.dumps(event)
                            for index, event in enumerate(events))
@@ -120,14 +122,116 @@ class Evidence(unittest.TestCase):
             "Caddy served HTTP-01 challenge response",
             "Caddy certificate authorization finalized",
             "Caddy HTTP challenge lookup",
+            "Caddy started an HTTP-01 certificate challenge",
         ])
         self.assertEqual([entry["hostRuntimeReceipt"] for entry in archive], [
             {"acmeSite": "www", "acmeChallenge": "http-01", "acmeDistributed": False},
             {"acmeSite": "www", "acmeAuthorization": "valid"},
-            {"acmeSite": "www", "caddyCause": "no-challenge-info"},
+            {"acmeSite": "www", "caddyCause": "no-challenge-info", "acmeToken": "not-issuer-format"},
+            {"acmeSite": "www", "acmeChallenge": "http-01"},
         ])
         self.assertEqual([report["level"] for report in reports], ["warn"])
         for secret in ("sensitive-token", "192.0.2.3", "www.example.test"):
+            self.assertNotIn(secret, json.dumps([reports, archive]))
+
+    def test_a_challenge_lookup_says_who_asked_without_token_or_address(self):
+        token = "LoqXcYV8q5ONbJQxbmR7SCTNo3tiAXDfowyjxAjEuX0"
+        lookup = {"logger": "http", "level": "warn", "msg": "looking up info for HTTP challenge",
+                  "remote_addr": "192.0.2.3:4711", "error": "no information found to solve challenge"}
+        for identifier, uri, agent, expected in (
+            ("www.example.test", f"/.well-known/acme-challenge/{token}",
+             "Mozilla/5.0 (compatible; Let's Encrypt validation server; +https://www.letsencrypt.org)",
+             {"acmeSite": "www", "acmeToken": "issuer-format", "acmeCaller": "names-itself-letsencrypt"}),
+            ("example.test", "/.well-known/acme-challenge/wp-login.php?x=1", "scanner",
+             {"acmeSite": "apex", "acmeToken": "not-issuer-format", "acmeCaller": "other"}),
+        ):
+            with self.subTest(identifier=identifier):
+                receipt = host.runtime_diagnostic_receipt(
+                    "caddy", json.dumps({**lookup, "identifier": identifier, "uri": uri, "user_agent": agent}),
+                    "example.test")
+                self.assertEqual(receipt, ("warn", "Caddy HTTP challenge lookup",
+                                           {"caddyCause": "no-challenge-info", **expected}, None))
+                for secret in (token, "192.0.2.3", "wp-login"):
+                    self.assertNotIn(secret, json.dumps(receipt))
+
+    def test_a_challenge_for_the_peers_certificate_is_no_fault(self):
+        lookup = {"logger": "http", "level": "warn", "identifier": "www.example.test",
+                  "msg": "looking up info for HTTP challenge",
+                  "error": "no information found to solve challenge for identifier: www.example.test"}
+        for issued, level in (
+            ("Dec 27 23:33:35 2026 GMT", "info"),
+            # Prod 2026-12-28 08:02: the peer's order failed, it still served its old one.
+            ("Oct 29 08:01:59 2026 GMT", "warn"),
+            (None, "warn"),
+        ):
+            proc = MagicMock(stdout=io.StringIO("2026-12-28T00:32:03.976790708Z " + json.dumps(lookup)),
+                             stderr=io.StringIO(), **{"wait.return_value": 0})
+            tls = MagicMock()
+            tls.wrap_socket.return_value.__enter__.return_value.getpeercert.return_value = {"notBefore": issued}
+            with (
+                self.subTest(issued=issued), closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc),
+                patch.object(host.ssl, "create_default_context", return_value=tls),
+                patch.object(host.socket, "create_connection", return_value=MagicMock(),
+                             **({} if issued else {"side_effect": OSError("unreachable")})) as connect,
+            ):
+                edge.spool(db)
+                db.execute("CREATE TABLE lines(day,source,line)")
+                host.collect_logs(db, "caddy", 1, 2, "caddy", {"node": "s2", "domain": "example.test"},
+                                  peer_env={"HA_PEER_WG": "192.0.2.1"})
+                [archived] = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines")]
+                reports = db.execute("SELECT count(*) FROM reports").fetchone()[0]
+                self.assertEqual((archived["level"], reports), (level, 0 if level == "info" else 1))
+                self.assertEqual(connect.call_args.args[0], ("192.0.2.1", 443))
+                self.assertEqual(tls.wrap_socket.call_args.kwargs if issued else {},
+                                 {"server_hostname": "www.example.test"} if issued else {})
+
+    def test_a_failed_renewal_names_the_certificate_the_reason_and_the_days_left(self):
+        # Prod 2026-12-28 08:02: the peer answered 404 for a token this box ordered.
+        token = "LoqXcYV8q5ONbJQxbmR7SCTNo3tiAXDfowyjxAjEuX0"
+        detail = ("During secondary validation: 192.0.2.2: Invalid response from "
+                  f"http://example.test/.well-known/acme-challenge/{token}: 404")
+        problem = {"type": "urn:ietf:params:acme:error:unauthorized", "title": "", "detail": detail}
+        failed = "HTTP 403 urn:ietf:params:acme:error:unauthorized - " + detail
+        ca = "https://acme-v02.api.letsencrypt.org/directory"
+        lines = [
+            {"logger": "http.acme_client", "msg": "challenge failed", "identifier": "example.test", "problem": problem},
+            {"logger": "http.acme_client", "msg": "validating authorization", "identifier": "example.test",
+             "problem": problem, "order": "https://acme-v02.api.letsencrypt.org/acme/order/1/2", "attempt": 1},
+            {"logger": "tls.renew", "msg": "could not get certificate from issuer", "identifier": "example.test",
+             "issuer": "acme-v02.api.letsencrypt.org-directory", "error": failed},
+            {"logger": "tls.renew", "msg": "will retry", "attempt": 1, "retrying_in": 60, "error":
+             f"[example.test] Renew: [example.test] solving challenge: authorization failed: {failed} (ca={ca})"},
+        ]
+        proc = MagicMock(stdout=io.StringIO("\n".join(
+            f"2026-12-28T08:02:0{index}Z " + json.dumps({"level": "error", **line})
+            for index, line in enumerate(lines))), stderr=io.StringIO(), **{"wait.return_value": 0})
+        with (closing(sqlite3.connect(":memory:")) as db, mock_container_logs(proc),
+              patch.object(host, "certificate_days_left", return_value="29") as days):
+            edge.spool(db)
+            db.execute("CREATE TABLE lines(day,source,line)")
+            host.collect_logs(db, "caddy", 1, 2, "caddy", {"node": "s1", "domain": "example.test"},
+                              peer_env={"HA_SELF_PUBLIC": "192.0.2.1", "HA_PEER_PUBLIC": "192.0.2.2"})
+            reports = [json.loads(row[0]) for row in db.execute("SELECT payload FROM reports ORDER BY rowid")]
+            archive = [json.loads(row[0]) for row in db.execute("SELECT line FROM lines ORDER BY rowid")]
+        self.assertEqual([(row["level"], row["message"]) for row in archive], [
+            ("error", "Caddy certificate challenge failed"),
+            ("error", "Caddy certificate authorization failed"),
+            ("error", "Caddy certificate issuance failed"),
+            ("error", "Caddy certificate renewal failed"),
+        ])
+        self.assertEqual(len(reports), 4)
+        self.assertEqual({call.args for call in days.call_args_list}, {("example.test",)})
+        for row in archive:
+            receipt = row["hostRuntimeReceipt"]
+            self.assertEqual(
+                [receipt.get(key) for key in ("certificateName", "certificateDaysLeft", "acmeError",
+                                              "acmeValidation", "acmeAnswerStatus", "acmeAnsweredBy")],
+                ["example.test", "29", "unauthorized", "secondary", "404", "peer-node"])
+        self.assertEqual(
+            [archive[3]["hostRuntimeReceipt"].get(key) for key in
+             ("acmeAuthority", "acmeHttpStatus", "acmeAttempt", "acmeRetryInSeconds")],
+            ["production", "403", "1", "60"])
+        for secret in (token, "192.0.2."):
             self.assertNotIn(secret, json.dumps([reports, archive]))
 
     def test_journal_probe_history_preserves_the_failed_boundary(self):
@@ -1883,17 +1987,19 @@ class Evidence(unittest.TestCase):
         }
         self.assertEqual(
             host.runtime_diagnostic_receipt("caddy", json.dumps(own_retry), domain),
-            ("error", "Caddy runtime diagnostic", {"caddyCause": "certificate-renewal-retrying"}, None),
+            ("error", "Caddy certificate renewal failed",
+             {"caddyCause": "certificate-renewal-retrying", "acmeSite": "apex", "certificateName": domain}, None),
         )
         self.assertEqual(
             host.runtime_diagnostic_receipt("caddy", json.dumps(own_job), domain),
-            ("error", "Caddy runtime diagnostic", {"caddyCause": "certificate-job-failed"}, None),
+            ("error", "Caddy certificate job failed",
+             {"caddyCause": "certificate-job-failed", "acmeSite": "origin"}, None),
         )
         self.assertEqual(
             host.runtime_diagnostic_receipt("caddy", json.dumps(http_retry), domain),
             (
                 "warn",
-                "Caddy runtime diagnostic",
+                "Caddy certificate authority request retried",
                 {
                     "caddyCause": "http-client-retrying",
                     "acmeIssuer": "letsencrypt",
@@ -1909,7 +2015,7 @@ class Evidence(unittest.TestCase):
             host.runtime_diagnostic_receipt("caddy", json.dumps(http_retry), domain),
             (
                 "warn",
-                "Caddy runtime diagnostic",
+                "Caddy certificate authority request retried",
                 {"caddyCause": "http-client-retrying", "httpRetryFailure": "dns"},
                 None,
             ),
@@ -1925,13 +2031,42 @@ class Evidence(unittest.TestCase):
         }
         self.assertEqual(
             host.runtime_diagnostic_receipt("caddy", json.dumps(unknown), domain),
-            ("error", "Caddy runtime diagnostic", {"caddyLogger": "http.handlers.reverse_proxy"}, None),
+            ("error", "Caddy message from http.handlers.reverse_proxy",
+             {"caddyLogger": "http.handlers.reverse_proxy"}, None),
         )
         unknown["logger"] = "Bad Logger/../x"
         self.assertEqual(
             host.runtime_diagnostic_receipt("caddy", json.dumps(unknown), domain),
-            ("error", "Caddy runtime diagnostic", {}, None),
+            ("error", "Caddy message without a known source", {}, None),
         )
+        unknown.update(logger="docker-proxy", msg="Container is not in same network as caddy")
+        self.assertEqual(
+            host.runtime_diagnostic("caddy", json.dumps(unknown), domain),
+            ("error", "Caddy message from docker-proxy: Container is not in same network as caddy"),
+        )
+
+    def test_another_applications_failed_error_page_stays_out(self):
+        self.assertIsNone(host.runtime_diagnostic("caddy", json.dumps({
+            "level": "error", "logger": "http.log.error", "msg": "error handling handler error",
+            "first_error": {"msg": "eof", "request": {"host": "other.example"}}}), "example.test"))
+
+    def test_a_failed_request_is_grouped_by_what_happened(self):
+        request = {"level": "error", "logger": "http.log.error.site_failures", "status": 502,
+                   "request": {"host": "example.test", "uri": "/secret"}}
+        for event, expected in (
+            ({"msg": "dial tcp 192.0.2.9:3000: connect: connection refused"},
+             ("error", "Caddy request failed without an error page",
+              {"requestError": "connection-refused", "httpStatus": "502"}, None)),
+            ({"msg": "error handling handler error", "error": "writing: write tcp 192.0.2.9:443: broken pipe",
+              "first_error": {"msg": "no upstreams available", "status": 503}},
+             ("error", "Caddy could not deliver its own error page",
+              {"requestError": "no-upstream-available", "httpStatus": "503"}, None)),
+        ):
+            with self.subTest(message=event["msg"]):
+                receipt = host.runtime_diagnostic_receipt(
+                    "caddy", json.dumps({**request, **event}), "example.test")
+                self.assertEqual(receipt, expected)
+                self.assertNotIn("192.0.2.9", json.dumps(receipt))
 
     def test_listener_warning_reports_port_and_generated_server_label(self):
         only_http = {

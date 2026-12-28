@@ -112,11 +112,17 @@ services:
       caddy_internal_13: "http://${HA_DOMAIN:?set HA_DOMAIN}, http://www.${HA_DOMAIN:?set HA_DOMAIN}"
       caddy_internal_13.@acme_to_peer.path: "/.well-known/acme-challenge/*"
       caddy_internal_13.@acme_to_peer.not.header: "X-HA-Acme-Fwd *"
+      # Docker Proxy writes the handle blocks sorted by their text, whatever
+      # the number, so both cases exclude each other instead of relying on order.
+      # Until 2026-12-28 a plain path matcher here sorted first and answered 404
+      # for every token the peer had ordered.
+      caddy_internal_13.@acme_from_peer.path: "/.well-known/acme-challenge/*"
+      caddy_internal_13.@acme_from_peer.header: "X-HA-Acme-Fwd *"
       caddy_internal_13.handle_0: "@acme_to_peer"
       caddy_internal_13.handle_0.reverse_proxy: "${HA_S1_WG:?set HA_S1_WG}:80"
       caddy_internal_13.handle_0.reverse_proxy.header_up_0: "Host {host}"
       caddy_internal_13.handle_0.reverse_proxy.header_up_1: "X-HA-Acme-Fwd 1"
-      caddy_internal_13.handle_1: "/.well-known/acme-challenge/*"
+      caddy_internal_13.handle_1: "@acme_from_peer"
       caddy_internal_13.handle_1.respond: "404"
       caddy_internal_13.handle_2.redir: "https://{host}{uri} 308"
 

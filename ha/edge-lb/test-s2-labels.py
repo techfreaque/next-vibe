@@ -1,0 +1,108 @@
+"""Build S2's Caddy config from its labels with the real label proxy and check
+that a certificate token of the peer is relayed, not answered with 404.
+
+The label proxy writes sibling blocks sorted by their text. The number in
+`handle_0` only makes the label unique; it is no order.
+
+Usage: python3 ha/edge-lb/test-s2-labels.py <caddy-docker-proxy image> [compose file]
+Needs Docker. Uses its own network, label prefix and container names.
+"""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+HERE = Path(__file__).resolve().parent
+NAME = f"s2-labels-{os.getpid()}"
+PREFIX = f"s2labels{os.getpid()}"
+CHALLENGE = "/.well-known/acme-challenge/"
+FIXTURE = {
+    "HA_DOMAIN": "example.test", "HA_S1_PUBLIC": "192.0.2.1", "HA_S1_WG": f"{NAME}-peer",
+    "HA_S2_EDGE": f"{NAME}-edge",
+}
+
+
+def docker(*args, check=True):
+    result = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=120)
+    if check and result.returncode:
+        raise RuntimeError(f"docker {args[0]}: {result.stderr[-1500:]}")
+    return result.stdout.strip()
+
+
+class KeepRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def fetch(address, path, host, headers=None):
+    request = urllib.request.Request(f"http://{address}{path}", headers={"Host": host, **(headers or {})})
+    try:
+        with urllib.request.build_opener(KeepRedirect).open(request, timeout=8) as response:
+            return response.status, response.read().decode(), None
+    except urllib.error.HTTPError as error:
+        return error.code, error.read().decode(), error.headers.get("Location")
+
+
+def run(image, compose, work):
+    docker("network", "create", NAME)
+    labels = json.loads(subprocess.run(
+        ["docker", "compose", "-f", str(compose), "config", "--format", "json"],
+        env={**os.environ, **FIXTURE}, capture_output=True, text=True, check=True,
+    ).stdout)["services"]["unbottled-edge"]["labels"]
+    # Compose prints a literal dollar sign as "$$".
+    lines = [
+        f"{key.replace('caddy_internal', PREFIX, 1)}={value.replace('$$', '$')}"
+        for key, value in labels.items() if key.startswith("caddy_internal")
+    ]
+    # Local certificates only: this test never talks to an authority.
+    lines.append(f"{PREFIX}_0.local_certs=")
+    (work / "labels").write_text("\n".join(line for line in lines if ".tls.issuer" not in line))
+    (work / "peer").write_text(
+        ":80 {\n respond \"peer fwd={header.X-HA-Acme-Fwd} host={host}\" 200\n}\n")
+    docker("run", "-d", "--name", f"{NAME}-peer", "--network", NAME, "-v", f"{work}:/t:ro",
+           "--entrypoint", "caddy", image, "run", "--config", "/t/peer", "--adapter", "caddyfile")
+    docker("run", "-d", "--name", f"{NAME}-edge", "--network", NAME,
+           "--label-file", str(work / "labels"), "alpine:3.20", "sleep", "600")
+    docker("run", "-d", "--name", f"{NAME}-caddy", "--network", NAME,
+           "-e", f"CADDY_DOCKER_LABEL_PREFIX={PREFIX}", "-e", f"CADDY_INGRESS_NETWORKS={NAME}",
+           "-e", "XDG_CONFIG_HOME=/config", "-e", "XDG_DATA_HOME=/data",
+           "-v", "/var/run/docker.sock:/var/run/docker.sock:ro",
+           "-v", f"{HERE / 'routing'}:/data/ha-routing:ro", image)
+    config = ""
+    for _ in range(40):
+        config = docker("exec", f"{NAME}-caddy", "cat", "/config/caddy/autosave.json", check=False)
+        if FIXTURE["HA_DOMAIN"] in config:
+            break
+        time.sleep(0.5)
+    else:
+        raise RuntimeError("no config from the labels: " + subprocess.run(
+            ["docker", "logs", f"{NAME}-caddy"], capture_output=True, text=True).stderr[-3000:])
+    if os.environ.get("S2_LABELS_CONFIG_OUT"):
+        Path(os.environ["S2_LABELS_CONFIG_OUT"]).write_text(
+            json.dumps(json.loads(config), indent=1, sort_keys=True))
+    address = json.loads(docker("inspect", f"{NAME}-caddy"))[0]["NetworkSettings"]["Networks"][NAME]["IPAddress"]
+    time.sleep(1)
+    for host in ("example.test", "www.example.test"):
+        found = fetch(address, CHALLENGE + "peer-token", host)
+        assert found[:2] == (200, f"peer fwd=1 host={host}"), f"{host}: peer token not relayed: {found}"
+        # The peer asked us: we do not know it either, and it must not go back.
+        found = fetch(address, CHALLENGE + "peer-token", host, {"X-HA-Acme-Fwd": "1"})
+        assert found[0] == 404, f"{host}: relayed token looped: {found}"
+        found = fetch(address, "/page?a=1", host)
+        assert (found[0], found[2]) == (308, f"https://{host}/page?a=1"), f"{host}: redirect: {found}"
+
+
+if __name__ == "__main__":
+    compose_file = Path(sys.argv[2] if len(sys.argv) > 2 else HERE / "docker-compose.s2-edge.yml").resolve()
+    with tempfile.TemporaryDirectory() as directory:
+        try:
+            run(sys.argv[1], compose_file, Path(directory))
+        finally:
+            docker("rm", "-f", *(f"{NAME}-{part}" for part in ("caddy", "edge", "peer")), check=False)
+            docker("network", "rm", NAME, check=False)
+    print("S2 labels: peer tokens relayed once, redirect unchanged")

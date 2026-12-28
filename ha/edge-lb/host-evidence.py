@@ -11,7 +11,9 @@ import json
 import os
 from pathlib import Path
 import re
+import socket
 import sqlite3
+import ssl
 import subprocess
 import sys
 import time
@@ -453,7 +455,7 @@ HA_JOURNAL_UNITS = (
 )
 LISTENER_ADDRESS = re.compile(r".*:(\d{1,5})")
 CADDY_SERVER_NAME = re.compile(r"srv\d{1,3}")
-CADDY_LOGGER_NAME = re.compile(r"[a-z][a-z0-9_]{0,31}(?:\.[a-z0-9_]{1,32}){0,6}")
+CADDY_LOGGER_NAME = re.compile(r"[a-z][a-z0-9_-]{0,31}(?:\.[a-z0-9_-]{1,32}){0,6}")
 TLS_ERROR_IDENTIFIER = re.compile(
     r"(?:^\[([A-Za-z0-9*._-]+)\]\s+(?:Renew|Obtain):|^([A-Za-z0-9*._-]+):\s+(?:renewing|obtaining)\s+certificate:|\bfor\s+identifier:\s*([A-Za-z0-9*._-]+))"
 )
@@ -502,7 +504,22 @@ ACME_HTTP_FAILURES = (
 ACME_OUTCOME_MESSAGES = {
     "served key authentication": "Caddy served HTTP-01 challenge response",
     "authorization finalized": "Caddy certificate authorization finalized",
+    # Says which box had an order open when a lookup had no answer.
+    "trying to solve challenge": "Caddy started an HTTP-01 certificate challenge",
 }
+ACME_CHALLENGE_PATH = "/.well-known/acme-challenge/"
+# RFC 8555: a token is base64url with at least 128 bits. Anything else on this
+# path was not made by a certificate issuer.
+ACME_TOKEN = re.compile(r"[A-Za-z0-9_-]{22,128}")
+
+
+ACME_FAILURE_MESSAGES = (
+    "challenge failed",
+    "validating authorization",
+    "could not get certificate from issuer",
+)
+# The names both boxes hold a certificate of their own for.
+ACME_SITE_PREFIXES = {"apex": "", "www": "www."}
 
 
 def acme_site(identifier, domain):
@@ -534,9 +551,158 @@ def acme_outcome_receipt(event):
         if event.get("blind") is True:
             details["acmeBlind"] = True
         return ACME_OUTCOME_MESSAGES[message], details
+    if message == "trying to solve challenge" and challenge == "http-01":
+        return ACME_OUTCOME_MESSAGES[message], {"acmeChallenge": "http-01"}
     if message == "authorization finalized" and event.get("authz_status") == "valid":
         return ACME_OUTCOME_MESSAGES[message], {"acmeAuthorization": "valid"}
     return None
+
+
+def acme_lookup_details(event, domain):
+    """Who asked for an unknown token, as fixed words. The token and the
+    address stay out."""
+    details = {}
+    error = event.get("error")
+    if isinstance(error, str) and "no information found" in error.lower():
+        details["caddyCause"] = "no-challenge-info"
+    site = acme_site(event.get("identifier"), domain)
+    if site:
+        details["acmeSite"] = site
+    uri = event.get("uri")
+    if isinstance(uri, str):
+        path = uri.partition("?")[0]
+        if not path.startswith(ACME_CHALLENGE_PATH):
+            details["acmeToken"] = "other-path"
+        elif ACME_TOKEN.fullmatch(path.removeprefix(ACME_CHALLENGE_PATH)):
+            details["acmeToken"] = "issuer-format"
+        else:
+            details["acmeToken"] = "not-issuer-format"
+    agent = event.get("user_agent")
+    if isinstance(agent, str):
+        details["acmeCaller"] = (
+            "names-itself-letsencrypt"
+            if "let's encrypt validation server" in agent.lower()
+            else "other"
+        )
+    return details
+
+
+# How a request failed inside Caddy. Its error log puts the raw Go error into
+# "msg" (addresses, URLs), so only these words leave the box.
+CADDY_REQUEST_ERRORS = (
+    ("no upstreams available", "no-upstream-available"),
+    ("connection refused", "connection-refused"),
+    ("connection reset by peer", "connection-reset"),
+    ("broken pipe", "broken-pipe"),
+    ("context canceled", "request-canceled"),
+    ("client disconnected", "request-canceled"),
+    ("no such host", "dns"),
+    ("too many open files", "too-many-open-files"),
+    ("request body too large", "request-body-too-large"),
+    ("context deadline exceeded", "timeout"),
+    ("timeout", "timeout"),
+    ("eof", "eof"),
+)
+# Caddy's own messages are constant words. A dot, digit or slash could be a
+# name, an address or a path.
+CADDY_CONSTANT_MESSAGE = re.compile(r"[A-Za-z][A-Za-z ,;'()-]{3,90}")
+
+
+def caddy_request_error(event, message):
+    """The error log of one failed request (logger http.log.error.*)."""
+    details = {}
+    first = event.get("first_error")
+    first = first if isinstance(first, dict) else {}
+    page_failed = message == "error handling handler error"
+    text = " ".join(
+        value
+        for value in (message, event.get("error"), first.get("msg"))
+        if isinstance(value, str)
+    ).lower()
+    details["requestError"] = next(
+        (label for marker, label in CADDY_REQUEST_ERRORS if marker in text), "other"
+    )
+    status = first.get("status", event.get("status"))
+    if type(status) is int and 100 <= status < 600:
+        details["httpStatus"] = str(status)
+    title = (
+        "could not deliver its own error page"
+        if page_failed
+        else "request failed without an error page"
+    )
+    return title, details
+
+
+def acme_failure_details(event, domain, env):
+    """Why the authority refused a certificate, as fixed words: which name,
+    which answer it got and from which box. Token, order and address stay out."""
+    problem = event.get("problem")
+    problem = problem if isinstance(problem, dict) else {}
+    text = " ".join(
+        value
+        for value in (problem.get("type"), problem.get("detail"), event.get("error"))
+        if isinstance(value, str)
+    )
+    details = {}
+    name = event.get("identifier")
+    if not isinstance(name, str):
+        # CertMagic's retry line names the certificate only as "[name] Renew:".
+        named = re.match(r"\[([^\]\s]+)\]|([^\s:]+): ", text)
+        name = (named[1] or named[2]) if named else None
+    site = acme_site(name, domain)
+    if site:
+        details["acmeSite"] = site
+        if site in ACME_SITE_PREFIXES:
+            details["certificateName"] = ACME_SITE_PREFIXES[site] + domain
+    kind = re.search(r"\burn:ietf:params:acme:error:([A-Za-z]{1,40})\b", text)
+    if kind:
+        details["acmeError"] = kind[1]
+    status = re.search(r"\bHTTP ([1-5]\d\d) urn:", text)
+    if status:
+        details["acmeHttpStatus"] = status[1]
+    if "secondary validation" in text.lower():
+        details["acmeValidation"] = "secondary"
+    refused = re.search(
+        r"([0-9a-fA-F:.]{3,45}): Invalid response from \S+: ([1-5]\d\d)\b", text
+    )
+    if refused:
+        # The box that gave the authority the wrong answer, often not the one
+        # that ordered the certificate.
+        details["acmeAnswerStatus"] = refused[2]
+        details["acmeAnsweredBy"] = {
+            (env or {}).get("HA_SELF_PUBLIC"): "this-node",
+            (env or {}).get("HA_PEER_PUBLIC"): "peer-node",
+        }.get(refused[1], "other-address")
+    where = " ".join(
+        value
+        for value in (event.get("order"), event.get("issuer"), event.get("error"))
+        if isinstance(value, str)
+    )
+    authority = re.search(r"\bacme-(staging-)?v02\.api\.letsencrypt\.org\b", where)
+    if authority:
+        details["acmeAuthority"] = "staging" if authority[1] else "production"
+    for source, target in (("attempt", "acmeAttempt"), ("retrying_in", "acmeRetryInSeconds")):
+        value = event.get(source)
+        if type(value) in (int, float) and 0 <= value <= 2592000:
+            details[target] = str(int(value))
+    return details
+
+
+def certificate_days_left(hostname):
+    """Whole days the certificate this box serves for the name stays valid."""
+    try:
+        context = ssl.create_default_context()
+        with (
+            socket.create_connection(("127.0.0.1", 443), timeout=5) as raw,
+            context.wrap_socket(raw, server_hostname=hostname) as tls,
+        ):
+            ends = ssl.cert_time_to_seconds(tls.getpeercert()["notAfter"])
+    except ssl.SSLCertVerificationError as error:
+        # X509_V_ERR_CERT_HAS_EXPIRED
+        return "expired" if error.verify_code == 10 else "unverified"
+    except (KeyError, TypeError, ValueError, OSError):
+        return "unknown"
+    return str(int((ends - time.time()) // 86400))
 
 
 def acme_http_retry_details(event):
@@ -770,6 +936,28 @@ def peer_public_disconnect_ids(env, request_ids):
         return set()
     matches = set(result.stdout.splitlines())
     return matches if result.returncode == 0 and matches.issubset(request_ids) else set()
+
+
+def peer_renewed_certificate(env, hostname, first, last):
+    """Whether the peer's certificate for this name was issued during these
+    lookups. The issuer may ask either box for the peer's token: Caddy logs the
+    unknown token, then relays the request to the peer, which answers it."""
+    try:
+        address = str(ipaddress.ip_address(env.get("HA_PEER_WG")))
+        context = ssl.create_default_context()
+        with (
+            socket.create_connection((address, 443), timeout=5) as raw,
+            context.wrap_socket(raw, server_hostname=hostname) as tls,
+        ):
+            issued = ssl.cert_time_to_seconds(tls.getpeercert()["notBefore"])
+        asked = [
+            datetime.datetime.fromisoformat(at[:19] + "+00:00").timestamp()
+            for at in (first, last)
+        ]
+    except (KeyError, TypeError, ValueError, OSError):
+        return False
+    # The issuer dates a certificate up to an hour back.
+    return asked[0] - 3900 <= issued <= asked[1] + 60
 
 
 def incomplete_response_request_id(event):
@@ -1104,7 +1292,7 @@ def dns_probe_failure_fields(reason):
     return details
 
 
-def runtime_diagnostic_receipt(role, line, domain):
+def runtime_diagnostic_receipt(role, line, domain, env=None):
     """Return bounded reporting labels and safe receipt metadata.
 
     Never forward SQL, raw request data, IPs, credentials, or third-party TLS names.
@@ -1387,6 +1575,9 @@ def runtime_diagnostic_receipt(role, line, domain):
         # A shared edge can serve other applications. Keep their requests and
         # certificate identifiers out of this project's monitor.
         names = [host, event.get("identifier"), event.get("domain")]
+        first_error = event.get("first_error")
+        if isinstance(first_error, dict) and isinstance(first_error.get("request"), dict):
+            names.append(first_error["request"].get("host"))
         for key in ("identifiers", "sans"):
             if isinstance(event.get(key), list):
                 names.extend(event[key])
@@ -1475,7 +1666,7 @@ def runtime_diagnostic_receipt(role, line, domain):
                 )
             return level, f"Caddy {surface} returned HTTP {status}", details, request_id
         if not isinstance(message, str):
-            return level, "Caddy runtime diagnostic", {}, None
+            return level, "Caddy entry without a message", {}, None
         cause = CADDY_MESSAGES.get(message)
         details = {}
         if message.startswith("server is listening only on the HTTP port"):
@@ -1515,24 +1706,28 @@ def runtime_diagnostic_receipt(role, line, domain):
                         details["streamCloseError"] = label
                         break
         elif message == "looking up info for HTTP challenge":
-            error = event.get("error")
-            if isinstance(error, str) and "no information found" in error.lower():
-                details["caddyCause"] = "no-challenge-info"
-            site = acme_site(event.get("identifier"), domain)
-            if site:
-                details["acmeSite"] = site
+            details = acme_lookup_details(event, domain)
         elif message == "HTTP request failed; retrying":
+            cause = "certificate authority request retried"
             details = acme_http_retry_details(event)
         elif message == "deactivating authorization":
+            cause = "certificate authorization cleanup failed"
             details["caddyCause"] = "certificate-authorization-cleanup-failed"
         elif (logger == "tls" or logger.startswith("tls.")) and message == "will retry":
+            renewal = logger == "tls.renew"
+            # Its own row: as a "runtime diagnostic" a failed renewal joined a
+            # group of thousands of unrelated lines.
+            cause = "certificate renewal failed" if renewal else "certificate order failed"
             details["caddyCause"] = (
-                "certificate-renewal-retrying"
-                if logger == "tls.renew"
-                else "certificate-issuance-retrying"
+                "certificate-renewal-retrying" if renewal else "certificate-issuance-retrying"
             )
+            details.update(acme_failure_details(event, domain, env))
+        elif message in ACME_FAILURE_MESSAGES:
+            details.update(acme_failure_details(event, domain, env))
         elif (logger == "tls" or logger.startswith("tls.")) and message == "job failed":
+            cause = "certificate job failed"
             details["caddyCause"] = "certificate-job-failed"
+            details.update(acme_failure_details(event, domain, env))
         elif message == "aborting with incomplete response":
             error = str(event.get("error", "")).lower()
             detail = next(
@@ -1572,12 +1767,19 @@ def runtime_diagnostic_receipt(role, line, domain):
                 # by this id, and a group of many cannot carry per-request facts.
                 details["edgeRequestId"] = request_id
             return level, "Caddy " + cause, details, request_id
+        if not cause and logger.startswith("http.log.error"):
+            cause, details = caddy_request_error(event, message)
         if not cause and not details and CADDY_LOGGER_NAME.fullmatch(logger):
             # An unrecognised message (prod 12-17 20:28 S2: 3 errors + 18 warns
             # with no detail at all). The logger name is a fixed Caddy module
             # path, never request data, and says which part of Caddy spoke.
             details["caddyLogger"] = logger
-        return level, "Caddy " + (cause or "runtime diagnostic"), details, None
+            # One row per kind. A shared title once hid a failed certificate
+            # renewal among 8,000 lines of an unrelated flood.
+            cause = f"message from {logger}"
+            if CADDY_CONSTANT_MESSAGE.fullmatch(message):
+                cause += ": " + message
+        return level, "Caddy " + (cause or "message without a known source"), details, None
     return None
 
 
@@ -1706,7 +1908,7 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
                     if proof:
                         public_disconnects[proof] = timestamp[:10]
             receipt = (
-                runtime_diagnostic_receipt(role, clean_content, cfg["domain"])
+                runtime_diagnostic_receipt(role, clean_content, cfg["domain"], peer_env)
                 if cfg and not archive_only
                 else None
             )
@@ -1873,6 +2075,18 @@ def collect_logs(db, name, start, end, role="app", cfg=None, before=None, *, arc
             ).fetchone():
                 level = "info"
                 details["disconnectProof"] = "local-public-edge"
+        if (
+            peer_env
+            and details.get("caddyCause") == "no-challenge-info"
+            and details.get("acmeSite") in ACME_SITE_PREFIXES
+            and peer_renewed_certificate(
+                peer_env, ACME_SITE_PREFIXES[details["acmeSite"]] + cfg["domain"], first, last
+            )
+        ):
+            level = "info"
+            details["acmeProof"] = "peer-certificate-issued"
+        if details.get("certificateName"):
+            details["certificateDaysLeft"] = certificate_days_left(details["certificateName"])
         metadata = {
             "reportedBy": cfg["node"],
             "container": name,
