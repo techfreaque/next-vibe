@@ -133,11 +133,6 @@ import {
 } from "react";
 import { useWatch } from "react-hook-form";
 
-import { LocalePickerDialog } from "@/_pages/_components/locale-picker";
-import {
-  ProfileBio,
-  ProfileSocialPills,
-} from "@/_pages/creator/[userId]/_shared/profile-content";
 import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import creditsDef from "@/credits/definition";
 import configDef from "@/lead-magnet/config/definition";
@@ -153,9 +148,14 @@ import exportDef from "@/user/private/me/export/definition";
 import passwordDef from "@/user/private/me/password/definition";
 import twoFactorDef from "@/user/private/me/two-factor/definition";
 import sessionsDef from "@/user/private/sessions/definition";
+import {
+  ProfileBio,
+  ProfileSocialPills,
+} from "@/user/public/creator/[userId]/profile/profile-content";
 import { suggestSignupEmail } from "@/user/public/signup/email-suggestion";
 import { scopedTranslation as signupScopedTranslation } from "@/user/public/signup/i18n";
 import verifyEmailDef from "@/user/public/verify-email/definition";
+import { LocalePickerDialog } from "@/vibe/ui/locale-picker";
 
 import avatarDef from "./avatar/definition";
 import { scopedTranslation as avatarScopedTranslation } from "./avatar/i18n";

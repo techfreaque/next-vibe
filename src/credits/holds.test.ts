@@ -19,10 +19,7 @@ import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
 import { getFreeTierCreditRatio } from "next-vibe/agent/models/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import {
-  ErrorResponseTypes,
-  fail,
-} from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -48,7 +45,9 @@ import { type CreditHoldGrant, CreditRepository } from "./repository";
 
 // These cases count whole credits; free credits keeping the price from before
 // the paid price ramp has its own test (free-tier-ramp.test.ts).
-const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+const listedPrice = vi
+  .spyOn(models, "getFreeTierCreditRatio")
+  .mockReturnValue(1);
 afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -261,9 +260,17 @@ describe("per-request credit holds", () => {
         defaultLocale,
       );
       const debit = await CreditRepository.deductCreditsForModelUsage(
-        user, 1, model, logger, creditsT, defaultLocale,
+        user,
+        1,
+        model,
+        logger,
+        creditsT,
+        defaultLocale,
       );
-      const missingOwner = { success: false, errorType: ErrorResponseTypes.NOT_FOUND };
+      const missingOwner = {
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      };
       expect(hold).toMatchObject(missingOwner);
       expect(debit).toMatchObject(missingOwner);
       expect(error).not.toHaveBeenCalled();
@@ -385,7 +392,10 @@ describe("per-request credit holds", () => {
     ]);
     expect(chargeA.partial).toBe(false);
     expect(chargeB.partial).toBe(false);
-    expect(await debitedFor(chargeA.messageId)).toBeCloseTo(round6(first.granted * 0.95), 5);
+    expect(await debitedFor(chargeA.messageId)).toBeCloseTo(
+      round6(first.granted * 0.95),
+      5,
+    );
     expect(await debitedFor(chargeB.messageId)).toBeCloseTo(second.granted, 5);
     expect(await unheld()).toBeGreaterThanOrEqual(0);
   });
@@ -470,7 +480,10 @@ describe("per-request credit holds", () => {
       );
     const directCharge = await billSpeech(speechQuote);
     expect(directCharge.success).toBe(false);
-    const oversizedCharge = await billSpeech(0.2, speechHold.holdId ?? undefined);
+    const oversizedCharge = await billSpeech(
+      0.2,
+      speechHold.holdId ?? undefined,
+    );
     expect(oversizedCharge).toMatchObject({
       success: false,
       errorType: { errorCode: 402 },
@@ -487,9 +500,15 @@ describe("per-request credit holds", () => {
       data: { partialDeduction: false },
     });
     if (speechCharge.success && speechCharge.data.messageId) {
-      expect(await debitedFor(speechCharge.data.messageId)).toBeCloseTo(speechQuote, 5);
+      expect(await debitedFor(speechCharge.data.messageId)).toBeCloseTo(
+        speechQuote,
+        5,
+      );
     }
-    const modelCharge = await settle(modelQuote, modelHold.holdId ? [modelHold.holdId] : []);
+    const modelCharge = await settle(
+      modelQuote,
+      modelHold.holdId ? [modelHold.holdId] : [],
+    );
     expect(modelCharge.partial).toBe(false);
     expect(await debitedFor(modelCharge.messageId)).toBeCloseTo(modelQuote, 5);
   });
@@ -544,7 +563,10 @@ describe("per-request credit holds", () => {
       data: { deducted: featureQuote },
     });
     if (featureCharge.success && featureCharge.data.messageId) {
-      expect(await debitedFor(featureCharge.data.messageId)).toBeCloseTo(featureQuote, 5);
+      expect(await debitedFor(featureCharge.data.messageId)).toBeCloseTo(
+        featureQuote,
+        5,
+      );
     }
     expect(await liveHolds(retryHolds)).toBe(0);
 
@@ -597,7 +619,10 @@ describe("per-request credit holds", () => {
       data: { deducted: memoryCost },
     });
     if (memoryCharge.success && memoryCharge.data.messageId) {
-      expect(await debitedFor(memoryCharge.data.messageId)).toBeCloseTo(memoryCost, 5);
+      expect(await debitedFor(memoryCharge.data.messageId)).toBeCloseTo(
+        memoryCost,
+        5,
+      );
     }
     expect(await liveHolds(memoryHolds)).toBe(0);
   });

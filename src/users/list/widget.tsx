@@ -7,6 +7,7 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatRelativeDate } from "next-vibe/core/i18n/core/language-utils";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { KpiGrid, KpiTile } from "next-vibe/ui/components/analytics";
 import { Avatar, AvatarFallback } from "next-vibe/ui/components/avatar";
@@ -78,7 +79,6 @@ import {
   cell,
   formatDay,
   formatNumber,
-  formatRelative,
   formatUsd,
   roleLabel,
   subscriptionPlanLabel,
@@ -227,7 +227,7 @@ function renderText(
         cell(formatDay(user.createdAt, locale), 12),
         cell(
           user.lastActiveAt
-            ? formatRelative(user.lastActiveAt, locale)
+            ? formatRelativeDate(user.lastActiveAt, locale)
             : t("widget.never"),
           14,
         ),
@@ -1650,7 +1650,7 @@ export function UsersListContainer({
           const table = userCollectionRow(row);
           const joined = formatDay(row.createdAt, locale);
           const active = row.lastActiveAt
-            ? formatRelative(row.lastActiveAt, locale)
+            ? formatRelativeDate(row.lastActiveAt, locale)
             : t("widget.never");
           const displayedPlan = row.plan
             ? subscriptionPlanLabel(row.plan, locale)
@@ -2059,7 +2059,7 @@ export function UsersListContainer({
                         </TableCell>
                         <TableCell className="hidden text-xs whitespace-nowrap @3xl:table-cell">
                           {user.lastActiveAt ? (
-                            formatRelative(user.lastActiveAt, locale)
+                            formatRelativeDate(user.lastActiveAt, locale)
                           ) : (
                             <Span className="text-muted-foreground">
                               {t("widget.never")}

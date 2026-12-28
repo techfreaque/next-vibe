@@ -174,9 +174,6 @@ export function ReceivablesAgingWidget(): JSX.Element {
       ))}
     </Div>
   );
-  const reportMenu = interactive && (
-    <ReportMenu current="receivables" companyId={reportCompanyId} />
-  );
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const visibleDate = date || reportDate?.toISOString().slice(0, 10) || today;
   return (
@@ -198,7 +195,17 @@ export function ReceivablesAgingWidget(): JSX.Element {
             </Button>
           ) : undefined
         }
-        actions={reportMenu}
+        actions={
+          interactive && (
+            <ReportMenu
+              current="receivables"
+              companyId={reportCompanyId}
+              through={asOf ?? visibleDate}
+              currency={currency ?? denomination ?? undefined}
+              balancesAsOf={asOf}
+            />
+          )
+        }
       />
       {showInputs && (
         <Div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">

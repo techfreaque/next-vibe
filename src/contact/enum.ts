@@ -27,6 +27,7 @@ export const {
   FEEDBACK: "subject.feedback",
   COMPLAINT: "subject.complaint",
   PARTNERSHIP: "subject.partnership",
+  INVESTMENT: "subject.investment",
   OTHER: "subject.other",
 });
 
@@ -43,6 +44,7 @@ export const ContactSubjectDB = [
   ContactSubject.FEEDBACK,
   ContactSubject.COMPLAINT,
   ContactSubject.PARTNERSHIP,
+  ContactSubject.INVESTMENT,
   ContactSubject.OTHER,
 ] as const;
 

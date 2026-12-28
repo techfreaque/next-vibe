@@ -7,6 +7,7 @@
  *    (api_key_usd_limit), whatever the ledger says.
  */
 
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import "server-only";
 
 import { and, eq, gte, lt, sql } from "drizzle-orm";
@@ -27,7 +28,6 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { creditTransactions } from "@/credits/db";

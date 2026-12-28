@@ -1,10 +1,11 @@
+import { MailListFolder } from "@/messenger/system-mailbox/enum";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import "server-only";
 
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import { errorLogAlertState } from "next-vibe/logger/error-monitor/alert/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -14,7 +15,6 @@ import { getInternalMailLocale } from "@/messenger/internal-mail-locale";
 import { emails } from "@/messenger/messages/db";
 import { MessageStatus } from "@/messenger/messages/enum";
 import { EmailSendingRepository } from "@/messenger/providers/email/smtp-client/email-sending/repository";
-import { MailListFolder } from "@/messenger/system-mailbox/enum";
 
 import { scopedTranslation } from "../i18n";
 import { isMicrosoftConsumerMail } from "../microsoft-mail";

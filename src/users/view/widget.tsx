@@ -10,6 +10,7 @@
 import { PublicBanPanel } from "next-vibe/agent/chat/moderation/public-ban/widget";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { formatRelativeDate } from "next-vibe/core/i18n/core/language-utils";
 import { LeadStatus } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadTranslation } from "next-vibe/identity/lead/i18n";
 import { UserPermissionRoleOptions } from "next-vibe/identity/roles/enum";
@@ -133,7 +134,6 @@ import {
   formatMoney,
   formatNumber,
   formatReferralEarning,
-  formatRelative,
   formatUsd,
   roleLabel,
   subscriptionStatusLabel,
@@ -173,7 +173,7 @@ function activityKpi(
   }
   return Math.abs(Date.now() - date.getTime()) < 60_000
     ? t("kpi.justNow")
-    : formatRelative(date, locale);
+    : formatRelativeDate(date, locale);
 }
 
 /** Short label from an enum i18n value ("enums.paymentStatus.succeeded" -> "succeeded"). */
@@ -265,7 +265,7 @@ function renderText(
       .join(", ")}`,
   );
   lines.push(
-    `${t("fields.created")}: ${formatDay(b.createdAt, locale)} | ${t("text.lastSeen")}: ${formatRelative(lastSeen(data), locale)} | ${t("fields.locale")}: ${b.locale}`,
+    `${t("fields.created")}: ${formatDay(b.createdAt, locale)} | ${t("text.lastSeen")}: ${activityKpi(lastSeen(data), locale, t)} | ${t("fields.locale")}: ${b.locale}`,
   );
   lines.push("");
   lines.push(

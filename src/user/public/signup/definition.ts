@@ -21,8 +21,8 @@ import {
   widgetField,
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
-
 import { CALLBACK_URL_MAX_LENGTH } from "../login/callback-url";
+
 import { scopedTranslation } from "./i18n";
 
 const SignupFormContainer = lazyWidget(() =>

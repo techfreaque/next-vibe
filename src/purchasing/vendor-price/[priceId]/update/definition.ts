@@ -91,8 +91,14 @@ const { PATCH } = createEndpoint({
       minQuantity: vendorPriceMinQuantityField,
       leadTimeDays: vendorPriceLeadTimeField,
       isPreferred: vendorPricePreferredField,
-      validFrom: vendorPriceValidFromField,
-      validTo: vendorPriceValidToField,
+      validFrom: {
+        ...vendorPriceValidFromField,
+        schema: vendorPriceValidFromField.schema.nullable(),
+      },
+      validTo: {
+        ...vendorPriceValidToField,
+        schema: vendorPriceValidToField.schema.nullable(),
+      },
 
       vendorPrice: vendorPriceSummaryResponse,
     },

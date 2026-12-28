@@ -259,6 +259,7 @@ export async function checkBankBalances(
           : { periods: [], total: undefined };
       feeds.push({
         feedId: mapping.feedId,
+        accountId: mapping.accountId,
         name: known?.name ?? mapping.name,
         ledgerLabel: `${mapping.code} · ${mapping.name}`,
         currency,
@@ -275,7 +276,7 @@ export async function checkBankBalances(
         total: reconciled.total ?? null,
       });
     }
-    return success({ from, to, feeds });
+    return success({ companyIdOut: input.companyId, from, to, feeds });
   } catch {
     logger.error("Bank balance check could not read the stored balances", {
       stage: "balance-check",

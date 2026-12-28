@@ -67,24 +67,6 @@ export function MonthlyProfitWidget({
   const companyId = form.watch("companyId") ?? toolCompanyId;
   const report = data?.report;
 
-  const openProfitLoss = (): void => {
-    void import("@/chart-of-accounts/reports/profit-loss/definition").then(
-      ({ default: routes }) =>
-        navigation.push(routes.GET, {
-          data: companyId ? { companyId } : undefined,
-        }),
-    );
-  };
-
-  const openJournal = (): void => {
-    void import("@/chart-of-accounts/journal/list/definition").then(
-      ({ default: routes }) =>
-        navigation.push(routes.GET, {
-          data: companyId ? { companyId } : undefined,
-        }),
-    );
-  };
-
   const monthResult = evidenceMonth.safeParse(form.watch("month"));
   const month = monthResult.success ? monthResult.data : undefined;
   const from = form.watch("from");
@@ -98,6 +80,41 @@ export function MonthlyProfitWidget({
     (bounds
       ? reportDay(new Date(bounds.end.getTime() - 86_400_000))
       : undefined);
+  const reportBounds = report ? monthRange(report.month) : undefined;
+  const reportFrom =
+    report?.periodFrom ??
+    (reportBounds ? reportDay(reportBounds.start) : selectedFrom);
+  const reportTo =
+    report?.periodTo ??
+    (reportBounds
+      ? reportDay(new Date(reportBounds.end.getTime() - 86_400_000))
+      : selectedTo);
+  const openProfitLoss = (): void => {
+    void import("@/chart-of-accounts/reports/profit-loss/definition").then(
+      ({ default: routes }) =>
+        navigation.push(routes.GET, {
+          data: companyId
+            ? { companyId, from: reportFrom, to: reportTo }
+            : undefined,
+        }),
+    );
+  };
+
+  const openJournal = (): void => {
+    void import("@/chart-of-accounts/journal/list/definition").then(
+      ({ default: routes }) =>
+        navigation.push(routes.GET, {
+          data: companyId
+            ? {
+                companyId,
+                dateFrom: reportFrom,
+                dateTo: reportTo,
+              }
+            : undefined,
+        }),
+    );
+  };
+
   const selectRange = (range: ReportDateRange): void => {
     form.setValue("month", undefined, { shouldDirty: true });
     form.setValue("from", reportDay(range.from), { shouldDirty: true });

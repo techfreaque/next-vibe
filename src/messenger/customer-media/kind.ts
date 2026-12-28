@@ -2,10 +2,6 @@ import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { UPSCALE_IMAGE_ALIAS } from "next-vibe/agent/image-upscale/constants";
 import { ImageUpscaleModelId } from "next-vibe/agent/image-upscale/models";
-import {
-  CREATE_KINDS,
-  type CreateKind,
-} from "next-vibe/agent/media-studio/create-kinds";
 import { MUSIC_GEN_ALIAS } from "next-vibe/agent/music-generation/constants";
 import { MusicGenModelId } from "next-vibe/agent/music-generation/models";
 import { SOUND_EFFECT_ALIAS } from "next-vibe/agent/sound-effects/constants";
@@ -18,6 +14,10 @@ import { VoiceCloneModelId } from "next-vibe/agent/text-to-speech/voices/clone-m
 import { VIDEO_GEN_ALIAS } from "next-vibe/agent/video-generation/constants";
 import { VideoGenModelId } from "next-vibe/agent/video-generation/models";
 
+import {
+  CREATE_KINDS,
+  type CreateKind,
+} from "next-vibe/agent/media-studio/create-kinds";
 import { CreditFeature } from "@/credits/enum";
 import { normalizeCreditFeature } from "@/credits/feature-label";
 

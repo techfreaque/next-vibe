@@ -11,6 +11,8 @@
  * Operator notices use the operator locale. The decision mail uses the customer locale.
  */
 
+import { OversightView } from "@/payment/risk/oversight/enum";
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import "server-only";
 
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
@@ -21,7 +23,6 @@ import { formatCountryDisplayName } from "next-vibe/core/i18n/core/display-names
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { renderInternalMail } from "@/messenger/internal-mail";
@@ -36,7 +37,6 @@ import {
 } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import { getWhopPayment } from "@/payment/providers/whop/api";
-import { OversightView } from "@/payment/risk/oversight/enum";
 import { loadWhopEvidence } from "@/payment/risk/provider-evidence";
 
 import {

@@ -1,5 +1,6 @@
 "use client";
 
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import {
@@ -21,12 +22,12 @@ import { type JSX, useId } from "react";
 
 import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
+import { exactVatPeriod } from "@/tax/vat-return/period";
 
 import {
   type ChartOfAccountsTranslationKey,
   scopedTranslation,
 } from "../../i18n";
-
 import { scopedTranslation as cashFlowTranslation } from "../cash-flow/i18n";
 
 type ReportId =
@@ -119,12 +120,14 @@ export function ReportMenu({
   from,
   through,
   currency,
+  balancesAsOf,
 }: {
   current: ReportId;
   companyId?: string;
   from?: string;
   through?: string;
   currency?: string;
+  balancesAsOf?: string;
 }): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
@@ -132,6 +135,45 @@ export function ReportMenu({
   const range = {
     from: from ?? (through ? `${through.slice(0, 4)}-01-01` : undefined),
     to: through,
+  };
+  const supportedCurrency = CurrenciesArr.find((code) => code === currency);
+  const targetScope = (id: ReportId): Record<string, string | undefined> => {
+    switch (id) {
+      case "profitLoss":
+      case "cashFlow":
+      case "statutoryStatements":
+      case "taxReport":
+        return { ...range, currency };
+      case "balanceSheet":
+      case "trialBalance":
+        return { asOfDate: through, currency };
+      case "receivables":
+        return {
+          asOf: balancesAsOf,
+          asOfDate: balancesAsOf ? undefined : through,
+          currency: supportedCurrency,
+        };
+      case "payables":
+        return {
+          asOf: balancesAsOf,
+          agingDate: balancesAsOf ? undefined : through,
+          currency: supportedCurrency,
+        };
+      case "taxRates":
+        return {
+          dateFrom: range.from,
+          dateTo: through,
+          currency: supportedCurrency,
+        };
+      case "journalExport":
+        return { dateFrom: range.from, dateTo: through, currency };
+      case "vatReturn":
+        return {
+          period: from && through ? exactVatPeriod(from, through) : undefined,
+        };
+      case "postingReview":
+        return {};
+    }
   };
   const navigation = useWidgetNavigation();
   return (
@@ -149,14 +191,8 @@ export function ReportMenu({
               key={id}
               onSelect={() => {
                 void load().then((mod) => {
-                  const period =
-                    id === "profitLoss" || id === "cashFlow"
-                      ? { ...range, currency }
-                      : id === "balanceSheet" || id === "trialBalance"
-                        ? { asOfDate: through, currency }
-                        : {};
                   return navigation.push(mod.default.GET, {
-                    data: { companyId, ...period },
+                    data: { companyId, ...targetScope(id) },
                   });
                 });
               }}

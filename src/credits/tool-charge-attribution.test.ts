@@ -49,7 +49,11 @@ describe("tool charge cost recording", () => {
     );
     // $2 per 1,000 requests x standard markup, at ledger precision.
     expect(FEATURE_COSTS.YEP_SEARCH).toBe(
-      Number(((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD).toFixed(6)),
+      Number(
+        ((0.002 * (1 + STANDARD_MARKUP_PERCENTAGE)) / CREDIT_VALUE_USD).toFixed(
+          6,
+        ),
+      ),
     );
     expect(yep?.fallbackCostUsd).toBeCloseTo(0.002, 4);
 
@@ -80,8 +84,9 @@ describe("tool charge cost recording", () => {
     );
     // Kagi: $0.005 on pre-charge row + $0.010 on settleCharge delta = $0.015 total
     const prechargeUsd = resolveSearchReattributionCostUsd(SearchProvider.KAGI);
-    const settleDeltaCredits =
-      Number((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6));
+    const settleDeltaCredits = Number(
+      (FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH).toFixed(6),
+    );
     const settleUsd = resolveToolChargeCost(
       TOOL_COST_PROVIDERS.KAGI,
       settleDeltaCredits,

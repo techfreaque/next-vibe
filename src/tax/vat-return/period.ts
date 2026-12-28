@@ -40,6 +40,25 @@ export function parseVatPeriod(value: string): VatPeriod | null {
   };
 }
 
+/** Find a filing period that covers exactly these inclusive report dates. */
+export function exactVatPeriod(
+  from: string,
+  through: string,
+): string | undefined {
+  const year = from.slice(0, 4);
+  const month = Number(from.slice(5, 7));
+  const quarter = Math.ceil(month / 3);
+  return [from.slice(0, 7), `${year}-Q${quarter}`, year].find((candidate) => {
+    const period = parseVatPeriod(candidate);
+    if (!period || period.start.toISOString().slice(0, 10) !== from) {
+      return false;
+    }
+    const lastDay = new Date(period.end);
+    lastDay.setUTCDate(lastDay.getUTCDate() - 1);
+    return lastDay.toISOString().slice(0, 10) === through;
+  });
+}
+
 /** Previous calendar month, the usual period to file on the 25th. */
 export function defaultVatPeriod(today: Date): string {
   const previous = new Date(

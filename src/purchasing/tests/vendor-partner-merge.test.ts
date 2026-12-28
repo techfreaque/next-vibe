@@ -7,7 +7,8 @@ import {
  * 20261211150718_vendors_are_contact_partners), replayed on an in-memory
  * PGlite: every vendor ends up as one supplier partner under its own id,
  * references keep pointing at it, purchasing settings move along and the
- * vendor table is gone.
+ * vendor table is gone. The fixture needs the schema from before the merge,
+ * so it replays the migrations instead of using the shared schema.
  */
 
 import { PGlite } from "@electric-sql/pglite";

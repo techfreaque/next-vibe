@@ -12,8 +12,10 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getModelDisplayName } from "next-vibe/agent/models/all-models";
 import { modelProviders } from "next-vibe/agent/models/models";
 import type { SkillVariantData } from "next-vibe/agent/skills/db";
-import { customSkills } from "next-vibe/agent/skills/db";
-import { SkillOwnershipType, SkillStatus } from "next-vibe/agent/skills/enum";
+import {
+  customSkills,
+  publishedCommunitySkillCondition,
+} from "next-vibe/agent/skills/db";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -98,11 +100,7 @@ export class CreatorProfileRepository {
             .where(
               and(
                 eq(customSkills.userId, userId),
-                eq(
-                  customSkills.ownershipType,
-                  SkillOwnershipType.PUBLIC as typeof SkillOwnershipType.PUBLIC,
-                ),
-                eq(customSkills.status, SkillStatus.PUBLISHED),
+                publishedCommunitySkillCondition,
               ),
             ),
           db

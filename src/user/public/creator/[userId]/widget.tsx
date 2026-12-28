@@ -23,13 +23,13 @@ import {
 import { useWidgetValue } from "next-vibe/unified-ui/_shared/use-widget-value";
 import { type JSX, useMemo } from "react";
 
-import { buildScopedPaletteStyle } from "@/_pages/creator/[userId]/_shared/palette-generator";
+import { buildScopedPaletteStyle } from "@/user/public/creator/[userId]/profile/palette-generator";
 import {
   DEFAULT_ACCENT,
   ProfileBio,
   ProfileHero,
   ProfileSocialPills,
-} from "@/_pages/creator/[userId]/_shared/profile-content";
+} from "@/user/public/creator/[userId]/profile/profile-content";
 import { SITE_CONTAINER } from "@/_pages/story/constants";
 import { LeadCaptureForm } from "@/lead-magnet/capture/widget";
 
@@ -147,6 +147,7 @@ export function CreatorProfileWidget(): JSX.Element {
         {/* ── HERO ── */}
         <ProfileHero
           profile={data}
+          containerClassName={SITE_CONTAINER}
           nameSubline={nameSubline}
           belowAvatarRow={belowAvatarRow}
         />

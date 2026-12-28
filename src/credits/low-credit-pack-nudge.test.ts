@@ -268,11 +268,11 @@ describe("resolveBillingLowCreditPackNudge", () => {
       `SELECT lead_id::text, metadata->>'abTestVariant' AS variant FROM lead_engagements ORDER BY lead_id`,
     );
     expect(exposures.rows).toHaveLength(2);
-    expect(
-      exposures.rows.find((r) => r.lead_id === treatLeadId)?.variant,
-    ).toBe("treatment");
-    expect(
-      exposures.rows.find((r) => r.lead_id === ctrlLeadId)?.variant,
-    ).toBe("control");
+    expect(exposures.rows.find((r) => r.lead_id === treatLeadId)?.variant).toBe(
+      "treatment",
+    );
+    expect(exposures.rows.find((r) => r.lead_id === ctrlLeadId)?.variant).toBe(
+      "control",
+    );
   });
 });

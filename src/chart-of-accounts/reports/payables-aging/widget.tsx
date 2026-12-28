@@ -53,6 +53,7 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { reportDay } from "@/finance/report-period";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 
+import { ReportMenu } from "../balance-sheet/report-controls";
 import type definition from "./definition";
 import type { PayablesAgingResponse } from "./definition";
 import type { PayablesTranslation } from "./i18n";
@@ -328,6 +329,17 @@ export function PayablesAgingWidget(): JSX.Element {
             >
               <ChevronLeft className="size-4" />
             </Button>
+          )
+        }
+        actions={
+          interactive && (
+            <ReportMenu
+              current="payables"
+              companyId={reportCompanyId}
+              through={asOf ?? visibleDate}
+              currency={currency ?? reportCurrency ?? undefined}
+              balancesAsOf={asOf}
+            />
           )
         }
       />

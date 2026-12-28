@@ -15,8 +15,10 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { getModelDisplayName } from "next-vibe/agent/models/all-models";
 import { modelProviders } from "next-vibe/agent/models/models";
-import { customSkills } from "next-vibe/agent/skills/db";
-import { SkillOwnershipType, SkillStatus } from "next-vibe/agent/skills/enum";
+import {
+  customSkills,
+  publishedCommunitySkillCondition,
+} from "next-vibe/agent/skills/db";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
@@ -91,11 +93,7 @@ async function fetchUserSkills(userId: string, viewer: JwtPayloadType) {
     })
     .from(customSkills)
     .where(
-      and(
-        eq(customSkills.userId, userId),
-        eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-        eq(customSkills.status, SkillStatus.PUBLISHED),
-      ),
+      and(eq(customSkills.userId, userId), publishedCommunitySkillCondition),
     );
 
   return skillRows.flatMap((row) => {

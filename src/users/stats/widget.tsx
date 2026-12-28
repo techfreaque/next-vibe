@@ -42,6 +42,7 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { AnalyticsBucket } from "next-vibe/unified-ui/analytics/enum";
 import { nextBucket } from "next-vibe/unified-ui/analytics/window";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { MultiSelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/multiselect-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
@@ -65,6 +66,7 @@ import {
   UsersAudience,
 } from "../list/enum";
 import { scopedTranslation as listScopedTranslation } from "../list/i18n";
+import { USERS_STATS_ALIAS } from "./constants";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -113,6 +115,10 @@ export function UsersStatsContainer({
   const platform = useWidgetPlatform();
   const isTextPlatform = isCliPlatform(platform) || platform === Platform.MCP;
   const form = useWidgetForm<typeof definition.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    USERS_STATS_ALIAS,
+    form.getValues,
+  );
   const onSubmit = useWidgetOnSubmit();
   const value = useWidgetValue<typeof definition.GET>();
   const { endpointMutations } = useWidgetContext();
@@ -148,11 +154,13 @@ export function UsersStatsContainer({
     : {};
 
   const openList = (extra: ListDrill): void => {
+    saveDirectoryHistory();
     navigate(() => import("../list/definition").then((m) => m.default.GET), {
       data: { ...base, ...extra },
     });
   };
   const openUser = (userId: string): void => {
+    saveDirectoryHistory();
     navigate(() => import("../view/definition").then((m) => m.GET), {
       data: { userId },
     });

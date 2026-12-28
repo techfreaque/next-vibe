@@ -75,9 +75,7 @@ export const getPoolBalance = defineDbFunction({
     linkedLeadWallets: db
       .select({ id: creditWallets.id })
       .from(creditWallets)
-      .where(
-        walletOfLeads(userPoolLeadIdsSql(p.p_user_id)),
-      ),
+      .where(walletOfLeads(userPoolLeadIdsSql(p.p_user_id))),
 
     /** The starting lead's own wallet */
     leadWallet: db
@@ -92,9 +90,7 @@ export const getPoolBalance = defineDbFunction({
     connectedLeadWallets: db
       .select({ id: creditWallets.id })
       .from(creditWallets)
-      .where(
-        walletOfLeads(guestPoolWalletLeadIdsSql(p.p_lead_id)),
-      ),
+      .where(walletOfLeads(guestPoolWalletLeadIdsSql(p.p_lead_id))),
 
     // ── Expiry (wallet subquery instead of array param) ───────────────────
 
@@ -160,9 +156,7 @@ export const getPoolBalance = defineDbFunction({
         freePeriodId: creditWallets.freePeriodId,
       })
       .from(creditWallets)
-      .where(
-        walletOfLeads(guestPoolWalletLeadIdsSql(p.p_lead_id)),
-      ),
+      .where(walletOfLeads(guestPoolWalletLeadIdsSql(p.p_lead_id))),
 
     /**
      * Spendable packs of the user's pool: exactly what deductCredits walks

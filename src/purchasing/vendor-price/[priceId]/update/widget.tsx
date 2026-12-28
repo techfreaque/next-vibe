@@ -64,10 +64,15 @@ export function VendorPriceUpdateWidget({
           field={field.children.vendorProductName}
         />
         <DateFieldWidget
+          utcCalendarDay
           fieldName="validFrom"
           field={field.children.validFrom}
         />
-        <DateFieldWidget fieldName="validTo" field={field.children.validTo} />
+        <DateFieldWidget
+          utcCalendarDay
+          fieldName="validTo"
+          field={field.children.validTo}
+        />
         <BooleanFieldWidget
           fieldName="isPreferred"
           field={field.children.isPreferred}

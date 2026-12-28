@@ -5,6 +5,7 @@
  * one lookup) and alerts when a locked account reaches its allowance.
  */
 
+import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import "server-only";
 
 import { randomInt } from "node:crypto";
@@ -25,7 +26,6 @@ import { stableIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { adminToolUrl } from "next-vibe/help-tool/shell/tool-url";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { OperationalOutcome } from "next-vibe/logger/operational-outcomes";

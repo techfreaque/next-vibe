@@ -237,9 +237,9 @@ describe("charges kept through a database failure", () => {
 
   it("keeps speech that already played, and nothing the reader never got", async () => {
     const id = crypto.randomUUID();
-    const speak = (
-      delivered?: { id: string },
-    ): ReturnType<typeof CreditRepository.deductCreditsForTTS> =>
+    const speak = (delivered?: {
+      id: string;
+    }): ReturnType<typeof CreditRepository.deductCreditsForTTS> =>
       CreditRepository.deductCreditsForTTS(
         spender.user,
         0.25,

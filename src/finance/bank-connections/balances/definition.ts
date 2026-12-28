@@ -81,6 +81,12 @@ const { GET } = createEndpoint({
         includeInCacheKey: true,
         schema: accountingDateSchema.optional(),
       }),
+      companyIdOut: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "company",
+        schema: z.uuid().optional(),
+        hidden: true,
+      }),
       from: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "balances.from",
@@ -97,6 +103,7 @@ const { GET } = createEndpoint({
         schema: z.array(
           z.object({
             feedId: z.uuid(),
+            accountId: z.uuid().optional(),
             name: z.string(),
             ledgerLabel: z.string(),
             currency: z.string().nullable(),

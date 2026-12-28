@@ -32,6 +32,7 @@ import {
   SortOrder,
 } from "next-vibe/identity/lead/enum";
 import { isFirstVisitor } from "next-vibe/identity/lead/first-visitor";
+import { leadSearchFilter } from "next-vibe/identity/lead/search-sql";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { QueryResultRow } from "pg";
 
@@ -44,7 +45,6 @@ import {
 } from "../analytics/segment-sql";
 import { AcquisitionSourceFilter } from "../growth/acquisition";
 import { AcquisitionRepository } from "../growth/acquisition-repository";
-import { leadSearchFilter } from "../search/filter-sql";
 import type {
   LeadListGetRequestTypeOutput,
   LeadListGetResponseTypeOutput,

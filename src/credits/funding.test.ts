@@ -69,7 +69,9 @@ import { TOOL_COST_PROVIDERS } from "./tool-cost-providers";
 
 // These cases count whole credits; free credits keeping the price from before
 // the paid price ramp has its own test (free-tier-ramp.test.ts).
-const listedPrice = vi.spyOn(models, "getFreeTierCreditRatio").mockReturnValue(1);
+const listedPrice = vi
+  .spyOn(models, "getFreeTierCreditRatio")
+  .mockReturnValue(1);
 afterAll(() => listedPrice.mockRestore());
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -439,96 +441,100 @@ it.each([
     fallbackUsd: 0,
     estimatedUsd: undefined,
   },
-])("prorates $apiProvider cost across both free funding buckets", async ({
-  apiProvider,
-  model,
-  upstreamUsd,
-  fallbackUsd,
-  estimatedUsd,
-}) => {
-  const created = await createTestUser(
-    `funding-cost-${apiProvider}-${stamp}@example.com`,
-  );
-  expect(created.success).toBe(true);
-  if (!created.success) {
-    return;
-  }
-  const { user } = created.data;
-  try {
-    const before = await CreditRepository.getBalance(
-      user,
-      logger,
-      creditsT,
-      defaultLocale,
+])(
+  "prorates $apiProvider cost across both free funding buckets",
+  async ({ apiProvider, model, upstreamUsd, fallbackUsd, estimatedUsd }) => {
+    const created = await createTestUser(
+      `funding-cost-${apiProvider}-${stamp}@example.com`,
     );
-    expect(before.success && before.data.free).toBeGreaterThan(
-      FREE_ALLOWANCE_BASE,
-    );
-    const result = await CreditRepository.deductCreditsForModelUsage(
-      user,
-      FREE_ALLOWANCE_BASE + 1,
-      model,
-      logger,
-      creditsT,
-      defaultLocale,
-      {
-        upstreamCostUsd: apiProvider === ApiProvider.GAB_AI ? 0 : 0.42,
-        fallbackCostUsd: apiProvider === ApiProvider.GAB_AI ? 0 : 0.21,
-        ...(apiProvider === ApiProvider.GAB_AI ? { gabQuotaCredits: [0.275, 0.125] } : {}),
-        upstreamProvider: "fixture",
-        billingBasis: "mixed",
-      },
-      apiProvider,
-    );
-    expect(result.success).toBe(true);
-    if (!result.success || result.data.messageId === undefined) {
-      return expect.unreachable("Expected a recorded model debit");
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
     }
-    const rows = await db
-      .select({
-        amount: creditTransactions.amount,
-        fundingType: creditTransactions.fundingType,
-        metadata: creditTransactions.metadata,
-      })
-      .from(creditTransactions)
-      .where(eq(creditTransactions.messageId, result.data.messageId));
-    expect(result.data.partialDeduction).toBe(false);
-    expect(rows).toHaveLength(2);
-    if (apiProvider === ApiProvider.GAB_AI) {
-      expect(rows.flatMap(({ metadata }) =>
-        "gabQuotaCredits" in metadata ? [metadata.gabQuotaCredits] : [],
-      )).toEqual([[0.275, 0.125]]);
-    }
-    expect(new Set(rows.map(({ fundingType }) => fundingType))).toEqual(
-      new Set([CreditFundingType.FREE_ALLOWANCE, CreditFundingType.FREE_BONUS]),
-    );
-    for (const row of rows) {
-      const share = -row.amount / (FREE_ALLOWANCE_BASE + 1);
-      expect(row.metadata).toMatchObject({
+    const { user } = created.data;
+    try {
+      const before = await CreditRepository.getBalance(
+        user,
+        logger,
+        creditsT,
+        defaultLocale,
+      );
+      expect(before.success && before.data.free).toBeGreaterThan(
+        FREE_ALLOWANCE_BASE,
+      );
+      const result = await CreditRepository.deductCreditsForModelUsage(
+        user,
+        FREE_ALLOWANCE_BASE + 1,
+        model,
+        logger,
+        creditsT,
+        defaultLocale,
+        {
+          upstreamCostUsd: apiProvider === ApiProvider.GAB_AI ? 0 : 0.42,
+          fallbackCostUsd: apiProvider === ApiProvider.GAB_AI ? 0 : 0.21,
+          ...(apiProvider === ApiProvider.GAB_AI
+            ? { gabQuotaCredits: [0.275, 0.125] }
+            : {}),
+          upstreamProvider: "fixture",
+          billingBasis: "mixed",
+        },
         apiProvider,
-        upstreamProvider: "fixture",
-        billingBasis: "mixed",
-      });
-      const upstream =
-        "upstreamCostUsd" in row.metadata ? row.metadata.upstreamCostUsd : 0;
-      const fallback =
-        "fallbackCostUsd" in row.metadata ? row.metadata.fallbackCostUsd : 0;
-      const estimate =
-        "estimatedUpstreamCostUsd" in row.metadata
-          ? row.metadata.estimatedUpstreamCostUsd
-          : undefined;
-      expect(upstream).toBeCloseTo(upstreamUsd * share, 8);
-      expect(fallback).toBeCloseTo(fallbackUsd * share, 8);
-      if (estimatedUsd === undefined) {
-        expect(estimate).toBeUndefined();
-      } else {
-        expect(estimate).toBeCloseTo(estimatedUsd * share, 8);
+      );
+      expect(result.success).toBe(true);
+      if (!result.success || result.data.messageId === undefined) {
+        return expect.unreachable("Expected a recorded model debit");
       }
+      const rows = await db
+        .select({
+          amount: creditTransactions.amount,
+          fundingType: creditTransactions.fundingType,
+          metadata: creditTransactions.metadata,
+        })
+        .from(creditTransactions)
+        .where(eq(creditTransactions.messageId, result.data.messageId));
+      expect(result.data.partialDeduction).toBe(false);
+      expect(rows).toHaveLength(2);
+      if (apiProvider === ApiProvider.GAB_AI) {
+        expect(
+          rows.flatMap(({ metadata }) =>
+            "gabQuotaCredits" in metadata ? [metadata.gabQuotaCredits] : [],
+          ),
+        ).toEqual([[0.275, 0.125]]);
+      }
+      expect(new Set(rows.map(({ fundingType }) => fundingType))).toEqual(
+        new Set([
+          CreditFundingType.FREE_ALLOWANCE,
+          CreditFundingType.FREE_BONUS,
+        ]),
+      );
+      for (const row of rows) {
+        const share = -row.amount / (FREE_ALLOWANCE_BASE + 1);
+        expect(row.metadata).toMatchObject({
+          apiProvider,
+          upstreamProvider: "fixture",
+          billingBasis: "mixed",
+        });
+        const upstream =
+          "upstreamCostUsd" in row.metadata ? row.metadata.upstreamCostUsd : 0;
+        const fallback =
+          "fallbackCostUsd" in row.metadata ? row.metadata.fallbackCostUsd : 0;
+        const estimate =
+          "estimatedUpstreamCostUsd" in row.metadata
+            ? row.metadata.estimatedUpstreamCostUsd
+            : undefined;
+        expect(upstream).toBeCloseTo(upstreamUsd * share, 8);
+        expect(fallback).toBeCloseTo(fallbackUsd * share, 8);
+        if (estimatedUsd === undefined) {
+          expect(estimate).toBeUndefined();
+        } else {
+          expect(estimate).toBeCloseTo(estimatedUsd * share, 8);
+        }
+      }
+    } finally {
+      await deleteTestUser(user.id);
     }
-  } finally {
-    await deleteTestUser(user.id);
-  }
-});
+  },
+);
 
 describe("pre-generation balance check uses the spendable amount", () => {
   let holder: TestUser;

@@ -5,10 +5,12 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and } from "drizzle-orm";
 import { isUuid } from "next-vibe/agent/chat/slugify";
-import { customSkills } from "next-vibe/agent/skills/db";
-import { SkillOwnershipType, SkillStatus } from "next-vibe/agent/skills/enum";
+import {
+  customSkills,
+  publishedCommunitySkillCondition,
+} from "next-vibe/agent/skills/db";
 import { SkillsRepository } from "next-vibe/agent/skills/repository";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { success } from "next-vibe/core/route/response.schema";
@@ -44,8 +46,7 @@ export class LeadSkillRepository {
           .where(
             and(
               SkillsRepository.resolveSkillIdCondition(skillId),
-              eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
-              eq(customSkills.status, SkillStatus.PUBLISHED),
+              publishedCommunitySkillCondition,
             ),
           )
           .limit(1);

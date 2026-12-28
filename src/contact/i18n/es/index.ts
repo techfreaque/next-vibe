@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
     feedback: "Comentarios",
     complaint: "Reclamación",
     partnership: "Colaboración",
+    investment: "Inversión",
     other: "Otro",
   },
 
