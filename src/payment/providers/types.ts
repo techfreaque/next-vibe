@@ -26,6 +26,8 @@ export interface CheckoutSessionParams {
   interval: PaymentInterval;
   country: Countries;
   locale: CountryLanguage;
+  /** Price list to charge from when it is not the one of `locale`. */
+  priceLocale?: CountryLanguage;
   successUrl: string;
   cancelUrl: string;
   metadata: Record<string, string>;

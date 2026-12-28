@@ -280,6 +280,8 @@ export const translations: typeof enTranslations = {
       "Nie udało się otworzyć płatności kartą. Spróbuj ponownie lub poczekaj na zaksięgowanie wpłaty.",
   },
   retry: {
+    pendingItem: "{{item}}: jeszcze nieopłacone",
+    failedItem: "{{item}}: płatność nie przeszła",
     failedTitle: "Płatność nie przeszła",
     pendingTitle: "Checkout nie został dokończony",
     nothingCharged: "Nic nie zostało pobrane.",

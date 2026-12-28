@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   tag: "Einsprüche gegen Sicherheitserstattungen",
   customer: {
     title: "Zahlungen prüfen lassen",
+    refundedTitle: "Wir haben dir {{amount}} erstattet",
+    voidedTitle: "Wir haben eine Zahlung über {{amount}} storniert",
+    paidOn: "Kartenzahlung vom {{date}}",
     description:
       "Sieh, welche Kartenzahlungen wir aus Sicherheitsgründen erstattet oder storniert haben und wie weit deine Einsprüche sind.",
     appeal: "Einspruch mit Ausweis einlegen",

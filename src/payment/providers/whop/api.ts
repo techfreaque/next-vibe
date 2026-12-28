@@ -303,8 +303,8 @@ export async function whopRequest<T extends z.ZodType>(params: {
   body?: { [key: string]: JsonValue };
   query?: Record<string, string>;
   idempotencyKey?: string;
-  signal?: AbortSignal;
   apiVersionDate?: string;
+  signal?: AbortSignal;
 }): Promise<WhopResult<z.infer<T>>> {
   const { apiKey, baseUrl: base } = getWhopCredentials();
   if (!apiKey) {
@@ -397,6 +397,19 @@ export function scheduleWhopMembershipVariant(
     schema: whopMembershipSchema,
     apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
     body: { scheduled_variant_id: variantId },
+  });
+}
+
+/** Takes back a cancellation at the end of the paid period. */
+export function keepWhopMembership(
+  membershipId: string,
+): Promise<WhopResult<WhopMembership>> {
+  return whopRequest({
+    method: "PATCH",
+    path: `/memberships/${encodeURIComponent(membershipId)}`,
+    schema: whopMembershipSchema,
+    apiVersionDate: WHOP_SCHEDULE_API_VERSION_DATE,
+    body: { cancel_at_period_end: false },
   });
 }
 

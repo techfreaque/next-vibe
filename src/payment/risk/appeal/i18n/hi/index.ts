@@ -4,6 +4,9 @@ export const translations: typeof enTranslations = {
   tag: "सुरक्षा के लिए जारी रिफ़ंड की अपीलें",
   customer: {
     title: "भुगतान की अपीलें",
+    refundedTitle: "हमने {{amount}} वापस किए",
+    voidedTitle: "हमने {{amount}} का पेमेंट रद्द किया",
+    paidOn: "कार्ड पेमेंट, {{date}}",
     description:
       "देखें कि सुरक्षा के लिए किन कार्ड भुगतानों को हमने वापस किया या रद्द किया और आपकी अपील कहाँ तक पहुँची।",
     appeal: "पहचान की पुष्टि करके अपील करें",

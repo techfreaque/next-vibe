@@ -179,7 +179,7 @@ export class WhopProvider implements PaymentProvider {
     try {
       const product = productsRepository.getProduct(
         params.productId,
-        params.locale,
+        params.priceLocale ?? params.locale,
         params.interval,
       );
       const quantity =
@@ -263,6 +263,9 @@ export class WhopProvider implements PaymentProvider {
         provider: PaymentProviderEnum.WHOP,
         productId: params.productId,
       };
+      const redirectUrl = params.successUrl.startsWith("https://")
+        ? whopRedirectUrl(params.successUrl)
+        : undefined;
       const checkout = await whopRequest({
         method: "POST",
         path: "/checkout_configurations",
@@ -287,11 +290,7 @@ export class WhopProvider implements PaymentProvider {
               include_platform_defaults: false,
             },
           }),
-          // Whop only accepts https return URLs; a plain-http dev server
-          // keeps Whop's own confirmation page.
-          ...(params.successUrl.startsWith("https://")
-            ? { redirect_url: whopRedirectUrl(params.successUrl) }
-            : {}),
+          ...(redirectUrl ? { redirect_url: redirectUrl } : {}),
           metadata,
         },
       });

@@ -274,6 +274,8 @@ export const translations = {
       "We couldn’t open card checkout. Try again or wait for your payment to clear.",
   },
   retry: {
+    pendingItem: "{{item}}: not paid yet",
+    failedItem: "{{item}}: the payment didn’t go through",
     failedTitle: "Your payment didn't go through",
     pendingTitle: "Your checkout isn't finished",
     nothingCharged: "Nothing was charged.",

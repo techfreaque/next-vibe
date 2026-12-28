@@ -282,6 +282,8 @@ export const translations: typeof enTranslations = {
       "Die Kartenzahlung ließ sich nicht öffnen. Versuch es erneut oder warte auf die Bestätigung deiner Zahlung.",
   },
   retry: {
+    pendingItem: "{{item}}: noch nicht bezahlt",
+    failedItem: "{{item}}: Zahlung nicht durchgegangen",
     failedTitle: "Deine Zahlung ist nicht durchgegangen",
     pendingTitle: "Dein Checkout ist nicht abgeschlossen",
     nothingCharged: "Es wurde nichts abgebucht.",

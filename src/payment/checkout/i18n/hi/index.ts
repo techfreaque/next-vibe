@@ -266,6 +266,8 @@ export const translations: typeof enTranslations = {
       "कार्ड से भुगतान का पेज नहीं खुला। फिर से कोशिश करें या भुगतान की पुष्टि का इंतज़ार करें।",
   },
   retry: {
+    pendingItem: "{{item}}: अभी पेमेंट बाकी है",
+    failedItem: "{{item}}: पेमेंट नहीं हो पाया",
     failedTitle: "आपका पेमेंट नहीं हो पाया",
     pendingTitle: "आपका चेकआउट पूरा नहीं हुआ",
     nothingCharged: "कोई पैसा नहीं कटा।",
