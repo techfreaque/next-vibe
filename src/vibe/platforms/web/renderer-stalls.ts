@@ -27,9 +27,11 @@ import {
   hostCpuStealPercent,
   hostCpuWindow,
   parseThreadSchedstat,
+  parseThreadVcpu,
   peakVcpuStealMs,
   readHostCpuSample,
   threadSchedulerDelta,
+  vcpuStealMs,
 } from "./start/event-loop-scheduler";
 import { rendererRequestsDuring } from "./start/renderer-requests";
 
@@ -84,6 +86,13 @@ interface RendererCpuSample {
    */
   hostGuestBusyPct?: number;
   hostPeakVcpuStealMs?: number;
+  /**
+   * Time stolen from the vCPU this thread was on before and after the stall.
+   * The thread's own CPU time cannot prove a frozen thread, because the kernel
+   * books part of the steal as ours; the vCPU's counter is the steal itself.
+   * Missing when the thread was seen on two vCPUs.
+   */
+  mainThreadVcpuStealMs?: number;
   minorFaults: number;
   majorFaults: number;
   fsReads: number;
@@ -139,8 +148,9 @@ interface RendererHostSteal {
  * during the stall, and the renderer thread ran for less than half of it.
  * With either value missing it stays an unexplained stall. The steal window
  * can start before the stall, so only what cannot have fallen outside counts.
- * Guest kernels without paravirtual time accounting book stolen time as ours;
- * such a stall also stays unexplained, because the row cannot tell them apart.
+ * Guest kernels without paravirtual time accounting book a part of the stolen
+ * time as ours (35-40 % on prod, 2026-12-28), but not how much per thread. Such
+ * a stall also stays unexplained: the row cannot tell the two apart.
  */
 export function rendererStallHostSteal(
   stallMs: number,
@@ -221,6 +231,25 @@ export function rendererStallReport(
   }
   return {
     kind: stallMs >= RENDERER_STALL_ERROR_MS ? "stalled" : "readiness-missed",
+  };
+}
+
+/**
+ * The work that was open at a pause, for its occurrence evidence: the largest
+ * request body and the routes, without request ids. Prod
+ * 2026-12-27 14:51: only the container log said that chat requests of 5.1 and
+ * 1.4 MB were open while the thread wrote JSON for 1.5 s.
+ */
+export function stallWorkEvidence(inFlight: string): {
+  largestRequestBytes: number;
+  openWork: string;
+} {
+  const sizes = [...inFlight.matchAll(/requestContentLength=(\d+)/g)].map(
+    ([, bytes]) => Number(bytes),
+  );
+  return {
+    largestRequestBytes: Math.max(0, ...sizes),
+    openWork: inFlight.replaceAll(/ ?requestId=[^\s,;]+/g, ""),
   };
 }
 
@@ -307,15 +336,20 @@ function observeGc(events: GcEvent[]): (() => void) | undefined {
 }
 
 async function readRendererThread(): Promise<
-  ReturnType<typeof parseThreadSchedstat>
+  | (NonNullable<ReturnType<typeof parseThreadSchedstat>> & { vcpu?: number })
+  | undefined
 > {
   if (process.platform !== "linux") {
     return undefined;
   }
   try {
-    return parseThreadSchedstat(
-      await readFile(`/proc/self/task/${process.pid}/schedstat`, "utf8"),
-    );
+    const task = `/proc/self/task/${process.pid}`;
+    const [schedstat, stat] = await Promise.all([
+      readFile(`${task}/schedstat`, "utf8"),
+      readFile(`${task}/stat`, "utf8"),
+    ]);
+    const sample = parseThreadSchedstat(schedstat);
+    return sample && { ...sample, vcpu: parseThreadVcpu(stat) };
   } catch {
     // Per-thread scheduler counters are optional in restricted containers.
   }
@@ -537,7 +571,7 @@ export function startRendererStallMonitor(
   let previousRssBytes = process.memoryUsage.rss();
   let previousThreadCpu = process.threadCpuUsage?.();
   const sampleThread = sampleAtTick(readRendererThread);
-  const sampleHost = sampleAtTick(readHostCpuSample);
+  const sampleHost = sampleAtTick(() => readHostCpuSample(true));
   const sampleReclaim = sampleAtTick(() =>
     readFile("/proc/vmstat", "utf8").then(parseHostReclaim, () => undefined),
   );
@@ -639,6 +673,15 @@ export function startRendererStallMonitor(
                     : undefined,
                 hostGuestBusyPct: hostCpuWindow(hostBefore?.value, hostAfter)
                   ?.guestBusyPct,
+                mainThreadVcpuStealMs:
+                  threadBefore?.vcpu !== undefined &&
+                  threadBefore.vcpu === threadAfter?.vcpu
+                    ? vcpuStealMs(
+                        hostBefore?.value,
+                        hostAfter,
+                        threadBefore.vcpu,
+                      )
+                    : undefined,
                 hostPeakVcpuStealMs: peakVcpuStealMs(
                   hostBefore?.value,
                   hostAfter,

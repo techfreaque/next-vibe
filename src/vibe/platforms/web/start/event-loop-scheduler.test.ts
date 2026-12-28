@@ -14,7 +14,9 @@ import {
   parseCgroupCpuStat,
   parseHostCpuSample,
   parseVoluntarySwitches,
+  parseThreadVcpu,
   peakVcpuStealMs,
+  vcpuStealMs,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
   schedulerReadBeforeStall,
@@ -118,6 +120,16 @@ describe("steal while the main thread slept past its timer", () => {
     const after = parseHostCpuSample(stat(29), true);
     expect(peakVcpuStealMs(before, after)).toBe(90);
     expect(peakVcpuStealMs(undefined, after)).toBeUndefined();
+    expect(vcpuStealMs(before, after, 1)).toBe(90);
+    expect(vcpuStealMs(before, after, 0)).toBe(0);
+    expect(vcpuStealMs(before, after, 2)).toBeUndefined();
+    expect(vcpuStealMs(undefined, after, 1)).toBeUndefined();
+  });
+
+  it("reads the vCPU behind a thread name with spaces and brackets", () => {
+    const numbers = Array.from({ length: 49 }, (_, i) => String(i + 4));
+    expect(parseThreadVcpu(`7 (next (v1) x) S ${numbers.join(" ")}`)).toBe(39);
+    expect(parseThreadVcpu("7 (next) S 1 2")).toBeUndefined();
   });
 
   it("attributes off-CPU time outside the run queue to steal on one vCPU", () => {
@@ -140,7 +152,10 @@ describe("steal while the main thread slept past its timer", () => {
       describeHostCpuSteal(19, 22, { offCpuMs: 95, peakVcpuStealMs: 40 }),
     ).toBeUndefined();
     expect(
-      describeHostCpuSteal(19, 22, { offCpuMs: 95, peakVcpuStealMs: undefined }),
+      describeHostCpuSteal(19, 22, {
+        offCpuMs: 95,
+        peakVcpuStealMs: undefined,
+      }),
     ).toBeUndefined();
   });
 
@@ -607,7 +622,12 @@ describe("describeHostContainerCpu", () => {
   const at = Date.UTC(2026, 11, 19, 17, 4, 5);
   const raw = JSON.stringify({
     samples: [
-      { at: at / 1000 - 60, busyPct: 20, stealPct: 1, containers: { caddy: 0.1 } },
+      {
+        at: at / 1000 - 60,
+        busyPct: 20,
+        stealPct: 1,
+        containers: { caddy: 0.1 },
+      },
       {
         at: at / 1000,
         busyPct: 68,

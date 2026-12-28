@@ -13,6 +13,7 @@ import {
   sampleAtTick,
   startRendererStallMonitor,
   summarizeGcBetween,
+  stallWorkEvidence,
 } from "./renderer-stalls";
 
 describe("renderer stalls", () => {
@@ -303,6 +304,22 @@ describe("renderer stalls", () => {
     expect(summarizeGcBetween(events, 1_000, 2_000)).toEqual({
       gcMs: 0,
       gcCount: 0,
+    });
+  });
+
+  it("names the open work and its largest request body, without request ids", () => {
+    expect(
+      stallWorkEvidence(
+        "POST v1/chat/completions handler age=6s requestId=f2f54803-d7fa; renderer ingress api requestId=aa-1 requestContentLength=5088944, api requestId=bb-2 requestContentLength=1443393",
+      ),
+    ).toEqual({
+      largestRequestBytes: 5_088_944,
+      openWork:
+        "POST v1/chat/completions handler age=6s; renderer ingress api requestContentLength=5088944, api requestContentLength=1443393",
+    });
+    expect(stallWorkEvidence("none")).toEqual({
+      largestRequestBytes: 0,
+      openWork: "none",
     });
   });
 });

@@ -322,7 +322,7 @@ export async function register(): Promise<void> {
     // process. Report admitted stalls with the work in flight and attribute
     // those explained by hypervisor steal to the hosting vendor.
     const [
-      { startRendererStallMonitor, rendererStallReport },
+      { startRendererStallMonitor, stallWorkEvidence, rendererStallReport },
       inFlight,
       { isRendererAdmitted },
       { rendererWarmupDuring },
@@ -420,9 +420,16 @@ export async function register(): Promise<void> {
               stallMs: stall.stallMs,
               admitted,
               warmup: warmup || null,
+              ...stallWorkEvidence(details.inFlightAtRecovery),
               mainThreadCpuMs: cpu.mainThreadCpuMs ?? null,
+              // Kernel time and fresh pages tell copying from computing.
+              mainThreadSystemCpuMs: cpu.mainThreadSystemCpuMs ?? null,
+              minorFaults: cpu.minorFaults,
               mainThreadRunnableMs: cpu.mainThreadRunnableMs ?? null,
               hostCpuStealPct: cpu.hostCpuStealPct ?? null,
+              hostCpuWindowMs: cpu.hostCpuWindowMs ?? null,
+              mainThreadVcpuStealMs: cpu.mainThreadVcpuStealMs ?? null,
+              hostPeakVcpuStealMs: cpu.hostPeakVcpuStealMs ?? null,
               profileEvidence: profile?.profileEvidence ?? null,
               hotFrames: profile?.profiledHotFrames ?? null,
               hotFrameCode: (await codeAtBuiltFrames(frames, 1)) ?? null,

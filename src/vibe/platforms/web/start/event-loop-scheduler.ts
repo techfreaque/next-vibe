@@ -153,6 +153,29 @@ export function peakVcpuStealMs(
   return peak;
 }
 
+/** Time the hypervisor stole from one vCPU between two samples. */
+export function vcpuStealMs(
+  before: HostCpuSample | undefined,
+  after: HostCpuSample | undefined,
+  vcpu: number,
+): number | undefined {
+  const previous = before?.vcpus?.get(`cpu${String(vcpu)}`);
+  const current = after?.vcpus?.get(`cpu${String(vcpu)}`);
+  const stolen =
+    previous && current ? current.stealTicks - previous.stealTicks : -1;
+  return stolen >= 0 ? stolen * PROC_STAT_TICK_MS : undefined;
+}
+
+/** The vCPU a thread last ran on, from /proc/self/task/<tid>/stat. */
+export function parseThreadVcpu(stat: string): number | undefined {
+  // The thread name can hold spaces and brackets; "processor" is field 39.
+  const field = stat
+    .slice(stat.lastIndexOf(")") + 2)
+    .split(" ")
+    .at(36);
+  return field !== undefined && /^\d+$/.test(field) ? Number(field) : undefined;
+}
+
 export function describeHostCpuSteal(
   windowPct: number | undefined,
   bracketedStallPct: number | undefined,
