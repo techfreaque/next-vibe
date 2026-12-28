@@ -1515,7 +1515,13 @@ describe("Scrappey proxy failures", () => {
         });
       }
       expect(modes).toEqual(["browser", "request", "request", "request"]);
-      expect(info).toHaveBeenCalledTimes(3);
+      const outcomes = info.mock.calls.map(([message]) => message);
+      expect(
+        outcomes.filter((name) => name === OperationalOutcome.FETCH_PAGE_NONE),
+      ).toHaveLength(3);
+      expect(
+        outcomes.filter((name) => name !== OperationalOutcome.FETCH_PAGE_NONE),
+      ).toHaveLength(3);
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.FETCH_NO_CONTENT,
         expect.objectContaining({
@@ -2475,7 +2481,7 @@ describe("Scrappey proxy failures", () => {
     {
       statusCode: 404,
       verified: true,
-      detail: "The site could not find this page",
+      detail: "The site has no page at this address",
     },
     {
       statusCode: 405,
@@ -2580,7 +2586,7 @@ describe("Scrappey proxy failures", () => {
   );
 
   it.each([
-    { statusCode: 404, detail: "could not find this page" },
+    { statusCode: 404, detail: "has no page at this address" },
     { statusCode: 500, detail: "Try another source or retry later" },
     { statusCode: 503, detail: "Try another source or retry later" },
     { statusCode: 502, detail: "Try another source or retry later" },
@@ -2588,7 +2594,7 @@ describe("Scrappey proxy failures", () => {
     { statusCode: 451, detail: "Try another source or retry later" },
     { statusCode: 565, detail: "Try another source or retry later" },
     { statusCode: 522, detail: "timed out" },
-    { statusCode: 404, detail: "could not find this page", proxyAuth: true },
+    { statusCode: 404, detail: "has no page at this address", proxyAuth: true },
     { statusCode: 429, detail: "Try another source or retry later", proxyAuth: true },
   ])(
     "returns a verified fallback $statusCode and still reports the browser failure",
@@ -3062,19 +3068,25 @@ describe("Scrappey proxy failures", () => {
         fetchMs: expect.any(Number),
         directLaneMs: expect.any(Number),
       });
-      expect(error).toHaveBeenCalledTimes(2);
-      for (const scraperMode of ["browser", "request"]) {
-        expect(error).toHaveBeenCalledWith(
-          "Fetch URL error",
-          expect.objectContaining({
-            provider: "scrappey",
-            recovered: true,
-            failureStage: "proxy-status",
-            failureKind: "http-500-CODE-0031",
-            scraperMode,
+      // One delivered page is one row that names every failed supplier call.
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          provider: "scrappey",
+          recovered: true,
+          failureStage: "proxy-status",
+          failureKind: "http-500-CODE-0031",
+          scraperMode: "browser",
+          failedAttemptCount: 2,
+          occurrenceEvidence: expect.objectContaining({
+            failedAttempts: [
+              { mode: "browser", pool: "normal", code: "CODE-0031" },
+              { mode: "request", pool: "normal", code: "CODE-0031" },
+            ],
           }),
-        );
-      }
+        }),
+      );
       expect(info).toHaveBeenCalledWith(
         OperationalOutcome.FETCH_DIRECT,
         expect.objectContaining({
@@ -3324,12 +3336,16 @@ describe("Scrappey proxy failures", () => {
       expect(error).toHaveBeenCalledWith(
         "Fetch URL error",
         expect.objectContaining({
-          scraperMode: "request",
-          targetStatusCode: 200,
           recovered: true,
           recoveredBy: "direct",
-          // Names the marker, so a misread real page shows in the row.
-          challengeMarker: "interstitial-title",
+          failedAttempts: expect.arrayContaining([
+            expect.objectContaining({
+              mode: "request",
+              targetStatusCode: 200,
+              // Names the marker, so a misread real page shows in the row.
+              challengeMarker: "interstitial-title",
+            }),
+          ]),
         }),
       );
     } finally {
@@ -3396,7 +3412,7 @@ describe("Scrappey proxy failures", () => {
   });
 
   it.each([
-    ["Target host DNS lookup failed: net::ERR_NAME_NOT_RESOLVED", "dns", "could not be resolved"],
+    ["Target host DNS lookup failed: net::ERR_NAME_NOT_RESOLVED", "dns", "No website was found"],
     ["Target server TLS handshake failed", "tls", "secure connection"],
     ["Target connection reset (ECONNRESET)", "reset", "was reset"],
     ["Target site timed out", "timeout", "timed out"],
@@ -3442,7 +3458,12 @@ describe("Scrappey proxy failures", () => {
               attemptCount: 2,
             }),
           );
-          expect(info).not.toHaveBeenCalled();
+          expect(info.mock.calls).toEqual([
+            [
+              OperationalOutcome.FETCH_PAGE_NONE,
+              { requestedUrlTag: expect.any(String) },
+            ],
+          ]);
         } else {
           expect(result).toMatchObject({
             success: true,
@@ -3559,6 +3580,14 @@ describe("Scrappey proxy failures", () => {
         ],
       ]);
       expect(info.mock.calls).toEqual([
+        [
+          OperationalOutcome.FETCH_PAGE_NONE,
+          { requestedUrlTag: expect.any(String) },
+        ],
+        [
+          OperationalOutcome.FETCH_PAGE_REQUEST,
+          { requestedUrlTag: expect.any(String) },
+        ],
         [
           "Fetch URL recovered via scraper request mode",
           expect.objectContaining({ requestedPathTag, failureKind: "deadline" }),

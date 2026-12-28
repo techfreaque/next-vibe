@@ -28,7 +28,11 @@ import {
 } from "../shared/ffmpeg";
 import { collectMediaFailure } from "../shared/media-generation";
 import { recordMediaToolTiming } from "../shared/media-tool-timing";
-import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
+import {
+  loadOwnMediaFile,
+  storeOwnToolMedia,
+  webPageRefusal,
+} from "../shared/own-media-file";
 import {
   buildImageAudioArgs,
   buildStillVideoArgs,
@@ -97,6 +101,7 @@ export class ImageAudioVideoRepository {
       publicUrl: {
         maxBytes: IMAGE_AUDIO_VIDEO_MAX_IMAGE_BYTES,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+        pageImage: true,
       },
       onFailure: imageMissing.onFailure,
     });
@@ -119,6 +124,10 @@ export class ImageAudioVideoRepository {
         }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
+    }
+    const webPage = webPageRefusal(image, locale);
+    if (webPage) {
+      return webPage;
     }
     const audioMissing = collectMediaFailure();
     const audio = await loadOwnMediaFile({

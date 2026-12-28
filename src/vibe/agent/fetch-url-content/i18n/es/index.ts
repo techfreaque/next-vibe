@@ -154,7 +154,8 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "El sitio tardó demasiado en responder. Vuelve a intentarlo más tarde o usa otra fuente.",
-          dns: "No se pudo resolver la dirección del sitio. Revisa el enlace o usa otra fuente.",
+          dns:
+            "No se encontró ningún sitio en esta dirección. No adivines otra: busca el sitio o revisa cómo está escrito el enlace.",
           tls: "No se pudo establecer una conexión segura con el sitio. Revisa el enlace o usa otra fuente.",
           reset:
             "Se interrumpió la conexión con el sitio. Vuelve a intentarlo más tarde o usa otra fuente.",
@@ -168,7 +169,7 @@ export const translations: typeof enTranslations = {
         accessDenied:
           "El sitio denegó el acceso (HTTP 403). Repetir la petición no ayudará. Usa en su lugar un resultado de búsqueda u otra fuente pública.",
         notFound:
-          "El sitio no encontró esta página (HTTP 404). Comprueba el enlace o usa su dirección actual.",
+          "El sitio no tiene ninguna página en esta dirección (HTTP 404). No adivines otra: busca la página o usa un enlace de los resultados de búsqueda.",
         methodNotAllowed:
           "El sitio rechazó la solicitud GET (HTTP 405). Usa un enlace que abra el contenido directamente en el navegador.",
       },

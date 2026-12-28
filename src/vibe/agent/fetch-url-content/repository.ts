@@ -56,6 +56,7 @@ import { cortexReadUrlPath } from "../cortex/_shared/document-download";
 import { CORTEX_READ_ALIAS } from "../cortex/constants";
 import { agentEnv } from "../env";
 import { RUN_CODE_ALIAS } from "../run-code/constants";
+import { addressOrigin, countDeadAddress } from "./address-origin";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
@@ -3725,6 +3726,8 @@ export class FetchUrlContentRepository {
     recordLaneTiming(lastCompletedLane, undefined);
 
     if (!result.ok) {
+      logger.info(OperationalOutcome.FETCH_PAGE_NONE, { requestedUrlTag });
+      const origin = addressOrigin(url, toolExecutionContext);
       const firstAttempt = phases[0];
       const firstStatus = firstAttempt?.targetStatusCode;
       const targetNoContent = result.failureStage === "target-no-content";
@@ -3817,6 +3820,17 @@ export class FetchUrlContentRepository {
           : undefined;
       const presentedStatusCode =
         targetStatusCode ?? blockedAfterRefusal?.statusCode;
+      if (
+        presentedStatusCode === 404 ||
+        presentedStatusCode === 410 ||
+        networkFailure === "dns"
+      ) {
+        countDeadAddress(
+          origin,
+          { targetHost, statusCode: presentedStatusCode },
+          logger,
+        );
+      }
       const targetMessage = networkFailure
         ? t(`get.errors.target.network.${networkFailure}`)
         : targetNoContent && presentedStatusCode !== 204
@@ -3832,6 +3846,7 @@ export class FetchUrlContentRepository {
           (phases.length === 0 && result.directLane !== undefined)
             ? "direct"
             : "scrappey",
+        ...origin,
         attemptCount: phases.length,
         phases,
         laneMemory: result.laneMemory,
@@ -3860,6 +3875,8 @@ export class FetchUrlContentRepository {
         // The latest sample keeps full lane timings. Keep the deciding signals
         // and any supplier receipts per occurrence, even when a group recurs.
         occurrenceEvidence: {
+          ...origin,
+          targetHost: result.urlRejection ? undefined : targetHost,
           firstMode: firstAttempt?.mode,
           firstProxyCode: firstAttempt?.proxyErrorCode,
           firstSupplierRequestId:
@@ -4378,6 +4395,22 @@ export class FetchUrlContentRepository {
     const recoveredBy =
       (result.scrapingBeeMs !== undefined ? "scrapingbee" : winner?.mode) ??
       (directSuccess ? "direct" : undefined);
+    // Cached pages have no lane and count for none.
+    const pageOutcome =
+      recoveredBy === "direct"
+        ? phases.length > 0
+          ? OperationalOutcome.FETCH_PAGE_DIRECT_BESIDE_SCRAPER
+          : OperationalOutcome.FETCH_PAGE_DIRECT
+        : recoveredBy === "browser"
+          ? OperationalOutcome.FETCH_PAGE_BROWSER
+          : recoveredBy === "request"
+            ? OperationalOutcome.FETCH_PAGE_REQUEST
+            : recoveredBy === "scrapingbee"
+              ? OperationalOutcome.FETCH_PAGE_SCRAPINGBEE
+              : undefined;
+    if (pageOutcome) {
+      logger.info(pageOutcome, { requestedUrlTag });
+    }
     // The hedge intentionally cancels a lane after another lane supplies
     // a verified answer. That cancellation does not prove a fetch failed.
     // The Scrappey recovery counters require a failed lane and its actual
@@ -4411,28 +4444,47 @@ export class FetchUrlContentRepository {
       supplierRequestId: scraperWinner.supplierRequestId,
       supplierEdgeRay: scraperWinner.supplierEdgeRay,
     };
-    for (const attempt of phases) {
-      if (
-        attempt.ok ||
-        attempt.cancelledByHedge ||
-        !attempt.failureStage?.startsWith("proxy-") ||
-        firstLaneCarriedSiteAnswer(attempt, statusCode)
-      ) {
-        continue;
-      }
+    // One delivered page is one row, however many supplier calls failed before
+    // it (the request lane tries the normal and then the premium pool). The
+    // first failure names the row, failedAttempts holds every one in full.
+    const failedAttempts = phases.filter(
+      (attempt) =>
+        !attempt.ok &&
+        !attempt.cancelledByHedge &&
+        attempt.failureStage?.startsWith("proxy-") === true &&
+        !firstLaneCarriedSiteAnswer(attempt, statusCode),
+    );
+    const firstFailure = failedAttempts[0];
+    if (firstFailure) {
       const isTimeout =
-        attempt.deadlineFired || attempt.transportErrorName === "TimeoutError";
+        firstFailure.deadlineFired || firstFailure.transportErrorName === "TimeoutError";
       logger.error("Fetch URL error", {
         provider: "scrappey",
         recovered: true,
         recoveredBy,
+        failedAttemptCount: failedAttempts.length,
+        failedAttempts,
         recoveryLane,
         laneMemory: result.laneMemory,
         requestModePreference: result.requestModePreference,
         occurrenceEvidence: {
-          failedMode: attempt.mode,
-          failedProxyCode: attempt.proxyErrorCode,
-          failedSupplierRequestId: attempt.supplierRequestId,
+          failedMode: firstFailure.mode,
+          failedAttempts: failedAttempts.map((failed) => ({
+            mode: failed.mode,
+            pool:
+              failed.providerStepEvidence?.premiumProxy === true
+                ? "premium"
+                : "normal",
+            code:
+              failed.proxyErrorCode ??
+              scraperFailureKind(
+                failed,
+                failed.deadlineFired ||
+                  failed.transportErrorName === "TimeoutError",
+              ),
+          })),
+          failedProxyCode: firstFailure.proxyErrorCode,
+          failedSupplierRequestId: firstFailure.supplierRequestId,
           recoveredBy,
           recoveredSupplierRequestId: recoveryLane?.supplierRequestId,
           verifiedTargetStatus: recoveryLane?.solutionVerified
@@ -4441,33 +4493,33 @@ export class FetchUrlContentRepository {
           laneMemory: result.laneMemory,
           requestPreferenceSaved: result.requestModePreference?.saved,
         },
-        scraperMode: attempt.mode,
-        startedAt: attempt.startedAt,
-        deadlineMs: attempt.deadlineMs,
-        deadlineFired: attempt.deadlineFired,
-        ...(attempt.deadlineAbortMs !== undefined && {
-          deadlineAbortMs: attempt.deadlineAbortMs,
+        scraperMode: firstFailure.mode,
+        startedAt: firstFailure.startedAt,
+        deadlineMs: firstFailure.deadlineMs,
+        deadlineFired: firstFailure.deadlineFired,
+        ...(firstFailure.deadlineAbortMs !== undefined && {
+          deadlineAbortMs: firstFailure.deadlineAbortMs,
         }),
-        failureStage: attempt.failureStage,
-        failureKind: scraperFailureKind(attempt, isTimeout),
-        upstreamStatus: attempt.upstreamStatus,
-        targetStatusCode: attempt.targetStatusCode,
-        solutionVerified: attempt.solutionVerified,
-        proxyErrorCode: attempt.proxyErrorCode,
-        ...(attempt.challengeMarker && {
-          challengeMarker: attempt.challengeMarker,
+        failureStage: firstFailure.failureStage,
+        failureKind: scraperFailureKind(firstFailure, isTimeout),
+        upstreamStatus: firstFailure.upstreamStatus,
+        targetStatusCode: firstFailure.targetStatusCode,
+        solutionVerified: firstFailure.solutionVerified,
+        proxyErrorCode: firstFailure.proxyErrorCode,
+        ...(firstFailure.challengeMarker && {
+          challengeMarker: firstFailure.challengeMarker,
         }),
-        proxyBodyStatus: attempt.proxyBodyStatus,
-        proxyBodyRead: attempt.proxyBodyRead,
-        proxyReportedElapsedMs: attempt.proxyReportedElapsedMs,
-        transportCode: attempt.transportCode,
-        transportErrorName: attempt.transportErrorName,
-        transportSyscall: attempt.transportSyscall,
-        otherAttemptsAtStart: attempt.otherAttemptsAtStart,
-        otherAttemptsAtFinish: attempt.otherAttemptsAtFinish,
-        providerStepEvidence: attempt.providerStepEvidence,
+        proxyBodyStatus: firstFailure.proxyBodyStatus,
+        proxyBodyRead: firstFailure.proxyBodyRead,
+        proxyReportedElapsedMs: firstFailure.proxyReportedElapsedMs,
+        transportCode: firstFailure.transportCode,
+        transportErrorName: firstFailure.transportErrorName,
+        transportSyscall: firstFailure.transportSyscall,
+        otherAttemptsAtStart: firstFailure.otherAttemptsAtStart,
+        otherAttemptsAtFinish: firstFailure.otherAttemptsAtFinish,
+        providerStepEvidence: firstFailure.providerStepEvidence,
         ...(result.directLane && { directLane: { ...result.directLane } }),
-        elapsedMs: attempt.elapsedMs,
+        elapsedMs: firstFailure.elapsedMs,
         isTimeout,
         targetHost,
         requestedPathTag,

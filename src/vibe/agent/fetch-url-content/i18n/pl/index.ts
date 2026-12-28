@@ -150,7 +150,8 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Witryna nie odpowiedziała na czas. Spróbuj ponownie później lub wybierz inne źródło.",
-          dns: "Nie udało się rozpoznać adresu witryny. Sprawdź link lub wybierz inne źródło.",
+          dns:
+            "Pod tym adresem nie znaleziono żadnej witryny. Nie zgaduj innego: wyszukaj witrynę albo sprawdź pisownię linku.",
           tls: "Nie udało się połączyć bezpiecznie z witryną. Sprawdź link lub wybierz inne źródło.",
           reset:
             "Połączenie z witryną zostało przerwane. Spróbuj ponownie później lub wybierz inne źródło.",
@@ -164,7 +165,7 @@ export const translations: typeof enTranslations = {
         accessDenied:
           "Witryna odmówiła dostępu (HTTP 403). Ponowienie żądania nic nie zmieni. Użyj zamiast tego wyniku wyszukiwania lub innego publicznego źródła.",
         notFound:
-          "Witryna nie znalazła tej strony (HTTP 404). Sprawdź link lub użyj aktualnego adresu.",
+          "Pod tym adresem nie ma strony (HTTP 404). Nie zgaduj innego adresu: wyszukaj stronę albo użyj linku z wyników wyszukiwania.",
         methodNotAllowed:
           "Witryna odrzuciła żądanie GET (HTTP 405). Użyj linku, który otwiera treść bezpośrednio w przeglądarce.",
       },

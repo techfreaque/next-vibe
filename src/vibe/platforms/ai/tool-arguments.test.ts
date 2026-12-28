@@ -1388,6 +1388,9 @@ describe("model tool arguments", () => {
         expect(wrongContext.error.message).toContain(
           "Incognito history is stored locally.",
         );
+        expect(wrongContext.error.message).toContain(
+          "already in this conversation: answer from them",
+        );
       }
       const threadId = crypto.randomUUID();
       expect(
@@ -2297,6 +2300,14 @@ describe("model tool arguments", () => {
         "input holds model, prompt, aspectRatio. Set toolName to the tool that accepts those fields.",
       );
       expect(invalid.error.message).not.toContain("some misplaced prose");
+    }
+    const unnamed = await schema.validate?.({
+      toolName: "execute-tool",
+      input: { input: {} },
+    });
+    expect(unnamed).toMatchObject({ success: false });
+    if (unnamed?.success === false) {
+      expect(unnamed.error.message).toContain("This call names no tool");
     }
     const media = await schema.validate?.({
       toolName: "execute-tool",

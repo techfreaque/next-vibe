@@ -32,6 +32,7 @@ import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/
 import type { CreditHoldGrant } from "@/credits/repository";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
+import { chatMediaNames } from "../../../chat/storage/chat-media-names";
 import { fetchStorageFileBytes } from "../../../chat/storage/url-utils";
 import {
   compactVideoForVision,
@@ -1888,6 +1889,24 @@ async function mediaAttachmentBytes(
 }
 
 /**
+ * Raw bytes of the file a stored media tool result names. The history shows
+ * the model a chat file by its short name, so the name is turned back into the
+ * file first (prod 0niU94b-fepf6f1r 2026-12-28: the name was read as a link,
+ * and a text model never got the description of a made picture).
+ */
+export async function toolResultMediaBytes(
+  mediaUrl: string,
+  context: ToolExecutionContext,
+  signal: AbortSignal,
+): Promise<Buffer | null> {
+  const path = chatMediaNames(context)?.pathOf(mediaUrl) ?? mediaUrl;
+  if (path.startsWith("data:")) {
+    return inlineDataToBuffer(path);
+  }
+  return fetchStorageFileBytes(path, undefined, undefined, undefined, signal);
+}
+
+/**
  * The text the chat model reads for an STT-transcribed audio attachment
  * (wrapped by formatBridgedAttachmentText like every bridge output, and
  * cached as the attachment's variant). It names the file and says plainly
@@ -2630,11 +2649,9 @@ export class BridgeCall {
     // 1. It avoids the authentication requirement on the file-serving endpoint
     // 2. It works for localhost URLs in dev (no external access needed)
     // 3. It works for S3/CDN URLs in production
-    const bytes = await fetchStorageFileBytes(
+    const bytes = await toolResultMediaBytes(
       mediaUrl,
-      undefined,
-      undefined,
-      undefined,
+      params.toolExecutionContext,
       abortSignal,
     );
     if (abortSignal.aborted) {

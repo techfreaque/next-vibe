@@ -151,7 +151,8 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Die Verbindung zur Website hat zu lange gedauert. Versuche es später erneut oder nutze eine andere Quelle.",
-          dns: "Die Adresse der Website konnte nicht aufgelöst werden. Prüfe den Link oder nutze eine andere Quelle.",
+          dns:
+            "Unter dieser Adresse wurde keine Website gefunden. Rate keine andere: Suche nach der Website oder prüfe die Schreibweise des Links.",
           tls: "Zur Website konnte keine sichere Verbindung aufgebaut werden. Prüfe den Link oder nutze eine andere Quelle.",
           reset:
             "Die Verbindung zur Website wurde getrennt. Versuche es später erneut oder nutze eine andere Quelle.",
@@ -165,7 +166,7 @@ export const translations: typeof enTranslations = {
         accessDenied:
           "Die Website verweigert den Zugriff (HTTP 403). Eine Wiederholung hilft nicht. Nutze stattdessen ein Suchergebnis oder eine andere öffentliche Quelle.",
         notFound:
-          "Die Website findet diese Seite nicht (HTTP 404). Prüfe den Link oder verwende die aktuelle Seitenadresse.",
+          "Unter dieser Adresse gibt es auf der Website keine Seite (HTTP 404). Rate keine andere Adresse: Suche nach der Seite oder nimm einen Link aus den Suchergebnissen.",
         methodNotAllowed:
           "Die Website lässt für diese Adresse keine GET-Anfragen zu (HTTP 405). Verwende einen Link, der den Inhalt direkt im Browser öffnet.",
       },

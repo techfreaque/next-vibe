@@ -535,6 +535,24 @@ export const OperationalOutcome = {
   FETCH_HEDGE_WON:
     "Fetch URL scraper race ended with an intentional cancellation",
   FETCH_DIRECT: "Fetch URL recovered via direct fetch",
+  // Which lane delivered each page: what the paid scraper is still needed for.
+  FETCH_PAGE_DIRECT: "Fetch URL page read by our own fetch alone",
+  FETCH_PAGE_DIRECT_BESIDE_SCRAPER:
+    "Fetch URL page read by our own fetch while a scraper call was running or had failed",
+  FETCH_PAGE_BROWSER: "Fetch URL page read by the scraper browser",
+  FETCH_PAGE_REQUEST: "Fetch URL page read by the scraper request mode",
+  FETCH_PAGE_SCRAPINGBEE: "Fetch URL page read by the second scraper",
+  FETCH_PAGE_NONE: "Fetch URL delivered no page",
+  // Where the address of a missing page (404, 410, unknown host) came from.
+  FETCH_DEAD_ADDRESS_USER: "Fetch URL dead address written by the user",
+  FETCH_DEAD_ADDRESS_SEARCH: "Fetch URL dead address from a search result",
+  FETCH_DEAD_ADDRESS_PAGE: "Fetch URL dead address from a page read before",
+  FETCH_DEAD_ADDRESS_TOOL: "Fetch URL dead address from another tool result",
+  FETCH_DEAD_ADDRESS_ANSWER: "Fetch URL dead address from an earlier answer",
+  FETCH_DEAD_ADDRESS_INSTRUCTIONS:
+    "Fetch URL dead address from the instructions",
+  FETCH_DEAD_ADDRESS_INVENTED: "Fetch URL dead address seen nowhere before",
+  FETCH_DEAD_ADDRESS_UNKNOWN: "Fetch URL dead address of unknown source",
   FETCH_STATUSLESS_PAGE:
     "Fetch URL delivered a verified page the scraper sent without the site status",
   HOST_CPU_STEAL: "[EventLoop] Lag coincided with host CPU steal",

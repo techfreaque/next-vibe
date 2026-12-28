@@ -152,7 +152,8 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Web neodpovedal včas. Skús to neskôr alebo použi iný zdroj.",
-          dns: "Adresu webu sa nepodarilo rozpoznať. Skontroluj odkaz alebo použi iný zdroj.",
+          dns:
+            "Na tejto adrese sa nenašiel žiadny web. Neskúšaj hádať inú: web vyhľadaj alebo skontroluj, či je odkaz napísaný správne.",
           tls: "Nepodarilo sa vytvoriť zabezpečené spojenie s webom. Skontroluj odkaz alebo použi iný zdroj.",
           reset:
             "Spojenie s webom sa prerušilo. Skús to neskôr alebo použi iný zdroj.",
@@ -166,7 +167,7 @@ export const translations: typeof enTranslations = {
         accessDenied:
           "Web odmietol prístup (HTTP 403). Opakovanie požiadavky nepomôže. Použi radšej výsledok vyhľadávania alebo iný verejný zdroj.",
         notFound:
-          "Web túto stránku nenašiel (HTTP 404). Skontrolujte odkaz alebo použite aktuálnu adresu.",
+          "Na tejto adrese web nemá žiadnu stránku (HTTP 404). Neskúšaj hádať inú adresu: stránku vyhľadaj alebo použi odkaz z výsledkov vyhľadávania.",
         methodNotAllowed:
           "Web odmietol požiadavku GET (HTTP 405). Použite odkaz, ktorý otvorí obsah priamo v prehliadači.",
       },

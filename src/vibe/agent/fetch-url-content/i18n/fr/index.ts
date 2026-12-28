@@ -154,7 +154,8 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Le site a mis trop de temps à répondre. Réessaie plus tard ou utilise une autre source.",
-          dns: "Impossible de résoudre l’adresse du site. Vérifie le lien ou utilise une autre source.",
+          dns:
+            "Aucun site n’a été trouvé à cette adresse. N’en devine pas une autre : cherche le site ou vérifie l’orthographe du lien.",
           tls: "Impossible d’établir une connexion sécurisée au site. Vérifie le lien ou utilise une autre source.",
           reset:
             "La connexion au site a été coupée. Réessaie plus tard ou utilise une autre source.",
@@ -168,7 +169,7 @@ export const translations: typeof enTranslations = {
         accessDenied:
           "Le site refuse l’accès (HTTP 403). Répéter la requête n’y changera rien. Utilise plutôt un résultat de recherche ou une autre source publique.",
         notFound:
-          "Le site ne trouve pas cette page (HTTP 404). Vérifiez le lien ou utilisez son adresse actuelle.",
+          "Aucune page n’existe à cette adresse (HTTP 404). N’en devine pas une autre : cherche la page ou utilise un lien issu des résultats de recherche.",
         methodNotAllowed:
           "Le site a refusé la requête GET (HTTP 405). Utilisez un lien qui ouvre le contenu directement dans le navigateur.",
       },

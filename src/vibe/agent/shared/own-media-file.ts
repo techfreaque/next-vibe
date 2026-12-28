@@ -13,8 +13,14 @@ import {
   type ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+  fail,
+} from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { withRouteFailureSource } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { type FileMetadata, getStorageAdapter } from "../chat/storage/index";
@@ -26,11 +32,13 @@ import {
   DIRECT_FILE_DEADLINE_MS,
   fetchDirectFile,
 } from "../fetch-url-content/direct-fetch";
+import { scopedTranslation as agentScopedTranslation } from "../i18n";
 import {
   type MediaReferenceFailureHandler,
   ownFilePathsOfCurrentChat,
   resolveMediaSource,
 } from "./media-generation";
+import { isMediaHtmlDocument, sharePageImageUrl } from "./remote-media-reference";
 
 export interface OwnMediaFile {
   bytes: Buffer;
@@ -66,8 +74,16 @@ export async function loadOwnMediaFile(params: {
    * that thread (newest first), for the tool's answer to the model.
    */
   onFailure?: MediaReferenceFailureHandler;
-  /** Accept a public https link, downloading at most `maxBytes`. */
-  publicUrl?: { maxBytes: number; fetchImpl: typeof globalThis.fetch };
+  /**
+   * Accept a public https link, downloading at most `maxBytes`. `pageImage`:
+   * the tool wants a picture, so a web page stands for the one main picture it
+   * names (webPageRefusal answers a page that names none).
+   */
+  publicUrl?: {
+    maxBytes: number;
+    fetchImpl: typeof globalThis.fetch;
+    pageImage?: boolean;
+  };
 }): Promise<OwnMediaFile | null> {
   const { url, position, user, locale, logger, logTag, onFailure } = params;
   const ref = parseStorageFileRef(url);
@@ -168,6 +184,69 @@ export async function loadOwnMediaFile(params: {
   };
 }
 
+/**
+ * The main picture a downloaded web page names (og:image / twitter:image),
+ * followed once under the same download rules. null = these bytes are no page,
+ * or the page names no picture that loads.
+ */
+export async function loadPageImage(params: {
+  bytes: Uint8Array;
+  mimeType: string;
+  pageUrl: string;
+  maxBytes: number;
+  fetchImpl: typeof globalThis.fetch;
+}): Promise<{ bytes: Buffer; mimeType: string } | null> {
+  const page = URL.parse(params.pageUrl);
+  const picture =
+    page && isMediaHtmlDocument(params.mimeType, params.bytes)
+      ? sharePageImageUrl(params.bytes, page)
+      : null;
+  if (!picture) {
+    return null;
+  }
+  const fetched = await fetchDirectFile(
+    picture.href,
+    params.fetchImpl,
+    DIRECT_FILE_DEADLINE_MS,
+    params.maxBytes,
+  );
+  return fetched.ok
+    ? {
+        bytes: Buffer.from(fetched.bytes),
+        mimeType: mediaTypeOf(fetched.contentType),
+      }
+    : null;
+}
+
+function mediaTypeOf(contentType: string | null): string {
+  return contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
+}
+
+/**
+ * The answer when a picture tool still holds a web page: it says so and what
+ * to send instead, not that a file has the wrong format. null = no page.
+ */
+export function webPageRefusal(
+  file: { bytes: Uint8Array; mimeType: string },
+  locale: CountryLanguage,
+  position?: number,
+): ErrorResponseType | null {
+  if (!isMediaHtmlDocument(file.mimeType, file.bytes)) {
+    return null;
+  }
+  return withRouteFailureSource(
+    fail({
+      message: agentScopedTranslation
+        .scopedT(locale)
+        .t("media.remoteImageMissing"),
+      errorType: ErrorResponseTypes.INVALID_FORMAT_ERROR,
+    }),
+    "handler-result",
+    "media-image-input-web-page",
+    { bytes: file.bytes.length, position },
+  );
+}
+
 /** Download a public https media link for a tool that accepts one. */
 async function loadPublicMediaUrl(params: {
   url: string;
@@ -182,6 +261,7 @@ async function loadPublicMediaUrl(params: {
   onFailure?: MediaReferenceFailureHandler;
   maxBytes: number;
   fetchImpl: typeof globalThis.fetch;
+  pageImage?: boolean;
 }): Promise<OwnMediaFile | null> {
   const { url, position, logger, logTag, onFailure } = params;
   const fetched = await fetchDirectFile(
@@ -205,9 +285,20 @@ async function loadPublicMediaUrl(params: {
     });
     return null;
   }
-  return {
+  const file = {
     bytes: Buffer.from(fetched.bytes),
-    mimeType: fetched.contentType?.split(";")[0]?.trim().toLowerCase() ?? "",
+    mimeType: mediaTypeOf(fetched.contentType),
+  };
+  const picture = params.pageImage
+    ? await loadPageImage({
+        ...file,
+        pageUrl: fetched.currentUrl,
+        maxBytes: params.maxBytes,
+        fetchImpl: params.fetchImpl,
+      })
+    : null;
+  return {
+    ...(picture ?? file),
     leadId: null,
     filename: null,
   };

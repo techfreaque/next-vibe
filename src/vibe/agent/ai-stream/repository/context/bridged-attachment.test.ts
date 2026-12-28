@@ -16,6 +16,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { getStorageAdapter } from "../../../chat/storage";
 import {
   chatMediaNames,
   startChatMediaNames,
@@ -27,6 +28,7 @@ import { ApiProvider } from "../../../models/models";
 import { chatModelOptionsPool, getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
 import type { MessageVariant } from "../core/modality-resolver";
+import { toolResultMediaBytes } from "../handlers/bridge-call";
 import {
   attachmentsOverNativeCap,
   supportsAttachmentNatively,
@@ -710,4 +712,61 @@ it("finds each description of an incognito message made on its first turn", () =
   expect(read(1, "b.png")).toBe("about b.png");
   // Another file at the same place is never given a foreign description.
   expect(read(0, "c.png")).toBeNull();
+});
+
+it("reads a made file for its description by the short name the history shows", async () => {
+  const context = rootlessToolExecutionContext();
+  const user = {
+    isPublic: true as const,
+    leadId: "00000000-0000-4000-8000-000000000001",
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  startChatMediaNames(
+    context,
+    user,
+    defaultLocale,
+    createEndpointLogger(false, defaultLocale),
+  );
+  const names = chatMediaNames(context);
+  const threadId = crypto.randomUUID();
+  const stored = buildStorageFilePath(threadId, "made.webp");
+  const source = spyOn(
+    ChatFileRepository,
+    "getFileSourceWithReason",
+  ).mockResolvedValue({
+    source: { threadId, filename: "made.webp", contentType: "image/webp" },
+  });
+  const read = spyOn(getStorageAdapter(), "readFileBytes").mockResolvedValue({
+    bytes: Buffer.from("stored bytes"),
+    metadata: {
+      id: "made",
+      filename: "made.webp",
+      originalFilename: "made.webp",
+      mimeType: "image/webp",
+      size: 12,
+      uploadedAt: new Date(0),
+      threadId,
+    },
+  });
+  try {
+    const signal = new AbortController().signal;
+    const shown = await names?.modelJson({ imageUrl: stored, text: "" });
+    expect(JSON.stringify(shown)).not.toContain(stored);
+    const saved = names?.files()[0]?.name ?? "";
+    expect(JSON.stringify(shown)).toContain(saved);
+    expect(
+      (await toolResultMediaBytes(saved, context, signal))?.toString(),
+    ).toBe("stored bytes");
+
+    // An incognito file has no address: its bytes are the file.
+    const inline = `data:image/png;base64,${Buffer.from("own bytes").toString("base64")}`;
+    const local = (await names?.modelText(inline)) ?? "";
+    expect(local).not.toContain("base64");
+    expect(
+      (await toolResultMediaBytes(local, context, signal))?.toString(),
+    ).toBe("own bytes");
+  } finally {
+    source.mockRestore();
+    read.mockRestore();
+  }
 });

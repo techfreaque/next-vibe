@@ -37,7 +37,11 @@ import {
   withImageInputFailure,
 } from "../shared/image-ops";
 import { collectMediaFailure } from "../shared/media-generation";
-import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
+import {
+  loadOwnMediaFile,
+  storeOwnToolMedia,
+  webPageRefusal,
+} from "../shared/own-media-file";
 import {
   DEFAULT_IMAGE_CONCAT_BACKGROUND,
   DEFAULT_IMAGE_CONCAT_LAYOUT,
@@ -80,6 +84,7 @@ export class ImageConcatRepository {
         publicUrl: {
           maxBytes: IMAGE_TOOL_MAX_INPUT_BYTES,
           fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+          pageImage: true,
         },
         onFailure: loadedMissing.onFailure,
       });
@@ -111,6 +116,10 @@ export class ImageConcatRepository {
           }),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
         });
+      }
+      const webPage = webPageRefusal(loaded, locale, position);
+      if (webPage) {
+        return webPage;
       }
       const size = await probeImage(loaded.bytes);
       if (!size) {

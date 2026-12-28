@@ -53,6 +53,7 @@ import {
   mimeTypeForPath,
 } from "../run-code/file-types";
 import { storeOwnToolMedia } from "../shared/own-media-file";
+import { addressOrigin, countDeadAddress } from "./address-origin";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import {
   DIRECT_FILE_DEADLINE_MS,
@@ -533,6 +534,13 @@ export class FetchUrlSaveRepository {
 
     if (!bytes) {
       const { outcome, status, bodyBytes } = direct.evidence;
+      if (outcome === "http-status" && (status === 404 || status === 410)) {
+        countDeadAddress(
+          addressOrigin(url, toolExecutionContext),
+          { targetHost: URL.parse(url)?.hostname, statusCode: status },
+          logger,
+        );
+      }
       logger.info(`${LOG_TAG} Download failed`, {
         outcome,
         status,

@@ -65,6 +65,7 @@ import {
   FETCH_URL_ALIAS,
   FETCH_URL_SHORT_ALIAS,
 } from "../../agent/fetch-url-content/constants";
+import { rememberCallMessages } from "../../agent/fetch-url-content/address-origin";
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_CROP_ALIAS } from "../../agent/image-crop/constants";
 import {
@@ -224,6 +225,10 @@ function selfTargetDetail(input: WidgetData | undefined): string {
     typeof input["inputMediaUrl"] === "string"
   ) {
     return `Use ${IMAGE_GEN_ALIAS} as the outer toolName for an image edit, or ${MUSIC_GEN_ALIAS} for a music request, when that target is available. Keep model, prompt, and the media reference inside input. `;
+  }
+  // {"toolName":"execute-tool","input":{"input":...}} names no tool anywhere.
+  if (Object.keys(input).every((key) => key === "input")) {
+    return `This call names no tool: ${EXECUTE_TOOL_ALIAS} only passes a call on. Set toolName to the tool you want from the catalog. `;
   }
   return fields.length
     ? `input holds ${fields.join(", ")}. Set toolName to the tool that accepts those fields. `
@@ -1343,6 +1348,7 @@ export function createToolFromEndpoint(
           context.toolExecutionContext,
           perCalltoolExecutionContext,
         );
+        rememberCallMessages(perCalltoolExecutionContext, options?.messages);
         const result = await RouteExecuteRepository.execute(
           executeData.data,
           context.user,
@@ -2012,6 +2018,9 @@ function videoModelIssues(
   return issues;
 }
 
+const INCOGNITO_HISTORY_HINT =
+  "The messages of this chat are already in this conversation: answer from them without this tool. For a saved chat, send its threadId and rootFolderId.";
+
 function incognitoThreadHistoryIssue(
   toolName:
     | typeof THREAD_MESSAGES_ALIAS
@@ -2038,9 +2047,15 @@ function incognitoThreadHistoryIssue(
     (activeThread?.rootFolderId === DefaultFolderId.INCOGNITO &&
       targetsCurrentHistory)
   ) {
-    return threadMessagesTranslation
+    const refusal = threadMessagesTranslation
       .scopedT(context?.locale ?? defaultLocale)
       .t("get.errors.forbidden.incognitoNotAllowed");
+    // The browser sends the live part of an incognito chat with every message,
+    // so the model already reads all this tool could return (prod y4FQavYY).
+    return toolName === THREAD_MESSAGES_ALIAS &&
+      activeThread?.rootFolderId === DefaultFolderId.INCOGNITO
+      ? `${refusal} ${INCOGNITO_HISTORY_HINT}`
+      : refusal;
   }
   return undefined;
 }

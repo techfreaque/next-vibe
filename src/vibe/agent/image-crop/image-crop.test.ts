@@ -369,6 +369,54 @@ describe("crop_image (repository + storage + sharp)", () => {
     }
   }, 60_000);
 
+  it("takes the main picture a web page names, and says so when it names none", async () => {
+    if (!owner) {
+      expect.unreachable("owner not created");
+    }
+    const png = await sharp({
+      create: {
+        width: 120,
+        height: 80,
+        channels: 3,
+        background: { r: 255, g: 0, b: 0 },
+      },
+    })
+      .png()
+      .toBuffer();
+    const page = (head: string): Buffer =>
+      Buffer.from(`<!doctype html><html><head>${head}</head></html>`);
+    const server = servePublicMedia({
+      "/red.png": { bytes: png, contentType: "image/png" },
+      "/post": {
+        bytes: page('<meta property="og:image" content="/red.png">'),
+        contentType: "text/html",
+      },
+      "/plain": { bytes: page(""), contentType: "text/html" },
+    });
+    try {
+      const followed = await run(
+        { inputMediaUrl: server.url("/post"), aspectRatio: "1:1" },
+        owner.user,
+      );
+      expect(followed.success, JSON.stringify(followed).slice(0, 400)).toBe(
+        true,
+      );
+      expect(followed.success && followed.data.sourceWidth).toBe(120);
+      const refused = await run(
+        { inputMediaUrl: server.url("/plain"), aspectRatio: "1:1" },
+        owner.user,
+      );
+      expect(refused.success ? null : refused.message).toContain(
+        "no image at that link",
+      );
+      expect(refused.success ? null : httpFailureSource(refused)).toMatchObject(
+        { denialCode: "media-image-input-web-page" },
+      );
+    } finally {
+      server.stop();
+    }
+  }, 60_000);
+
   it("centre-crops to 9:16 at an exact size, as WebP", async () => {
     if (!owner) {
       expect.unreachable("owner not created");

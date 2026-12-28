@@ -37,7 +37,11 @@ import {
   withImageInputFailure,
 } from "../shared/image-ops";
 import { withStoredFilesHint } from "../shared/media-generation";
-import { loadOwnMediaFile, storeOwnToolMedia } from "../shared/own-media-file";
+import {
+  loadOwnMediaFile,
+  storeOwnToolMedia,
+  webPageRefusal,
+} from "../shared/own-media-file";
 import {
   DEFAULT_IMAGE_CROP_BACKGROUND,
   DEFAULT_IMAGE_CROP_FIT,
@@ -105,6 +109,7 @@ export class ImageCropRepository {
       publicUrl: {
         maxBytes: IMAGE_TOOL_MAX_INPUT_BYTES,
         fetchImpl: createFixtureFetch(toolExecutionContext, logger),
+        pageImage: true,
       },
       onFailure: (reason, storedPaths) => {
         referenceFailure = reason;
@@ -136,6 +141,10 @@ export class ImageCropRepository {
         }),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
+    }
+    const webPage = webPageRefusal(loaded, locale);
+    if (webPage) {
+      return webPage;
     }
     const source = await probeImage(loaded.bytes);
     if (!source) {

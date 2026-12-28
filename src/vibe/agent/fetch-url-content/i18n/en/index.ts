@@ -150,7 +150,8 @@ export const translations = {
         network: {
           timeout:
             "The connection to the site timed out. Try another source or retry later.",
-          dns: "The site address could not be resolved. Check the URL or try another source.",
+          dns:
+            "No website was found at this address. Don’t guess another one: search for the site, or check the spelling of the link.",
           tls: "A secure connection to the site could not be established. Check the URL or try another source.",
           reset:
             "The site connection was reset. Try another source or retry later.",
@@ -164,7 +165,7 @@ export const translations = {
         accessDenied:
           "The site denied access (HTTP 403). Repeating the request will not help. Use a search result or another public source instead.",
         notFound:
-          "The site could not find this page (HTTP 404). Check the link or use its current address.",
+          "The site has no page at this address (HTTP 404). Don’t guess another address: search for the page, or use a link from a search result.",
         methodNotAllowed:
           "The site rejected the GET request (HTTP 405). Use a link that opens the content directly in a browser.",
       },

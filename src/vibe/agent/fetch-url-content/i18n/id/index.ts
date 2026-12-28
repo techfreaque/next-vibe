@@ -152,7 +152,8 @@ export const translations: typeof enTranslations = {
         network: {
           timeout:
             "Koneksi ke situs melebihi batas waktu. Coba sumber lain atau ulangi nanti.",
-          dns: "Alamat situs tidak dapat ditemukan melalui DNS. Periksa URL atau coba sumber lain.",
+          dns:
+            "Tidak ada situs yang ditemukan di alamat ini. Jangan menebak alamat lain: cari situsnya atau periksa ejaan tautannya.",
           tls: "Koneksi aman ke situs gagal dibuat. Periksa URL atau coba sumber lain.",
           reset:
             "Koneksi ke situs terputus. Coba sumber lain atau ulangi nanti.",
@@ -166,7 +167,7 @@ export const translations: typeof enTranslations = {
         accessDenied:
           "Situs menolak akses (HTTP 403). Mengulang permintaan tidak akan membantu. Gunakan hasil pencarian atau sumber publik lain.",
         notFound:
-          "Situs tidak menemukan halaman ini (HTTP 404). Periksa tautan atau gunakan alamat terbarunya.",
+          "Tidak ada halaman di alamat ini (HTTP 404). Jangan menebak alamat lain: cari halamannya atau pakai tautan dari hasil pencarian.",
         methodNotAllowed:
           "Situs menolak permintaan GET (HTTP 405). Gunakan tautan yang langsung membuka konten di browser.",
       },

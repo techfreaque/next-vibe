@@ -47,6 +47,7 @@ import {
   resolveMediaSource,
   withStoredFilesHint,
 } from "../shared/media-generation";
+import { loadPageImage, webPageRefusal } from "../shared/own-media-file";
 import { UPSCALE_IMAGE_ALIAS } from "./constants";
 import type {
   ImageUpscalePostRequestOutput,
@@ -173,7 +174,20 @@ export class ImageUpscaleRepository {
         },
       );
     }
-    return success(Buffer.from(await response.arrayBuffer()));
+    const file = {
+      bytes: Buffer.from(await response.arrayBuffer()),
+      mimeType: response.headers.get("content-type") ?? "",
+    };
+    const picture = await loadPageImage({
+      ...file,
+      pageUrl: response.url || reference.url,
+      maxBytes: IMAGE_UPSCALER.maxInputBytes,
+      fetchImpl,
+    });
+    return (
+      webPageRefusal(picture ?? file, locale) ??
+      success((picture ?? file).bytes)
+    );
   }
 
   /**
