@@ -47,6 +47,8 @@ export interface LocalStreamRun {
   controller: AbortController;
   native?: NativeWorkerTarget;
   nativeChat?: NativeChatRun;
+  /** Messages sent during the run that already have their place in the chat. */
+  placedSteers?: Set<string>;
 }
 
 declare global {

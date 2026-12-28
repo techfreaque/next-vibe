@@ -95,6 +95,18 @@ describe("groupMessagesBySequence", () => {
     ).toEqual({ location: "message", messageId: continuation.id });
   });
 
+  it("shows a message sent during an answer between its two parts", () => {
+    const first = msg("a1", ChatMessageRole.ASSISTANT, "seq-1", "Checking");
+    const sent = msg("u2", ChatMessageRole.USER, null, "Stop there");
+    const rest = msg("a2", ChatMessageRole.ASSISTANT, "seq-1", "Stopped");
+    const primaries = (messages: ChatMessage[]): string[] =>
+      groupMessagesBySequence(messages).map(({ primary }) => primary.id);
+    expect(primaries([first, sent, rest])).toEqual(["a1", "u2", "a2"]);
+    expect(
+      primaries([first, { ...sent, metadata: { isQueued: true } }, rest]),
+    ).toEqual(["a1", "u2"]);
+  });
+
   it("keeps unchanged groups as the same objects when one message changes", () => {
     const user = msg("u1", ChatMessageRole.USER, null);
     const first = msg("a1", ChatMessageRole.ASSISTANT, "seq-1", "done");

@@ -244,7 +244,13 @@ async function finishNativeChat(params: {
   if (!active) {
     return;
   }
-  await flushNativeChatSteers({ thread, user, logger, targets: [target] });
+  await flushNativeChatSteers({
+    thread,
+    user,
+    logger,
+    targets: [target],
+    answerId: projection.assistantId,
+  });
   const meter = createNativeRunMeter(model);
   const journal = openNativeWorkerJournal(target);
   if (!meter || !journal) {

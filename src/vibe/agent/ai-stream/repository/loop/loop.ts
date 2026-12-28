@@ -136,6 +136,7 @@ import { settleInterruptedToolMessages } from "../core/db-writer/tools";
 import { ProviderFactory } from "../core/infra";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { minimumInputCredits } from "../core/input-cost-gate";
+import { LocalStreamRuns } from "../core/local-stream-runs";
 import { takeNativeWireCharge } from "../core/native-run-meter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
 import {
@@ -3024,6 +3025,14 @@ export class StreamLoop implements StreamLoopState {
       await this.applyInlineThinkEvents(ctx.inlineThink.flush());
     }
 
+    if (
+      part.type === "text-start" ||
+      part.type === "reasoning-start" ||
+      (part.type === "tool-call" && !ctx.currentAssistantMessageId)
+    ) {
+      await this.placeNativeSteers();
+    }
+
     if (part.type === "tool-input-start") {
       const alreadyPreviewed = [...this.toolInputPreviews.values()].some(
         (preview) => preview.callId === part.id,
@@ -3365,20 +3374,7 @@ export class StreamLoop implements StreamLoopState {
         // a fresh message. This is critical for provider-executed tool loops
         // (e.g. Agent SDK) where the entire multi-turn conversation arrives
         // in a single stream without finish-step between turns.
-        if (ctx.currentAssistantMessageId && ctx.currentAssistantContent) {
-          await this.finalizeAssistant({
-            currentAssistantMessageId: ctx.currentAssistantMessageId,
-            currentAssistantContent: ctx.currentAssistantContent,
-            isInReasoningBlock: ctx.isInReasoningBlock,
-            finishReason: null,
-            totalTokens: null,
-            promptTokens: null,
-            completionTokens: null,
-          });
-        }
-        ctx.currentAssistantMessageId = null;
-        ctx.currentAssistantContent = "";
-        ctx.isInReasoningBlock = false;
+        await this.closeAssistantMessage();
 
         // APPROVE: once every tool of this step has resolved and one of them
         // awaits confirmation, abort NOW - the provider stream may still be
@@ -3712,6 +3708,50 @@ export class StreamLoop implements StreamLoopState {
   }
 
   // ─── per-part handlers ──────────────────────────────────────────────────────
+
+  /** The next text starts a new assistant message at the chain tip. */
+  private async closeAssistantMessage(): Promise<void> {
+    const { ctx } = this.p;
+    if (ctx.currentAssistantMessageId && ctx.currentAssistantContent) {
+      await this.finalizeAssistant({
+        currentAssistantMessageId: ctx.currentAssistantMessageId,
+        currentAssistantContent: ctx.currentAssistantContent,
+        isInReasoningBlock: ctx.isInReasoningBlock,
+        finishReason: null,
+        totalTokens: null,
+        promptTokens: null,
+        completionTokens: null,
+      });
+    }
+    ctx.currentAssistantMessageId = null;
+    ctx.currentAssistantContent = "";
+    ctx.isInReasoningBlock = false;
+  }
+
+  /**
+   * A message sent while a native run works goes where the run reads it: below
+   * what it has written so far, above the text that starts now.
+   */
+  private async placeNativeSteers(): Promise<void> {
+    const { ctx, threadId, user, logger, nativeSession } = this.p;
+    const run = nativeSession && LocalStreamRuns.get(threadId);
+    if (!run?.native || run.runId !== this.p.toolExecutionContext.streamRunId) {
+      return;
+    }
+    const { flushLocalNativeChatSteers } =
+      await import("../core/native-chat-lifecycle/steer");
+    run.placedSteers ??= new Set();
+    const last = await flushLocalNativeChatSteers(
+      run.native.key,
+      user,
+      logger,
+      { messageId: ctx.currentParentId, placed: run.placedSteers },
+    );
+    if (last) {
+      await this.closeAssistantMessage();
+      this.advanceTip(last);
+    }
+  }
 
   /** See loop/text-parts.ts (advanceTip) for the full contract. */
   advanceTip(messageId: string | null): void {

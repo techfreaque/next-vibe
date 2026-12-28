@@ -1,7 +1,8 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import type { DbTransaction } from "next-vibe/database/utils/repository-helpers";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -14,8 +15,6 @@ import {
   steerNativeWorker,
 } from "../../../providers/native-agent/supervision/client";
 import type {
-  NativeChatRun,
-  NativeControlStatus,
   NativeRunFence,
   NativeSteerIntent,
 } from "../../../providers/native-agent/supervision/protocol";
@@ -24,6 +23,7 @@ import {
   hasNativeChatLease,
   nativeChatFence,
   nativeChatTargets,
+  nativeClaimFields,
   nativeClaimGuard,
   type NativeClaimRow,
 } from "./claim";
@@ -64,138 +64,194 @@ export async function savedNativeSteer(params: {
   return row.content === params.text ? row.status : "conflict";
 }
 
-/** Projects worker receipts only. A matching message ID can never enqueue or reapply a steer. */
+/**
+ * Stores the messages a worker accepted. Only its receipts count, so a repeated
+ * send can neither queue nor apply a message twice. The running loop places a
+ * message at its chain tip (`tip`). Everyone else adds a missing one at the end
+ * of the chat, and recovery (`answerId`) puts it above the one answer it writes.
+ */
 export async function flushNativeChatSteers(params: {
   thread: NativeClaimRow;
   user: JwtPayloadType;
   logger: EndpointLogger;
   targets?: readonly NativeWorkerTarget[];
-}): Promise<void> {
-  const { thread, user, logger } = params;
+  tip?: { messageId: string | null; placed: Set<string> };
+  answerId?: string;
+}): Promise<string | null> {
+  const { thread, user, logger, tip, answerId } = params;
   const fence = nativeChatFence(thread);
   if (!fence) {
-    return;
+    return null;
   }
+  const receipts: { intent: NativeSteerIntent; status: string }[] = [];
   for (const target of params.targets ?? nativeChatTargets(fence)) {
     const journal = openNativeWorkerJournal(target);
-    if (!journal) {
-      continue;
+    receipts.push(
+      ...(journal?.steerIntents() ?? []).filter(
+        ({ intent }) => !tip?.placed.has(intent.requestId),
+      ),
+    );
+    journal?.close();
+  }
+  if (receipts.length === 0 && !answerId) {
+    return null;
+  }
+  const applied = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ state: chatThreads.streamingState })
+      .from(chatThreads)
+      .where(nativeClaimGuard(fence))
+      .for("no key update");
+    if (!current) {
+      return null;
     }
-    const { receipts, chat } = ((): {
-      receipts: Array<{
-        intent: NativeSteerIntent;
-        status: NativeControlStatus;
-      }>;
-      chat?: NativeChatRun;
-    } => {
-      try {
-        return {
-          receipts: journal.steerIntents(),
-          chat: journal.appRun()?.chat,
-        };
-      } finally {
-        journal.close();
-      }
-    })();
-    if (receipts.length === 0) {
-      continue;
+    const [end] = await tx
+      .select({ id: chatMessages.id })
+      .from(chatMessages)
+      .where(
+        and(
+          eq(chatMessages.threadId, fence.threadId),
+          tip?.messageId
+            ? eq(chatMessages.id, tip.messageId)
+            : sql`${chatMessages.metadata}->>'isQueued' IS DISTINCT FROM 'true'`,
+        ),
+      )
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(1);
+    if (tip && end?.id !== tip.messageId) {
+      return null;
     }
-    const applied = await db.transaction(async (tx) => {
-      const [current] = await tx
-        .select({ state: chatThreads.streamingState })
-        .from(chatThreads)
-        .where(nativeClaimGuard(fence))
-        .for("no key update");
-      if (!current) {
-        return null;
-      }
-      let parentId = chat?.parentId ?? receipts[0]?.intent.parentId ?? null;
-      const rows: (typeof chatMessages.$inferSelect)[] = [];
-      const steerIds: string[] = [];
-      for (const { intent, status } of receipts) {
-        if (parentId) {
-          const [parent] = await tx
-            .select({ id: chatMessages.id })
-            .from(chatMessages)
-            .where(
-              and(
-                eq(chatMessages.id, parentId),
-                eq(chatMessages.threadId, fence.threadId),
-              ),
-            );
-          parentId = parent?.id ?? null;
-        }
-        const [inserted] = await tx
-          .insert(chatMessages)
-          .values({
-            id: intent.requestId,
-            threadId: fence.threadId,
-            role: ChatMessageRole.USER,
-            content: intent.text,
-            parentId,
-            sequenceId: chat?.sequenceId ?? null,
-            authorId: fence.ownerKey,
-            authorName: intent.authorName,
-            metadata: sql`${JSON.stringify({ nativeSteerStatus: status, nativeSteerRun: fence.runId })}::jsonb`,
-          })
-          .onConflictDoNothing({ target: chatMessages.id })
-          .returning();
-        if (inserted) {
-          rows.push(inserted);
-          parentId = inserted.id;
-          steerIds.push(inserted.id);
-        } else {
-          const [existing] = await tx
-            .select({ id: chatMessages.id })
-            .from(chatMessages)
-            .where(
-              and(
-                eq(chatMessages.id, intent.requestId),
-                eq(chatMessages.threadId, fence.threadId),
-                sql`${chatMessages.metadata}->>'nativeSteerRun' = ${fence.runId}`,
-              ),
-            );
-          parentId = existing?.id ?? parentId;
-          if (existing) {
-            steerIds.push(existing.id);
-          }
-        }
-      }
-      if (chat && parentId) {
-        // Keep the accepted steer on the response's ancestry. Never reparent
-        // an assistant already attached to another branch or a tool result.
-        await tx
-          .update(chatMessages)
-          .set({ parentId })
-          .where(
-            and(
-              eq(chatMessages.id, chat.assistantId),
-              eq(chatMessages.threadId, fence.threadId),
-              or(
-                chat.parentId
-                  ? eq(chatMessages.parentId, chat.parentId)
-                  : isNull(chatMessages.parentId),
-                inArray(chatMessages.parentId, steerIds.slice(0, -1)),
-              ),
-            ),
-          );
-      }
-      return { rows, state: current.state };
-    });
-    if (applied && applied.rows.length > 0) {
-      createMessagesEmitter(logger, user, {
-        threadId: thread.id,
-        rootFolderId: thread.rootFolderId,
-      })("message-created", {
-        responseData: {
-          streamingState: applied.state,
-          messages: applied.rows.map((row) =>
-            buildSseMessageRow({ ...row, metadata: row.metadata ?? {} }),
-          ),
-        },
+    let parentId = end?.id ?? null;
+    const rows: (typeof chatMessages.$inferSelect)[] = [];
+    for (const { intent, status } of receipts) {
+      const now = new Date();
+      const insert = tx.insert(chatMessages).values({
+        id: intent.requestId,
+        threadId: fence.threadId,
+        role: ChatMessageRole.USER,
+        content: intent.text,
+        parentId,
+        authorId: fence.ownerKey,
+        authorName: intent.authorName,
+        metadata: sql`${JSON.stringify({ nativeSteerStatus: status, nativeSteerRun: fence.runId })}::jsonb`,
+        createdAt: now,
+        updatedAt: now,
       });
+      const [row] = await (
+        tip
+          ? insert.onConflictDoUpdate({
+              target: chatMessages.id,
+              set: { parentId, createdAt: now, updatedAt: now },
+              setWhere: steeredBy(fence),
+            })
+          : insert.onConflictDoNothing({ target: chatMessages.id })
+      ).returning();
+      if (row) {
+        rows.push(row);
+        parentId = row.id;
+      }
+    }
+    if (answerId) {
+      rows.push(...(await placeAboveAnswer(tx, fence, answerId)));
+    }
+    return { rows, state: current.state };
+  });
+  if (!applied) {
+    return null;
+  }
+  for (const { intent } of receipts) {
+    tip?.placed.add(intent.requestId);
+  }
+  if (applied.rows.length > 0) {
+    createMessagesEmitter(logger, user, {
+      threadId: thread.id,
+      rootFolderId: thread.rootFolderId,
+    })("message-created", {
+      responseData: {
+        streamingState: applied.state,
+        messages: applied.rows.map((row) =>
+          buildSseMessageRow({ ...row, metadata: row.metadata ?? {} }),
+        ),
+      },
+    });
+  }
+  return applied.rows.at(-1)?.id ?? null;
+}
+
+function steeredBy(fence: NativeRunFence): ReturnType<typeof and> {
+  return and(
+    eq(chatMessages.threadId, fence.threadId),
+    sql`${chatMessages.metadata}->>'nativeSteerRun' = ${fence.runId}`,
+  );
+}
+
+/**
+ * Recovery writes everything the worker still says into one answer. Messages
+ * beside or below that answer belong above it, or they look unanswered.
+ */
+async function placeAboveAnswer(
+  tx: DbTransaction,
+  fence: NativeRunFence,
+  answerId: string,
+): Promise<(typeof chatMessages.$inferSelect)[]> {
+  const [answer] = await tx
+    .select({
+      id: chatMessages.id,
+      parentId: chatMessages.parentId,
+      createdAt: chatMessages.createdAt,
+    })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.id, answerId),
+        eq(chatMessages.threadId, fence.threadId),
+      ),
+    );
+  if (!answer) {
+    return [];
+  }
+  const steers = await tx
+    .select()
+    .from(chatMessages)
+    .where(
+      and(
+        steeredBy(fence),
+        // One with an answer of its own already has its place.
+        sql`NOT EXISTS (
+          SELECT 1 FROM ${chatMessages} AS reply
+          WHERE reply.parent_id = ${chatMessages.id}
+            AND reply.role <> ${ChatMessageRole.USER}
+        )`,
+      ),
+    )
+    .orderBy(asc(chatMessages.createdAt));
+  const beside = new Set([answer.id, answer.parentId]);
+  const moved: typeof steers = [];
+  let { parentId } = answer;
+  for (const steer of steers) {
+    if (steer.id === answer.parentId || !beside.has(steer.parentId)) {
+      continue;
+    }
+    beside.add(steer.id);
+    const [row] = await tx
+      .update(chatMessages)
+      .set({ parentId, createdAt: answer.createdAt })
+      .where(eq(chatMessages.id, steer.id))
+      .returning();
+    if (row) {
+      moved.push(row);
+      parentId = row.id;
     }
   }
+  if (moved.length === 0) {
+    return [];
+  }
+  const [row] = await tx
+    .update(chatMessages)
+    .set({ parentId })
+    .where(eq(chatMessages.id, answer.id))
+    .returning();
+  return row ? [...moved, row] : moved;
 }
 
 export async function steerNativeChat(params: {
@@ -252,17 +308,16 @@ export async function steerNativeChat(params: {
       : status;
 }
 
+/** The run of this process stores its messages, at `tip` while it still writes. */
 export async function flushLocalNativeChatSteers(
   fence: NativeRunFence,
   user: JwtPayloadType,
   logger: EndpointLogger,
-): Promise<void> {
-  const { nativeClaimFields } = await import("./claim");
+  tip?: { messageId: string | null; placed: Set<string> },
+): Promise<string | null> {
   const [thread] = await db
     .select(nativeClaimFields)
     .from(chatThreads)
     .where(nativeClaimGuard(fence));
-  if (thread) {
-    await flushNativeChatSteers({ thread, user, logger });
-  }
+  return thread ? flushNativeChatSteers({ thread, user, logger, tip }) : null;
 }
