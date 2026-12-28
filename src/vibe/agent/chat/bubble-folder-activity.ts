@@ -7,6 +7,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
+import type { StandardKind } from "./folders/standard-name";
+
 /**
  * Bumps updatedAt on a folder and ALL of its ancestors in one recursive CTE,
  * then emits a `folder-updated` event for EACH affected folder on the
@@ -27,6 +29,9 @@ export async function bubbleFolderActivity(
     sort_order: number;
     parent_id: string | null;
     root_folder_id: DefaultFolderId;
+    standard_kind: StandardKind | null;
+    use_standard_name: boolean;
+    pinned: boolean;
   }>(sql`
     WITH RECURSIVE ancestors AS (
       SELECT id, parent_id FROM chat_folders WHERE id = ${folderId}
@@ -37,7 +42,7 @@ export async function bubbleFolderActivity(
     )
     UPDATE chat_folders SET updated_at = ${now}
     WHERE id IN (SELECT id FROM ancestors)
-    RETURNING id, name, icon, color, sort_order, parent_id, root_folder_id
+    RETURNING id, name, icon, color, sort_order, parent_id, root_folder_id, standard_kind, use_standard_name, pinned
   `);
 
   if (result.rows.length === 0) {
@@ -56,6 +61,10 @@ export async function bubbleFolderActivity(
           {
             id: folder.id,
             name: folder.name,
+            standardName: folder.use_standard_name
+              ? folder.standard_kind
+              : null,
+            pinned: folder.pinned,
             icon: folder.icon,
             color: folder.color,
             sortOrder: folder.sort_order,

@@ -40,10 +40,7 @@ export interface HeadlessPreCall {
  * Presence of this object (even empty) triggers the intake phase.
  */
 export interface HeadlessIntake {
-  /** Server-created placement, shared by pre-call and ordinary intake. */
-  childFolder?:
-    | { id: string; name: string; threadTitle?: string | undefined }
-    | undefined;
+  threadTitle?: string | undefined;
   /**
    * Pre-fetched tool call results to inject as tool messages before the AI
    * runs. Written to the thread DB so they render exactly like regular tool
@@ -125,7 +122,7 @@ export async function runHeadlessIntakePhase(params: {
       subFolderId: data.subFolderId ?? null,
       userId,
       leadId: user.leadId,
-      childFolder: intake.childFolder,
+      threadTitle: intake.threadTitle,
       openingText: data.content,
       parentThreadId: params.parentThreadId ?? null,
       isIncognito: false,

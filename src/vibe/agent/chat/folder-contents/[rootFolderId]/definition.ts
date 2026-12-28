@@ -17,6 +17,7 @@ import {
   WidgetType,
 } from "next-vibe/core/definition/enums";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   UserPermissionRoleOptions,
   UserRole,
@@ -41,7 +42,44 @@ import {
   ThreadStatusOptions,
   ThreadStreamingStateDB,
 } from "../../enum";
+import {
+  standardFolderName,
+  type StandardKind,
+  standardKindSchema,
+} from "../../folders/standard-name";
 import { scopedTranslation } from "./i18n";
+
+function itemsWithStandardNames(
+  items:
+    | readonly (
+        | {
+            id?: string | undefined;
+            name?: string | null | undefined;
+            standardName?: StandardKind | null | undefined;
+          }
+        | undefined
+      )[]
+    | undefined,
+  locale: CountryLanguage,
+): Array<[string, string]> {
+  return (items ?? []).flatMap((item) =>
+    item?.id && item.name && item.standardName
+      ? [
+          [
+            item.id,
+            standardFolderName(
+              {
+                name: item.name,
+                standardKind: item.standardName,
+                useStandardName: true,
+              },
+              locale,
+            ),
+          ],
+        ]
+      : [],
+  );
+}
 
 const FolderContentsWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.FolderContentsWidget })),
@@ -170,6 +208,12 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "get.response.items.item.type.content" as const,
               schema: z.enum(["folder", "thread"]),
+            }),
+            standardName: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              hidden: true,
+              label: "get.response.items.item.name.content",
+              schema: standardKindSchema.nullish(),
             }),
             sortOrder: responseField(scopedTranslation, {
               type: WidgetType.TEXT,
@@ -748,6 +792,7 @@ const { GET } = createEndpoint({
           "type",
           "sortOrder",
           "name",
+          "standardName",
           "icon",
           "color",
           "parentId",
@@ -763,6 +808,7 @@ const { GET } = createEndpoint({
           // A created folder must arrive with these or it misbehaves until a
           // refetch. Matches the GET's folder-item shape (repository.ts).
           "expanded",
+          "pinned",
           "canManage",
           "canCreateThread",
           "canModerate",
@@ -797,7 +843,8 @@ const { GET } = createEndpoint({
             wrongIds.add(item.id);
           }
         }
-        if (wrongIds.size === 0) {
+        const names = new Map(itemsWithStandardNames(items, ctx.locale));
+        if (wrongIds.size === 0 && names.size === 0) {
           return;
         }
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
@@ -808,10 +855,10 @@ const { GET } = createEndpoint({
             if (!old?.success || !Array.isArray(old.data?.items)) {
               return old;
             }
-            const filtered = old.data.items.filter(
-              (it) => !wrongIds.has(it.id),
-            );
-            if (filtered.length === old.data.items.length) {
+            const filtered = old.data.items
+              .filter((it) => !wrongIds.has(it.id))
+              .map((it) => ({ ...it, name: names.get(it.id) ?? it.name }));
+            if (filtered.length === old.data.items.length && names.size === 0) {
               return old;
             }
             return { ...old, data: { ...old.data, items: filtered } };
@@ -833,6 +880,8 @@ const { GET } = createEndpoint({
         items: [
           "id",
           "name",
+          "standardName",
+          "pinned",
           "icon",
           "color",
           "sortOrder",
@@ -843,6 +892,34 @@ const { GET } = createEndpoint({
       operation: "merge" as const,
       onEvent: async (ctx) => {
         if (ctx.urlPathParams.rootFolderId !== DefaultFolderId.INCOGNITO) {
+          const names = new Map(
+            itemsWithStandardNames(ctx.responseData.items, ctx.locale),
+          );
+          if (names.size > 0) {
+            const { apiClient } =
+              await import("next-vibe/unified-ui/hooks/store");
+            apiClient.updateEndpointData(
+              GET,
+              ctx.logger,
+              (old) =>
+                old?.success && Array.isArray(old.data?.items)
+                  ? {
+                      ...old,
+                      data: {
+                        ...old.data,
+                        items: old.data.items.map((item) => ({
+                          ...item,
+                          name: names.get(item.id) ?? item.name,
+                        })),
+                      },
+                    }
+                  : old,
+              {
+                urlPathParams: ctx.urlPathParams,
+                requestData: ctx.requestData,
+              },
+            );
+          }
           return;
         }
         const { updateIncognitoFolder } =

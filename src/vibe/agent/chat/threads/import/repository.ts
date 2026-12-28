@@ -464,6 +464,7 @@ export class ChatImportRepository {
               createdAt: row.createdAt,
               updatedAt: row.updatedAt,
               expanded: row.expanded,
+              pinned: row.pinned,
               // The caller's own private folder: full control.
               canManage: true,
               canCreateThread: true,

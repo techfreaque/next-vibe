@@ -26,6 +26,7 @@ import {
   canViewFolder,
 } from "../../permissions/permissions";
 import { requirePublicFolderConsent } from "../../permissions/public-access";
+import { standardFolderName } from "../standard-name";
 import type {
   FolderCreateRequestOutput,
   FolderCreateResponseOutput,
@@ -79,6 +80,10 @@ export class ChatFoldersRepository {
             id: newFolder.id,
             type: "folder" as const,
             name: newFolder.name,
+            standardName: newFolder.useStandardName
+              ? newFolder.standardKind
+              : null,
+            pinned: newFolder.pinned,
             icon: newFolder.icon,
             color: newFolder.color,
             parentId: newFolder.parentId,
@@ -238,7 +243,8 @@ export class ChatFoldersRepository {
             id: folder.id,
             userId: folder.userId,
             rootFolderId: folder.rootFolderId,
-            name: folder.name,
+            name: standardFolderName(folder, locale),
+            standardKind: folder.standardKind,
             icon: folder.icon,
             color: folder.color,
             parentId: folder.parentId,

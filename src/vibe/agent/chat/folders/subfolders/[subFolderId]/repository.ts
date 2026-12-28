@@ -24,6 +24,7 @@ import {
   purgeDeletedThreadFiles,
   recordThreadDeletion,
 } from "../../../storage/storage-purge/thread-deletion";
+import { standardFolderName } from "../../standard-name";
 import type {
   FolderDeleteResponseOutput,
   FolderGetResponseOutput,
@@ -111,7 +112,7 @@ export class FolderRepository {
 
       return success({
         id: folder.id,
-        name: folder.name,
+        name: standardFolderName(folder, locale),
         icon: folder.icon,
         color: folder.color,
         parentId: folder.parentId,
@@ -189,7 +190,10 @@ export class FolderRepository {
       const [updated] = await db
         .update(chatFolders)
         .set({
-          ...(data.name !== undefined && { name: data.name }),
+          ...(data.name !== undefined && {
+            name: data.name,
+            useStandardName: false,
+          }),
           ...(data.icon !== undefined && { icon: data.icon }),
           ...(data.color !== undefined && { color: data.color }),
           ...(data.parentId !== undefined && { parentId: data.parentId }),
@@ -228,6 +232,10 @@ export class FolderRepository {
             {
               id: updated.id,
               name: updated.name,
+              standardName: updated.useStandardName
+                ? updated.standardKind
+                : null,
+              pinned: updated.pinned,
               icon: updated.icon,
               color: updated.color,
               sortOrder: updated.sortOrder,
@@ -417,7 +425,7 @@ export class FolderRepository {
 
       return success({
         id: folder.id,
-        name: folder.name,
+        name: standardFolderName(folder, locale),
         updatedAt: new Date(),
       });
     } catch {

@@ -519,7 +519,16 @@ function ThreadRow({
           <ChatThreadLink
             locale={locale}
             thread={item}
-            className="flex-1 min-w-0 text-sm font-medium truncate"
+            className={cn(
+              "flex-1 min-w-0 text-sm font-medium",
+              allFolders.some(
+                (folder) =>
+                  folder.id === item.folderId &&
+                  folder.standardKind === "subagents",
+              )
+                ? "line-clamp-2 [overflow-wrap:anywhere]"
+                : "truncate",
+            )}
           >
             {item.title}
           </ChatThreadLink>

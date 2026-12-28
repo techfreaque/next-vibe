@@ -43,6 +43,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { chatFolders, chatThreads } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
+import { findStandardFolder } from "../../../chat/folders/standard";
 import type { SyncedFolderRow } from "../../../chat/threads/sync-provider";
 import { ChatModelId, getChatModelById } from "../../models";
 import type {
@@ -52,9 +53,9 @@ import type {
 import type { AiStreamT } from "../../stream/i18n";
 import { usesPlainHeadlessPrompt } from "../../system-prompt/builder";
 import { hasActiveFixtureReplay } from "../../testing/fetch-cache";
+import { controlAbort } from "../core/constants";
 import type { CreateAiStreamParams } from "../index";
 import type { AcceptedTurn } from "../intake/turn-admission";
-import { controlAbort } from "../core/constants";
 import { getMissingProviderKeyMessage } from "../setup/model-credit-phase";
 import {
   RELAY_RECEIVER_NO_PROVIDER_KEY,
@@ -533,11 +534,17 @@ export async function runWsProviderStream(params: {
       // The caller ships its subFolderId (the leaf); we materialize that leaf and
       // its ancestors under PRIVATE here and land the thread at the leaf.
       if (data.subFolderId) {
-        landingSubFolderId = await materializeOwnPrivateChain(
-          data.subFolderId,
-          loopUser.id,
-          ctx.mode === "relay" ? ctx.folderChain : undefined,
-        );
+        const standard = await findStandardFolder(loopUser.id, "subagents");
+        if (standard?.id === data.subFolderId) {
+          landingRootFolderId = standard.rootFolderId;
+          landingSubFolderId = standard.id;
+        } else {
+          landingSubFolderId = await materializeOwnPrivateChain(
+            data.subFolderId,
+            loopUser.id,
+            ctx.mode === "relay" ? ctx.folderChain : undefined,
+          );
+        }
       }
       // This is our OWN thread: origin must be NULL (a non-null origin marks a
       // mirror and would re-place it under REMOTE + block the loop from relaying).
@@ -546,7 +553,7 @@ export async function runWsProviderStream(params: {
           .update(chatThreads)
           .set({
             originInstanceId: null,
-            rootFolderId: DefaultFolderId.PRIVATE,
+            rootFolderId: landingRootFolderId,
             folderId: landingSubFolderId,
           })
           .where(
@@ -626,7 +633,9 @@ export async function runWsProviderStream(params: {
     const stopRun = (): void =>
       stopped.abort(
         controlAbort(
-          isAnswerReplaced(params.callerStop) ? "replacement" : "cancel-request",
+          isAnswerReplaced(params.callerStop)
+            ? "replacement"
+            : "cancel-request",
         ),
       );
     if (params.callerStop?.aborted) {

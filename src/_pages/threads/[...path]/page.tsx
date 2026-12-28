@@ -262,6 +262,27 @@ export async function tanstackLoader({
     locale,
   );
 
+  const folderLink = initialSubFolderId ?? initialThreadId;
+  if (
+    rootAccess.success &&
+    !user.isPublic &&
+    (initialRootFolderId === DefaultFolderId.BACKGROUND ||
+      initialRootFolderId === DefaultFolderId.REMOTE) &&
+    folderLink
+  ) {
+    const { resolveLegacyRunFolder } =
+      await import("next-vibe/agent/chat/folders/standard");
+    const moved = await resolveLegacyRunFolder(user.id, folderLink);
+    if (moved) {
+      const prefix = `/${locale}/threads/${moved.rootFolderId}`;
+      redirect(
+        moved.folderId
+          ? `${prefix}/${moved.folderId}/${moved.id}`
+          : `${prefix}/${moved.id}`,
+      );
+    }
+  }
+
   // Disambiguate between thread IDs and folder IDs
   // Both are UUIDs, so we need to check the database to determine which one it is
   // This happens when URL is /threads/[rootId]/[uuid] - could be either a thread or a folder

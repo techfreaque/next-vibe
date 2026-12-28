@@ -596,9 +596,7 @@ interface AiStreamSetupParams {
   claimedRunId?: string;
   /** The run that claim replaced. */
   replacedRunId?: string;
-  childFolder?:
-    | { id: string; name: string; threadTitle?: string | undefined }
-    | undefined;
+  threadTitle?: string | undefined;
   subAgentDepth: number;
   /** Whether this is a revival stream (resume-stream after wakeUp task completed). */
   isRevival: boolean | undefined;
@@ -1240,7 +1238,7 @@ async function prepareAiStream(
     leadId,
     isIncognito,
     allowGuestBackgroundCreation: params.allowGuestBackgroundCreation,
-    childFolder: params.childFolder,
+    threadTitle: params.threadTitle,
     openingText: effectiveContent,
     logger,
     user,

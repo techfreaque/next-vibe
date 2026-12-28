@@ -53,12 +53,14 @@ import {
   type MessageMetadata,
 } from "../db";
 import { ChatMessageRole, ChatMessageRoleDB, ThreadStatusDB } from "../enum";
+import {
+  type StandardKind,
+  standardKindSchema,
+} from "../folders/standard-name";
 import { storeReceivedFiles } from "../storage/received-files";
 
 declare global {
-  var __vibeThreadSyncEligibility:
-    | Map<string, ThreadRelayFacts>
-    | undefined;
+  var __vibeThreadSyncEligibility: Map<string, ThreadRelayFacts> | undefined;
 }
 
 const wireChatModelIdSchema = z
@@ -110,6 +112,7 @@ const syncedThreadSchema = z.object({
 
   /** The thread's own folderId (same id on every instance; null = root level). */
   folderId: z.string().uuid().nullable(),
+  legacyRunFolderId: z.uuid().nullish(),
   /** The origin's root folder id — scaffold segment + own-thread restore. */
   originRootFolderId: z.string(),
   /**
@@ -163,6 +166,8 @@ const syncedThreadsEnvelopeSchema = z.object({
         parentId: z.string().uuid().nullable(),
         rootFolderId: z.string(),
         icon: z.string().nullable().optional(),
+        standardName: standardKindSchema.nullish(),
+        pinned: z.boolean().optional(),
         color: z.string().nullable().optional(),
       }),
     )
@@ -188,6 +193,8 @@ export interface SyncedFolderRow {
   parentId: string | null;
   icon?: IconKey | null;
   color?: string | null;
+  standardName?: StandardKind | null | undefined;
+  pinned?: boolean | undefined;
 }
 
 /** A thread's origin: owning instance + SAME-ID folder placement. */
@@ -244,10 +251,7 @@ interface ThreadRelayFacts {
  * (b) is safe under circular-import evaluation — the bridge consults
  * eligibility while this module may still be mid-initialization.
  */
-function getSyncEligibilityCache(): Map<
-  string,
-  ThreadRelayFacts
-> {
+function getSyncEligibilityCache(): Map<string, ThreadRelayFacts> {
   globalThis.__vibeThreadSyncEligibility ??= new Map();
   return globalThis.__vibeThreadSyncEligibility;
 }
@@ -495,7 +499,10 @@ export async function ensureMirrorFolders(
   for (const row of folderChain) {
     // Reserved scaffold names never arrive as chain content — a wire that
     // carries one is echoing a receiver-local scaffold (corruption signal).
-    if (row.name === "private" || row.name === "background") {
+    if (
+      !row.standardName &&
+      (row.name === "private" || row.name === "background")
+    ) {
       continue;
     }
     // A row that already exists OUTSIDE the REMOTE root is a LOCAL ORIGINAL —
@@ -629,6 +636,11 @@ export async function ensureMirrorFolders(
           userId,
           rootFolderId: DefaultFolderId.REMOTE,
           name: row.name,
+          ...(row.standardName !== undefined && {
+            standardKind: row.standardName,
+            useStandardName: Boolean(row.standardName),
+          }),
+          ...(row.pinned !== undefined && { pinned: row.pinned }),
           parentId,
           icon: row.icon ?? null,
           color: row.color ?? null,
@@ -637,6 +649,11 @@ export async function ensureMirrorFolders(
           target: chatFolders.id,
           set: {
             name: row.name,
+            ...(row.standardName !== undefined && {
+              standardKind: row.standardName,
+              useStandardName: Boolean(row.standardName),
+            }),
+            ...(row.pinned !== undefined && { pinned: row.pinned }),
             parentId,
             updatedAt: new Date(),
             icon: row.icon ?? null,
@@ -696,6 +713,9 @@ export async function pushFolderChainToPeer(
       rootFolderId: DefaultFolderId;
       icon: IconKey | null;
       color: string | null;
+      standardKind: StandardKind | null;
+      useStandardName: boolean;
+      pinned: boolean;
     }> = await db
       .select({
         id: chatFolders.id,
@@ -704,6 +724,9 @@ export async function pushFolderChainToPeer(
         rootFolderId: chatFolders.rootFolderId,
         icon: chatFolders.icon,
         color: chatFolders.color,
+        standardKind: chatFolders.standardKind,
+        useStandardName: chatFolders.useStandardName,
+        pinned: chatFolders.pinned,
       })
       .from(chatFolders)
       .where(and(eq(chatFolders.id, currentId), eq(chatFolders.userId, userId)))
@@ -726,6 +749,8 @@ export async function pushFolderChainToPeer(
       parentId: row.parentId,
       icon: row.icon,
       color: row.color,
+      standardName: row.useStandardName ? row.standardKind : null,
+      pinned: row.pinned,
     });
     currentId = row.parentId;
   }
@@ -747,6 +772,8 @@ export async function pushFolderChainToPeer(
     id: row.id,
     type: "folder" as const,
     name: row.name,
+    standardName: row.standardName,
+    pinned: row.pinned ?? false,
     icon: row.icon ?? null,
     color: row.color ?? null,
     parentId: row.parentId,
@@ -1006,6 +1033,8 @@ export const threadsSyncProvider: SyncProvider = {
           rootFolderId: chatFolders.rootFolderId,
           icon: chatFolders.icon,
           color: chatFolders.color,
+          standardName: sql<StandardKind | null>`CASE WHEN ${chatFolders.useStandardName} THEN ${chatFolders.standardKind} END`,
+          pinned: chatFolders.pinned,
         })
         .from(chatFolders)
         .where(
@@ -1019,6 +1048,7 @@ export const threadsSyncProvider: SyncProvider = {
         );
 
       const THREAD_SYNC_BATCH = 200;
+      const syncUpdatedAt = sql`greatest(${chatThreads.updatedAt}, ${chatThreads.placementUpdatedAt})`;
       const threads = await db
         .select()
         .from(chatThreads)
@@ -1029,11 +1059,11 @@ export const threadsSyncProvider: SyncProvider = {
                 // Pass cursor as a raw SQL string literal to avoid pg driver timezone
                 // conversion. The DB stores TIMESTAMP WITHOUT TIMEZONE in local time;
                 // new Date(cursor) → pg converts to local+offset, skewing comparison.
-                sql`${chatThreads.updatedAt} >= ${typedCursor.threadsCursor}::timestamp`,
+                sql`${syncUpdatedAt} >= ${typedCursor.threadsCursor}::timestamp`,
               )
             : eq(chatThreads.userId, userId),
         )
-        .orderBy(asc(chatThreads.updatedAt))
+        .orderBy(asc(syncUpdatedAt))
         .limit(THREAD_SYNC_BATCH);
 
       const result: SyncedThread[] = [];
@@ -1047,6 +1077,7 @@ export const threadsSyncProvider: SyncProvider = {
       const THREAD_SYNC_BUDGET_BYTES = 8_000_000; // ~8MB per exchange
       let serializedBytes = 0;
       let byteTruncated = false;
+      let threadsCursor = fallbackCursor.threadsCursor;
 
       // Resolve each thread's ORIGIN (owning instance + folder name chain) —
       // the receiver places foreign-origin threads by SAME-ID folder lookup.
@@ -1169,6 +1200,7 @@ export const threadsSyncProvider: SyncProvider = {
           originInstanceId: origin.originInstanceId,
           loopInstanceId: thread.loopInstanceId ?? null,
           folderId: origin.folderId,
+          legacyRunFolderId: thread.legacyRunFolderId,
           originRootFolderId: origin.originRootFolderId,
           title: thread.title,
           titleSetByUser: thread.titleSetByUser,
@@ -1216,13 +1248,12 @@ export const threadsSyncProvider: SyncProvider = {
         }
         serializedBytes += threadBytes;
         result.push(serializedThread);
+        threadsCursor =
+          thread.placementUpdatedAt &&
+          thread.placementUpdatedAt > thread.updatedAt
+            ? thread.placementUpdatedAt.toISOString()
+            : serializedThread.updatedAt;
       }
-
-      // Cursor derived from the served threads — the batch high-water mark.
-      const lastThread = result[result.length - 1];
-      const threadsCursor = lastThread
-        ? lastThread.updatedAt
-        : fallbackCursor.threadsCursor;
 
       // Merge message cursors: keep the peer's known per-thread cursors and
       // advance threads served in this batch to the MAX updatedAt of the
@@ -1323,6 +1354,8 @@ export const threadsSyncProvider: SyncProvider = {
             id: row.id,
             name: row.name,
             parentId: row.parentId,
+            standardName: row.standardName,
+            pinned: row.pinned,
           })),
         );
       }
@@ -1482,6 +1515,10 @@ export const threadsSyncProvider: SyncProvider = {
 
         const remoteTime = new Date(remoteThread.updatedAt).getTime();
         const ownerAuthoritativeThread = isForeignOrigin;
+        const legacyRunFolderId =
+          isForeignOrigin && senderInstanceId === remoteThread.originInstanceId
+            ? (remoteThread.legacyRunFolderId ?? undefined)
+            : undefined;
 
         if (existing) {
           // Owner-authoritative for mirrored threads; else last-writer-wins
@@ -1513,6 +1550,7 @@ export const threadsSyncProvider: SyncProvider = {
                 // it HEALS a mirror row that was ever created mis-rooted (a
                 // foreign thread must always live under the REMOTE root).
                 ...(isForeignOrigin && folderId !== null && { folderId }),
+                ...(legacyRunFolderId && { legacyRunFolderId }),
                 ...(isForeignOrigin && {
                   rootFolderId: DefaultFolderId.REMOTE,
                   originInstanceId: remoteThread.originInstanceId,
@@ -1540,6 +1578,7 @@ export const threadsSyncProvider: SyncProvider = {
               ? DefaultFolderId.REMOTE
               : resolveRestoreRootFolderId(remoteThread.originRootFolderId),
             folderId: folderId ?? undefined,
+            legacyRunFolderId,
             // Ownership is a COLUMN — mirrors carry their origin label, own
             // restores stay NULL (ours). Never decoded from folders again.
             originInstanceId: isForeignOrigin
@@ -1643,16 +1682,13 @@ export const threadsSyncProvider: SyncProvider = {
                     isAI: remoteMsg.isAI,
                     model: remoteMsg.model,
                     skill: remoteMsg.skill,
-                    metadata: await storeReceivedFiles(
-                      remoteMsg.metadata,
-                      {
-                        path: "sync-update",
-                        threadId: remoteThread.id,
-                        messageId: remoteMsg.id,
-                        owner: { userId },
-                        logger,
-                      },
-                    ),
+                    metadata: await storeReceivedFiles(remoteMsg.metadata, {
+                      path: "sync-update",
+                      threadId: remoteThread.id,
+                      messageId: remoteMsg.id,
+                      owner: { userId },
+                      logger,
+                    }),
                     updatedAt: new Date(remoteMsg.updatedAt),
                   })
                   .where(

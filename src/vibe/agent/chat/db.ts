@@ -51,6 +51,7 @@ import type {
   TurnTimingMetadata,
 } from "../ai-stream/repository/core/turn-timing-schema";
 import type { AudioAttachmentMode } from "../ai-stream/stream/audio-attachment-mode";
+import { standardFolderKinds } from "./folders/standard-name";
 import { RecordedReportReasonDB } from "./moderation/report-reason";
 import type { RemovedAttachment } from "./threads/[threadId]/messages/attachment-moderation";
 
@@ -474,6 +475,10 @@ export const chatFolders = pgTable(
 
     // Folder details
     name: text("name").notNull(),
+    standardKind: text("standard_kind", {
+      enum: standardFolderKinds,
+    }),
+    useStandardName: boolean("use_standard_name").default(false).notNull(),
     icon: text("icon").$type<IconKey | null>(),
     color: text("color"), // hex color for visual distinction
 
@@ -596,6 +601,10 @@ export const chatThreads = pgTable(
     folderId: uuid("folder_id").references(() => chatFolders.id, {
       onDelete: "set null",
     }),
+
+    // Existing links to a consolidated run folder resolve to this thread.
+    legacyRunFolderId: uuid("legacy_run_folder_id"),
+    placementUpdatedAt: timestamp("placement_updated_at"),
 
     // Status
     status: text("status", { enum: ThreadStatusDB })
@@ -1095,7 +1104,10 @@ export const insertThreadShareLinkSchema = createInsertSchema(threadShareLinks);
 /**
  * Types
  */
-export type ChatFolder = z.infer<typeof selectChatFolderSchema> & {
+export type ChatFolder = Omit<
+  z.infer<typeof selectChatFolderSchema>,
+  "standardKind" | "useStandardName"
+> & {
   rootFolderId: DefaultFolderId;
   icon: IconKey | null;
   canManage?: boolean;
@@ -1106,7 +1118,10 @@ export type ChatFolder = z.infer<typeof selectChatFolderSchema> & {
 };
 export type NewChatFolder = z.infer<typeof insertChatFolderSchema>;
 
-export type ChatThread = z.infer<typeof selectChatThreadSchema> & {
+export type ChatThread = Omit<
+  z.infer<typeof selectChatThreadSchema>,
+  "legacyRunFolderId" | "placementUpdatedAt"
+> & {
   rootFolderId: DefaultFolderId;
   canEdit?: boolean;
   canPost?: boolean;

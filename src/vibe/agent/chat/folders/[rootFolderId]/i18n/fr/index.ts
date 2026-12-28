@@ -1,6 +1,12 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  standardFolders: {
+    dreams: "Rêves",
+    autopilot: "Pilote automatique",
+    mama: "Maman",
+    subagents: "Sous-agents",
+  },
   category: "Chat",
   tags: {
     folders: "Dossiers",

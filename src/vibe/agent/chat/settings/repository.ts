@@ -5,9 +5,8 @@
 
 import "server-only";
 
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { getPreferredName } from "next-vibe/core/core-utils/path";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -24,7 +23,8 @@ import { cronTasks } from "next-vibe/tasks/cron/db";
 import { getEnvAvailability } from "../../env-availability";
 import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
-import { chatFolders, chatThreads } from "../db";
+import { chatThreads } from "../db";
+import { findStandardFolder } from "../folders/standard";
 import { chatSettings } from "./db";
 import type {
   ChatSettingsGetResponseOutput,
@@ -81,30 +81,8 @@ export class ChatSettingsRepository {
         dreamerTaskRow,
         autopilotTaskRow,
       ] = await Promise.all([
-        db
-          .select({ id: chatFolders.id })
-          .from(chatFolders)
-          .where(
-            and(
-              eq(chatFolders.userId, userId),
-              eq(chatFolders.rootFolderId, DefaultFolderId.BACKGROUND),
-              eq(chatFolders.name, "Dreams"),
-              isNull(chatFolders.parentId),
-            ),
-          )
-          .limit(1),
-        db
-          .select({ id: chatFolders.id })
-          .from(chatFolders)
-          .where(
-            and(
-              eq(chatFolders.userId, userId),
-              eq(chatFolders.rootFolderId, DefaultFolderId.BACKGROUND),
-              eq(chatFolders.name, "Autopilot"),
-              isNull(chatFolders.parentId),
-            ),
-          )
-          .limit(1),
+        findStandardFolder(userId, "dreams"),
+        findStandardFolder(userId, "autopilot"),
         db
           .select({ id: cronTasks.id })
           .from(cronTasks)
@@ -127,8 +105,8 @@ export class ChatSettingsRepository {
           .limit(1),
       ]);
 
-      const dreamerSubFolderId = dreamerFolderRow[0]?.id ?? null;
-      const autopilotSubFolderId = autopilotFolderRow[0]?.id ?? null;
+      const dreamerSubFolderId = dreamerFolderRow?.id ?? null;
+      const autopilotSubFolderId = autopilotFolderRow?.id ?? null;
       const dreamerTaskId = dreamerTaskRow[0]?.id ?? null;
       const autopilotTaskId = autopilotTaskRow[0]?.id ?? null;
 

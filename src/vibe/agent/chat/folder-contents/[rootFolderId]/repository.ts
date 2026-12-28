@@ -22,6 +22,7 @@ import type { EmitChannelDecision } from "next-vibe/realtime/core/structured-eve
 
 import { chatFolders, chatThreads, threadShareLinks } from "../../db";
 import { ThreadStreamingState } from "../../enum";
+import { standardFolderName } from "../../folders/standard-name";
 import {
   canCreateThreadInFolder,
   canDeleteFolder,
@@ -276,7 +277,7 @@ export class FolderContentsRepository {
           createdAt: folder.createdAt,
           updatedAt: folder.updatedAt,
           // Folder fields
-          name: folder.name,
+          name: standardFolderName(folder, locale),
           icon: folder.icon,
           color: folder.color,
           parentId: folder.parentId,
@@ -742,6 +743,8 @@ export class FolderContentsRepository {
             {
               id: row.id,
               name: row.name,
+              standardName: row.standardName,
+              pinned: row.pinned ?? undefined,
               parentId: row.parentId ?? null,
               icon: row.icon ?? null,
               color: row.color ?? null,
@@ -767,6 +770,9 @@ export class FolderContentsRepository {
       .select({
         id: chatFolders.id,
         name: chatFolders.name,
+        standardKind: chatFolders.standardKind,
+        useStandardName: chatFolders.useStandardName,
+        pinned: chatFolders.pinned,
         icon: chatFolders.icon,
         color: chatFolders.color,
         parentId: chatFolders.parentId,
@@ -796,6 +802,8 @@ export class FolderContentsRepository {
       id: leaf.id,
       type: "folder" as const,
       name: leaf.name,
+      standardName: leaf.useStandardName ? leaf.standardKind : null,
+      pinned: leaf.pinned,
       icon: leaf.icon,
       color: leaf.color,
       parentId: leaf.parentId,
@@ -867,14 +875,28 @@ export class FolderContentsRepository {
       .update(chatFolders)
       .set({
         name: item.name,
+        ...(item.standardName !== undefined && {
+          standardKind: item.standardName,
+          useStandardName: Boolean(item.standardName),
+        }),
+        ...(typeof item.pinned === "boolean" && { pinned: item.pinned }),
         ...(item.icon !== undefined ? { icon: item.icon } : {}),
         ...(item.color !== undefined ? { color: item.color } : {}),
         updatedAt: now,
       })
-      .where(and(eq(chatFolders.id, mirrorId), eq(chatFolders.userId, userId)))
+      .where(
+        and(
+          eq(chatFolders.id, mirrorId),
+          eq(chatFolders.userId, userId),
+          eq(chatFolders.rootFolderId, DefaultFolderId.REMOTE),
+        ),
+      )
       .returning({
         id: chatFolders.id,
         name: chatFolders.name,
+        standardKind: chatFolders.standardKind,
+        useStandardName: chatFolders.useStandardName,
+        pinned: chatFolders.pinned,
         icon: chatFolders.icon,
         color: chatFolders.color,
         parentId: chatFolders.parentId,
@@ -888,7 +910,11 @@ export class FolderContentsRepository {
     const { createFolderContentsEmitter } = await import("./emitter");
     const { createEndpointEmitter } =
       await import("next-vibe/realtime/core/emitter");
-    const updateItem = { ...mirrorRow, rootFolderId: DefaultFolderId.REMOTE };
+    const updateItem = {
+      ...mirrorRow,
+      standardName: mirrorRow.useStandardName ? mirrorRow.standardKind : null,
+      rootFolderId: DefaultFolderId.REMOTE,
+    };
     // Emit on the sub-folder channel where the mirror lives for live updates.
     createEndpointEmitter(definitions.GET, logger, user, {
       urlPathParams: { rootFolderId: DefaultFolderId.REMOTE },

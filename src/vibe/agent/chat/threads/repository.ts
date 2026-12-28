@@ -389,7 +389,7 @@ export class ThreadsRepository {
     syncEligible,
     parentThreadId,
     allowGuestBackgroundCreation = false,
-    childFolder,
+    threadTitle,
     openingText,
     streamingRunId,
   }: {
@@ -412,9 +412,7 @@ export class ThreadsRepository {
     parentThreadId?: string | null;
     /** Set only by headless, server-side AI runs. Never taken from request data. */
     allowGuestBackgroundCreation?: boolean;
-    childFolder?:
-      | { id: string; name: string; threadTitle?: string | undefined }
-      | undefined;
+    threadTitle?: string | undefined;
     /** First message of the chat: a new chat is titled after its opening words. */
     openingText?: string;
     /** The run a new thread is created for: it holds the thread from the start. */
@@ -494,21 +492,13 @@ export class ThreadsRepository {
 
     let folder: ChatFolder | null = null;
 
-    const newChildFolder =
-      rootFolderId === DefaultFolderId.BACKGROUND &&
-      childFolder &&
-      childFolder.id === subFolderId
-        ? childFolder
-        : undefined;
-    const existingFolderId = newChildFolder ? null : subFolderId;
-    const title =
-      newChildFolder?.threadTitle ?? openingTitle(openingText, locale);
+    const title = threadTitle ?? openingTitle(openingText, locale);
 
-    if (existingFolderId) {
+    if (subFolderId) {
       const [folderResult] = await db
         .select()
         .from(chatFolders)
-        .where(eq(chatFolders.id, existingFolderId))
+        .where(eq(chatFolders.id, subFolderId))
         .limit(1);
 
       if (!folderResult) {
@@ -529,7 +519,7 @@ export class ThreadsRepository {
       });
     }
 
-    if (!existingFolderId || user.isPublic) {
+    if (!subFolderId || user.isPublic) {
       const { getDefaultFolderConfig } = await import("../config");
       const { hasRolePermission } = await import("../permissions/permissions");
 
@@ -547,7 +537,7 @@ export class ThreadsRepository {
         user.isPublic &&
         allowGuestBackgroundCreation &&
         rootFolderId === DefaultFolderId.BACKGROUND &&
-        !existingFolderId;
+        !subFolderId;
 
       if (user.isPublic && !isGuestBackgroundRun) {
         const hasPermission = await hasRolePermission(
@@ -682,64 +672,36 @@ export class ThreadsRepository {
       // harness up front on every instance. A fresh thread with a provided id
       // is created exactly as any other — the engine reads fixtures by that id.
     };
-    if (newChildFolder) {
-      if (user.isPublic && !resolvedLeadId) {
-        const { t } = scopedTranslation.scopedT(locale);
-        return fail({
-          message: t("get.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
-      const createdFolder = await db.transaction(async (tx) => {
-        await tx.execute(
-          sql`SELECT pg_advisory_xact_lock(hashtextextended(${threadId}, 0))`,
-        );
-        const [concurrent] = await tx
-          .select({ id: chatThreads.id })
-          .from(chatThreads)
-          .where(eq(chatThreads.id, threadId))
-          .limit(1);
-        if (concurrent) {
-          return null;
-        }
-        const [created] = await tx
-          .insert(chatFolders)
-          .values({
-            id: newChildFolder.id,
-            userId: user.isPublic ? null : user.id,
-            leadId: user.isPublic ? resolvedLeadId : null,
-            rootFolderId: DefaultFolderId.BACKGROUND,
-            name: newChildFolder.name,
-            icon: "bot",
-            expanded: true,
-          })
-          .returning();
-        await tx.insert(chatThreads).values(thread);
-        return created;
+    if (
+      user.isPublic &&
+      allowGuestBackgroundCreation &&
+      rootFolderId === DefaultFolderId.BACKGROUND &&
+      !subFolderId &&
+      !resolvedLeadId
+    ) {
+      const { t } = scopedTranslation.scopedT(locale);
+      return fail({
+        message: t("get.errors.forbidden.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
       });
-      if (!createdFolder) {
-        const access = await ThreadsRepository.verifyExistingThread({
-          threadId,
-          isIncognito,
-          userId,
-          user,
-          logger,
-          locale,
-        });
-        return access.success
-          ? success({ threadId: access.data, isNew: false, title })
-          : access;
-      }
-      const { ChatFoldersRepository } =
-        await import("../folders/[rootFolderId]/repository");
-      await ChatFoldersRepository.emitCreated(
-        createdFolder,
+    }
+    const [created] = await db
+      .insert(chatThreads)
+      .values(thread)
+      .onConflictDoNothing({ target: chatThreads.id })
+      .returning({ id: chatThreads.id, title: chatThreads.title });
+    if (!created) {
+      const access = await ThreadsRepository.verifyExistingThread({
+        threadId,
+        isIncognito,
+        userId,
         user,
         logger,
         locale,
-      );
-    } else {
-      await db.insert(chatThreads).values(thread);
+      });
+      return access.success
+        ? success({ threadId: access.data, isNew: false, title })
+        : access;
     }
 
     logger.debug("Created new thread", {

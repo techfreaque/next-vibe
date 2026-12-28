@@ -66,6 +66,7 @@ import { RemoteConnectionRepository } from "../../../remote-connection/repositor
 import { type ChatMessage, chatThreads, type ToolCall } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createFolderContentsEmitter } from "../../chat/folder-contents/[rootFolderId]/emitter";
+import { ensureStandardFolder } from "../../chat/folders/standard";
 import { sentParentId, walkToLeaf } from "../../chat/live-history";
 import { requirePublicFolderConsent } from "../../chat/permissions/public-access";
 import {
@@ -687,7 +688,9 @@ export class AiStreamRepository {
         scheduled: Boolean(toolExecutionContext.cronTaskId),
       });
       const rootFolderId =
-        !data.fresh && saved ? saved.rootFolderId : placement.root;
+        !data.fresh && saved && placement.root !== DefaultFolderId.INCOGNITO
+          ? saved.rootFolderId
+          : placement.root;
 
       let runModel =
         data.model ??
@@ -901,7 +904,7 @@ export class AiStreamRepository {
         return resolvedForRun;
       }
       const named =
-        data.name && !user.isPublic
+        data.name && !user.isPublic && !isIncognito
           ? await openNamedThread({
               name: data.name,
               fresh: data.fresh === true,
@@ -919,22 +922,23 @@ export class AiStreamRepository {
         : data.appendThreadId || (named && !named.isNew)
           ? "append"
           : "new";
-      const childFolder =
-        placement.createChildFolder && !named
-          ? {
-              id: crypto.randomUUID(),
-              name:
-                data.taskTitle ||
-                prompt.trim().split(/\r?\n/, 1)[0]?.slice(0, 100) ||
-                getChatModelById(resolvedForRun.data.model).name,
-              threadTitle: data.taskTitle,
-            }
+      const standardFolder =
+        placement.useSubagentsFolder && !named && !user.isPublic
+          ? await ensureStandardFolder(user.id, "subagents", {
+              user,
+              locale,
+              logger,
+            })
           : undefined;
       const syntheticData: AiStreamPostRequestOutput = {
         operation: "send",
-        rootFolderId: named?.thread.rootFolderId ?? rootFolderId,
-        subFolderId:
-          named?.thread.folderId ?? childFolder?.id ?? data.subFolderId ?? null,
+        rootFolderId:
+          named?.thread.rootFolderId ??
+          standardFolder?.rootFolderId ??
+          rootFolderId,
+        subFolderId: named
+          ? named.thread.folderId
+          : (standardFolder?.id ?? data.subFolderId ?? null),
         threadId:
           named?.thread.id ?? data.appendThreadId ?? crypto.randomUUID(),
         userMessageId: null,
@@ -983,7 +987,7 @@ export class AiStreamRepository {
         t: aiStreamT,
         awaitResult: true,
         headlessIntake: {
-          childFolder,
+          threadTitle: data.taskTitle,
           preCalls: headlessPreCalls.length > 0 ? headlessPreCalls : undefined,
           operationOverride: "send",
         },
@@ -1846,7 +1850,7 @@ export class AiStreamRepository {
       aiStreamT,
       request,
       headless: awaitResult,
-      childFolder: effectiveHeadlessIntake?.childFolder,
+      threadTitle: effectiveHeadlessIntake?.threadTitle,
       allowGuestBackgroundCreation,
       claimedRunId: lease.claim?.runId ?? drainRevivalRunId,
       isQueuedStart: queuedStart !== undefined,

@@ -7,21 +7,22 @@ export function headlessPlacement(params: {
   parentRoot: DefaultFolderId;
   parentTool: boolean;
   scheduled: boolean;
-}): { root: DefaultFolderId; createChildFolder: boolean } {
+}): { root: DefaultFolderId; useSubagentsFolder: boolean } {
   if (
     params.root === DefaultFolderId.INCOGNITO ||
     (params.parentTool && params.parentRoot === DefaultFolderId.INCOGNITO)
   ) {
-    return { root: DefaultFolderId.INCOGNITO, createChildFolder: false };
-  }
-  if (params.appendThreadId || (params.scheduled && !params.parentTool)) {
-    return { root: params.root, createChildFolder: false };
+    return { root: DefaultFolderId.INCOGNITO, useSubagentsFolder: false };
   }
   if (
-    params.parentTool ||
-    (params.root === DefaultFolderId.BACKGROUND && !params.subFolderId)
+    params.appendThreadId ||
+    params.subFolderId ||
+    (params.scheduled && !params.parentTool)
   ) {
-    return { root: DefaultFolderId.BACKGROUND, createChildFolder: true };
+    return { root: params.root, useSubagentsFolder: false };
   }
-  return { root: params.root, createChildFolder: false };
+  if (params.parentTool || params.root === DefaultFolderId.BACKGROUND) {
+    return { root: DefaultFolderId.BACKGROUND, useSubagentsFolder: true };
+  }
+  return { root: params.root, useSubagentsFolder: false };
 }

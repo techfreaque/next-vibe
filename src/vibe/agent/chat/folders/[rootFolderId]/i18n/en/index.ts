@@ -1,4 +1,10 @@
 export const translations = {
+  standardFolders: {
+    dreams: "Dreams",
+    autopilot: "Autopilot",
+    mama: "Mama",
+    subagents: "Subagents",
+  },
   category: "Chat",
   tags: {
     folders: "Folders",
