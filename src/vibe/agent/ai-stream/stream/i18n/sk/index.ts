@@ -31,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "Kontrola aktivity AI",
-      description:
-        "Agent AI na pozadí kontroluje stav systému, spracúva úlohy a podľa potreby kontaktuje používateľa.",
-    },
     post: {
       title: "Spustiť agenta AI",
       titleShort: "Spustiť agenta",
@@ -189,7 +184,6 @@ export const translations: typeof enTranslations = {
           label: "Priečinok pre ukladanie",
           description:
             "Kam sa uloží vlákno. Hodnoty: cron (Na pozadí, predvolené) zbiera všetky automatické spustenia (Dreamer, Autopilot, naplánované úlohy). private je váš priečinok, shared tímový, public verejný a incognito nič neuloží.",
-          placeholder: "cron",
           options: {
             background: "Na pozadí",
             private: "Súkromné",
@@ -268,8 +262,6 @@ export const translations: typeof enTranslations = {
           description: "Nastal konflikt údajov",
         },
       },
-      requireFavOrSkill:
-        "Zadajte favoriteId, skill alebo model (model iba v CLI). Na spustenie je potrebné určiť model aj zručnosť.",
       skillNotFound:
         "Skill '{{skill}}' neexistuje. Použiť môžeš napríklad: {{skills}}. Všetky vypíše nástroj {{skillsTool}}. Uložená obľúbená položka patrí do favoriteId, nie do skill.",
       success: {
@@ -282,19 +274,11 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: Používateľský objekt",
-      extracted: "AI Stream Route: Extrahované hodnoty",
-    },
     errors: {
       invalidJson: "Neplatný JSON v tele požiadavky",
       invalidRequestData: "Neplatné údaje požiadavky ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} beží iba na tomto počítači, v bežnom chate. V režime inkognito ani cez vzdialené pripojenie ho nespustíš.",
-      noNativeQuota:
-        "Žiadny nainštalovaný agent nemá podľa aktuálnych údajov voľnú kapacitu. Obnov údaje o čerpaní alebo vyber model.",
-      nativeAgentQuotaExhausted:
-        "Limit tvojho predplatného pre {{model}} je vyčerpaný do {{resetsAt}}. Vyber iný model alebo počkaj na obnovenie.",
       modelAdminOnly:
         "Model {{model}} nie je dostupný pre tvoj účet. Vyber iný model.",
       unknownLinkedModel: "Vyber si iný model, pretože „{{model}}“ nepoznáme.",
@@ -305,19 +289,15 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Typ súboru nie je povolený: {{fileType}}",
       storedAttachmentUnavailable:
         "Priložený súbor už nie je dostupný. Prilož ho znova a odošli.",
-      uncensoredApiKeyMissing: "Chýba kľúč API pre Uncensored.ai",
-      openrouterApiKeyMissing: "Chýba kľúč API pre OpenRouter",
       fileNotSaved:
         "Súbor sa nepodarilo uložiť, preto sa nič neodoslalo. Tvoj text zostal v poli na správu.",
       messageNotSaved:
         "Správu sa nepodarilo uložiť, preto sa nič neodoslalo. Tvoj text zostal v poli na správu. Skús to znova.",
       streamCreationFailed: "Nepodarilo sa pripojiť k službe AI. Skús znova.",
-      unknownError: "Vyskytla sa chyba",
       creditValidationFailed: "Nepodarilo sa overiť zostatok kreditov",
       noIdentifier: "Chýba ID používateľa alebo kontaktu",
       insufficientCredits:
         "Nemáš dosť kreditov. Cena je {{cost}} a tvoj zostatok je {{balance}}. Doplň si kredity alebo vyber lacnejší model.",
-      noResponseBody: "V prenose chýbalo telo odpovede",
       authenticationRequired:
         "Ak chceš ukladať čety do priečinkov, prihlás sa. Na anonymné čety použi režim inkognito.",
     },
@@ -355,13 +335,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Koreňový priečinok",
       description: "Kontext koreňového priečinka pre správu",
-      options: {
-        private: "Súkromné",
-        shared: "Zdieľané",
-        public: "Verejné",
-        incognito: "Inkognito (bez uloženia)",
-        background: "Na pozadí",
-      },
     },
     subFolderId: {
       label: "Podpriečinok",
@@ -402,38 +375,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "História správ",
       description: "Nepovinná história správ pre režim inkognito",
-      item: {
-        title: "Správa",
-        description: "Správa v histórii četu",
-        role: {
-          label: "Rola",
-        },
-        content: {
-          label: "Obsah",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Názov nástroja",
-            },
-            args: {
-              label: "Argumenty nástroja",
-            },
-            result: {
-              label: "Výsledok nástroja",
-            },
-            error: {
-              label: "Chyba nástroja",
-            },
-            executionTime: {
-              label: "Čas vykonania (ms)",
-            },
-            creditsUsed: {
-              label: "Použité kredity",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Obsah správy",
@@ -443,13 +384,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rola",
       description: "Rola odosielateľa správy",
-      options: {
-        user: "Používateľ",
-        assistant: "Asistent",
-        system: "Systém",
-        tool: "Nástroj",
-        error: "Chyba",
-      },
     },
     model: {
       label: "Model",
@@ -464,14 +398,6 @@ export const translations: typeof enTranslations = {
       label: "Systémové zadanie",
       description: "Nepovinné systémové pokyny",
       placeholder: "Zadaj systémové zadanie…",
-      now: "Teraz",
-      minutesAgo: "Pred {{minutes}} min",
-      hoursAgo: "Pred {{hours}} h",
-      daysAgo: "Pred {{days}} d",
-    },
-    enableSearch: {
-      label: "Povoliť vyhľadávanie na webe",
-      description: "Povoliť AI vyhľadávať aktuálne informácie na webe",
     },
     timezone: {
       label: "Časové pásmo",
@@ -496,30 +422,12 @@ export const translations: typeof enTranslations = {
       description:
         "Úplná aktívna obľúbená konfigurácia vrátane výberu modelov, nástrojov a kontextu. Hodnota null znamená, že nie je vybratá žiadna obľúbená konfigurácia. Použijú sa nastavenia zručnosti alebo systému.",
     },
-    enabledToolIds: {
-      label: "Povolené ID nástrojov",
-      description: "Zoznam ID nástrojov AI pre tento rozhovor",
-    },
     toolConfirmation: {
       label: "Potvrdenie nástroja",
       description: "Rozhodnutie používateľa o spustení nástroja",
-      success: "Rozhodnutie o spustení nástroja sa spracovalo",
-      messageId: {
-        label: "ID správy",
-        description: "ID správy, ktorá obsahuje volanie nástroja",
-      },
-      confirmed: {
-        label: "Potvrdené",
-        description: "Či používateľ potvrdil spustenie nástroja",
-      },
-      updatedArgs: {
-        label: "Aktualizované argumenty",
-        description: "Nepovinné upravené argumenty volania nástroja",
-      },
       errors: {
         messageNotFound: "Správa o volaní nástroja sa nenašla",
         toolCallMissing: "Chýbajú metadáta ToolCall",
-        toolNotFound: "Nástroj sa nenašiel.",
       },
     },
     resumeToken: {
@@ -533,13 +441,6 @@ export const translations: typeof enTranslations = {
       enabled: {
         label: "Povoliť hlasový režim",
         description: "Povoliť hlasovú interakciu pomocou prevodu textu na reč",
-      },
-      voice: {
-        label: "Hlas",
-        description:
-          "Vyber hlas pre prevod textu na reč. Mužský hlas má hodnotu voices.MALE, ženský voices.FEMALE (predvolené).",
-        male: "Mužský hlas",
-        female: "Ženský hlas",
       },
     },
     audioInput: {
@@ -629,19 +530,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Používateľ",
       assistant: "Asistent",
-      system: "Systém",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "Chýba kľúč API pre OpenAI",
-          invalid: "Kľúč API pre OpenAI je neplatný",
-        },
-        configuration: "Chyba konfigurácie streamovania AI",
-        processing: "Chyba pri spracovaní odpovede AI",
-      },
     },
   },
   debugView: {
@@ -650,9 +538,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Chyba prenosu odpovede",
-  },
-  errorThread: {
-    title: "Chyba",
   },
   error: {
     title: "Chyba prenosu odpovede",

@@ -30,11 +30,6 @@ export const translations: typeof enTranslations = {
     ai: "AI",
   },
   run: {
-    task: {
-      name: "AI हार्टबीट",
-      description:
-        "बैकग्राउंड AI एजेंट जो सिस्टम की सेहत जाँचता है, टास्क निपटाता है और ज़रूरत पड़ने पर इंसान से संपर्क करता है",
-    },
     post: {
       title: "AI एजेंट चलाएँ",
       titleShort: "एजेंट चलाएँ",
@@ -183,7 +178,6 @@ export const translations: typeof enTranslations = {
           label: "स्टोरेज फ़ोल्डर",
           description:
             "थ्रेड कहाँ स्टोर हो। वैल्यू: cron (Background, डिफ़ॉल्ट) में सभी ऑटोमेटेड रन रहते हैं (Dreamer, Autopilot, शेड्यूल्ड टास्क)। private आपका फ़ोल्डर है, shared टीम का, public सार्वजनिक फ़ोल्डर, और incognito कुछ स्टोर नहीं करता।",
-          placeholder: "cron",
           options: {
             background: "बैकग्राउंड",
             private: "प्राइवेट",
@@ -261,8 +255,6 @@ export const translations: typeof enTranslations = {
           description: "डेटा में टकराव हुआ",
         },
       },
-      requireFavOrSkill:
-        "इनमें से कम से कम एक दें: favoriteId, skill या model (सिर्फ़ CLI)। तय हो सकने वाले मॉडल और स्किल के बिना नहीं चल सकता।",
       skillNotFound:
         "'{{skill}}' नाम का कोई स्किल नहीं है। ये इस्तेमाल कर सकते हैं: {{skills}}। पूरी सूची {{skillsTool}} टूल दिखाता है। सेव किया हुआ पसंदीदा favoriteId में दें, skill में नहीं।",
       success: {
@@ -275,19 +267,11 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI स्ट्रीम रूट: यूज़र ऑब्जेक्ट",
-      extracted: "AI स्ट्रीम रूट: निकाले गए मान",
-    },
     errors: {
       invalidJson: "रिक्वेस्ट बॉडी में JSON गलत है",
       invalidRequestData: "रिक्वेस्ट डेटा गलत है ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} सिर्फ़ इसी मशीन पर, सामान्य चैट में चलता है। इन्कॉग्निटो या रिमोट कनेक्शन से यह उपलब्ध नहीं है।",
-      noNativeQuota:
-        "इंस्टॉल किए गए किसी भी एजेंट के लिए बचे हुए कोटे की पुष्टि नहीं हो सकी। इस्तेमाल के आँकड़े रीफ़्रेश करें या कोई मॉडल चुनें।",
-      nativeAgentQuotaExhausted:
-        "{{model}} की सब्सक्रिप्शन लिमिट {{resetsAt}} तक खत्म हो चुकी है। कोई दूसरा मॉडल चुनें या रीसेट होने तक रुकें।",
       modelAdminOnly: "{{model}} आपके अकाउंट पर उपलब्ध नहीं है। कोई दूसरा मॉडल चुनें।",
       unknownLinkedModel:
         "“{{model}}” नाम का मॉडल नहीं मिला, इसलिए आगे बढ़ने के लिए दूसरा मॉडल चुनें।",
@@ -298,19 +282,15 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "फ़ाइल का प्रकार अनुमत नहीं: {{fileType}}",
       storedAttachmentUnavailable:
         "अटैच की गई एक फ़ाइल अब उपलब्ध नहीं है। उसे फिर से अटैच करें और भेजें।",
-      uncensoredApiKeyMissing: "Uncensored.ai API key कॉन्फ़िगर नहीं है",
-      openrouterApiKeyMissing: "OpenRouter API key कॉन्फ़िगर नहीं है",
       fileNotSaved:
         "आपकी फ़ाइल सहेजी नहीं जा सकी, इसलिए कुछ भी नहीं भेजा गया। आपका टेक्स्ट अब भी मैसेज बॉक्स में है।",
       messageNotSaved:
         "आपका मैसेज सहेजा नहीं जा सका, इसलिए कुछ भी नहीं भेजा गया। आपका टेक्स्ट अब भी मैसेज बॉक्स में है। दोबारा कोशिश करें।",
       streamCreationFailed: "AI सर्विस से कनेक्ट नहीं हो सका। दोबारा कोशिश करें।",
-      unknownError: "कोई एरर हुई",
       creditValidationFailed: "क्रेडिट बैलेंस जाँचा नहीं जा सका",
       noIdentifier: "कोई यूज़र या लीड पहचान नहीं दी गई",
       insufficientCredits:
         "क्रेडिट कम हैं: इस रिक्वेस्ट की लागत {{cost}} है, आपका बैलेंस {{balance}} है। टॉप अप करें या सस्ता मॉडल चुनें।",
-      noResponseBody: "स्ट्रीम से कोई रिस्पॉन्स बॉडी नहीं मिली",
       authenticationRequired:
         "स्थायी फ़ोल्डर इस्तेमाल करने के लिए लॉग इन करें। गुमनाम चैट के लिए इनकॉग्निटो मोड इस्तेमाल करें।",
     },
@@ -348,13 +328,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "रूट फ़ोल्डर",
       description: "मैसेज का रूट फ़ोल्डर संदर्भ",
-      options: {
-        private: "प्राइवेट",
-        shared: "शेयर्ड",
-        public: "पब्लिक",
-        incognito: "इनकॉग्निटो (कोई स्टोरेज नहीं)",
-        background: "बैकग्राउंड",
-      },
     },
     subFolderId: {
       label: "सब-फ़ोल्डर",
@@ -395,38 +368,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "मैसेज हिस्ट्री",
       description: "इनकॉग्निटो मोड के लिए वैकल्पिक मैसेज हिस्ट्री",
-      item: {
-        title: "मैसेज",
-        description: "हिस्ट्री में चैट मैसेज",
-        role: {
-          label: "भूमिका",
-        },
-        content: {
-          label: "कंटेंट",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "टूल का नाम",
-            },
-            args: {
-              label: "टूल आर्ग्युमेंट",
-            },
-            result: {
-              label: "टूल का नतीजा",
-            },
-            error: {
-              label: "टूल एरर",
-            },
-            executionTime: {
-              label: "एक्ज़ीक्यूशन समय (ms)",
-            },
-            creditsUsed: {
-              label: "खर्च हुए क्रेडिट",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "मैसेज कंटेंट",
@@ -436,13 +377,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "भूमिका",
       description: "मैसेज भेजने वाले की भूमिका",
-      options: {
-        user: "यूज़र",
-        assistant: "असिस्टेंट",
-        system: "सिस्टम",
-        tool: "टूल",
-        error: "एरर",
-      },
     },
     model: {
       label: "मॉडल",
@@ -457,14 +391,6 @@ export const translations: typeof enTranslations = {
       label: "सिस्टम प्रॉम्प्ट",
       description: "वैकल्पिक सिस्टम निर्देश",
       placeholder: "सिस्टम प्रॉम्प्ट लिखें...",
-      now: "अभी",
-      minutesAgo: "{{minutes}} मिनट पहले",
-      hoursAgo: "{{hours}} घंटे पहले",
-      daysAgo: "{{days}} दिन पहले",
-    },
-    enableSearch: {
-      label: "वेब सर्च चालू करें",
-      description: "ताज़ा जानकारी के लिए AI को वेब सर्च करने दें",
     },
     timezone: {
       label: "टाइमज़ोन",
@@ -487,30 +413,12 @@ export const translations: typeof enTranslations = {
       description:
         "सक्रिय पसंदीदा का पूरा कॉन्फ़िगरेशन: मॉडल चयन, टूल कॉन्फ़िग, कॉन्टेक्स्ट सेटिंग्स। null = कोई पसंदीदा सक्रिय नहीं, स्किल/सिस्टम डिफ़ॉल्ट इस्तेमाल करें।",
     },
-    enabledToolIds: {
-      label: "चालू टूल ID",
-      description: "इस बातचीत के लिए चालू करने वाले AI टूल ID की सूची",
-    },
     toolConfirmation: {
       label: "टूल पुष्टि",
       description: "यूज़र की ओर से टूल पुष्टि का जवाब",
-      success: "टूल पुष्टि सफलतापूर्वक प्रोसेस हुई",
-      messageId: {
-        label: "मैसेज ID",
-        description: "टूल कॉल वाले मैसेज का ID",
-      },
-      confirmed: {
-        label: "पुष्टि हुई",
-        description: "क्या यूज़र ने टूल चलाने की पुष्टि की",
-      },
-      updatedArgs: {
-        label: "अपडेट किए आर्ग्युमेंट",
-        description: "टूल कॉल के लिए वैकल्पिक अपडेट किए आर्ग्युमेंट",
-      },
       errors: {
         messageNotFound: "टूल मैसेज नहीं मिला",
         toolCallMissing: "ToolCall मेटाडेटा नहीं है",
-        toolNotFound: "टूल नहीं मिला",
       },
     },
     resumeToken: {
@@ -524,13 +432,6 @@ export const translations: typeof enTranslations = {
       enabled: {
         label: "वॉइस मोड चालू करें",
         description: "टेक्स्ट-टू-स्पीच के साथ वॉइस आधारित बातचीत चालू करें",
-      },
-      voice: {
-        label: "वॉइस",
-        description:
-          'टेक्स्ट-टू-स्पीच के लिए आवाज़ का प्रकार चुनें। पुरुष आवाज़ के लिए "voices.MALE" या महिला आवाज़ (डिफ़ॉल्ट) के लिए "voices.FEMALE" दें।',
-        male: "पुरुष आवाज़",
-        female: "महिला आवाज़",
       },
     },
     audioInput: {
@@ -619,19 +520,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "यूज़र",
       assistant: "असिस्टेंट",
-      system: "सिस्टम",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "OpenAI API key नहीं है",
-          invalid: "OpenAI API key गलत है",
-        },
-        configuration: "AI स्ट्रीमिंग कॉन्फ़िगरेशन एरर",
-        processing: "AI स्ट्रीम प्रोसेस करने में एरर",
-      },
     },
   },
   debugView: {
@@ -640,9 +528,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "स्ट्रीम एरर",
-  },
-  errorThread: {
-    title: "एरर",
   },
   error: {
     title: "स्ट्रीम एरर",

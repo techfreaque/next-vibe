@@ -199,7 +199,6 @@ export const translations: typeof enTranslations = {
     title: "Segui gli agenti",
     description:
       "Il terminale trasmette gli eventi come righe JSON. Riprendi la lettura da un cursore su qualsiasi interfaccia.",
-    all: "Tutti gli agenti",
     since: "Dopo il cursore",
     sinceDescription:
       "Per riprendere, usa l’ultimo cursore restituito. Inserisci 0 per leggere dall’inizio.",
@@ -210,11 +209,9 @@ export const translations: typeof enTranslations = {
     cursor: "Cursore",
     nextCursor: "Cursore successivo",
     more: "Altri eventi disponibili",
-    turnId: "ID del turno",
     at: "Ora",
     type: "Evento",
     text: "Messaggio o attività dello strumento",
-    invalidFilter: "Scegli un agente o tutti gli agenti.",
     readFailed: "Non è stato possibile leggere le chat degli agenti.",
   },
   models: { names: modelTranslations.names },

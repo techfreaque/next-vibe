@@ -191,7 +191,6 @@ export const translations: typeof enTranslations = {
     title: "एजेंटों पर नज़र रखें",
     description:
       "टर्मिनल हर इवेंट को अलग JSON लाइन में दिखाता है। किसी भी इंटरफ़ेस में कर्सर देकर वहीं से पढ़ें।",
-    all: "सभी एजेंट",
     since: "इस कर्सर के बाद",
     sinceDescription:
       "जहाँ रुके थे, वहाँ से पढ़ने के लिए पिछला कर्सर डालें। शुरुआत से पढ़ने के लिए 0 डालें।",
@@ -201,11 +200,9 @@ export const translations: typeof enTranslations = {
     cursor: "कर्सर",
     nextCursor: "अगला कर्सर",
     more: "और इवेंट उपलब्ध हैं",
-    turnId: "टर्न आईडी",
     at: "समय",
     type: "इवेंट",
     text: "संदेश या टूल की गतिविधि",
-    invalidFilter: "एक एजेंट चुनें या सभी एजेंट देखें।",
     readFailed: "एजेंटों की चैट पढ़ी नहीं जा सकीं।",
   },
   models: { names: modelTranslations.names },

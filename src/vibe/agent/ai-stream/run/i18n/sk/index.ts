@@ -194,7 +194,6 @@ export const translations: typeof enTranslations = {
     title: "Sledovať agentov",
     description:
       "Terminál priebežne vypisuje udalosti po riadkoch JSON. V každom rozhraní môžeš pokračovať od zadaného kurzora.",
-    all: "Všetci agenti",
     since: "Po kurzore",
     sinceDescription:
       "Na pokračovanie použi posledný vrátený kurzor. Hodnota 0 načíta udalosti od začiatku.",
@@ -205,11 +204,9 @@ export const translations: typeof enTranslations = {
     cursor: "Kurzor",
     nextCursor: "Ďalší kurzor",
     more: "K dispozícii sú ďalšie udalosti",
-    turnId: "ID kola",
     at: "Čas",
     type: "Udalosť",
     text: "Správa alebo činnosť nástroja",
-    invalidFilter: "Vyber jedného agenta alebo všetkých.",
     readFailed: "Čety agentov sa nepodarilo prečítať.",
   },
   models: { names: modelTranslations.names },

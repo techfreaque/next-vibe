@@ -192,7 +192,6 @@ export const translations = {
     title: "Follow agents",
     description:
       "Stream agent events as JSON lines in the CLI. Use poll mode to replay events by cursor on any surface.",
-    all: "All agents",
     since: "After cursor",
     sinceDescription:
       "Use the last returned cursor to resume. Use 0 to replay from the beginning.",
@@ -202,11 +201,9 @@ export const translations = {
     cursor: "Cursor",
     nextCursor: "Next cursor",
     more: "More events available",
-    turnId: "Turn ID",
     at: "Time",
     type: "Event",
     text: "Message or tool summary",
-    invalidFilter: "Choose an agent name or all agents.",
     readFailed: "The agents' chats could not be read.",
   },
   models: { names: modelTranslations.names },

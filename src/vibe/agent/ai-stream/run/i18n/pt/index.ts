@@ -195,7 +195,6 @@ export const translations: typeof enTranslations = {
     title: "Acompanhar agentes",
     description:
       "Receba os eventos dos agentes em linhas JSON na CLI. Use o modo de consulta para recuperar eventos por cursor em qualquer interface.",
-    all: "Todos os agentes",
     since: "Após o cursor",
     sinceDescription:
       "Use o último cursor recebido para continuar. Use 0 para ler desde o início.",
@@ -205,11 +204,9 @@ export const translations: typeof enTranslations = {
     cursor: "Cursor",
     nextCursor: "Próximo cursor",
     more: "Há mais eventos",
-    turnId: "ID do turno",
     at: "Hora",
     type: "Evento",
     text: "Mensagem ou resumo da ferramenta",
-    invalidFilter: "Escolha o nome de um agente ou selecione todos.",
     readFailed: "Não foi possível ler os chats dos agentes.",
   },
   models: { names: modelTranslations.names },

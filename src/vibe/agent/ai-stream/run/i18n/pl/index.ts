@@ -195,7 +195,6 @@ export const translations: typeof enTranslations = {
     title: "Śledź agentów",
     description:
       "CLI przesyła zdarzenia w wierszach JSON. Każdy interfejs pozwala odczytać kolejne zdarzenia od kursora.",
-    all: "Wszyscy agenci",
     since: "Po kursorze",
     sinceDescription:
       "Aby wznowić odczyt, podaj ostatni zwrócony kursor. Wpisz 0, aby zacząć od początku.",
@@ -205,11 +204,9 @@ export const translations: typeof enTranslations = {
     cursor: "Kursor",
     nextCursor: "Następny kursor",
     more: "Są kolejne zdarzenia",
-    turnId: "ID tury",
     at: "Czas",
     type: "Zdarzenie",
     text: "Wiadomość lub działanie narzędzia",
-    invalidFilter: "Wybierz agenta lub wszystkich agentów.",
     readFailed: "Nie udało się odczytać czatów agentów.",
   },
   models: { names: modelTranslations.names },

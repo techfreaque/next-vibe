@@ -31,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "AI Heartbeat",
-      description:
-        "Agente AI che controlla la salute del sistema, lavora attraverso i compiti e contatta l'uomo quando necessario",
-    },
     post: {
       title: "Eseguire AI Agent",
       titleShort: "Agente di corsa",
@@ -189,7 +184,6 @@ export const translations: typeof enTranslations = {
           label: "Cartella di stoccaggio",
           description:
             "Dove salvare la conversazione. Valori: cron (In background, predefinito) raccoglie tutte le esecuzioni automatiche (Dreamer, Autopilot, attività pianificate). private è la tua cartella, shared quella del team, public la cartella pubblica, incognito non salva nulla.",
-          placeholder: "cron",
           options: {
             background: "Sfondo",
             private: "Privato",
@@ -268,8 +262,6 @@ export const translations: typeof enTranslations = {
           description: "I dati sono in conflitto",
         },
       },
-      requireFavOrSkill:
-        "Fornire almeno uno di: favoriteId, abilità o modello (solo CLI). Non può funzionare senza un modello risolvibile e abilità.",
       skillNotFound:
         "Lo skill '{{skill}}' non esiste. Puoi usare per esempio: {{skills}}. Lo strumento {{skillsTool}} li elenca tutti. Un preferito salvato va in favoriteId, non in skill.",
       success: {
@@ -282,19 +274,11 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: Oggetto dell'utente",
-      extracted: "AI Stream Route: Valori estratti",
-    },
     errors: {
       invalidJson: "Invalid JSON nel corpo di richiesta",
       invalidRequestData: "Dati di richiesta non validi ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} gira solo su questo computer, in una chat normale. Non è disponibile in incognito né tramite una connessione remota.",
-      noNativeQuota:
-        "Per nessun agente installato risulta una quota residua verificata. Aggiorna i dati di utilizzo o scegli un modello.",
-      nativeAgentQuotaExhausted:
-        "Il limite del tuo abbonamento per {{model}} è esaurito fino a {{resetsAt}}. Scegli un altro modello o aspetta il ripristino.",
       modelAdminOnly:
         "{{model}} non è disponibile sul tuo account. Scegli un altro modello.",
       unknownLinkedModel:
@@ -306,20 +290,16 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Tipo di file non consentito: {{fileType}}",
       storedAttachmentUnavailable:
         "Un file allegato non è più disponibile. Allegalo di nuovo e invia.",
-      uncensoredApiKeyMissing: "Uncensored.ai API chiave non configurata",
-      openrouterApiKeyMissing: "OpenRouter API chiave non configurata",
       fileNotSaved:
         "Non è stato possibile salvare il file, quindi non è stato inviato nulla. Il tuo testo è ancora nel campo del messaggio.",
       messageNotSaved:
         "Non è stato possibile salvare il messaggio, quindi non è stato inviato nulla. Il tuo testo è ancora nel campo del messaggio. Riprova.",
       streamCreationFailed:
         "Non è riuscito a connettersi al servizio AI. Per favore, riprovate.",
-      unknownError: "Si è verificato un errore",
       creditValidationFailed: "Non convalidare il saldo di credito",
       noIdentifier: "Nessun identificatore utente o lead fornito",
       insufficientCredits:
         "Crediti insufficienti. La richiesta costa {{cost}} e il tuo saldo è {{balance}}. Ricarica o scegli un modello più economico.",
-      noResponseBody: "Nessun corpo di risposta ricevuto dal flusso",
       authenticationRequired:
         "Si prega di accedere per utilizzare cartelle persistenti. Utilizzare la modalità incognito per chat anonime.",
     },
@@ -357,13 +337,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Cartella di radice",
       description: "Contesto della cartella radice per il messaggio",
-      options: {
-        private: "Privato",
-        shared: "Condividi",
-        public: "Pubblico",
-        incognito: "Incognito (senza deposito)",
-        background: "Sfondo",
-      },
     },
     subFolderId: {
       label: "Sottocartella",
@@ -404,38 +377,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "Storia del messaggio",
       description: "Storia del messaggio opzionale per la modalità incognito",
-      item: {
-        title: "Messaggio",
-        description: "Messaggi di chat nella storia",
-        role: {
-          label: "Role",
-        },
-        content: {
-          label: "Contenuti",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Nome dello strumento",
-            },
-            args: {
-              label: "Argomenti degli strumenti",
-            },
-            result: {
-              label: "Risultato dello strumento",
-            },
-            error: {
-              label: "Errore di strumento",
-            },
-            executionTime: {
-              label: "Tempo di esecuzione (ms)",
-            },
-            creditsUsed: {
-              label: "Crediti Usati",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Contenuto del messaggio",
@@ -445,13 +386,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Role",
       description: "Ruolo del mittente del messaggio",
-      options: {
-        user: "Utente",
-        assistant: "Assistente aggiunto",
-        system: "Sistema",
-        tool: "Strumento",
-        error: "Errore",
-      },
     },
     model: {
       label: "Modello",
@@ -466,15 +400,6 @@ export const translations: typeof enTranslations = {
       label: "Prompt di sistema",
       description: "Istruzioni di sistema opzionali",
       placeholder: "Inserire il prompt del sistema...",
-      now: "ora",
-      minutesAgo: "{{minutes}} m fa",
-      hoursAgo: "{{hours}} h fa",
-      daysAgo: "{{days}} d fa",
-    },
-    enableSearch: {
-      label: "Abilita la ricerca Web",
-      description:
-        "Consentire a AI di cercare il web per le informazioni attuali",
     },
     timezone: {
       label: "Luogo di origine",
@@ -499,32 +424,12 @@ export const translations: typeof enTranslations = {
       description:
         "Configurazione completa del favorito attivo - selezioni del modello, configurazione degli strumenti, impostazioni di contesto. null = nessun attivo preferito, uso abilità/di default del sistema.",
     },
-    enabledToolIds: {
-      label: "ID utensili abilitati",
-      description:
-        "Elenco degli ID degli strumenti AI per abilitare questa conversazione",
-    },
     toolConfirmation: {
       label: "Conferma dello strumento",
       description: "Rispondenza degli strumenti da parte dell'utente",
-      success: "Conferma dello strumento elaborata con successo",
-      messageId: {
-        label: "Messaggio ID",
-        description: "ID del messaggio contenente la chiamata dello strumento",
-      },
-      confirmed: {
-        label: "Confermato",
-        description: "Se l'utente ha confermato l'esecuzione dello strumento",
-      },
-      updatedArgs: {
-        label: "Argomenti aggiornati",
-        description:
-          "Argomenti aggiornati opzionali per la chiamata dello strumento",
-      },
       errors: {
         messageNotFound: "Messaggio di strumento non trovato",
         toolCallMissing: "ToolCall metadati mancanti",
-        toolNotFound: "Strumento non trovato",
       },
     },
     resumeToken: {
@@ -538,13 +443,6 @@ export const translations: typeof enTranslations = {
       enabled: {
         label: "Abilitare la modalità vocale",
         description: "Abilitare l'interazione vocale con il testo a schermo",
-      },
-      voice: {
-        label: "Voce",
-        description:
-          'Selezionare il tipo di voce per testo-speech. Passare "voces. MALE " per una voce maschile o "voices. FEMALE " (default) per una voce femminile.',
-        male: "Voce maschile",
-        female: "Voce femminile",
       },
     },
     audioInput: {
@@ -636,19 +534,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Utente",
       assistant: "Assistente aggiunto",
-      system: "Sistema",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "Manca la chiave OpenAI API",
-          invalid: "La chiave OpenAI API non è valida",
-        },
-        configuration: "Errore di configurazione di streaming AI",
-        processing: "Elaborazione errori AI stream",
-      },
     },
   },
   debugView: {
@@ -657,9 +542,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Errore di streaming",
-  },
-  errorThread: {
-    title: "Errore",
   },
   error: {
     title: "Errore di streaming",

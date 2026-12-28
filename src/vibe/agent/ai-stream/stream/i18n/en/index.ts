@@ -30,11 +30,6 @@ export const translations = {
   },
 
   run: {
-    task: {
-      name: "AI Heartbeat",
-      description:
-        "Background AI agent that checks system health, works through tasks, and contacts the human when needed",
-    },
     post: {
       title: "Run AI Agent",
       titleShort: "Run Agent",
@@ -185,7 +180,6 @@ export const translations = {
           label: "Storage Folder",
           description:
             "Where to store the thread. Values: cron (Background, the default) holds every automated run (Dreamer, Autopilot, scheduled tasks). private is your folder, shared the team folder, public the public folder, incognito stores nothing.",
-          placeholder: "cron",
           options: {
             background: "Background",
             private: "Private",
@@ -263,8 +257,6 @@ export const translations = {
           description: "Data conflict occurred",
         },
       },
-      requireFavOrSkill:
-        "Provide at least one of: favoriteId, skill, or model (CLI only). Cannot run without a resolvable model and skill.",
       skillNotFound:
         "There is no skill '{{skill}}'. Skills you can use: {{skills}}. The {{skillsTool}} tool lists all of them. Pass a saved favorite as favoriteId, not as skill.",
       success: {
@@ -277,19 +269,11 @@ export const translations = {
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: User object",
-      extracted: "AI Stream Route: Extracted values",
-    },
     errors: {
       invalidJson: "Invalid JSON in request body",
       invalidRequestData: "Invalid request data ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} runs only on this machine, in a regular chat. It is not available in incognito or over a remote connection.",
-      noNativeQuota:
-        "No installed native agent has a current quota reading with capacity left. Refresh subscription usage or choose a model.",
-      nativeAgentQuotaExhausted:
-        "{{model}} runs on your own subscription, and its limit is used up until {{resetsAt}}. Pick another model or wait for the reset.",
       modelAdminOnly:
         "{{model}} is not available on your account. Pick another model.",
       unknownLinkedModel:
@@ -301,20 +285,16 @@ export const translations = {
       fileTypeNotAllowed: "File type not allowed: {{fileType}}",
       storedAttachmentUnavailable:
         "An attached file is no longer available. Attach it again and send.",
-      uncensoredApiKeyMissing: "Uncensored.ai API key not configured",
-      openrouterApiKeyMissing: "OpenRouter API key not configured",
       fileNotSaved:
         "Your file could not be saved, so nothing was sent. Your text is still in the input box.",
       messageNotSaved:
         "Your message could not be saved, so nothing was sent. Your text is still in the input box. Please try again.",
       streamCreationFailed:
         "Failed to connect to the AI service. Please try again.",
-      unknownError: "An error occurred",
       creditValidationFailed: "Failed to validate credit balance",
       noIdentifier: "No user or lead identifier provided",
       insufficientCredits:
         "Not enough credits: this request costs {{cost}}, your balance is {{balance}}. Top up or pick a cheaper model.",
-      noResponseBody: "No response body received from stream",
       authenticationRequired:
         "Please log in to use persistent folders. Use incognito mode for anonymous chats.",
     },
@@ -351,13 +331,6 @@ export const translations = {
     rootFolderId: {
       label: "Root Folder",
       description: "Root folder context for the message",
-      options: {
-        private: "Private",
-        shared: "Shared",
-        public: "Public",
-        incognito: "Incognito (no storage)",
-        background: "Background",
-      },
     },
     subFolderId: {
       label: "Subfolder",
@@ -398,38 +371,6 @@ export const translations = {
     messageHistory: {
       label: "Message History",
       description: "Optional message history for incognito mode",
-      item: {
-        title: "Message",
-        description: "Chat message in history",
-        role: {
-          label: "Role",
-        },
-        content: {
-          label: "Content",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Tool Name",
-            },
-            args: {
-              label: "Tool Arguments",
-            },
-            result: {
-              label: "Tool Result",
-            },
-            error: {
-              label: "Tool Error",
-            },
-            executionTime: {
-              label: "Execution Time (ms)",
-            },
-            creditsUsed: {
-              label: "Credits Used",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Message Content",
@@ -439,13 +380,6 @@ export const translations = {
     role: {
       label: "Role",
       description: "Role of the message sender",
-      options: {
-        user: "User",
-        assistant: "Assistant",
-        system: "System",
-        tool: "Tool",
-        error: "Error",
-      },
     },
     model: {
       label: "Model",
@@ -460,14 +394,6 @@ export const translations = {
       label: "System Prompt",
       description: "Optional system instructions",
       placeholder: "Enter system prompt...",
-      now: "now",
-      minutesAgo: "{{minutes}}m ago",
-      hoursAgo: "{{hours}}h ago",
-      daysAgo: "{{days}}d ago",
-    },
-    enableSearch: {
-      label: "Enable Web Search",
-      description: "Allow AI to search the web for current information",
     },
     timezone: {
       label: "Timezone",
@@ -491,30 +417,12 @@ export const translations = {
       description:
         "Active favorite's full configuration - model selections, tool config, context settings. null = no favorite active, use skill/system defaults.",
     },
-    enabledToolIds: {
-      label: "Enabled Tool IDs",
-      description: "List of AI tool IDs to enable for this conversation",
-    },
     toolConfirmation: {
       label: "Tool Confirmation",
       description: "Tool confirmation response from user",
-      success: "Tool confirmation processed successfully",
-      messageId: {
-        label: "Message ID",
-        description: "ID of the message containing the tool call",
-      },
-      confirmed: {
-        label: "Confirmed",
-        description: "Whether the user confirmed the tool execution",
-      },
-      updatedArgs: {
-        label: "Updated Arguments",
-        description: "Optional updated arguments for the tool call",
-      },
       errors: {
         messageNotFound: "Tool message not found",
         toolCallMissing: "ToolCall metadata missing",
-        toolNotFound: "Tool not found",
       },
     },
     resumeToken: {
@@ -528,13 +436,6 @@ export const translations = {
       enabled: {
         label: "Enable Voice Mode",
         description: "Enable voice-based interaction with text-to-speech",
-      },
-      voice: {
-        label: "Voice",
-        description:
-          'Select voice type for text-to-speech. Pass "voices.MALE" for a male voice or "voices.FEMALE" (default) for a female voice.',
-        male: "Male Voice",
-        female: "Female Voice",
       },
     },
     audioInput: {
@@ -624,19 +525,6 @@ export const translations = {
     role: {
       user: "User",
       assistant: "Assistant",
-      system: "System",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "OpenAI API key is missing",
-          invalid: "OpenAI API key is invalid",
-        },
-        configuration: "AI streaming configuration error",
-        processing: "Error processing AI stream",
-      },
     },
   },
   debugView: {
@@ -645,9 +533,6 @@ export const translations = {
   },
   errorTypes: {
     streamError: "Stream Error",
-  },
-  errorThread: {
-    title: "Error",
   },
   error: {
     title: "Stream Error",

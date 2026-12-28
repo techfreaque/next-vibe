@@ -197,7 +197,6 @@ export const translations: typeof enTranslations = {
     title: "Agenten verfolgen",
     description:
       "Die CLI streamt Agentenereignisse als JSON-Zeilen. Mit einer Cursor-Abfrage lassen sich Ereignisse auf jeder Oberfläche nachlesen.",
-    all: "Alle Agenten",
     since: "Nach Cursor",
     sinceDescription:
       "Letzten zurückgegebenen Cursor zum Fortsetzen verwenden. Mit 0 beginnt die Abfrage beim ersten Ereignis.",
@@ -207,11 +206,9 @@ export const translations: typeof enTranslations = {
     cursor: "Cursor",
     nextCursor: "Folgecursor",
     more: "Weitere Ereignisse verfügbar",
-    turnId: "Runden-ID",
     at: "Zeitpunkt",
     type: "Ereignis",
     text: "Nachricht oder Werkzeugaktivität",
-    invalidFilter: "Wähle einen Agentennamen oder alle Agenten.",
     readFailed: "Die Chats der Agenten konnten nicht gelesen werden.",
   },
   models: { names: modelTranslations.names },

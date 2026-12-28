@@ -31,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "KI-Herzschlag",
-      description:
-        "Hintergrund-KI-Agent, der den Systemzustand prüft, Aufgaben abarbeitet und den Menschen bei Bedarf kontaktiert",
-    },
     post: {
       title: "KI-Agent ausführen",
       titleShort: "Agent starten",
@@ -187,7 +182,6 @@ export const translations: typeof enTranslations = {
           label: "Speicherordner",
           description:
             "Wo der Thread gespeichert wird. Werte: cron (Hintergrund, Standard) sammelt alle automatischen Läufe (Dreamer, Autopilot, geplante Aufgaben). private ist dein Ordner, shared der Teamordner, public der öffentliche Ordner, incognito speichert nichts.",
-          placeholder: "cron",
           options: {
             background: "Hintergrund",
             private: "Privat",
@@ -257,8 +251,6 @@ export const translations: typeof enTranslations = {
         },
         conflict: { title: "Konflikt", description: "Datenkonflikt" },
       },
-      requireFavOrSkill:
-        "Mindestens eines angeben: favoriteId, skill oder model (nur CLI). Ohne auflösbares Modell und Skill nicht ausführbar.",
       skillNotFound:
         "Es gibt keinen Skill '{{skill}}'. Nutzbar sind zum Beispiel: {{skills}}. Alle zeigt das Tool {{skillsTool}}. Ein gespeicherter Favorit gehört in favoriteId, nicht in skill.",
       success: {
@@ -303,13 +295,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Hauptordner",
       description: "Hauptordner-Kontext für die Nachricht",
-      options: {
-        private: "Privat",
-        shared: "Geteilt",
-        public: "Öffentlich",
-        incognito: "Inkognito (keine Speicherung)",
-        background: "Hintergrund",
-      },
     },
     subFolderId: {
       label: "Unterordner",
@@ -348,38 +333,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "Nachrichtenverlauf",
       description: "Optionaler Nachrichtenverlauf für Inkognito-Modus",
-      item: {
-        title: "Nachricht",
-        description: "Chat-Nachricht im Verlauf",
-        role: {
-          label: "Rolle",
-        },
-        content: {
-          label: "Inhalt",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Werkzeugname",
-            },
-            args: {
-              label: "Werkzeugargumente",
-            },
-            result: {
-              label: "Werkzeugergebnis",
-            },
-            error: {
-              label: "Werkzeugfehler",
-            },
-            executionTime: {
-              label: "Ausführungszeit (ms)",
-            },
-            creditsUsed: {
-              label: "Verwendete Credits",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Nachrichteninhalt",
@@ -389,13 +342,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Rolle",
       description: "Rolle des Nachrichtensenders",
-      options: {
-        user: "Benutzer",
-        assistant: "Assistent",
-        system: "System",
-        tool: "Werkzeug",
-        error: "Fehler",
-      },
     },
     model: {
       label: "Modell",
@@ -410,15 +356,6 @@ export const translations: typeof enTranslations = {
       label: "System-Prompt",
       description: "Optionale Systemanweisungen",
       placeholder: "System-Prompt eingeben...",
-      now: "jetzt",
-      minutesAgo: "{{minutes}}m her",
-      hoursAgo: "{{hours}}h her",
-      daysAgo: "{{days}}t her",
-    },
-    enableSearch: {
-      label: "Web-Suche aktivieren",
-      description:
-        "KI erlauben, das Web nach aktuellen Informationen zu durchsuchen",
     },
     timezone: {
       label: "Zeitzone",
@@ -456,12 +393,6 @@ export const translations: typeof enTranslations = {
         description:
           "Sprachbasierte Interaktion mit Text-zu-Sprache aktivieren",
       },
-      voice: {
-        label: "Stimme",
-        description: "Stimmtyp für Text-zu-Sprache auswählen",
-        male: "Männliche Stimme",
-        female: "Weibliche Stimme",
-      },
     },
     audioInput: {
       language: "Sprache der Aufnahme",
@@ -482,31 +413,12 @@ export const translations: typeof enTranslations = {
       description:
         "Wie dieser Stream ausgeführt wird: lokal, Remote-Relay oder Inference-Provider. Normale Chat-Anfragen verwenden lokal (Standard).",
     },
-    enabledToolIds: {
-      label: "Aktivierte Tool-IDs",
-      description:
-        "Liste der KI-Tool-IDs, die für diese Konversation aktiviert werden sollen",
-    },
     toolConfirmation: {
       label: "Tool-Bestätigung",
       description: "Tool-Bestätigungsantwort vom Benutzer",
-      success: "Tool-Bestätigung erfolgreich verarbeitet",
-      messageId: {
-        label: "Nachrichten-ID",
-        description: "ID der Nachricht, die den Tool-Aufruf enthält",
-      },
-      confirmed: {
-        label: "Bestätigt",
-        description: "Ob der Benutzer die Tool-Ausführung bestätigt hat",
-      },
-      updatedArgs: {
-        label: "Aktualisierte Argumente",
-        description: "Optional aktualisierte Argumente für den Tool-Aufruf",
-      },
       errors: {
         messageNotFound: "Tool-Nachricht nicht gefunden",
         toolCallMissing: "ToolCall-Metadaten fehlen",
-        toolNotFound: "Tool nicht gefunden",
       },
     },
     response: {
@@ -579,35 +491,14 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Benutzer",
       assistant: "Assistent",
-      system: "System",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "OpenAI API-Schlüssel fehlt",
-          invalid: "OpenAI API-Schlüssel ist ungültig",
-        },
-        configuration: "KI-Streaming-Konfigurationsfehler",
-        processing: "Fehler bei der Verarbeitung des KI-Streams",
-      },
     },
   },
   route: {
-    debug: {
-      userObject: "AI Stream Route: Benutzerobjekt",
-      extracted: "AI Stream Route: Extrahierte Werte",
-    },
     errors: {
       invalidJson: "Ungültiges JSON im Anforderungstext",
       invalidRequestData: "Ungültige Anforderungsdaten ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} läuft nur auf diesem Rechner und nur in normalen Chats. Im Inkognito-Modus und über eine Remote-Verbindung ist es gesperrt.",
-      noNativeQuota:
-        "Für keinen installierten Agenten ist ein aktuelles Restkontingent bekannt. Aktualisiere die Verbrauchsdaten oder wähle ein Modell.",
-      nativeAgentQuotaExhausted:
-        "Das Abo-Kontingent für {{model}} ist bis {{resetsAt}} aufgebraucht. Wählen Sie ein anderes Modell oder warten Sie, bis es zurückgesetzt wird.",
       modelAdminOnly:
         "{{model}} ist für dein Konto nicht freigeschaltet. Wähle ein anderes Modell.",
       unknownLinkedModel:
@@ -619,22 +510,18 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Dateityp nicht zulässig: {{fileType}}",
       storedAttachmentUnavailable:
         "Eine angehängte Datei ist nicht mehr verfügbar. Hänge sie erneut an und sende noch einmal.",
-      uncensoredApiKeyMissing: "Uncensored.ai API-Schlüssel nicht konfiguriert",
-      openrouterApiKeyMissing: "OpenRouter API-Schlüssel nicht konfiguriert",
       fileNotSaved:
         "Ihre Datei konnte nicht gespeichert werden, deshalb wurde nichts gesendet. Ihr Text steht noch im Eingabefeld.",
       messageNotSaved:
         "Ihre Nachricht konnte nicht gespeichert werden, deshalb wurde nichts gesendet. Ihr Text steht noch im Eingabefeld. Bitte versuchen Sie es erneut.",
       streamCreationFailed:
         "Verbindung zum KI-Dienst fehlgeschlagen. Bitte versuchen Sie es erneut.",
-      unknownError: "Ein Fehler ist aufgetreten",
       creditValidationFailed: "Fehler bei der Validierung des Guthabens",
       noIdentifier: "Keine Benutzer- oder Lead-Kennung angegeben",
       insufficientCredits:
         "Nicht genug Credits: Diese Anfrage kostet {{cost}}, Ihr Guthaben beträgt {{balance}}. Laden Sie auf oder wählen Sie ein günstigeres Modell.",
       authenticationRequired:
         "Bitte melden Sie sich an, um persistente Ordner zu verwenden. Verwenden Sie den Inkognito-Modus für anonyme Chats.",
-      noResponseBody: "Kein Antworttext vom Stream erhalten",
     },
   },
   debugView: {
@@ -643,9 +530,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Stream-Fehler",
-  },
-  errorThread: {
-    title: "Fehler",
   },
   error: {
     title: "Stream-Fehler",

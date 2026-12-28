@@ -31,11 +31,6 @@ export const translations: typeof enTranslations = {
   },
 
   run: {
-    task: {
-      name: "Pemeriksaan berkala AI",
-      description:
-        "Agen AI di latar belakang yang memeriksa kondisi sistem, mengerjakan tugas, dan menghubungi pengguna saat diperlukan",
-    },
     post: {
       title: "Jalankan agen AI",
       titleShort: "Jalankan agen",
@@ -188,7 +183,6 @@ export const translations: typeof enTranslations = {
           label: "Folder penyimpanan",
           description:
             "Tempat menyimpan utas. Nilai: cron (Latar belakang, bawaan) menampung semua eksekusi otomatis (Dreamer, Autopilot, tugas terjadwal). private adalah folder Anda, shared folder tim, public folder publik, incognito tidak menyimpan apa pun.",
-          placeholder: "cron",
           options: {
             background: "Latar belakang",
             private: "Privat",
@@ -268,8 +262,6 @@ export const translations: typeof enTranslations = {
           description: "Terjadi konflik data",
         },
       },
-      requireFavOrSkill:
-        "Isi minimal salah satu dari favoriteId, skill, atau model (khusus CLI). Eksekusi memerlukan model dan skill yang bisa ditemukan.",
       skillNotFound:
         "Tidak ada skill '{{skill}}'. Yang bisa dipakai antara lain: {{skills}}. Alat {{skillsTool}} menampilkan semuanya. Favorit tersimpan diisi di favoriteId, bukan di skill.",
       success: {
@@ -282,19 +274,11 @@ export const translations: typeof enTranslations = {
     },
   },
   route: {
-    debug: {
-      userObject: "Rute streaming AI: objek pengguna",
-      extracted: "Rute streaming AI: nilai yang diambil",
-    },
     errors: {
       invalidJson: "JSON dalam isi permintaan tidak valid",
       invalidRequestData: "Data permintaan tidak valid ({{issue}})",
       nativeAgentLocalOnly:
         "{{model}} hanya berjalan di mesin ini, dalam chat biasa. Tidak tersedia di mode penyamaran atau lewat koneksi jarak jauh.",
-      noNativeQuota:
-        "Belum ada data terkini yang menunjukkan agen terpasang masih memiliki kuota. Perbarui data pemakaian atau pilih model.",
-      nativeAgentQuotaExhausted:
-        "Kuota langganan untuk {{model}} sudah habis sampai {{resetsAt}}. Pilih model lain atau tunggu sampai kuota pulih.",
       modelAdminOnly:
         "{{model}} tidak tersedia untuk akun Anda. Pilih model lain.",
       unknownLinkedModel:
@@ -306,19 +290,15 @@ export const translations: typeof enTranslations = {
       fileTypeNotAllowed: "Jenis file tidak diizinkan: {{fileType}}",
       storedAttachmentUnavailable:
         "File lampiran sudah tidak tersedia. Lampirkan lagi lalu kirim.",
-      uncensoredApiKeyMissing: "Kunci API Uncensored.ai belum dikonfigurasi",
-      openrouterApiKeyMissing: "Kunci API OpenRouter belum dikonfigurasi",
       fileNotSaved:
         "File kamu tidak dapat disimpan, jadi tidak ada yang terkirim. Teksmu masih ada di kolom pesan.",
       messageNotSaved:
         "Pesanmu tidak dapat disimpan, jadi tidak ada yang terkirim. Teksmu masih ada di kolom pesan. Coba lagi.",
       streamCreationFailed: "Gagal terhubung ke layanan AI. Coba lagi.",
-      unknownError: "Terjadi kesalahan",
       creditValidationFailed: "Gagal memvalidasi saldo kredit",
       noIdentifier: "ID pengguna atau prospek belum diberikan",
       insufficientCredits:
         "Kredit tidak cukup. Permintaan ini memerlukan {{cost}}, sedangkan saldo Anda {{balance}}. Isi ulang atau pilih model yang lebih murah.",
-      noResponseBody: "Tidak ada isi respons yang diterima dari stream",
       authenticationRequired:
         "Masuk untuk memakai folder yang tersimpan. Gunakan mode samaran untuk mengobrol tanpa identitas.",
     },
@@ -356,13 +336,6 @@ export const translations: typeof enTranslations = {
     rootFolderId: {
       label: "Folder utama",
       description: "Konteks folder utama untuk pesan ini",
-      options: {
-        private: "Privat",
-        shared: "Bersama",
-        public: "Publik",
-        incognito: "Mode samaran (tanpa penyimpanan)",
-        background: "Latar belakang",
-      },
     },
     subFolderId: {
       label: "Subfolder",
@@ -403,38 +376,6 @@ export const translations: typeof enTranslations = {
     messageHistory: {
       label: "Riwayat pesan",
       description: "Riwayat pesan opsional untuk mode samaran",
-      item: {
-        title: "Pesan",
-        description: "Pesan obrolan dalam riwayat",
-        role: {
-          label: "Peran",
-        },
-        content: {
-          label: "Isi",
-        },
-        metadata: {
-          toolCall: {
-            toolName: {
-              label: "Nama alat",
-            },
-            args: {
-              label: "Argumen alat",
-            },
-            result: {
-              label: "Hasil alat",
-            },
-            error: {
-              label: "Kesalahan alat",
-            },
-            executionTime: {
-              label: "Waktu eksekusi (ms)",
-            },
-            creditsUsed: {
-              label: "Kredit terpakai",
-            },
-          },
-        },
-      },
     },
     content: {
       label: "Isi pesan",
@@ -444,13 +385,6 @@ export const translations: typeof enTranslations = {
     role: {
       label: "Peran",
       description: "Peran pengirim pesan",
-      options: {
-        user: "Pengguna",
-        assistant: "Asisten",
-        system: "Sistem",
-        tool: "Alat",
-        error: "Kesalahan",
-      },
     },
     model: {
       label: "Model",
@@ -465,14 +399,6 @@ export const translations: typeof enTranslations = {
       label: "Prompt sistem",
       description: "Instruksi sistem opsional",
       placeholder: "Masukkan prompt sistem...",
-      now: "sekarang",
-      minutesAgo: "{{minutes}} mnt lalu",
-      hoursAgo: "{{hours}} jam lalu",
-      daysAgo: "{{days}} hari lalu",
-    },
-    enableSearch: {
-      label: "Aktifkan penelusuran web",
-      description: "Izinkan AI menelusuri web untuk mencari informasi terkini",
     },
     timezone: {
       label: "Zona waktu",
@@ -497,31 +423,13 @@ export const translations: typeof enTranslations = {
       description:
         "Konfigurasi lengkap favorit aktif, termasuk pilihan model, konfigurasi alat, dan setelan konteks. Gunakan null jika tidak ada favorit aktif agar skill atau sistem memakai setelan bawaannya.",
     },
-    enabledToolIds: {
-      label: "ID alat yang aktif",
-      description: "Daftar ID alat AI yang diaktifkan untuk obrolan ini",
-    },
     toolConfirmation: {
       label: "Konfirmasi alat",
       description:
         "Jawaban pengguna atas permintaan konfirmasi penggunaan alat",
-      success: "Konfirmasi alat berhasil diproses",
-      messageId: {
-        label: "ID pesan",
-        description: "ID pesan yang memuat panggilan alat",
-      },
-      confirmed: {
-        label: "Dikonfirmasi",
-        description: "Apakah pengguna menyetujui eksekusi alat",
-      },
-      updatedArgs: {
-        label: "Argumen terbaru",
-        description: "Argumen baru yang opsional untuk panggilan alat",
-      },
       errors: {
         messageNotFound: "Pesan alat tidak ditemukan",
         toolCallMissing: "Metadata ToolCall tidak ada",
-        toolNotFound: "Alat tidak ditemukan",
       },
     },
     resumeToken: {
@@ -536,13 +444,6 @@ export const translations: typeof enTranslations = {
         label: "Aktifkan mode suara",
         description:
           "Aktifkan interaksi suara dengan mengubah teks menjadi ucapan",
-      },
-      voice: {
-        label: "Suara",
-        description:
-          'Pilih jenis suara untuk membacakan teks. Gunakan "voices.MALE" untuk suara pria atau "voices.FEMALE" (bawaan) untuk suara wanita.',
-        male: "Suara pria",
-        female: "Suara wanita",
       },
     },
     audioInput: {
@@ -633,19 +534,6 @@ export const translations: typeof enTranslations = {
     role: {
       user: "Pengguna",
       assistant: "Asisten",
-      system: "Sistem",
-    },
-  },
-  streamingErrors: {
-    aiStream: {
-      error: {
-        apiKey: {
-          missing: "Kunci API OpenAI belum tersedia",
-          invalid: "Kunci API OpenAI tidak valid",
-        },
-        configuration: "Kesalahan konfigurasi streaming AI",
-        processing: "Terjadi kesalahan saat memproses streaming AI",
-      },
     },
   },
   debugView: {
@@ -654,9 +542,6 @@ export const translations: typeof enTranslations = {
   },
   errorTypes: {
     streamError: "Kesalahan streaming",
-  },
-  errorThread: {
-    title: "Kesalahan",
   },
   error: {
     title: "Kesalahan streaming",

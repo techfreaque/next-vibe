@@ -197,7 +197,6 @@ export const translations: typeof enTranslations = {
     title: "Ikuti agen",
     description:
       "Alirkan peristiwa agen sebagai baris JSON di CLI. Gunakan mode polling untuk memutar ulang peristiwa berdasarkan kursor dari antarmuka mana pun.",
-    all: "Semua agen",
     since: "Setelah kursor",
     sinceDescription:
       "Lanjutkan dari kursor terakhir yang diterima. Gunakan 0 untuk memutar ulang dari awal.",
@@ -208,11 +207,9 @@ export const translations: typeof enTranslations = {
     cursor: "Kursor",
     nextCursor: "Kursor berikutnya",
     more: "Masih ada peristiwa lain",
-    turnId: "ID giliran",
     at: "Waktu",
     type: "Peristiwa",
     text: "Pesan atau ringkasan alat",
-    invalidFilter: "Pilih nama agen atau pilih semua agen.",
     readFailed: "Chat agen tidak dapat dibaca.",
   },
   models: { names: modelTranslations.names },
