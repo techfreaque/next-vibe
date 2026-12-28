@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "GLM 4.7 Flash Heretic online: der Checkpoint | {{appName}}",
     description:
       "GLM 4.7 Flash Heretic online: welche Gewichte hinter dem Namen stecken, was die Card belegt, gehostetes fp8 gegen lokales GGUF und das Chat-Format.",
-    category: "Modell-Guide",
     imageAlt: "GLM 4.7 Flash Heretic: Basismodell, Heretic-Gewichte und GGUF",
     keywords:
       "glm 4.7 flash heretic, glm-4.7 flash heretic online, glm 4.7 flash unzensiert, GLM-4.7-Flash-heretic gguf, olafangensan glm heretic, Heretic Abliteration, glm 4.7 flash Chat-Template, glm 4.7 flash Promptformat, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "8 Min. Lesezeit",
     title: "GLM 4.7 Flash Heretic online: Welcher Checkpoint wirklich läuft",
     subtitle:

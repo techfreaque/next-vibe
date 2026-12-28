@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek API bez cenzúry: rýchly štart | {{appName}}",
     description:
       "Necenzurovaný DeepSeek V4.1 Flash cez API kompatibilné s OpenAI: presné ID modelov, funkčná požiadavka v curl a Pythone, pravidlá platieb a časté chyby.",
-    category: "Pre vývojárov",
     imageAlt: "Prvá požiadavka na API necenzurovaného DeepSeeku krok za krokom",
     keywords:
       "DeepSeek uncensored API, DeepSeek API bez cenzúry, necenzurovaný DeepSeek API, DeepSeek 4.1 Flash uncensored API, abliterovaný DeepSeek API, DeepSeek abliterated API, ID modelu DeepSeek, DeepSeek OpenAI SDK, DeepSeek Python, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Pre vývojárov",
     readTime: "8 min čítania",
     title: "DeepSeek API bez cenzúry: prvá požiadavka za päť minút",
     subtitle:

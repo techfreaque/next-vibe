@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "API de DeepSeek sin censura: guía rápida | {{appName}}",
     description:
       "DeepSeek V4.1 Flash sin censura con una API compatible con OpenAI: IDs exactos, una petición en curl y Python que funciona, facturación y errores típicos.",
-    category: "Guía para desarrolladores",
     imageAlt: "Primera petición a la API de DeepSeek sin censura, paso a paso",
     keywords:
       "DeepSeek uncensored API, API DeepSeek sin censura, DeepSeek sin censura API, DeepSeek 4.1 Flash uncensored API, DeepSeek abliterated API, API de DeepSeek abliterado, ID de modelo DeepSeek, DeepSeek OpenAI SDK, DeepSeek Python, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía para desarrolladores",
     readTime: "8 min de lectura",
     title: "API de DeepSeek sin censura: tu primera petición en cinco minutos",
     subtitle:

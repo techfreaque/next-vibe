@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Un robot a cliqué sur chaque bouton. Huit failles trouvées.",
     description:
       "Notre framework de tests de bout en bout pilote les vraies pages dans un vrai navigateur et couvre chaque endpoint côté client. Voici ce qu'il a trouvé.",
-    category: "Ingénierie",
     imageAlt:
       "Tests de bout en bout pilotant {{appName}} dans un vrai navigateur",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Ingénierie",
     readTime: "7 min de lecture",
     title:
       "Un robot a cliqué sur chaque bouton. Il a trouvé huit failles de sécurité.",

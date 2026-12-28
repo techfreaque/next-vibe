@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "IA Sans Censure Gratuite (2026): Chat & Modèles Locaux",
     description:
       "Testez une IA sans censure gratuite en ligne sans inscription ou en local via Ollama. Comparez vrais quotas gratuits, crédits mensuels, limites et vie privée.",
-    category: "Guide",
     imageAlt: "Les IA sans censure gratuites comparées",
     keywords:
       "IA sans censure gratuite, chat IA sans censure gratuit, chat IA gratuit sans censure, IA non censurée gratuite, IA sans censure gratuit, chat IA sans filtre gratuit, IA sans filtre gratuite, IA sans censure sans inscription, IA sans limite gratuite, IA sans censure en français, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide",
     readTime: "8 min de lecture",
     title:
       "IA sans censure gratuite (2026) : chat en ligne et modèles locaux comparés",

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatywy dla Claude (2026): AI bez cenzury i limitów",
     description:
       "Limit 5 godzin lub odmowy fikcji w Claude? Porównaj {{appName}}, DeepSeek, Kimi, GLM, Venice i GPT pod kątem czatu bez cenzury, kontekstu i kredytów.",
-    category: "Porównanie",
     imageAlt:
       "Alternatywy dla Claude, z głównego nurtu i bez cenzury, w porównaniu",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "10 min czytania",
     title: "Alternatywy dla Claude bez cenzury i limitów użycia",
     subtitle:

@@ -3,7 +3,6 @@ export const translations = {
     title: "DeepSeek Uncensored Online: Abliterated V4.1, No GPU",
     description:
       "Chat with DeepSeek Uncensored in your browser, no GPU or account. Compare abliterated DeepSeek V4.1 Flash builds, context limits and free monthly credits.",
-    category: "Model Guide",
     imageAlt:
       "DeepSeek uncensored: stock DeepSeek next to its abliterated builds",
     keywords:
@@ -11,7 +10,6 @@ export const translations = {
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Model Guide",
     readTime: "7 min read",
     title: "DeepSeek uncensored: which V4 builds remove the filter",
     subtitle:

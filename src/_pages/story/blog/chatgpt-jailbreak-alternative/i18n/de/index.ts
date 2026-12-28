@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "ChatGPT-Jailbreak-Alternative (2026): Unzensierte KI",
     description:
       "Schluss mit kaputten ChatGPT-Jailbreak-Prompts. Chatte gratis mit unzensierten und abliterierten Modellen auf {{appName}} oder Venice, lokal mit Ollama.",
-    category: "Modell-Guide",
     imageAlt:
       "ChatGPT-Jailbreak-Prompts im Vergleich mit unzensierten Modellen",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
     title: "ChatGPT-Jailbreak-Alternativen: unzensierte KI ohne Prompt-Tricks",
     subtitle:

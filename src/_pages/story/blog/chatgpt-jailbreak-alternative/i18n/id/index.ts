@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Jailbreak ChatGPT (2026): Chat AI Tanpa Sensor",
     description:
       "Tinggalkan prompt jailbreak ChatGPT yang terus gagal. Chat gratis dengan model tanpa sensor dan abliterated di {{appName}} atau Venice, atau lokal di Ollama.",
-    category: "Panduan Model",
     imageAlt: "Prompt jailbreak ChatGPT dibandingkan dengan model tanpa sensor",
     keywords:
       "jailbreak ChatGPT, ChatGPT jailbreak, prompt jailbreak ChatGPT, ChatGPT jailbreak prompt, DAN prompt, bypass filter ChatGPT, ChatGPT tanpa sensor, ChatGPT tanpa batasan, apakah jailbreak ChatGPT masih bisa, alternatif jailbreak, alternatif ChatGPT tanpa sensor, uncensored ChatGPT alternative, model abliterated, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "7 menit baca",
     title: "Alternatif jailbreak ChatGPT: AI tanpa sensor tanpa trik prompt",
     subtitle:

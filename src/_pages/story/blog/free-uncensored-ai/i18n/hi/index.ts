@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "फ्री अनसेंसर्ड AI (2026): ऑनलाइन चैट और लोकल मॉडल",
     description:
       "बिना साइन-अप के फ्री अनसेंसर्ड AI ऑनलाइन आज़माएँ या Ollama पर लोकल मॉडल चलाएँ। असली फ्री प्लान, मासिक क्रेडिट, दैनिक सीमा और प्राइवेसी की सीधी तुलना करें।",
-    category: "गाइड",
     imageAlt: "फ़्री अनसेंसर्ड AI विकल्पों की तुलना",
     keywords:
       "फ़्री अनसेंसर्ड AI, अनसेंसर्ड AI चैट फ़्री, फ़्री अनसेंसर्ड AI चैट ऑनलाइन, uncensored AI chat free, uncensored AI free chat, अनसेंसर्ड AI फ़्री, बिना फ़िल्टर फ़्री AI चैट, फ़्री अनसेंसर्ड AI चैट, बिना सेंसरशिप AI, free uncensored AI, uncensored AI free, free unfiltered AI chat, बिना साइन अप अनसेंसर्ड AI, बिना पाबंदी फ़्री AI, अनलिमिटेड अनसेंसर्ड AI, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "गाइड",
     readTime: "8 मिनट में पढ़ें",
     title: "फ्री अनसेंसर्ड AI (2026): ब्राउज़र चैट और लोकल मॉडल की तुलना",
     subtitle:

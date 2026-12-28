@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatives à Claude (2026) : IA sans censure ni limites",
     description:
       "Bloqué par les quotas de 5 h ou les refus de Claude ? Comparez {{appName}}, DeepSeek, Kimi, GLM, Venice et GPT en chat sans censure, contexte et crédits.",
-    category: "Comparatif",
     imageAlt:
       "Les alternatives à Claude, grand public et sans censure, comparées",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "10 min de lecture",
     title: "Alternatives à Claude sans censure ni quotas d'usage",
     subtitle:

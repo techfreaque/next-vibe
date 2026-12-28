@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Claude unzensiert? Warum es blockt, was hilft | {{appName}}",
     description:
       "Ein unzensiertes Claude gibt es nicht. Warum Claude ablehnt, warum Jailbreaks und Fake-Seiten scheitern und was hilft: Claude plus unzensierte Modelle.",
-    category: "Modell-Guide",
     imageAlt: "Claude neben unzensierten Modellen in einem Chat",
     keywords:
       "Claude ohne Filter, Claude unzensiert, unzensiertes Claude, Claude Jailbreak, Claude ohne Einschränkungen, Claude verweigert, Claude Alternative für Fiktion, Claude Alternative ohne Filter, Claude NSFW Alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
     title: "Unzensiertes Claude? Warum es das nicht gibt und was funktioniert.",
     subtitle:

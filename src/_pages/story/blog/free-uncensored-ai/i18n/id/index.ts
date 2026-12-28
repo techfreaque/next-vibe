@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Tanpa Sensor Gratis (2026): Chat Online & Lokal",
     description:
       "Coba AI tanpa sensor gratis online tanpa daftar atau jalankan model lokal via Ollama. Bandingkan paket gratis asli, kredit bulanan, batas harian, dan privasi.",
-    category: "Panduan",
     imageAlt: "Perbandingan pilihan AI tanpa sensor gratis",
     keywords:
       "AI tanpa sensor gratis, chat AI tanpa sensor gratis, chat AI uncensored gratis, uncensored AI chat free, AI uncensored gratis, AI tanpa sensor tanpa daftar, AI gratis tanpa batasan, chatbot tanpa sensor gratis, AI tanpa sensor tanpa batas, free uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Panduan",
     readTime: "8 menit baca",
     title:
       "AI tanpa sensor gratis (2026): perbandingan chat browser dan model lokal",

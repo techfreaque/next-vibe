@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatywy dla Chub AI do kart postaci i roleplayu",
     description:
       "Porównaj zamienniki Chub AI do odgrywania ról: czat w przeglądarce, import kart postaci, darmowe opcje i aplikacje do modeli lokalnych.",
-    category: "Porównanie",
     imageAlt: "Alternatywy dla Chub AI do roleplayu z postaciami w porównaniu",
     keywords:
       "alternatywy dla Chub AI, alternatywa dla Chub AI, strony jak Chub AI, alternatywa chub.ai, alternatywa Chub Venus, czat z kartami postaci, AI z postaciami bez cenzury, roleplay z lorebookiem, aplikacja jak Chub AI, Janitor AI vs Chub, Chub AI alternatives, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Porównanie",
     readTime: "9 min czytania",
     title: "Alternatywy dla Chub AI do roleplayu z postaciami",
     subtitle:

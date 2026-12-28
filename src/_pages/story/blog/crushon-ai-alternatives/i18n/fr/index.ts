@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatives à CrushOn AI : jeu de rôle sans censure (2026)",
     description:
       "CrushOn.AI vend 5 paliers jusqu'à $199.99/mois et peut s'entraîner sur vos chats. Comparez {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi.",
-    category: "Comparatif",
     imageAlt:
       "Les alternatives à CrushOn AI pour le chat adulte avec des personnages, comparées",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "9 min de lecture",
     title: "Alternatives à CrushOn AI pour le chat adulte",
     subtitle:

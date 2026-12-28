@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternative a Chub AI per schede e gioco di ruolo",
     description:
       "Confronta le alternative a Chub AI: chat nel browser, importazione di schede, opzioni gratuite e app per usare modelli in locale.",
-    category: "Confronto",
     imageAlt:
       "Le alternative a Chub AI per il gioco di ruolo con personaggi, a confronto",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Confronto",
     readTime: "9 min di lettura",
     title: "Alternative a Chub AI per il gioco di ruolo con personaggi",
     subtitle:

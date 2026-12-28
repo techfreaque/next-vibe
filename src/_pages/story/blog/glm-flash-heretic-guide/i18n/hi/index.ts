@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "GLM 4.7 Flash Heretic ऑनलाइन: कौन सा चेकपॉइंट | {{appName}}",
     description:
       "GLM 4.7 Flash Heretic ऑनलाइन: नाम के पीछे कौन से वेट्स हैं, कार्ड क्या बताता है, होस्टेड fp8 बनाम लोकल GGUF, और उदाहरण के साथ चैट फ़ॉर्मेट।",
-    category: "मॉडल गाइड",
     imageAlt: "GLM 4.7 Flash Heretic: बेस मॉडल, Heretic वेट्स और GGUF",
     keywords:
       "glm 4.7 flash heretic, glm-4.7 flash heretic online, glm 4.7 flash uncensored, GLM-4.7-Flash-heretic gguf, olafangensan glm heretic, heretic abliteration, glm 4.7 flash चैट टेम्पलेट, glm 4.7 flash प्रॉम्प्ट फ़ॉर्मेट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "8 मिनट में पढ़ें",
     title: "GLM 4.7 Flash Heretic ऑनलाइन। जानिए कौन सा चेकपॉइंट मिल रहा है।",
     subtitle:

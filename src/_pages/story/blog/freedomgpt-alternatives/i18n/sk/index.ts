@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k FreedomGPT (2026): čet AI bez cenzúry",
     description:
       "Porovnaj alternatívy k FreedomGPT na čet bez cenzúry, API a lokálnu AI: {{appName}}, Venice a Ollama podľa reálnych cien, súkromia a štartu zadarmo.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k FreedomGPT",
     keywords:
       "alternatívy k FreedomGPT, aplikácie ako FreedomGPT, FreedomGPT a Venice, FreedomGPT Liberty, alternatívy k desktopovej aplikácii FreedomGPT, AI bez cenzúry, čet bez cenzúry, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "9 min čítania",
     title: "Alternatívy k FreedomGPT (2026): čet bez cenzúry, API a offline AI",
     subtitle:

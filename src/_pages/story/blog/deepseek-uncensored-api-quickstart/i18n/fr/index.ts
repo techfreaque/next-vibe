@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "API DeepSeek non censurée : démarrage rapide | {{appName}}",
     description:
       "DeepSeek V4.1 Flash non censuré via une API compatible OpenAI : IDs exacts, requête curl et Python qui marche, règles de facturation et erreurs courantes.",
-    category: "Guide développeur",
     imageAlt:
       "Première requête vers l'API DeepSeek non censurée, étape par étape",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide développeur",
     readTime: "8 min de lecture",
     title: "API DeepSeek non censurée : première requête en cinq minutes",
     subtitle:

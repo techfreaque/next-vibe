@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "CrushOn AI Alternativen: Figurenchat für Erwachsene (2026)",
     description:
       "CrushOn.AI verkauft fünf Credit-Stufen bis $199.99 im Monat und darf mit deinen Chats trainieren. Vergleich: {{appName}}, Janitor AI, SpicyChat, Chub, Nomi.",
-    category: "Vergleich",
     imageAlt: "CrushOn AI Alternativen für Figurenchat ab 18 im Vergleich",
     keywords:
       "CrushOn AI Alternativen, CrushOn AI Alternative, Seiten wie CrushOn AI, crushon.ai Alternative, NSFW Figurenchat, NSFW KI Chat, KI Freundin ohne Filter, KI Rollenspiel für Erwachsene, CrushOn vs Janitor AI, CrushOn vs SpicyChat, CrushOn AI alternatives, sites like CrushOn AI, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "9 Min. Lesezeit",
     title: "CrushOn-AI-Alternativen für Figurenchat ab 18",
     subtitle:

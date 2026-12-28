@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativas a Chub AI para rol y fichas de personaje",
     description:
       "Compara alternativas a Chub AI para jugar rol en el navegador, importar fichas de personaje, empezar gratis o usar un modelo local.",
-    category: "Comparativa",
     imageAlt: "Alternativas a Chub AI para rol con personajes, comparadas",
     keywords:
       "alternativas a Chub AI, alternativa a Chub AI, webs como Chub AI, alternativa a chub.ai, alternativa a Chub Venus, chat con fichas de personaje, IA de personajes sin censura, rol con lorebooks, alternativa a la app de Chub AI, Janitor AI vs Chub, Chub AI alternatives, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Comparativa",
     readTime: "9 min de lectura",
     title: "Alternativas a Chub AI para rol con personajes",
     subtitle:

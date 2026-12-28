@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Gemma 4 Uncensored: Versi Asli vs Modifikasi | {{appName}}",
     description:
       "Google tidak merilis Gemma 4 tanpa sensor. Beda build abliterated, heretic, dan fine-tune dari bobot asli, yang ada di sini, dan contoh tugasnya.",
-    category: "Panduan Model",
     imageAlt:
       "Bobot asli Gemma 4 di samping build tanpa sensor hasil modifikasi pihak lain",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "7 menit baca",
     title:
       "Gemma 4 tanpa sensor: apa yang dirilis Google, apa yang diubah orang lain",

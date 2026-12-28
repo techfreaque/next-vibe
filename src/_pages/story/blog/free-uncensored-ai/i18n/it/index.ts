@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "IA Senza Censura Gratis (2026): Chat Online e Locale",
     description:
       "Prova un'IA senza censura gratis online senza registrazione o in locale con Ollama. Confronta piani gratuiti reali, crediti mensili, limiti e privacy.",
-    category: "Guida",
     imageAlt: "Le AI senza censura gratis a confronto",
     keywords:
       "AI senza censura gratis, chat AI senza censura gratis, chat IA senza censura gratis, AI senza censura chat gratis, IA senza censura gratis, intelligenza artificiale senza censura gratis, AI senza filtri gratis, AI senza limiti gratis, AI senza censura senza registrazione, AI senza censura in italiano, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
-    category: "Guida",
     readTime: "8 min di lettura",
     title:
       "IA senza censura gratis (2026): chat nel browser e modelli locali a confronto",

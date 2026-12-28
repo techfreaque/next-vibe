@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "किरदार कार्ड और रोलप्ले के लिए Chub AI के विकल्प",
     description:
       "Chub AI के विकल्पों में देखें कि कहाँ ब्राउज़र में रोलप्ले कर सकते हैं, कहाँ अपने किरदार कार्ड ला सकते हैं और कहाँ मुफ़्त या लोकल मॉडल का विकल्प है।",
-    category: "तुलना",
     imageAlt: "कैरेक्टर रोलप्ले के लिए Chub AI के विकल्पों की तुलना",
     keywords:
       "Chub AI के विकल्प, Chub AI alternative, Chub AI जैसी साइटें, chub.ai alternative, Chub Venus alternative, कैरेक्टर कार्ड चैट, अनसेंसर्ड कैरेक्टर AI, लोरबुक रोलप्ले, Janitor AI vs Chub, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "9 मिनट में पढ़ें",
     title: "कैरेक्टर रोलप्ले के लिए Chub AI के विकल्प",
     subtitle:

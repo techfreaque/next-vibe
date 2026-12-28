@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Claude Tanpa Sensor? Alasan & Solusinya | {{appName}}",
     description:
       "Claude tanpa sensor tidak ada. Kenapa Claude menolak, kenapa jailbreak dan situs 'Claude tanpa sensor' gagal, dan solusinya: Claude plus model tanpa sensor.",
-    category: "Panduan Model",
     imageAlt: "Claude berdampingan dengan model tanpa sensor dalam satu chat",
     keywords:
       "Claude tanpa sensor, Claude uncensored, uncensored Claude, jailbreak Claude, Claude tanpa batasan, Claude menolak, alternatif Claude untuk fiksi, alternatif Claude tanpa sensor, alternatif Claude NSFW, Claude without filters, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "7 menit baca",
     title: "Claude tanpa sensor? Kenapa mustahil, dan apa yang berhasil.",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Um robô clicou em cada botão e achou 8 falhas de segurança",
     description:
       "Criamos um framework de testes ponta a ponta que usa as páginas reais num navegador real e cobre cada endpoint do cliente. Veja o que ele pegou.",
-    category: "Engenharia",
     imageAlt: "Testes ponta a ponta rodando o {{appName}} num navegador real",
     keywords:
       "testes E2E, Playwright, segurança, SSRF, open redirect, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Engenharia",
     readTime: "7 min de leitura",
     title: "Um robô clicou em cada botão. Achou oito falhas de segurança.",
     subtitle:

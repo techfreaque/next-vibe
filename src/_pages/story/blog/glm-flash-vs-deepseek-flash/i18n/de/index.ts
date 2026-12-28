@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 Flash oder DeepSeek V4.1 Flash unzensiert?",
     description:
       "Zwei günstige unzensierte Flash-Modelle im Direktvergleich: Live-Preis pro Nachricht und Million Tokens, Kontext, Bilder, Tools und welches für Chat oder Code.",
-    category: "Vergleich",
     imageAlt:
       "GLM 5.3 Flash Uncensored und DeepSeek V4.1 Flash Uncensored im Vergleich",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "7 Min. Lesezeit",
     title: "GLM 5.3 Flash vs. DeepSeek V4.1 Flash: welches unzensierte Flash?",
     subtitle:

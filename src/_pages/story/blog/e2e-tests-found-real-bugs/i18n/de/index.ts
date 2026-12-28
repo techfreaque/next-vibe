@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Ein Bot klickte jeden Button und fand acht Lücken.",
     description:
       "Unser End-to-End-Testframework bedient echte Seiten in einem echten Browser und deckt jeden kundenrelevanten Endpoint ab. Das hat es gefunden.",
-    category: "Engineering",
     imageAlt: "End-to-End-Tests steuern {{appName}} in einem echten Browser",
     keywords:
       "E2E-Tests, Playwright, Sicherheit, SSRF, Open Redirect, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Engineering",
     readTime: "7 Min. Lesezeit",
     title:
       "Ein Roboter hat jeden Button geklickt. Er fand acht Sicherheitslücken.",

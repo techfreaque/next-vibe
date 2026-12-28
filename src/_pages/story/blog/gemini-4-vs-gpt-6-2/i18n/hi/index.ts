@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Gemini 4 बनाम GPT-6.2: Hydrogen, Argon, Carbon, Sol",
     description:
       "Gemini 4 Hydrogen, Argon और Carbon बनाम GPT-6.2 Sol और Astra: प्रति मिलियन टोकन लाइव कीमतें, इनपुट, कॉन्टेक्स्ट, और कौन-सा मॉडल किस काम के लिए सही है।",
-    category: "तुलना",
     imageAlt: "कीमत और इनपुट पर Gemini 4 और GPT-6.2 मॉडल की तुलना",
     keywords:
       "Gemini 4 बनाम GPT-6.2, Gemini 4 vs GPT-6.2, Gemini 4 Hydrogen vs GPT-6.2 Sol, Gemini 4 Argon vs Carbon, Gemini 4 Argon कीमत, Gemini 4 Argon price, GPT-6.2 Astra price, GPT-6.2 Sol vs Astra, Gemini 4 Hydrogen vs Argon, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "8 मिनट में पढ़ें",
     title: "Gemini 4 बनाम GPT-6.2: किस काम के लिए कौन-सा मॉडल",
     subtitle:

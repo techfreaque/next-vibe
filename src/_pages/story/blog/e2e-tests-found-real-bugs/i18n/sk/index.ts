@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Testovací robot odhalil osem bezpečnostných chýb",
     description:
       "Testy v skutočnom prehliadači prešli každý verejný koncový bod našej aplikácie. Pozrite si, aké skutočné chyby odhalili v praxi.",
-    category: "Vývoj",
     imageAlt: "End-to-end testy aplikácie {{appName}} v reálnom prehliadači",
     keywords:
       "end-to-end testovanie, Playwright, bezpečnosť, SSRF, otvorené presmerovanie, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Vývoj",
     readTime: "7 min čítania",
     title:
       "Testovací robot preklikal stránku. Odhalil osem bezpečnostných chýb.",

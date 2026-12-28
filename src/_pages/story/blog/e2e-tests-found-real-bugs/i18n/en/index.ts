@@ -3,14 +3,12 @@ export const translations = {
     title: "A robot clicked every button. It found eight security holes.",
     description:
       "We built an end-to-end test framework that drives the real pages in a real browser and covered every customer-facing endpoint. Here is what it caught.",
-    category: "Engineering",
     imageAlt: "End-to-end tests driving {{appName}} in a real browser",
     keywords:
       "E2E testing, Playwright, security, SSRF, open redirect, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Engineering",
     readTime: "7 min read",
     title: "A robot clicked every button. It found eight security holes.",
     subtitle:

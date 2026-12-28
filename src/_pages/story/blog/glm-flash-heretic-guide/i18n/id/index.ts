@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "GLM 4.7 Flash Heretic Online: Checkpoint-nya | {{appName}}",
     description:
       "GLM 4.7 Flash Heretic online: bobot persis di balik namanya, isi model card-nya, fp8 yang di-host vs GGUF lokal, dan format chat-nya dengan contoh.",
-    category: "Panduan Model",
     imageAlt: "GLM 4.7 Flash Heretic: model dasar, bobot Heretic, dan GGUF",
     keywords:
       "glm 4.7 flash heretic, glm-4.7 flash heretic online, glm 4.7 flash uncensored, glm 4.7 flash tanpa sensor, GLM-4.7-Flash-heretic gguf, olafangensan glm heretic, heretic abliteration, glm 4.7 flash chat template, format prompt glm 4.7 flash, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "8 menit baca",
     title: "GLM 4.7 Flash Heretic online. Ketahui checkpoint yang Anda dapat.",
     subtitle:

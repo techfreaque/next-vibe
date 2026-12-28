@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Darmowe AI Bez Cenzury (2026): Czat Online i Lokalnie",
     description:
       "Wypróbuj darmowe AI bez cenzury online bez rejestracji lub lokalnie przez Ollama. Porównaj realne darmowe pakiety, miesięczne kredyty, limity i prywatność.",
-    category: "Poradnik",
     imageAlt: "Darmowe AI bez cenzury w porównaniu",
     keywords:
       "AI bez cenzury za darmo, czat AI bez cenzury za darmo, darmowy czat AI bez cenzury, AI bez cenzury czat za darmo, darmowe AI bez cenzury, nieocenzurowana AI za darmo, AI bez ograniczeń za darmo, AI bez filtrów za darmo, AI bez cenzury bez rejestracji, AI bez cenzury po polsku, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Poradnik",
     readTime: "8 min czytania",
     title:
       "Darmowe AI bez cenzury (2026): czat w przeglądarce kontra modele lokalne",

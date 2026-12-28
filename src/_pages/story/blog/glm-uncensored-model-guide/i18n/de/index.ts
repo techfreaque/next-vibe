@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 Uncensored: Flash oder Vollversion? | {{appName}}",
     description:
       "GLM 5.3 Uncensored gegen GLM 5.3 Flash Uncensored: Tempo, Preis pro Nachricht, Kontext und Bildeingabe im Vergleich, mit geprüften Modell-IDs für Chat und API.",
-    category: "Modell-Ratgeber",
     imageAlt:
       "GLM 5.3 Flash Uncensored und GLM 5.3 Uncensored im Vergleich: Tempo, Kosten, Kontext",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Ratgeber",
     readTime: "7 Min. Lesezeit",
     title: "GLM 5.3 unzensiert: Flash oder das große Modell?",
     subtitle:

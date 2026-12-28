@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "CrushOn AI के विकल्प: अडल्ट कैरेक्टर चैट की तुलना (2026)",
     description:
       "CrushOn.AI में $199.99/माह तक पाँच टियर हैं और चैट पर मॉडल ट्रेन हो सकते हैं। {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi की तुलना।",
-    category: "तुलना",
     imageAlt: "अडल्ट कैरेक्टर चैट के लिए CrushOn AI के विकल्पों की तुलना",
     keywords:
       "CrushOn AI के विकल्प, CrushOn AI alternative, CrushOn AI जैसी साइट, crushon.ai alternative, NSFW कैरेक्टर चैट, अनसेंसर्ड AI गर्लफ़्रेंड alternative, अडल्ट AI रोलप्ले, CrushOn vs Janitor AI, CrushOn vs SpicyChat, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "9 मिनट में पढ़ें",
     title: "अडल्ट कैरेक्टर चैट के लिए CrushOn AI के विकल्प",
     subtitle:

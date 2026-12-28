@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k Claude (2026): AI bez cenzúry a limitov",
     description:
       "Narážaš na 5-hodinový limit alebo odmietnutia Claude? Porovnaj {{appName}}, DeepSeek, Kimi, GLM, Venice a GPT pre čet bez cenzúry, kontext a kredity.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k Claude, bežných aj bez cenzúry",
     keywords:
       "alternatívy k Claude, služby ako Claude, Claude bez limitov, alternatíva k Claude bez filtra, modely bez cenzúry, Claude a ChatGPT, Claude a Gemini, alternatíva k Claude Pro, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "10 min čítania",
     title: "Alternatívy k Claude bez cenzúry a limitov použitia",
     subtitle:

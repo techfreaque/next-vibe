@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Gab-AI-Alternativen (2026): Unzensierter KI-Chat & Arya",
     description:
       "Vergleiche Gab AI und Arya mit {{appName}}, Venice, Grok, Perplexity & lokaler KI: politische Neutralität, 18+-Regeln, Datenschutz, API und Gratis-Credits.",
-    category: "Vergleich",
     imageAlt: "Gab-AI-Alternativen im direkten Vergleich",
     keywords:
       "Gab AI Alternative, Gab AI Alternativen, Seiten wie Gab AI, Gab AI Arya, Gab AI vs Venice, konservativer KI-Chatbot, KI ohne Zensur, unzensierte KI für Politik, KI ohne politische Schlagseite, Meinungsfreiheit KI, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "9 Min. Lesezeit",
     title: "Gab-AI-Alternativen für Recherche, Chat und Medien",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatywa dla jailbreaku ChatGPT (2026): AI bez cenzury",
     description:
       "Zamiast łamliwych jailbreaków ChatGPT: czatuj za darmo z modelami bez cenzury i abliterowanymi w {{appName}} lub Venice albo lokalnie w Ollama.",
-    category: "Przewodnik po modelach",
     imageAlt: "Prompty jailbreak ChatGPT kontra nieocenzurowane modele",
     keywords:
       "jailbreak ChatGPT, prompt jailbreak ChatGPT, prompt DAN, obejść filtr ChatGPT, ChatGPT bez filtra, ChatGPT bez ograniczeń, czy jailbreak ChatGPT działa, alternatywa dla jailbreaka, nieocenzurowana alternatywa dla ChatGPT, abliterowany model, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelach",
     readTime: "7 min czytania",
     title: "Alternatywy dla jailbreaku ChatGPT: AI bez cenzury i sztuczek",
     subtitle:

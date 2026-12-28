@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek unzensiert online: abliteriertes V4.1, ohne GPU",
     description:
       "DeepSeek unzensiert direkt im Browser nutzen, ohne GPU oder Konto. Alle abliterierten DeepSeek-V4.1-Flash-Builds, Kontextlängen und Gratis-Credits im Check.",
-    category: "Modell-Guide",
     imageAlt:
       "DeepSeek unzensiert: Standard-DeepSeek neben seinen abliterierten Builds",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
     title: "DeepSeek unzensiert: Welche V4-Builds wirklich antworten",
     subtitle:

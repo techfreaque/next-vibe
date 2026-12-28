@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 non censuré : Flash ou complet ? | {{appName}}",
     description:
       "GLM 5.3 Uncensored face à GLM 5.3 Flash Uncensored : vitesse, prix par message, contexte et images, avec les ID de modèle vérifiés pour le chat et l'API.",
-    category: "Guide des modèles",
     imageAlt:
       "GLM 5.3 Flash Uncensored et GLM 5.3 Uncensored comparés : vitesse, coût, contexte",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide des modèles",
     readTime: "7 min de lecture",
     title: "GLM 5.3 non censuré : Flash ou le modèle complet ?",
     subtitle:

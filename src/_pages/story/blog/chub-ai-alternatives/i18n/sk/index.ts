@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k Chub AI na hranie rolí a karty postáv",
     description:
       "Porovnaj náhrady za Chub AI: čet v prehliadači, import kariet postáv, bezplatné možnosti a aplikácie pre lokálne modely.",
-    category: "Porovnanie",
     imageAlt: "Porovnanie alternatív k Chub AI na hranie rolí s postavami",
     keywords:
       "alternatívy k Chub AI, stránky ako Chub AI, alternatíva k chub.ai, alternatíva k Chub Venus, čet s kartami postáv, AI postavy bez cenzúry, hranie rolí s lorebookmi, aplikácie ako Chub AI, Janitor AI a Chub, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "9 min čítania",
     title: "Alternatívy k Chub AI na hranie rolí s postavami",
     subtitle:

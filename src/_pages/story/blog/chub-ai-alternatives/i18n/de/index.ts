@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Chub-AI-Alternativen für Rollenspiel und Figurenkarten",
     description:
       "Vergleiche Alternativen zu Chub AI: Rollenspiel direkt im Browser, Import eigener Figurenkarten, kostenlose Einstiege und Programme für lokale Modelle.",
-    category: "Vergleich",
     imageAlt: "Chub-AI-Alternativen für Figurenrollenspiel im Vergleich",
     keywords:
       "Chub AI Alternativen, Chub AI Alternative, Seiten wie Chub AI, chub.ai Alternative, Chub Venus Alternative, Character Cards Chat, unzensierte Character AI, Lorebook Rollenspiel, KI Rollenspiel ohne Filter, Chub AI App Alternative, Janitor AI vs Chub, Chub AI alternatives, sites like Chub AI, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "9 Min. Lesezeit",
     title: "Chub-AI-Alternativen für Figurenrollenspiele",
     subtitle:

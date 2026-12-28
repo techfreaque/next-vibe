@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternativas ao CrushOn AI: roleplay sem censura (2026)",
     description:
       "O CrushOn.AI vende cinco planos de créditos até US$ 199,99/mês e pode treinar com seus chats. Compare {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi.",
-    category: "Comparação",
     imageAlt:
       "Alternativas ao CrushOn AI para chat adulto com personagens, comparadas",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparação",
     readTime: "9 min de leitura",
     title: "Alternativas ao CrushOn AI para chat adulto com personagens",
     subtitle:

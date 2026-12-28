@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Chub AI untuk Roleplay dan Kartu Karakter",
     description:
       "Bandingkan alternatif Chub AI untuk roleplay di browser, impor kartu karakter, opsi gratis, dan aplikasi yang mendukung model lokal.",
-    category: "Perbandingan",
     imageAlt: "Perbandingan alternatif Chub AI untuk roleplay karakter",
     keywords:
       "alternatif Chub AI, Chub AI alternative, situs seperti Chub AI, alternatif chub.ai, alternatif Chub Venus, chat kartu karakter, AI karakter tanpa sensor, roleplay lorebook, alternatif aplikasi Chub AI, Janitor AI vs Chub, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "9 menit baca",
     title: "Alternatif Chub AI untuk roleplay karakter",
     subtitle:

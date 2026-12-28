@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Claude-Alternativen (2026): Unzensierte KI ohne Limits",
     description:
       "Claude-5-Stunden-Limit oder Ablehnungen bei Fiktion? Vergleiche {{appName}}, DeepSeek, Kimi, GLM, Venice und GPT bei unzensiertem Chat, Kontext & Credits.",
-    category: "Vergleich",
     imageAlt: "Claude-Alternativen, Mainstream und unzensiert, im Vergleich",
     keywords:
       "Claude Alternativen, Claude Alternative, Claude AI Alternative, Seiten wie Claude, Claude Alternative ohne Limit, Claude Alternative ohne Filter, unzensierte Claude Alternative, Claude vs ChatGPT, Claude vs Gemini, Claude Pro Alternative, Claude alternatives, Claude alternative no filter, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Vergleich",
     readTime: "10 Min. Lesezeit",
     title: "Unzensierte Claude-Alternativen ohne Nutzungslimits",
     subtitle:

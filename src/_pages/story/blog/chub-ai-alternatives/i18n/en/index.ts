@@ -3,14 +3,12 @@ export const translations = {
     title: "Chub AI Alternatives for Character Cards and Roleplay",
     description:
       "Compare browser-based Chub AI alternatives and apps that import your character cards. See which have free options and which can run with a local model.",
-    category: "Comparison",
     imageAlt: "Chub AI alternatives for character roleplay, compared",
     keywords:
       "Chub AI alternatives, Chub AI alternative, sites like Chub AI, chub.ai alternative, Chub Venus alternative, character card chat, uncensored character AI, lorebook roleplay, Chub AI app alternative, Janitor AI vs Chub, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "9 min read",
     title: "Chub AI alternatives for character roleplay",
     subtitle:

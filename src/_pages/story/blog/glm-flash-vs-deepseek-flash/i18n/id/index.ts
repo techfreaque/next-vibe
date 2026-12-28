@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash Tanpa Sensor",
     description:
       "Dua Flash tanpa sensor yang murah, berdampingan: harga live per pesan dan per juta token, konteks, gambar, tool, dan mana yang dipilih untuk chat atau kode.",
-    category: "Perbandingan",
     imageAlt:
       "Perbandingan GLM 5.3 Flash Uncensored dan DeepSeek V4.1 Flash Uncensored",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan",
     readTime: "7 menit baca",
     title: "GLM 5.3 Flash vs DeepSeek V4.1 Flash: Flash tanpa sensor mana?",
     subtitle:

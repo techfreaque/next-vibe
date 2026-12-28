@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Panduan Cepat API DeepSeek Uncensored | {{appName}}",
     description:
       "Panggil DeepSeek V4.1 Flash tanpa sensor lewat API yang kompatibel dengan OpenAI: ID model persis, contoh curl dan Python, aturan tagihan, dan error umum.",
-    category: "Panduan Developer",
     imageAlt:
       "Request pertama ke API DeepSeek tanpa sensor, langkah demi langkah",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Developer",
     readTime: "8 menit baca",
     title: "API DeepSeek tanpa sensor: request pertama dalam lima menit",
     subtitle:

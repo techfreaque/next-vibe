@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Gemma 4 non censuré : base ou modifié | {{appName}}",
     description:
       "Google ne publie aucun Gemma 4 sans censure. Différences entre versions ablitérées, heretic et fine-tunées, celles disponibles ici et leur usage.",
-    category: "Guide des modèles",
     imageAlt:
       "Poids d'origine de Gemma 4 à côté de versions non censurées modifiées par des tiers",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Guide des modèles",
     readTime: "7 min de lecture",
     title:
       "Gemma 4 non censuré : ce que livre Google, ce que d'autres modifient",

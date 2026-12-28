@@ -3,14 +3,12 @@ export const translations = {
     title: "CrushOn AI Alternatives: Uncensored Roleplay (2026)",
     description:
       "CrushOn.AI sells five credit tiers up to $199.99 a month and may train on your chats. Compare {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi.",
-    category: "Comparison",
     imageAlt: "CrushOn AI alternatives for adult character chat, compared",
     keywords:
       "CrushOn AI alternatives, CrushOn AI alternative, sites like CrushOn AI, crushon.ai alternative, NSFW character chat, uncensored AI girlfriend alternative, adult AI roleplay, CrushOn vs Janitor AI, CrushOn vs SpicyChat, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Comparison",
     readTime: "9 min read",
     title: "CrushOn AI alternatives for adult character chat",
     subtitle:

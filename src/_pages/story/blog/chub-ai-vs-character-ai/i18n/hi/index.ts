@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Chub AI या Character.AI: आपके कैरेक्टर किसके साथ आज़ाद?",
     description:
       "Chub खुले Tavern कार्ड फ़ील्ड इस्तेमाल करता है और NSFW की अनुमति देता है। Character.AI पोर्न बैन करता है, कार्ड एक्सपोर्ट नहीं। फ़ॉर्मेट, प्राइवेसी की तुलना।",
-    category: "तुलना",
     imageAlt: "Chub AI या Character.AI: कैरेक्टर पोर्टेबिलिटी, पब्लिशिंग और प्राइवेसी",
     keywords:
       "Chub AI vs Character.AI, Character.AI vs Chub, Chub AI या Character.AI, Character.AI कैरेक्टर एक्सपोर्ट, Character.AI डेटा डाउनलोड, Chub कैरेक्टर कार्ड, Tavern Card V2, Character.AI से कैरेक्टर ले जाना, अनसेंसर्ड कैरेक्टर चैट, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "तुलना",
     readTime: "8 मिनट का पढ़ना",
     title: "Chub AI या Character.AI: आपके कैरेक्टर कहाँ से निकल सकते हैं",
     subtitle:

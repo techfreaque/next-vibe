@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Gemma 4 unzensiert: Original vs. Umbau | {{appName}}",
     description:
       "Google liefert kein unzensiertes Gemma 4. Wie sich abliterierte, Heretic- und feinjustierte Builds vom Original unterscheiden, welche hier laufen, mit Beispiel.",
-    category: "Modell-Ratgeber",
     imageAlt:
       "Originalgewichte von Gemma 4 neben unabhängig veränderten, unzensierten Builds",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Modell-Ratgeber",
     readTime: "7 Min. Lesezeit",
     title: "Gemma 4 unzensiert: was Google liefert, was andere ändern",
     subtitle:

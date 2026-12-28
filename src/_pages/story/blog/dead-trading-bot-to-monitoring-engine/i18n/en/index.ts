@@ -3,7 +3,6 @@ export const translations = {
     title: "From dead trading bot to monitoring engine: next-vibe",
     description:
       "I abandoned a trading bot years ago. Its DataSource, Indicator, Evaluator, Action pipeline fits any business, so I rebuilt it inside next-vibe.",
-    category: "Vibe Sense",
     imageAlt: "Vibe Sense monitoring pipeline: next-vibe",
     keywords:
       "vibe sense, monitoring, trading bot, endpoints, EMA, pipeline, next-vibe, TypeScript",
@@ -16,7 +15,6 @@ export const translations = {
   },
   backToBlog: "Back to blog",
   hero: {
-    eyebrow: "Vibe Sense",
     title: "This is your platform watching itself.",
     subtitle:
       "I abandoned a trading bot years ago. Its architecture became the most interesting part of next-vibe. Every node in the graph is an endpoint: callable from the CLI, discoverable by AI, wired into your platform.",

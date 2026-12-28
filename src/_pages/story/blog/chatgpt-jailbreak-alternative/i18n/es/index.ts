@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternativa al jailbreak de ChatGPT (2026): IA sin censura",
     description:
       "Olvida los prompts de jailbreak rotos en ChatGPT. Chatea gratis con modelos sin censura y abliterados en {{appName}} o Venice, o en local con Ollama.",
-    category: "Guía de modelos",
     imageAlt: "Prompts de jailbreak de ChatGPT frente a modelos sin censura",
     keywords:
       "jailbreak ChatGPT, prompt jailbreak ChatGPT, prompt DAN, saltarse el filtro de ChatGPT, ChatGPT sin filtros, ChatGPT sin restricciones, sigue funcionando el jailbreak de ChatGPT, alternativa al jailbreak, alternativa a ChatGPT sin censura, modelo abliterado, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Guía de modelos",
     readTime: "7 min de lectura",
     title: "Alternativas al jailbreak de ChatGPT: IA sin censura ni trucos",
     subtitle:

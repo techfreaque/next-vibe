@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Bot kliknął każdy przycisk i znalazł osiem luk.",
     description:
       "Nasz framework testów end-to-end obsługuje prawdziwe strony w prawdziwej przeglądarce i pokrywa każdy endpoint klienta. Oto co wyłapał.",
-    category: "Inżynieria",
     imageAlt:
       "Testy end-to-end sterujące {{appName}} w prawdziwej przeglądarce",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Powrót do bloga",
-    category: "Inżynieria",
     readTime: "7 min czytania",
     title: "Robot kliknął każdy przycisk. Znalazł osiem luk bezpieczeństwa.",
     subtitle:

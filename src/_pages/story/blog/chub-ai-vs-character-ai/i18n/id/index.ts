@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Chub AI vs Character.AI: Karakter Anda Bisa Dibawa Pindah?",
     description:
       "Chub memakai field card Tavern terbuka dan mengizinkan NSFW. Character.AI melarang pornografi, tanpa ekspor card. Bandingkan format, privasi, dan cara pindah.",
-    category: "Perbandingan",
     imageAlt:
       "Chub AI vs Character.AI: portabilitas karakter, publikasi, dan privasi",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Perbandingan",
     readTime: "8 menit baca",
     title: "Chub AI vs Character.AI: di mana karakter Anda bebas dibawa pergi",
     subtitle:

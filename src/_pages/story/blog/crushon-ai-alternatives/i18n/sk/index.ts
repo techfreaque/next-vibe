@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatívy k CrushOn AI: čet s postavami pre dospelých",
     description:
       "CrushOn.AI má päť kreditových programov do $199.99 mesačne a môže trénovať na četoch. Porovnaj {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid a Nomi.",
-    category: "Porovnanie",
     imageAlt:
       "Porovnanie alternatív k CrushOn AI na čet s postavami pre dospelých",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Porovnanie",
     readTime: "9 min čítania",
     title: "Alternatívy k CrushOn AI na čet s postavami pre dospelých",
     subtitle:

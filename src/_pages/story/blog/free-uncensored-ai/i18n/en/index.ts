@@ -3,14 +3,12 @@ export const translations = {
     title: "Free Uncensored AI (2026): Online Chat & Local Models",
     description:
       "Try free uncensored AI online with no sign-up or run local models via Ollama. Compare real free tiers, monthly credits, daily caps and privacy side by side.",
-    category: "Guide",
     imageAlt: "Free uncensored AI options compared",
     keywords:
       "free uncensored AI, uncensored AI chat free, uncensored AI free chat, uncensored AI free, free unfiltered AI chat, free uncensored AI chat, uncensored AI no sign up free, free AI without restrictions, free uncensored chatbot, unlimited uncensored AI, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Guide",
     readTime: "8 min read",
     title: "Free uncensored AI (2026): browser chat and local models compared",
     subtitle:

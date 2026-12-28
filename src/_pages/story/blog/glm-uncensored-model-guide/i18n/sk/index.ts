@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 bez cenzúry: Flash, či plný? | {{appName}}",
     description:
       "GLM 5.3 Uncensored verzus GLM 5.3 Flash Uncensored: rýchlosť, cena za správu, kontext a obrázky na vstupe, s overenými ID modelov pre čet aj API.",
-    category: "Sprievodca modelmi",
     imageAlt:
       "GLM 5.3 Flash Uncensored a GLM 5.3 Uncensored v porovnaní: rýchlosť, cena, kontext",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "7 min čítania",
     title: "GLM 5.3 bez cenzúry: Flash, alebo plný model?",
     subtitle:

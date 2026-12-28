@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif FreedomGPT (2026): Chat AI Tanpa Sensor",
     description:
       "Bandingkan alternatif FreedomGPT untuk chat tanpa sensor, API, dan AI lokal: {{appName}}, Venice, dan Ollama soal harga asli, privasi, dan akses gratis.",
-    category: "Perbandingan",
     imageAlt: "Alternatif FreedomGPT, dibandingkan berdampingan",
     keywords:
       "alternatif FreedomGPT, pengganti FreedomGPT, situs seperti FreedomGPT, aplikasi seperti FreedomGPT, FreedomGPT vs Venice, FreedomGPT Liberty, alternatif FreedomGPT desktop, aplikasi AI tanpa sensor, chat AI tanpa sensor, AI bebas sensor, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "9 menit baca",
     title:
       "Alternatif FreedomGPT (2026): chat tanpa sensor, API, dan AI offline",

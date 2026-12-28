@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek bez cenzúry online: abliterovaný V4.1, bez GPU",
     description:
       "Použi DeepSeek bez cenzúry v prehliadači, bez GPU a bez účtu. Porovnaj abliterované verzie DeepSeek V4.1 Flash, dĺžku kontextu a mesačné kredity zadarmo.",
-    category: "Sprievodca modelmi",
     imageAlt:
       "Necenzurovaný DeepSeek: pôvodný model a verzie s odstráneným odmietaním odpovedí",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "7 min čítania",
     title: "DeepSeek bez cenzúry: ktoré verzie V4 sa zbavia filtra",
     subtitle:

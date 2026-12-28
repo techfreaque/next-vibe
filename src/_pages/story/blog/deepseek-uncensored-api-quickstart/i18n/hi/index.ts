@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "DeepSeek अनसेंसर्ड API: क्विकस्टार्ट | {{appName}}",
     description:
       "OpenAI compatible API पर अनसेंसर्ड DeepSeek V4.1 Flash: सटीक मॉडल id, चलने वाली curl और Python रिक्वेस्ट, बिलिंग के नियम और आम गलतियाँ, सब एक जगह।",
-    category: "डेवलपर गाइड",
     imageAlt: "अनसेंसर्ड DeepSeek API पर पहली रिक्वेस्ट, स्टेप बाय स्टेप",
     keywords:
       "DeepSeek uncensored API, अनसेंसर्ड DeepSeek API, DeepSeek 4.1 Flash uncensored API, DeepSeek abliterated API, DeepSeek बिना सेंसर API, DeepSeek मॉडल id, DeepSeek OpenAI SDK, DeepSeek Python, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "डेवलपर गाइड",
     readTime: "8 मिनट में पढ़ें",
     title: "DeepSeek अनसेंसर्ड API: पाँच मिनट में पहली रिक्वेस्ट",
     subtitle:

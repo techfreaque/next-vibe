@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "अनसेंसर्ड Claude? क्यों मना करता है, विकल्प | {{appName}}",
     description:
       "अनसेंसर्ड Claude जैसा कुछ नहीं है। Claude मना क्यों करता है, जेलब्रेक और नकली 'uncensored Claude' साइट क्यों फ़ेल होती हैं, और क्या काम करता है।",
-    category: "मॉडल गाइड",
     imageAlt: "एक ही चैट में Claude और अनसेंसर्ड मॉडल",
     keywords:
       "बिना फ़िल्टर Claude, Claude without filters, Claude uncensored, अनसेंसर्ड Claude, uncensored Claude, Claude जेलब्रेक, Claude jailbreak, Claude no restrictions, Claude मना करता है, Claude refuses, फ़िक्शन के लिए Claude का विकल्प, Claude alternative no filter, Claude NSFW alternative, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "मॉडल गाइड",
     readTime: "7 मिनट पढ़ें",
     title: "अनसेंसर्ड Claude? यह क्यों नहीं हो सकता, और क्या काम करता है।",
     subtitle:

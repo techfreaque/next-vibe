@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Un bot pulsó cada botón y halló ocho fallos reales.",
     description:
       "Creamos pruebas E2E que abren páginas reales en un navegador real y cubren cada endpoint de cara al cliente. Esto es lo que detectaron.",
-    category: "Ingeniería",
     imageAlt:
       "Pruebas de extremo a extremo recorriendo {{appName}} en un navegador real",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Volver al blog",
-    category: "Ingeniería",
     readTime: "7 min de lectura",
     title:
       "Un robot pulsó todos los botones. Encontró ocho fallos de seguridad.",

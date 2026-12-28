@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "AI Bez Cenzúry Zadarmo (2026): Online Chat a Lokálne",
     description:
       "Vyskúšaj AI bez cenzúry zadarmo online bez registrácie alebo lokálne cez Ollama. Porovnaj skutočné bezplatné limity, mesačné kredity a súkromie vedľa seba.",
-    category: "Návod",
     imageAlt: "Porovnanie bezplatných služieb AI bez cenzúry",
     keywords:
       "AI bez cenzúry zadarmo, AI čet bez cenzúry zadarmo, čet s AI bez cenzúry zadarmo, bezplatný čet bez filtra, čet s AI bez cenzúry, AI bez registrácie zadarmo, bezplatná AI s menšími obmedzeniami, četbot bez cenzúry zadarmo, neobmedzená AI bez cenzúry, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Návod",
     readTime: "8 min čítania",
     title:
       "AI bez cenzúry zadarmo (2026): porovnanie online chatu a lokálnych modelov",

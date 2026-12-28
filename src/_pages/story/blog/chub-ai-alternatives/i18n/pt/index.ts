@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternativas ao Chub AI para RPG e fichas de personagem",
     description:
       "Compare alternativas ao Chub AI para fazer RPG no navegador, importar fichas de personagem, começar de graça ou usar um modelo local.",
-    category: "Comparação",
     imageAlt:
       "Alternativas ao Chub AI para roleplay de personagens, comparadas",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Voltar ao blog",
-    category: "Comparação",
     readTime: "9 min de leitura",
     title: "Alternativas ao Chub AI para roleplay de personagens",
     subtitle:

@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Alternatif Claude (2026): AI Tanpa Sensor & Tanpa Limit",
     description:
       "Kena batas 5 jam atau penolakan fiksi di Claude? Bandingkan {{appName}}, DeepSeek, Kimi, GLM, Venice, dan GPT soal chat tanpa sensor, konteks, dan kredit.",
-    category: "Perbandingan",
     imageAlt: "Perbandingan alternatif Claude, mainstream dan tanpa sensor",
     keywords:
       "alternatif Claude, Claude alternative, alternatif Claude AI, situs seperti Claude, alternatif Claude tanpa batas, alternatif Claude tanpa sensor, Claude vs ChatGPT, Claude vs Gemini, alternatif Claude Pro, {{appName}}",
   },
   hero: {
     backToBlog: "Kembali ke blog",
-    category: "Perbandingan",
     readTime: "10 menit baca",
     title: "Alternatif Claude tanpa sensor dan tanpa batas pakai",
     subtitle:

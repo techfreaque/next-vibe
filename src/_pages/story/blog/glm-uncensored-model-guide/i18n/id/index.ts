@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "GLM 5.3 Uncensored: Flash atau Versi Penuh? | {{appName}}",
     description:
       "GLM 5.3 Uncensored vs GLM 5.3 Flash Uncensored: kecepatan, harga per pesan, konteks, dan input gambar, plus ID model yang sudah dicek untuk chat dan API.",
-    category: "Panduan Model",
     imageAlt:
       "GLM 5.3 Flash Uncensored dan GLM 5.3 Uncensored dibandingkan dari kecepatan, biaya, dan konteks",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Kembali ke Blog",
-    category: "Panduan Model",
     readTime: "7 menit baca",
     title: "GLM 5.3 tanpa sensor: Flash atau model penuh?",
     subtitle:

@@ -3,14 +3,12 @@ export const translations = {
     title: "DeepSeek Uncensored API Quickstart | {{appName}}",
     description:
       "Call uncensored DeepSeek V4.1 Flash over an OpenAI compatible API: exact model ids, a working curl and Python request, billing rules and the errors to avoid.",
-    category: "Developer Guide",
     imageAlt: "A first request to the uncensored DeepSeek API, step by step",
     keywords:
       "DeepSeek uncensored API, uncensored DeepSeek API, DeepSeek 4.1 Flash uncensored API, DeepSeek V4.1 Flash abliterated API, DeepSeek abliterated API, uncensored DeepSeek model id, DeepSeek uncensored OpenAI SDK, DeepSeek uncensored Python, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
-    category: "Developer Guide",
     readTime: "8 min read",
     title: "DeepSeek uncensored API: your first request in five minutes",
     subtitle:

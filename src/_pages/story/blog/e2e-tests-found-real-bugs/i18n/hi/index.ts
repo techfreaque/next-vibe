@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "एक रोबोट ने हर बटन दबाया। आठ सिक्योरिटी छेद मिले।",
     description:
       "हमने एक एंड-टू-एंड टेस्ट फ़्रेमवर्क बनाया जो असली ब्राउज़र में असली पेज चलाता है, और ग्राहक के छूने लायक हर एंडपॉइंट को कवर किया। देखिए उसने क्या पकड़ा।",
-    category: "इंजीनियरिंग",
     imageAlt: "असली ब्राउज़र में {{appName}} को चलाते एंड-टू-एंड टेस्ट",
     keywords:
       "E2E टेस्टिंग, Playwright, सिक्योरिटी, SSRF, open redirect, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
-    category: "इंजीनियरिंग",
     readTime: "7 मिनट में पढ़ें",
     title: "एक रोबोट ने हर बटन दबाया। आठ सिक्योरिटी छेद मिले।",
     subtitle:

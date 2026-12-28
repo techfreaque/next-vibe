@@ -5,14 +5,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte KI kostenlos (2026): Online-Chat & Lokal",
     description:
       "Unzensierte KI kostenlos im Browser ohne Anmeldung testen oder lokal per Ollama starten. Vergleiche echte Gratis-Kontingente, Limits und Datenschutz direkt.",
-    category: "Ratgeber",
     imageAlt: "Kostenlose unzensierte KI im Vergleich",
     keywords:
       "unzensierte KI kostenlos, unzensierter KI-Chat kostenlos, unzensierter KI-Chat gratis, kostenloser KI-Chat ohne Zensur, KI ohne Zensur kostenlos, unzensierte KI gratis, kostenlose KI ohne Filter, KI ohne Einschränkungen kostenlos, kostenlose unzensierte KI ohne Anmeldung, unzensierte KI auf Deutsch, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
-    category: "Ratgeber",
     readTime: "8 Min. Lesezeit",
     title:
       "Unzensierte KI kostenlos (2026): Browser-Chat und lokale Modelle im Vergleich",

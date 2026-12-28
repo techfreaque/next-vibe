@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "बंद ट्रेडिंग बॉट से मॉनिटरिंग इंजन तक | next-vibe",
     description:
       "छोड़े हुए ट्रेडिंग बॉट का DataSource, Indicator, Evaluator, Action पैटर्न हर बिज़नेस में चलता है। इसे next-vibe में फिर बनाया, हर नोड एक एंडपॉइंट।",
-    category: "Vibe Sense",
     imageAlt: "Vibe Sense मॉनिटरिंग पाइपलाइन: next-vibe",
     keywords:
       "vibe sense, मॉनिटरिंग, ट्रेडिंग बॉट, एंडपॉइंट, EMA, पाइपलाइन, next-vibe, TypeScript",
@@ -18,7 +17,6 @@ export const translations: typeof enTranslations = {
   },
   backToBlog: "ब्लॉग पर वापस",
   hero: {
-    eyebrow: "Vibe Sense",
     title: "यह आपका प्लेटफ़ॉर्म है, जो खुद को देख रहा है।",
     subtitle:
       "सालों पहले मैंने एक ट्रेडिंग बॉट छोड़ दिया था। उसका आर्किटेक्चर next-vibe का सबसे दिलचस्प हिस्सा बन गया। ग्राफ़ का हर नोड एक एंडपॉइंट है: CLI से कॉल होता है, AI उसे खोज सकता है, और वह आपके प्लेटफ़ॉर्म से जुड़ा है।",

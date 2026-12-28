@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Gemma 4 bez cenzúry: originál a úpravy | {{appName}}",
     description:
       "Google nevydáva Gemma 4 bez cenzúry. Čím sa abliterované, heretic a dotrénované buildy líšia od pôvodných váh, ktoré bežia u nás a jedna úloha pre každý.",
-    category: "Sprievodca modelmi",
     imageAlt:
       "Pôvodné váhy Gemma 4 vedľa necenzurovaných buildov upravených tretími stranami",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Späť na blog",
-    category: "Sprievodca modelmi",
     readTime: "7 min čítania",
     title: "Gemma 4 bez cenzúry: čo dáva Google, čo menia iní",
     subtitle:

@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Gemma 4 bez cenzury: oryginał a buildy | {{appName}}",
     description:
       "Google nie wydaje Gemmy 4 bez cenzury. Czym buildy abliterowane, heretic i fine-tuny różnią się od oryginału, które działają u nas i jedno zadanie dla każdego.",
-    category: "Przewodnik po modelach",
     imageAlt:
       "Oryginalne wagi Gemma 4 obok niezależnie zmienionych buildów bez cenzury",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Wróć do bloga",
-    category: "Przewodnik po modelach",
     readTime: "7 min czytania",
     title: "Gemma 4 bez cenzury: co daje Google, co zmieniają inni",
     subtitle:

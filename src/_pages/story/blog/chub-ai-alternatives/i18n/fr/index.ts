@@ -5,7 +5,6 @@ export const translations: typeof enTranslations = {
     title: "Alternatives à Chub AI pour le jeu de rôle et les fiches",
     description:
       "Comparez les alternatives à Chub AI : jeu de rôle dans le navigateur, import de fiches de personnage, options gratuites et modèles locaux.",
-    category: "Comparatif",
     imageAlt:
       "Les alternatives à Chub AI pour le jeu de rôle avec des personnages, comparées",
     keywords:
@@ -13,7 +12,6 @@ export const translations: typeof enTranslations = {
   },
   hero: {
     backToBlog: "Retour au blog",
-    category: "Comparatif",
     readTime: "9 min de lecture",
     title: "Alternatives à Chub AI pour le jeu de rôle",
     subtitle:
