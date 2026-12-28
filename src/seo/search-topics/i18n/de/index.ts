@@ -1,4 +1,4 @@
-import type { translations as enTranslations } from "@/seo/search-topics/i18n/en";
+import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   related: "Passende Ratgeber und Vergleiche",

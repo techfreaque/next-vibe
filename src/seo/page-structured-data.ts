@@ -382,7 +382,9 @@ export function buildPricingStructuredData({
             modelCount,
             planCount: getSubscriptionTiers(locale).length,
           })
-        : subscriptionPageTranslation.scopedT(locale).t("plansPage.benefits"),
+        : subscriptionPageTranslation
+            .scopedT(locale)
+            .t("subscription.overview.howItWorks.description"),
     url,
     image: defaultImage(locale),
     provider: { "@id": organizationId(locale) },
