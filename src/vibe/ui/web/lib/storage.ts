@@ -767,6 +767,25 @@ function isInactiveIndexedDbTransaction(error: Error | string): boolean {
 }
 
 /**
+ * The browser took the connection away before this request had its answer, so
+ * nothing was read or written. When Chromium cannot write one value to disk it
+ * closes the whole database and aborts every other request open at that moment
+ * (prod wXXQWW4sfn57Hk3X, yYCvY2jVbU2xjqAH: 139 characters lost beside a
+ * draft with "Failed to write blobs (IOError)").
+ */
+function isCutOff(failure: LargeStoreFailure): boolean {
+  const name = typeof failure.error === "string" ? null : failure.error.name;
+  return (
+    ((failure.stage === "write-request" || failure.stage === "read-request") &&
+      name === "AbortError") ||
+    (failure.stage === "transaction-setup" && name === "InvalidStateError")
+  );
+}
+
+/** Pauses before a cut off request goes out again on a new connection. */
+const CUT_OFF_RETRY_DELAYS_MS: readonly number[] = [0, 150, 350];
+
+/**
  * Mobile WebKit (iOS Safari) suspends background tabs immediately on
  * `visibilityState === "hidden"` and aborts in-flight IndexedDB readwrite
  * commits with `UnknownError: transaction aborted` / `AbortError` even after
@@ -839,11 +858,7 @@ function isVisibleCommitAbort(failure: LargeStoreFailure): boolean {
   return (
     failure.stage === "transaction-abort" &&
     failure.transaction?.pageVisibility === "visible" &&
-    failure.transaction.requestSucceeded &&
-    (isQuotaError(failure.error) ||
-      (typeof failure.error === "string"
-        ? failure.error
-        : failure.error.message) === "transaction aborted")
+    failure.transaction.requestSucceeded
   );
 }
 
@@ -915,6 +930,8 @@ type IndexedDbWriteResult =
       ok: true;
       value: true;
       removalSuperseded?: true;
+      /** Nobody knows who stored what is there now: it was left alone. */
+      removalUndecided?: true;
     };
 
 function isClosingIndexedDbConnection(error: Error | string): boolean {
@@ -946,6 +963,8 @@ export function createIndexedDbBackend(options?: {
     options?.serverLostRetryDelaysMs ?? DEFAULT_IDB_SERVER_LOST_RETRY_DELAYS_MS;
   let dbPromise: Promise<LargeStoreResult<IndexedDbConnection>> | null = null;
   let activeConnection: IndexedDbConnection | null = null;
+  /** The last revision this page wrote for a key. */
+  const ownRevisions = new Map<string, string>();
 
   const discardConnection = (connection: IndexedDbConnection): void => {
     if (activeConnection === connection) {
@@ -1150,7 +1169,11 @@ export function createIndexedDbBackend(options?: {
     mode: "put" | "delete",
     key: string,
     value: string,
-    retry?: { target: IndexedDbRemovalTarget; isCurrent: () => boolean },
+    retry?: {
+      /** Null: the transaction ended before it had read the stored value. */
+      target: IndexedDbRemovalTarget | null;
+      isCurrent: () => boolean;
+    },
   ): Promise<IndexedDbWriteResult> => {
     const db = await open();
     if (!db.ok) {
@@ -1169,6 +1192,7 @@ export function createIndexedDbBackend(options?: {
         const revisionKey = ["revision", key];
         let removalTarget: IndexedDbRemovalTarget | undefined;
         let removalSuperseded = false;
+        let removalUndecided = false;
         let requestSucceededAfterMs: number | null = null;
         let requestSucceededVisibility: DocumentVisibilityState | null = null;
         const transactionEvidence = (): NonNullable<
@@ -1198,15 +1222,16 @@ export function createIndexedDbBackend(options?: {
               request.error,
               "indexedDB write request failed",
             );
-            if (isInactiveIndexedDbTransaction(error)) {
-              discardConnection(db.value);
-            }
-            resolve({
+            const failure: LargeStoreFailure = {
               ok: false,
               error,
               stage: "write-request",
               transaction: transactionEvidence(),
-            });
+            };
+            if (isInactiveIndexedDbTransaction(error) || isCutOff(failure)) {
+              discardConnection(db.value);
+            }
+            resolve(failure);
           });
         };
         const markRequestSucceeded = (): void => {
@@ -1221,6 +1246,7 @@ export function createIndexedDbBackend(options?: {
             ok: true,
             value: true,
             ...(removalSuperseded && { removalSuperseded: true }),
+            ...(removalUndecided && { removalUndecided: true }),
           }),
         );
         tx.addEventListener("abort", () => {
@@ -1244,16 +1270,29 @@ export function createIndexedDbBackend(options?: {
               // Already closing: the reference is dropped either way.
             }
           }
-          const target = removalTarget;
+          const target = removalTarget ?? null;
           const failure: LargeStoreFailure = {
             ok: false,
             error,
             stage: "transaction-abort",
             transaction: transactionEvidence(),
           };
-          if (target && !retry && isHiddenTabTransactionAbort(failure)) {
-            failure.retryRemoval = (isCurrent): Promise<IndexedDbWriteResult> =>
-              write("delete", key, "", { target, isCurrent });
+          if (
+            mode === "delete" &&
+            !retry &&
+            isHiddenTabTransactionAbort(failure)
+          ) {
+            failure.retryRemoval = async (
+              isCurrent,
+            ): Promise<IndexedDbWriteResult> => {
+              const outcome = await write("delete", key, "", {
+                target,
+                isCurrent,
+              });
+              return outcome.ok && outcome.removalUndecided
+                ? { ...failure, removeVerification: "present" }
+                : outcome;
+            };
           }
           resolve(failure);
         });
@@ -1268,6 +1307,7 @@ export function createIndexedDbBackend(options?: {
         if (mode === "put") {
           // Keep the revision and the value in the same commit.
           const revision = crypto.getRandomValues(new Uint32Array(4)).join("-");
+          ownRevisions.set(key, revision);
           watch(store.put(revision, revisionKey));
           watch(store.put(value, key), markRequestSucceeded);
           return;
@@ -1285,10 +1325,22 @@ export function createIndexedDbBackend(options?: {
               revision:
                 typeof revision.result === "string" ? revision.result : null,
             };
-            if (
+            if (retry && !retry.isCurrent()) {
+              removalSuperseded = true;
+              return;
+            }
+            if (retry?.target === null) {
+              // Only what this page stored itself is surely the old value.
+              if (
+                target.revision === null ||
+                target.revision !== ownRevisions.get(key)
+              ) {
+                removalUndecided = true;
+                return;
+              }
+            } else if (
               retry &&
-              (!retry.isCurrent() ||
-                retry.target.value !== target.value ||
+              (retry.target.value !== target.value ||
                 retry.target.revision !== target.revision)
             ) {
               removalSuperseded = true;
@@ -1345,11 +1397,15 @@ export function createIndexedDbBackend(options?: {
             resolve({ ok: true, value });
           });
           request.addEventListener("error", () => {
-            resolve({
+            const failure: LargeStoreFailure = {
               ok: false,
               error: domError(request.error, "get failed"),
               stage: "read-request",
-            });
+            };
+            if (isCutOff(failure)) {
+              discardConnection(db.value);
+            }
+            resolve(failure);
           });
         } catch (error) {
           const failure = error instanceof Error ? error : String(error);
@@ -1385,48 +1441,33 @@ export function createIndexedDbBackend(options?: {
 }
 
 /**
- * Chromium could not open its IndexedDB profile at all ("Internal error
- * opening backing store for indexedDB.open", prod 2026-12-09 14:21, Chrome
- * 125 on Windows, retried once). Nothing of ours is wrong and no write can
- * succeed, so values live in localStorage, which `get` already falls back to.
+ * The browser cannot open its database file, also not in the retries of
+ * `open`. Every engine has its own words for it ("Internal error opening
+ * backing store", "Unable to open database file on disk", "Internal error."),
+ * the name is the same. No write can succeed, so values live in localStorage,
+ * which `get` falls back to.
  */
-function isBackingStoreUnavailable(failure: LargeStoreFailure): boolean {
-  if (failure.stage !== "open-request") {
-    return false;
-  }
-  const text =
-    typeof failure.error === "string"
-      ? failure.error
-      : `${failure.error.name} ${failure.error.message}`;
-  return /backing store/i.test(text);
-}
-
-function isIndexedDbFileUnavailable(failure: LargeStoreFailure): boolean {
+function isIndexedDbUnavailable(failure: LargeStoreFailure): boolean {
   return (
     failure.stage === "open-request" &&
     typeof failure.error !== "string" &&
-    failure.error.name === "UnknownError" &&
-    (/unable to open database file on disk/i.test(failure.error.message) ||
-      (failure.openRequest?.upgradeStarted === false &&
-        /operation failed for reasons unrelated to the database itself/i.test(
-          failure.error.message,
-        )))
+    failure.error.name === "UnknownError"
   );
 }
 
 /**
- * Some in-app browsers never open IndexedDB (prod YR-zKOx9X4hi2S6T: X for
- * iOS, "Unable to open database file on disk" again after the retry). Values
- * written then live in localStorage, which reads already fall back to. This
- * marker says the localStorage copy is newer than anything IndexedDB holds,
- * so a later page where IndexedDB opens moves it over instead of reading an
- * older IndexedDB copy.
+ * Says that the localStorage copy of a key is newer than anything IndexedDB
+ * holds: IndexedDB could not take it (some in-app browsers never open it, prod
+ * YR-zKOx9X4hi2S6T). A later page where IndexedDB opens moves it over instead
+ * of reading an older IndexedDB copy.
  */
 const IDB_DEFERRED_PREFIX = "vibe-idb-deferred:";
 
-function isPersistentFileFailure(failure: LargeStoreFailure): boolean {
-  return isIndexedDbFileUnavailable(failure) && failure.openRetried === true;
-}
+/**
+ * This browser has stored something in IndexedDB. When it cannot open later,
+ * this tells chats that are out of reach from a visitor who never had any.
+ */
+const IDB_USED_KEY = "vibe-idb-used";
 
 function markDeferredToLocal(key: string, logger: EndpointLogger): void {
   setLocalItem(`${IDB_DEFERRED_PREFIX}${key}`, "1", logger);
@@ -1526,6 +1567,7 @@ async function reportIdb(
  */
 export function createLargeStorage(
   getBackend: () => LargeStoreBackend | null,
+  cutOffRetryDelaysMs = CUT_OFF_RETRY_DELAYS_MS,
 ): Storage {
   // Keep a failed write or removal readable in this document. The next
   // explicit save controls persistence so another tab's writes stay intact.
@@ -1544,6 +1586,13 @@ export function createLargeStorage(
     }
   >();
   const writeVersions = new Map<string, number>();
+  let usedNoted = false;
+  const noteUsed = (logger: EndpointLogger): void => {
+    if (!usedNoted) {
+      usedNoted = true;
+      setLocalItem(IDB_USED_KEY, "1", logger);
+    }
+  };
   let resumeListenersAttached = false;
   let flushRunning = false;
   let flushRequested = false;
@@ -1611,7 +1660,7 @@ export function createLargeStorage(
           if (
             !retried.ok &&
             PAGE_OR_INDEXED_DB_ONLY_KEY.test(key) &&
-            isBackingStoreUnavailable(retried)
+            isIndexedDbUnavailable(retried)
           ) {
             // Still unavailable: the page keeps the value (reported once
             // when it was set) and the next resume retries.
@@ -1621,6 +1670,7 @@ export function createLargeStorage(
             pendingHiddenWrites.delete(key);
             retainedValues.delete(key);
             removeLocalItem(key, pending.logger);
+            clearDeferredToLocal(key, pending.logger);
             pending.logger.info(
               OperationalOutcome.INDEXED_DB_HIDDEN_WRITE_RECOVERED,
               {
@@ -1636,7 +1686,7 @@ export function createLargeStorage(
             isHiddenTabWriteRequestWithoutTransaction(retried) ||
             isReadOnlyOpenFailure(retried) ||
             (quotaOverflow.get(key) === pending.value &&
-              isBackingStoreUnavailable(retried))
+              isIndexedDbUnavailable(retried))
           ) {
             await reportIdb(
               backend,
@@ -1761,6 +1811,34 @@ export function createLargeStorage(
     });
   };
 
+  /**
+   * IndexedDB did not take the value. localStorage keeps it across reloads,
+   * marked as the newer copy; attachment bytes, and what does not fit there,
+   * stay in this page and go to IndexedDB when it returns to the foreground.
+   */
+  const keepOutsideIndexedDb = (
+    key: string,
+    value: string,
+    version: number,
+    logger: EndpointLogger,
+  ): void => {
+    const isPageOnly = PAGE_OR_INDEXED_DB_ONLY_KEY.test(key);
+    if (isPageOnly) {
+      keepForPageOnly(key, value, logger, "indexed-db-refused");
+    } else {
+      retainedValues.delete(key);
+      markDeferredToLocal(key, logger);
+      setLocalItem(key, value, logger);
+    }
+    if (
+      (isPageOnly || quotaOverflow.get(key) === value) &&
+      typeof document !== "undefined"
+    ) {
+      pendingHiddenWrites.set(key, { value, logger, version });
+      ensureResumeListeners();
+    }
+  };
+
   return {
     getItem: async (key, logger) => {
       const pending = pendingValue(key);
@@ -1874,12 +1952,20 @@ export function createLargeStorage(
           true,
         );
       }
+      for (const delayMs of cutOffRetryDelaysMs) {
+        if (stored.ok || !isCutOff(stored)) {
+          break;
+        }
+        await waitDelay(delayMs);
+        stored = await backend.get(key);
+      }
       if (!stored.ok) {
         const fallback = getLocalItem(key, logger);
-        if (
-          isBackingStoreUnavailable(stored) ||
-          (isIndexedDbFileUnavailable(stored) && stored.openRetried === true)
-        ) {
+        const nothingOutOfReach =
+          fallback !== null ||
+          isDeferredToLocal(key, logger) ||
+          getLocalItem(IDB_USED_KEY, logger) === null;
+        if (isIndexedDbUnavailable(stored) && nothingOutOfReach) {
           logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
             operation: "get",
             fallbackValueFound: fallback !== null,
@@ -1900,6 +1986,7 @@ export function createLargeStorage(
       }
       const deferred = isDeferredToLocal(key, logger);
       if (stored.value !== null && !deferred) {
+        noteUsed(logger);
         return stored.value;
       }
       // Not in IndexedDB yet, or written to localStorage while IndexedDB
@@ -1951,20 +2038,21 @@ export function createLargeStorage(
         return;
       }
       let written = await backend.put(key, value);
-      if (
-        !written.ok &&
-        written.stage === "transaction-setup" &&
-        typeof written.error !== "string" &&
-        written.error.name === "InvalidStateError" &&
-        writeVersions.get(key) === version
-      ) {
-        // createIndexedDbBackend already discarded the closing/invalidated
-        // connection on InvalidStateError at transaction-setup (prod
-        // 6fR2oeg7gE7RJu-w: Firefox invalidated the connection after quota
-        // pressure). Retry once on a fresh connection before reporting.
+      for (const delayMs of cutOffRetryDelaysMs) {
+        if (written.ok || !isCutOff(written)) {
+          break;
+        }
+        // Readable meanwhile: a read in the pause must not find the old value.
+        retainedValues.set(key, value);
+        await waitDelay(delayMs);
+        if (writeVersions.get(key) !== version) {
+          // A newer write or removal of this key took over.
+          return;
+        }
         written = await backend.put(key, value);
       }
       if (written.ok) {
+        noteUsed(logger);
         if (writeVersions.get(key) === version) {
           retainedValues.delete(key);
           pendingHiddenWrites.delete(key);
@@ -2011,26 +2099,17 @@ export function createLargeStorage(
           detachResumeListeners();
         }
       }
-      // The backend can reject a commit even after accepting its put. Keep
-      // the staged value readable while the transaction is retried.
-      const visibleCommitAborted = isVisibleCommitAbort(written);
-      if (currentWrite && isPersistentFileFailure(written)) {
-        // IndexedDB failed to open twice in a row: keep the value across
-        // reloads in localStorage, like a missing backing store.
-        if (PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
-          keepForPageOnly(key, value, logger, "database-file-unavailable");
-          return;
-        }
-        retainedValues.delete(key);
+      if (currentWrite && isIndexedDbUnavailable(written)) {
         logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
           operation: "set",
           valueLength: value.length,
-          cause: "database-file-unavailable",
         });
-        markDeferredToLocal(key, logger);
-        setLocalItem(key, value, logger);
+        keepOutsideIndexedDb(key, value, version, logger);
         return;
       }
+      // The backend can reject a commit even after accepting its put. Keep
+      // the staged value readable while the transaction is retried.
+      const visibleCommitAborted = isVisibleCommitAbort(written);
       if (
         currentWrite &&
         visibleCommitAborted &&
@@ -2052,14 +2131,9 @@ export function createLargeStorage(
       }
       if (
         currentWrite &&
-        (visibleCommitAborted ||
-          isIndexedDbFileUnavailable(written) ||
-          isReadOnlyOpenFailure(written))
+        (visibleCommitAborted || isReadOnlyOpenFailure(written))
       ) {
-        if (
-          (visibleCommitAborted || isReadOnlyOpenFailure(written)) &&
-          typeof document !== "undefined"
-        ) {
+        if (typeof document !== "undefined") {
           // A rolled-back commit or failed open did not save this edit.
           // Retry the latest value on the next foreground transition.
           pendingHiddenWrites.set(key, { value, logger, version });
@@ -2080,40 +2154,17 @@ export function createLargeStorage(
         );
         return;
       }
-      if (isBackingStoreUnavailable(written)) {
-        if (!currentWrite) {
-          return;
-        }
-        if (PAGE_OR_INDEXED_DB_ONLY_KEY.test(key)) {
-          keepForPageOnly(key, value, logger, "backing-store-unavailable");
-          if (typeof document !== "undefined") {
-            // Retry IndexedDB when the page returns to the foreground.
-            pendingHiddenWrites.set(key, { value, logger, version });
-            ensureResumeListeners();
-          }
-          return;
-        }
-        // IndexedDB cannot open, so no stale copy can shadow this value on
-        // reads (they fall back to localStorage while it stays unavailable).
-        logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
-          operation: "set",
-          valueLength: value.length,
-        });
-        setLocalItem(key, value, logger);
-        if (
-          quotaOverflow.get(key) === value &&
-          typeof document !== "undefined"
-        ) {
-          // A large draft can exceed Web Storage even on an empty origin.
-          // Keep the edit queued for IndexedDB when the page returns.
-          pendingHiddenWrites.set(key, { value, logger, version });
-          ensureResumeListeners();
-        }
-        return;
+      if (currentWrite) {
+        keepOutsideIndexedDb(key, value, version, logger);
       }
-      // No localStorage fallback: a stale IndexedDB copy would shadow it on
-      // the next read. The write is lost, so it is reported as an error.
-      await reportIdb(backend, "set", key, written, logger, value.length);
+      await reportIdb(
+        backend,
+        "set",
+        key,
+        currentWrite ? { ...written, retainedForPage: true } : written,
+        logger,
+        value.length,
+      );
     },
 
     removeItem: async (key, logger) => {
@@ -2247,7 +2298,7 @@ export function createLargeStorage(
             // If reopening failed, the old copy may become readable as soon
             // as IndexedDB recovers. Keep this page's deletion in effect.
             const retainedForPage =
-              isIndexedDbFileUnavailable(retried) &&
+              isIndexedDbUnavailable(retried) &&
               writeVersions.get(key) === version;
             if (retainedForPage) {
               retainedValues.set(key, null);
@@ -2260,29 +2311,20 @@ export function createLargeStorage(
               logger,
             );
           }
-        } else if (!removed.ok && isBackingStoreUnavailable(removed)) {
-          // Nothing is stored in an IndexedDB that cannot open; the
-          // localStorage copy is removed below.
-          logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
-            operation: "remove",
-          });
         } else if (
           !removed.ok &&
-          isPersistentFileFailure(removed) &&
+          isIndexedDbUnavailable(removed) &&
           writeVersions.get(key) === version
         ) {
-          // IndexedDB failed to open twice in a row: the removal of the
-          // localStorage copy below is the truth until IndexedDB opens again.
-          retainedValues.delete(key);
+          // The removal of the localStorage copy below is the truth until
+          // IndexedDB opens again.
           logger.info(OperationalOutcome.INDEXED_DB_BACKING_STORE_UNAVAILABLE, {
             operation: "remove",
-            cause: "database-file-unavailable",
           });
           keepDeferred = true;
         } else if (
           !removed.ok &&
-          (isIndexedDbFileUnavailable(removed) ||
-            isReadOnlyOpenFailure(removed)) &&
+          isReadOnlyOpenFailure(removed) &&
           writeVersions.get(key) === version
         ) {
           retainedValues.set(key, null);
@@ -2290,10 +2332,7 @@ export function createLargeStorage(
             backend,
             "remove",
             key,
-            {
-              ...removed,
-              retainedForPage: true,
-            },
+            { ...removed, retainedForPage: true },
             logger,
           );
         } else if (!removed.ok) {
