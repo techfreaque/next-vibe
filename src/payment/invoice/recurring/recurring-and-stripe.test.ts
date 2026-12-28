@@ -157,10 +157,18 @@ afterAll(async () => {
 
 describe("advanceRecurringDate", () => {
   it("clamps month-end dates properly across monthly, quarterly, yearly", () => {
-    expect(engine.advanceRecurringDate("2026-01-31", "MONTHLY")).toBe("2026-02-28");
-    expect(engine.advanceRecurringDate("2028-01-31", "MONTHLY")).toBe("2028-02-29");
-    expect(engine.advanceRecurringDate("2026-11-30", "QUARTERLY")).toBe("2027-02-28");
-    expect(engine.advanceRecurringDate("2024-02-29", "YEARLY")).toBe("2025-02-28");
+    expect(engine.advanceRecurringDate("2026-01-31", "MONTHLY")).toBe(
+      "2026-02-28",
+    );
+    expect(engine.advanceRecurringDate("2028-01-31", "MONTHLY")).toBe(
+      "2028-02-29",
+    );
+    expect(engine.advanceRecurringDate("2026-11-30", "QUARTERLY")).toBe(
+      "2027-02-28",
+    );
+    expect(engine.advanceRecurringDate("2024-02-29", "YEARLY")).toBe(
+      "2025-02-28",
+    );
   });
 });
 
@@ -218,7 +226,12 @@ describe("Recurring invoices runner opt-in gate", () => {
         isEnabled: true,
         autoIssue: false,
         lineTemplates: [
-          { description: "Managed hosting", quantity: 2, unitPrice: 100, taxRate: 0.19 },
+          {
+            description: "Managed hosting",
+            quantity: 2,
+            unitPrice: 100,
+            taxRate: 0.19,
+          },
         ],
       })
       .returning();
@@ -261,6 +274,50 @@ describe("Recurring invoices runner opt-in gate", () => {
 });
 
 describe("Stripe ERP invoice checkout & webhook settlement", () => {
+  it("bills a due date once when two runs overlap", async () => {
+    const [schedule] = await testDb
+      .insert(recurringInvoiceSchedules)
+      .values({
+        companyId,
+        createdByUserId: userId,
+        title: "Overlapping retainer",
+        customerName: "Overlap Client",
+        lineTemplates: [
+          { description: "Retainer", quantity: 1, unitPrice: 50, taxRate: 0 },
+        ],
+        currency: "EUR",
+        frequency: "MONTHLY",
+        nextRunDate: "2026-02-01",
+        isEnabled: true,
+        autoIssue: false,
+      })
+      .returning({ id: recurringInvoiceSchedules.id });
+    const run = (): ReturnType<typeof engine.runDueRecurringInvoices> =>
+      engine.runDueRecurringInvoices({
+        companyId,
+        asOfDate: "2026-02-01",
+        dryRun: false,
+        actorUserId: userId,
+        logger,
+      });
+    const runs = await Promise.all([run(), run()]);
+    const billed = runs
+      .flatMap(({ items }) => items)
+      .filter(({ scheduleId }) => scheduleId === schedule?.id);
+    expect(billed.map(({ status }) => status)).toEqual(["created"]);
+    const [after] = await testDb
+      .select({
+        nextRunDate: recurringInvoiceSchedules.nextRunDate,
+        lastInvoiceId: recurringInvoiceSchedules.lastInvoiceId,
+      })
+      .from(recurringInvoiceSchedules)
+      .where(eq(recurringInvoiceSchedules.id, schedule?.id ?? ""));
+    expect(after).toEqual({
+      nextRunDate: "2026-03-01",
+      lastInvoiceId: billed[0]?.invoiceId ?? null,
+    });
+  });
+
   it("creates, reuses, and settles an ERP invoice idempotently, and flags conflicts", async () => {
     const invoiceId = crypto.randomUUID();
     await testDb.insert(paymentInvoices).values({
@@ -334,7 +391,9 @@ describe("Stripe ERP invoice checkout & webhook settlement", () => {
       },
     };
     expect(checkout.isErpInvoiceWebhook(webhookEvent)).toBe(true);
-    expect(checkout.isErpInvoiceWebhook({ id: "cs_other", metadata: {} })).toBe(false);
+    expect(checkout.isErpInvoiceWebhook({ id: "cs_other", metadata: {} })).toBe(
+      false,
+    );
 
     // Settle via webhook -> marks PAID and posts balanced journal entry
     const settled = await checkout.settleErpInvoiceFromStripeWebhook(

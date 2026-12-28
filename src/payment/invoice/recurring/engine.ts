@@ -189,53 +189,85 @@ export async function runDueRecurringInvoices(params: {
     );
     const totalAmount = (totalCents / 100).toFixed(2);
 
-    const [seqRow] = await db
-      .select({
-        maxSeq: sql<number>`coalesce(max(${paymentInvoices.invoiceSequenceNumber}), 0)::int`,
-      })
-      .from(paymentInvoices)
-      .where(eq(paymentInvoices.companyId, sched.companyId));
-    const nextSeq = (seqRow?.maxSeq ?? 0) + 1;
-    const invoiceNumber = `INV-${sched.nextRunDate.slice(0, 4)}-${String(nextSeq).padStart(4, "0")}`;
     const invoiceId = randomUUID();
-    const dueDate = new Date(
-      new Date(`${sched.nextRunDate}T00:00:00Z`).getTime() +
-        sched.dueDays * 86_400_000,
-    );
+    // The schedule moves on together with its invoice, before anything is
+    // issued or mailed: a run that overlaps, or follows a process that died in
+    // the middle, finds the date taken and never bills the customer again.
+    const invoiceNumber = await db.transaction(async (tx) => {
+      const [taken] = await tx
+        .update(recurringInvoiceSchedules)
+        .set({
+          lastRunAt: new Date(),
+          nextRunDate: nextDate,
+          isEnabled: willEnd ? false : sched.isEnabled,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(recurringInvoiceSchedules.id, sched.id),
+            eq(recurringInvoiceSchedules.isEnabled, true),
+            eq(recurringInvoiceSchedules.nextRunDate, sched.nextRunDate),
+          ),
+        )
+        .returning({ id: recurringInvoiceSchedules.id });
+      if (!taken) {
+        return null;
+      }
+      const [seqRow] = await tx
+        .select({
+          maxSeq: sql<number>`coalesce(max(${paymentInvoices.invoiceSequenceNumber}), 0)::int`,
+        })
+        .from(paymentInvoices)
+        .where(eq(paymentInvoices.companyId, sched.companyId));
+      const nextSeq = (seqRow?.maxSeq ?? 0) + 1;
+      const number = `INV-${sched.nextRunDate.slice(0, 4)}-${String(nextSeq).padStart(4, "0")}`;
+      const dueDate = new Date(
+        new Date(`${sched.nextRunDate}T00:00:00Z`).getTime() +
+          sched.dueDays * 86_400_000,
+      );
 
-    await db.insert(paymentInvoices).values({
-      id: invoiceId,
-      userId: actorId,
-      companyId: sched.companyId,
-      providerInvoiceId: `rec-${invoiceId}`,
-      invoiceNumber,
-      invoiceSequenceNumber: nextSeq,
-      amount: totalAmount,
-      currency: sched.currency,
-      status: InvoiceStatus.DRAFT,
-      dueDate,
-      notes: sched.notes,
-      metadata: {
-        customerId: sched.customerId ?? undefined,
-        customerName: sched.customerName,
-        customerEmail: sched.customerEmail ?? undefined,
-        recurringScheduleId: sched.id,
-      },
+      await tx.insert(paymentInvoices).values({
+        id: invoiceId,
+        userId: actorId,
+        companyId: sched.companyId,
+        providerInvoiceId: `rec-${invoiceId}`,
+        invoiceNumber: number,
+        invoiceSequenceNumber: nextSeq,
+        amount: totalAmount,
+        currency: sched.currency,
+        status: InvoiceStatus.DRAFT,
+        dueDate,
+        notes: sched.notes,
+        metadata: {
+          customerId: sched.customerId ?? undefined,
+          customerName: sched.customerName,
+          customerEmail: sched.customerEmail ?? undefined,
+          recurringScheduleId: sched.id,
+        },
+      });
+
+      await tx.insert(paymentInvoiceLines).values(
+        computedLines.map((line) => ({
+          invoiceId,
+          description: line.description,
+          productId: line.productId,
+          quantity: line.quantity,
+          unitPrice: line.unitPrice,
+          taxRate: line.taxRate,
+          taxAmount: line.taxAmount,
+          lineTotal: line.lineTotal,
+          sortOrder: line.sortOrder,
+        })),
+      );
+      await tx
+        .update(recurringInvoiceSchedules)
+        .set({ lastInvoiceId: invoiceId })
+        .where(eq(recurringInvoiceSchedules.id, sched.id));
+      return number;
     });
-
-    await db.insert(paymentInvoiceLines).values(
-      computedLines.map((line) => ({
-        invoiceId,
-        description: line.description,
-        productId: line.productId,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
-        taxAmount: line.taxAmount,
-        lineTotal: line.lineTotal,
-        sortOrder: line.sortOrder,
-      })),
-    );
+    if (invoiceNumber === null) {
+      continue;
+    }
 
     let status: RecurringRunItem["status"] = "created";
     let errMsg: string | undefined;
@@ -272,17 +304,6 @@ export async function runDueRecurringInvoices(params: {
         errMsg = issued.message;
       }
     }
-
-    await db
-      .update(recurringInvoiceSchedules)
-      .set({
-        lastRunAt: new Date(),
-        lastInvoiceId: invoiceId,
-        nextRunDate: nextDate,
-        isEnabled: willEnd ? false : sched.isEnabled,
-        updatedAt: new Date(),
-      })
-      .where(eq(recurringInvoiceSchedules.id, sched.id));
 
     items.push({
       scheduleId: sched.id,
