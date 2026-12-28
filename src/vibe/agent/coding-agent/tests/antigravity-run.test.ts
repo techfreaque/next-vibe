@@ -128,7 +128,6 @@ function fixture(
       threads.push(value);
     },
     "Standard brief instructions.",
-    undefined,
     onEvent,
     sessionOptions,
   );

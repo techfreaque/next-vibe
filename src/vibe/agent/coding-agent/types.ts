@@ -5,7 +5,6 @@ import {
   codingAgentProviderSchema,
   type finishedStatusSchema,
   type sandboxSchema,
-  type successfulStatusSchema,
 } from "./enum";
 
 export type CodingAgentProviderValue = z.infer<
@@ -13,27 +12,6 @@ export type CodingAgentProviderValue = z.infer<
 >;
 export type Sandbox = z.infer<typeof sandboxSchema>;
 export type RunStatus = z.infer<typeof finishedStatusSchema>;
-export type SuccessfulRunStatus = z.infer<typeof successfulStatusSchema>;
-
-export interface CodingAgentRequest {
-  name?: string;
-  prompt: string;
-  model?: string;
-  interactiveMode?: boolean;
-  taskTitle?: string;
-  cwd?: string;
-}
-
-export interface CodingAgentResponse {
-  output: string;
-  durationMs: number;
-  name?: string;
-  threadId?: string;
-  status?: SuccessfulRunStatus;
-  taskId?: string;
-  hint?: string;
-  terminalPending?: boolean;
-}
 
 export interface RunResult {
   name: string;

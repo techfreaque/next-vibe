@@ -9,17 +9,38 @@ const missingExport: OnLoadResultSourceCode = {
 plugin({
   name: "coding-agent-finalize-test",
   setup(build) {
-    // Let the real CLI and endpoint run without a local account or database.
+    // Let the real CLI and endpoint run without a local account, database or AI turn.
     build.onLoad({ filter: /\/platforms\/cli\/auth\/cli-user\.ts$/ }, () => ({
       contents: `
         import { createCliBypassUser } from "./cli-bypass-user";
         export const createDefaultCliUser = createCliBypassUser;
+        // The CLI signs in without an account; the agent then asks for its owner.
+        let isSignedIn = false;
         export async function getCliUser() {
-          return { success: true, data: createCliBypassUser() };
+          const user = createCliBypassUser();
+          const id = isSignedIn
+            ? process.env["VIBE_TEST_FINALIZE_USER"]
+            : user.id;
+          isSignedIn = true;
+          return { success: true, data: { ...user, id } };
         }
       `,
       loader: "ts",
     }));
+    build.onLoad(
+      { filter: /\/agent\/ai-stream\/repository\/index\.ts$/ },
+      () => ({
+        contents: `
+          export const AiStreamRepository = {
+            runAndWait: async ({ data }) => ({
+              success: true,
+              data: { text: "reply: " + data.prompt },
+            }),
+          };
+        `,
+        loader: "ts",
+      }),
+    );
 
     build.onLoad(
       {

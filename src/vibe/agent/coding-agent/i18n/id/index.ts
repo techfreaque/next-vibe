@@ -178,13 +178,11 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "Agen berjalan dalam mode mandiri. Aplikasi tidak menyimpan percakapan atau mencatat penggunaan untuk sesi ini.",
         title: "Jalankan agen coding",
         titleShort: "Agen coding",
         dynamicTitle: "Agen coding: {{prompt}}",
         description:
-          "Jalankan Claude Code, OpenCode, Codex, atau Antigravity. Pakai nama yang sama untuk melanjutkan sesi Claude Code, Codex, atau Antigravity. Gunakan interactiveMode=true untuk membuka terminal.",
+          "Jalankan Claude Code, Codex, atau Antigravity. Pakai nama yang sama untuk melanjutkan percakapan. Gunakan interactiveMode=true untuk membuka terminal.",
         fields: {
           name: {
             label: "Nama agen",
@@ -204,7 +202,7 @@ export const translations: typeof enTranslations = {
           provider: {
             label: "Penyedia",
             description:
-              "CLI agen coding yang digunakan: claude-code, open-code, codex, atau antigravity. Bawaannya codex untuk agen baru yang diberi nama, dan claude-code untuk agen yang dijalankan tanpa nama.",
+              "CLI agen coding yang digunakan: claude-code, open-code, codex, atau antigravity. Bawaannya codex untuk agen baru yang diberi nama, dan claude-code untuk agen yang dijalankan tanpa nama. open-code hanya berjalan dengan interactiveMode=true.",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

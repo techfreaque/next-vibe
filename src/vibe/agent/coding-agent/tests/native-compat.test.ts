@@ -15,19 +15,23 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { createCliBypassUser } from "next-vibe/platforms/cli/auth/cli-bypass-user";
 import * as cliUser from "next-vibe/platforms/cli/auth/cli-user";
 
+import { CreditUsageChannel } from "@/credits/usage-channel";
+import { runWithCreditUsageChannel } from "@/credits/usage-channel-context";
+
 import { ChatModelId } from "../../ai-stream/models";
 import { AiStreamRepository } from "../../ai-stream/repository";
 import * as names from "../../ai-stream/run/names/repository";
 import { scopedTranslation as streamTranslation } from "../../ai-stream/stream/i18n";
+import { isOwnerMetered } from "../../usage-meter/policy";
 import codingEndpoints from "../definition";
 import { CodingAgentProvider, Sandbox } from "../enum";
 import { scopedTranslation } from "../i18n";
 import * as nativeCompat from "../native-compat";
 import {
-  CodingAgentRepository,
   CodingAgentRouteRepository,
 } from "../repository";
 import * as control from "../runtime/control";
+import { readJournal } from "../runtime/journal";
 import { writeMeta } from "../runtime/meta";
 import { AgentError, type RunningInfo } from "../types";
 
@@ -244,6 +248,19 @@ it("runs a local MCP launch as the account the CLI uses", async () => {
   }
 });
 
+it("runs a launch from a connected instance as a local run of its owner", async () => {
+  const params = actor();
+  params.toolExecutionContext.remoteHttpDispatch = true;
+  params.toolExecutionContext.remoteOriginInstanceId = "peer";
+  const context = await nativeCompat.nativeCodingContext(params);
+  expect(context?.user).toEqual(user);
+  expect(context?.toolExecutionContext.remoteHttpDispatch).toBeUndefined();
+  expect(context?.toolExecutionContext.remoteOriginInstanceId).toBeUndefined();
+
+  params.toolExecutionContext.relayReceiver = true;
+  expect(await nativeCompat.nativeCodingContext(params)).toBeUndefined();
+});
+
 for (const [provider, model] of [
   [CodingAgentProvider.CODEX, ChatModelId.NATIVE_CODEX_SOL],
   [CodingAgentProvider.ANTIGRAVITY, ChatModelId.NATIVE_AGY_HYDROGEN],
@@ -304,12 +321,7 @@ for (const [provider, model] of [
       runAi.mock.calls[0]?.[0].data.name,
     );
 
-    const context = await nativeCompat.nativeCodingContext(actor());
-    const listed = await CodingAgentRepository.list(
-      { name, lines: 0 },
-      t,
-      context,
-    );
+    const listed = await CodingAgentRouteRepository.list({ ...actor(), data: { name, lines: 0 }, t });
     expect(listed).toMatchObject({
       success: true,
       data: {
@@ -319,16 +331,13 @@ for (const [provider, model] of [
       },
     });
     expect(
-      await CodingAgentRepository.list({ name, lines: 1 }, t, context),
+      await CodingAgentRouteRepository.list({ ...actor(), data: { name, lines: 1 }, t }),
     ).toMatchObject({
       success: true,
       data: { tail: "reply: Start again" },
     });
-    expect(await CodingAgentRepository.list({ name }, t)).toMatchObject({
-      success: false,
-    });
     expect(
-      await CodingAgentRepository.interrupt({ name }, t, context),
+      await CodingAgentRouteRepository.interrupt({ ...actor(), data: { name }, t }),
     ).toMatchObject({
       success: true,
       data: { interrupted: false },
@@ -336,99 +345,66 @@ for (const [provider, model] of [
   });
 }
 
-it("keeps running legacy sessions addressable through list, say and interrupt", async () => {
+it("keeps an agent saved before the move readable and asks for --fresh", async () => {
   const name = "old-agent";
-  const provider = CodingAgentProvider.CODEX;
-  writeMeta(dir, name, {
+  writeMeta(nativeCompat.nativeCodingState(dir, { ...actor(), user }), name, {
     threadId: "provider-session",
-    provider,
+    provider: CodingAgentProvider.CODEX,
     last: {
       status: "completed",
       finishedAt: new Date().toISOString(),
       message: "Earlier reply",
     },
   });
-  const messages: string[] = [];
-  let stopped = false;
-  await control.serveControl(
-    dir,
-    { name, threadId: "provider-session", cwd: dir, provider },
-    {
-      say: async (message) => {
-        messages.push(message);
-      },
-      interrupt: async () => {
-        stopped = true;
-        return true;
-      },
-      tail: () => "",
-    },
-  );
-
-  expect(
-    await submit({ name, provider, prompt: "Do another job" }),
-  ).toMatchObject({
-    success: false,
-  });
+  const refused = await submit({ name, prompt: "Do another job" });
+  expect(refused.success).toBe(false);
+  expect(JSON.stringify(refused)).toContain("--fresh");
   expect(runAi).not.toHaveBeenCalled();
-  const context = await nativeCompat.nativeCodingContext(actor());
   expect(
-    await CodingAgentRepository.list({ name, lines: 0 }, t, context),
-  ).toMatchObject({
-    success: true,
-    data: {
-      agents: [
-        { name, provider, threadId: "provider-session", status: "running" },
-      ],
-      lastMessage: "Earlier reply",
-    },
-  });
-  const file = join(dir, "message.md");
-  writeFileSync(file, "Keep the old provider session");
-  expect(
-    await CodingAgentRepository.say(
-      { name, messageFile: file },
+    await CodingAgentRouteRepository.list({
+      ...actor(),
+      data: { name, lines: 0 },
       t,
-      undefined,
-      context,
-    ),
-  ).toMatchObject({
-    success: true,
-    data: { delivered: true },
-  });
+    }),
+  ).toMatchObject({ success: true, data: { lastMessage: "Earlier reply" } });
   expect(
-    await CodingAgentRepository.interrupt({ name }, t, context),
-  ).toMatchObject({
-    success: true,
-    data: { interrupted: true },
-  });
-  expect(messages).toEqual(["Keep the old provider session"]);
-  expect(stopped).toBe(true);
+    await submit({ name, fresh: true, prompt: "Do another job" }),
+  ).toMatchObject({ success: true });
 });
 
-it("keeps a legacy launch in control of its name before it writes metadata", async () => {
-  const name = "starting-legacy";
-  const provider = CodingAgentProvider.ANTIGRAVITY;
-  await control.serveControl(
-    dir,
-    { name, threadId: "", cwd: dir, provider },
+it("does not bill the wallet for an agent the admin starts from a connected instance", async () => {
+  const metered: boolean[] = [];
+  runAi.mockImplementation(async () => {
+    metered.push(isOwnerMetered(user));
+    return reply(crypto.randomUUID(), "Done");
+  });
+  await runWithCreditUsageChannel(
     {
-      say: async () => undefined,
-      interrupt: async () => true,
-      tail: () => "",
+      channel: CreditUsageChannel.REMOTE,
+      remoteConnectionId: crypto.randomUUID(),
+      remoteInstanceLabel: "peer",
+    },
+    async () => {
+      expect(isOwnerMetered(user)).toBe(false);
+      await submit({ provider: CodingAgentProvider.CODEX, prompt: "Work" });
     },
   );
-  expect(
-    await submit({ name, provider, fresh: true, prompt: "Another job" }),
-  ).toMatchObject({ success: false });
-  expect(runAi).not.toHaveBeenCalled();
-  const context = await nativeCompat.nativeCodingContext(actor());
-  expect(
-    await CodingAgentRepository.interrupt({ name }, t, context),
-  ).toMatchObject({
-    success: true,
-    data: { interrupted: true },
+  expect(metered).toEqual([true]);
+});
+
+it("shows the start, the reply and the outcome of a run to coding-agent-follow", async () => {
+  await submit({
+    name: "followed",
+    provider: CodingAgentProvider.CODEX,
+    prompt: "Work",
   });
+  expect(
+    readJournal(dir, 0, "followed").events.map(({ type, text }) => [type, text]),
+  ).toEqual([
+    ["start", null],
+    ["message", "reply: Work"],
+    ["completed", null],
+  ]);
 });
 
 for (const provider of [
@@ -436,18 +412,12 @@ for (const provider of [
   CodingAgentProvider.CLAUDE_CODE,
 ]) {
   it(`keeps a message to an idle ${provider} agent for its next turn`, async () => {
-    const context = await nativeCompat.nativeCodingContext(actor());
     const name = `${provider}-work`;
     await submit({ name, provider, prompt: "First turn" });
     // A sender that was cut off repeats the message: it must wait only once.
     for (let attempt = 0; attempt < 2; attempt++) {
       expect(
-        await CodingAgentRepository.say(
-          { name, message: "Queued instruction" },
-          t,
-          undefined,
-          context,
-        ),
+        await CodingAgentRouteRepository.say({ ...actor(), data: { name, message: "Queued instruction" }, t }),
       ).toMatchObject({
         success: true,
         data: { delivered: false, queued: true },
@@ -464,7 +434,6 @@ for (const provider of [
 }
 
 it("propagates native interrupt to the ai-stream abort signal", async () => {
-  const context = await nativeCompat.nativeCodingContext(actor());
   let entered = (): void => undefined;
   const started = new Promise<void>((resolve) => {
     entered = resolve;
@@ -493,7 +462,7 @@ it("propagates native interrupt to the ai-stream abort signal", async () => {
   });
   await started;
   expect(
-    await CodingAgentRepository.interrupt({ name: "interrupt-me" }, t, context),
+    await CodingAgentRouteRepository.interrupt({ ...actor(), data: { name: "interrupt-me" }, t }),
   ).toMatchObject({
     success: true,
     data: { interrupted: true },

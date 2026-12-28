@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 
 import { OpenCodeNativeMapper } from "../../ai-stream/providers/native-agent/open-code/mapper";
-import { CodingAgentProvider } from "../enum";
 import { ClaudeNativeMapper } from "../providers/claude-code/native-mapper";
 import { CodexNativeMapper } from "../providers/codex/native-mapper";
 import { quotaRefusal, settleTurn } from "../runtime/quota-refusal";
@@ -74,35 +73,21 @@ it("fails Claude Code, Codex and OpenCode turns that end on a refusal", () => {
   );
 });
 
-it("fails one-shot Claude Code and OpenCode runs with the refusal as the reason", async () => {
-  for (const [provider, frame, reason] of [
+it("fails a Claude Code run with the refusal as the reason", async () => {
+  for (const [frame, reason] of [
     [
-      CodingAgentProvider.CLAUDE_CODE,
       { type: "result", subtype: "success", is_error: true, result: CLAUDE },
       CLAUDE,
     ],
     [
-      CodingAgentProvider.CLAUDE_CODE,
       { type: "result", subtype: "success", result: CLAUDE },
       CLAUDE,
-    ],
-    [
-      CodingAgentProvider.OPEN_CODE,
-      { type: "error", error: { name: "APIError", data: { message: GOOGLE } } },
-      GOOGLE,
-    ],
-    [
-      CodingAgentProvider.OPEN_CODE,
-      { type: "text", part: { text: GOOGLE } },
-      GOOGLE,
     ],
   ] as const) {
     const run = new StructuredRun(
       {
         bin: process.execPath,
-        provider,
         args: ["-e", `console.log(${JSON.stringify(JSON.stringify(frame))})`],
-        progress: () => undefined,
       },
       { cwd: process.cwd(), name: "test", prompt: "" },
     );

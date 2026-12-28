@@ -14,7 +14,6 @@ import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { AgentEventType, type AgentProgress } from "../../follow/schema";
 import { readQuotaSnapshot, saveQuotaSnapshot } from "../../runtime/journal";
 import type { NativeEventSink } from "../../runtime/native-events";
 import { agentDir, stateDir } from "../../runtime/paths";
@@ -449,7 +448,6 @@ export class AntigravityRun {
     private readonly input: RunInput,
     private readonly onThread: (thread: string) => void,
     private readonly preamble = "",
-    private readonly progress?: AgentProgress,
     /** Receives the turn as typed native events. */
     private readonly onEvent?: NativeEventSink,
     private readonly options: AntigravitySessionOptions = {},
@@ -1205,14 +1203,12 @@ export class AntigravityRun {
         }
         this.append(text);
         this.output += text;
-        this.progress?.(AgentEventType.MESSAGE, text);
         if (this.output.trim()) {
           this.lastNonEmptyOutput = this.output;
         }
         break;
       }
       case "tool_call": {
-        this.progress?.(AgentEventType.TOOL, "tool_call");
         if (this.output.trim()) {
           this.lastNonEmptyOutput = this.output;
           this.sawToolSinceText = true;
@@ -1226,9 +1222,6 @@ export class AntigravityRun {
         break;
       }
       case "tool_call_update": {
-        if (update.status === "completed" || update.status === "failed") {
-          this.progress?.(AgentEventType.TOOL, `tool_call: ${update.status}`);
-        }
         if (update.title && update.status && update.status !== "in_progress") {
           this.append(
             `- \`${oneLine(update.title, 200)}\` -> ${update.status}\n`,

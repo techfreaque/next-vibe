@@ -26,9 +26,4 @@ const eventSchema = z.object({
 
 export const agentEventRowsSchema = z.array(eventSchema);
 export type AgentEvent = z.infer<typeof eventSchema>;
-export type AgentProgress = (
-  type: typeof AgentEventType.MESSAGE | typeof AgentEventType.TOOL,
-  text: string,
-) => void;
-
 export const FOLLOW_PAGE_SIZE = 100;

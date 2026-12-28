@@ -179,13 +179,11 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "Agent bežal samostatne. Aplikácia pri tomto spustení neuložila konverzáciu ani nezaznamenala využitie.",
         title: "Spustiť programátorského agenta",
         titleShort: "Programátorský agent",
         dynamicTitle: "Programátorský agent: {{prompt}}",
         description:
-          "Spusti Claude Code, OpenCode, Codex alebo Antigravity. Použi rovnaký názov na pokračovanie v Claude Code, Codexe alebo Antigravity. interactiveMode=true otvorí terminál.",
+          "Spusti Claude Code, Codex alebo Antigravity. Pod rovnakým názvom rozhovor pokračuje. interactiveMode=true otvorí terminál.",
         fields: {
           name: {
             label: "Názov agenta",
@@ -205,7 +203,7 @@ export const translations: typeof enTranslations = {
           provider: {
             label: "Poskytovateľ",
             description:
-              "Príkazový nástroj agenta: claude-code, open-code, codex alebo antigravity. Predvolene codex pre nových pomenovaných agentov a claude-code bez názvu.",
+              "Príkazový nástroj agenta: claude-code, open-code, codex alebo antigravity. Predvolene codex pre nových pomenovaných agentov a claude-code bez názvu. open-code funguje len s interactiveMode=true.",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

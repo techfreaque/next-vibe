@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -11,7 +11,7 @@ const prompt = "First line of the saved reply\nSecond line of the saved reply";
 const repo = resolve(import.meta.dir, "../../../../..");
 const entrypoint = join(repo, "src/vibe/platforms/cli/vibe-runtime.ts");
 const preload = join(import.meta.dir, "finalize-preload.fixture.ts");
-const provider = join(import.meta.dir, "fake-codex.fixture.mjs");
+const userId = crypto.randomUUID();
 
 it.each(["none", "formatter", "widget"])(
   "prints the saved reply when the finalize import failure is %s",
@@ -19,12 +19,6 @@ it.each(["none", "formatter", "widget"])(
     const dir = mkdtempSync(join(tmpdir(), "vibe-finalize-"));
     try {
       const state = join(dir, "state");
-      const bin = join(dir, process.platform === "win32" ? "codex.cmd" : "codex");
-      const runner =
-        process.platform === "win32"
-          ? `@echo off\r\nnode "${provider}" %*\r\n`
-          : `#!/bin/sh\nexec node '${provider.replaceAll("'", "'\\''")}' "$@"\n`;
-      writeFileSync(bin, runner, { mode: 0o700 });
       const child = Bun.spawn(
         [
           process.execPath,
@@ -41,7 +35,7 @@ it.each(["none", "formatter", "widget"])(
           cwd: repo,
           env: {
             ...process.env,
-            PCV_CODEX_BIN: bin,
+            VIBE_TEST_FINALIZE_USER: userId,
             PCV_SUBAGENTS_HOME: state,
             VIBE_TEST_FINALIZE_IMPORT_FAILURE: failure,
           },
@@ -63,8 +57,8 @@ it.each(["none", "formatter", "widget"])(
         expect(stdout + stderr).toContain("missingFinalizeFixtureExport");
       }
 
-      const saved = readMeta(state, name);
-      const expectedReply = `new:${saved?.threadId}:${prompt}`;
+      const saved = readMeta(join(state, "native", userId), name);
+      const expectedReply = `reply: ${prompt}`;
       expect(saved?.last?.status).toBe("completed");
       expect(saved?.last?.message).toBe(expectedReply);
       expect(stdout).toContain(expectedReply);

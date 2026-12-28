@@ -1,59 +1,36 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { appendFileSync } from "node:fs";
-import { join } from "node:path";
 import { createInterface } from "node:readline";
 
 import { externalProcessEnv } from "next-vibe/env/derived-env";
 import { CODING_AGENT_CHILD_ENV } from "next-vibe/tooling/check/repository/agent-guard";
 import { z } from "zod";
 
-import { AgentStatus, CodingAgentProvider } from "../enum";
-import { AgentEventType, type AgentProgress } from "../follow/schema";
+import { AgentStatus } from "../enum";
 import { ClaudeNativeMapper } from "../providers/claude-code/native-mapper";
 import type { RunInput } from "../providers/codex/run";
 import { AgentError, type RunResult } from "../types";
 import { recordClaudeQuota } from "../usage/claude-meter";
 import type { NativeEventSink } from "./native-events";
-import { agentDir } from "./paths";
 import { quotaRefusal, settleTurn } from "./quota-refusal";
 
 const blockSchema = z.object({
   type: z.string(),
   text: z.string().optional(),
-  name: z.string().optional(),
 });
 
 const frameSchema = z.object({
   type: z.string(),
   subtype: z.string().optional(),
   session_id: z.string().optional(),
-  sessionID: z.string().optional(),
   is_error: z.boolean().optional(),
   result: z.string().optional(),
   message: z.object({ content: z.array(blockSchema) }).optional(),
-  /** OpenCode's error report. Claude Code puts a plain code here. */
-  error: z
-    .object({
-      message: z.string().optional(),
-      data: z.object({ message: z.string().optional() }).optional(),
-    })
-    .optional()
-    .catch(undefined),
-  part: z
-    .object({ text: z.string().optional(), tool: z.string().optional() })
-    .optional(),
 });
 
 interface StructuredPorts {
   bin: string;
-  provider:
-    | typeof CodingAgentProvider.CLAUDE_CODE
-    | typeof CodingAgentProvider.OPEN_CODE;
   args: string[];
-  progress: AgentProgress;
-  dir?: string;
-  onThread?(threadId: string): void;
-  /** Receives Claude Code turns as typed native events. Needs `--output-format stream-json`. */
+  /** Receives the turn as typed native events. Needs `--output-format stream-json`. */
   onEvent?: NativeEventSink;
   /** Written to the CLI's stdin, then closed (prompts too long for argv). */
   stdin?: string;
@@ -62,7 +39,7 @@ interface StructuredPorts {
   claudeAccount?: string;
 }
 
-/** One headless Claude Code or OpenCode turn. Only normalized tool names enter the feed. */
+/** One headless Claude Code turn. */
 export class StructuredRun {
   private child?: ChildProcess;
   private threadId = "";
@@ -90,13 +67,7 @@ export class StructuredRun {
       this.end(null);
       return;
     }
-    if (this.ports.dir) {
-      this.transcript(`## orchestrator\n\n${this.input.prompt}\n`);
-    }
-    if (
-      this.ports.onEvent &&
-      this.ports.provider === CodingAgentProvider.CLAUDE_CODE
-    ) {
+    if (this.ports.onEvent) {
       this.mapper = new ClaudeNativeMapper();
     }
     const child = spawn(this.ports.bin, this.ports.args, {
@@ -205,60 +176,26 @@ export class StructuredRun {
       return;
     }
     const data = frame.data;
-    const thread = data.session_id ?? data.sessionID;
+    const thread = data.session_id;
     if (
       thread &&
       !this.threadId &&
       (data.type !== "result" || !data.is_error)
     ) {
       this.threadId = thread;
-      this.ports.onThread?.(thread);
     }
     if (data.type === "assistant") {
       for (const block of data.message?.content ?? []) {
         if (block.type === "text" && block.text) {
-          this.message(block.text);
-        }
-        if (block.type === "tool_use" && block.name) {
-          this.tool(block.name);
+          this.messages.push(block.text);
         }
       }
-    } else if (data.type === "text" && data.part?.text) {
-      this.message(data.part.text);
-    } else if (data.type === "tool_use" && data.part?.tool) {
-      this.tool(data.part.tool);
     } else if (data.type === "error" || data.is_error) {
       this.failure ??=
-        quotaRefusal(
-          data.result ?? data.error?.data?.message ?? data.error?.message ?? "",
-        ) ?? `${this.ports.bin} reported a turn error.`;
+        quotaRefusal(data.result ?? "") ??
+        `${this.ports.bin} reported a turn error.`;
     } else if (data.type === "result" && data.result) {
       this.final = data.result;
-      if (!this.messages.includes(data.result)) {
-        this.message(data.result);
-      }
-    }
-  }
-
-  private message(text: string): void {
-    this.ports.progress(AgentEventType.MESSAGE, text);
-    this.transcript(`## agent\n\n${text}\n`);
-    this.messages.push(text);
-  }
-
-  private tool(name: string): void {
-    const summary = name.slice(0, 200);
-    this.ports.progress(AgentEventType.TOOL, summary);
-    this.transcript(`- ${summary}\n`);
-  }
-
-  private transcript(text: string): void {
-    if (this.ports.dir) {
-      appendFileSync(
-        join(agentDir(this.ports.dir, this.input.name), "transcript.md"),
-        `${text}\n`,
-        { mode: 0o600 },
-      );
     }
   }
 
@@ -288,10 +225,7 @@ export class StructuredRun {
     this.ended = true;
     clearTimeout(this.killTimer);
     process.removeListener("exit", this.onExit);
-    const message =
-      this.ports.provider === CodingAgentProvider.CLAUDE_CODE
-        ? this.final || this.messages.at(-1) || ""
-        : this.messages.join("\n");
+    const message = this.final || this.messages.at(-1) || "";
     const failed = code !== 0 || this.failure !== undefined;
     const { status, error } = settleTurn(
       this.interrupted

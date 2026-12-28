@@ -3,7 +3,6 @@ import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 
-import { CodingAgentProvider } from "../enum";
 import { AntigravityRun } from "../providers/antigravity/run";
 import type { NativeEvent } from "../runtime/native-events";
 import { agentDir } from "../runtime/paths";
@@ -28,9 +27,7 @@ describe("native event ports", { skip: process.platform === "win32" }, () => {
     const run = new StructuredRun(
       {
         bin: wrapper(dir, "claude", CLAUDE),
-        provider: CodingAgentProvider.CLAUDE_CODE,
         args: ["-p", "hi", "--session-id", "s-9"],
-        progress: () => undefined,
         onEvent: (event) => events.push(event),
       },
       { cwd: dir, name: "native", prompt: "hi" },
@@ -64,7 +61,6 @@ describe("native event ports", { skip: process.platform === "win32" }, () => {
       },
       () => undefined,
       "",
-      undefined,
       (event) => events.push(event),
     );
     const originalAgyBin = process.env.PCV_AGY_BIN;

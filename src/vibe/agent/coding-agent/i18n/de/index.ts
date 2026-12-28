@@ -180,13 +180,11 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "Der Agent lief eigenständig. Die App hat für diesen Lauf weder einen Chat gespeichert noch die Nutzung erfasst.",
         title: "Coding-Agent ausführen",
         titleShort: "Coding-Agent",
         dynamicTitle: "Coding-Agent: {{prompt}}",
         description:
-          "Starte Claude Code, OpenCode, Codex oder Antigravity. Claude Code, Codex und Antigravity setzen ihre Sitzung unter demselben Namen fort. interactiveMode=true öffnet ein Terminal.",
+          "Starte Claude Code, Codex oder Antigravity. Unter demselben Namen geht das Gespräch weiter. interactiveMode=true öffnet ein Terminal.",
         fields: {
           name: {
             label: "Agentenname",
@@ -206,7 +204,7 @@ export const translations: typeof enTranslations = {
           provider: {
             label: "Anbieter",
             description:
-              "Welches CLI genutzt wird: claude-code, open-code, codex oder antigravity. Standard ist codex für neue benannte Agenten und claude-code für unbenannte Läufe.",
+              "Welches CLI genutzt wird: claude-code, open-code, codex oder antigravity. Standard ist codex für neue benannte Agenten und claude-code für unbenannte Läufe. open-code läuft nur mit interactiveMode=true.",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

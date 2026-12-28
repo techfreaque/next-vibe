@@ -179,13 +179,11 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "L’agente è stato eseguito in modalità autonoma. L’app non ha salvato una chat né registrato i dati di utilizzo per questa esecuzione.",
         title: "Avvia agente di programmazione",
         titleShort: "Agente di programmazione",
         dynamicTitle: "Agente di programmazione: {{prompt}}",
         description:
-          "Avvia Claude Code, OpenCode, Codex o Antigravity. Riutilizza il nome per riprendere una sessione di Claude Code, Codex o Antigravity. interactiveMode=true apre un terminale.",
+          "Avvia Claude Code, Codex o Antigravity. Riutilizza il nome per continuare la conversazione. interactiveMode=true apre un terminale.",
         fields: {
           name: {
             label: "Nome agente",
@@ -205,7 +203,7 @@ export const translations: typeof enTranslations = {
           provider: {
             label: "Provider",
             description:
-              "CLI da usare: claude-code, open-code, codex o antigravity. Predefinito codex per nuovi agenti con nome, claude-code per esecuzioni senza nome.",
+              "CLI da usare: claude-code, open-code, codex o antigravity. Predefinito codex per nuovi agenti con nome, claude-code per esecuzioni senza nome. open-code funziona solo con interactiveMode=true.",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

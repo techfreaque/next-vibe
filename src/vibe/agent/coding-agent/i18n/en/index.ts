@@ -176,13 +176,11 @@ export const translations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "This agent ran in standalone mode. The app did not save a chat or record usage for this run.",
         title: "Run Coding Agent",
         titleShort: "Coding Agent",
         dynamicTitle: "Coding Agent: {{prompt}}",
         description:
-          "Run Claude Code, OpenCode, Codex or Antigravity. Reuse a name to resume Claude Code, Codex or Antigravity. Use interactiveMode=true to open a terminal.",
+          "Run Claude Code, Codex or Antigravity. Reuse a name to continue its conversation. Use interactiveMode=true to open a terminal.",
         fields: {
           name: {
             label: "Agent Name",
@@ -202,7 +200,7 @@ export const translations = {
           provider: {
             label: "Provider",
             description:
-              "Which coding agent CLI to use: claude-code, open-code, codex or antigravity. Defaults to codex for new named agents and claude-code for unnamed runs.",
+              "Which coding agent CLI to use: claude-code, open-code, codex or antigravity. Defaults to codex for new named agents and claude-code for unnamed runs. open-code only works with interactiveMode=true.",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

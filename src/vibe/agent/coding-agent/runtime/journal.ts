@@ -10,7 +10,6 @@ import {
   type AgentEvent,
   agentEventRowsSchema,
   AgentEventType,
-  type AgentProgress,
   FOLLOW_PAGE_SIZE,
 } from "../follow/schema";
 import type { CodingAgentProviderValue, RunStatus } from "../types";
@@ -125,10 +124,15 @@ export function startJournalTurn(
   dir: string,
   name: string,
   provider: CodingAgentProviderValue,
-): { progress: AgentProgress; finish(status: RunStatus): void; close(): void } {
+): {
+  message(text: string): void;
+  finish(status: RunStatus): void;
+  close(): void;
+} {
   const db = openJournal(dir);
   const turnId = crypto.randomUUID();
   let started = false;
+  let ended = false;
   try {
     record(db, name, provider, turnId, AgentEventType.START, null, process.pid);
     started = true;
@@ -138,9 +142,18 @@ export function startJournalTurn(
     }
   }
   return {
-    progress: (type, text) => record(db, name, provider, turnId, type, text),
-    finish: (status) => record(db, name, provider, turnId, status, null),
-    close: () => db.close(),
+    message: (text) =>
+      record(db, name, provider, turnId, AgentEventType.MESSAGE, text),
+    finish: (status) => {
+      ended = true;
+      record(db, name, provider, turnId, status, null);
+    },
+    close: () => {
+      if (!ended) {
+        record(db, name, provider, turnId, AgentEventType.FAILED, null);
+      }
+      db.close();
+    },
   };
 }
 

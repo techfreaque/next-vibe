@@ -198,31 +198,23 @@ export function createNativeCliRunner({
     // Keep native isolation and tool attribution in explicit full-access runs.
     const gateway = findRunGateway(runDir, mcpServers);
     const gatewayName = gateway && `vibe${randomBytes(6).toString("hex")}`;
-    return new AntigravityRun(
-      runDir,
-      input,
-      () => undefined,
-      "",
-      undefined,
-      onEvent,
-      {
-        systemContext: [
-          system,
-          "Use the embedded previous-turns.json, when present, as earlier conversation in the listed role order. Answer the current user message.",
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-        gatewayName,
-        mcpServers: mcpServers.map((server) =>
-          gatewayName && server === gateway
-            ? { ...server, name: gatewayName }
-            : server,
-        ),
-        sandboxed: true,
-        fullAccess: effectiveSandbox === "danger-full-access",
-        env,
-      },
-    );
+    return new AntigravityRun(runDir, input, () => undefined, "", onEvent, {
+      systemContext: [
+        system,
+        "Use the embedded previous-turns.json, when present, as earlier conversation in the listed role order. Answer the current user message.",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+      gatewayName,
+      mcpServers: mcpServers.map((server) =>
+        gatewayName && server === gateway
+          ? { ...server, name: gatewayName }
+          : server,
+      ),
+      sandboxed: true,
+      fullAccess: effectiveSandbox === "danger-full-access",
+      env,
+    });
   }
 
   return new AgentRun(

@@ -3,7 +3,6 @@ import { it } from "node:test";
 
 import { z } from "zod";
 
-import { CodingAgentProvider } from "../enum";
 import { StructuredRun } from "../runtime/structured-run";
 
 it("pipes the Claude prompt and removes derived settings from the supplied child environment", async () => {
@@ -11,7 +10,6 @@ it("pipes the Claude prompt and removes derived settings from the supplied child
   const run = new StructuredRun(
     {
       bin: process.execPath,
-      provider: CodingAgentProvider.CLAUDE_CODE,
       args: [
         "-e",
         `const { readFileSync, writeSync } = require("node:fs");
@@ -23,7 +21,6 @@ it("pipes the Claude prompt and removes derived settings from the supplied child
          ]);
          writeSync(1, JSON.stringify({ type: "result", result }) + "\\n");`,
       ],
-      progress: () => undefined,
       stdin: prompt,
       env: {
         ...process.env,

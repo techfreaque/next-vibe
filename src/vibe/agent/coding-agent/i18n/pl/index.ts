@@ -178,13 +178,11 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "Agent działał samodzielnie. Aplikacja nie zapisała rozmowy ani danych o użyciu z tego uruchomienia.",
         title: "Uruchom agenta kodowania",
         titleShort: "Agent kodowania",
         dynamicTitle: "Agent kodowania: {{prompt}}",
         description:
-          "Uruchom Claude Code, OpenCode, Codex lub Antigravity. Podaj tę samą nazwę, aby wznowić sesję Claude Code, Codex lub Antigravity. Flaga interactiveMode=true otwiera terminal.",
+          "Uruchom Claude Code, Codex lub Antigravity. Podaj tę samą nazwę, aby kontynuować rozmowę. Flaga interactiveMode=true otwiera terminal.",
         fields: {
           name: {
             label: "Nazwa agenta",
@@ -204,7 +202,7 @@ export const translations: typeof enTranslations = {
           provider: {
             label: "Dostawca",
             description:
-              "Wybierz CLI: claude-code, open-code, codex lub antigravity. Domyślnie codex dla nowych nazwanych agentów i claude-code dla uruchomień bez nazwy.",
+              "Wybierz CLI: claude-code, open-code, codex lub antigravity. Domyślnie codex dla nowych nazwanych agentów i claude-code dla uruchomień bez nazwy. open-code działa tylko z interactiveMode=true.",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

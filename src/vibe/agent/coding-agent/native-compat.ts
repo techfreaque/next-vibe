@@ -23,6 +23,12 @@ import { CLI_BYPASS_USER_ID } from "next-vibe/platforms/cli/auth/cli-bypass-user
 import { getCliUser } from "next-vibe/platforms/cli/auth/cli-user";
 import { z } from "zod";
 
+import { CreditUsageChannel } from "@/credits/usage-channel";
+import {
+  currentCreditUsageChannel,
+  runWithLedgerUsage,
+} from "@/credits/usage-channel-context";
+
 import { chatModelDefinitions, ChatModelId } from "../ai-stream/models";
 import { evaluateNativeRunPolicy } from "../ai-stream/providers/native-agent/options/policy";
 import {
@@ -60,6 +66,7 @@ import {
   acknowledgeAgentMessages,
   queueAgentMessage,
   readAgentMessages,
+  startJournalTurn,
 } from "./runtime/journal";
 import { type AgentMeta, readMeta, writeMeta } from "./runtime/meta";
 import { agentDir, stateDir, transcriptTail } from "./runtime/paths";
@@ -73,9 +80,10 @@ export interface NativeCodingContext {
 }
 
 /**
- * Same rule as a named `ai-run` session: a local admin, from any surface.
- * A local MCP server calls with the synthetic CLI identity, which owns no
- * chats: it acts for the account the CLI itself would use.
+ * The admin a launch acts for, from any surface. A local MCP server calls with
+ * the synthetic CLI identity, which owns no chats: it acts for the account the
+ * CLI itself would use. A connected instance starts a run that belongs to this
+ * instance: its thread, usage and quota are local, only the result goes back.
  */
 export async function nativeCodingContext(params: {
   user: JwtPayloadType;
@@ -83,12 +91,24 @@ export async function nativeCodingContext(params: {
   locale: CountryLanguage;
   toolExecutionContext: ToolExecutionContext;
 }): Promise<NativeCodingContext | undefined> {
-  const { locale, logger, toolExecutionContext } = params;
+  const { locale, logger } = params;
   let { user } = params;
+  const isRemote = Boolean(
+    params.toolExecutionContext.remoteHttpDispatch ||
+    params.toolExecutionContext.remoteOriginInstanceId,
+  );
+  const toolExecutionContext: ToolExecutionContext = isRemote
+    ? {
+        ...params.toolExecutionContext,
+        remoteHttpDispatch: undefined,
+        remoteOriginInstanceId: undefined,
+        remoteConnectionId: undefined,
+      }
+    : params.toolExecutionContext;
   if (!mayUseNamedAiRunSession(user.isPublic, toolExecutionContext)) {
     return undefined;
   }
-  if (!user.isPublic && user.id === CLI_BYPASS_USER_ID) {
+  if (!user.isPublic && user.id === CLI_BYPASS_USER_ID && !isRemote) {
     const owner = await getCliUser(logger, locale, true);
     if (!owner.success) {
       logger.warn("Local coding agent owner could not be resolved", {
@@ -101,8 +121,12 @@ export async function nativeCodingContext(params: {
   return !user.isPublic &&
     z.uuid().safeParse(user.id).success &&
     user.roles.includes(UserPermissionRole.ADMIN)
-    ? { ...params, user }
+    ? { user, logger, locale, toolExecutionContext }
     : undefined;
+}
+
+export function automaticName(provider: RunRequestOutput["provider"]): string {
+  return `${provider}-${crypto.randomUUID().slice(0, 12)}`;
 }
 
 export function nativeCodingState(
@@ -158,7 +182,10 @@ export function nativeCodingModel(
           ? "claude"
           : undefined;
   if (!cli) {
-    return new AgentError("invalid", "This provider has no native models.");
+    return new AgentError(
+      "invalid",
+      "OpenCode opens only in a terminal. Pass --interactiveMode, or use claude-code, codex or antigravity.",
+    );
   }
   const model =
     requested ||
@@ -453,6 +480,7 @@ export async function runNativeCodingAgent(params: {
   let cwd = process.cwd();
   let active = true;
   let admitted = false;
+  let turn: ReturnType<typeof startJournalTurn> | undefined;
   const control = name
     ? await serveControl(
         root,
@@ -494,13 +522,13 @@ export async function runNativeCodingAgent(params: {
     : undefined;
   process.once("SIGTERM", stop);
   try {
-    if (name && readMeta(root, name)) {
+    const saved = name ? readMeta(dir, name) : undefined;
+    if (saved && !saved.nativeName && !data.fresh) {
       return new AgentError(
         "conflict",
-        `Agent "${name}" has a legacy session. Resume it with its existing model.`,
+        `Agent "${name}" was saved before agents became chats, so its conversation cannot continue. Its last reply stays readable with coding-agent-list. Pass --fresh to start a new conversation under this name.`,
       );
     }
-    const saved = name ? readMeta(dir, name) : undefined;
     if (!data.fresh && saved?.provider && saved.provider !== provider) {
       return new AgentError(
         "conflict",
@@ -584,45 +612,53 @@ export async function runNativeCodingAgent(params: {
     const through = queued.at(-1)?.id;
     admitted = true;
 
+    turn = startJournalTurn(root, name ?? automaticName(provider), provider);
     const { AiStreamRepository } = await import("../ai-stream/repository");
-    const result = await AiStreamRepository.runAndWait({
-      data: {
-        name: nativeName,
-        taskTitle: data.taskTitle?.trim().slice(0, 100) || name,
-        model: model.id,
-        skill: NO_SKILL_ID,
-        favoriteId: undefined,
-        appendThreadId: undefined,
-        subFolderId: undefined,
-        instructions:
-          session && !data.fresh ? undefined : readFileSync(preamble, "utf8"),
-        rootFolderId: DefaultFolderId.BACKGROUND,
-        excludeMemories: true,
-        prompt:
-          through === undefined
-            ? prompt
-            : `Queued messages from the orchestrator:\n\n${queued.map((entry) => entry.message).join("\n\n")}\n\nCurrent request:\n\n${prompt}`,
-      },
-      user,
-      logger,
-      locale,
-      t: streamTranslation.scopedT(locale).t,
-      nativePolicy: policy.policy,
-      toolExecutionContext: {
-        ...toolExecutionContext,
-        abortSignal: signal,
-        emitPartialToolResult: async (value) => {
-          const parsed = partialThreadSchema.safeParse(value);
-          if (parsed.success) {
-            threadId = parsed.data.threadId;
-            if (control && name) {
-              control.update(threadId, cwd, provider);
-              writeMeta(dir, name, { ...meta, threadId });
-            }
-          }
+    const run = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
+      AiStreamRepository.runAndWait({
+        data: {
+          name: nativeName,
+          taskTitle: data.taskTitle?.trim().slice(0, 100) || name,
+          model: model.id,
+          skill: NO_SKILL_ID,
+          favoriteId: undefined,
+          appendThreadId: undefined,
+          subFolderId: undefined,
+          instructions:
+            session && !data.fresh ? undefined : readFileSync(preamble, "utf8"),
+          rootFolderId: DefaultFolderId.BACKGROUND,
+          excludeMemories: true,
+          prompt:
+            through === undefined
+              ? prompt
+              : `Queued messages from the orchestrator:\n\n${queued.map((entry) => entry.message).join("\n\n")}\n\nCurrent request:\n\n${prompt}`,
         },
-      },
-    });
+        user,
+        logger,
+        locale,
+        t: streamTranslation.scopedT(locale).t,
+        nativePolicy: policy.policy,
+        toolExecutionContext: {
+          ...toolExecutionContext,
+          abortSignal: signal,
+          emitPartialToolResult: async (value) => {
+            const parsed = partialThreadSchema.safeParse(value);
+            if (parsed.success) {
+              threadId = parsed.data.threadId;
+              if (control && name) {
+                control.update(threadId, cwd, provider);
+                writeMeta(dir, name, { ...meta, threadId });
+              }
+            }
+          },
+        },
+      });
+    // A connected instance's channel bills chats to the wallet here. An agent is
+    // this admin's own run on their own subscription, wherever they start it.
+    const result = await (currentCreditUsageChannel()?.channel ===
+    CreditUsageChannel.REMOTE
+      ? runWithLedgerUsage({}, run)
+      : run());
     active = false;
     const message = result.success ? (result.data.text ?? "") : "";
     const emptyAntigravityReply = model.cli === "agy" && !message.trim();
@@ -637,6 +673,10 @@ export async function runNativeCodingAgent(params: {
           ? streamTranslation.scopedT(locale).t("errors.noResponse")
           : withProviderReason(result)
         : undefined;
+    if (message) {
+      turn.message(message);
+    }
+    turn.finish(status);
     const errorType = !result.success ? result.errorType : undefined;
     const errorCode = errorType
       ? agentErrorCodeForResponseType(errorType)
@@ -678,6 +718,7 @@ export async function runNativeCodingAgent(params: {
   } finally {
     active = false;
     process.removeListener("SIGTERM", stop);
+    turn?.close();
     control?.close();
   }
 }

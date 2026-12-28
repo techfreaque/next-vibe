@@ -175,13 +175,11 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "एजेंट अलग से चला। ऐप ने इस बार न तो चैट सहेजी, न ही इस्तेमाल का हिसाब दर्ज किया।",
         title: "कोडिंग एजेंट चलाएँ",
         titleShort: "कोडिंग एजेंट",
         dynamicTitle: "कोडिंग एजेंट: {{prompt}}",
         description:
-          "Claude Code, OpenCode, Codex या Antigravity चलाएँ। Claude Code, Codex या Antigravity की बातचीत जारी रखने के लिए वही नाम दें। interactiveMode=true टर्मिनल खोलता है।",
+          "Claude Code, Codex या Antigravity चलाएँ। बातचीत जारी रखने के लिए वही नाम दें। interactiveMode=true टर्मिनल खोलता है।",
         fields: {
           name: {
             label: "एजेंट का नाम",
@@ -201,7 +199,7 @@ export const translations: typeof enTranslations = {
           provider: {
             label: "प्रोवाइडर",
             description:
-              "कौन सा कोडिंग एजेंट CLI इस्तेमाल करना है: claude-code, open-code, codex या antigravity। नए नाम वाले एजेंट के लिए डिफ़ॉल्ट codex और बिना नाम की रन के लिए claude-code।",
+              "कौन सा कोडिंग एजेंट CLI इस्तेमाल करना है: claude-code, open-code, codex या antigravity। नए नाम वाले एजेंट के लिए डिफ़ॉल्ट codex और बिना नाम की रन के लिए claude-code। open-code सिर्फ़ interactiveMode=true के साथ चलता है।",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

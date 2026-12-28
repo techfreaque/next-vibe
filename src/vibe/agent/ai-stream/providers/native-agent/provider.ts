@@ -13,7 +13,6 @@ import { combineAbortSignals } from "next-vibe/core/utils/combine-abort-signals"
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
-import { CodingAgentProvider } from "../../../coding-agent/enum";
 import { AntigravityResumeMismatchError } from "../../../coding-agent/providers/antigravity/run";
 import {
   claudeAccountDir,
@@ -531,7 +530,6 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                 ? new StructuredRun(
                     {
                       bin: claudeBin,
-                      provider: CodingAgentProvider.CLAUDE_CODE,
                       args:
                         launch.args ??
                         claudeNativeArgs({
@@ -560,7 +558,6 @@ class NativeAgentLanguageModel implements LanguageModelV4 {
                         FAKE_CLAUDE_RECORD_SESSION:
                           process.env.FAKE_CLAUDE_RECORD_SESSION,
                       },
-                      progress: (): void => undefined,
                       onEvent: observe,
                       stdin: launch.prompt,
                     },

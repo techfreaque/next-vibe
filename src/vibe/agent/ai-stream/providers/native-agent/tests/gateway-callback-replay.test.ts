@@ -386,7 +386,6 @@ it.skipIf(Boolean(capture || recording))(
       () => undefined,
       "",
       undefined,
-      undefined,
       {
         sandboxed: true,
         ...(fixtureBin && { bin: fixtureBin }),

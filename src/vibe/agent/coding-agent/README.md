@@ -1,6 +1,6 @@
 # Coding agents
 
-Use `vibe coding-agent` to run a task with Claude Code, OpenCode, Codex or Antigravity. Give Claude Code, Codex or Antigravity a name to save and resume the conversation. Run long turns as background jobs in your harness.
+Use `vibe coding-agent` to run a task with Claude Code, Codex or Antigravity. Give the agent a name to save and resume the conversation. OpenCode opens in a terminal only (`--interactiveMode`). Run long turns as background jobs in your harness.
 
 ```bash
 vibe coding-agent "Fix the failing login test"
@@ -18,15 +18,15 @@ With a name, `coding-agent-list` returns the agent’s status, most recent store
 
 Reusing a name carries over its provider, working directory, model, effort and sandbox. Pass `--fresh` to start another conversation or switch providers. New named conversations receive the [shared preamble](preamble.md).
 
-## Native ai-stream sessions
+## Every run is an ai-stream session
 
-A local administrator starting a headless session with `--provider=codex`, `--provider=antigravity` or `--provider=claude-code` uses ai-stream when the model is in its native catalog and the working directory is in the installation's Git repository. Omit the provider to use Codex for a name or Claude Code for a one-shot prompt. Codex and Antigravity generate a visible agent name for an unnamed request. An unnamed Claude Code request returns the reply and duration. Omit the model to use Codex Sol, Gemini Neon or Claude Sonnet. `CODEX_MODEL` and `ANTHROPIC_MODEL` select a supported configured model. Codex uses `CODEX_EFFORT` when set and otherwise starts at high effort.
+Every headless run goes through ai-stream, whoever starts it: the terminal, an MCP client, another agent, a scheduled task or a connected instance. It has a chat thread, a usage record and follows the usage policy. A run from a connected instance belongs to this instance; only the result goes back. The model must be in the native catalog. Omit the provider to use Codex for a name or Claude Code for a one-shot prompt. Codex and Antigravity generate an agent name for an unnamed request. Omit the model to use Codex Sol, Gemini Neon or Claude Sonnet. `CODEX_MODEL` and `ANTHROPIC_MODEL` select another catalog model. Codex uses `CODEX_EFFORT` when set and otherwise starts at high effort.
 
 Each native name belongs to the local account. Rerunning the name keeps the thread and saved options. `--fresh` opens a new thread and keeps the previous conversation accessible by UUID. Named native responses return a chat thread UUID. `coding-agent-list --lines=0` returns the last saved reply and skips the transcript. A positive `--lines` reads saved prompts, replies, tool names and errors from the named chat's history. Streaming deltas also appear in the chat thread.
 
 Native launches validate `--cwd`, `--effort` and `--sandbox` against the provider and model. Antigravity's default `workspace-write` enables the CLI's terminal restrictions. The runner can grant an identified local file read inside the workspace or a request for the run's registered MCP gateway. Explicit `danger-full-access` uses agy's process-level `--dangerously-skip-permissions` mode for all tool kinds. Vibe endpoints called through the MCP gateway still enforce their own permissions. Antigravity ACP has no enforceable network-off or read-only mode. Codex and Claude Code also accept `read-only` and explicit `danger-full-access`. Claude Code requires an available OS sandbox for `workspace-write` in a repository. Native sessions are subject to subscription admission and pacing.
 
-The provider terminal and its task callback continue to handle `--interactiveMode`. Terminal sessions and saved legacy provider sessions retain their own conversation IDs. Existing legacy names, OpenCode, remote and scheduled callers, models outside the native catalog, and working directories outside the eligible repository use the legacy path. Native CLI session controls are available to their local owner. `coding-agent-follow` continues to read the legacy journal.
+`--interactiveMode` opens the provider's own terminal. That session belongs to the person using it: ai-stream records nothing about it, and a tracked one reports its result through `complete-task`. Names saved before agents became chats stay readable in `coding-agent-list` and need `--fresh` to start again.
 
 ## Steering
 
@@ -45,11 +45,11 @@ vibe coding-agent-follow --name=check-auth --since=42
 vibe coding-agent-follow --all --poll --since=0 --output=json
 ```
 
-A live local CLI follow prints JSON lines. The first is a checkpoint such as `{"cursor":42}`. Then it prints events with `cursor`, `name`, `provider`, `turnId`, `at`, `type` and `text`. Events record `start`, `message`, `tool`, `completed`, `failed` and `interrupted`. Antigravity agent text can arrive in multiple message events. A filtered stream can also emit a checkpoint with just `cursor` when other agents advance the journal. Save a cursor after handling each line. Reconnect with the saved `--since` value to receive all later matches in order. With no cursor a live stream starts at the current end. Use `--since=0` to replay the journal from the beginning. Press Ctrl+C to stop the follower.
+A live local CLI follow prints JSON lines. The first is a checkpoint such as `{"cursor":42}`. Then it prints events with `cursor`, `name`, `provider`, `turnId`, `at`, `type` and `text`. Events record `start`, `message`, `tool`, `completed`, `failed` and `interrupted`. A filtered stream can also emit a checkpoint with just `cursor` when other agents advance the journal. Save a cursor after handling each line. Reconnect with the saved `--since` value to receive all later matches in order. With no cursor a live stream starts at the current end. Use `--since=0` to replay the journal from the beginning. Press Ctrl+C to stop the follower.
 
 Web, MCP, AI tools and CLI `--poll` return up to 100 events per call with `nextCursor` and `hasMore`. Omit `since` to start from 0. Call again with `since=nextCursor`, even when `events` is empty. If `hasMore` is true, fetch another page immediately. Keep a separate cursor per filter, or restart at 0 when expanding a filter.
 
-The journal is shared by processes on the same host and writes each event durably before returning. A reader records a failed turn if its owner died before it could record an outcome. Legacy headless runs of all four providers write to the journal. Terminal windows opened with `--interactiveMode=true` use the provider’s own UI and task callbacks.
+The journal is shared by processes on the same host and writes each event durably before returning. A reader records a failed turn if its owner died before it could record an outcome. Every headless run writes its start, its final reply and its outcome. Read what an agent does meanwhile with `coding-agent-list --lines=20`. Terminal windows opened with `--interactiveMode=true` use the provider’s own UI and task callbacks.
 
 ## Quotas and routing
 
@@ -95,10 +95,9 @@ A five-hour window is never paced: it only stops a run when it is used up. In th
 
 ## Providers and local state
 
-- **Claude Code** uses the Claude CLI’s structured output. An unnamed invocation returns the one-shot reply. Named turns resume with Claude’s saved session ID.
-- **OpenCode** uses the OpenCode CLI’s JSON events in batch mode.
+- **Claude Code** uses the Claude CLI’s structured output. An unnamed invocation returns the one-shot reply. Named turns resume the saved conversation.
 - **Codex** uses a per-turn `codex app-server`. Defaults are `gpt-6.2-sol`, high effort and `workspace-write`. Override with `--model`, `--effort`, `--sandbox`, `CODEX_MODEL` or `CODEX_EFFORT`. Set `PCV_CODEX_BIN` to an absolute executable to override discovery.
 - **Antigravity** uses a per-turn `agy acp` process. The default is `gemini-4-neon-high`. Use `agy models` for model IDs and `agy acp --login` to sign in. Set `PCV_AGY_BIN` to an absolute executable to override discovery.
 - **MCP** configuration from `vibe setup` covers the providers’ user or project settings. Both `coding-agent-follow` and `coding-agent-usage` are available as MCP and AI tools.
 
-State lives in `~/.cache/pcv-subagents`. Use `PCV_SUBAGENTS_HOME` to choose another local directory. Each named agent has `agents/<name>/meta.json` and `transcript.md`. The control channel lives in `running/<name>.json` during its turn. The shared `events.sqlite` stores events, pending Claude messages and quota snapshots. Use the same state directory for launchers and monitors. Each turn starts and cleans up its own provider process.
+State lives in `~/.cache/pcv-subagents`. Use `PCV_SUBAGENTS_HOME` to choose another local directory. Each named agent has `native/<account>/agents/<name>/meta.json` and `transcript.md`. The control channel lives in `running/<name>.json` during its turn. The shared `events.sqlite` stores events, waiting messages and quota snapshots. Use the same state directory for launchers and monitors. Each turn starts and cleans up its own provider process.

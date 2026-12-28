@@ -179,13 +179,11 @@ export const translations: typeof enTranslations = {
     },
     run: {
       post: {
-        standaloneNotice:
-          "O agente foi executado em modo independente. O aplicativo não salvou a conversa nem registrou o uso dessa execução.",
         title: "Executar agente de código",
         titleShort: "Agente de código",
         dynamicTitle: "Agente de código: {{prompt}}",
         description:
-          "Execute Claude Code, OpenCode, Codex ou Antigravity. Para retomar Claude Code, Codex ou Antigravity, use o mesmo nome. Use interactiveMode=true para abrir um terminal.",
+          "Execute Claude Code, Codex ou Antigravity. Use o mesmo nome para continuar a conversa. Use interactiveMode=true para abrir um terminal.",
         fields: {
           name: {
             label: "Nome do agente",
@@ -205,7 +203,7 @@ export const translations: typeof enTranslations = {
           provider: {
             label: "Provedor",
             description:
-              "CLI do agente de código a usar: claude-code, open-code, codex ou antigravity. O padrão é codex para agentes novos com nome e claude-code para execuções sem nome.",
+              "CLI do agente de código a usar: claude-code, open-code, codex ou antigravity. O padrão é codex para agentes novos com nome e claude-code para execuções sem nome. open-code só funciona com interactiveMode=true.",
             options: {
               claudeCode: "Claude Code",
               openCode: "OpenCode",

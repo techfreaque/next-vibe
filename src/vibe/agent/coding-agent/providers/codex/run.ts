@@ -3,12 +3,11 @@ import { join } from "node:path";
 
 import { z } from "zod";
 
-import { AgentEventType, type AgentProgress } from "../../follow/schema";
 import type { NativeEventSink } from "../../runtime/native-events";
 import { agentDir, transcriptTail } from "../../runtime/paths";
 import { settleTurn } from "../../runtime/quota-refusal";
 import { AgentError, type RunResult, type Sandbox } from "../../types";
-import { isFinalAnswer, toolSummary, transcriptEntry } from "./events";
+import { isFinalAnswer, transcriptEntry } from "./events";
 import { CodexNativeMapper } from "./native-mapper";
 import {
   errorNotificationSchema,
@@ -37,7 +36,6 @@ export interface RunPorts {
   /** Use no request deadline for a native chat turn and its setup. */
   requestTimeoutMs?: number | null;
   onThread?(threadId: string): void;
-  progress?: AgentProgress;
   /** Receives the turn as typed native events (text and reasoning deltas, tools, usage). */
   onEvent?: NativeEventSink;
 }
@@ -454,12 +452,7 @@ export class AgentRun {
         if (entry) {
           this.transcript(entry);
         }
-        const summary = toolSummary(item);
-        if (summary) {
-          this.ports.progress?.(AgentEventType.TOOL, summary);
-        }
         if (item.type === "agentMessage" && item.text) {
-          this.ports.progress?.(AgentEventType.MESSAGE, item.text);
           this.lastText = item.text;
           if (isFinalAnswer(item)) {
             this.finalText = item.text;
@@ -499,7 +492,6 @@ export class AgentRun {
     if (final && final !== this.finalText) {
       this.finalText = final;
       if (final !== this.lastText) {
-        this.ports.progress?.(AgentEventType.MESSAGE, final);
         this.transcript(`## agent\n\n${final}\n`);
       }
     }
