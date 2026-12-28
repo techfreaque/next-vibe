@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "Latar belakang",
       remote: "Jarak jauh",
     },
+    folderTitles: {
+      private: "Percakapan pribadi",
+      incognito: "Percakapan samaran",
+      shared: "Percakapan bersama",
+      public: "Percakapan publik 1A",
+      background: "Latar belakang",
+      remote: "Jarak jauh",
+    },
     foldersShort: {
       private: "Pribadi",
       shared: "Bersama",
@@ -480,7 +488,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "Gagal membuat audio",
     },
   },
+  timestamp: {
+    justNow: "baru saja",
+    minutesAgo: "{{count}} menit lalu",
+    hoursAgo: "{{count}} jam lalu",
+    daysAgo: "{{count}} hari lalu",
+  },
   post: {
+    number: "No. {{number}}",
     title: "Chat",
     description: "Antarmuka chat",
   },

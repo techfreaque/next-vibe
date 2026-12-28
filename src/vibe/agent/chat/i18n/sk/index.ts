@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "Na pozadí",
       remote: "Vzdialené",
     },
+    folderTitles: {
+      private: "Súkromné vlákna",
+      incognito: "Vlákna inkognito",
+      shared: "Zdieľané vlákna",
+      public: "Verejné vlákna 1A",
+      background: "Na pozadí",
+      remote: "Vzdialené",
+    },
     foldersShort: {
       private: "Súkromné",
       shared: "Zdieľané",
@@ -480,7 +488,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "Zvuk sa nepodarilo vytvoriť",
     },
   },
+  timestamp: {
+    justNow: "práve teraz",
+    minutesAgo: "pred {{count}} min.",
+    hoursAgo: "pred {{count}} h",
+    daysAgo: "pred {{count}} d",
+  },
   post: {
+    number: "Č. {{number}}",
     title: "Čet",
     description: "Rozhranie chatu",
   },

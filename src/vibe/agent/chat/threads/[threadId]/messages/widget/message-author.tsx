@@ -8,12 +8,11 @@ import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-c
 import type { JSX } from "react";
 import { useSyncExternalStore } from "react";
 
-import { formatRelativeTime } from "@/_pages/chat/lib/utils/formatting";
-
 import type { ChatModelId } from "../../../../../ai-stream/models";
 import { getChatModelById } from "../../../../../ai-stream/models";
 import { scopedTranslation } from "../i18n";
 import { AiBadge } from "./ai-badge";
+import { formatRelativeTime } from "./relative-time";
 
 function noopSubscribe(): () => void {
   return (): void => undefined;

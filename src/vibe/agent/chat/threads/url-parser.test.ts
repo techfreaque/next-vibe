@@ -66,7 +66,11 @@ describe("getThreadIdForServerPrefetch", () => {
       getThreadIdForServerPrefetch(DefaultFolderId.PUBLIC, THREAD, true),
     ).toBe(THREAD);
     expect(
-      getThreadIdForServerPrefetch(DefaultFolderId.PUBLIC, NEW_MESSAGE_ID, false),
+      getThreadIdForServerPrefetch(
+        DefaultFolderId.PUBLIC,
+        NEW_MESSAGE_ID,
+        false,
+      ),
     ).toBe(null);
     expect(
       getThreadIdForServerPrefetch(DefaultFolderId.INCOGNITO, THREAD, false),

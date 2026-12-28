@@ -1,4 +1,8 @@
 "use client";
+import {
+  chatAnimations,
+  chatShadows,
+} from "next-vibe/agent/chat/design-tokens";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { Div } from "next-vibe/ui/components/div";
 import { ErrorBoundary } from "next-vibe/ui/components/error-boundary";
@@ -13,8 +17,6 @@ import React, {
   useRef,
   useState,
 } from "react";
-
-import { chatAnimations, chatShadows } from "@/_pages/chat/lib/design-tokens";
 
 import { useChatInputStore } from "../../../../../../ai-stream/stream/hooks/input-store";
 import debugDefinition from "../../../../../../ai-stream/system-prompt/debug/definition";

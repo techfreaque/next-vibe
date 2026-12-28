@@ -1,4 +1,10 @@
 "use client";
+import {
+  chatAnimations,
+  chatProse,
+  chatShadows,
+  chatTransitions,
+} from "next-vibe/agent/chat/design-tokens";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Button } from "next-vibe/ui/components/button";
@@ -15,12 +21,6 @@ import type { JSX } from "react";
 import { useCallback, useState } from "react";
 
 import { Logo } from "@/_pages/_components/logo";
-import {
-  chatAnimations,
-  chatProse,
-  chatShadows,
-  chatTransitions,
-} from "@/_pages/chat/lib/design-tokens";
 
 export interface DebugSystemPromptParts {
   systemPrompt: string;

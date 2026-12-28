@@ -5,6 +5,7 @@
 
 import { isDefaultFolderId } from "next-vibe/agent/chat/config";
 import { NEW_MESSAGE_ID } from "next-vibe/agent/chat/enum";
+import { isUuid } from "next-vibe/agent/chat/slugify";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 
 /**
@@ -34,21 +35,12 @@ export function getThreadIdForServerPrefetch(
 }
 
 /**
- * Check if a string is a valid UUID
- */
-export function isUUID(str: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    str,
-  );
-}
-
-/**
  * Folder ids are UUIDs. Anything else in a folder slot (`/threads/shared/1`,
  * typos, crawler junk) is dropped instead of reaching a uuid column, where
  * Postgres fails the whole page query ("invalid input syntax for type uuid").
  */
 function folderSegment(segment: string | undefined): string | null {
-  return segment && isUUID(segment) ? segment : null;
+  return segment && isUuid(segment) ? segment : null;
 }
 
 /**
@@ -104,7 +96,7 @@ export function parseChatUrl(urlPath: string[] | undefined): ParsedChatUrl {
   }
 
   // Check if last segment is a thread by checking UUID format
-  if (isUUID(lastSegment)) {
+  if (isUuid(lastSegment)) {
     // Last segment is a thread (UUID format)
     // URL is /rootId/threadId or /rootId/subfolderId/threadId
     const threadId = lastSegment;

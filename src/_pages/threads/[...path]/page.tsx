@@ -23,6 +23,7 @@ import type { RootFolderPermissions } from "next-vibe/agent/chat/hooks/context";
 import { requirePublicFolderConsent } from "next-vibe/agent/chat/permissions/public-access";
 import type { PublicFeedGetResponseOutput } from "next-vibe/agent/chat/public-feed/definition";
 import { scopedTranslation as publicFeedScopedTranslation } from "next-vibe/agent/chat/public-feed/i18n";
+import { isUuid } from "next-vibe/agent/chat/slugify";
 import type { ChatSettingsGetResponseOutput } from "next-vibe/agent/chat/settings/definition";
 import { scopedTranslation as settingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import type { MessageListResponseOutput } from "next-vibe/agent/chat/threads/[threadId]/messages/definition";
@@ -56,9 +57,8 @@ import type { JSX } from "react";
 
 import {
   getThreadIdForServerPrefetch,
-  isUUID,
   parseChatUrl,
-} from "@/_pages/chat/lib/url-parser";
+} from "next-vibe/agent/chat/threads/url-parser";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
@@ -137,7 +137,7 @@ export async function tanstackLoader({
     !isDefaultFolderId(root) ||
     segments.some(
       (segment, index) =>
-        !isUUID(segment) &&
+        !isUuid(segment) &&
         !(segment === NEW_MESSAGE_ID && index === segments.length - 1) &&
         !(segment === "folder" && index === 1 && segments.length === 2),
     )
@@ -291,7 +291,7 @@ export async function tanstackLoader({
     rootAccess.success &&
     initialThreadId &&
     !initialSubFolderId &&
-    isUUID(initialThreadId) &&
+    isUuid(initialThreadId) &&
     user &&
     initialRootFolderId !== DefaultFolderId.INCOGNITO
   ) {

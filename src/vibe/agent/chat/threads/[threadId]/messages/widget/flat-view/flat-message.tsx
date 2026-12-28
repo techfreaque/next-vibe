@@ -1,4 +1,9 @@
 "use client";
+import { scopedTranslation as chatScopedTranslation } from "next-vibe/agent/chat/i18n";
+import {
+  format4chanTimestamp,
+  getIdColor,
+} from "next-vibe/agent/chat/threads/[threadId]/messages/widget/flat-view/formatting";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -16,12 +21,6 @@ import type { JSX } from "react";
 import React, { memo, useCallback, useMemo } from "react";
 
 import { Logo } from "@/_pages/_components/logo";
-import {
-  extractReferences,
-  format4chanTimestamp,
-  getIdColor,
-} from "@/_pages/chat/lib/utils/formatting";
-import { formatPostNumber } from "@/_pages/chat/lib/utils/post-numbers";
 
 import { mayStreamInRoot } from "../../../../../../ai-stream/guest-stream-roots";
 import { getChatModelById } from "../../../../../../ai-stream/models";
@@ -59,6 +58,22 @@ import { ModelSkillSelectorModal } from "../model-skill-selector-modal";
 import { ReplyInput } from "../reply-input";
 import { ToolDisplay } from "../tool-display";
 import { countPostsByUserId, countReplies, getDirectReplies } from "./helpers";
+
+/**
+ * Extract >>references from message content
+ * Now supports both post numbers (>>1234567) and legacy short IDs (>>abc123)
+ *
+ * @param content - Message content
+ * @returns Array of referenced IDs (post numbers or short IDs as strings)
+ */
+function extractReferences(content: string | null): string[] {
+  if (!content) {
+    return [];
+  }
+  const regex = />>\s*([0-9]+)/g; // Match >>1234567 style post numbers
+  const matches = content.matchAll(regex);
+  return Array.from(matches, (m) => m[1]);
+}
 
 export interface FlatMessageProps {
   message: ChatMessage;
@@ -513,7 +528,9 @@ export const FlatMessage = memo(function FlatMessage({
           }}
           title={t("widget.flatView.clickToCopyRef")}
         >
-          {formatPostNumber(postNum, locale)}
+          {chatScopedTranslation
+            .scopedT(locale)
+            .t("post.number", { number: postNum })}
         </Button>
 
         {/* Reply count badge */}

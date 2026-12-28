@@ -5,6 +5,10 @@
 
 "use client";
 
+import {
+  chatColors,
+  chatTransitions,
+} from "next-vibe/agent/chat/design-tokens";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
 import { filterUserPermissionRoles } from "next-vibe/identity/roles/enum";
@@ -67,8 +71,6 @@ import React, {
   useState,
   useSyncExternalStore,
 } from "react";
-
-import { chatColors, chatTransitions } from "@/_pages/chat/lib/design-tokens";
 
 import type { ChatThread } from "../../db";
 import { ThreadModerationStatus, ThreadStreamingState } from "../../enum";

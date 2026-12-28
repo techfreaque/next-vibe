@@ -8,19 +8,10 @@ import {
   isDefaultFolderId,
 } from "next-vibe/agent/chat/config";
 import type { ChatFolder } from "next-vibe/agent/chat/db";
+import { scopedTranslation as chatScopedTranslation } from "next-vibe/agent/chat/i18n";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
-
-import { scopedTranslation as chatScopedTranslation } from "@/_pages/chat/i18n";
-
-/**
- * Check if a folder ID is a default/root folder
- * Default folders are the 4 root folders: private, incognito, shared, public
- */
-export function isDefaultFolder(folderId: string): folderId is DefaultFolderId {
-  return isDefaultFolderId(folderId);
-}
 
 /**
  * Scaffold sub-folders under REMOTE/<peer>/ use the names "private" and
@@ -55,7 +46,7 @@ export function getFolderIcon(
   customIcon?: IconKey | null,
   folderName?: string | null,
 ): IconKey {
-  if (isDefaultFolder(folderId)) {
+  if (isDefaultFolderId(folderId)) {
     return DEFAULT_FOLDER_CONFIGS[folderId].icon;
   }
   const scaffold = getScaffoldConfig(folderName);
@@ -75,7 +66,7 @@ export function getFolderColor(
   customColor?: string | null,
   folderName?: string | null,
 ): string | null {
-  if (isDefaultFolder(folderId)) {
+  if (isDefaultFolderId(folderId)) {
     return DEFAULT_FOLDER_CONFIGS[folderId].color;
   }
   const scaffold = getScaffoldConfig(folderName);
@@ -97,7 +88,7 @@ export function getFolderDisplayName(
 ): string {
   const { t } = chatScopedTranslation.scopedT(locale);
 
-  if (isDefaultFolder(folder.id)) {
+  if (isDefaultFolderId(folder.id)) {
     return t(DEFAULT_FOLDER_CONFIGS[folder.id].translationKey);
   }
 

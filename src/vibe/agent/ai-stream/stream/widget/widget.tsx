@@ -8,6 +8,8 @@
 
 "use client";
 
+import { InputHeightProvider } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/input-height";
+import { parseChatUrl } from "next-vibe/agent/chat/threads/url-parser";
 import { platform } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -46,9 +48,6 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-
-import { InputHeightProvider } from "@/_pages/chat/lib/config/constants";
-import { parseChatUrl } from "@/_pages/chat/lib/url-parser";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { NEW_MESSAGE_ID, ThreadStreamingState } from "../../../chat/enum";
@@ -146,13 +145,7 @@ function ThreadMessages({
       },
       subscribeToEvents: true,
     }),
-    [
-      threadId,
-      isPendingNewThread,
-      rootFolderId,
-      initialData,
-      logger,
-    ],
+    [threadId, isPendingNewThread, rootFolderId, initialData, logger],
   );
   const messagesEndpointInstance = useEndpoint(
     messagesDefinition,

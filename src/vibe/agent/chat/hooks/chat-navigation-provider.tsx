@@ -1,5 +1,6 @@
 "use client";
 
+import { parseChatUrl } from "next-vibe/agent/chat/threads/url-parser";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import {
@@ -8,8 +9,6 @@ import {
 } from "next-vibe/ui/lib/location";
 import type { JSX, ReactNode } from "react";
 import { useLayoutEffect, useState } from "react";
-
-import { parseChatUrl } from "@/_pages/chat/lib/url-parser";
 
 import { isDefaultFolderId } from "../config";
 import { createChatHistoryScroll } from "./chat-history-scroll";

@@ -1,5 +1,11 @@
 "use client";
 
+import { buildMessagePath } from "next-vibe/agent/chat/threads/[threadId]/messages/thread-builder";
+import { useInputHeight } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/input-height";
+import {
+  DOM_IDS,
+  LAYOUT,
+} from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { success } from "next-vibe/core/route/response.schema";
@@ -38,21 +44,14 @@ import {
   useState,
 } from "react";
 
-import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import { Logo } from "@/_pages/_components/logo";
-import {
-  DOM_IDS,
-  LAYOUT,
-  QUOTE_CHARACTER,
-  useInputHeight,
-} from "@/_pages/chat/lib/config/constants";
-import { buildMessagePath } from "@/_pages/chat/lib/utils/thread-builder";
 
 import {
   chatModelDefinitions,
   isRetiredChatModel,
 } from "../../../../../ai-stream/models";
 import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
+import type { SendMessageParams } from "../../../../../ai-stream/stream/hooks/send-message";
 import {
   isUnconfirmed,
   useAIStreamStore,
@@ -768,7 +767,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
 
   // Memoized callback: insert quote character (flat view)
   const handleInsertQuote = useCallback(() => {
-    setInput(chatInput + QUOTE_CHARACTER);
+    setInput(`${chatInput}>`);
     chatInputRef.current?.focus();
   }, [setInput, chatInput, chatInputRef]);
 

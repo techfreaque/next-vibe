@@ -17,6 +17,7 @@
  */
 
 "use client";
+import { DOM_IDS } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import { CORTEX_PREVIEWED_ALIASES } from "next-vibe/agent/cortex/constants";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageRefusalAction } from "next-vibe/agent/image-generation/refusal-action";
@@ -74,7 +75,6 @@ import type { FieldValues, UseFormProps } from "react-hook-form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { DOM_IDS } from "@/_pages/chat/lib/config/constants";
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
 
 import {

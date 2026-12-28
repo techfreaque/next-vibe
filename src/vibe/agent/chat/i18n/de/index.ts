@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "Hintergrund",
       remote: "Remote",
     },
+    folderTitles: {
+      private: "Private Threads",
+      incognito: "Inkognito-Threads",
+      shared: "Geteilte Threads",
+      public: "Öffentliche Threads",
+      background: "Hintergrund",
+      remote: "Remote",
+    },
     foldersShort: {
       private: "Privat",
       shared: "Geteilt",
@@ -485,7 +493,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "Fehler beim Generieren des Audios",
     },
   },
+  timestamp: {
+    justNow: "gerade eben",
+    minutesAgo: "vor {{count}}m",
+    hoursAgo: "vor {{count}}h",
+    daysAgo: "vor {{count}}d",
+  },
   post: {
+    number: "Nr.{{number}}",
     title: "Chat",
     description: "Chat-Oberfläche",
   },

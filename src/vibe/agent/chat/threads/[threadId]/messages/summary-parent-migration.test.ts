@@ -161,10 +161,7 @@ it.each([
   ["a summary still being written", damaged({ isStreaming: true })],
   [
     "a side branch with an answer in it",
-    [
-      ...damaged(),
-      { ...answer, id: "other", parent: "c", sequence: "other" },
-    ],
+    [...damaged(), { ...answer, id: "other", parent: "c", sequence: "other" }],
   ],
   ["a side branch that forks", [...damaged(), tool("d", "b")]],
   [

@@ -29,6 +29,14 @@ export const translations: typeof enTranslations = {
       background: "बैकग्राउंड",
       remote: "रिमोट",
     },
+    folderTitles: {
+      private: "प्राइवेट थ्रेड",
+      incognito: "इनकॉग्निटो थ्रेड",
+      shared: "शेयर्ड थ्रेड",
+      public: "पब्लिक 1A थ्रेड",
+      background: "बैकग्राउंड",
+      remote: "रिमोट",
+    },
     foldersShort: {
       private: "प्राइवेट",
       shared: "शेयर्ड",
@@ -473,7 +481,14 @@ export const translations: typeof enTranslations = {
       "failed-to-generate": "ऑडियो जनरेट नहीं हो सका",
     },
   },
+  timestamp: {
+    justNow: "अभी-अभी",
+    minutesAgo: "{{count}} मिनट पहले",
+    hoursAgo: "{{count}} घंटे पहले",
+    daysAgo: "{{count}} दिन पहले",
+  },
   post: {
+    number: "No.{{number}}",
     title: "चैट",
     description: "चैट इंटरफ़ेस",
   },

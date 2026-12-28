@@ -1,4 +1,6 @@
 "use client";
+import { chatAnimations } from "next-vibe/agent/chat/design-tokens";
+import { LAYOUT } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -14,9 +16,6 @@ import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { useWidgetItem } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
 import React, { useCallback, useState } from "react";
-
-import { LAYOUT } from "@/_pages/chat/lib/config/constants";
-import { chatAnimations } from "@/_pages/chat/lib/design-tokens";
 
 import { useSkill } from "../../../../../../skills/[id]/hooks";
 import { processMessageGroupForTTS } from "../../../../../../text-to-speech/content-processing";

@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  DOM_IDS,
+  LAYOUT,
+} from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import { platform } from "next-vibe/core/env-client";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -7,8 +11,6 @@ import { Div } from "next-vibe/ui/components/div";
 import { H1, P } from "next-vibe/ui/components/typography";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import type { JSX } from "react";
-
-import { DOM_IDS, LAYOUT } from "@/_pages/chat/lib/config/constants";
 
 import { getDefaultFolderConfig } from "../../../config";
 import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store";

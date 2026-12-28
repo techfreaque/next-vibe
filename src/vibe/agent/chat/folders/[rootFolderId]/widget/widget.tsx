@@ -5,6 +5,7 @@
  */
 
 "use client";
+import { buildFolderUrl } from "next-vibe/agent/chat/folders/navigation";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { Button } from "next-vibe/ui/components/button";
@@ -41,8 +42,6 @@ import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-
-import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
 
 import {
   getFolderTourAttr,

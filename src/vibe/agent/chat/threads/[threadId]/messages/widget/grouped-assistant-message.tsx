@@ -1,4 +1,5 @@
 "use client";
+import { chatProse } from "next-vibe/agent/chat/design-tokens";
 import { getMediaModelName } from "next-vibe/agent/media-studio/model-name";
 import {
   formatOwnerUsage,
@@ -39,8 +40,6 @@ import {
   useState,
 } from "react";
 import type { FieldValues } from "react-hook-form";
-
-import { chatProse } from "@/_pages/chat/lib/design-tokens";
 
 import { getChatModelById } from "../../../../../ai-stream/models";
 import type {

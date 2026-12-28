@@ -1,12 +1,11 @@
 "use client";
 
+import { buildFolderUrl } from "next-vibe/agent/chat/folders/navigation";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { Link } from "next-vibe/ui/components/link";
 import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import type { JSX, ReactNode } from "react";
-
-import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
 
 import { useChatNavigationStore } from "../../hooks/use-chat-navigation-store";
 

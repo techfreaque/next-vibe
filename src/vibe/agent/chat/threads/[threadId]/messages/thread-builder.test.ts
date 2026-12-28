@@ -11,9 +11,13 @@
  */
 
 import { describe, expect, it } from "bun:test";
+import { fileURLToPath } from "node:url";
 import type { ChatMessage } from "next-vibe/agent/chat/db";
 import { ChatMessageRole } from "next-vibe/agent/chat/enum";
-import { deriveBranchIndices, findNewBranchContinuation } from "next-vibe/agent/chat/threads/[threadId]/messages/hooks/use-branch-management";
+import {
+  deriveBranchIndices,
+  findNewBranchContinuation,
+} from "next-vibe/agent/chat/threads/[threadId]/messages/hooks/use-branch-management";
 
 import { buildMessagePath } from "./thread-builder";
 
@@ -78,13 +82,12 @@ describe("message tree walks on a parentId cycle", () => {
   it("terminate within a hard timeout (child process)", () => {
     const script = `
       const { buildMessagePath } = await import(${JSON.stringify(
-        new URL("./thread-builder.ts", import.meta.url).pathname,
+        fileURLToPath(new URL("./thread-builder.ts", import.meta.url)),
       )});
       const { deriveBranchIndices } = await import(${JSON.stringify(
-        new URL(
-          "../../../../vibe/agent/chat/threads/[threadId]/messages/hooks/use-branch-management.ts",
-          import.meta.url,
-        ).pathname,
+        fileURLToPath(
+          new URL("./hooks/use-branch-management.ts", import.meta.url),
+        ),
       )});
       const at = (n) => new Date(1700000000000 + n * 1000);
       const m = (id, parentId, role, n) => ({ id, parentId, role, threadId: "t", content: "x", sequenceId: null, metadata: {}, createdAt: at(n), updatedAt: at(n) });
@@ -109,7 +112,7 @@ describe("message tree walks on a parentId cycle", () => {
       stderr: "pipe",
     });
     expect(result.signalCode ?? null).toBeNull();
-    expect(result.exitCode).toBe(0);
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
     const out: { withLeaf: number; fallback: number; indices: number } =
       JSON.parse(result.stdout.toString());
     expect(out.withLeaf).toBeGreaterThan(0);
@@ -151,16 +154,26 @@ describe("message tree walks on a parentId cycle", () => {
   });
 });
 
-
 describe("selection when new transcript rows arrive", () => {
   it("keeps the active leaf when an older page has its own connected chain", () => {
-    const selected = message(ids.leaf, ids.firstReply, ChatMessageRole.USER, 10);
+    const selected = message(
+      ids.leaf,
+      ids.firstReply,
+      ChatMessageRole.USER,
+      10,
+    );
     const previousIds = new Set([selected.id]);
     const history = [
       message(ids.root, null, ChatMessageRole.USER, 1),
       message(ids.firstReply, ids.root, ChatMessageRole.ASSISTANT, 2),
     ];
-    expect(findNewBranchContinuation([...history, selected], previousIds, selected.id)).toBeNull();
+    expect(
+      findNewBranchContinuation(
+        [...history, selected],
+        previousIds,
+        selected.id,
+      ),
+    ).toBeNull();
   });
 
   it("follows a live continuation through the compaction marker", () => {
@@ -169,15 +182,25 @@ describe("selection when new transcript rows arrive", () => {
       ...message(ids.assistant, selected.id, ChatMessageRole.ASSISTANT, 11),
       metadata: { isCompacting: true },
     };
-    const continuation = message(ids.leaf, marker.id, ChatMessageRole.ASSISTANT, 12);
-    const other = message(ids.firstReply, ids.root, ChatMessageRole.ASSISTANT, 13);
+    const continuation = message(
+      ids.leaf,
+      marker.id,
+      ChatMessageRole.ASSISTANT,
+      12,
+    );
+    const other = message(
+      ids.firstReply,
+      ids.root,
+      ChatMessageRole.ASSISTANT,
+      13,
+    );
     const rows = [selected, marker, continuation, other];
     const previousIds = new Set([selected.id]);
-    expect(findNewBranchContinuation(rows, previousIds, selected.id)).toBe(continuation.id);
-    expect(buildMessagePath(rows, {}, continuation.id).path.map((msg) => msg.id)).toEqual([
-      selected.id,
-      marker.id,
+    expect(findNewBranchContinuation(rows, previousIds, selected.id)).toBe(
       continuation.id,
-    ]);
+    );
+    expect(
+      buildMessagePath(rows, {}, continuation.id).path.map((msg) => msg.id),
+    ).toEqual([selected.id, marker.id, continuation.id]);
   });
 });

@@ -1,10 +1,9 @@
+import { DOM_IDS } from "next-vibe/agent/chat/threads/[threadId]/messages/widget/layout";
 import {
   getDocumentBody,
   getElementById,
   querySelector,
 } from "next-vibe/ui/lib/dom";
-
-import { DOM_IDS } from "@/_pages/chat/lib/config/constants";
 
 interface ChatScrollLocation {
   threadId: string | null;

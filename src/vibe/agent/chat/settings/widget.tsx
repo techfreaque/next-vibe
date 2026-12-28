@@ -8,6 +8,7 @@
  */
 
 "use client";
+import { buildFolderUrl } from "next-vibe/agent/chat/folders/navigation";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getDefaultTimezone } from "next-vibe/core/i18n/core/localization-utils";
@@ -80,7 +81,6 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import type { JSX, ReactNode } from "react";
 import { useCallback, useContext, useMemo, useState } from "react";
 
-import { buildFolderUrl } from "@/_pages/chat/lib/utils/navigation";
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
 import { formatCreditAmount } from "@/products/credit-money";
 

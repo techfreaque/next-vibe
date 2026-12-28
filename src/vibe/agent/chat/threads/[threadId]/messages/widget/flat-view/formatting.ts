@@ -5,43 +5,11 @@
  */
 
 import type { MessagesT } from "next-vibe/agent/chat/threads/[threadId]/messages/i18n";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-
-import { scopedTranslation as chatScopedTranslation } from "../../i18n";
 
 const TEXT_FORMAT = {
   SHORT_ID_LENGTH: 8,
   YEAR_SUBSTRING_LENGTH: 2,
 } as const;
-
-/**
- * Format timestamp as relative time (e.g., "5m ago", "2h ago")
- *
- * @param timestamp - Unix timestamp in milliseconds
- * @returns Formatted relative time string
- */
-export function formatRelativeTime(
-  timestamp: number,
-  locale: CountryLanguage,
-): string {
-  const { t } = chatScopedTranslation.scopedT(locale);
-  const now = Date.now();
-  const diff = now - timestamp;
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-
-  if (days > 0) {
-    return t("timestamp.daysAgo", { count: days });
-  }
-  if (hours > 0) {
-    return t("timestamp.hoursAgo", { count: hours });
-  }
-  if (minutes > 0) {
-    return t("timestamp.minutesAgo", { count: minutes });
-  }
-  return t("timestamp.justNow");
-}
 
 /**
  * Format timestamp in 4chan style (MM/DD/YY(Day)HH:MM:SS)
@@ -108,20 +76,4 @@ export function getIdColor(id: string): string {
 
   // eslint-disable-next-line i18next/no-literal-string -- HSL color format, not user-facing
   return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
-}
-
-/**
- * Extract >>references from message content
- * Now supports both post numbers (>>1234567) and legacy short IDs (>>abc123)
- *
- * @param content - Message content
- * @returns Array of referenced IDs (post numbers or short IDs as strings)
- */
-export function extractReferences(content: string | null): string[] {
-  if (!content) {
-    return [];
-  }
-  const regex = />>\s*([0-9]+)/g; // Match >>1234567 style post numbers
-  const matches = content.matchAll(regex);
-  return Array.from(matches, (m) => m[1]);
 }
